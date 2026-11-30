@@ -9,7 +9,9 @@ namespace Hardlight.Tests.QA
 {
     // Undercity polish round P1 step 1 (2026-11-30, BOARD.md): attribute before tuning. Op 1's Uplink raid (the plain Undercity Uplink at alert 1,
     // the starter kit, the op's Crackdown meter PT_CRACK, default 0 as after First Light), three seeds (PT_SEEDS, default 4,5,6), a strafing
-    // pilot (QaOpPilot Kiter: the HlAutopilot route with the QaMover strafe) until death, extraction or PT_CAP s (default 480).
+    // pilot (QaOpPilot Kiter: the HlAutopilot route with the QaMover strafe) until extraction or PT_CAP s (default 900). Survive-and-count
+    // (PT_SURVIVE, default 1; 0 stops at death): the armour is refilled every tick so the pilot reaches the splices, the hack and the boss, and
+    // every hit is still counted, split by phase (pre-splice, after each splice, the road and the hack, the boss and after).
     // Logs armour lost by source group (wave 1 roster, a later wave roster, response, approach trickle, relay guard, other guard, patrol,
     // vault squad, pack call, boss) and each engaged riot drone's height over its target's floor (sampled every 0.5 s, and at every wind-up
     // tell). Engaged: alive, landed, within 1.2 x DroneRange of the mech on the floor plan. A probe: it never fails on numbers; the table goes
@@ -47,6 +49,28 @@ namespace Hardlight.Tests.QA
             public readonly List<float> Engaged = new List<float>(), AtTell = new List<float>();
             public readonly Dictionary<string, int> HighBy = new Dictionary<string, int>(), HighWhy = new Dictionary<string, int>();
             public float Total;
+            public readonly Dictionary<string, Dictionary<string, float>> Ph = new Dictionary<string, Dictionary<string, float>>();
+            public readonly Dictionary<string, float> PhT = new Dictionary<string, float>();
+            public readonly List<string> PhOrder = new List<string>();
+        }
+
+        static readonly string[] PhaseNames = { "pre-splice", "after splice 1", "after splice 2", "after splice 3 (road)", "hack", "boss", "charge", "choose", "waves" };
+        /// <summary>The raid's phase for the table: before the first splice, after each splice, at the terminal (the mech within 20 m of it with
+        /// every relay spliced), the boss, and the charge and choose phases after it.</summary>
+        static string PhaseOf(Raid r)
+        {
+            switch (r.Phase)
+            {
+                case ExtractPhase.Boss: return "boss";
+                case ExtractPhase.Charge: return "charge";
+                case ExtractPhase.Choose: return "choose";
+                case ExtractPhase.Waves: return "waves";
+            }
+            int n = r.RelaysSpliced;
+            if (n == 0) return "pre-splice";
+            if (n < r.RelaysPlaced) return "after splice " + n;
+            var m = r.Mechs[0]; float dx = m.X - r.ExtractX, dz = m.Z - r.ExtractZ;
+            return dx * dx + dz * dz < 20f * 20f ? "hack" : "after splice 3 (road)";
         }
 
         static void Seen(Raid r, Run run)
@@ -80,9 +104,9 @@ namespace Hardlight.Tests.QA
         [Test]
         public void Op1Uplink_DamageBySource_AndDroneHeights()
         {
-            int cap = Env("PT_CAP", 480), crack = Env("PT_CRACK", 0);
+            int cap = Env("PT_CAP", 900), crack = Env("PT_CRACK", 0); bool survive = Env("PT_SURVIVE", 1) != 0;
             var sb = new StringBuilder();
-            var allBy = new Dictionary<string, float>(); float allTotal = 0; var allEng = new List<float>(); var allTell = new List<float>();
+            var allBy = new Dictionary<string, float>(); float allTotal = 0; var allPh = new Dictionary<string, Dictionary<string, float>>(); var allPhT = new Dictionary<string, float>(); var allEng = new List<float>(); var allTell = new List<float>();
             foreach (int seed in Seeds())
             {
                 var rules = crack > 0 ? RulesProfile.Default.With(q => q.CrackStart = crack) : null;
@@ -107,6 +131,9 @@ namespace Hardlight.Tests.QA
                         Seen(r, run);
                         var m = r.Mechs[0];
                         float mf = r.FloorAt(m.X, m.Z, HlTune.MechRadius, m.Y);
+                        string ph = PhaseOf(r);
+                        run.PhT.TryGetValue(ph, out float pt); run.PhT[ph] = pt + FixedClock.Dt;
+                        if (!run.PhOrder.Contains(ph)) run.PhOrder.Add(ph);
                         foreach (var ev in r.Events)
                         {
                             if (ev.Type == HlEv.MechHit && ev.A == 0)
@@ -114,6 +141,8 @@ namespace Hardlight.Tests.QA
                                 int src = Source(ev, m, shots, near);
                                 string g = src >= 0 && run.GroupOf.TryGetValue(src, out var gg) ? gg : "unknown";
                                 run.By.TryGetValue(g, out float v); run.By[g] = v + ev.V; run.Total += ev.V;
+                                if (!run.Ph.TryGetValue(ph, out var pd)) run.Ph[ph] = pd = new Dictionary<string, float>();
+                                pd.TryGetValue(g, out float pv); pd[g] = pv + ev.V;
                             }
                             else if (ev.Type == HlEv.DroneTell)
                             {
@@ -135,6 +164,7 @@ namespace Hardlight.Tests.QA
                                 }
                             }
                         r.Events.Clear();
+                        if (survive && !m.Dead && m.Armor < m.MaxArmor) m.Armor = m.MaxArmor;   // survive-and-count: armour back to full each tick, every hit still counted
                     }
                 }
                 catch (Exception e) { exc = e.GetType().Name + ": " + e.Message; }
@@ -142,6 +172,14 @@ namespace Hardlight.Tests.QA
                 string outcome = r.State == RaidState.Extracted ? "extracted" : mm.Dead ? "dead" : r.State == RaidState.Lost ? "lost" : "timeout";
                 sb.AppendLine($"seed {seed}: {outcome} at {r.Clock:0} s, phase {r.Phase}, relays {r.RelaysSpliced}/{r.RelaysPlaced}, armour left {Math.Max(0, mm.Armor):0}/{mm.MaxArmor:0}, crackdown tier {r.CrackdownTier}{(exc != null ? ", exception " + exc : "")}");
                 sb.AppendLine("  lost " + run.Total.ToString("0") + ": " + Split(run.By, run.Total));
+                foreach (var ph in run.PhOrder)
+                {
+                    run.Ph.TryGetValue(ph, out var pd); pd = pd ?? new Dictionary<string, float>(); float pt = 0; foreach (var v in pd.Values) pt += v;
+                    sb.AppendLine($"    {ph} ({run.PhT[ph]:0} s): lost {pt:0} ({(run.PhT[ph] > 0 ? pt / run.PhT[ph] * 60f : 0):0}/min): {Split(pd, pt)}");
+                    if (!allPh.TryGetValue(ph, out var ad)) allPh[ph] = ad = new Dictionary<string, float>();
+                    foreach (var kv in pd) { ad.TryGetValue(kv.Key, out float av); ad[kv.Key] = av + kv.Value; }
+                    allPhT.TryGetValue(ph, out float at); allPhT[ph] = at + run.PhT[ph];
+                }
                 sb.AppendLine("  engaged drone height over the mech's floor: " + Stats(run.Engaged));
                 sb.AppendLine("  ... at each wind-up tell: " + Stats(run.AtTell));
                 var hb = new StringBuilder(); foreach (var kv in run.HighBy) hb.Append($"{kv.Key} {kv.Value}, ");
@@ -151,7 +189,12 @@ namespace Hardlight.Tests.QA
                 foreach (var kv in run.By) { allBy.TryGetValue(kv.Key, out float v); allBy[kv.Key] = v + kv.Value; }
                 allTotal += run.Total; allEng.AddRange(run.Engaged); allTell.AddRange(run.AtTell);
             }
-            sb.AppendLine($"all seeds: lost {allTotal:0}: {Split(allBy, allTotal)}");
+            sb.AppendLine($"all seeds{(survive ? " (survive-and-count: armour refilled every tick)" : "")}: lost {allTotal:0}: {Split(allBy, allTotal)}");
+            foreach (var ph in PhaseNames)
+            {
+                if (!allPhT.ContainsKey(ph)) continue; allPh.TryGetValue(ph, out var ad); ad = ad ?? new Dictionary<string, float>(); float t = 0; foreach (var v in ad.Values) t += v;
+                sb.AppendLine($"  {ph} ({allPhT[ph]:0} s): lost {t:0} ({(allPhT[ph] > 0 ? t / allPhT[ph] * 60f : 0):0}/min): {Split(ad, t)}");
+            }
             sb.AppendLine("  engaged drone height: " + Stats(allEng));
             sb.AppendLine("  at tell: " + Stats(allTell));
             QaOpRun.Save("uplink-damage", "probe.txt", sb.ToString());

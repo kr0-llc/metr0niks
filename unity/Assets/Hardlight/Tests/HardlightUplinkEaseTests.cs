@@ -12,34 +12,36 @@ namespace Hardlight.Tests
     {
         const int Hz = FixedClock.Hz;
 
-        // A street spot a mech stands on and a roof at least 20 m above it, 14 to 30 m away (inside the drone's reach), on the Undercity map.
+        // On the relay-0 leg (the insertion to Relays[0], where the playtest's drones rode the roofs): the first spot on that line a mech stands on,
+        // at street level, with a flat roof at least 20 m above it 14 to 30 m away (inside the drone's reach).
         static bool FindRoofBy(Raid r, out float sx, out float sz, out float rx, out float rz, out float roof)
         {
-            var g = r.District.Grid; float top = g.H;
-            for (int z = 24; z < g.D - 24; z += 8)
-                for (int x = 24; x < g.W - 24; x += 8)
-                {
-                    float fs = r.FloorAt(x, z, HlTune.MechRadius, top);
-                    if (fs > 2f || r.Nav.NodeAt(x, fs, z) < 0) continue;
-                    for (int a = 0; a < 8; a++)
-                        for (float d = 14f; d <= 30f; d += 4f)
-                        {
-                            float ux = a == 0 ? 1 : a == 1 ? -1 : a == 2 || a == 3 ? 0 : a < 6 ? 0.7071f : -0.7071f;
-                            float uz = a == 2 ? 1 : a == 3 ? -1 : a < 2 ? 0 : a == 4 || a == 6 ? 0.7071f : -0.7071f;
-                            float qx = x + ux * d, qz = z + uz * d, fr = r.FloorAt(qx, qz, 2f, top);
-                            if (fr < fs + 20f || fr > fs + 40f) continue;
-                            if (r.FloorAt(qx, qz, 0.5f, top) != fr) continue;   // a flat roof, not an edge
-                            sx = x; sz = z; rx = qx; rz = qz; roof = fr; return true;
-                        }
-                }
+            var g = r.District.Grid; float top = g.H; var m0 = r.Mechs[0]; var rel = r.Relays[0];
+            float x0 = m0.X, z0 = m0.Z, lx = rel.X - x0, lz = rel.Z - z0, len = (float)System.Math.Sqrt(lx * lx + lz * lz), f0 = r.FloorAt(x0, z0, HlTune.MechRadius, top);
+            for (float t = 0; t <= len; t += 4f)
+            {
+                float x = x0 + lx / len * t, z = z0 + lz / len * t, fs = r.FloorAt(x, z, HlTune.MechRadius, top);
+                if (fs > f0 + 2f || r.Nav.NodeAt(x, fs, z) < 0) continue;
+                for (int a = 0; a < 8; a++)
+                    for (float d = 14f; d <= 30f; d += 4f)
+                    {
+                        float ux = a == 0 ? 1 : a == 1 ? -1 : a == 2 || a == 3 ? 0 : a < 6 ? 0.7071f : -0.7071f;
+                        float uz = a == 2 ? 1 : a == 3 ? -1 : a < 2 ? 0 : a == 4 || a == 6 ? 0.7071f : -0.7071f;
+                        float qx = x + ux * d, qz = z + uz * d, fr = r.FloorAt(qx, qz, 2f, top);
+                        if (fr < fs + 20f || fr > fs + 40f) continue;
+                        if (r.FloorAt(qx, qz, 0.5f, top) != fr) continue;   // a flat roof, not an edge
+                        sx = x; sz = z; rx = qx; rz = qz; roof = fr; return true;
+                    }
+            }
             sx = sz = rx = rz = roof = 0; return false;
         }
 
         static Raid Setup(out Enemy d, out float floor, out float roof)
         {
             var r = new Raid(HlTune.Seed, 1, false);
+            Assert.Greater(r.Relays.Count, 0, "the Undercity lists its relays");
             r.Dev.God = true; r.Queue.Clear(); r.ClearEnemies(); r.Events.Clear();
-            Assert.IsTrue(FindRoofBy(r, out float sx, out float sz, out float rx, out float rz, out roof), "a street with a high roof beside it");
+            Assert.IsTrue(FindRoofBy(r, out float sx, out float sz, out float rx, out float rz, out roof), "a street spot on the relay-0 leg with a high roof beside it");
             var m = r.Mechs[0];
             m.X = sx; m.Z = sz; m.Y = r.FloorAt(sx, sz, HlTune.MechRadius, r.District.Grid.H); m.Vx = m.Vy = m.Vz = 0; m.Grounded = true;
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
