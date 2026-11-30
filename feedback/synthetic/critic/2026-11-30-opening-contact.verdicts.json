@@ -1,0 +1,20 @@
+{
+  "request_id": "2026-11-30-opening-contact",
+  "round": 1,
+  "verdicts": [
+    { "id": "dialogue.opening-contact.1", "status": "pass", "score": 0.74, "note": "24 words. No Uplink promise; 'State's sitting on our insertion point' shows who holds the block (lore/factions/faction.government.md:4) and fits First Light as a Liberation from the insertion (design/prototypes/hardlight-tdd.md:84, :320). Hands off cleanly to Spooky J at the garage. Lower score: no count, so less of Dz33's 'numbers first' (lore/characters/char.dz33.md:32), and it shares the 'yo' opening with candidate 5." },
+    { "id": "dialogue.opening-contact.2", "status": "pass", "score": 0.8, "note": "25 words, at the limit. 'One mech, one pilot: you.' is Dz33 counting the crew (lore/characters/char.dz33.md:33). 'line's up' is a new opening and a good radio beat. No Uplink promise. Weaker: 'Krew needs our insertion cleared' mixes third and first person, and it never says who holds the insertion." },
+    { "id": "dialogue.opening-contact.3", "status": "fail", "reason": ["26 words; a dialogue line is at most 25 (lore/style.md:23). Deterministic check FAIL, final."] },
+    { "id": "dialogue.opening-contact.4", "status": "fail", "reason": ["26 words; a dialogue line is at most 25 (lore/style.md:23). Deterministic check FAIL, final."] },
+    { "id": "dialogue.opening-contact.5", "status": "pass", "score": 0.84, "note": "24 words. 'One pilot, one mech, one block to clear by our insertion' puts numbers first, as Dz33's voice profile says (lore/characters/char.dz33.md:32), and states kr0's framing (block by the insertion, the only mech) most exactly. No Uplink promise. The tool takes points off for the 'yo' opening it shares with candidate 1." }
+  ],
+  "regenerate": false,
+  "avoid": [
+    "more than 25 words counting the leading '...' as a word (3 and 4 were 26)"
+  ],
+  "notes": [
+    "Format: the candidates file nests the list under 'candidates:' with indented items. tools/rag/lib.mjs parseYamlList reads only top-level '- key:' items, so lore:critic on that file finds 0 candidates. I ran the check on a flattened copy in the scratchpad. The lore-writer should flatten the file (top-level list, as in 2026-11-23-convoy-radio.candidates.yaml) before the keep run.",
+    "All five share 'You're the only mech' and then Spooky J's 'No mech?'. That follows kr0's framing (the only pilot with a mech, but no frame fitted yet), so it is not a fail. kr0 should still see that the two lines sit side by side.",
+    "Stale GDD: design/gdd.md:42 and :635 still call First Light 'one Uplink raid'. hardlight-tdd.md:84 and :320 have op 1's step 0 as a Liberation. This is for gdd-keeper; I scored against the TDD and kr0's brief."
+  ]
+}

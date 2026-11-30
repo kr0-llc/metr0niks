@@ -1,0 +1,59 @@
+{
+  "request_id": "2026-11-30-opening-contact",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "dialogue.opening-contact.1",
+      "slot": "opening.contact",
+      "status": "pass",
+      "reason": [],
+      "warnings": [
+        "same opening as a stronger candidate: \" yo\""
+      ],
+      "score": 0.645,
+      "kept": true
+    },
+    {
+      "id": "dialogue.opening-contact.2",
+      "slot": "opening.contact",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "dialogue.opening-contact.3",
+      "slot": "opening.contact",
+      "status": "fail",
+      "reason": [
+        "26 words; a dialogue is at most 25 (lore/style.md Lengths)",
+        "critic agent: 26 words; a dialogue line is at most 25 (lore/style.md:23). Deterministic check FAIL, final."
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "dialogue.opening-contact.4",
+      "slot": "opening.contact",
+      "status": "fail",
+      "reason": [
+        "26 words; a dialogue is at most 25 (lore/style.md Lengths)",
+        "critic agent: 26 words; a dialogue line is at most 25 (lore/style.md:23). Deterministic check FAIL, final."
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "dialogue.opening-contact.5",
+      "slot": "opening.contact",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.995,
+      "kept": true
+    }
+  ]
+}
