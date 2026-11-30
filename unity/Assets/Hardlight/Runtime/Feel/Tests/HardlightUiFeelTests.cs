@@ -289,7 +289,7 @@ namespace Hardlight.Tests
             var cues = new[] { UiCues.SplashIn, UiCues.NameStamp, UiCues.Sticker, UiCues.InkWipe, UiCues.CountTick(0.5f), UiCues.CountDone, UiCues.Stamp(true), UiCues.Stamp(false),
                 UiCues.StampAfter(true), UiCues.StampAfter(false), UiCues.PauseIn, UiCues.BeatTick, UiCues.BwChime(0), UiCues.EffectsPreview,
                 UiCues.PrinterTick(0), UiCues.PrinterTick(1), UiCues.DestroyedStamp, UiCues.DestroyedAfter,
-                UiCues.Tab(GarageScreen.Tab.Parts), UiCues.Tab(GarageScreen.Tab.Powers), UiCues.Tab(GarageScreen.Tab.NextRaid) };
+                UiCues.Tab(GarageScreen.Tab.Parts), UiCues.Tab(GarageScreen.Tab.Powers) };
             foreach (var c in cues) { Assert.AreNotEqual(Sfx.None, c.Sound); Assert.Greater(c.Volume, 0f); Assert.LessOrEqual(c.Volume, 1f); }
         }
 
@@ -476,7 +476,6 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(Sfx.NetIn, UiCues.Tab(GarageScreen.Tab.Powers).Sound);
             Assert.AreEqual(Sfx.Whoosh, UiCues.Tab(GarageScreen.Tab.Parts).Sound);
-            Assert.AreEqual(Sfx.Whoosh, UiCues.Tab(GarageScreen.Tab.NextRaid).Sound);
             Assert.Less(UiCues.Tab(GarageScreen.Tab.Powers).Volume, UiCues.Stamp(true).Volume, "under the button's own click weight");
         }
 

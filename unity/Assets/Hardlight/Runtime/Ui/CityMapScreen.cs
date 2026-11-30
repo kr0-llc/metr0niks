@@ -153,6 +153,7 @@ namespace Hardlight.Runtime.Ui
             var bk = HlUi.Img(root, "Bank", HlUi.Panel, GunmetalLight, new Vector2(330, 492), new Vector2(230, 52), new Vector2(0.5f, 0.5f));
             BankText = HlUi.Label(bk.rectTransform, "", 30, White, Vector2.zero, new Vector2(210, 48), TextAnchor.MiddleCenter, true);
             BuildCrack(root);   // GDD-D158: the op meter
+            DaoFeed.Build(root, () => game != null && game.Campaign != null && !game.InCoop, () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left
 
             for (int id = 1; id <= Ops.Count; id++) BuildCard(root, id);
             for (int id = 1; id < Ops.Count; id++)   // the chevrons between the cards: the story's order
