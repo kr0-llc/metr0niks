@@ -1,0 +1,568 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-11-30-liberation-uplink-build",
+  "date": "2026-11-30",
+  "mode": "build",
+  "brief": {
+    "path": "inline (orchestrator prompt)",
+    "change_ref": "3b68119f7",
+    "budget": {
+      "max_findings": 10
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "BOARD.md#liberation-uplink-split-and-the-simple-objective-hud-2026-11-29-plan"
+    },
+    {
+      "path": "decisions/gdd-decisions.md#GDD-D207"
+    },
+    {
+      "path": "decisions/gdd-decisions.md#GDD-D208"
+    },
+    {
+      "path": "decisions/gdd-decisions.md#GDD-D209"
+    },
+    {
+      "path": "decisions/gdd-decisions.md#GDD-D210"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/play-log.txt"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-drop-splash-first-light-liberation.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-first-light-liberation-drop.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-step2-random-stop-chapel.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-uplink-drop-splice-0-of-3.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/uplink-splice1-stamp-1.2s.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/uplink-splice1-response-landing-1.8s.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/uplink-splice2-response-1.5s.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-29-liberation-interact/zone-ring-wave4.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-29-liberation-interact/vault-prompt-in-reach.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-29-liberation-interact/vault-cracked.png"
+    },
+    {
+      "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md"
+    },
+    {
+      "path": "feedback/synthetic/game-feel/2026-11-30-crackdown-build.md"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/HlHud.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Runtime/Feel/InteractFx.cs"
+    },
+    {
+      "path": "unity/Assets/Hardlight/Sim/RaidCrackdown.cs"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "Not a block. Op 1's shape works on stills: First Light's splash job line, the stop's repair row, SPLICE RELAYS 0 OF 3, responses 1.75 s after each splice with a Krew bark. Concerns: no splash before the Uplink raid, no fun criterion measured in a mortal run, no Crackdown in the first Uplink minutes, the reset reward unseen.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "The Uplink raid, op 1's big new step, starts with no drop splash: no job line, contract, condition or twist",
+      "evidence": [
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs",
+          "line": 278,
+          "quote": "DropIn();"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs",
+          "line": 261,
+          "quote": "else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/play-log.txt",
+          "line": 9,
+          "quote": "- CONTINUE -> straight into the Uplink raid (no splash from a stop's continue)."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-drop-splash-first-light-liberation.png",
+          "quote": "Capture: First Light gets the full splash with the job line HOLD THE BLOCK THROUGH FIVE WAVES: STAND IN THE ZONE TO TAKE IT., the contract and the condition."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 177,
+          "quote": "the game opens up step by step: fight, then rest and choose, then the big heist and boss."
+        }
+      ],
+      "recommendation": "Show the drop splash when CONTINUE leaves a stop into a solo raid, as the city map does (same PickShowsSplash rule). The Uplink is where relays, the hack, the boss and the only twist (Deeper insertion) arrive; today the player meets all of that cold, and a rolled twist or condition is never named. The splash's job line for the Uplink already names the boss (SplashWords.Job). This is the step's one framing beat; without it 'the big heist' reads as 'another map'.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "op 1 step 3: CONTINUE from the ? stop into the Uplink raid",
+        "dimension": "readability",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I pressed continue and was suddenly somewhere with relays and no idea why"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "ContinueFromRestStop drop path",
+            "file": "unity/Assets/Hardlight/Runtime/HlGame.Ops.cs",
+            "now": "DropIn() always",
+            "try": "ShowSplash() when PickShowsSplash(coopLink, raidNext), else DropIn()"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "high",
+      "title": "No natural, mortal run of op 1: every fun criterion for S1, S2 and S3 is still unmeasured",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/play-log.txt",
+          "line": 2,
+          "quote": "Inputs: dev console (freshsave, op 1, op next, god on, wave 5, tp, killall, crackdown, relays tp N) and HlRunner.ScriptedInput (E held, aim at the relay or terminal)."
+        },
+        {
+          "path": "BOARD.md",
+          "line": 170,
+          "quote": "solo ace at alert 1 finishes in 5 to 8 min and a first-time bot or playtester wins 4 of 5"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 174,
+          "quote": "solo ace alert-1 Uplink 6 to 9 min (D196 pacing); at least one fight at each relay; no 30 s stretch before the hack with no enemy within 60 m"
+        },
+        {
+          "path": "BOARD.md",
+          "line": 177,
+          "quote": "new-campaign run reaches the Uplink raid in under 15 min with no dead end; the stop always offers repair"
+        }
+      ],
+      "recommendation": "Before op 1 is called Done on feel, run one solo op 1 end to end with the QA ace pilot (or a human), god off, no tp, killall or crackdown jumps, banked (not a dev mission), and log: Liberation length, deaths, seconds with nobody in the zone, seconds capped at CLEAR THE WAVE; the stop time; Uplink length, a fight at each relay (y/n), the longest stretch with no enemy within 60 m before the hack, kill scrap before the boss; total new-campaign-to-Uplink-drop time. The stills prove the beats fire; they cannot show pacing or reward spacing, which is the question asked.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "op 1 end to end: First Light, ? stop, Uplink raid",
+        "dimension": "pacing",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The block took forever, then the heist was over before it felt dangerous"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "curve": [
+          {
+            "criterion": "Liberation 5 to 8 min, solo ace",
+            "measured": "374 s on S1 verify, scripted input and killall (not natural)"
+          },
+          {
+            "criterion": "Uplink 6 to 9 min",
+            "measured": "not measured (relays tp N, scripted E)"
+          },
+          {
+            "criterion": "a fight at each relay",
+            "measured": "responses seen landing, fights not played"
+          },
+          {
+            "criterion": "no 30 s with no enemy within 60 m before the hack",
+            "measured": "not logged"
+          },
+          {
+            "criterion": "new campaign to Uplink drop under 15 min",
+            "measured": "not measured (op next skip)"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "verifier run recipe",
+            "file": "art/hardlight/playtest/ (next pass)",
+            "now": "dev console jumps, god on",
+            "try": "QaLive.Pilot(\"ace\") through all three steps, god off, banked op, timings and enemy-distance log"
+          }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "Op 1's Uplink has no Crackdown patrol for its first minutes after the Liberation reset",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 18,
+          "quote": "in an Uplink raid its full tier table of patrols applies from the drop, on top of the splice responses"
+        },
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 19,
+          "quote": "A Liberation extract resets the op's Crackdown meter to 0, so the Uplink raid after it starts fresh."
+        },
+        {
+          "path": "unity/Assets/Hardlight/Sim/RaidCrackdown.cs",
+          "line": 96,
+          "quote": "never inside the raid's first CrackFirstMin seconds (GF-5). Tier 0 plans none."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/play-log.txt",
+          "line": 13,
+          "quote": "t 24 to 92 s: crackPts 24 -> 92, tier 0, no patrol yet (tier 1 at 300 pts)."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-crackdown-pass/NOTES.md",
+          "line": 23,
+          "quote": "0 to 300 points took 3:15 with steady kills (noise about doubles the 1/s clock). Tier 1 by time alone would be 5:00."
+        }
+      ],
+      "recommendation": "Op 1's Uplink always starts at tier 0, so 'Crackdown from the drop' adds nothing for roughly 3 minutes; pressure between wave 1 and splice 1 is only the light approach trickle. The verifier had to jump to tier 2 to see a patrol before a splice. Either accept that op 1's Uplink is the gentle one (and say so), or give tier 0 a sparse patrol row in an Uplink raid, or have the trickle carry the gap. Check with GF-2's 60 m log before choosing; this is the criterion most at risk.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink raid, wave 1 cleared to splice 1",
+        "dimension": "downtime",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I walked to the first relay through an empty city"
+        },
+        "rubric": {
+          "readable": 2,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "t_s": 24,
+            "crack_pts": 24,
+            "tier": 0,
+            "patrols": 0
+          },
+          {
+            "t_s": 92,
+            "crack_pts": 92,
+            "tier": 0,
+            "patrols": 0
+          },
+          {
+            "t_s": "~195 (natural est.)",
+            "crack_pts": 300,
+            "tier": 1,
+            "patrols": "first row"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "Uplink tier-0 patrol row",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs (CrackEvery / CrackRow)",
+            "now": "tier 0 plans none",
+            "try": "one walker every ~45 s in an Uplink raid at tier 0, after CrackFirstMin; or a denser approach trickle until splice 1"
+          }
+        ],
+        "basis": "played"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "The Liberation's real reward (Crackdown reset) is still never shown, now that it lands in op 1",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/play-log.txt",
+          "line": 7,
+          "quote": "auto extract -> report EXTRACTED (dev mission: not banked, so the op stays at step 0, TDD-D50)."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-uplink-drop-splice-0-of-3.png",
+          "quote": "Capture: the Uplink drop shows CRACKDOWN · TIER 0 with an empty bar; nothing says this was earned by the Liberation."
+        },
+        {
+          "path": "feedback/synthetic/game-feel/2026-11-30-crackdown-build.md",
+          "line": 23,
+          "quote": "**GF-3** (campaign, reward_cadence, satisfying 0): GDD-D208's reset is the Liberation's real reward, but nothing on screen says so."
+        }
+      ],
+      "recommendation": "Carried from the Crackdown build's GF-3, now live in the campaign. Say it at LIBERATED, put a 'Crackdown reset' line on the report in place of +N, and let the Uplink's meter open at 0 with one beat (a drain or a Krew line). Then verify on a banked op 1, not a dev mission, which also shows the real bounty and report the dev run hid.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "LIBERATED, the report, the Uplink drop",
+        "dimension": "reward_cadence",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I held the block and all I got was 30 scrap"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 0,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "report Crackdown line after a Liberation",
+            "file": "unity/Assets/Hardlight/Runtime/Ui/ReportScreen.cs",
+            "now": "no Crackdown line",
+            "try": "CRACKDOWN RESET · TIER n -> 0"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "medium",
+      "title": "Splice responses land 64 to 97 m out, out of frame: the 'hornet's nest' is heard, not seen",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/play-log.txt",
+          "line": 15,
+          "quote": "first EnemySpawn 1.75 s after the splice at 64 m from the mech, then 1.87 s and 1.98 s (3 units)."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/uplink-splice1-response-landing-1.8s.png",
+          "quote": "Capture at 1.8 s: Spooky J card 'Ticks on the street. Dash to shake them off you.', no landing unit or streak in frame."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/uplink-splice2-response-1.5s.png",
+          "quote": "Capture at 1.5 s: three dashed drop rings pinned at the top edge between the objective bar and the Crackdown plate; Dao card 'Elite walker.'"
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/Feel/InteractFx.cs",
+          "line": 23,
+          "quote": "public const float StampLife = 0.9f, StampIn = 0.06f, StampOut = 0.3f, StampScale = 1.35f;"
+        }
+      ],
+      "recommendation": "The timing is right (1.75 s, exact) and the barks sell it, but the landing itself is off screen, so cause and effect rest on a card and edge rings jammed in the HUD band. Keep D209's 60 to 100 m; add an on-screen sky streak that crosses the frame toward the landing, and drop the edge rings a row below the HUD band. Re-capture at 0.3 to 0.9 s: the SPLICED stamp lives 0.9 s, so none of the captures (1.2 s and later) show it; what is left is a pale RELAY SPLICED · n OF 3 bar.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "splice complete to the response's first drop",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I spliced it and nothing happened until I walked into them"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "response sky streak",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/RelayFx.cs",
+            "now": "not visible in the 1.5 and 1.8 s stills",
+            "try": "a streak from the top of the frame toward the landing, 0.3 to 1.75 s after SPLICED"
+          },
+          {
+            "param": "off-screen drop ring inset",
+            "file": "unity/Assets/Hardlight/Runtime (drop markers)",
+            "now": "pinned at y ~55 px at 720p, in the HUD band",
+            "try": "inset below the objective strip and the Crackdown plate"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "medium",
+      "title": "First Light front-loads contract, condition and a vault; D210 says vaults debut in the Uplink raid",
+      "evidence": [
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 17,
+          "quote": "Vaults debut in the Uplink raid."
+        },
+        {
+          "path": "decisions/gdd-decisions.md",
+          "line": 19,
+          "quote": "only the band-2 vault opens, the others are sealed (default, a question for kr0)"
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-drop-splash-first-light-liberation.png",
+          "quote": "Capture: the first mission's splash carries contract Wrecking crew and condition Heat wave (heavy damage and ATB modifiers) beside the job line."
+        },
+        {
+          "path": "art/hardlight/playtest/2026-11-29-liberation-interact/vault-cracked.png",
+          "quote": "Capture: a Liberation vault cracked: +10 CUBES, CRACKED, OVERCLOCK and a VAULT CRACKED banner."
+        }
+      ],
+      "recommendation": "kr0's aim for op 1 is to show the game progressively. Step 1 now teaches the zone, waves, Crackdown, pods, a contract, a condition and a vault; step 3 adds relays, hack and boss. Ask kr0 to settle the D208/D210 vault contradiction (sealed in First Light would match 'vaults debut in the Uplink raid' and move a reward to step 3), and consider no condition on op 1 step 0. With S6's tutorial beats coming, step 1 is the crowded one.",
+      "routes_to": "kr0",
+      "details": {
+        "loop_level": "campaign",
+        "beat": "op 1 step 1 (First Light) versus step 3 (Uplink)",
+        "dimension": "pacing",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "The first mission threw six systems at me; the heist had nothing new but relays"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": [
+          {
+            "step": 1,
+            "new": "zone, waves, Crackdown, pods, contract, condition, band-2 vault"
+          },
+          {
+            "step": 2,
+            "new": "? stop (random draw; Chapel vows in the capture), repair"
+          },
+          {
+            "step": 3,
+            "new": "relays, splice responses, hack, boss, extract zone, twist pool"
+          }
+        ],
+        "knobs": [
+          {
+            "param": "band-2 vault in First Light",
+            "file": "unity/Assets/Hardlight/Sim/RaidVaults.cs",
+            "now": "opens",
+            "try": "sealed in op 1 step 0 (D210 wording); open in later Liberations"
+          },
+          {
+            "param": "condition roll on op 1 step 0",
+            "file": "unity/Assets/Core/Rules/MissionMods.cs",
+            "now": "rolls (Heat wave in the capture)",
+            "try": "none on First Light, as the twist already is"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "The Liberation's 'Left on the floor: 26' toast greets the pilot at the Uplink drop",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-30-uplink-opflow/op1-uplink-drop-splice-0-of-3.png",
+          "quote": "Capture: at the Uplink's t 0, under SPLICE RELAYS 0 OF 3, a large toast reads 'Left on the floor: 26'."
+        },
+        {
+          "path": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+          "line": 490,
+          "quote": "case HlEv.Extracted: if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;"
+        }
+      ],
+      "recommendation": "Clear HUD toasts when a new raid drops (or on Extracted's report). The first words of the heist are a loss line from the last mission, sitting right under the objective. The 26 itself comes from a killall run; whether real Liberations strand cubes outside the zone is a GF-2 question.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink drop, t 0",
+        "dimension": "readability",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "Why is it telling me I lost something before I've started?"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "toast queue on DropIn",
+            "file": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+            "now": "survives the report and the stop",
+            "try": "cleared on DropIn"
+          }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-8",
+      "severity": "low",
+      "title": "The vault crack piles three words on the mech (+10 CUBES, CRACKED, OVERCLOCK) plus a banner",
+      "evidence": [
+        {
+          "path": "art/hardlight/playtest/2026-11-29-liberation-interact/vault-cracked.png",
+          "quote": "Capture: +10 CUBES, CRACKED and a large pink OVERCLOCK overlap on the mech, with the VAULT CRACKED · +10 CUBES · OVERCLOCK POD · BANK THEM AT EXTRACT banner above."
+        }
+      ],
+      "recommendation": "The beat is satisfying (S5's hold works: cracked in about 2.5 s at 9 m), but the reward words stack. Stagger them (CRACKED first, the loot words 0.3 s later and offset), or let the banner carry the loot and keep only CRACKED on the object.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "vault cracked",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "Something good happened but I couldn't read what"
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 2,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "knobs": [
+          {
+            "param": "loot word delay after CRACKED",
+            "file": "unity/Assets/Hardlight/Runtime/Feel/VaultFx.Beats.cs",
+            "now": "same beat",
+            "try": "0.3 s later, offset up and aside"
+          }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Anything in motion or with sound: the keycap pop, the rising tone and clicks each 25%, the lock-in clunk, the lens punch, the Liberation 3 s side call arrow (stills only, audio muted).",
+    "The SPLICED and HACKED stamps on screen (0.9 s life; captures at 1.2 s and later). The hack and the boss after splice 3 were not captured.",
+    "A relay or the terminal held by hand, the dim ring at 2x reach, first-try counts (S5 criteria; playtester's job).",
+    "A lost op 1 Uplink restarting at the Uplink step; old saves and codes (not played).",
+    "Co-op: zone share, splice responses per splicer, the stop in co-op.",
+    "The objective strip and the UPLINK READY top line in a Liberation: S4, out of scope.",
+    "Zone drift under walker shoves: kr0 ruled leave it (crackdown-build GF-6), not re-raised.",
+    "Liberation scrap per minute against the Uplink (EX-2 watch): needs a sweep.",
+    "No Bash in this run: rag:context, lore:ask and node tests/crew/report-check.mjs were not run. Queries still needed: lore:ask 'First Light Liberation', 'Uplink raid relays splice'; run report-check on this file."
+  ]
+}

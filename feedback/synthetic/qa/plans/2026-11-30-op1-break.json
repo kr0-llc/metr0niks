@@ -1,0 +1,46 @@
+{
+ "name": "2026-11-30-op1-break",
+ "note": "Op 1 break plan baseline (see 2026-11-30-op1-break.md, scene L-0): a dev Liberation on the Undercity, god and infinite ammo, check watch on, `log state` every 30 s. Walk to the zone, fight every wave, break no rule on purpose. Oracles: softlock (fill capped at CLEAR THE WAVE with no living wave unit, a wave never called after the 20 s backstop), sequence (LIBERATED before wave 5 ends or before the fill is full; after S7, before the third camera falls), nan (fill outside 0..1). Keep the hashes: the co-op scenes compare against them. Dev-marked: banks nothing.",
+ "flags": {
+  "god": true,
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "commands": [
+  "liberation 7",
+  "god on",
+  "infinite ammo on"
+ ],
+ "script": [
+  {
+   "t": 30,
+   "cmd": "log state"
+  },
+  {
+   "t": 60,
+   "cmd": "log state"
+  },
+  {
+   "t": 90,
+   "cmd": "check"
+  },
+  {
+   "t": 120,
+   "cmd": "log state"
+  },
+  {
+   "t": 180,
+   "cmd": "check"
+  },
+  {
+   "t": 240,
+   "cmd": "log state"
+  },
+  {
+   "t": 300,
+   "cmd": "check"
+  }
+ ],
+ "check": true
+}

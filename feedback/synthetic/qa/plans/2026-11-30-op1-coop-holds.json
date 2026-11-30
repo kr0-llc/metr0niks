@@ -1,0 +1,33 @@
+{
+ "name": "2026-11-30-op1-coop-holds",
+ "note": "Scene C-6, two pilots on one hold (GDD-D207 kept progress). Co-op Uplink: the host first types `op 1`, `op next`, `op next` in solo (op is off in co-op), then hosts; the room plays op 1's Uplink. Apply in the host's raid. Both pilots hold E on the same relay from opposite sides, then on two relays on the same tick, then one lets go at 90% and the other finishes; the same at the terminal (2 s) and the band-2 vault (2.5 s). Breaks: the hold fills twice as fast, two SPLICED stamps or two splice responses for one relay, kept progress credited to the wrong pilot, the hack completing on both machines on different ticks. `log state` on both at each completion. Oracles: sequence, desync.",
+ "flags": {
+  "god": true,
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "script": [
+  {
+   "t": 10,
+   "cmd": "log state"
+  },
+  {
+   "t": 40,
+   "cmd": "log state"
+  },
+  {
+   "t": 70,
+   "cmd": "log state"
+  },
+  {
+   "t": 100,
+   "cmd": "log state"
+  },
+  {
+   "t": 130,
+   "cmd": "check"
+  }
+ ],
+ "check": true
+}

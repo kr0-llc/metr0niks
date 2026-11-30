@@ -1,0 +1,38 @@
+{
+ "name": "2026-11-30-op1-boss-staging",
+ "note": "Scene B-1: op 1's Uplink boss staging at alert 1. Level-1 Uplink, god off, demolition. `relays splice all` at once, then hold E at the terminal within 3 s (the hack right after splice 3 must cancel every unlanded response unit, GDD-D209 EX-4). Count wave-5 minors alive with `check` and by eye: never over 4 at alert 1 (GDD-D186); kill the Juggernaut while minors live: only its own drones and tick swarms die (BossWipe; GDD-D225 rejected), the charge trickle fights on; the boss's leap near the zone edge lands in the box. Then run it again with `killall` at t 10 before the hack (0 kills). Oracles: nan (enemies over the cap), sequence (extract offered with the boss alive, charge passing 100% early), softlock (charge at 100% waits only for the boss).",
+ "level": 1,
+ "loadout": "demolition",
+ "flags": {
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "commands": [
+  "relays splice all",
+  "relays"
+ ],
+ "script": [
+  {
+   "t": 10,
+   "cmd": "check"
+  },
+  {
+   "t": 30,
+   "cmd": "check"
+  },
+  {
+   "t": 60,
+   "cmd": "check"
+  },
+  {
+   "t": 90,
+   "cmd": "log state"
+  },
+  {
+   "t": 120,
+   "cmd": "check"
+  }
+ ],
+ "check": true
+}

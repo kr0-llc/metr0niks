@@ -1,0 +1,40 @@
+{
+ "name": "2026-11-30-op1-coop-lib-hash",
+ "note": "Scene C-1/C-2, co-op Liberation desync and the downed partner. Two Xephyr dev players (host -hlplayers 2 -hlhostlan, guest -hlip 127.0.0.1, each its own -hlsavedir temp). Host types `liberation 7` in the lobby (if the room still plays the climb, as `convoy` did on 11-22 (H1), use a fresh host campaign: its room plays First Light, which is the Liberation now), starts, then applies this file in the raid (the script runs only in the host's raid). Both stand in the zone, then only the guest, then nobody; at t 100 the elites kill the guest (a downed mech must neither fill nor contest). Guest types `log state` at the same raid seconds. Oracles: desync (hashes differ at a tick), sequence (LIBERATED with the downed guest counted, bounty paid twice to one pilot), softlock (fill frozen with the host alone inside).",
+ "flags": {
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "script": [
+  {
+   "t": 15,
+   "cmd": "log state"
+  },
+  {
+   "t": 45,
+   "cmd": "log state"
+  },
+  {
+   "t": 75,
+   "cmd": "log state"
+  },
+  {
+   "t": 100,
+   "cmd": "spawn walker elite 6"
+  },
+  {
+   "t": 130,
+   "cmd": "log state"
+  },
+  {
+   "t": 200,
+   "cmd": "log state"
+  },
+  {
+   "t": 260,
+   "cmd": "check"
+  }
+ ],
+ "check": true
+}

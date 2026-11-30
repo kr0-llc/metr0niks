@@ -1,0 +1,38 @@
+{
+ "name": "2026-11-30-op1-uplink-wave-jump",
+ "note": "Scene D-1: `wave N` in an Uplink raid that no longer has counted waves (GDD-D209, S2). The level-1 climb raid is an Uplink raid on the Undercity. `wave 3` runs resetExtract(3) and beginWave(3) (Sim/RaidDev.cs 125-131) in a relay raid: watch for a wave counter or WAVE text coming back in the strip, a second splice response for a relay already spliced, the trickle starting twice, or the terminal unlocking without 3 splices. Then `relays splice all`, hold E at the terminal by hand, and `wave 5` during the charge. Oracles: sequence, softlock. A dev trap like the 11-23 F9: never repro a relay bug through `wave`.",
+ "level": 1,
+ "flags": {
+  "god": true,
+  "infinite": [
+   "ammo"
+  ]
+ },
+ "commands": [
+  "wave 3",
+  "relays"
+ ],
+ "script": [
+  {
+   "t": 5,
+   "cmd": "check"
+  },
+  {
+   "t": 20,
+   "cmd": "relays splice all"
+  },
+  {
+   "t": 22,
+   "cmd": "relays"
+  },
+  {
+   "t": 30,
+   "cmd": "check"
+  },
+  {
+   "t": 90,
+   "cmd": "check"
+  }
+ ],
+ "check": true
+}

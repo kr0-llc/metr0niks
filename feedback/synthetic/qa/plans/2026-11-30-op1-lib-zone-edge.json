@@ -1,0 +1,48 @@
+{
+ "name": "2026-11-30-op1-lib-zone-edge",
+ "note": "Scene L-5: the Liberation zone at its edges under load. After `liberation 7`, `wave 4`, `timescale 8`: stand exactly on the 25 m ring, then on a roof over the zone (above its height band), then jet-hover over the centre; let a Bulwark park inside and ticks latch on. Oracles: softlock (fill paused over 60 s with no wave unit able to leave: EX-3's 15 s contest rule must free it), nan (a body under the floor at the ring, fill out of range), sequence (wave 5 called before segment 4 is full). `timescale 1` before reading the HUD.",
+ "flags": {
+  "god": true,
+  "infinite": [
+   "ammo",
+   "heat"
+  ]
+ },
+ "commands": [
+  "liberation 7",
+  "god on",
+  "infinite ammo on",
+  "infinite heat on",
+  "wave 4",
+  "spawn bulwark 2 ahead 20",
+  "spawn tick 6 ahead 15",
+  "timescale 8"
+ ],
+ "script": [
+  {
+   "t": 20,
+   "cmd": "check"
+  },
+  {
+   "t": 60,
+   "cmd": "check"
+  },
+  {
+   "t": 90,
+   "cmd": "wave 5"
+  },
+  {
+   "t": 120,
+   "cmd": "check"
+  },
+  {
+   "t": 180,
+   "cmd": "timescale 1"
+  },
+  {
+   "t": 181,
+   "cmd": "log state"
+  }
+ ],
+ "check": true
+}
