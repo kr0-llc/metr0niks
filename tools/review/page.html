@@ -679,8 +679,8 @@ function stale() { const t = Date.parse(String(D.built).replace(' ', 'T')); retu
 // Sync now: kr0's button. It fires the sync task (review/desk.json `sync`), which rebuilds and republishes the desk from main.
 (() => { const b = document.getElementById('syncb'); if (!b || !D.sync || D.readonly) return; b.hidden = false;
   b.onclick = async () => { b.disabled = true; b.textContent = 'Syncing…'; const n = await notify(null, D.sync); b.textContent = n === 'sent' ? 'Sync asked · reload in ~15 min' : 'Sync not sent: ' + n; if (n !== 'sent') b.disabled = false; }; })();
-async function notify(sid) {
-  const N = D.notify; if (!N) return 'off';
+async function notify(sid, trig) {
+  const N = trig || D.notify; if (!N) return 'off';
   let mcp = null; try { mcp = await window.claude?.use?.('mcp'); } catch (e) { mcp = null; }
   if (!mcp) return 'connector not available here';
   try { await mcp.callTool(N.server, N.tool, { trigger_id: N.trigger_id }); return 'sent'; }
