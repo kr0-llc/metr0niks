@@ -185,7 +185,7 @@ namespace Hardlight.Sim
 
         // ---- the hold's target (AH-9, EX-10, GDD-D207 (3)): one arbitration for vaults, relays and the terminal
 
-        public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3;
+        public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3, HoldBox = 4;   // HoldBox: GDD-D213, First Light's Krew junction box (RaidTutorial)
         /// <summary>GDD-D207 (3): with two in reach the hold goes to the one nearest the pilot's aim within this many degrees, else the nearest.</summary>
         public const float HoldAimDeg = 60f;
         const float HoldAimCos = 0.5f;   // cos(HoldAimDeg): a constant, so no System.Math trig in the sim (detmath-ban)
@@ -240,6 +240,12 @@ namespace Hardlight.Sim
                         if (d < best) { best = d; kind = HoldRelay; idx = r.Index; }
                         if (aims && aimCos(ax, az, q, r.X, r.Z, out float c) && c > bestCos) { bestCos = c; aKind = HoldRelay; aIdx = r.Index; }
                     }
+                if (TutStage == TutStep.Box && tutBoxReach(q.X, q.Y, q.Z))   // GDD-D213 (EX-2): the box, its own kind: no relay count, guard, alert or trail
+                {
+                    float d = Dist2(q.X, q.Z, TutBoxX, TutBoxZ);
+                    if (d < best) { best = d; kind = HoldBox; idx = 0; }
+                    if (aims && aimCos(ax, az, q, TutBoxX, TutBoxZ, out float c) && c > bestCos) { bestCos = c; aKind = HoldBox; aIdx = 0; }
+                }
                 if (Phase == ExtractPhase.Approach && InReach(q))
                 {
                     float d = Dist2(q.X, q.Z, ExtractX, ExtractZ);

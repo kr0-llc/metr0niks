@@ -129,6 +129,7 @@ namespace Hardlight.Gen.Maps
             ulv.Interiors = MapInteriors.Read(spec);   // TDD-D55: read, never hashed
             var lib = LiberationMark(spec); if (lib.HasValue) ulv.Marks.Add(lib.Value);   // GDD-D208: appended last, so no older mark index moves
             ulv.Marks.AddRange(LibCameraMarks(spec));   // GDD-D214: the zone's State cameras, after the zone (no older mark index moves)
+            ulv.Marks.AddRange(TutorialMarks(spec));    // GDD-D213: First Light's training spots, last (no older mark index moves)
             return ulv;
         }
 
@@ -162,6 +163,30 @@ namespace Hardlight.Gen.Maps
                 list.Add(new Mark(MarkKind.LibCamera, m.X, m.Y, m.Z));
             }
             if (list.Count > 0 && !LiberationMark(spec).HasValue) throw new FormatException("map: 'lib-camera' landmarks without a 'liberation' zone");
+            return list;
+        }
+
+        /// <summary>GDD-D213: the `tut-*` landmark kinds in beat order, each read into a MarkKind.Tutorial mark whose Holds[0] is its index here.</summary>
+        public static readonly string[] TutorialKinds = { "tut-move", "tut-drones", "tut-walker", "tut-box" };
+
+        /// <summary>GDD-D213: First Light's training spots from the map's `tut-move`, `tut-drones`, `tut-walker` and `tut-box` landmarks (x, y, z the floor
+        /// cell), in role order. Empty without any; refused without the Liberation zone, with a role twice, or with only some of the four.</summary>
+        public static List<Mark> TutorialMarks(MapSpec spec)
+        {
+            var found = new Mark?[TutorialKinds.Length];
+            foreach (var m in spec.Landmarks)
+            {
+                int role = Array.IndexOf(TutorialKinds, m.Kind);
+                if (role < 0) continue;
+                if (found[role].HasValue) throw new FormatException("map: two '" + m.Kind + "' landmarks");
+                if (m.Y < 0) throw new FormatException("map: a '" + m.Kind + "' landmark below the street");
+                found[role] = new Mark(MarkKind.Tutorial, m.X, m.Y, m.Z, new[] { role });
+            }
+            var list = new List<Mark>();
+            foreach (var f in found) if (f.HasValue) list.Add(f.Value);
+            if (list.Count == 0) return list;
+            if (list.Count != found.Length) throw new FormatException("map: the 'tut-*' landmarks need all of " + string.Join(", ", TutorialKinds));
+            if (!LiberationMark(spec).HasValue) throw new FormatException("map: 'tut-*' landmarks without a 'liberation' zone");
             return list;
         }
 

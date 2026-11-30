@@ -48,7 +48,8 @@ namespace Hardlight.Gen.Tests
             int zone = -1, first = -1;
             for (int i = 0; i < Level.Marks.Count; i++) { if (Level.Marks[i].Kind == MarkKind.Liberation) zone = i; if (Level.Marks[i].Kind == MarkKind.LibCamera && first < 0) first = i; }
             Assert.Greater(first, zone, "appended after the zone, so no older mark index moves");
-            Assert.AreEqual(Level.Marks.Count - 3, first, "the last three marks");
+            int tut = 0; foreach (var m in Level.Marks) if (m.Kind == MarkKind.Tutorial) tut++;   // GDD-D213: First Light's training spots come after them
+            Assert.AreEqual(Level.Marks.Count - 3 - tut, first, "the last three marks before the training spots");
         }
 
         [Test] public void EachCamera_Is30To55Metres_FromTheZonesCentre()

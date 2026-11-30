@@ -142,7 +142,11 @@
     {"kind": "liberation-insert", "x": 60, "z": 205},
     {"kind": "lib-camera", "x": 204, "y": 7, "z": 223},
     {"kind": "lib-camera", "x": 138, "y": 6, "z": 181},
-    {"kind": "lib-camera", "x": 185, "y": 6, "z": 177}
+    {"kind": "lib-camera", "x": 185, "y": 6, "z": 177},
+    {"kind": "tut-move", "x": 85, "y": 0, "z": 205},
+    {"kind": "tut-drones", "x": 118, "y": 0, "z": 205},
+    {"kind": "tut-walker", "x": 124, "y": 0, "z": 205},
+    {"kind": "tut-box", "x": 134, "y": 0, "z": 211}
   ],
   "ramps": [
     {"x": 306, "z": 346, "w": 14, "l": 40, "y0": 0, "y1": 14, "dir": 2}

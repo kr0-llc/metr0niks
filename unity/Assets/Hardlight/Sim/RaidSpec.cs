@@ -17,6 +17,9 @@ namespace Hardlight.Sim
         public int Alert = 1;
         public RaidRule Rule = RaidRule.None;
         public BossKind Boss = BossKind.Juggernaut;
+        /// <summary>GDD-D213: First Light's training beats (RaidTutorial) run before the waves. Only a solo Liberation trains (OpFlow.SpecFor sets it for a
+        /// solo pilot's first First Light); never on the wire (WireBytes leaves it out: co-op never trains), hashed only when set.</summary>
+        public bool Tutorial;
         MissionTune tune = new MissionTune();
         public MissionTune Tune { get => tune; set { tune = value; hashed = false; } }   // read-only once a raid is built: the hash form below is computed once per spec
         bool hashed, tuneDefault; float[] tuneWire;
@@ -28,6 +31,8 @@ namespace Hardlight.Sim
         public static RaidSpec Strike(int alert = 2) => new RaidSpec { Kind = RaidKind.Strike, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
         /// <summary>GDD-D208: Liberation on the Undercity at an alert: hold the map's zone through five waves (RaidLiberation). No rule, no boss.</summary>
         public static RaidSpec Liberation(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert };
+        /// <summary>GDD-D213: First Light as the tutorial: the Liberation at an alert with its training beats first.</summary>
+        public static RaidSpec FirstLightTraining(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert, Tutorial = true };
         public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>
@@ -47,6 +52,7 @@ namespace Hardlight.Sim
 
         public void Hash(ref StateHasher h)
         {
+            if (Tutorial) h.U(0x7E7A);   // GDD-D213: nothing unless the spec trains, so every other spec hashes as before
             if (!IsPlain) { h.U(0x5BEC); h.U((ulong)Kind); h.U((ulong)Profile); h.U((ulong)Rule); h.U((ulong)Boss); }
             if (!hashed) { tuneDefault = tune.IsDefault; tuneWire = tuneDefault ? null : tune.ToArray(); hashed = true; }   // no reflection or boxing per tick
             if (!tuneDefault) { h.U(0x7E11); foreach (float f in tuneWire) h.F(f); }

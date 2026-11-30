@@ -87,7 +87,7 @@ namespace Hardlight.Sim
                 p.Ring = -1; p.Atb = 0; p.Retract = HlTune.PileRetract; p.LastGrade = Grade.Miss; p.ComboT = 0; setCombo(p, 1);
                 Emit(HlEv.Heavy, p.Idx, 0, p.X, p.Y, p.Z, 0, Grade.Miss);
             }
-            else if (!down) firePile(p, TimingRing.Judge(Rules, p.Ring));
+            else if (!down) firePile(p, tutGrade(TimingRing.Judge(Rules, p.Ring)));   // GDD-D213: the 45 s ease widens the Perfect window in First Light's HEAVY
             else if (TimingRing.Closed(Rules, p.Ring)) firePile(p, Grade.Miss);   // the ring closed on the target without a release
         }
 
@@ -250,6 +250,7 @@ namespace Hardlight.Sim
                 d *= by_.Stats.DmgMul * (kind == HitKind.Light ? by_.Stats.GunUp : by_.Stats.HeavyUp);   // T: x power, x upgrade
             if (by_ != null && by_.Overclock > 0 && kind != HitKind.Collapse) d *= Rules.OverclockDmg;   // GDD-D107: an Overclocked pilot's own hits (guns, heavies, vents, mortar)
             if (kind == HitKind.Heavy) d *= Move.PileMult(grade);
+            if (kind == HitKind.Light && e.Tut != 0) d *= tutLightMul(e);   // GDD-D213 (GF-1): the light guns do a quarter to the training walker until a Good heavy lands
             bool dropAfter = false;   // GDD-D105, damage order step 1: the Juggernaut's raised shield stops a front hit (a ricochet block sends it back)
             if (e.Kind == EnemyKind.Boss && bossBlocks(e, by, kind, grade, d, out dropAfter)) return 0;
             bool perfectHeavy = grade == Grade.Perfect && kind == HitKind.Heavy;
@@ -273,6 +274,7 @@ namespace Hardlight.Sim
             if (by_ != null) Stats.At(by, Wave).Dealt += Math.Max(0, Math.Min(d, e.Hp));
             e.Hp -= d; e.Flash = 0.12f;
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
+            if (e.Tut != 0) tutHeavyHit(e, by, kind, grade);   // GDD-D213: HEAVY passes on a Good or Perfect hit on the training walker
             if (perfectHeavy && !e.Called) tandemMark(e, by, tandem, anchor, d);
             if (e.Hp <= 0) { killBot(e); return d; }
             if (e.HeldBy != 0 && kind == HitKind.Heavy) gripHeavy(e);   // GDD-D117: any heavy hit on the held drone breaks the grip

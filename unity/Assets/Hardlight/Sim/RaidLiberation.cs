@@ -117,7 +117,7 @@ namespace Hardlight.Sim
         }
 
         // A wave unit, a spilled one or a Crackdown patrol (a patrol is Trickle and Crack); never a called drone or a garrison response.
-        static bool libHostile(Enemy e) => !e.Called && e.RespOf < 0 && (!e.Trickle || e.Crack);
+        static bool libHostile(Enemy e) => !e.Called && e.RespOf < 0 && (!e.Trickle || e.Crack) && e.Tut == 0;   // GDD-D213: a training unit never contests
 
         // ---- once a tick (updateObjective)
 
@@ -132,7 +132,9 @@ namespace Hardlight.Sim
             }
             if (!LibStarted)
             {
-                if (Clock >= LibTune.StartAfter || LibInside > 0) { LibStarted = true; libCall(1); }
+                if (TutActive) return;   // GDD-D213 (3): no wave is called while First Light's beats run
+                float since = TutDoneTick >= 0 ? (Tick - TutDoneTick) * FixedClock.Dt : Clock;   // ... and the 20 s count from their end
+                if (since >= LibTune.StartAfter || LibInside > 0) { LibStarted = true; libCall(1); }
                 return;
             }
             if (LibNext > 0)
