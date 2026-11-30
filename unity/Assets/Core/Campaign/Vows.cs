@@ -14,21 +14,15 @@ namespace Metr0niks.Core
     // GDD-D144, TDD-D49 (Proposed): Chapel vows (the Safehouse's before GDD-D153). A vow is a change to numbers RulesProfile already has, kept for the whole campaign
     // (a bit mask in CampaignSave.Vows). Apply returns the profile the campaign's own sums and the solo raid read; the raid code does
     // not change. Engine-free. Names and texts are working names (lore-writer, narrative-consistency).
+    // GDD-D224 (kr0 2026-11-30, "keep only powerful game changing ones"): two vows are kept, Still Water and Glass (KeptMask), and a Chapel
+    // offers both. The eight cut ones (Gardener, Tithe, Bell, Swarm, Hunted, Overdrive, Iron, Quick Feet) keep their ids and bits so saves and
+    // codes never move, but are never offered, never applied, and a held one is dropped when a save loads (Campaign's constructor masks
+    // CampaignSave.Vows to KeptMask).
     public static class Vows
     {
         // ---- the numbers, each a named const (kr0 retunes here; the GDD-D144 row is the plain-words record)
-        public const float GardenerPodHeal = 0.55f;
         public const float StillWaterHeatDrain = 25f, StillWaterHeatLockout = 2.5f;
-        public const int TitheRepairPerScrap = 2, TitheBank = 100;
         public const float GlassMechArmor = 0.75f, GlassAtbFill = 4.5f;
-        public const float BellRingPerfect = 0.120f, BellRingGood = 0.22f;
-        public const int SwarmExtraDrones = 2, SwarmDroneCap = 8;
-        public const float SwarmNormalKillScrap = 0.7f;
-        public const int HuntedApproachCap = 4, HuntedTrickleCap = 6;
-        public const float HuntedTrickleScrap = 1.0f;
-        public const float OverdriveTime = 22f, OverdriveEndLockMul = 2f;
-        public const float IronLvDmg = 0.12f, IronPerfectKillScrap = 2.6f;
-        public const float QuickFeetDashCooldown = 1.0f, QuickFeetMechArmor = 0.9f;
 
         public static readonly VowDef[] All =
         {
@@ -44,17 +38,17 @@ namespace Metr0niks.Core
             new VowDef { Id = 9, Name = "Quick Feet", Kind = VowKind.Mix, Text = "Dash cooldown 1.0 s (was 1.3). Max armour x0.9." },
         };
 
-        public static int AllMask => (1 << All.Length) - 1;
+        public static int AllMask => (1 << All.Length) - 1;   // every id a save may name (CampaignSave.Validate); cut ones included
+        /// <summary>GDD-D224: the vows still in the game, the only ones offered or applied.</summary>
+        public const int KeptMask = (1 << 1) | (1 << 3);
+        public static bool Kept(int id) => id >= 0 && id < 31 && (KeptMask >> id & 1) != 0;
         public static bool Holds(int mask, int id) => id >= 0 && id < All.Length && (mask >> id & 1) != 0;
         public static VowDef Get(int id) => id >= 0 && id < All.Length ? All[id] : null;
 
-        /// <summary>Scrap a vow banks at the pick (Tithe's 100), else 0.</summary>
-        public static int BankNow(int id) => id == 2 ? TitheBank : 0;
-
-        /// <summary>The profile with every held vow applied in id order. Mask 0 (or no known bit) returns r itself.</summary>
+        /// <summary>The profile with every held kept vow applied in id order. Mask 0 (or no kept bit) returns r itself.</summary>
         public static RulesProfile Apply(RulesProfile r, int mask)
         {
-            mask &= AllMask;
+            mask &= KeptMask;
             if (mask == 0) return r;
             return r.With(p =>
             {
@@ -63,30 +57,20 @@ namespace Metr0niks.Core
                     if (!Holds(mask, id)) continue;
                     switch (id)
                     {
-                        case 0: p.PodHeal = GardenerPodHeal; break;
                         case 1: p.HeatDrain = StillWaterHeatDrain; p.HeatLockout = StillWaterHeatLockout; break;
-                        case 2: p.RepairPerScrap = TitheRepairPerScrap; break;   // the flag Campaign.StallArmourPerScrap reads (the Chapel itself is free)
                         case 3: p.MechArmor *= GlassMechArmor; p.AtbFill = GlassAtbFill; break;
-                        case 4: p.RingPerfect = BellRingPerfect; p.RingGood = BellRingGood; break;
-                        case 5:
-                            foreach (var w in p.Waves) w[0] += SwarmExtraDrones;
-                            p.DroneCap = SwarmDroneCap; p.NormalKillScrap = SwarmNormalKillScrap; break;
-                        case 6: p.ApproachCap = HuntedApproachCap; p.TrickleCap = HuntedTrickleCap; p.TrickleScrap = HuntedTrickleScrap; break;
-                        case 7: p.OverclockTime = OverdriveTime; p.OverclockEndLockMul = OverdriveEndLockMul; break;
-                        case 8: p.LvDmg = IronLvDmg; p.PerfectKillScrap = IronPerfectKillScrap; break;
-                        case 9: p.DashCooldown = QuickFeetDashCooldown; p.MechArmor *= QuickFeetMechArmor; break;
                     }
                 }
             });
         }
 
-        /// <summary>The vows a Chapel offers: n different ones not held, drawn from the op's seed, the campaign's run count and the route
+        /// <summary>The vows a Chapel offers: n different kept ones (GDD-D224) not held, drawn from the op's seed, the campaign's run count and the route
         /// step (the same each time this run meets the stop; a new run of the op draws again, GDD-D153 (6)). Fewer than n when fewer are left;
         /// empty when all are held.</summary>
         public static VowDef[] Offer(int opSeed, int run, int step, int held, int n = 3)
         {
             var pool = new List<VowDef>();
-            foreach (var v in All) if (!Holds(held, v.Id)) pool.Add(v);
+            foreach (var v in All) if (Kept(v.Id) && !Holds(held, v.Id)) pool.Add(v);
             var rng = new SplitMix(unchecked(opSeed * 977 + run * 7907 + step * 31 + 5));
             int take = Math.Min(n, pool.Count);
             var res = new VowDef[take];

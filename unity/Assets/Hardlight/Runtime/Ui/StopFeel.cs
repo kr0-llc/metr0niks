@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Ui
     //   own sound plays once (RevealCue). It never blocks a click: the screen is live under it, so it is skippable by playing on.
     //   A buy or a deal: Dao's register (the garage's GarageSound.Register), a stamp (SOLD at the stall, TAKEN for a deal or a vow) slammed on
     //   with the report stamp's thud, and the bank line counting down to the new bank with the garage's scrap ticks (GarageCues.CountShown).
-    //   A malfunction: a MALFUNCTION stamp in the State's red, a short shake of the panel and one red flash (never a strobe).
+    //   GDD-D224 cut the stall's Malfunction rule, and with it its red stamp, shake and flash.
     public static class StopFeel
     {
         /// The route chip and the route line show an Unknown step as "?" (GDD-D153 (11): UNKNOWN is its label, "?" its mark on the route).
@@ -88,8 +88,8 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        // ---- the stamp on a buy, a deal or a malfunction
-        public const string Sold = "SOLD", Taken = "TAKEN", Malfunction = "MALFUNCTION";
+        // ---- the stamp on a buy or a deal
+        public const string Sold = "SOLD", Taken = "TAKEN";
         public const float StampHold = 1.1f, StampFade = 0.25f, StampTilt = -8f;
 
         /// The stamp's scale t seconds after the press: the report stamp's slam (UiMotion.Slam). Reduced: 1.
@@ -103,22 +103,8 @@ namespace Hardlight.Runtime.Ui
             return UiMotion.Appear(t, reduced);
         }
 
-        /// The stamp's colour: crew pink for the pilot's buy or deal, the State's red for a malfunction (art/style/hardlight-ink.md).
-        public static Color StampColour(bool malfunction) => malfunction ? HlPalette.GovRed : Brand.Pink;
-
-        // ---- the malfunction's shake and flash
-        public const float ShakeTime = 0.35f, ShakePx = 12f, ShakeHz = 22f, FlashTime = 0.3f, FlashPeak = 0.35f;
-
-        /// The panel's offset (canvas px) t seconds after a malfunction: a decaying side-to-side jolt, at most ShakePx. Reduced: none.
-        public static Vector2 Shake(float t, bool reduced)
-        {
-            if (reduced || t < 0f || t >= ShakeTime) return Vector2.zero;
-            float k = 1f - t / ShakeTime, a = ShakePx * k * k;
-            return Vector2.ClampMagnitude(new Vector2(Mathf.Sin(t * ShakeHz * 2f * Mathf.PI) * a, Mathf.Sin(t * ShakeHz * 1.3f * 2f * Mathf.PI) * a * 0.35f), ShakePx);
-        }
-
-        /// The red flash's alpha: one flash from FlashPeak to 0 over FlashTime (a third under reduced effects). Never a second flash.
-        public static float Flash(float t, bool reduced) => t < 0f || t >= FlashTime ? 0f : FlashPeak * (1f - t / FlashTime) * (reduced ? 0.35f : 1f);
+        /// The stamp's colour: crew pink, the pilot's buy or deal (art/style/hardlight-ink.md).
+        public static Color StampColour => Brand.Pink;
 
         /// The bank line during and after the count-down.
         public static string InfoLine(int bank) => $"Checkpoint saved here.   Bank {bank} scrap";

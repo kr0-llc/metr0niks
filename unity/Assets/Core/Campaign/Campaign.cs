@@ -11,7 +11,7 @@ namespace Metr0niks.Core
     {
         public CampaignSave Save;
         public readonly RulesProfile Rules;
-        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; }
+        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask; }   // GDD-D224: a cut vow is lost at load
 
         // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
         // armour, the Chapel repair price) and the solo raid read this; Rules stays the base the vows apply to.
@@ -626,7 +626,6 @@ namespace Metr0niks.Core
             var p = Save.OpState;
             Save.Vows |= 1 << id;
             p.MarkStopDone(p.Step);
-            Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Vows.BankNow(id));
             ClampCarried();   // Glass and Quick Feet lower the max
             return null;
         }
@@ -789,10 +788,10 @@ namespace Metr0niks.Core
             return null;
         }
 
-        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2; Tithe makes it 1), rounded up.
+        // Scrap to repair this much armour at the stall: 1 per StallArmourPerScrap armour (2), rounded up.
         public int StallRepairPrice(int armour) { int per = StallArmourPerScrap; return armour <= 0 ? 0 : (armour + per - 1) / per; }
-        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, doubled in price (halved here) by the Tithe vow (kr0 2026-11-23: the Chapel is free, so Tithe's repair price moved to the stall).</summary>
-        public int StallArmourPerScrap => Math.Max(1, Stops.BazaarRepairPerScrap * Math.Max(1, VowedRules.RepairPerScrap) / 4);
+        /// <summary>Armour the stall repairs per scrap: Stops.BazaarRepairPerScrap, always (GDD-D224: Tithe is cut).</summary>
+        public int StallArmourPerScrap => Stops.BazaarRepairPerScrap;
 
         // Repairs up to this much armour at the Night Bazaar (capped at the mech's max) and pays for it. Open before and after the choice.
         public string StallRepair(int armour)

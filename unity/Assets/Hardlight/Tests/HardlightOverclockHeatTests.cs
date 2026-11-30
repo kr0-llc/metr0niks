@@ -76,11 +76,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void StillWaterShortensTheEndLockout_AndOverdriveStretchesIt()
+        public void StillWaterShortensTheEndLockout_TheCutOverdriveLeavesIt()
         {
             Assert.AreEqual(2.5f, Vows.Apply(P, 1 << 1).HeatLockout * Vows.Apply(P, 1 << 1).OverclockEndLockMul, 1e-4f);
-            var od = Vows.Apply(P, 1 << 7);
-            Assert.AreEqual(6f, od.HeatLockout * od.OverclockEndLockMul, 1e-4f);
+            var od = Vows.Apply(P, 1 << 7);   // GDD-D224: Overdrive is cut
+            Assert.AreEqual(P.HeatLockout * P.OverclockEndLockMul, od.HeatLockout * od.OverclockEndLockMul, 1e-4f);
         }
 
         [Test]
