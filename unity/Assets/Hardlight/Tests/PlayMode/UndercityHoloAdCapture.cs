@@ -12,7 +12,7 @@ namespace Hardlight.Tests
 {
     // Holograms and ads pass captures (tech-artist build 2026-11-30; run by hand, never in a suite). Env: UCHA_OUT (folder). The same build shoots the
     // review's TopDown frames (feedback/synthetic/tech-artist/2026-11-30-undercity-holograms-ads.md, run.log: the same lens positions, pitch 40, FOV 52)
-    // at night with the eight switches off (<out>/before) and on (<out>/after), then a frame at each street projector and route mast (after only), and
+    // at night with the eight switches off (<out>/before--*) and on (<out>/after--*), then a frame at each street projector and route mast (after only), and
     // the pirate frame (`look adpirate`, off by default) on. The mech stands where the review's did (the dim and the wet lobes follow it).
     [Explicit("capture harness: needs a GPU and UCHA_OUT")]
     public class UndercityHoloAdCapture
@@ -63,8 +63,8 @@ namespace Hardlight.Tests
                 var old = RenderTexture.active; RenderTexture.active = rt;
                 var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply(); RenderTexture.active = old;
                 cam.targetTexture = prev;
-                var dd = Path.Combine(outDir, dir); Directory.CreateDirectory(dd);
-                File.WriteAllBytes(Path.Combine(dd, name + ".jpg"), tex.EncodeToJPG(85)); Object.Destroy(tex);
+                Directory.CreateDirectory(outDir);   // one flat folder, <dir>--<name>: the Review Desk keys a gallery by 48 characters of its path
+                File.WriteAllBytes(Path.Combine(outDir, dir + "--" + name + ".jpg"), tex.EncodeToJPG(85)); Object.Destroy(tex);
                 Debug.Log($"UCHA shot {dir}/{name} mech {m} cam {pos} yaw {yaw} draws {dc} setpass {sp} tris {tr}");
             }
 
