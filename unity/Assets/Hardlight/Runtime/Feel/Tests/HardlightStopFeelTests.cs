@@ -100,20 +100,20 @@ namespace Hardlight.Tests
 
         // ---- GDD-D154: the campaign meter on the HUD strip, the drop pulse (GF-5) and the deal warnings (GF-6). WIPED and FLAGGED are gone.
 
-        CrackdownMeter Strip()
+        // GDD-D234: the HUD view is the Alert Level panel now (the 8-pip CrackdownMeter is gone); its drop pulse and level-up beat are the
+        // juicer's AlertLevelBeat, so these check what the plain panel reads. The curves (DropPulse, Pulse, Glow) are still checked below.
+        AlertLevelPanel Strip()
         {
             go = new GameObject("hud", typeof(RectTransform));
             var scrap = new GameObject("scrap", typeof(RectTransform)); scrap.transform.SetParent(go.transform, false);
-            return CrackdownMeter.Build((RectTransform)scrap.transform, 40f, null);
+            return AlertLevelPanel.Build((RectTransform)scrap.transform, null);
         }
         static Raid StartingAt(int pts) => new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackStart = pts));
 
         [Test]
-        public void TheStrip_HasATickPerTier_AndNoWipedOrFlaggedTag()
+        public void ThePanel_HasNoWipedOrFlaggedTag()
         {
             var meter = Strip();
-            Assert.AreEqual(8, CrackdownStrip.TickCount);   // GDD-D158 has no top tier: the strip keeps 8 ticks until the juicer's pass (implementer compile fix)
-            for (int i = 1; i <= 8; i++) Assert.IsNotNull(meter.Root.Find("Tier" + i), "tick " + i);
             Assert.IsNull(meter.Root.Find("Wiped")); Assert.IsNull(meter.Root.Find("Flagged"));
         }
 
@@ -125,48 +125,37 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ARaidStartingAtTierTwo_ShowsItAtTheDrop_WithOneSilentPulse_NoGlowNoFlash()
+        public void ARaidStartingAtLevelTwo_ShowsItAtTheDrop()
         {
             var meter = Strip();
-            meter.Tick(StartingAt(1500), 0.05f, false);
-            Assert.AreEqual(2, meter.TierShown, "the start tier reads at once, before the sim's first tick");
-            Assert.AreEqual("CRACKDOWN · TIER 2", meter.LabelShown);
-            Assert.IsTrue(meter.DropPulsing); Assert.Greater(meter.ScaleShown, 1f, "the pulse");
-            Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf, "silent: no red edge glow");
-            Assert.AreEqual(HlTune.CrackTierShare(1500), meter.FillShown, 1e-4f, "the bar is the way to the next tier, not the whole meter");
+            meter.Tick(StartingAt(1500), 0.05f);
+            Assert.AreEqual(2, meter.LevelShown, "the start level reads at once, before the sim's first tick");
+            Assert.AreEqual("ALERT LEVEL 2", meter.LabelShown);
+            Assert.AreEqual(HlTune.CrackTierShare(1500), meter.FillShown, 1e-4f, "the bar is the way to the next level, not the whole meter");
         }
 
         [Test]
-        public void ARaidStartingAtTierZero_GetsNoDropPulse()
+        public void ARaidStartingAtLevelZero_ShowsZero_AndThePlainPanelNeverScales()
         {
             var meter = Strip();
-            meter.Tick(StartingAt(0), 0.05f, false);
-            Assert.AreEqual(0, meter.TierShown); Assert.IsFalse(meter.DropPulsing); Assert.AreEqual(1f, meter.ScaleShown, 1e-5f);
-        }
-
-        [Test]
-        public void TheDropPulse_IsStillUnderReducedEffects()
-        {
-            var meter = Strip();
-            meter.Tick(StartingAt(1500), 0.05f, true);
-            Assert.AreEqual(2, meter.TierShown); Assert.AreEqual(1f, meter.ScaleShown, 1e-5f, "no scale under reduced effects");
-            Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf);
+            meter.Tick(StartingAt(0), 0.05f);
+            Assert.AreEqual(0, meter.LevelShown); Assert.AreEqual(1f, meter.Root.localScale.x, 1e-5f);
         }
 
         [Test]
         public void TheCampaignLine_NamesTheTier_WithNoTop()
         {
-            Assert.AreEqual("CRACKDOWN · TIER 0", CrackdownStrip.CampaignLine(0));
-            Assert.AreEqual("CRACKDOWN · TIER 2", CrackdownStrip.CampaignLine(1550));
-            Assert.AreEqual("CRACKDOWN · TIER 12", CrackdownStrip.CampaignLine(9050), "GDD-D158: no MAX");
+            Assert.AreEqual("ALERT LEVEL 0", CrackdownStrip.CampaignLine(0));
+            Assert.AreEqual("ALERT LEVEL 2", CrackdownStrip.CampaignLine(1550));
+            Assert.AreEqual("ALERT LEVEL 12", CrackdownStrip.CampaignLine(9050), "GDD-D158: no MAX");
         }
 
         [Test]
         public void TheExpungeLine_NamesTheTierMove_OrThatItStays()
         {
-            Assert.AreEqual("Crackdown TIER 4 -> TIER 3 (-1,000).", StopText.ExpungeWarning(2900));
-            Assert.AreEqual("Crackdown stays TIER 0 (-1,000).", StopText.ExpungeWarning(200));
-            Assert.AreEqual("Crackdown TIER 1 -> TIER 0 (-1,000).", StopText.ExpungeWarning(500));
+            Assert.AreEqual("Alert Level 4 -> 3 (-1,000).", StopText.ExpungeWarning(2900));
+            Assert.AreEqual("Alert Level stays 0 (-1,000).", StopText.ExpungeWarning(200));
+            Assert.AreEqual("Alert Level 1 -> 0 (-1,000).", StopText.ExpungeWarning(500));
             Assert.AreEqual(StopText.ExpungeNone, StopText.ExpungeWarning(0));
         }
 
@@ -187,11 +176,11 @@ namespace Hardlight.Tests
         // ---- the report's Crackdown line (GDD-D154)
 
         [Test]
-        public void TheReport_SaysPlusNCrackdown_AndTheTierMoveOnlyWhenItMoved()
+        public void TheReport_SaysPlusNAlert_AndTheLevelMoveOnlyWhenItMoved()
         {
-            Assert.AreEqual("+640 CRACKDOWN", ReportScreen.CrackGainLine(640)); Assert.AreEqual("+1,250 CRACKDOWN", ReportScreen.CrackGainLine(1250));
-            Assert.AreEqual("TIER 5 -> TIER 6", ReportScreen.CrackTierLine(3800, 4440));
-            Assert.AreEqual("TIER 4", ReportScreen.CrackTierLine(2600, 3000));
+            Assert.AreEqual("+640 ALERT", ReportScreen.CrackGainLine(640)); Assert.AreEqual("+1,250 ALERT", ReportScreen.CrackGainLine(1250));
+            Assert.AreEqual("LEVEL 5 -> LEVEL 6", ReportScreen.CrackTierLine(3800, 4440));
+            Assert.AreEqual("LEVEL 4", ReportScreen.CrackTierLine(2600, 3000));
         }
 
         [Test]
@@ -393,7 +382,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, CrackdownStrip.LitTicks(0)); Assert.AreEqual(3, CrackdownStrip.LitTicks(3));
             Assert.AreEqual(8, CrackdownStrip.LitTicks(8)); Assert.AreEqual(8, CrackdownStrip.LitTicks(40));
-            Assert.AreEqual("CRACKDOWN · TIER 40", CrackdownStrip.Label(40));
+            Assert.AreEqual("ALERT LEVEL 40", CrackdownStrip.Label(40));
         }
 
         [Test]
@@ -420,33 +409,23 @@ namespace Hardlight.Tests
             Assert.AreEqual(CrackdownStrip.HardGlowPeak * 0.35f, CrackdownStrip.Glow(0f, true, true), 1e-4f);
         }
 
+        // GDD-D234: the plain panel keeps the level 5+ red plate; the hard pulse and the drop pulse move to the juicer's AlertLevelBeat.
         [Test]
-        public void ReachingTierFive_PulsesHard_AndTurnsThePlateRed()
+        public void ReachingLevelFive_TurnsThePlateRed()
         {
             var meter = Strip(); var r = StartingAt(HlTune.CrackTierAt(4));
-            meter.Tick(r, 0.05f, false); meter.Tick(r, 1f, false);
-            Assert.AreEqual(4, meter.TierShown); Assert.IsFalse(meter.HardShown, "tier 4: the plain plate");
+            meter.Tick(r, 0.05f); meter.Tick(r, 1f);
+            Assert.AreEqual(4, meter.LevelShown); Assert.IsFalse(meter.HardShown, "level 4: the plain plate");
             r.DevCrackdown(HlTune.CrackTierAt(5));
-            meter.Tick(r, 0.05f, false);
-            Assert.AreEqual(5, meter.TierShown); Assert.IsTrue(meter.HardPulsing); Assert.IsTrue(meter.HardShown);
-            Assert.Greater(meter.ScaleShown, 1.4f, "the stronger beat");
+            meter.Tick(r, 0.05f);
+            Assert.AreEqual(5, meter.LevelShown); Assert.IsTrue(meter.HardShown);
         }
 
         [Test]
-        public void ATierFourTierUp_KeepsTheOrdinaryPulse()
+        public void ADropAtLevelSix_WearsTheRedPlate()
         {
-            var meter = Strip(); var r = StartingAt(HlTune.CrackTierAt(3));
-            meter.Tick(r, 0.05f, false); meter.Tick(r, 1f, false);
-            r.DevCrackdown(HlTune.CrackTierAt(4)); meter.Tick(r, 0.0f, false);
-            Assert.AreEqual(4, meter.TierShown); Assert.IsFalse(meter.HardPulsing); Assert.AreEqual(1.3f, meter.ScaleShown, 1e-3f);
-        }
-
-        [Test]
-        public void ADropAtTierSix_IsSilent_ButWearsTheRedPlate()
-        {
-            var meter = Strip(); meter.Tick(StartingAt(HlTune.CrackTierAt(6)), 0.05f, false);
-            Assert.IsTrue(meter.DropPulsing); Assert.IsFalse(meter.HardPulsing, "the drop pulse stays the quiet one");
-            Assert.IsTrue(meter.HardShown); Assert.IsFalse(meter.EdgeGlow.gameObject.activeSelf);
+            var meter = Strip(); meter.Tick(StartingAt(HlTune.CrackTierAt(6)), 0.05f);
+            Assert.AreEqual(6, meter.LevelShown); Assert.IsTrue(meter.HardShown);
         }
 
         // ---- GDD-D158: OP LOST names what is lost and what is kept
@@ -456,7 +435,7 @@ namespace Hardlight.Tests
         {
             var d = ReportScreen.OpDestroyedLines(new ReportScreen.Snap { Carried = 40 }, new OpStamp { OpId = 2, Step = 2, Kind = StepKind.Convoy, Alert = 2 }, 0, 300, HlTune.CrackTierAt(5) + 10, true);
             StringAssert.Contains("40 mission scrap", d.lost); StringAssert.Contains("the op's route", d.lost);
-            StringAssert.Contains("Crackdown TIER 5", d.lost); StringAssert.Contains("Stolen plans", d.lost);
+            StringAssert.Contains("Alert Level 5", d.lost); StringAssert.Contains("Stolen plans", d.lost);
             StringAssert.StartsWith("OP LOST · BACK TO STEP 1", d.reached);
         }
 
@@ -479,8 +458,8 @@ namespace Hardlight.Tests
         [Test]
         public void TheCityMapLine_NamesTheOpAndItsTier()
         {
-            Assert.AreEqual("OP 2 · CRACKDOWN · TIER 0", CityMapScreen.CrackLine(2, 0));
-            Assert.AreEqual("OP 3 · CRACKDOWN · TIER 5", CityMapScreen.CrackLine(3, HlTune.CrackTierAt(5)));
+            Assert.AreEqual("OP 2 · ALERT LEVEL 0", CityMapScreen.CrackLine(2, 0));
+            Assert.AreEqual("OP 3 · ALERT LEVEL 5", CityMapScreen.CrackLine(3, HlTune.CrackTierAt(5)));
         }
 
         // ---- GDD-D158 (5): the weak-point lore on the monster page

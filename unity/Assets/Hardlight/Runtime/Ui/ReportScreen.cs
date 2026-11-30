@@ -199,8 +199,8 @@ namespace Hardlight.Runtime.Ui
         }
 
         // ---- the op's Crackdown line (GDD-D158, juicer 2026-11-21): what this mission added to the op's meter, never missed. A State-red
-        // stamp beside the receipt: "+N CRACKDOWN" counting up once BANKED has settled, a low tick per 100 points, then "TIER a -> TIER b"
-        // slamming in when the tier moved ("TIER a", quiet, when it did not). A death loses the op and its meter, so the OP LOST card names the
+        // stamp beside the receipt: "+N ALERT" (GDD-D234) counting up once BANKED has settled, a low tick per 100 points, then "LEVEL a -> LEVEL b"
+        // slamming in when the level moved ("LEVEL a", quiet, when it did not). A death loses the op and its meter, so the OP LOST card names the
         // tier lost instead; a raid that banks nothing (a dev raid, campaign or room) and a raid that gained nothing show no line. Reduced
         // effects: no count and no slam.
         public const float CrackCount = 0.8f;   // the count's length, after BANKED
@@ -213,13 +213,13 @@ namespace Hardlight.Runtime.Ui
         public bool CrackShown => crackBox != null && crackBox.gameObject.activeSelf;
         float CrackSettled => crackDelay + CrackCount + Feel.UiMotion.StampSlam;
 
-        /// <summary>"+640 CRACKDOWN" (thousands with a comma).</summary>
-        public static string CrackGainLine(int n) => "+" + n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " CRACKDOWN";
-        /// <summary>"TIER 3 -> TIER 4" when the mission moved the campaign tier, else "TIER 3".</summary>
+        /// <summary>"+640 ALERT" (thousands with a comma; GDD-D234).</summary>
+        public static string CrackGainLine(int n) => "+" + n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " ALERT";
+        /// <summary>"LEVEL 3 -> LEVEL 4" when the mission moved the op's Alert Level, else "LEVEL 3".</summary>
         public static string CrackTierLine(int before, int after)
         {
             int a = HlTune.CrackTierOf(before), b = HlTune.CrackTierOf(after);
-            return b != a ? $"TIER {a} -> TIER {b}" : $"TIER {a}";
+            return b != a ? $"LEVEL {a} -> LEVEL {b}" : $"LEVEL {a}";
         }
         /// <summary>The count's value t seconds after the report opened: 0 until delay, then linear to gained over CrackCount (so the ticks
         /// come evenly, one per CrackTickEvery); the whole gain at once under reduced effects.</summary>
@@ -229,10 +229,10 @@ namespace Hardlight.Runtime.Ui
         public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
 
         // GDD-D208 (EX-5/GF-5) and game-feel 2026-11-30 GF-3: a LIBERATED extract resets the op's meter (Raid.CrackdownResets), and the
-        // report says so as a reward: the same stamp reads "CRACKDOWN RESET" over "TIER n -> 0" (n: the tier the mission ended at).
-        public const string CrackResetWords = "CRACKDOWN RESET";
-        /// <summary>"TIER 3 -> 0": the tier the Liberation ended at, back to 0.</summary>
-        public static string CrackResetTierLine(int endPts) => $"TIER {HlTune.CrackTierOf(System.Math.Max(0, endPts))} -> 0";
+        // report says so as a reward: the same stamp reads "ALERT RESET" over "LEVEL n -> 0" (n: the level the mission ended at).
+        public const string CrackResetWords = "ALERT RESET";   // GDD-D234
+        /// <summary>"LEVEL 3 -> 0": the level the Liberation ended at, back to 0.</summary>
+        public static string CrackResetTierLine(int endPts) => $"LEVEL {HlTune.CrackTierOf(System.Math.Max(0, endPts))} -> 0";
         /// <summary>True when the stamp shows the reset: a banked raid whose end actually reset this pilot's op meter (HlGame.LastCrackReset:
         /// a guest on another op takes no reset; a pilot down at a team extract does).</summary>
         public static bool CrackResetShown(bool banked, bool meterReset) => banked && meterReset;
@@ -453,7 +453,7 @@ namespace Hardlight.Runtime.Ui
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Uplink && s.Stage > 0 ? $" ({PlayerWords.StageWords(s.Stage, s.Relays, s.Boss).ToLowerInvariant()})"   // GDD-D228 (5): how far, by stage
                 : op.Kind == StepKind.Uplink && !s.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
-            string crack = crackLost > 0 ? $", its Crackdown TIER {HlTune.CrackTierOf(crackLost)}" : "";
+            string crack = crackLost > 0 ? $", its Alert Level {HlTune.CrackTierOf(crackLost)}" : "";
             string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}, the op's route{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
             string reached = $"{PlayerWords.OpLost} · BACK TO STEP {to + 1} {toName}";
             return (lost, OpLostKept(bank), reached);

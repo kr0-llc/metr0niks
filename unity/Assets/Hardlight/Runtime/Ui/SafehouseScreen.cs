@@ -24,27 +24,27 @@ namespace Hardlight.Runtime.Ui
         // GDD-D158 (kr0 2026-11-21): the deals are Expunge records and Stolen plans, and both move this op's Crackdown meter. kr0: the
         // player must understand the trade-off, so each card ends on the move in tiers, and the confirm line (the second press) repeats it.
         public const string ExpungeName = "EXPUNGE RECORDS", PlansName = "STOLEN PLANS";
-        public static readonly string ExpungeLine = $"The officer burns your file: Crackdown {Signed(-Stops.ExpungeCrack)} at once.";
-        public const string ExpungeNone = "Nothing to expunge: Crackdown is at 0.";
+        public static readonly string ExpungeLine = $"The officer burns your file: Alert Level {Signed(-Stops.ExpungeCrack)} at once.";
+        public const string ExpungeNone = "Nothing to expunge: Alert Level is at 0.";
         public const string WarnHex = "e0263f";   // State red (HlPalette.GovRed): the warning is the State's
         static string Pts(int n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
         static string Signed(int n) => (n >= 0 ? "+" : "-") + Pts(System.Math.Abs(n));
-        /// <summary>GF-6, Stolen plans: "WARNING: Crackdown TIER a -> TIER b (+1,250) for this op." from the op's meter now (GDD-D158: no top
+        /// <summary>GF-6, Stolen plans: "WARNING: Alert Level a -> b (+1,250) for this op." from the op's meter now (GDD-D158: no top
         /// tier). Plain text (the card and the prompt colour it).</summary>
         public static string PlansWarning(int now, int add = Stops.PlansCrack)
         {
             int a = Hardlight.Sim.HlTune.CrackTierOf(System.Math.Max(0, now));
             int b = Hardlight.Sim.HlTune.CrackTierOf((int)System.Math.Min(CampaignSave.MaxCrack, (long)System.Math.Max(0, now) + add));
-            string move = b > a ? $"TIER {a} -> TIER {b}" : $"stays TIER {a}";
-            return $"WARNING: Crackdown {move} ({Signed(add)}) for this op.";   // GDD-D158 (5): the plans belong to this op
+            string move = b > a ? $"{a} -> {b}" : $"stays {a}";
+            return $"WARNING: Alert Level {move} ({Signed(add)}) for this op.";   // GDD-D158 (5): the plans belong to this op
         }
-        /// <summary>GF-6, Expunge records mirrors it: "Crackdown TIER a -> TIER b (-1,000)." or "Crackdown stays TIER a (-1,000)."; at 0, ExpungeNone.</summary>
+        /// <summary>GF-6, Expunge records mirrors it: "Alert Level a -> b (-1,000)." or "Alert Level stays a (-1,000)."; at 0, ExpungeNone.</summary>
         public static string ExpungeWarning(int now, int take = Stops.ExpungeCrack)
         {
             if (now <= 0) return ExpungeNone;
             int a = Hardlight.Sim.HlTune.CrackTierOf(now), b = Hardlight.Sim.HlTune.CrackTierOf(System.Math.Max(0, now - take));
-            string move = b < a ? $"TIER {a} -> TIER {b}" : $"stays TIER {a}";
-            return $"Crackdown {move} ({Signed(-take)}).";
+            string move = b < a ? $"{a} -> {b}" : $"stays {a}";
+            return $"Alert Level {move} ({Signed(-take)}).";
         }
         /// <summary>A warning line set in State red and bold, as the card and the confirm line show it.</summary>
         public static string Red(string line) => $"<color=#{WarnHex}><b>{line}</b></color>";

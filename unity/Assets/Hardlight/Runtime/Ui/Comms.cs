@@ -92,8 +92,8 @@ namespace Hardlight.Runtime.Ui
         public const string ChargeDone = "Signal is clean. Go.";
         // GDD-D137: the Crackdown climbing (tiers 1, 3 and 5), so the pressure to leave is said, not only shown
         public const string CrackdownRising = "State is waking up. Keep it moving.";
-        public const string CrackdownHigh = "Crackdown is climbing. Heavies are coming.";
-        public const string CrackdownMax = "Full crackdown. Finish it and get out.";
+        public const string CrackdownHigh = "Alert Level's climbing. Heavies are coming.";   // GDD-D234
+        public const string CrackdownMax = "Full alert. Finish it and get out.";
         // playtest 2026-11-21: a Convoy and a Sabotage mission had no Krew line at all, so a new pilot was told nothing but the strip's words
         public const string ConvoyStart = "Stay close. The truck only rolls with you.";
         public const string TruckStalled = "Truck is stalled. Get back to it.";

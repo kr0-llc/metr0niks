@@ -208,8 +208,8 @@ namespace Hardlight.Tests
             u.Phase = ExtractPhase.Boss; Assert.IsTrue(CrackdownStrip.LateShown(u), "past the third splice: x2");
             Assert.AreEqual("x2", CrackdownStrip.LateTag);
             if (!HlTune.CrackdownOn) return;
-            using (var rig = new Rig(r)) { rig.Tick(); Assert.IsTrue(rig.Hud.Crackdown.LateTagShown); }
-            using (var rig = new Rig(Lib())) { rig.Tick(); Assert.IsFalse(rig.Hud.Crackdown.LateTagShown); }
+            using (var rig = new Rig(r)) { rig.Tick(); Assert.IsTrue(rig.Hud.AlertLevel.LateTagShown); }
+            using (var rig = new Rig(Lib())) { rig.Tick(); Assert.IsFalse(rig.Hud.AlertLevel.LateTagShown); }
         }
 
         // ---- layout at 16:9, 16:10 and 21:9 (1280 x 720 is the 1920 x 1080 canvas: the scaler expands)

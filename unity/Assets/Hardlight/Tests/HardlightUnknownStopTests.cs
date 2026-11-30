@@ -124,7 +124,7 @@ namespace Hardlight.Tests
             Assert.IsNull(sh.DoTake(0)); Assert.IsNull(sh.DoTake(0), "the second press pays");
             Assert.AreEqual(1900, c.Progress.Crack, "Expunge records: -1,000 off this op's meter"); Assert.AreEqual(500 - c.WipePrice(), c.Save.Bank);
             Assert.IsFalse(sh.Cards[0].gameObject.activeSelf, "one deal a visit"); Assert.IsFalse(sh.WalkOn.gameObject.activeSelf);
-            Assert.IsTrue(sh.VowsLine.gameObject.activeSelf); StringAssert.StartsWith("CRACKDOWN · TIER 3", sh.VowsLine.text, "the line says where the meter stands now");
+            Assert.IsTrue(sh.VowsLine.gameObject.activeSelf); StringAssert.StartsWith("ALERT LEVEL 3", sh.VowsLine.text, "the line says where the meter stands now");
             Assert.IsNotNull(sh.DoTake(1), "the Plans are gone with the officer");
         }
 
@@ -141,7 +141,7 @@ namespace Hardlight.Tests
             StringAssert.Contains($"PAY {price} SCRAP", sh.Prompt.text); StringAssert.Contains("again", sh.Prompt.text); StringAssert.Contains("Esc", sh.Prompt.text);
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(-1, sh.PendingDeal);
             Assert.AreEqual(500 - price, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.AreEqual(Stops.PlansCrack, c.Progress.Crack);
-            StringAssert.Contains("CRACKDOWN · TIER 2", sh.VowsLine.text, "after the buy the line says what it cost");
+            StringAssert.Contains("ALERT LEVEL 2", sh.VowsLine.text, "after the buy the line says what it cost");
         }
 
         // GDD-D154, GF-6 (kr0: the player must understand the trade-off): the first press puts the card's Crackdown line in the confirm prompt
@@ -151,10 +151,10 @@ namespace Hardlight.Tests
             var c = AtFirstStop(); c.Save.Bank = 500; c.Progress.Crack = 2000; var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.IsNull(sh.DoTake(1));
-            StringAssert.Contains(StopText.Red("WARNING: Crackdown TIER 3 -> TIER 4 (+1,250) for this op."), sh.Prompt.text);
+            StringAssert.Contains(StopText.Red("WARNING: Alert Level 3 -> 4 (+1,250) for this op."), sh.Prompt.text);
             Assert.IsTrue(sh.CancelDeal());
             Assert.IsNull(sh.DoTake(0));
-            StringAssert.Contains("Crackdown TIER 3 -> TIER 1 (-1,000).", sh.Prompt.text, "Expunge mirrors it");
+            StringAssert.Contains("Alert Level 3 -> 1 (-1,000).", sh.Prompt.text, "Expunge mirrors it");
         }
 
         [Test] public void TheExpungeCard_IsGreyedAtZero_AndSaysWhy()
@@ -190,7 +190,7 @@ namespace Hardlight.Tests
                 StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), t); StringAssert.Contains($"{c.PlansPrice()} scrap", t);
                 bool boss = offer[i] == (int)Stops.Unit.Juggernaut || offer[i] == (int)Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 10"
                 if (boss) StringAssert.Contains("weak point", t); else StringAssert.Contains("1 in 10", t);
-                StringAssert.Contains("x1.5", t); StringAssert.Contains("WARNING: Crackdown TIER 3 -> TIER 4 (+1,250) for this op.", t);
+                StringAssert.Contains("x1.5", t); StringAssert.Contains("WARNING: Alert Level 3 -> 4 (+1,250) for this op.", t);
             }
         }
 
@@ -212,7 +212,7 @@ namespace Hardlight.Tests
         [Test] public void ABossPlansCard_SaysItsOwnWeakPoint_NotOneInThree()
         {
             StringAssert.DoesNotContain("1 in 10", StopText.PlansLine((int)Stops.Unit.Juggernaut)); StringAssert.Contains("x1.5", StopText.PlansLine((int)Stops.Unit.Warden));
-            StringAssert.Contains("TIER 3 -> TIER 4", StopText.PlansCard((int)Stops.Unit.Juggernaut, 108, 2000), "the card carries the tier warning");
+            StringAssert.Contains("Alert Level 3 -> 4", StopText.PlansCard((int)Stops.Unit.Juggernaut, 108, 2000), "the card carries the tier warning");
         }
 
         [Test] public void TheStopScreen_AtADefector_GreysADealTheBankCannotPay()

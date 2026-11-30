@@ -403,9 +403,9 @@ namespace Hardlight.Tests
         [Test]
         public void ALiberationExtract_StampsCrackdownReset_FromItsTierToZero()
         {
-            Assert.AreEqual("CRACKDOWN RESET", ReportScreen.CrackResetWords);
-            Assert.AreEqual("TIER " + HlTune.CrackTierOf(3000) + " -> 0", ReportScreen.CrackResetTierLine(3000));
-            Assert.AreEqual("TIER 0 -> 0", ReportScreen.CrackResetTierLine(0));
+            Assert.AreEqual("ALERT RESET", ReportScreen.CrackResetWords);
+            Assert.AreEqual("LEVEL " + HlTune.CrackTierOf(3000) + " -> 0", ReportScreen.CrackResetTierLine(3000));
+            Assert.AreEqual("LEVEL 0 -> 0", ReportScreen.CrackResetTierLine(0));
         }
 
         [Test]
@@ -422,7 +422,7 @@ namespace Hardlight.Tests
         {
             var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 0, 50, HlTune.CrackTierAt(2) + 5);
             StringAssert.StartsWith("OP LOST · BACK TO STEP 1 LIBERATION", d.reached); StringAssert.DoesNotContain("RETRY", d.reached);
-            StringAssert.Contains("the op's route", d.lost); StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
+            StringAssert.Contains("the op's route", d.lost); StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Alert Level 2", d.lost);
             StringAssert.DoesNotContain("the op's route", d.kept);
         }
 

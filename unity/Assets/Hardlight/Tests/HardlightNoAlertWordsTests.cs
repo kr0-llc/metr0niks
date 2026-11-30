@@ -8,11 +8,31 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    /// <summary>GDD-D191: Alert is gone as a player concept. No screen text the player reads says "alert" (the garage and the HUD are
-    /// checked in their own tests while another thread edits them; dev toasts and the console keep the word).</summary>
+    /// <summary>GDD-D191: the old per-op number (now "op tuning") is gone as a player concept. No screen text the player reads says "alert"
+    /// except GDD-D234's Alert Level, the State's per-op clock (once Crackdown), and the Krew's approved "Full alert." line for it (BOARD
+    /// plan "Alert Level panel and rename"). The garage and the HUD are checked in their own tests; dev toasts and the console keep the word.</summary>
     public class HardlightNoAlertWordsTests
     {
-        static void None(string s, string what) => StringAssert.DoesNotContain("alert", (s ?? "").ToLowerInvariant(), what);
+        static readonly string[] Allowed = { "alert level", "full alert." };
+        static string Strip(string s) { s = (s ?? "").ToLowerInvariant(); foreach (var a in Allowed) s = s.Replace(a, ""); return s; }
+        static void None(string s, string what) => StringAssert.DoesNotContain("alert", Strip(s), what);
+
+        [Test]
+        public void TheAllowance_IsOnlyAlertLevel_AndTheKrewsFullAlert()
+        {
+            Assert.Throws<AssertionException>(() => None("ALERT 2", "the old per-op number"), "a bare alert still fails");
+            Assert.Throws<AssertionException>(() => None("Alert: tuning 1", "op tuning"));
+            Assert.DoesNotThrow(() => None("ALERT LEVEL 3", "GDD-D234"));
+            Assert.DoesNotThrow(() => None(CommsLines.CrackdownMax, "the Krew's line"));
+        }
+
+        [Test]
+        public void TheHudPanel_SaysAlertLevel()
+        {
+            StringAssert.StartsWith("ALERT LEVEL", AlertWords.Label(3)); Assert.AreEqual("ALERT LEVEL 3", CrackdownStrip.Label(3));
+            Assert.AreEqual("ALERT LEVEL", AlertWords.Title);
+            StringAssert.DoesNotContain("CRACKDOWN", CrackdownStrip.CampaignLine(2000).ToUpperInvariant(), "the city map and the safehouse read this line");
+        }
         static Raid Plain(int level) => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, null, level);
 
         [Test]

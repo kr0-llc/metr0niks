@@ -573,24 +573,27 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheCrackdownStrip_IsItsOwnBlock_WithATitleAndATierAndATallBar()
+        public void TheAlertLevelPanel_IsItsOwnBlock_WithItsTitleNumberAndTimer_AtReadableSizes()
         {
             using (var rig = new Rig())
             {
-                var cd = rig.Hud.Crackdown;
-                Assert.GreaterOrEqual(CrackdownStrip.Gap, 8f, "clear of the scrap count, so it does not read as \"0 CRACKDOWN\"");
-                Assert.AreEqual("CRACKDOWN · TIER 0", cd.LabelText.text); Assert.AreEqual("CRACKDOWN · TIER 9", CrackdownStrip.Label(9));   // GDD-D158: no MAX (implementer compile fix)
-                Assert.GreaterOrEqual(cd.LabelText.fontSize, 28, "kr0 2026-11-20: more visible");
-                Assert.GreaterOrEqual(cd.Bar.sizeDelta.y, 18f, "the meter is at least 18 px at 1080");
+                rig.Tick();
+                var al = rig.Hud.AlertLevel;
+                Assert.GreaterOrEqual(CrackdownStrip.Gap, 8f, "clear of the scrap count, so the two numbers do not read as one");
+                Assert.AreEqual("ALERT LEVEL 0", al.LabelShown); Assert.AreEqual("ALERT LEVEL 9", CrackdownStrip.Label(9));   // GDD-D234, GDD-D158: no MAX
+                Assert.GreaterOrEqual(al.TitleText.fontSize, 22, "text is at least 22 px at 1080 (hardlight.md)");
+                Assert.GreaterOrEqual(al.NumberText.fontSize, 40, "the level is the big number");
+                Assert.GreaterOrEqual(al.TimerText.fontSize, 40, "the timer is big too");
+                Assert.Greater(al.Bar.sizeDelta.y, 0f);
             }
         }
 
         [Test]
-        public void TheCrackdownStrip_SitsOnADarkPlate_ForContrast()
+        public void TheAlertLevelPanel_SitsOnAGunmetalPlate_ForContrast()
         {
             using (var rig = new Rig())
             {
-                var plate = rig.Hud.Crackdown.Backing;
+                var plate = rig.Hud.AlertLevel.Backing;
                 Assert.IsNotNull(plate);
                 Assert.GreaterOrEqual(plate.color.a, 0.6f, "opaque enough to read over a bright street");
                 Assert.Less(0.2126f * plate.color.r + 0.7152f * plate.color.g + 0.0722f * plate.color.b, 0.15f, "dark, so the State red and the label stand off it");
@@ -598,7 +601,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheCrackdownStrip_SitsAboveTheScrapCount_InItsKeepOutBox()
+        public void TheAlertLevelPanel_SitsAboveTheScrapCount_InItsKeepOutBox_ClearOfTheObjectiveStrip()
         {
             using (var rig = new Rig())
             {
@@ -606,13 +609,15 @@ namespace Hardlight.Tests
                 var root = (RectTransform)rig.Hud.transform; var busy = new List<Rect>();
                 foreach (var canvas in Canvases)
                 {
-                    var scrap = At(rig.Hud.ScrapRoot, root, canvas); var strip = At(rig.Hud.Crackdown.Root, root, canvas);
-                    Assert.GreaterOrEqual(strip.yMin, scrap.yMax + 8f, $"{canvas}: kr0 2026-11-23: the Crackdown meter on top, the scrap count under it");
-                    HlHud.BusyFor(canvas, new HlHud.HudUp { Scrap = true }, busy);
+                    var scrap = At(rig.Hud.ScrapRoot, root, canvas); var panel = At(rig.Hud.AlertLevel.Root, root, canvas);
+                    Assert.GreaterOrEqual(panel.yMin, scrap.yMax + 8f, $"{canvas}: kr0 2026-11-23: the Alert Level on top, the scrap count under it");
+                    busy.Clear(); HlHud.BusyFor(canvas, new HlHud.HudUp { Scrap = true }, busy);
                     var box = busy[0];
-                    Assert.GreaterOrEqual(strip.xMin, box.xMin - 0.5f, $"{canvas}: inside the scrap's keep-out box"); Assert.LessOrEqual(strip.xMax, box.xMax + 0.5f, $"{canvas}");
-                    Assert.LessOrEqual(strip.yMax, box.yMax + 0.5f, $"{canvas}: the box reaches the plate's top"); Assert.GreaterOrEqual(scrap.yMin, box.yMin - 0.5f, $"{canvas}: and the scrap count's foot");
-                    Assert.Greater(strip.yMin, canvas.y * 0.5f, $"{canvas}: still in the top half");
+                    Assert.GreaterOrEqual(panel.xMin, box.xMin - 0.5f, $"{canvas}: inside the scrap's keep-out box"); Assert.LessOrEqual(panel.xMax, box.xMax + 0.5f, $"{canvas}");
+                    Assert.LessOrEqual(panel.yMax, box.yMax + 0.5f, $"{canvas}: the box reaches the plate's top"); Assert.GreaterOrEqual(scrap.yMin, box.yMin - 0.5f, $"{canvas}: and the scrap count's foot");
+                    Assert.Greater(panel.yMin, canvas.y * 0.5f, $"{canvas}: still in the top half");
+                    foreach (bool coop in new[] { false, true })
+                        Assert.IsFalse(Hardlight.Runtime.Ui.ObjectiveStrip.Area(canvas, coop).Overlaps(panel), $"{canvas} co-op {coop}: clear of the objective strip");
                 }
             }
         }

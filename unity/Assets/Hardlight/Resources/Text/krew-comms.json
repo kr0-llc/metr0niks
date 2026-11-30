@@ -177,7 +177,7 @@
       "event": "CrackdownHigh",
       "speaker": "dz33",
       "variants": [
-        "Crackdown is climbing. Heavies are coming.",
+        "Alert Level's climbing. Heavies are coming.",
         "State traffic is spiking. Elites next.",
         "Their dispatch is screaming your name."
       ],
@@ -190,7 +190,7 @@
       "event": "CrackdownMax",
       "speaker": "dao-mandela",
       "variants": [
-        "Full crackdown. Finish it and get out.",
+        "Full alert. Finish it and get out.",
         "Whole city is on you. Leave now.",
         "No scrap is worth this. Get out."
       ],

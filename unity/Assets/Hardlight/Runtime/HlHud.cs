@@ -87,8 +87,8 @@ namespace Hardlight.Runtime
         Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
         Ui.CommsCard comms;
         Ui.EffectsRow effects; Image heatGlow;
-        Ui.CrackdownMeter crackdown;                      // GDD-D137: the Crackdown strip under the scrap count
-        public Ui.CrackdownMeter Crackdown => crackdown;
+        Ui.AlertLevelPanel alertLevel;                    // GDD-D234: the Alert Level panel over the scrap count (was the Crackdown strip)
+        public Ui.AlertLevelPanel AlertLevel => alertLevel;
         public Ui.EffectsRow Effects => effects;
         public string HoldLabelText => holdLabel.gameObject.activeSelf ? holdLabel.text : null;
         public bool HoldDropping => dropT >= 0f;
@@ -429,7 +429,7 @@ namespace Hardlight.Runtime
             var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + Ui.CrackdownStrip.Pad + 30, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
-            crackdown = Ui.CrackdownMeter.Build(scrapRoot, ScrapH, shout);   // GDD-D137: a child of the scrap count (above it), so the map hides both
+            alertLevel = Ui.AlertLevelPanel.Build(scrapRoot, shout);   // GDD-D234: a child of the scrap count (above it), so the map hides both
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -1199,7 +1199,7 @@ namespace Hardlight.Runtime
             TickTips(r, m, idx, cam, TipDt >= 0 ? TipDt : dt);
             if (comms.Tick(r, m, TipDt >= 0 ? TipDt : dt, Feel.FeelSettings.Reduced, any)) Feel.UiSfx.Play(Feel.Sfx.CommsClick);
             { var kt = Ui.CommsTakeover.TipFor(comms.Watched); if (kt.HasValue) tips?.KrewSaid(kt.Value); }   // NetsightReady: the Krew says TAB, the nudge stays quiet
-            crackdown.Tick(r, dt, Feel.FeelSettings.Reduced);   // GDD-D137
+            alertLevel.Tick(r, dt);   // GDD-D234
             { // [R] TRACE cost: ready when the meter covers it and the cooldown is over; the cap's fill is the cooldown, then the meter toward its cost
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv / cost); pingFill.color = HudText.CapFill(ready);
