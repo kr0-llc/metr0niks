@@ -370,6 +370,56 @@
         "char.dz33",
         "faction.crew"
       ]
+    },
+    {
+      "event": "ResponseFirst",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.response-first",
+      "note": "placeholder: lore-writer to replace (GDD-D209 GF-10); said in the 1.75 s between the first relay splice and its response's first drop, so the cost reads as caused by the splice",
+      "variants": [
+        "Splice logged. So are you. State is dropping.",
+        "That splice pinged the State. Units inbound.",
+        "They saw that. Drop coming down ahead."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government",
+        "place.extraction-point"
+      ]
+    },
+    {
+      "event": "ResponseSecond",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.response-second",
+      "note": "placeholder: lore-writer to replace (GDD-D209 GF-10); a later splice's response (the second carries the mission's Elite)",
+      "variants": [
+        "Another splice flagged. They're sending heavier.",
+        "State traffic just doubled. Brace.",
+        "They're escalating. Heavy drop, your way."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "ResponseOpen",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.response-open",
+      "note": "placeholder: lore-writer to replace (GDD-D209 GF-10); the splice that opens the Uplink: the last response drops as the lock goes, so the line says both (RelayFx's UplinkOpen line stays quiet)",
+      "variants": [
+        "Last relay. Uplink's open. They know it.",
+        "Lock is gone. So is our cover. Go.",
+        "Uplink's open. Every unit heard that. Move."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government",
+        "place.extraction-point"
+      ]
     }
   ]
 }

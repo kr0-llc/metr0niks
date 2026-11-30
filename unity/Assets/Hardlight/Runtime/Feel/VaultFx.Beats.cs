@@ -168,7 +168,7 @@ namespace Hardlight.Runtime.Feel
             {
                 bool spoke = comms != null && comms.Queue.Lines(b) != null;
                 if (spoke) comms.Queue.Push(b, FeelSettings.Reduced);
-                else if (b == CommsBeat.VaultNearby) { Call(VaultFeel.NudgeText(), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
+                else if (b == CommsBeat.VaultNearby) { Call(VaultFeel.NudgeText(!raid.Responses), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
                 if (b == CommsBeat.VaultNearby) { NudgesShown++; nudge.Said(); }
             }
             if (beats.TakeTab()) tabPending = true;

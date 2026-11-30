@@ -28,6 +28,7 @@ namespace Hardlight.Runtime.Ui
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
         WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
+        ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
     }
@@ -142,6 +143,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
+                case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
                 default: return KrewSpeaker.None;
             }
         }
@@ -289,7 +291,15 @@ namespace Hardlight.Runtime.Ui
         {
             switch (e.Type)
             {
-                case HlEv.ExtractOpen: return Once(CommsBeat.GetToUplink);
+                // GDD-D209: an Uplink raid lights its terminal locked at the drop: "get to the Uplink" would point at a door that refuses, so the
+                // beat waits; the lock's own line (RelaysLocked) speaks, and the splice that opens it says go (ResponseOpen or UplinkOpen)
+                case HlEv.ExtractOpen: return Raid != null && Raid.Responses && Raid.RelaysLocked ? CommsBeat.None : Once(CommsBeat.GetToUplink);
+                case HlEv.SpliceResponse:   // GF-10: a splice's response gets a Krew bark in the 1.75 s before its first drop (the drop's own roster, B -1, none)
+                    {
+                        if (e.B < 0) return CommsBeat.None;
+                        var rb = Hardlight.Runtime.Feel.ResponseFeel.Beat(e.A, Raid != null && !Raid.RelaysLocked);
+                        return rb == CommsBeat.None ? CommsBeat.None : Once(rb);
+                    }
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);

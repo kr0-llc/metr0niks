@@ -77,6 +77,11 @@ namespace Hardlight.Runtime.Feel
 
         /// The fallback nudge (Dz33's comms line replaces it when the lines file has a VaultNearby line): after the wave, never into it.
         public static string NudgeText() => "STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE";
+        /// GDD-D209: an Uplink raid with splice responses has no waves to wait out: the fallback names no wave there.
+        public static string NudgeText(bool waves) => waves ? NudgeText() : "STATE VAULT NEARBY · CHECK NETSIGHT";
+        /// First Light teaches in order (no vault call-out before the wave-1 nudge) only where a wave 1 clears: never in an Uplink raid with
+        /// splice responses (GDD-D209), where the nudge would never arm and the vault lines would wait for ever.
+        public static bool WaitForNudge(int alert, bool responses) => alert == 1 && !responses;
 
         /// The response squad's call-out: 2 drones and a walker per standing camera.
         public static string SquadText(int units) => "RESPONSE SQUAD INBOUND · " + units;
@@ -300,7 +305,7 @@ namespace Hardlight.Runtime.Feel
             if (world != null) Destroy(world.gameObject);
             for (int i = 0; i < doors.Count; i++) { Kill(doors[i].Frame); Kill(doors[i].SpillMat); }
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && raid.Spec.Alert == 1; tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, raid.Responses); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();
