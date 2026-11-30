@@ -18,6 +18,7 @@ namespace SailOut.EditorTools
         public static List<SoLevel> BuildAll()
         {
             var list = new List<SoLevel>();
+            list.Add(SoUndercity.Build());   // the Undercity remade with the Neon packs, first
             // Pack demo scenes other than Neon Ads' own two (those get the stage treatment below).
             var demos = AssetDatabase.FindAssets("t:Scene", new[] { Packs })
                 .Select(AssetDatabase.GUIDToAssetPath)
