@@ -1,0 +1,108 @@
+{
+  "title": "Warden boss: every in-game animation (2026-11-30)",
+  "video": "warden-animations.mp4",
+  "fps": 30,
+  "size": "1280x720",
+  "notes": [
+    "The boss alone on a plain grey floor, fixed 3/4 camera per clip (front-right); each clip holds its first and last frame for 0.5 s.",
+    "Poses are driven exactly as the game drives them, from the game's own timings. The walking clips really move about 7 m across the frame; the feet stay planted on the floor.",
+    "The roof mortar stacks and the two rider platforms are part of the hull model and show as in the game; they have no moving parts.",
+    "Left out: the two sniper riders that sit on the platforms, the red warning rings on the ground, the mortar shells and stack flashes, the crawler robots from the belly, dust and sparks, and sound.",
+    "Thin clips: mortar barrage and hatch have no body animation (the body idles); crab sidestep and back up are supported by the walk cycle but not used by the game's AI yet.",
+    "The landing shows the feet planted on the floor at touchdown. The game today keeps the feet at the height it was dropped from until it starts walking, so its legs lie flat for a few seconds after landing (a bug, reported separately).",
+    "No death animation exists yet."
+  ],
+  "clips": [
+    {
+      "name": "idle",
+      "file": "01_idle.mp4",
+      "start_s": 0.0,
+      "length_s": 5.0,
+      "caption": "Standing on its four legs with the hull gently breathing up and down and the two claws swaying slightly."
+    },
+    {
+      "name": "land",
+      "file": "02_land.mp4",
+      "start_s": 5.0,
+      "length_s": 4.3,
+      "caption": "Drops from above with its legs hanging, touches down and settles straight into the standing pose (no landing crouch or stomp of its own; in the game it does not stomp on landing)."
+    },
+    {
+      "name": "walk",
+      "file": "03_walk.mp4",
+      "start_s": 9.3,
+      "length_s": 7.3,
+      "caption": "Walks forward at its normal pace with a slow four-beat crab walk: one leg lifts at a time, the hull bobs and rocks toward the lifted leg."
+    },
+    {
+      "name": "turn on the spot",
+      "file": "04_turn_on_the_spot.mp4",
+      "start_s": 16.6,
+      "length_s": 6.8,
+      "caption": "Turns round on the spot, stepping its legs around under the hull."
+    },
+    {
+      "name": "crab sidestep",
+      "file": "05_crab_sidestep.mp4",
+      "start_s": 23.4,
+      "length_s": 7.3,
+      "caption": "Walks sideways to its right with the same leg pattern (the walk cycle supports it; the game's AI only walks forward today)."
+    },
+    {
+      "name": "back up",
+      "file": "06_back_up.mp4",
+      "start_s": 30.7,
+      "length_s": 7.3,
+      "caption": "Walks backwards (the walk cycle supports it; the game's AI only walks forward today)."
+    },
+    {
+      "name": "claw tell and strike",
+      "file": "07_claw_tell_and_strike.mp4",
+      "start_s": 38.0,
+      "length_s": 3.9,
+      "caption": "Raises both claws, spreads them and opens the pincers wide, then snaps them shut and sweeps them inward, then lowers them."
+    },
+    {
+      "name": "mortar barrage",
+      "file": "08_mortar_barrage.mp4",
+      "start_s": 41.9,
+      "length_s": 4.0,
+      "caption": "No body animation of its own: the body just idles. In the game the four roof stacks flash and puff smoke one after another as an effect, which is not in this capture."
+    },
+    {
+      "name": "stomp",
+      "file": "09_stomp.mp4",
+      "start_s": 45.9,
+      "length_s": 4.1,
+      "caption": "Rears the front of the hull up on its back legs, lifting and reaching both front feet and raising the claws, then slams back down."
+    },
+    {
+      "name": "hatch",
+      "file": "10_hatch.mp4",
+      "start_s": 50.0,
+      "length_s": 3.5,
+      "caption": "No body animation of its own: the body just idles. Nothing on the model opens; in the game small crawler robots drop to the floor under the belly while a red ring marks the spot."
+    },
+    {
+      "name": "leg break",
+      "file": "11_leg_break.mp4",
+      "start_s": 53.5,
+      "length_s": 9.3,
+      "caption": "Walking, then its front right leg (nearest the camera) breaks: it goes limp and drags behind, the hull sinks and tilts toward that corner, it stands stunned, then limps on dragging the leg."
+    },
+    {
+      "name": "collapse",
+      "file": "12_collapse.mp4",
+      "start_s": 62.8,
+      "length_s": 5.6,
+      "caption": "With three legs already broken and dragging, the last one goes: the hull drops onto its belly, all four legs splay flat out, the claws rise up."
+    },
+    {
+      "name": "shut off",
+      "file": "13_shut_off.mp4",
+      "start_s": 68.4,
+      "length_s": 6.0,
+      "caption": "Powers down: its colours go grey and it stands slack for 3 seconds, then flashes red as it comes back on."
+    }
+  ]
+}
