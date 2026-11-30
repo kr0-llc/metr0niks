@@ -157,7 +157,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(5, calls);
         }
 
-        [Test] public void WaveUnits_Land60To100Metres_FromTheZone_InTheCalledSector()
+        [Test] public void WaveUnits_Land55To80Metres_FromTheZone_InTheCalledSector()
         {
             var r = Lib(); InZone(r, r.Mechs[0]); int sector = -1, n = 0, inSector = 0; string miss = "";
             foreach (var e in Run(r, 12f))
@@ -176,10 +176,18 @@ namespace Hardlight.Tests
         {
             var solo = Lib(); solo.DevLibJump(1); InZone(solo, solo.Mechs[0]);
             Run(solo, 6f);
-            Assert.AreEqual(6f / 150f, solo.LibFill, 0.002f, "solo: 30 s a segment");
+            Assert.AreEqual(6f / 100f, solo.LibFill, 0.002f, "solo: 20 s a segment (GDD-D227)");
             var pair = Lib(2); pair.DevLibJump(1); InZone(pair, pair.Mechs[0]); OutOfZone(pair, pair.Mechs[1]);
             Run(pair, 6f);
-            Assert.AreEqual(3f / 150f, pair.LibFill, 0.002f, "one of two inside: half the rate");
+            Assert.AreEqual(3f / 100f, pair.LibFill, 0.002f, "one of two inside: half the rate");
+        }
+
+        [Test] public void GDD_D227_TheFillTakes100s_AndWavesLand55To80m_OutsideTheCameras()
+        {
+            Assert.AreEqual(20f, LibTune.SegmentTime); Assert.AreEqual(100f, LibTune.SegmentTime * LibTune.Segments, "100 s in all");
+            Assert.AreEqual(55f, LibTune.RingLo); Assert.AreEqual(80f, LibTune.RingHi);
+            var r = Lib();
+            foreach (var c in r.LibCameras) Assert.Less(D(c.X, c.Z, r.LibX, r.LibZ), LibTune.RingLo, "every State camera stands inside the landing ring");
         }
 
         [Test] public void TheFill_Pauses_WithNobodyInside()

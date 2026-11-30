@@ -144,7 +144,7 @@ namespace Hardlight.Tests
 
         // GDD-D208 (S1 Liberation, 2026-11-29): a Liberation on the Undercity, autopiloted for 60 s, solo at alert 1 and a pair with loadouts at alert 3. Recorded on the sim
         // tier (.NET 8, not verified under Mono: feedback/synthetic/qa/2026-11-24-golden-runtime-split.md) at protocol 109. The plain Uplink goldens above did not move.
-        const ulong LiberationSolo = 1510855553903358301UL, LiberationPair = 7533087176553001609UL;
+        const ulong LiberationSolo = 16471415585027844126UL, LiberationPair = 11660496670973687362UL;   // Re-recorded 2026-11-30 (sim tier, .NET 8, not verified under Mono; protocol 115), cause: GDD-D227 Liberation pacing (SegmentTime 20, ring 55 to 80 m); was 1510855553903358301, 7533087176553001609
 
         [Test]
         public void LiberationSoloKeepsItsStateHash()
@@ -165,7 +165,7 @@ namespace Hardlight.Tests
 
         // GDD-D214 (S7 Liberation cameras, 2026-11-30): the solo Liberation above with one State camera broken mid-wave (dev break at 30 s, in wave 1),
         // autopiloted for 60 s. Recorded on the sim tier (.NET 8) at protocol 111 (landing as 112; the protocol is not hashed).
-        const ulong LiberationCameras = 16796405018157374956UL;
+        const ulong LiberationCameras = 4003580730925814263UL;   // Re-recorded 2026-11-30 (sim tier, .NET 8, not verified under Mono; protocol 115), cause: GDD-D227 Liberation pacing (SegmentTime 20, ring 55 to 80 m); was 16796405018157374956
 
         [Test]
         public void LiberationCamerasKeepsItsStateHash()
@@ -186,7 +186,7 @@ namespace Hardlight.Tests
         // GDD-D213 (S6 First Light tutorial, 2026-11-30): First Light as the tutorial, solo, its five beats played by the scripted pilot (HardlightTutorialTests'
         // TutorialPilot: walk to the mark, a jet and a dash, the two drones shot, a Perfect pile on the walker as it walks in, the box held), then idle
         // to 120 s (wave 1 called 20 s after the box). Recorded on the sim tier (.NET 8) at protocol 113 (re-recorded after the review fix pass: the walker does not ram before the pass, the box moved out of the zone).
-        const ulong TutorialSolo = 17958120264563002265UL;
+        const ulong TutorialSolo = 16069444428874599779UL;   // Re-recorded 2026-11-30 (sim tier, .NET 8, not verified under Mono; protocol 115), cause: GDD-D227 Liberation pacing (SegmentTime 20, ring 55 to 80 m); was 17958120264563002265
 
         [Test]
         public void TutorialSoloKeepsItsStateHash()
