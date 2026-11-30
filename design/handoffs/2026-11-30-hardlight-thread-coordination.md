@@ -1,6 +1,6 @@
-# Hardlight thread coordination (2026-11-30, proposal)
+# Hardlight thread coordination (2026-11-30)
 
-Audit of every live thread that changes the Hardlight repo, read-only, at origin/main `7c7d6dca5`. **Proposed until kr0 agrees.** Nothing here goes on `BOARD.md` before then.
+Audit of every live thread that changes the Hardlight repo, read-only, at origin/main `7c7d6dca5`. **Agreed by kr0 2026-11-30 20:47Z**, with kr0's 20:09Z call: merge everything to main as soon as it is ready; no release gate, nothing goes to itch or the web until kr0 says "cut release". The ownership table and order are on `BOARD.md` ("Hardlight thread coordination").
 
 ## Recommendation
 
@@ -53,18 +53,17 @@ Recent resolved threads: none left unmerged Hardlight work that is still live. O
 | `review/`, desk tasks | Desk sync threads | none |
 | `BOARD.md`, spec, TDD | everyone, own section only | rebase before each push |
 
-**Landing order on main:**
+**Landing order on main (kr0 2026-11-30 20:09Z: merge ASAP, release only on "cut release"):**
 
-1. Every thread pushes its branch now (not main), so nothing lives only on disk.
-2. Uplink director (+ its juice), then the co-op fixes rebased on it (takes the next protocol number).
-3. Desk marks game changes (D233 powers, vow cards, credits, radio, REST STOP), rebased on 2.
-4. Ship playtest of op 1 solo and co-op, game-feel verdict, then itch and web, all by the release owner. **Freeze:** no other thread lands in `Sim/`, `Core/Campaign`, `Net/` or op 1's screens between 3 and the push.
-5. Ops Orbit slice A lands after the push (it changes op 1's entry flow), unless kr0 wants it in this release, in which case it goes in step 3 and the playtest covers it. Slices B and C follow; D after the co-op fix is on main.
-6. SailOut and Bell-E land any time, `Assets/SailOut/**` only.
+1. Every thread pushes its own branch at each step, so nothing lives only on disk.
+2. The co-op fixes are on main (`c41bddbc3`). The Undercity op thread lands the Uplink director and its juice next, rebased on that (next protocol number).
+3. Desk marks (branch `claude/project-thread-rp1bbr`: ? powers GDD-D233, vow cards, credits, radio, REST STOP) rebase on 2 and land.
+4. Ops Orbit slice A (branch `claude/project-thread-sny9k4`) rebases on 3, fixes the "Clear the waves" strings, and lands. Then B, C, and D (D's network messages build on the co-op fix already on main).
+5. SailOut and Bell-E land any time, `Assets/SailOut/**` only. The Unity AI Assistant and Inference packages and the WebGL define symbols its Editor wrote are never committed.
+6. No itch or web push until kr0 says "cut release"; then the Undercity op thread runs the playtest and deploy.
 
 **Every push:** `git fetch`, rebase on origin/main, `npm test` (the hook runs it), and `npm run simtest` for any `Sim/`, `Core/` or `Net/` change, per CLAUDE.md.
 
-## Open calls for kr0
+## kr0's calls
 
-- Does Ops Orbit slice A ship in this op 1 release, or right after it? (Proposed: right after.)
-- Should the desk marks' game changes (? powers, vow cards) be in this release? (Proposed: yes, before the playtest.)
+- Everything merges to main as soon as it is ready; release only on "cut release" (kr0 2026-11-30 20:09Z). This settles the two open calls: Ops Orbit A and the ? powers both land before any release.

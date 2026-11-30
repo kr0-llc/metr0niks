@@ -45,6 +45,20 @@ kr0 put these on the board from the dashboard's Feedback view (Board tab). Sourc
 | kr0 decides (rule or brand changes: architect plans, kr0 accepts) | **Decided 2026-11-23** (GDD-D189 to D193, TDD-D54; "kr0 calls 2026-11-23: plan" under Plans): Overclock (`54a55595`), Bulwark off (`9009a32b`), Alert removed (`5f64499d`), wordmark 0 with the slash behind (`3f4016ba`), EN/ES switcher (`dcd550ac`); weigh-gate door (`97ad40e7`) to `design/proposals.md` | |
 | Not queued | Report with no text (`ec951a58`) is probably a test of the button; left off | |
 
+## Hardlight thread coordination (kr0 2026-11-30)
+
+Detail and the audit: [design/handoffs/2026-11-30-hardlight-thread-coordination.md](design/handoffs/2026-11-30-hardlight-thread-coordination.md). Merge to main as soon as ready; no itch or web push until kr0 says "cut release".
+
+| Area | Owner thread |
+| --- | --- |
+| `Sim/`, `Gen/`, `Net/` (incl. the `HlBuild.cs` protocol line), goldens, `Core/{Rules,Det}`, `Runtime/Feel/`, `HlHud.cs`, `Runtime/Ui/{Comms,ObjectiveStrip,PlayerWords,ReportScreen}.cs` | Polish the Undercity op and ship (Hardlight integration owner; others ask first, one-line edits noted here) |
+| `Core/Campaign/{Stops,Vows,Campaign}.cs` (GDD-D233), `Runtime/Ui/{GarageScreen,SafehouseScreen,CollectionScreen,RaceRadio,CreditsScreen}.cs`, `Resources/Text/` | Desk marks (branch `claude/project-thread-rp1bbr`) |
+| `Runtime/Ui/{CityMapScreen,DaoFeed}.cs`, `Runtime/CityMap/`, `Core/Campaign/CityMapState.cs`, city-map lines in `HlGame{,.Ops}.cs` | Ops Orbit (branch `claude/project-thread-sny9k4`) |
+| `Assets/SailOut/**` only; never `Packages/` or `ProjectSettings/` without a Hardlight compile and `utest --changed` | SailOut and Bell-E |
+| `review/` | Desk sync |
+
+**Order:** (1) Uplink director and its juice (co-op fixes already on main `c41bddbc3`); (2) desk marks rebase and land; (3) Ops Orbit A rebases, fixes the "Clear the waves" strings, lands; then B, C, D. **Every push:** push your branch at each step, rebase on origin/main, `npm test`, and `npm run simtest` for `Sim/`, `Core/` or `Net/`. Next new decision row: GDD-D234.
+
 ## In flight
 
 | Thread | Owns files | Status |
