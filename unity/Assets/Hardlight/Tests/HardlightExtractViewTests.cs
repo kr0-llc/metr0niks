@@ -245,8 +245,8 @@ namespace Hardlight.Tests
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); Assert.AreEqual("GET TO THE UPLINK", rig.Hud.StripText); Assert.IsTrue(rig.Hud.SubArrowShown, "the ahead arrow by the metres");
-                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.StripText);
+                rig.Tick(); Assert.IsNotNull(rig.Hud.ObjectiveLine, "GDD-D211: the objective strip"); StringAssert.DoesNotContain(" M", rig.Hud.ObjectiveLine, "no metres in it"); Assert.IsNull(rig.Hud.StripText, "the old card stays down");
+                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.ObjectiveLine);
             }
         }
 
@@ -258,7 +258,8 @@ namespace Hardlight.Tests
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); Assert.AreEqual(HlHud.StripTopFor(""), rig.Hud.StripTop, 1e-3f);
+                rig.Tick(); Assert.AreEqual(-1f, rig.Hud.StripTop, "GDD-D211: the card is down, the objective strip sits on the top line");
+                Assert.IsNotNull(rig.Hud.ObjectiveLine);
             }
         }
 

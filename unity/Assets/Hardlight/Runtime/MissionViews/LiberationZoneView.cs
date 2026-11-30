@@ -24,9 +24,9 @@ namespace Hardlight.Runtime.Mission
         }
     }
 
-    // GDD-D208 (S1): the Liberation zone in the world and its plain objective line. A ring of the zone's radius on its floor with a disc that
-    // grows with the fill, a red arc on the ring over the called sector while a wave is incoming, and one line at the top centre
-    // (LiberationWords; S4's strip replaces it). A stamp word (WAVE n HELD, LIBERATED) rides the line for a few seconds. Views only (TDD-D16):
+    // GDD-D208 (S1): the Liberation zone in the world. A ring of the zone's radius on its floor with a disc that grows with the fill, a red arc
+    // on the ring over the called sector while a wave is incoming. The top line is the HUD's objective strip now (GDD-D211, S4: Ui.ObjectiveStrip;
+    // a wave held is its toast); the LIBERATED stamp stays here, under the toast band so it never overlaps the strip or a toast. Views only (TDD-D16):
     // it reads the Raid and its events and writes nothing back. Polish (the juicer's LiberationFx): the arc's edge arrow, the stamp's punch,
     // the ring flipping pink with a Krew line, the bounty counting up.
     public sealed class LiberationZoneView : MonoBehaviour
@@ -36,12 +36,11 @@ namespace Hardlight.Runtime.Mission
         Transform world;
         GroundShape ring;
         LineRenderer arc; Material arcMat;
-        Canvas canvas; Text line, stamp;
+        Canvas canvas; Text stamp;
         float stampT;
         readonly Vector3[] arcPts = new Vector3[LiberationLook.ArcSegments + 1];
 
-        /// The line and stamp now (tests).
-        public string LineText => line != null ? line.text : "";
+        /// The stamp now (tests).
         public string StampText => stamp != null && stampT > 0f ? stamp.text : "";
         public bool ArcShown => arc != null && arc.enabled;
 
@@ -76,12 +75,15 @@ namespace Hardlight.Runtime.Mission
             arc.startColor = arc.endColor = LiberationLook.Held; arc.enabled = false;
             canvas = HlUi.Canvas("liberation line", 11); canvas.transform.SetParent(transform, false);
             var top = (RectTransform)canvas.transform;
-            line = HlUi.Label(top, "", 34, StatePalette.Bone, Vector2.zero, new Vector2(1000f, 44f), TextAnchor.MiddleCenter, true, 2f);
-            Anchor(line.rectTransform, -150f);
-            stamp = HlUi.Label(top, "", 56, LiberationLook.Ours, Vector2.zero, new Vector2(1000f, 70f), TextAnchor.MiddleCenter, true, 3f);
-            Anchor(stamp.rectTransform, -205f);
-            line.horizontalOverflow = stamp.horizontalOverflow = HorizontalWrapMode.Overflow;
+            stamp = HlUi.Label(top, "", 56, LiberationLook.Ours, Vector2.zero, new Vector2(1000f, StampH), TextAnchor.MiddleCenter, true, 3f);
+            Anchor(stamp.rectTransform, -StampTop);
+            stamp.horizontalOverflow = HorizontalWrapMode.Overflow;
         }
+
+        /// The stamp's top edge, px down from the canvas top: under the toast band (HlHud.ToastY, its 56 px line) with a gap, so the strip (to
+        /// ObjectiveStrip.Bottom), a toast and the stamp never share a band (GF-5, S1 review minor 8).
+        public const float StampH = 70f;
+        public static float StampTop => HlHud.ToastY(false) + HlHud.ToastH * 0.5f + 8f;
 
         static void Anchor(RectTransform rt, float y) { rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f); rt.anchoredPosition = new Vector2(0f, y); }
 
@@ -91,21 +93,22 @@ namespace Hardlight.Runtime.Mission
             if (canvas != null) { Kill(canvas.gameObject); canvas = null; }
             if (ring != null) { Kill(ring.LineMat); Kill(ring.FillMat); Kill(ring.Mesh); ring = null; }
             if (arcMat != null) { Kill(arcMat); arcMat = null; }
-            arc = null; line = stamp = null; stampT = 0f;
+            arc = null; stamp = null; stampT = 0f;
         }
 
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
-        /// The minimal stamps: a wave held, LIBERATED.
+        /// The one stamp: LIBERATED (a wave held is the HUD's toast now, GDD-D211 (4)).
         public void OnSim(in HlEvent e, Raid raid)
         {
             if (!ReferenceEquals(raid, bound)) Bind(raid);
             if (stamp == null) return;
-            if (e.Type == HlEv.LibWave && e.A < LibTune.Segments) Stamp("WAVE " + e.A + " HELD", LiberationLook.Filling);
-            else if (e.Type == HlEv.Liberated) Stamp(LiberationWords.Liberated, LiberationLook.Ours);
+            if (e.Type == HlEv.Liberated) Stamp(StampWords(e.A), LiberationLook.Ours);
         }
 
         void Stamp(string s, Color c) { stamp.text = s; stamp.color = c; stampT = LiberationLook.StampTime; }
+        /// LIBERATED with the bounty each pilot got (GF-3: the reward is said; the strip says the next step, LIBERATED · EXTRACT ▸ ENTER).
+        public static string StampWords(int bounty) => bounty > 0 ? LiberationWords.Liberated + " · +" + bounty + " SCRAP" : LiberationWords.Liberated;
 
         public void Tick(float dt, Raid raid)
         {
@@ -126,8 +129,6 @@ namespace Hardlight.Runtime.Mission
                 for (int i = 0; i < arcPts.Length; i++) { float a = a0 + span * i / LiberationLook.ArcSegments; arcPts[i] = c + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r; }
                 arc.SetPositions(arcPts);
             }
-            line.text = LiberationWords.Line(raid);
-            line.color = raid.LibHeld ? LiberationLook.Held : StatePalette.Bone;
             if (stampT > 0f) stampT -= dt;
             stamp.enabled = stampT > 0f;
         }
