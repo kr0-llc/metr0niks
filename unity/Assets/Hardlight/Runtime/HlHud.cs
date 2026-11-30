@@ -39,6 +39,8 @@ namespace Hardlight.Runtime
         public const int Segments = 10;
         public const float CastTop = -196f, CastStep = 37f, CastH = 32f, CastW = 300f;   // canvas units from the top: the cast list
         public const float ScrapTop = Ui.CrackdownStrip.Top + Ui.CrackdownStrip.Head, ScrapW = Ui.CrackdownStrip.W, ScrapH = 70f;   // feedback 6ae4c2f1: one column, the scrap plate as wide as the Crackdown plate;   // the Crackdown strip at the top right and the scrap count (a gear and the number) under it (kr0 2026-11-23)
+        public const float ComboGap = 20f, ComboHead = 65f;   // the COMBO word's top above the combo root (its label sits at y +30, 60 pt tall)
+        public static float ComboY => -(ScrapTop + ScrapH + ComboGap + ComboHead);   // the combo sits under the Crackdown and scrap column (play pass 2026-11-30)
         public const float ScrapY = 1080f - ScrapTop - ScrapH;   // its foot from the bottom at 1080 p
         public const float ExtractTop = 222f, ExtractW = 640f, ExtractH = 88f;   // the Uplink strip (beat and sub line in one card) top centre; slimmed from 820 x 104 (kr0 2026-11-23, ee8d4dcf: it took too much of the centre)
         public const float BossTrackW = 700f, BossTrackX = 0f, BossTrackY = 4f;  // the boss bar's track under JUGGERNAUT, centred in the bar (y from its middle)
@@ -159,7 +161,7 @@ namespace Hardlight.Runtime
         public RectTransform CastRow(int i) => castRow[i];
         public string BossBeatText => bossBeat.gameObject.activeInHierarchy ? bossBeat.text : null;
         public string ScrapText => scrap.text;
-        public RectTransform ScrapRoot => scrapRoot;
+        public RectTransform ScrapRoot => scrapRoot; public RectTransform ComboRoot => comboRoot;
         public string ArmourNumber => armorNum.text; public string HeatNumber => heatNum.text; public string BandwidthNumber => bwNum.text;
         public bool TabLit => tabCard.color == PInk.Pink;
         public RectTransform AbilityCap => abilRoot;
@@ -288,7 +290,7 @@ namespace Hardlight.Runtime
                 commsRt = comms.Root;
             }
             comboRoot = Node(combatRoot, "Combo");
-            comboRoot.anchorMin = comboRoot.anchorMax = new Vector2(1, 1); comboRoot.anchoredPosition = new Vector2(-150, -90);
+            comboRoot.anchorMin = comboRoot.anchorMax = new Vector2(1, 1); comboRoot.anchoredPosition = new Vector2(-150, ComboY);
             Label(comboRoot, "COMBO", shout, 60, Color.white, new Vector2(0, 30), 4f);
             comboX = Label(comboRoot, "x2", shout, 110, Color.white, new Vector2(0, -50), 5f);
             comboRoot.localRotation = Quaternion.Euler(0, 0, 4);

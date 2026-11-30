@@ -254,6 +254,22 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Hud_ComboSitsUnderTheCrackdownAndScrap()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Raid.Mechs[0].Combo = 3; rig.Tick();
+                var root = (RectTransform)rig.Hud.transform;
+                foreach (var canvas in Canvases)
+                {
+                    var scrap = At(rig.Hud.ScrapRoot, root, canvas); var combo = At(rig.Hud.ComboRoot, root, canvas);
+                    // the combo root is a point (zero size) at the word's middle; the COMBO word rises ComboHead above it (the 4 degree tilt moves it a few px, hence the margin)
+                    Assert.LessOrEqual(combo.yMax + HlHud.ComboHead, scrap.yMin - HlHud.ComboGap + 4f, $"{canvas}: the combo block starts below the scrap plate");
+                }
+            }
+        }
+
+        [Test]
         public void Hud_BossBeatUnderBar_NotTopLine()
         {
             using (var rig = new Rig())
