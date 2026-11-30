@@ -48,17 +48,17 @@ namespace Hardlight.Tests
             var a = UndercityLandmark.PlanScreens(D); var b = UndercityLandmark.PlanScreens(D);
             Assert.AreEqual(a.Count, b.Count); Assert.Greater(a.Count, 0, "the x 440 street and the market have faces");
             for (int i = 0; i < a.Count; i++) { Assert.AreEqual(a[i].Pos, b[i].Pos); Assert.AreEqual(a[i].W, b[i].W); }
-            var g = D.Grid; int street = 0, market = 0;
+            var g = D.Grid; int street = 0, market = 0, route = 0;
             foreach (var s in a)
             {
-                if (s.Market) market++; else street++;
+                if (s.Route) route++; else if (s.Market) market++; else street++;
                 if (s.Mast) { Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(s.Pos.x), 0, Mathf.FloorToInt(s.Pos.z)), "a mast stands on solid ground"); continue; }
                 var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f);
                 Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(s.Pos.y), Mathf.FloorToInt(behind.z)), "a solid wall behind " + s.Pos);
                 Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");
                 Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");
             }
-            Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens);
+            Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens); Assert.LessOrEqual(route, UndercityLandmark.MaxRouteMasts);
         }
 
         [Test] public void Screens_AreWarm_NoPinkNoMagentaNoCyan_AndMastsKeepOffTheSquareMiddle()
@@ -98,9 +98,9 @@ namespace Hardlight.Tests
                 Assert.NotNull(root, "the Undercity mounts it");
                 Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 100f); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
-                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 2, "the figure and one mesh of screens");
+                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 3, "the figure, one mesh of street projectors and one mesh of screens");
                 var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);
-                Assert.LessOrEqual(mats.Count, 2);
+                Assert.LessOrEqual(mats.Count, 3);
                 Assert.AreEqual(0, UndercityLandmark.PlanScreens(null).Count);
                 UndercityLandmark.On = false;
                 Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing"); Assert.IsFalse(UndercityLandmark.Enabled, "and no light");

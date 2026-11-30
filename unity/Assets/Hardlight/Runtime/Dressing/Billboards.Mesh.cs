@@ -43,7 +43,7 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
-        Material stateMat, commerceMat, stateLitMat, commerceLitMat;
+        Material stateMat, commerceMat, stateLitMat, commerceLitMat, stateGlowMat, commerceGlowMat;   // Glow: Hardlight/Screen board faces (`look adpics`)
         BoardRefs boardRefs; float boardGlow;
         readonly MeshB bState = new MeshB(), bCommerce = new MeshB(), bStateLit = new MeshB(), bCommerceLit = new MeshB();
         static readonly Color Gunmetal = BoardPalette.Hex("3a3c58"), FrameDark = BoardPalette.Hex("24233a"), CommerceInk = BoardPalette.Hex("1d1b2c");
@@ -58,7 +58,7 @@ namespace Hardlight.Runtime.Dressing
             if (!LookProfile.Boards) return;
             Boards.AddRange(Billboards.Place(d, seed, Items));
             foreach (var b in Boards)
-                if (b.Lit) SpillItems.Add(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = b.Chunk, Pos = b.Pos, Size = new Vector3(b.W, b.H, 0.5f), Dir = b.Dir, Colour = SpillWarm, Cy = b.StreetY });
+                if (b.Lit) SpillItems.Add(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = b.Chunk, Pos = b.Pos, Size = new Vector3(b.W, b.H, 0.5f), Dir = b.Dir, Colour = LookProfile.WashSrc ? BoardRefs.GlowOf(b.Cut) : SpillWarm, Cy = b.StreetY });   // `look washsrc`: the picture's own colour (holograms and ads change 7)
         }
 
         void BoardMaterials()
@@ -79,7 +79,18 @@ namespace Hardlight.Runtime.Dressing
             commerceMat = M("hl boards commerce", co, BoardRefs.CommerceTint);
             stateLitMat = M("hl boards state lit", st, Color.white);
             commerceLitMat = M("hl boards commerce lit", co, BoardRefs.CommerceTint);
-            // TODO(tech-artist, BoardLook): the textured _BaseGlow line in HlInkLit after the State skins slice releases the shader; flat flood until then
+            // holograms and ads change 3 (`look adpics`): the lit faces glow with their own picture (Hardlight/Screen, mode 1) instead of the flat grey flood;
+            // `look adpics off` keeps HlInkLit and the flood exactly as before
+            Material G(string name, Texture2D tex, Color tint)
+            {
+                var m = HlShaderRefs.NewMaterial("Hardlight/Screen", name); if (m == null) return null;
+                if (tex != null) m.SetTexture("_BaseMap", tex);
+                m.SetColor("_BaseColor", tint); m.SetFloat("_Mode", 1f); m.SetFloat("_Day", BoardDay); m.SetFloat("_Glow", BoardNight);
+                m.SetFloat("_SrcBlend", (float)BlendMode.One); m.SetFloat("_DstBlend", (float)BlendMode.Zero); m.SetFloat("_ZWrite", 1f); m.renderQueue = 2000;
+                return m;
+            }
+            stateGlowMat = G("hl boards state glow", st, Color.white);
+            commerceGlowMat = G("hl boards commerce glow", co, BoardRefs.CommerceTint);
             SetBoardGlow(boardGlow);
         }
 
@@ -90,9 +101,19 @@ namespace Hardlight.Runtime.Dressing
             var e = Flood * boardGlow; e.a = 1f;
             if (stateLitMat != null) stateLitMat.SetColor("_EmissionColor", e);
             if (commerceLitMat != null) commerceLitMat.SetColor("_EmissionColor", e);
+            if (stateGlowMat != null) stateGlowMat.SetFloat("_Level", boardGlow);
+            if (commerceGlowMat != null) commerceGlowMat.SetFloat("_Level", boardGlow);
         }
 
-        public Material BoardMaterial(Faction f, bool lit) => f == Faction.State ? (lit ? stateLitMat : stateMat) : (lit ? commerceLitMat : commerceMat);
+        /// A lit face's brightness by day and its picture's glow at full night (Hardlight/Screen, `look adpics`).
+        public const float BoardDay = 0.9f, BoardNight = 1.15f;
+
+        public Material BoardMaterial(Faction f, bool lit) => lit ? LitMat(f) : f == Faction.State ? stateMat : commerceMat;
+        Material LitMat(Faction f)
+        {
+            bool glow = LookProfile.AdPics && stateGlowMat != null && commerceGlowMat != null;
+            return f == Faction.State ? (glow ? stateGlowMat : stateLitMat) : (glow ? commerceGlowMat : commerceLitMat);
+        }
         public float BoardGlow => boardGlow;
 
         // ---- drawing
@@ -126,12 +147,40 @@ namespace Hardlight.Runtime.Dressing
         {
             Emit(root, "boards state", bState, stateMat, false);
             Emit(root, "boards commerce", bCommerce, commerceMat, false);
-            Emit(root, "boards state lit", bStateLit, stateLitMat, false);
-            Emit(root, "boards commerce lit", bCommerceLit, commerceLitMat, false);
+            Emit(root, "boards state lit", bStateLit, LitMat(Faction.State), false);
+            Emit(root, "boards commerce lit", bCommerceLit, LitMat(Faction.Commerce), false);
         }
 
-        // One board: its face (picture and text slot, or the whole cut under `look boardwords on`), frame, scaffold or pole, and tag.
+        // One board: its face (picture and text slot, or the whole cut under `look boardwords on`), frame, scaffold or pole, and tag (DrawBoardUpright), then the rooftop lean.
         void DrawBoard(in Board b, MeshB frame, MeshB face, MeshB tags)
+        {
+            int fr0 = frame.V.Count, fc0 = face.V.Count, tg0 = tags.V.Count;
+            DrawBoardUpright(b, frame, face, tags);
+            // holograms and ads change 6 (`look adface`): a rooftop board leans back RoofCant degrees about its panel's bottom edge, so its face looks up at
+            // the high play camera (legs and catwalk stay; the frame, face, lamps and tag above the bottom edge turn)
+            if (b.Kind == BoardKind.Rooftop && LookProfile.AdFace)
+            {
+                var pivot = new Vector3(b.Pos.x, b.Bottom, b.Pos.z); var axis = Billboards.Tangent(b.Dir); float minY = b.Bottom - 0.01f;
+                TiltAbove(frame, fr0, pivot, axis, RoofCant, minY); TiltAbove(face, fc0, pivot, axis, RoofCant, minY); TiltAbove(tags, tg0, pivot, axis, RoofCant, minY);
+            }
+        }
+
+        /// Change 6: degrees a rooftop board leans back (its top away from the street).
+        public const float RoofCant = 30f;
+
+        /// Turns the vertices of m from index `from` that stand at minY or higher by deg degrees about axis through pivot (normals too).
+        internal static void TiltAbove(MeshB m, int from, Vector3 pivot, Vector3 axis, float deg, float minY)
+        {
+            var q = Quaternion.AngleAxis(deg, axis);
+            for (int i = from; i < m.V.Count; i++)
+            {
+                if (m.V[i].y < minY) continue;
+                m.V[i] = pivot + q * (m.V[i] - pivot);
+                if (i < m.N.Count) m.N[i] = q * m.N[i];
+            }
+        }
+
+        void DrawBoardUpright(in Board b, MeshB frame, MeshB face, MeshB tags)
         {
             var n = Billboards.Outward(b.Dir); var t = Billboards.Tangent(b.Dir); var rot = Quaternion.LookRotation(n, Vector3.up);
             var cut = BoardRefs.Cuts[b.Cut];
