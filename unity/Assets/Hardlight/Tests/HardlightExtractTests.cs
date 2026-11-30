@@ -111,17 +111,18 @@ namespace Hardlight.Tests
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.WaveStart));
         }
 
-        // GDD-D107: wave 4 ends unmistakably: the wave-4 clear fires the normal WaveCleared (the sting and the report), then the point lights.
+        // GDD-D209 (1): the point lights at the drop (it lit at the wave-4 clear, GDD-D107): ExtractOpen on the first tick, no wave cleared, once.
         [Test]
-        public void TheWave4Clear_FiresWaveClearedThenOpensTheApproach()
+        public void TheDrop_OpensTheApproach_OnTheFirstTick_Once()
         {
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             r.Dev.God = true; r.Dev.Freeze = true;
-            r.DevJumpWave(4); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear();
             r.Step(Frame(r));
-            int clear = r.Events.FindIndex(e => e.Type == HlEv.WaveCleared && e.A == 4), open = r.Events.FindIndex(e => e.Type == HlEv.ExtractOpen);
-            Assert.That(clear, Is.GreaterThanOrEqualTo(0), "WaveCleared 4");
-            Assert.That(open, Is.GreaterThan(clear), "ExtractOpen after it, the same tick");
+            Assert.AreEqual(1, r.Events.FindAll(e => e.Type == HlEv.ExtractOpen).Count, "ExtractOpen at the drop");
+            Assert.AreEqual(-1, r.Events.FindIndex(e => e.Type == HlEv.WaveCleared), "no wave cleared");
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase);
+            r.Events.Clear(); r.DevJumpWave(3); r.Step(Frame(r));
+            Assert.AreEqual(-1, r.Events.FindIndex(e => e.Type == HlEv.ExtractOpen), "a dev jump keeps it lit, with no second trail");
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
         }
 

@@ -24,13 +24,14 @@ namespace Hardlight.Tests
         // ---- H1's wave-clear stand-in is gone in M2: pods heal (HardlightLoopTests)
 
         [Test]
-        public void WaveClear_NoLongerRepairs()
+        public void ASplice_DoesNotRepair()   // the wave clear never repaired; GDD-D209: an Uplink raid's beat is the splice, and it does not either
         {
-            var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
-            m.Armor = 30;
-            r.Breather = 0; r.Wave = 1; r.Queue.Clear();   // wave 1 running, nothing left to drop, nobody alive
+            var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0]; r.Dev.God = true; r.Dev.Freeze = true;
             r.Step(new[] { Idle(m) });
-            Assert.AreEqual(1, Count(r, HlEv.WaveCleared));
+            m.Armor = 30;
+            r.DevSpliceRelay(0, 0);
+            Assert.AreEqual(1, Count(r, HlEv.SpliceResponse));
+            r.Step(new[] { Idle(m) });
             Assert.AreEqual(30, m.Armor, 1e-3f);
         }
 

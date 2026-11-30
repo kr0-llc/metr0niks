@@ -294,7 +294,7 @@ namespace Hardlight.Sim
             }
             // the response squad: 2 drones, then a walker per standing camera; the first drone at once (EX-3, EX-4), the rest queued
             var b = by >= 0 && by < Mechs.Count ? by : 0;
-            int first = Phase == ExtractPhase.Approach ? 1 : 0;   // build audit EX-3: at once only while that makes 6 or fewer (GDD-D167 (5): 5 then 6 a pilot)
+            int first = HunterCap == HunterTune.CapWalk ? 1 : 0;   // build audit EX-3 (GDD-D209: the cap, not the phase, now the terminal is lit from the drop): at once only while that makes 6 or fewer (GDD-D167 (5): 5 then 6 a pilot)
             if (squadRoom(v.Index, b) < first || !landSquad(v.Index, b, false, first)) squadQ.Insert(0, v.Index * 8 + b * 2);   // ... else at the head of the queue (no unit is cut)
             for (int k = 1; k < VaultTune.SquadDrones; k++) squadQ.Add(v.Index * 8 + b * 2);
             for (int k = 0; k < intact * VaultTune.SquadWalkersPerCam; k++) squadQ.Add(v.Index * 8 + b * 2 + 1);

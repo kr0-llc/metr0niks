@@ -382,7 +382,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AtATier12Start_TheUplinkCapHoldsTwoPatrolUnits_BeforeWave4Clears()   // GDD-D155
+        public void AtATier12Start_AnUplinkRaid_RunsTheTiersPatrolCap_NotTwo_BeforeTheThirdSplice()   // GDD-D155's cap of 2 is Liberation's now; GDD-D209 (3): the Uplink's full table from the drop
         {
             var r = Started(HlTune.CrackTierAt(12));
             int most = 0, came = 0;
@@ -394,7 +394,8 @@ namespace Hardlight.Tests
                 most = System.Math.Max(most, n);
             }
             Assert.Greater(came, 0, "patrols came");
-            Assert.LessOrEqual(most, HlTune.CrackWaveCap);
+            Assert.Greater(most, HlTune.CrackWaveCap, "past the old cap of 2");
+            Assert.LessOrEqual(most, HlTune.CrackCap[HlTune.CrackRow(12)], "the tier's own cap");
         }
 
         [Test]

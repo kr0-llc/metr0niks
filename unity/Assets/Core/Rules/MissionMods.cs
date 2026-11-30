@@ -44,8 +44,9 @@ namespace Metr0niks.Core
         /// Reinforced and Scrap storm on every kind; Heat wave never where the furnace draft already gives the same.
         public static bool Fits(Condition c, StepKind kind, MissionFacts f) => c != Condition.HeatWave || !f.FurnaceDraft;
 
-        /// The twists only on an Uplink raid; Wave 4 elsewhere only with an overpass deck in band 3 to land on.
-        public static bool Fits(Twist t, StepKind kind, MissionFacts f) => kind == StepKind.Uplink && t != Twist.None && (t != Twist.Wave5Elsewhere || f.Deck);
+        /// The twists only on an Uplink raid. GDD-D209 (5): an Uplink raid has no counted waves, so only Deeper insertion fits it; Wave 4 elsewhere
+        /// went to the backlog and Elite on wave 4 to Liberation (its pool joins with Liberation's step kind, slice S3).
+        public static bool Fits(Twist t, StepKind kind, MissionFacts f) => kind == StepKind.Uplink && t == Twist.DeeperInsertion;
 
         /// A Convoy or a Sabotage has no waves: Scrap storm there is only its scrap (GDD-D185 (2)). The splash and the Esc menu read this.
         public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink;

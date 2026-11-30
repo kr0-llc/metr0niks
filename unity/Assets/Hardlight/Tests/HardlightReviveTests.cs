@@ -6,8 +6,9 @@ using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
-    // Workstream G: co-op revive at a wave's end (GDD Co-op "Partner down and revive"; sim.js revive()). One rule per test. God and freeze are
-    // on so nothing the waves do moves the numbers; the partner is put down by hand.
+    // Workstream G: co-op revive (GDD Co-op "Partner down and revive"; sim.js revive()). GDD-D209 (S2): the Uplink raid has no counted waves, so the
+    // revive that came at the clears of waves 1 to 3 comes at each splice (off by default, GDD-D152; the rule path is kept). One rule per test. God
+    // and freeze are on so nothing the responses do moves the numbers; the partner is put down by hand.
     public class HardlightReviveTests
     {
         static List<HlEvent> Step(Raid r, byte b0 = 0, byte b1 = 0)
@@ -28,36 +29,53 @@ namespace Hardlight.Tests
 
         static void Down(Mech m) { m.Dead = true; m.Armor = 0; m.Ring = -1; }
 
-        // Wave n is running with nothing left: the next tick clears it.
-        static void EmptyWave(Raid r, int n) { r.DevJumpWave(n); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear(); }   // Held: wave 4's later groups (wave 4 lull)
+        // The terminal is lit (the drop has happened), nothing is on the street, and `spliced` relays are spliced already.
+        static void Ready(Raid r, int spliced)
+        {
+            Step(r); Step(r);
+            r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
+            for (int i = 0; i < spliced; i++) r.DevSpliceRelay(i, 0);
+            r.Events.Clear();
+        }
+
+        // The next relay is spliced by pilot 0 now; its events.
+        static List<HlEvent> Splice(Raid r)
+        {
+            r.DevSpliceRelay(r.RelaysSpliced, 0);
+            var got = new List<HlEvent>(r.Events); r.Events.Clear();
+            return got;
+        }
+
+        // Wave 5 is running with nothing left: the next tick clears it.
+        static void EmptyWave5(Raid r) { r.DevJumpWave(r.Rules.Waves.Length); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies(); r.Events.Clear(); }
 
         static HlEvent? Find(List<HlEvent> evs, HlEv t) { foreach (var e in evs) if (e.Type == t) return e; return null; }
 
         // GDD-D152: with the default rules there is no revive; a down partner stays down even when the survivor holds the price.
-        [TestCase(1)] [TestCase(4)]
-        public void DefaultRules_ClearNeverRevives_EvenWhenTheSurvivorHoldsThePrice(int wave)
+        [TestCase(1)] [TestCase(3)]
+        public void DefaultRules_ASpliceNeverRevives_EvenWhenTheSurvivorHoldsThePrice(int splice)
         {
             var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1);
             r.Dev.God = true; r.Dev.Freeze = true;
             Assert.IsFalse(r.Rules.ReviveAtClear, "off by default");
-            EmptyWave(r, wave);
+            Ready(r, splice - 1);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
-            var evs = Step(r);
-            Assert.IsNotNull(Find(evs, HlEv.WaveCleared), "the wave cleared this tick");
-            Assert.IsTrue(r.Mechs[1].Dead, "still down after the clear of wave " + wave);
+            var evs = Splice(r);
+            Assert.AreEqual(splice, r.RelaysSpliced, "the splice happened");
+            Assert.IsTrue(r.Mechs[1].Dead, "still down after splice " + splice);
             Assert.AreEqual(100, r.Mechs[0].Scrap, "nobody paid");
             Assert.IsNull(Find(evs, HlEv.Revived)); Assert.IsNull(Find(evs, HlEv.ReviveShort), "no revive line either");
             Assert.AreEqual(0, r.Stats.Total(0).Revives);
         }
 
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)]
-        public void Clear_OfWaves1To4_RevivesTheDownPartnerWhenTheSurvivorHoldsThePrice(int wave)
+        [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void ASplice_RevivesTheDownPartnerWhenTheSurvivorHoldsThePrice(int splice)
         {
-            var r = Pair(); EmptyWave(r, wave);
+            var r = Pair(); Ready(r, splice - 1);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
-            var evs = Step(r);
-            Assert.IsNotNull(Find(evs, HlEv.WaveCleared), "the wave cleared this tick");
-            Assert.IsFalse(r.Mechs[1].Dead, "back up at the clear of wave " + wave);
+            var evs = Splice(r);
+            Assert.AreEqual(splice, r.RelaysSpliced, "the splice happened");
+            Assert.IsFalse(r.Mechs[1].Dead, "back up at splice " + splice);
             var ev = Find(evs, HlEv.Revived); Assert.IsNotNull(ev);
             Assert.AreEqual(1, ev.Value.A); Assert.AreEqual(0, ev.Value.B); Assert.AreEqual(40f, ev.Value.V);
         }
@@ -65,9 +83,9 @@ namespace Hardlight.Tests
         [Test]
         public void Revive_TakesExactlyThePriceFromThePayersWallet()
         {
-            var r = Pair(2); EmptyWave(r, 1);
+            var r = Pair(2); Ready(r, 0);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 100; r.Mechs[1].Scrap = 7;
-            Step(r);
+            Splice(r);
             Assert.AreEqual(100 - Revive.Price(r.Rules, 2), r.Mechs[0].Scrap, "44 at level 2");
             Assert.AreEqual(7, r.Mechs[1].Scrap, "the revived pilot's own scrap is untouched");
             Assert.AreEqual(44, r.Stats.Total(0).ReviveSpent); Assert.AreEqual(1, r.Stats.Total(0).Revives);
@@ -76,19 +94,19 @@ namespace Hardlight.Tests
         [Test]
         public void Revive_ArmourIs30PercentOfMaxRounded()
         {
-            var r = Pair(); EmptyWave(r, 2);
+            var r = Pair(); Ready(r, 1);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 50;
-            Step(r);
+            Splice(r);
             Assert.AreEqual((float)System.Math.Round(r.Mechs[1].MaxArmor * 0.3f), r.Mechs[1].Armor);
         }
 
         [Test]
         public void Revive_StandsWithin3mOfThePayerOnAStandableSpot()
         {
-            var r = Pair(); EmptyWave(r, 1);
+            var r = Pair(); Ready(r, 0);
             var d = r.Mechs[1]; Down(d); r.DevTeleport(d, d.X + 60, d.Z); d.Dead = true;   // it fell far away
             r.Mechs[0].Scrap = 50;
-            Step(r);
+            Splice(r);
             var s = r.Mechs[0];
             float dx = d.X - s.X, dz = d.Z - s.Z;
             Assert.LessOrEqual(System.Math.Sqrt(dx * dx + dz * dz), HlTune.ReviveNear + 0.75f, "beside the payer (the mechs may push apart a little)");
@@ -99,9 +117,9 @@ namespace Hardlight.Tests
         [Test]
         public void Revive_WhenThePayerIsInTheAir_StandsOnTheFloorBelow()
         {
-            var r = Pair(); EmptyWave(r, 1);
+            var r = Pair(); Ready(r, 0);
             var d = r.Mechs[1]; Down(d); r.Mechs[0].Scrap = 50;
-            var s = r.Mechs[0]; float floor = s.Y; s.Y = floor + 6f; s.Grounded = false;   // mid-jet when the wave clears
+            var s = r.Mechs[0]; float floor = s.Y; s.Y = floor + 6f; s.Grounded = false;   // mid-jet at the splice
             r.reviveCheck();
             Assert.IsFalse(d.Dead);
             Assert.AreEqual(r.FloorAt(d.X, d.Z, HlTune.MechRadius, d.Y), d.Y, 0.01f, "on a floor, not in the air");
@@ -114,9 +132,9 @@ namespace Hardlight.Tests
         [Test]
         public void ShortWallet_PartnerStaysDown_ReviveShort_WalletUntouched()
         {
-            var r = Pair(); EmptyWave(r, 1);
+            var r = Pair(); Ready(r, 0);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 39;
-            var evs = Step(r);
+            var evs = Splice(r);
             Assert.IsTrue(r.Mechs[1].Dead);
             Assert.AreEqual(39, r.Mechs[0].Scrap);
             var ev = Find(evs, HlEv.ReviveShort); Assert.IsNotNull(ev);
@@ -125,21 +143,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ShortWallet_TheNextClearRevivesOnceThePriceIsHeld()
+        public void ShortWallet_TheNextSpliceRevivesOnceThePriceIsHeld()
         {
-            var r = Pair(); EmptyWave(r, 1);
+            var r = Pair(); Ready(r, 0);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 39;
-            Step(r); Assert.IsTrue(r.Mechs[1].Dead);
-            r.Mechs[0].Scrap = 40; EmptyWave(r, 2);
-            Step(r);
-            Assert.IsFalse(r.Mechs[1].Dead, "back at the next clear");
+            Splice(r); Assert.IsTrue(r.Mechs[1].Dead);
+            r.Mechs[0].Scrap = 40;
+            Splice(r);
+            Assert.IsFalse(r.Mechs[1].Dead, "back at the next splice");
             Assert.AreEqual(0, r.Mechs[0].Scrap);
         }
 
         [Test]
         public void Wave5Clear_And_TheChargesEnd_NeverRevive()
         {
-            var r = Pair(); EmptyWave(r, 5);
+            var r = Pair(); EmptyWave5(r);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
             var evs = Step(r);
             Assert.AreEqual(ExtractPhase.Charge, r.Phase, "wave 5 cleared with no boss down: the charge starts");
@@ -154,7 +172,7 @@ namespace Hardlight.Tests
         [Test]
         public void MechDownInWave5_IsStillDownAtTheExtract()
         {
-            var r = Pair(); EmptyWave(r, 5);
+            var r = Pair(); EmptyWave5(r);
             Down(r.Mechs[1]); r.Mechs[0].Scrap = 100;
             Step(r);
             r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ); r.Charge = 0.9999f;
@@ -167,8 +185,11 @@ namespace Hardlight.Tests
         [Test]
         public void DownMech_BanksNothingAtTheExtract_AndKeepsItsDamageForWear()
         {
-            var r = Pair(); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = r.Rules.Waves.Length; r.Breather = 0;
+            var r = Pair(); EmptyWave5(r);
             Step(r);
+            r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ); r.Charge = 0.9999f;
+            for (int i = 0; i < 3 && !r.Choosing; i++) Step(r);
+            Assert.IsTrue(r.Choosing, "the prompt");
             Down(r.Mechs[1]); r.Mechs[1].Scrap = 30; r.Mechs[1].Taken = 55; r.Mechs[0].Scrap = 12;
             Step(r, PilotInput.Extract);
             Assert.AreEqual(RaidState.Extracted, r.State);
@@ -188,11 +209,11 @@ namespace Hardlight.Tests
         [Test]
         public void Revive_ClearsHeatRingAndCombo_KeepsBandwidth()
         {
-            var r = Pair(); EmptyWave(r, 1);
+            var r = Pair(); Ready(r, 0);
             var d = r.Mechs[1];
             d.Heat = 80; d.Over = 2; d.Ring = 0.5f; d.Atb = 0.7f; d.Retract = 0.4f; d.Combo = 3; d.ComboT = 5; d.PingCd = 4; d.Overclock = 9; d.Bw.Value = 42;
             Down(d); d.Ring = 0.5f; r.Mechs[0].Scrap = 50;
-            Step(r);
+            Splice(r);
             Assert.IsFalse(d.Dead);
             Assert.AreEqual(0f, d.Heat); Assert.AreEqual(0f, d.Over); Assert.AreEqual(-1f, d.Ring); Assert.AreEqual(0f, d.Atb); Assert.AreEqual(0f, d.Retract);
             Assert.AreEqual(1, d.Combo, "combo x1"); Assert.AreEqual(0f, d.PingCd); Assert.AreEqual(0f, d.Overclock, "no Overclock carried through the death");
@@ -202,7 +223,7 @@ namespace Hardlight.Tests
         [Test]
         public void Revive_LetsGoOfAnyTickStillRidingIt()
         {
-            var r = Pair(); EmptyWave(r, 1);
+            var r = Pair(); Ready(r, 0);
             var d = r.Mechs[1];
             var t = r.SpawnAt(EnemyKind.Tick, false, d.X + 2, d.Z); t.Dropping = false; t.Latch = d.Idx;
             Down(d); r.Mechs[0].Scrap = 50;
@@ -213,9 +234,9 @@ namespace Hardlight.Tests
         [Test]
         public void TheRichestLivingPilotPays()
         {
-            var r = new Raid(HlTune.Seed, 3, true, HlTune.Seed, rules: ReviveOn); r.Dev.God = true; r.Dev.Freeze = true; EmptyWave(r, 1);
+            var r = new Raid(HlTune.Seed, 3, true, HlTune.Seed, rules: ReviveOn); r.Dev.God = true; r.Dev.Freeze = true; Ready(r, 0);
             Down(r.Mechs[0]); r.Mechs[1].Scrap = 45; r.Mechs[2].Scrap = 60;
-            Step(r);
+            r.DevSpliceRelay(0, 1);
             Assert.IsFalse(r.Mechs[0].Dead);
             Assert.AreEqual(45, r.Mechs[1].Scrap); Assert.AreEqual(20, r.Mechs[2].Scrap);
         }
@@ -225,8 +246,9 @@ namespace Hardlight.Tests
         {
             ulong Run()
             {
-                var r = Pair(); EmptyWave(r, 2);
+                var r = Pair(); Ready(r, 1);
                 Down(r.Mechs[1]); r.Mechs[0].Scrap = 50;
+                Splice(r);
                 for (int i = 0; i < 120; i++) Step(r);
                 Assert.IsFalse(r.Mechs[1].Dead);
                 return r.StateHash();
