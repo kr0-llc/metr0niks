@@ -433,7 +433,7 @@ namespace Hardlight.Runtime
                 using (MkEvDistrict.Auto()) DistrictView.OnEvent(e);
                 Actors.OnEvent(e);
                 Net.OnEvent(e);
-                Hud.OnEvent(e, e.Type == HlEv.Heavy && Feel.TandemCues.Chained(drained, e));
+                Hud.OnEvent(e, e.Type == HlEv.Heavy && Feel.TandemCues.Chained(drained, e), Raid);   // the raid its toasts read (S4 review minor 4)
                 using (MkEvFeel.Auto()) SimEvent?.Invoke(e);
             }
         }

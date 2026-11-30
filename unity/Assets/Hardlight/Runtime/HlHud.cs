@@ -44,7 +44,10 @@ namespace Hardlight.Runtime
         public const float ScrapY = 1080f - ScrapTop - ScrapH;   // its foot from the bottom at 1080 p
         public const float ExtractTop = 222f, ExtractW = 640f, ExtractH = 88f;   // the Uplink strip (beat and sub line in one card) top centre; slimmed from 820 x 104 (kr0 2026-11-23, ee8d4dcf: it took too much of the centre)
         public const float BossTrackW = 700f, BossTrackX = 0f, BossTrackY = 4f;  // the boss bar's track under JUGGERNAUT, centred in the bar (y from its middle)
-        public const int BeatSize = 30;                          // the boss beat under the bar (UI S4), the shout font
+        public const int BeatSize = 30;
+        public const float BossZoneH = 14f;                          // the zone bar under the boss beat (S4 review M3)
+        Image bossZone, bossZoneFill;
+        public float BossZoneFill => bossZone.gameObject.activeInHierarchy ? bossZoneFill.fillAmount : -1f;                          // the boss beat under the bar (UI S4), the shout font
         public const float TickH = 12f, TickY = BarH * 0.5f + 10f;   // a Bandwidth marker: a ▼ over the bar's top rim, its point 4 px above the rim
         public const float WordH = 24f;                              // the bar word's glyph height (24 px letter) centred in the bar
         public static readonly Color Hazard = PInk.Hex("ffc229");                   // WEAK POINT! (canon uplink-boss-banner-v1)
@@ -319,7 +322,13 @@ namespace Hardlight.Runtime
                 bossFill = Img(tr.rectTransform, "Fill", fill, Hardlight.Runtime.Feel.HlPalette.GovRed, Vector2.zero, Vector2.zero, new Vector2(0, 0));
                 { var f = bossFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = new Vector2(4, 4); f.offsetMax = new Vector2(-4, -4); bossFill.type = Image.Type.Filled; bossFill.fillMethod = Image.FillMethod.Horizontal; }
                 bossBeat = Label(bossRoot, "", shout, BeatSize, PInk.Cyan, Vector2.zero, 2f);
-                { var r = bossBeat.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0f); r.anchoredPosition = new Vector2(0, 2); r.sizeDelta = new Vector2(Ui.BossBarPlace.BarW, 38); }
+                { var r = bossBeat.rectTransform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0f); r.anchoredPosition = new Vector2(0, BossZoneH + 6f); r.sizeDelta = new Vector2(Ui.BossBarPlace.BarW, 38); }
+                // S4 review M3: the zone bar under the beat (the strip's readout, docked under the boss bar)
+                bossZone = Img(bossRoot, "Zone", null, ReadoutDim, new Vector2(0, 2), new Vector2(Ui.ObjectiveStrip.BarW, BossZoneH), new Vector2(0.5f, 0f));
+                bossZone.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+                bossZoneFill = Img(bossZone.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, new Vector2(0, 0));
+                { var f = bossZoneFill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = Vector2.one; f.offsetMin = new Vector2(2, 2); f.offsetMax = new Vector2(-2, -2); bossZoneFill.type = Image.Type.Filled; bossZoneFill.fillMethod = Image.FillMethod.Horizontal; }
+                bossZone.gameObject.SetActive(false);
                 bossBeat.gameObject.SetActive(false);
                 foreach (float share in new[] { HlRoster.BossPhase3, HlRoster.BossPhase2 })
                 {
@@ -342,7 +351,7 @@ namespace Hardlight.Runtime
               // line under it in the same card, the charge or Extract fill along its foot; the sub's ahead arrow (the fonts have no triangle)
                 var xp = Img(combatRoot, "Extract", panel, paper, new Vector2(0, -ExtractTop), new Vector2(ExtractW, ExtractH), new Vector2(0.5f, 1)); extractRoot = xp.rectTransform;
                 extractText = Label(extractRoot, "", shout, 34, PInk.Ink0, new Vector2(0, 17), 0f); extractText.rectTransform.sizeDelta = new Vector2(ExtractW - 32f, 42);
-                extractText.resizeTextForBestFit = true; extractText.resizeTextMinSize = 22; extractText.resizeTextMaxSize = 34;   // the long beats ("UPLINK CHARGED · DROP THE JUGGERNAUT") shrink to fit the slimmer card
+                extractText.resizeTextForBestFit = true; extractText.resizeTextMinSize = 22; extractText.resizeTextMaxSize = 34;   // the long beats ("UPLINK CHARGED · KILL THE JUGGERNAUT") shrink to fit the slimmer card
                 extractSub = Label(extractRoot, "", shout, 24, SubCyan, new Vector2(0, -19), 0f); extractSub.rectTransform.sizeDelta = new Vector2(ExtractW - 32f, 32);
                 extractSub.resizeTextForBestFit = true; extractSub.resizeTextMinSize = 16; extractSub.resizeTextMaxSize = 24;
                 subArrow = Img(extractSub.rectTransform, "Ahead", Hardlight.Runtime.Ui.NetsightArt.Beacon(), SubCyan, Vector2.zero, new Vector2(24, 24), new Vector2(0.5f, 0.5f)); subArrow.gameObject.SetActive(false);
@@ -447,7 +456,7 @@ namespace Hardlight.Runtime
             if (!show) return;
             bool seg = o.Kind == Ui.ReadoutKind.Segments, pips = o.Kind == Ui.ReadoutKind.Pips, bar = o.Kind == Ui.ReadoutKind.Bar;
             bool calm = Feel.FeelSettings.Reduced;
-            lockPulse += udt;
+            lockPulse = (lockPulse + udt) % 1f;   // the 2 Hz pulse repeats each half second: wrap so it never grows
             for (int i = 0; i < 5; i++)
             {
                 SetShown(segTrack[i].rectTransform, seg);
@@ -551,7 +560,7 @@ namespace Hardlight.Runtime
 
         // noGrade: the Perfect heavy that chained into a Tandem this tick (HlRunner): TANDEM is its grade, so the PERFECT line stays off, but the
         // tips and everything else still see it.
-        public void OnEvent(in HlEvent e, bool noGrade = false)
+        public void OnEvent(in HlEvent e, bool noGrade = false, Raid raid = null)
         {
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
             var said = comms != null ? comms.Feed(e, Feel.FeelSettings.Reduced) : Ui.CommsBeat.None;   // the crew's comms: before the partner filter
@@ -584,11 +593,11 @@ namespace Hardlight.Runtime
                 case HlEv.SniperLock:                                    // a lock on a point within the hit radius of my mech: an edge mark toward the sniper's eye
                     { float dx = e.X2 - mechAt.x, dy = e.Y2 - mechAt.y, dz = e.Z2 - mechAt.z; if (dx * dx + dy * dy + dz * dz < 9f * HlRoster.SniperHitR * HlRoster.SniperHitR) { lockAt = new Vector3(e.X, e.Y, e.Z); lockT = LockMarkTime; } }
                     break;
-                case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(toastRaid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }      // wave 5 is the boss's: the banner says it
-                case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(toastRaid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) { Toast(w); toastCleared = true; } break; }
-                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(toastRaid, e, out _); if (w != null) Toast(w); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
+                case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w); break; }      // wave 5 is the boss's: the banner says it
+                case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) { Toast(w); toastCleared = true; } break; }
+                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
                 case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
-                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) Toast("Elite walker inbound"); break;
+                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound"); } break;   // a Liberation's call named it (one toast)
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
@@ -625,9 +634,6 @@ namespace Hardlight.Runtime
             }
         }
 
-        /// kr0 web playtest 2026-11-28 (ea795159, 1734aecc, 158ef637): the objective strip sits where the wave number sat (the top line's centre);
-        /// only while the wave line itself is up does it hang under it.
-        public static float StripTopFor(string waveText) => string.IsNullOrEmpty(waveText) ? TopLineY - ExtractH * 0.5f : 98f;
         /// Where the strip card's top edge sits now, px down from the canvas top; -1 when the card is not up.
         public float StripTop => extractRoot.gameObject.activeSelf ? -extractRoot.anchoredPosition.y : -1f;
         public const float TopLineY = 60f, TopLineH = 72f;   // the top line (wave line, or the boss beat at wave 5) centred 60 px down
@@ -648,7 +654,7 @@ namespace Hardlight.Runtime
         public bool BossWeakShown => bossWeak.gameObject.activeSelf;
 
         /// Which HUD pieces are up, for BusyFor.
-        public struct HudUp { public bool Vitals, Scrap, Tip, Extract, Comms, Partner; public int Effects; public Vector2 TipAt; }
+        public struct HudUp { public bool Vitals, Scrap, Tip, Extract, Comms, Partner, Strip, Coop; public int Effects; public Vector2 TipAt; }   // Strip: the objective strip (GDD-D211)
 
         /// The canvas rects (bottom-left origin) of the HUD pieces that are up, from the same numbers Build lays them out with. The toast and
         /// the contract strip are left out: they come and go in seconds and the bar must not dance round them.
@@ -663,6 +669,7 @@ namespace Hardlight.Runtime
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
             for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) { var e = Ui.EffectChips.RectOf(i); into.Add(new Rect(e.x, canvas.y + e.y, e.width, e.height)); }
             if (up.Comms) into.Add(new Rect(Ui.CommsCard.At.x, canvas.y + Ui.CommsCard.TopFor(up.Effects) - Ui.CommsCard.Height, Ui.CommsCard.Width, Ui.CommsCard.Height));
+            if (up.Strip) into.Add(Ui.ObjectiveStrip.Area(canvas, up.Coop));   // the objective strip, line and readout (S4 review M3)
             if (up.Partner) into.Add(new Rect(Ui.PartnerCard.At.x, canvas.y + Ui.PartnerCard.At.y - Ui.PartnerCard.Size.y, Ui.PartnerCard.Size.x, Ui.PartnerCard.Size.y));
         }
 
@@ -674,6 +681,7 @@ namespace Hardlight.Runtime
             Vitals = p1Root.gameObject.activeInHierarchy, Scrap = scrapRoot.gameObject.activeInHierarchy,
             Tip = tipCard != null && tipCard.Visible, TipAt = tipCard != null ? tipCard.At : Vector2.zero, Extract = extractRoot.gameObject.activeInHierarchy,
             Comms = comms != null && comms.Visible, Effects = effects != null ? effects.Shown : 0, Partner = Partner != null && Partner.CardShown,
+            Strip = wave.gameObject.activeInHierarchy && !bossRoot.gameObject.activeSelf, Coop = shownCoop == true,   // the strip yields to the boss bar (its line moves under it)
         };
 
         void PlaceBossBar(Enemy boss, Camera cam, bool docked)
@@ -776,7 +784,7 @@ namespace Hardlight.Runtime
             if (on)
             {
                 // F4/F5 feedback: dock the objective banner cleanly in the top band instead of the middle of the screen.
-                float cardTop = StripTopFor(wave.text);
+                float cardTop = TopLineY - ExtractH * 0.5f;   // the old card (non-owned kinds only now): where the top line sits
                 extractRoot.anchoredPosition = new Vector2(0f, -cardTop);
                 extractText.rectTransform.anchoredPosition = subOn ? new Vector2(0f, 17f) : Vector2.zero;
                 extractRoot.localScale = Vector3.one * (1f + (calm ? 0.03f : 0.08f) * stripPop);
@@ -1021,7 +1029,6 @@ namespace Hardlight.Runtime
             comboRoot.localScale = Vector3.one * (1f + comboPop * 0.35f);
             // strings only when a value changes (reviewer G2): the top line is the objective strip's line (GDD-D211), kept strings compared by reference
             if (m.Combo != shownCombo) { shownCombo = m.Combo; comboX.text = "x" + m.Combo; }
-            toastRaid = r;
             { var line = Ui.ObjectiveStrip.Line(r); if (!ReferenceEquals(line, shownLine)) { shownLine = line; wave.text = ExtractHud.Printable(line) ?? ""; beatKey = long.MinValue; } }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
@@ -1119,7 +1126,15 @@ namespace Hardlight.Runtime
             LayoutCast(!mapOpen);
             // the boss beat (UI S4): under the JUGGERNAUT bar while it is up, in cyan; the top line then hides. With no bar (an Elite alone) it stays on top.
             bool underBar = bossRoot.gameObject.activeSelf && ExtractHud.OnTop(r) && r.State == RaidState.Playing;
-            if (underBar) { long bk = ExtractHud.UnderBarKey(r); if (bk != beatKey) { beatKey = bk; bossBeat.text = ExtractHud.UnderBar(r); bossBeat.color = ExtractHud.Paused(r) && !r.ChargedHold ? PInk.Pink : PInk.Cyan; } }
+            if (underBar)
+            {   // S4 review M3: under the bar, the strip's own line and the zone bar (one word for the boss action: KILL)
+                var bl = Ui.ObjectiveStrip.Line(r);
+                if (!ReferenceEquals(bl, beatLine)) { beatLine = bl; bossBeat.text = ExtractHud.Printable(bl) ?? ""; bossBeat.color = ReferenceEquals(bl, Ui.ObjectiveStrip.GetIn) ? PInk.Pink : PInk.Cyan; }
+                bossZoneFill.fillAmount = Mathf.Clamp01(r.Charge);
+                bossZoneFill.color = ExtractHud.Paused(r) ? Color.Lerp(PInk.Hex("a39d93"), PInk.Cyan, Feel.FeelSettings.Reduced ? 0f : 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI)) : PInk.Cyan;
+            }
+            else beatLine = null;
+            if (bossZone.gameObject.activeSelf != underBar) bossZone.gameObject.SetActive(underBar);
             if (bossBeat.gameObject.activeSelf != underBar) bossBeat.gameObject.SetActive(underBar);
             wave.gameObject.SetActive(!mapOpen && !underBar && wave.text.Length > 0);          // the map's frame carries the wave and the hint strip
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
@@ -1127,8 +1142,7 @@ namespace Hardlight.Runtime
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
 
-        long beatKey = long.MinValue;
-        Raid toastRaid;   // the raid the last Tick drew: OnEvent reads its kind for the strip's toasts (GDD-D211 (4))
+        long beatKey = long.MinValue; string beatLine;
 
         // The cast list's rows top to bottom with no gap for a hidden one: 1, 2, 3, R, Q (UI S4). Placed only when a row comes or goes.
         void LayoutCast(bool street)
@@ -1475,12 +1489,12 @@ namespace Hardlight.Runtime
 
     // What the HUD says about the Uplink (GDD-D101, D103) and the still combo (GDD-D97). Pure: reads the raid, the tests call it directly.
     // UI build S2 (canon uplink-one-name-v1; one name, kr0 2026-11-16, LORE-D7): GET TO THE UPLINK / ▲ n M; in reach HOLD E · HACK IT / THE ZONE
-    // OPENS; the boss up DROP THE JUGGERNAUT / THEN HOLD THE ZONE; the charge HOLD THE ZONE · n% / k/m IN ZONE; at 100% UPLINK READY / EXTRACT ▸ ENTER.
+    // OPENS; the boss up KILL THE JUGGERNAUT / THEN HOLD THE ZONE; the charge HOLD THE ZONE · n% / k/m IN ZONE; at 100% UPLINK READY / EXTRACT ▸ ENTER.
     public static class ExtractHud
     {
         public const string HoldText = "HACK THE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
-        public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "DROP THE " + Ui.PlayerWords.Juggernaut, DropWarden = "DROP THE " + Ui.PlayerWords.Warden,
-            DropElite = "DROP THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
+        public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "KILL THE " + Ui.PlayerWords.Juggernaut, DropWarden = "KILL THE " + Ui.PlayerWords.Warden,   // S4 review M3: one word for the boss action, KILL (D211)
+            DropElite = "KILL THE ELITE", ThenHold = "THEN HOLD THE ZONE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
         /// NC-1 (narrative check, UI S4): the charged beat names what to drop ("IT" read as the Uplink). The GDD Charge line still says
@@ -1490,20 +1504,11 @@ namespace Hardlight.Runtime
         /// The charged line for this raid's boss (WARDEN or JUGGERNAUT).
         public static string ChargedFor(Raid r) => BossKindOf(r) == BossKind.Warden ? ChargedWarden : ChargedText;
 
-        /// The beat under the JUGGERNAUT bar (UI S4, canon hud-v1): UPLINK CHARGING n% · HOLD THE ZONE while the zone charges, PAUSED · NOBODY
-        /// IN THE ZONE when nobody is in it, UPLINK CHARGED · DROP THE JUGGERNAUT (or THE ELITE) at 100%; DROP THE JUGGERNAUT before the charge.
-        public static string UnderBar(Raid r)
-        {
-            if (r.BossIncomingT > 0f) return Feel.IncomingFeel.Strip(r.BossIncomingT);   // the countdown until it lands
-            bool elite = BossStrip(r) == DropElite;
-            if (r.ChargedHold) return elite ? ChargedElite : ChargedFor(r);
-            if (Paused(r)) return PausedText;
-            if (r.Charging) return Ui.PlayerWords.UplinkCharging(Percent(r.Charge));
-            return elite ? DropElite : DropBossFor(r);
-        }
+        /// The beat under the JUGGERNAUT bar: the objective strip's own line (GDD-D211, S4 review M3), HOLD THE ZONE (GET IN THE ZONE when empty)
+        /// while the zone charges, KILL THE JUGGERNAUT (WARDEN, ELITE) once it is full, over the zone bar under it.
+        public static string UnderBar(Raid r) => Ui.ObjectiveStrip.Line(r) ?? "";   // S4 review M3: the strip's own line, docked under the bar
         /// The charged beat on the top line, short enough to clear the co-op partner card (the full line sits under the bar).
         public const string ChargedTop = Ui.PlayerWords.UplinkCharged, ChargedEliteTop = "CHARGED · " + DropElite;   // the Juggernaut's own: its bar is up and says JUGGERNAUT
-        public static long UnderBarKey(Raid r) => BossKey(r) * 4L + (Paused(r) ? 1 : 0) + (r.Charging ? 2 : 0);
 
         /// The boss this beat names: the live boss's own kind, else the one the wave's table holds (release pass: the Warden read JUGGERNAUT).
         public static BossKind BossKindOf(Raid r)
@@ -1511,20 +1516,20 @@ namespace Hardlight.Runtime
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return e.Boss;
             return WaveTable.BossOf(r.Rules, r.Wave, r.LevelNo, out var k) ? k : BossKind.Juggernaut;
         }
-        /// DROP THE JUGGERNAUT or DROP THE WARDEN, by the boss's kind (no allocation: both are constants).
+        /// KILL THE JUGGERNAUT or KILL THE WARDEN, by the boss's kind (no allocation: both are constants).
         public static string DropBossFor(Raid r) => BossKindOf(r) == BossKind.Warden ? DropWarden : DropBoss;
 
         /// The beat goes to the top line (the wave line's place) while the boss is up, so the boss bar keeps its home under it.
         public static bool OnTop(Raid r) => r.Phase == ExtractPhase.Boss && !r.Choosing;
 
-        /// The boss beat: DROP THE JUGGERNAUT while a boss is up (or still on its way), DROP THE ELITE when wave 5's charge waits on an Elite alone.
+        /// The boss beat: KILL THE JUGGERNAUT while a boss is up (or still on its way), KILL THE ELITE when wave 5's charge waits on an Elite alone.
         public static string BossStrip(Raid r)
         {
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return e.Boss == BossKind.Warden ? DropWarden : DropBoss;
             return r.ChargeBossId != 0 ? DropElite : DropBossFor(r);
         }
 
-        /// The boss beat with the zone's charge (GDD-D112: it charges during the fight): DROP THE JUGGERNAUT, then DROP THE JUGGERNAUT · n% once
+        /// The boss beat with the zone's charge (GDD-D112: it charges during the fight): KILL THE JUGGERNAUT, then KILL THE JUGGERNAUT · n% once
         /// the charge shows a whole percent, CHARGED · DROP IT when it is full and the boss still lives. One line: the top line.
         public static string BossBeat(Raid r)
         {
@@ -1692,24 +1697,6 @@ namespace Hardlight.Runtime
             if (r.Wave <= 0) return "GET READY";
             if (r.Wave > n || FinalWaveDone(r, left)) return null;
             return "WAVE " + r.Wave + "/" + n + " · " + left + " LEFT";
-        }
-
-        /// The top line: the wave line, or the boss beat alone while the boss is up (DROP THE JUGGERNAUT: with its sub line it ran over the
-        /// vitals and the co-op partner card, review S2 M1). Every string it can return clears both (HardlightHudLayoutTests).
-        public static string TopLine(Raid r, int left)
-        {
-            if (r.State != RaidState.Playing || r.Spec.Kind != RaidKind.Uplink) return null;   // a Convoy or Strike has the mission strip, not "GET READY"
-            if (ExtractHud.OnTop(r)) return ExtractHud.BossBeat(r);
-            return WaveLine(r, left);
-        }
-
-        /// Same key, same top line: the HUD builds the string only when it changes.
-        public static long TopKey(Raid r, int left)
-        {
-            if (r.State != RaidState.Playing || r.Done || r.Spec.Kind != RaidKind.Uplink) return -2;
-            if (ExtractHud.OnTop(r)) return -10 - ExtractHud.BossKey(r);
-            if (r.Choosing || r.Phase != ExtractPhase.Waves) return -3;
-            return r.Wave * 100000L + left;
         }
 
         /// The wave toasts: "Wave n", "Last wave" on the fourth; none at the fifth (the boss banner says it).

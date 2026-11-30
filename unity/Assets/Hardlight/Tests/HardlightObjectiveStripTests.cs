@@ -64,7 +64,7 @@ namespace Hardlight.Tests
                 StringAssert.DoesNotContain("LEFT", line.ToUpperInvariant(), name + ": no kill count in the strip");
                 Assert.IsFalse(Metres.IsMatch(line), name + ": no metres in the strip: " + line);
                 var o = ObjectiveStrip.Readout(r);
-                if (r.Spec.Kind == RaidKind.Liberation) Assert.AreEqual(ReadoutKind.Segments, o.Kind, name + ": the five segments");
+                if (r.Spec.Kind == RaidKind.Liberation) Assert.AreEqual(r.Choosing ? ReadoutKind.Bar : ReadoutKind.Segments, o.Kind, name + ": the five segments (the run-out at the Extract prompt)");
                 Assert.LessOrEqual(ObjectiveStrip.ReadoutW(o), ObjectiveStrip.MaxW, name + ": the readout fits the strip");
             }
         }
@@ -222,6 +222,87 @@ namespace Hardlight.Tests
 
         [Test]
         public void TheStrip_YieldsToTheBossBar() => Assert.IsFalse(ObjectiveStrip.Shown(Uplink(), true, true));
+
+        // ---- review round (2026-11-30): M1 to M3 and the cheap minors
+
+        [Test]
+        public void TheNetsightTitle_IsTheStripsLine_NeverAWaveCountOrUplinkReady()   // M1
+        {
+            var lib2 = Lib(); lib2.DevLibJump(2); InZone(lib2); Run(lib2, 0.5f);
+            var up = Uplink(); Run(up, 1f); up.Phase = ExtractPhase.Approach;
+            foreach (var (name, r) in new[] { ("lib wave 2", lib2), ("liberated", Liberated()), ("uplink approach", up) })
+            {
+                var t = NetsightView.Title(r);
+                Assert.IsFalse(WaveCount.IsMatch(t), name + ": " + t); StringAssert.DoesNotContain("LEFT", t, name); StringAssert.DoesNotContain("UPLINK READY", t, name);
+                StringAssert.Contains(ExtractHud.Printable(ObjectiveStrip.Line(r)), t, name + ": the strip's line");
+            }
+        }
+
+        [Test]
+        public void ALiberationsExtractPrompt_ShowsThePinkRunOut_AndItFalls()   // M2
+        {
+            var r = Liberated(); Assert.IsTrue(r.Choosing, "self-test: the Extract prompt");
+            var o = ObjectiveStrip.Readout(r);
+            Assert.AreEqual(ReadoutKind.Bar, o.Kind); Assert.IsTrue(o.Pink);
+            float before = o.Part; Run(r, 1f);
+            if (r.State == RaidState.Playing) Assert.Less(ObjectiveStrip.Readout(r).Part, before, "the run-out drains");
+            var u = Uplink(); u.Choosing = true; u.ChooseT = u.Rules.ChooseTime * 0.5f;
+            Assert.AreEqual(0.5f, ObjectiveStrip.Readout(u).Part, 1e-4f, "the Uplink raid's too");
+        }
+
+        [Test]
+        public void UnderTheBossBar_TheStripsLineAndTheZoneBarShow_InOneWordKill()   // M3
+        {
+            Assert.AreEqual(ObjectiveStrip.KillJuggernaut, ExtractHud.DropBoss, "one word for the boss action");
+            StringAssert.StartsWith("KILL ", ExtractHud.DropElite); StringAssert.StartsWith("KILL ", ExtractHud.DropWarden);
+            var r = Uplink(); r.Phase = ExtractPhase.Boss; r.Charge = 0.4f;
+            var m = r.Mechs[0];
+            r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = m.X, Z = m.Z + 40, R = 4, H = 12 });
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                Assert.IsNull(rig.Hud.ObjectiveLine, "the top strip yields to the bar");
+                Assert.AreEqual(ExtractHud.Printable(ObjectiveStrip.Line(r)), rig.Hud.BossBeatText, "the strip's line under the bar");
+                Assert.AreEqual(0.4f, rig.Hud.BossZoneFill, 1e-4f, "the zone bar under it");
+            }
+        }
+
+        [Test]
+        public void TheBusyRects_HoldTheStrip_AndBeatBandIsTheStrip()
+        {
+            var c = new Vector2(1920f, 1080f); var busy = new List<Rect>();
+            HlHud.BusyFor(c, new HlHud.HudUp { Strip = true }, busy);
+            CollectionAssert.Contains(busy, ObjectiveStrip.Area(c, false));
+            var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f);
+            using (var rig = new Rig(r))
+            {
+                rig.Tick();
+                var size = ((RectTransform)rig.Hud.transform).rect.size;
+                Assert.AreEqual(ObjectiveStrip.Area(size, false), rig.Hud.BeatBand, "pod tags keep out of the strip");
+            }
+        }
+
+        [Test]
+        public void TheHudsToasts_ReadTheRaidTheyArePassed_AndAnEliteWaveGetsOneToast()   // minors 2 and 4
+        {
+            var r = Lib();
+            using (var rig = new Rig(r))
+            {
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.LibIncoming, A = 3 }, false, r);
+                Assert.AreEqual("Wave 3 · Elite incoming", rig.Hud.ToastText);
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.EnemySpawn, A = 1, V = 1 }, false, r);
+                Assert.AreEqual("Wave 3 · Elite incoming", rig.Hud.ToastText, "no second Elite toast");
+            }
+            var u = Uplink();
+            using (var rig = new Rig(u))
+            {
+                rig.Hud.OnEvent(new HlEvent { Type = HlEv.WaveStart, A = 2 }, false, u);
+                Assert.IsFalse(rig.Hud.ToastUp, "an Uplink raid with responses toasts no wave");
+            }
+        }
+
+        [Test]
+        public void TheEliteMask_IsWorkedOutOncePerRaid() { var r = Lib(); Assert.AreEqual(ObjectiveStrip.EliteMask(r), ObjectiveStrip.EliteMask(r)); Assert.AreNotEqual(0, ObjectiveStrip.EliteMask(r)); }
 
         sealed class Rig : System.IDisposable
         {

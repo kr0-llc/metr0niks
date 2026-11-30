@@ -91,8 +91,9 @@ namespace Hardlight.Runtime.Ui
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return r.RelaysShown ? Splice : Hack;
-                case ExtractPhase.Boss:
+                case ExtractPhase.Boss:   // the zone charges alongside the boss (GDD-D112): HOLD THE ZONE while it fills, KILL once it is full
                     if (r.BossIncomingT > 0f) return Incoming(r.BossIncomingT);
+                    if (r.Charging && !r.ChargedHold) return r.InsideCount() == 0 ? GetIn : HoldZone;
                     return Kill(r);
                 case ExtractPhase.Charge:
                     if (r.BossIncomingT > 0f) return Incoming(r.BossIncomingT);
@@ -115,22 +116,18 @@ namespace Hardlight.Runtime.Ui
         {
             var o = new StripReadout { Cams = -1 };
             if (!Owns(r) || r.State != RaidState.Playing) return o;
+            if (r.Choosing) { o.Kind = ReadoutKind.Bar; o.Part = ExtractHud.ChooseFill(r); o.Pink = true; return o; }   // review M2: the 6 s run-out, both kinds
             if (r.Spec.Kind == RaidKind.Liberation)
             {
                 o.Kind = ReadoutKind.Segments; o.Count = LibTune.Segments;
                 o.Lit = r.Liberated ? LibTune.Segments : r.LibSegments;
                 o.Part = o.Lit >= LibTune.Segments ? 0f : Mathf.Clamp01(r.LibFill * LibTune.Segments - o.Lit);
-                for (int w = 1; w <= LibTune.Segments && w <= r.Rules.Waves.Length; w++)
-                {
-                    WaveTable.Counts(r.Rules, w, r.LevelNo, r.Plan, out _, out _, out int el);
-                    if (el > 0) o.EliteMask |= 1 << (w - 1);
-                }
+                o.EliteMask = EliteMask(r);
                 o.Capped = !r.Liberated && LibCapped(r);
                 if (o.Capped) foreach (var e in r.Enemies) if (e.Marked && Raid.isWaveUnit(e)) { o.Pulse = true; break; }
                 o.Cams = r.Liberated ? -1 : CamsLeft(r);
                 return o;
             }
-            if (r.Choosing) { o.Kind = ReadoutKind.Bar; o.Part = ExtractHud.ChooseFill(r); o.Pink = true; return o; }
             if (r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge)
             {
                 o.Kind = ReadoutKind.Bar; o.Part = Mathf.Clamp01(r.Charge); o.Paused = r.Charging && !r.ChargedHold && r.InsideCount() == 0;
@@ -161,12 +158,25 @@ namespace Hardlight.Runtime.Ui
                 {
                     case HlEv.LibIncoming: handled = true; return EliteWave(r, e.A) ? "Wave " + e.A + " · Elite incoming" : "Wave " + e.A + " incoming";
                     case HlEv.WaveStart: handled = true; return null;    // the call 3 s ahead said it
+                    case HlEv.EnemySpawn: if (e.V > 0) { handled = true; return null; } break;   // review minor 2: the call named the Elite; one toast
                     case HlEv.WaveCleared: handled = true; return e.A < LibTune.Segments ? "Wave " + e.A + " held" : null;   // wave 5's end is LIBERATED
                 }
                 return null;
             }
             if (r.Spec.Kind == RaidKind.Uplink && r.Responses && (e.Type == HlEv.WaveStart || e.Type == HlEv.WaveCleared)) { handled = true; return null; }   // GDD-D209: no counted waves
             return null;
+        }
+
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Raid, System.Runtime.CompilerServices.StrongBox<int>> masks =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Raid, System.Runtime.CompilerServices.StrongBox<int>>();
+        /// <summary>Bit i set when wave i + 1 holds an Elite; worked out once per raid (the table is fixed for it) and held weakly.</summary>
+        public static int EliteMask(Raid r)
+        {
+            if (masks.TryGetValue(r, out var box)) return box.Value;
+            int m = 0;
+            for (int w = 1; w <= LibTune.Segments; w++) if (EliteWave(r, w)) m |= 1 << (w - 1);
+            masks.Add(r, new System.Runtime.CompilerServices.StrongBox<int>(m));
+            return m;
         }
 
         /// <summary>Wave n of this raid's table holds an Elite.</summary>
