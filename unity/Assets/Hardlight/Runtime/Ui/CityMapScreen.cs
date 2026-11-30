@@ -129,6 +129,8 @@ namespace Hardlight.Runtime.Ui
         public const float CrackW = 340f, CrackH = 52f, CrackBarH = 8f, BlackTime = 0.6f, PickRadius = 60f;
         public const int Garage = CityMapState.Garage, MaxNodes = 6;
         public const string GarageName = "KREW'S GARAGE";
+        /// The key hint: right of the orbit card in orbit (over the skip hint), under the map in the district (the step card is on the right).
+        public static readonly Vector2 HintOrbitAt = new Vector2(765, -448), HintOrbitSize = new Vector2(330, 52), HintDistrictAt = new Vector2(-250, -500), HintDistrictSize = new Vector2(760, 28);
 
         HlGame game;
         readonly CityMapState state = new CityMapState();
@@ -164,6 +166,9 @@ namespace Hardlight.Runtime.Ui
         public Text DistrictTag { get; private set; }
         public Button OrbitButton { get; private set; }
         public Button LeaveButton { get; private set; }
+        /// LEAVE OP on the orbit card, shown while the selected district's op is in progress.
+        public Button OrbitLeaveButton { get; private set; }
+        public Text Hint => hint;
         Button codeButton;
         public Text StepHead { get; private set; }
         public Text StepName { get; private set; }
@@ -218,9 +223,9 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < MaxNodes; i++) { int ci = i; nodeTags[i] = MakeTag(labels, 190, 40, () => ViewStep(ci)); }
             insertionTag = MakeTag(labels, 150, 36, null); insertionTag.Text.text = "INSERTION";
 
-            { // the Netsight bar
+            { // the title bar (the GDD glossary retires "Netsight" as the city map's name: it is the in-mission map)
                 var bar = Card(rootRt, new Vector2(-120, 478), new Vector2(640, 60));
-                HlUi.Label(bar, "NETSIGHT", 32, Ink, new Vector2(-230, 0), new Vector2(160, 50), TextAnchor.MiddleLeft, true);
+                HlUi.Label(bar, "CITY MAP", 32, Ink, new Vector2(-230, 0), new Vector2(160, 50), TextAnchor.MiddleLeft, true);
                 Brand.Style(HlUi.Label(bar, "", 20, Blue, new Vector2(10, 0), new Vector2(300, 40), TextAnchor.MiddleLeft, true), Brand.WordmarkCaps + " · ONE CITY, ONE PLANET");
                 signal = HlUi.Label(bar, "", 18, Ink, new Vector2(230, 0), new Vector2(160, 40), TextAnchor.MiddleRight);
             }
@@ -233,7 +238,7 @@ namespace Hardlight.Runtime.Ui
             BuildDistrictUi();
 
             HlUi.Button(rootRt, "BACK TO GARAGE", new Vector2(-790, -500), new Vector2(240, 44), Cream, () => { if (game != null) game.ShowGarage(); }, 18, false);
-            hint = HlUi.Label(rootRt, "", 18, Cream, new Vector2(-250, -500), new Vector2(760, 28), TextAnchor.MiddleCenter, false, 1.5f);
+            hint = HlUi.Label(rootRt, "", 18, Cream, HintDistrictAt, new Vector2(760, 28), TextAnchor.MiddleCenter, false, 1.5f);
             skipHint = HlUi.Label(rootRt, "TAB · SKIP THE GARAGE INTRO", 20, Amber, new Vector2(760, -500), new Vector2(380, 28), TextAnchor.MiddleCenter, true, 1.5f);
 
             foreach (var s in new[] { new Vector2(-1, 1), new Vector2(1, 1), new Vector2(-1, -1), new Vector2(1, -1) })   // the pink corner brackets of every Netsight screen
@@ -299,7 +304,8 @@ namespace Hardlight.Runtime.Ui
             startText = StartButton.GetComponentInChildren<Text>();
             { var cs = StartButton.colors; cs.disabledColor = new Color(0.9f, 0.9f, 0.9f, 1f); StartButton.colors = cs; }   // opaque when off: no pink focus through a locked button
             startLock = Lock(StartButton.transform, new Vector2(-104, 0));
-            Msg = HlUi.Label(card, "", 16, Ink, new Vector2(390, -70), new Vector2(250, 60), TextAnchor.UpperCenter);
+            OrbitLeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(390, -52), new Vector2(250, 36), HlUi.Dark, () => PressLeave(), 15, false);   // the op in progress can be left from orbit too (it may not dive: the release gate)
+            Msg = HlUi.Label(card, "", 16, Ink, new Vector2(390, -100), new Vector2(250, 40), TextAnchor.UpperCenter);
         }
 
         static RectTransform Lock(Transform parent, Vector2 at)
@@ -406,13 +412,16 @@ namespace Hardlight.Runtime.Ui
                 bool next = state.State(id) == DistrictState.Open && !NodeSoon(p, id);
                 Head.text = $"{(next ? "NEXT" : "OP " + id)} · {OpFlow.Name(op.District).ToUpperInvariant()} · {op.Route.Length} STEPS";
                 Title.text = OpFlow.OpName(id).ToUpperInvariant();
-                Sub.text = $"{(Opening ? "LOCKED" : NodeWord(p, id))} · {UplinkWord(p, id)} · {Tags[id].ToUpperInvariant()}";
+                bool inOp = p != null && p.InOp && p.Op == id;
+                Sub.text = inOp ? $"{SubLine(p, id).Split('\n')[1]} · {UplinkWord(p, id)}"   // resuming: IN PROGRESS · STEP n OF m
+                    : $"{(Opening ? "LOCKED" : NodeWord(p, id))} · {UplinkWord(p, id)} · {Tags[id].ToUpperInvariant()}";
                 ObjectiveText.text = Objectives[id];
                 GuardLine.text = $"AT THE UPLINK: {GuardName(op.Boss)}";
                 GivesHead.text = "WHAT IT GIVES · " + Gives[id][0];
                 GivesBody.text = Gives[id][1];
                 Note.text = NoteFor(game != null ? game.Campaign : null, id);
             }
+            { bool leave = !garage && p != null && p.InOp && p.Op == id; OrbitLeaveButton.gameObject.SetActive(leave); if (leave) HlUi.SetText(OrbitLeaveButton, $"LEAVE OP {id}"); }
             HlUi.SetText(StartButton, state.OrbitLabel(id));
             bool on = StartEnabled, soon = !garage && state.ComingSoon(id);
             StartButton.interactable = on;
@@ -482,6 +491,7 @@ namespace Hardlight.Runtime.Ui
             bool busy = Busy, orbit = state.Phase == MapPhase.Orbit, dist = state.Phase != MapPhase.Orbit;
             Set(orbitUi, orbit && !busy); Set(districtUi, state.Phase == MapPhase.District && !busy);
             world.ShowPart(orbit || busy, dist);
+            var hr = hint.rectTransform; hr.anchoredPosition = orbit ? HintOrbitAt : HintDistrictAt; hr.sizeDelta = orbit ? HintOrbitSize : HintDistrictSize;
             hint.text = orbit ? (Opening ? "ENTER GARAGE · ESC BACK" : "1-4 PICK A DISTRICT · ENTER " + state.OrbitLabel(state.District) + " · ESC GARAGE") : "CLICK A STEP · 1-6 · ENTER DEPLOY · ESC ORBIT";
         }
         static void Set(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
@@ -613,17 +623,49 @@ namespace Hardlight.Runtime.Ui
             var k = Keyboard.current;
             if (k != null && actedFrame != Time.frameCount)
             {
-                if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)
-                {
-                    if (Busy) Snap(); else if (state.Phase == MapPhase.Orbit) PressStart(); else if (state.Phase == MapPhase.District) PressDeploy();
-                }
-                else if (state.Phase == MapPhase.Orbit && !Busy) { for (int i = 0; i < Ops.Count; i++) if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) ClickMarker(i + 1); }
-                else if (state.Phase == MapPhase.District) { for (int i = 0; i < MaxNodes; i++) if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) ViewStep(i); }
+                if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) PressEnter();
+                else for (int i = 0; i < MaxNodes; i++) if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) { PressDigit(i); break; }
             }
             if (k != null && Opening && k.tabKey.wasPressedThisFrame && !game.Transmission.Busy) game.SkipOpeningNow();   // GDD-D181: Tab skips the garage intro
             if (skipHint.gameObject.activeSelf != Opening) skipHint.gameObject.SetActive(Opening);
             ClickWorld();
             Tick(Time.unscaledDeltaTime);
+        }
+
+        /// The map's own keys are live: no Settings or form, no credits, no transmission (it takes Enter itself), no focused text field, and
+        /// no other focused button (the EventSystem submits that one). The same overlays HlGame.MenuInput gives Esc to first.
+        public bool KeysOpen
+        {
+            get
+            {
+                if (game == null) return true;
+                if (game.SettingsOpen || CreditsScreen.Up(game)) return false;
+                var t = game.Transmission; if (t.Busy || t.EscFrame == Time.frameCount) return false;
+                var es = EventSystem.current; var sel = es != null ? es.currentSelectedGameObject : null;
+                if (sel != null && sel.activeInHierarchy)
+                {
+                    var f = sel.GetComponent<InputField>(); if (f != null && f.isFocused) return false;
+                    var b = sel.GetComponent<Button>();
+                    if (b != null && b.gameObject != Default && b.navigation.mode != Navigation.Mode.None) return false;   // the map's own labels have no navigation
+                }
+                return true;
+            }
+        }
+
+        /// Enter: finishes a camera move, else DIVE IN (or GO TO GARAGE) in orbit and DEPLOY in the district. False when the keys are not the map's.
+        public bool PressEnter()
+        {
+            if (!KeysOpen) return false;
+            if (Busy) Snap(); else if (state.Phase == MapPhase.Orbit) PressStart(); else if (state.Phase == MapPhase.District) PressDeploy();
+            return true;
+        }
+
+        /// A digit key (i = 0 for 1): a district in orbit (1 to 4), a step in the district (1 to 6).
+        public bool PressDigit(int i)
+        {
+            if (!KeysOpen || Busy) return false;
+            if (state.Phase == MapPhase.Orbit) { if (i < Ops.Count) ClickMarker(i + 1); return i < Ops.Count; }
+            return state.Phase == MapPhase.District && ViewStep(i);
         }
 
         // A click on a marker or node itself (not only its label): the nearest one within PickRadius of the pointer.

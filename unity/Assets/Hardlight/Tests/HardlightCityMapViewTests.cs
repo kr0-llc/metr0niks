@@ -75,7 +75,56 @@ namespace Hardlight.Tests
             Assert.AreEqual(OpFlow.Drop.CityMap, OpFlow.SoloDrop(c, 77, out var s)); Assert.IsFalse(s.IsOp);
             Open(c); Assert.AreEqual(2, map.Selected);
             Assert.IsFalse(map.StartEnabled); StringAssert.Contains("Coming soon", map.Note.text);
-            Assert.IsNull(map.PressLeave()); Assert.IsFalse(c.Progress.InOp, "LEAVE OP still works from the map");
+            Assert.IsTrue(map.OrbitLeaveButton.gameObject.activeInHierarchy, "LEAVE OP is on the orbit card: the op cannot be dived into");
+            map.OrbitLeaveButton.onClick.Invoke();
+            Assert.IsFalse(c.Progress.InOp, "LEAVE OP still works from the map"); Assert.IsFalse(map.OrbitLeaveButton.gameObject.activeSelf);
+        }
+
+        [Test] public void Resuming_TheOrbitCardSaysInProgress_WithTheStep()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); c.Progress.Step = 2; c.Progress.MarkPaid(1, 0);
+            Open(c);
+            StringAssert.Contains("IN PROGRESS · STEP 3 OF 3", map.Sub.text);
+            Assert.IsTrue(map.OrbitLeaveButton.gameObject.activeInHierarchy);
+        }
+
+        [Test] public void AFreshOp_HasNoLeaveOnTheOrbitCard()
+        {
+            Open(Fresh()); Assert.IsFalse(map.OrbitLeaveButton.gameObject.activeSelf); StringAssert.DoesNotContain("IN PROGRESS", map.Sub.text);
+        }
+
+        [Test] public void TheTitleBar_SaysCityMap_NotNetsight()
+        {
+            Open(Fresh());
+            var words = new List<string>(); foreach (var t in map.GetComponentsInChildren<Text>(true)) words.Add(t.text);
+            CollectionAssert.Contains(words, "CITY MAP"); CollectionAssert.DoesNotContain(words, "NETSIGHT");
+        }
+
+        // ---- the map's keys stay off while something else holds them
+
+        [Test] public void Enter_WithABusyTransmission_DoesNothingOnTheMap()
+        {
+            Open(Fresh()); g.Transmission.Say(KrewSpeaker.Dao, "yo");
+            Assert.IsFalse(map.PressEnter()); Assert.IsFalse(map.PressDigit(1)); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
+        }
+
+        [Test] public void Enter_WithTheCreditsUp_DoesNothingOnTheMap()
+        {
+            Open(WithDone(1)); CreditsScreen.Roll(g);
+            Assert.IsFalse(map.PressEnter()); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
+        }
+
+        [Test] public void Enter_WithSettingsOpen_DoesNothingOnTheMap()
+        {
+            Open(Fresh());
+            var st = SettingsScreen.Create(g); typeof(HlGame).GetField("settings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(g, st);
+            g.SettingsOpen = true; Assert.IsTrue(g.SettingsOpen);
+            Assert.IsFalse(map.PressEnter()); Assert.IsFalse(map.PressDigit(0)); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
+        }
+
+        [Test] public void Enter_WithNothingElseUp_DivesIn()
+        {
+            Open(Fresh()); Assert.IsTrue(map.PressEnter()); Assert.AreEqual(MapPhase.District, map.Phase); Assert.IsTrue(map.Busy);
         }
 
         [Test] public void ALockedDistrict_PicksNothing()
@@ -249,6 +298,20 @@ namespace Hardlight.Tests
             var feed = InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, map.transform);
             Assert.Less(feed.center.x, -600f); Assert.Greater(feed.center.y, 250f, "Dao's feed stays top left (GDD-D222 (2))");
             Assert.IsFalse(feed.Overlaps(InRef(map.HeaderRect, map.transform)), "clear of the district header");
+        }
+
+        [Test] public void TheHint_IsClearOfTheOrbitCard_At16x9_16x10_And1280x720()
+        {
+            Open(Fresh());
+            var card = InRef(map.OrbitCardRect, map.transform); var hint = InRef(map.Hint.rectTransform, map.transform);
+            Assert.IsFalse(hint.Overlaps(card), "orbit hint " + hint);
+            foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(1280, 720) })
+            {
+                var size = CityMapScreen.CanvasSizeAt(wh.x / wh.y);
+                Assert.LessOrEqual(hint.xMax, size.x / 2); Assert.GreaterOrEqual(hint.yMin, -size.y / 2, "on screen at " + wh);
+            }
+            Dive(); var dh = InRef(map.Hint.rectTransform, map.transform);
+            Assert.IsFalse(dh.Overlaps(InRef(map.StepCardRect, map.transform)), "district hint clear of the step card");
         }
 
         [Test] public void EveryStepNode_IsOnScreen_AndClearOfTheCards_AtEveryAspect([Values(1, 2)] int op)
