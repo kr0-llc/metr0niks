@@ -86,7 +86,7 @@ namespace Hardlight.Runtime.Feel
             float target = 0f; int wave = 0, alive = 0;
             if (live)
             {
-                var m = raid.Mechs[me]; wave = raid.Wave;
+                var m = raid.Mechs[me]; wave = UplinkStageFeel.PulseWave(raid);   // GDD-D228: an Uplink raid's stage stands in for the wave it no longer has
                 float r2 = AmbientMix.CombatRange * AmbientMix.CombatRange;
                 foreach (var en in raid.Enemies)
                 {

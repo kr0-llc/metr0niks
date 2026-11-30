@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime.Feel
 {
     // Uplink relays (GDD-D167), the feel and view layer. Views only (TDD-D16): it polls Raid.Relays and the relay counters (no new HlEv) and
-    // listens to WaveCleared (Liberation-era raids only: an Uplink raid with splice responses has no wave clears, GDD-D209) and ExtractOpen (in an
+    // listens to WaveCleared (never in an Uplink raid: it has no waves, GDD-D209, D228; UplinkStageFeel says which raids) and ExtractOpen (in an
     // Uplink raid, the drop); the sim never waits on it. The splice responses' streaks and bark are ResponseFx's. The HUD half is RelayFx.Hud.cs, the map half Ui/NetsightRelays.cs.
     //   the mast     a gunmetal pole with a splice box, a cyan screen and a lamp; the lamp, the screen and a ground spill glow cyan within GlowR
     //                (60 m), dark beyond; a notched ring of 12 round the box shows its kept progress (Relay.Hold), lit notch by notch; spliced,
@@ -28,6 +28,8 @@ namespace Hardlight.Runtime.Feel
     //   the keys     GF-10: each relay's hold ticks and lock-in click have their own pitch (RelayFeel.Key by relay index)
     //   First Light  alert 1 only (in an Uplink raid with splice responses: the lock at the drop owes the pulse and the tip): at wave 3's clear with relays needed, Dz33's line when the lines file has one, else a short toast and, once a
     //                session, "TAB · NETSIGHT shows the relays"; the nearest relay's 8 s Netsight pulse runs the next time the map is open
+    //   2nd splice   GDD-D228, Uplink raid, alert 1: wave 3's nudge re-keyed: RelayNudge.SecondSpliceDelay (4 s) after the second splice with a
+    //                relay still needed, Dz33's RelaysNearby line (else the toast) and the nearest relay's Netsight pulse at the next map open
     //   all early    every relay needed spliced before wave 4's clear: "UPLINK OPEN" at the clear (and the Krew's line when the file has one)
     // Timing that gates a beat runs on the sim's tick or its events; a rejoin's fast-forward (a tick jump) is taken in silently. Reduced effects
     // (F8): bursts halved, no shake, no throb or breath. Nothing strobes: every pulse is under 1 Hz.
@@ -170,6 +172,35 @@ namespace Hardlight.Runtime.Feel
         }
     }
 
+    /// GDD-D228, D229: an Uplink raid has no waves (Raid.Wave stays 0, no WaveStart or WaveCleared). The views that used to key on a wave key
+    /// on the raid's stage instead, read from the relay and extract state: 1 from the drop, one more per relay spliced (at most 4), 5 from the
+    /// hack (the boss and the charge). Liberation and every other raid keep their wave. Pure, so the tests read it; views only.
+    public static class UplinkStageFeel
+    {
+        public const int BossStage = 5;
+        /// A raid with no waves: the Uplink raid (GDD-D228). Liberation keeps its five waves.
+        public static bool WaveFree(RaidKind kind) => kind == RaidKind.Uplink;
+        public static bool WaveFree(Raid r) => r != null && r.Spec != null && WaveFree(r.Spec.Kind);
+
+        /// The Uplink stage: 1 from the drop, + 1 a splice (at most 4), BossStage from the activation on.
+        public static int Stage(ExtractPhase phase, int spliced)
+        {
+            if (phase == ExtractPhase.Boss || phase == ExtractPhase.Charge || phase == ExtractPhase.Choose) return BossStage;
+            return 1 + Mathf.Clamp(spliced, 0, BossStage - 2);
+        }
+
+        /// The number the music reads where it read the wave: the wave in a raid with waves; in an Uplink raid 5 (the boss track) from the
+        /// hack, else 1 (the district's raid track). Never 3: no splice plays the boss track.
+        public static int MusicWave(RaidKind kind, ExtractPhase phase, int spliced, int wave)
+            => !WaveFree(kind) ? wave : Stage(phase, spliced) >= BossStage ? BossStage : 1;
+        public static int MusicWave(Raid r) => r == null ? 0 : MusicWave(r.Spec != null ? r.Spec.Kind : RaidKind.Liberation, r.Phase, r.RelaysSpliced, r.Wave);
+
+        /// The number the ambience's combat pulse reads where it read the wave: the wave, or the Uplink stage (1..5), so the pulse is there from
+        /// the drop and climbs with each splice and the hack.
+        public static int PulseWave(RaidKind kind, ExtractPhase phase, int spliced, int wave) => !WaveFree(kind) ? wave : Stage(phase, spliced);
+        public static int PulseWave(Raid r) => r == null ? 0 : PulseWave(r.Spec != null ? r.Spec.Kind : RaidKind.Liberation, r.Phase, r.RelaysSpliced, r.Wave);
+    }
+
     /// The relays' beats at the wave clears (views only): First Light's nudge at wave 3's clear (alert 1, relays needed, once a raid), and at
     /// wave 4's clear (the Uplink lighting) LOCKED with relays needed, else UPLINK OPEN when the district has relays. The nudge owes the
     /// nearest relay's Netsight pulse until the map is next open.
@@ -179,14 +210,15 @@ namespace Hardlight.Runtime.Feel
     {
         bool nudged, lit;
         public bool PulseOwed { get; private set; }
-        public void Clear() { nudged = false; lit = false; PulseOwed = false; }
-        /// A rejoin's fast-forward: an owed pulse is dropped (no beat replays late).
-        public void Skip() { PulseOwed = false; }
+        public void Clear() { nudged = false; lit = false; PulseOwed = false; lateAt = -1; lateDone = false; }
+        /// A rejoin's fast-forward: an owed pulse and a waiting reminder are dropped (no beat replays late).
+        public void Skip() { PulseOwed = false; if (lateAt >= 0) { lateAt = -1; lateDone = true; } }
 
-        /// A wave's clear: the nudge at wave 3, alert 1, with relays still needed; once a raid.
-        public RelayBeat OnWaveCleared(int wave, int alert, int placed, int needed)
+        /// A wave's clear: the nudge at wave 3, alert 1, with relays still needed; once a raid. Never in a raid with no waves (waveFree: the
+        /// Uplink raid, GDD-D228), whatever event reaches it.
+        public RelayBeat OnWaveCleared(int wave, int alert, int placed, int needed, bool waveFree = false)
         {
-            if (nudged || placed <= 0 || wave != 3 || alert != 1 || needed <= 0) return RelayBeat.None;
+            if (waveFree || nudged || placed <= 0 || wave != 3 || alert != 1 || needed <= 0) return RelayBeat.None;
             nudged = true; PulseOwed = true;
             return RelayBeat.Nudge;
         }
@@ -205,6 +237,33 @@ namespace Hardlight.Runtime.Feel
         {
             if (nudged || alert != 1 || needed <= 0) return false;
             nudged = true; PulseOwed = true;
+            return true;
+        }
+
+        // GDD-D228: wave 3's clear (First Light's nudge) has no twin in an Uplink raid; its slot is the second splice's response. At alert 1,
+        // with a relay still needed, the second splice arms the reminder; it speaks SecondSpliceDelay after the splice (the response has
+        // landed and Dz33's ResponseSecond bark has been read), and owes the nearest relay's Netsight pulse again. Once a raid.
+        public const float SecondSpliceDelay = 4f;
+        public static int SecondSpliceTicks => Mathf.RoundToInt(SecondSpliceDelay * FixedClock.Hz);
+        int lateAt = -1; bool lateDone;
+        public bool LateArmed => lateAt >= 0;
+
+        /// The relays spliced now and the last splice's tick: arms the reminder at the second splice, at alert 1 with a relay still needed;
+        /// once. A splice older than the delay (a join or a rejoin's fast-forward) is taken in silently: no late beat.
+        public void OnSplices(int spliced, int alert, int needed, int spliceTick, int now)
+        {
+            if (lateDone || lateAt >= 0 || spliced < 2) return;
+            if (alert != 1 || needed <= 0 || spliceTick < 0 || now - spliceTick >= SecondSpliceTicks) { lateDone = true; return; }
+            lateAt = spliceTick;
+        }
+
+        /// True on the one frame the reminder speaks; a last splice while it waits (no relay needed) cancels it.
+        public bool LateTick(int tick, int needed)
+        {
+            if (lateAt < 0 || lateDone) return false;
+            if (needed <= 0) { lateAt = -1; lateDone = true; return false; }
+            if (tick - lateAt < SecondSpliceTicks) return false;
+            lateAt = -1; lateDone = true; PulseOwed = true;
             return true;
         }
 
@@ -264,6 +323,8 @@ namespace Hardlight.Runtime.Feel
         bool wasLocked;
 
         public int NudgesShown { get; private set; }
+        /// GDD-D228: the second splice's reminders shown in an Uplink raid (tests).
+        public int LateNudges { get; private set; }
         public int MovedCalls { get; private set; }
         public int OpenCalls { get; private set; }
         public int PressCalls { get; private set; }
@@ -290,7 +351,7 @@ namespace Hardlight.Runtime.Feel
             if (raid.RelaysPlaced == 0) return;
             if (e.Type == HlEv.WaveCleared)
             {
-                if (nudge.OnWaveCleared(e.A, raid.Spec.Alert, raid.RelaysPlaced, raid.RelaysNeeded) == RelayBeat.Nudge) ShowNudge();
+                if (nudge.OnWaveCleared(e.A, raid.Spec.Alert, raid.RelaysPlaced, raid.RelaysNeeded, UplinkStageFeel.WaveFree(raid)) == RelayBeat.Nudge) ShowNudge();
             }
             else if (e.Type == HlEv.ExtractOpen)
             {
@@ -299,7 +360,7 @@ namespace Hardlight.Runtime.Feel
                 {
                     Call(RelayFeel.LockCall(raid.RelaysSpliced, raid.RelaysRequired), RelayFeel.LockedBeacon, RelayFeel.LockLife);
                     Say(CommsBeat.RelaysLocked);
-                    if (raid.Responses && nudge.OnDropLock(raid.Spec.Alert, raid.RelaysNeeded) && !tipShown)   // GDD-D209: no wave 3 to nudge at
+                    if (UplinkStageFeel.WaveFree(raid) && nudge.OnDropLock(raid.Spec.Alert, raid.RelaysNeeded) && !tipShown)   // GDD-D209, D228: no wave 3 to nudge at
                     { tipShown = true; Tip(RelayFeel.Tip(KeyMap.KeyLabel(KeyMap.Current.Get(Act.Netsight)).ToUpperInvariant())); }
                 }
                 else if (beat == RelayBeat.Open) ShowOpen(raid);
@@ -433,6 +494,11 @@ namespace Hardlight.Runtime.Feel
             Hold(raid, m, local, dt);
             TickBeacon(raid, now, dt, calm);
             Pressed(raid, m, local, now);
+            if (UplinkStageFeel.WaveFree(raid))   // GDD-D228: the second splice's reminder (wave 3's nudge has no clear to key on here)
+            {
+                nudge.OnSplices(raid.RelaysSpliced, raid.Spec.Alert, raid.RelaysNeeded, raid.LastSpliceTick, raid.Tick);
+                if (nudge.LateTick(raid.Tick, raid.RelaysNeeded)) { LateNudges++; if (!Say(CommsBeat.RelaysNearby)) { Call(RelayFeel.NudgeText(), Cyan, RelayFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); } }
+            }
             var map = Map;
             if (nudge.PulseDue(runner.Net != null && runner.Net.Open, raid.RelaysNeeded))
             {

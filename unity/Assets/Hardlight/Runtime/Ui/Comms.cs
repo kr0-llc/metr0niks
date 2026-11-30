@@ -25,7 +25,7 @@ namespace Hardlight.Runtime.Ui
         TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack and the first tick on the local hull: dash them off; fallback words
         VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
-        RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): First Light's relay nudge, the lock at wave 4's clear, all spliced early; words only from the lines file (RelayFx toasts without them)
+        RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): the relay nudge (an Uplink raid: the second splice's reminder, GDD-D228), the lock, all spliced early; words only from the lines file (RelayFx toasts without them)
         WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
         ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
@@ -281,7 +281,7 @@ namespace Hardlight.Runtime.Ui
         }
     }
 
-    // Which beat an event or a moment is, each at most once per raid: the point lighting (wave 4 cleared), the local pilot first in the
+    // Which beat an event or a moment is, each at most once per raid: the point lighting (ExtractOpen), the local pilot first in the
     // terminal's reach, the activation, the Juggernaut landing, the zone grown, the charge paused, the charge done; and the side beats (the
     // first power the local pilot can afford, their first overheat, the first Elite walker landing, the first crate opened).
     public sealed class CommsPicker
@@ -303,7 +303,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.SpliceResponse:   // GF-10: a splice's response gets a Krew bark in the 1.75 s before its first drop (the drop's own roster, B -1, none)
                     {
                         if (e.B < 0) return CommsBeat.None;
-                        var rb = Hardlight.Runtime.Feel.ResponseFeel.Beat(e.A, Raid != null && !Raid.RelaysLocked);
+                        var rb = Hardlight.Runtime.Feel.ResponseFeel.Beat(ResponseRoster(Raid != null ? Raid.RelaysSpliced : 0, e.A), Raid != null && !Raid.RelaysLocked);
                         return rb == CommsBeat.None ? CommsBeat.None : Once(rb);
                     }
                 case HlEv.LibCamBroken:   // GDD-D214 (S7 juice): a line on each camera down; the middle ones may repeat, the first and the last once
@@ -336,6 +336,10 @@ namespace Hardlight.Runtime.Ui
                 default: return CommsBeat.None;
             }
         }
+
+        /// GDD-D228: a splice's response carries no wave index, so the bark keys on the splice count: the response of splice k is roster k + 1
+        /// (the first splice's ResponseFirst, a later one's ResponseSecond). With no splice to read (no raid) the event's own number stands.
+        public static int ResponseRoster(int spliced, int eventA) => spliced > 0 ? spliced + 1 : eventA;
 
         bool IsWarden(int id)
         {

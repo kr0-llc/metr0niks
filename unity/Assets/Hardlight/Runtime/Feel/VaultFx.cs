@@ -21,7 +21,8 @@ namespace Hardlight.Runtime.Feel
     //   the breach   gunmetal chips, amber and red sparks and dust from the door, a door boom, the State siren, a trauma kick by distance, a short
     //                held frame and lens push for its pilot; then "RESPONSE SQUAD INBOUND · n" (y +200); each squad unit's drop gets a 2 s
     //                State-red edge tick toward it and a red ping on Netsight
-    //   the nudge    First Light (alert 1) only: once, VaultNudge.Delay (sim ticks) after wave 1's clear with no vault cracked, Dz33's line on the
+    //   the nudge    alert 1 only: once, VaultNudge.Delay (sim ticks) after wave 1's clear (an Uplink raid, GDD-D228: UplinkDelay, 6 s, after the
+    //                first splice) with no vault cracked, Dz33's line on the
     //                Krew card when the lines file has one, else a 1.7 s "STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE"; the nearest
     //                vault's 8 s Netsight pulse waits for the next lull (the next wave clear or the Uplink lighting) or the next Netsight open
     //   the seal     the Uplink lights with vaults shut: once, "VAULTS SEAL AT ACTIVATION · n LEFT"
@@ -77,11 +78,11 @@ namespace Hardlight.Runtime.Feel
 
         /// The fallback nudge (Dz33's comms line replaces it when the lines file has a VaultNearby line): after the wave, never into it.
         public static string NudgeText() => "STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE";
-        /// GDD-D209: an Uplink raid with splice responses has no waves to wait out: the fallback names no wave there.
+        /// GDD-D209, D228: an Uplink raid has no waves to wait out: the fallback names no wave there (waves: false in an Uplink raid).
         public static string NudgeText(bool waves) => waves ? NudgeText() : "STATE VAULT NEARBY · CHECK NETSIGHT";
-        /// First Light teaches in order (no vault call-out before the wave-1 nudge) only where a wave 1 clears: never in an Uplink raid with
-        /// splice responses (GDD-D209), where the nudge would never arm and the vault lines would wait for ever.
-        public static bool WaitForNudge(int alert, bool responses) => alert == 1 && !responses;
+        /// First Light teaches in order (no vault call-out before the wave-1 nudge) only where a wave 1 clears: never in an Uplink raid
+        /// (GDD-D209, D228; waveFree), where the vault lines would wait on a wave that never comes.
+        public static bool WaitForNudge(int alert, bool waveFree) => alert == 1 && !waveFree;
 
         /// The response squad's call-out: 2 drones and a walker per standing camera.
         public static string SquadText(int units) => "RESPONSE SQUAD INBOUND · " + units;
@@ -229,6 +230,20 @@ namespace Hardlight.Runtime.Feel
             if (wave == 1 && alert == 1 && vaults > 0 && cracked == 0) armedAt = tick;
         }
 
+        // GDD-D228: an Uplink raid has no wave 1 to clear. There the nudge keys on the first splice: it shows UplinkDelay after it (the
+        // response has landed and Dz33's ResponseFirst bark has been read), so the vault is pointed at once the relays have taught Netsight.
+        public const float UplinkDelay = 6f;
+        public static int UplinkDelayTicks => Mathf.RoundToInt(UplinkDelay * FixedClock.Hz);
+
+        /// The relays spliced now and the last splice's tick, in an Uplink raid: arms the nudge at the first splice, alert 1, a vault on the map
+        /// and none cracked. A splice older than the delay (a join or a rejoin's fast-forward) is taken in silently.
+        public void OnSplice(int spliced, int alert, int vaults, int cracked, int spliceTick, int now)
+        {
+            if (Shown || armedAt >= 0 || spliced < 1) return;
+            if (alert != 1 || vaults <= 0 || cracked > 0 || spliceTick < 0 || now - spliceTick >= UplinkDelayTicks) { Shown = true; return; }
+            armedAt = spliceTick + UplinkDelayTicks - DelayTicks;   // Tick waits DelayTicks from armedAt
+        }
+
         /// True on the one frame the nudge shows (sim tick `tick`). A vault cracked while it waits cancels it for the raid.
         public bool Tick(int tick, int cracked)
         {
@@ -317,7 +332,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
             for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
             libCamViews.Clear();
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, raid.Responses); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, UplinkStageFeel.WaveFree(raid)); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();
@@ -471,6 +486,7 @@ namespace Hardlight.Runtime.Feel
             LibCamerasDown(raid, local);
             SquadDrops(raid, now);
             Hold(raid, m, local, dt);
+            if (UplinkStageFeel.WaveFree(raid)) nudge.OnSplice(raid.RelaysSpliced, raid.Spec.Alert, raid.Vaults.Count, NetsightVaults.Cracked(raid), raid.LastSpliceTick, raid.Tick);   // GDD-D228: no wave 1 to clear
             if (nudge.Tick(raid.Tick, NetsightVaults.Cracked(raid))) beats.Force();   // First Light: the Krew's VaultNearby, whatever the distance
             SayBeats(raid, m, dt);
             if (nudge.PulseDue(lullSeen, runner.Net != null && runner.Net.Open))

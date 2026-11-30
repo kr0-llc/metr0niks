@@ -294,7 +294,7 @@
       "proposed": true,
       "id": "bark.relay-relaysnearby",
       "variants": [
-        "Wave 3 down. Look out for relays. Use Netsight to find them.",
+        "Two down. Still locked. Netsight shows the rest.",
         "The Uplink is still locked. You need to splice the relays. Use Netsight to find them.",
         "We need to splice all relays nearby to unlock the Uplink. Find them with Netsight!"
       ],
@@ -303,7 +303,8 @@
         "place.extraction-point",
         "faction.government",
         "term.netsight"
-      ]
+      ],
+      "edited": "[Draft] GDD-D228 juicer 2026-11-30: the Uplink raid has no waves, so the beat now speaks 4 s after the second splice (alert 1, a relay still needed); the 'Wave 3 down. Look out for relays. Use Netsight to find them.' variant is replaced by 'Two down. Still locked. Netsight shows the rest.' Lore-writer then critic; kr0 picks"
     },
     {
       "event": "RelaysLocked",
