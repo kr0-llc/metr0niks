@@ -272,6 +272,8 @@ namespace Hardlight.Sim
         LibWave,         // A the wave that ended (its kill count met and its segment full; WaveCleared fires the same tick), B segments full; X..Z the zone's centre; V the fill
         LibContested,    // A 1 a wave unit on the ground stands in the zone while a mech is in it (the fill holds) / 0 no longer; B units contesting; X..Z the zone's centre
         Liberated,       // A the bounty each living pilot got (scrap), B pilots paid; X..Z the zone's centre. The Extract prompt (ChooseStart) follows the same tick
+        // ---- Boss fight clarity (GDD-D221); appended, never renumber
+        BossWipe,        // A the unit that dies with its boss (the drones and ticks it called; never a Warden part), B the boss; X..Z the unit's centre; X2..Z2 the boss's centre. Its EnemyKilled follows; BossDown comes after the last one
     }
 
     public struct HlEvent
