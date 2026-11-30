@@ -263,15 +263,13 @@ namespace Hardlight.Tests
             Assert.AreEqual(RaceBeat.HazardCrush, p.Note(new HlEvent { Type = HlEv.HazardEnd, A = 3, B = (int)HazardKind.Drop }, r));
         }
 
-        [Test] public void Radio_TheNewLinesAreInTheFile_ProposedAndNeverBoss()
+        // kr0 2026-11-30 (convoy radio: "reduce number"): the hazard, door and runner calls are silent; the tells on the map carry them
+        [Test] public void Radio_TheHazardDoorAndRunnerCalls_AreSilent()
         {
             var w = RaceWords.Load();
             Assert.IsTrue(w.Proposed);
-            foreach (var b in new[] { RaceBeat.HazardNear, RaceBeat.HazardPour, RaceBeat.HazardCrush, RaceBeat.DoorAhead, RaceBeat.DoorSealed })
-            {
-                Assert.IsTrue(w.Has(b), b.ToString());
-                for (int i = 0; i < w.Count(b); i++) StringAssert.DoesNotContain("BOSS", w.Variant(b, i).ToUpperInvariant());
-            }
+            foreach (var b in new[] { RaceBeat.HazardNear, RaceBeat.HazardPour, RaceBeat.HazardCrush, RaceBeat.HazardSwing, RaceBeat.DoorAhead, RaceBeat.DoorSealed, RaceBeat.RunnerSeen })
+                Assert.IsFalse(w.Has(b), b.ToString());
         }
 
         // ---- the deep playtest's view fixes

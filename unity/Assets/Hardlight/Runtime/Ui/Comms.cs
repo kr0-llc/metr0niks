@@ -98,7 +98,7 @@ namespace Hardlight.Runtime.Ui
         public const string ConvoyStart = "Stay close. The truck only rolls with you.";
         public const string TruckStalled = "Truck is stalled. Get back to it.";
         public const string ForkAhead = "Checkpoint 2. Hold the ring.";   // GDD-D183: the fork is gone; the beat now opens checkpoint 2
-        public const string ConvoyDelivered = "Cargo is ours. Get to the exit.";
+        public const string ConvoyDelivered = "The truck is at the dock and the cores are mine. Get to the exit.";   // the lore-writer's Delivered slot (content/text/_proposed/2026-11-23-convoy-radio.yaml, 2026-11-30, proposed)
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
         public const string PickupLit = "Pickup is lit. Get there and hold E.";
@@ -544,6 +544,9 @@ namespace Hardlight.Runtime.Ui
         string extLine; KrewSpeaker extWho; float extLife, extShown; bool extOn; int extSerial;
         /// True when a race line may go up now.
         public bool CanSay => Queue.Free && (!extOn || extShown >= CommsQueue.MinShow);
+        /// Seconds since the card last showed any line (kr0 2026-11-30, convoy radio: no two cards back to back); large before the first.
+        public float QuietFor => quietFor;
+        float quietFor = 999f;
         /// The race line on the card (null when none).
         public string SaidLine => extOn ? extLine : null;
         public bool Say(KrewSpeaker who, string words)
@@ -588,6 +591,7 @@ namespace Hardlight.Runtime.Ui
             if (key != lineKey) { lineKey = key; lineFor = now; line = now != CommsBeat.None ? Queue.Lines(now) : extOn ? extLine : null; }
             state.Step(line, false, started ? 0f : dt, reduced);
             bool on = line != null && state.Visible;
+            quietFor = on ? 0f : quietFor + dt;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
             if (!on) return started;
             if (framesKey != key || frames == null)

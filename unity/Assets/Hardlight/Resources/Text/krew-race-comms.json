@@ -1,14 +1,12 @@
 {
  "proposed": true,
- "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (critic top 3 per slot, feedback/synthetic/critic/2026-11-23-convoy-radio.json); apostrophes spelled out for the HUD letter font; fork line reworded to checkpoint 2 (GDD-D183); DockGate*, CraneDeck, QuayApproach and Depot are juicer fallback words awaiting the lore-writer; HazardNear, HazardPour, HazardCrush, DoorAhead, DoorSealed and RunnerSeen are juicer drafts for Convoy round 2 (GDD-D195), proposed",
+ "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (lore-writer revision 2026-11-30 after kr0's Review Desk note: clearer, fewer, no spam): one line per slot; Delivered is CommsBeat.ConvoyDelivered in Comms.cs; every other race slot is cut",
  "lines": [
   {
    "event": "ClockStart",
    "speaker": "dz33",
    "variants": [
-    "Clock is running. Move the truck.",
-    "Clock is on. State impounds it at zero.",
-    "Impound clock live. Clear stops for time."
+    "The impound clock is running: three minutes to get the truck to the dock."
    ],
    "lore": [
     "char.dz33",
@@ -19,239 +17,45 @@
    "event": "Left30",
    "speaker": "dz33",
    "variants": [
-    "Thirty seconds. Do the math.",
-    "Half a minute. Stops add time.",
-    "Thirty left. Find a stop."
+    "Thirty seconds left. Clear a stop to add time, or the State takes the truck."
    ],
    "lore": [
-    "char.dz33"
-   ]
-  },
-  {
-   "event": "Overtime",
-   "speaker": "dz33",
-   "variants": [
-    "Zero. Overtime. Stay near the truck.",
-    "Clock is out. Stay close, hold position.",
-    "Overtime. Don't leave the truck."
-   ],
-   "lore": [
-    "char.dz33"
+    "char.dz33",
+    "faction.government"
    ]
   },
   {
    "event": "ClampBolted",
    "speaker": "dz33",
    "variants": [
-    "Clamp on the truck. Shoot it off.",
-    "They bolted a clamp. Break it.",
-    "Truck is clamped. Fire at the clamp."
+    "A State clamp is bolted to the truck. Shoot the clamp off to free it."
    ],
    "lore": [
-    "char.dz33"
-   ]
-  },
-  {
-   "event": "ClampOff",
-   "speaker": "dz33",
-   "variants": [
-    "Clamp is gone. Truck is free.",
-    "Clean shot. Truck is rolling again.",
-    "Clamp off. Don't let another on."
-   ],
-   "lore": [
-    "char.dz33"
+    "char.dz33",
+    "faction.government"
    ]
   },
   {
    "event": "StopClear",
    "speaker": "dz33",
    "variants": [
-    "Stop cleared. Time added.",
-    "Clean. Clock is up. Keep moving.",
-    "Stop is ours. Clock grows. Go."
+    "Stop cleared and time added to the clock. Get the truck moving to the next one."
    ],
    "lore": [
     "char.dz33"
    ]
   },
   {
-   "event": "DockGateWest",
-   "speaker": "dz33",
+   "event": "Impounded",
+   "speaker": "dao",
    "variants": [
-    "West gate, they're coming in."
-   ],
-   "lore": [
-    "char.dz33"
-   ]
-  },
-  {
-   "event": "DockGateEast",
-   "speaker": "dz33",
-   "variants": [
-    "East gate, they're coming in."
-   ],
-   "lore": [
-    "char.dz33"
-   ]
-  },
-  {
-   "event": "CraneDeck",
-   "speaker": "dz33",
-   "variants": [
-    "Crane deck over the truck. Jet up."
-   ],
-   "lore": [
-    "char.dz33"
-   ]
-  },
-  {
-   "event": "QuayApproach",
-   "speaker": "dz33",
-   "variants": [
-    "Quay coming up. Dock is close."
-   ],
-   "lore": [
-    "char.dz33"
-   ]
-  },
-  {
-   "event": "Depot",
-   "speaker": "dao-mandela",
-   "variants": [
-    "State mech cores. Get them to my fixers."
+    "The clock ran out and the State impounded the truck. The cores are gone, so head home."
    ],
    "lore": [
     "char.dao-mandela",
-    "LORE-D12"
+    "faction.government",
+    "term.scrap"
    ]
-  },
-  {
-   "event": "Armour25",
-   "speaker": "dao-mandela",
-   "variants": [
-    "Truck at a quarter. That's my cargo.",
-    "Quarter armour. Cargo isn't free.",
-    "That truck is twenty-five percent truck."
-   ],
-   "lore": [
-    "char.dao-mandela"
-   ]
-  },
-  {
-   "event": "Dock",
-   "speaker": "dao-mandela",
-   "variants": [
-    "Dock is ahead. Nearly paid.",
-    "Dock in sight. Don't dent it now.",
-    "Reach the dock and I pay."
-   ],
-   "lore": [
-    "char.dao-mandela"
-   ]
-  },
-  {
-   "event": "LastLoad",
-   "speaker": "dao-mandela",
-   "variants": [
-    "Final crate. Hold the line.",
-    "Last one aboard. Don't let them near.",
-    "One load left. Then we're paid."
-   ],
-   "lore": [
-    "char.dao-mandela"
-   ]
-  },
-  {
-   "event": "HazardNear",
-   "speaker": "dz33",
-   "variants": [
-    "Amber lamp. Shoot it when they bunch.",
-    "Lit lamp ahead. Save it for a crowd."
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
-  },
-  {
-   "event": "HazardPour",
-   "speaker": "dz33",
-   "variants": [
-    "Slag is down. Stay out of it.",
-    "Hot floor. Let them walk in."
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
-  },
-  {
-   "event": "HazardCrush",
-   "speaker": "dz33",
-   "variants": [
-    "Flattened. Good trade.",
-    "That landed on them. Clean."
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
-  },
-  {
-   "event": "DoorAhead",
-   "speaker": "dz33",
-   "variants": [
-    "Door ahead, red lamp. They come out there.",
-    "Red lamp is a door. Watch it."
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
-  },
-  {
-   "event": "DoorSealed",
-   "speaker": "dz33",
-   "variants": [
-    "Door sealed. One less way in.",
-    "That door is shut for good."
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "juicer draft, Convoy round 2 (GDD-D195); awaiting the lore-writer and kr0"
-  },
-  {
-   "event": "RunnerSeen",
-   "speaker": "dz33",
-   "variants": [
-    "They're going for the truck!",
-    "Runner! Truck's the target!"
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "juicer draft, Convoy round 2 (GDD-D195 (9)); plain words, awaiting the lore-writer and kr0"
-  },
-  {
-   "event": "HazardSwing",
-   "speaker": "dz33",
-   "variants": [
-    "Crane's swinging. Keep clear of the arm.",
-    "Arm's coming round. Let it sweep them."
-   ],
-   "lore": [
-    "char.dz33"
-   ],
-   "status": "proposed",
-   "note": "Convoy round 2: the crane sweep's own line (the pour's 'Hot floor' read wrong for a swinging arm, playtest U4); plain words awaiting the lore-writer and kr0"
   }
  ]
 }

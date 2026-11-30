@@ -11,10 +11,12 @@ namespace Metr0niks.Core.Tests
 
         [SetUp] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); Collection.BulwarksOn = true; }   // the plan tests below count all 8 types; the shipping state (off) has its own test
         [TearDown] public void BulwarksBackOff() { Collection.BulwarksOn = false; }
-        [Test] public void GDD_D190_SevenAreOfferable_WhileBulwarksAreOff()
+        [Test] public void GDD_D190_TheDefectorNeverOffersTheBulwark_AndSevenAreOfferable()
         {
             Collection.BulwarksOn = false;
+            for (int run = 1; run <= 400; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(31, run, 1, 0, true), (int)Stops.Unit.Bulwark);
             Assert.AreEqual(6, Stops.Offerable(false)); Assert.AreEqual(7, Stops.Offerable(true));
+            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255 & ~(1 << (int)Stops.Unit.Bulwark), true).Length, "everything else exposed: nothing left to offer");
         }
         [TearDown] public void PutTheTablesBack() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
 
@@ -63,10 +65,36 @@ namespace Metr0niks.Core.Tests
 
         // ---- the Plans' offer and the weak-point roll (GDD-D153 (8), reworked 2026-11-20)
 
-        // GDD-D224: Stolen plans are cut, so the Defector never offers a Plan, whatever is exposed or fielded
-        [Test] public void ThePlansOffer_IsAlwaysEmpty()
+        // GDD-D233 (2): Stolen plans are back beside Expunge records (GDD-D224 had cut them)
+        [Test] public void ThePlansOffer_IsTwoDistinctUnexposedTypes_FixedBySeedRunAndStep()
         {
-            for (int run = 1; run <= 200; run++) { Assert.AreEqual(0, Stops.PlansOffer(777, run, 3, 0, false).Length); Assert.AreEqual(0, Stops.PlansOffer(31, run, 1, 0, true).Length); }
+            for (int run = 1; run <= 40; run++)
+            {
+                var a = Stops.PlansOffer(777, run, 3, 0, false);
+                Assert.AreEqual(2, a.Length); Assert.AreNotEqual(a[0], a[1]);
+                CollectionAssert.AreEqual(a, Stops.PlansOffer(777, run, 3, 0, false), "same seed, run and step: the same two");
+                foreach (int u in a) Assert.IsTrue(u >= 0 && u < Stops.ExposedTypes);
+            }
+        }
+        [Test] public void ThePlansOffer_NeverNamesAnExposedType()
+        {
+            int exposed = 0b00011111;   // the original five
+            for (int run = 1; run <= 40; run++) foreach (int u in Stops.PlansOffer(5, run, 1, exposed, false)) Assert.IsTrue(u == 5 || u == 6, "only the drone or the tick is left");
+        }
+        [Test] public void ThePlansOffer_ShrinksAsTypesRunOut_AndNoWardenWhileTheRulesDoNotField_It()
+        {
+            Assert.AreEqual(1, Stops.PlansOffer(5, 1, 1, 0b01111111 & ~(1 << 6), false).Length, "one type left: one card");
+            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 0b01111111, false).Length, "seven exposed, no Warden: none offered (the cap is 7)");
+            CollectionAssert.AreEqual(new[] { (int)Stops.Unit.Warden }, Stops.PlansOffer(5, 1, 1, 0b01111111, true), "with the Warden fielded the eighth is offered");
+            Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255, true).Length);
+            for (int run = 1; run <= 60; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(9, run, 2, 0, false), (int)Stops.Unit.Warden);
+            Assert.AreEqual(7, Stops.Offerable(false)); Assert.AreEqual(8, Stops.Offerable(true));
+        }
+        [Test] public void ThePlansOffer_ReachesEveryOfferableType()
+        {
+            var seen = new HashSet<int>();
+            for (int run = 1; run <= 400; run++) foreach (int u in Stops.PlansOffer(31, run, 1, 0, true)) seen.Add(u);
+            Assert.AreEqual(8, seen.Count);
         }
         // GDD-D224: the stall stocks weapons only: Supply (7) and the third Netsight slot (8) never, over 200 seeds
         [Test] public void TheStall_NeverStocksTheNetsightGoods()

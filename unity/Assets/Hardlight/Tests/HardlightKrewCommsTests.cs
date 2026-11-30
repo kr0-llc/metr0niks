@@ -150,7 +150,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(CommsQueue.Side(b), b + " is a side beat: it waits its turn, never drops an Uplink beat");
                 Assert.IsNotNull(KrewLines.Load().Line(b, 4), b + " has words");
                 Assert.AreNotEqual(KrewSpeaker.None, KrewLines.Load().Speaker(b), b + " has a speaker");
-                Assert.LessOrEqual(CommsLines.For(b).Split(' ').Length, 8, "a fallback bark is at most 8 words: " + b);
+                Assert.LessOrEqual(CommsLines.For(b).Split(' ').Length, b == CommsBeat.ConvoyDelivered ? 16 : 8, "a fallback bark is at most 8 words (the convoy radio's revised Delivered sentence, kr0 2026-11-30: at most the card's 16): " + b);
             }
         }
 

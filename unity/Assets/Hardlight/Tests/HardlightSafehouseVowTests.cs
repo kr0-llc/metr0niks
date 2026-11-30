@@ -38,17 +38,49 @@ namespace Hardlight.Tests
 
         static bool Active(Component c) => c.gameObject.activeSelf;
 
+        // GDD-D233 (4): every kept vow's face (name, lore, stat rows) fits the Chapel's 700 x 100 card
         [Test]
-        public void EveryVowCardText_FitsItsCard()
+        public void EveryVowFace_FitsItsCard()
         {
             var c = AtSafehouse(); var sh = Open(c);
-            Canvas.ForceUpdateCanvases();
+            var card = (RectTransform)sh.Cards[0].transform; var f = sh.Faces[0];
             foreach (var v in Vows.All)
             {
-                var t = sh.Cards[0].GetComponentInChildren<Text>();
-                t.text = SafehouseScreen.CardText(v);
-                Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height, v.Name + " overflows its card");
-                Assert.LessOrEqual(t.rectTransform.rect.height, ((RectTransform)sh.Cards[0].transform).rect.height);
+                if (!Vows.Kept(v.Id)) continue;
+                f.Show(v); Canvas.ForceUpdateCanvases();
+                foreach (var t in new[] { f.Name, f.Lore, f.Stats[0], f.Stats[1] })
+                {
+                    if (!t.gameObject.activeSelf) continue;
+                    Assert.LessOrEqual(t.preferredHeight, t.rectTransform.rect.height + 0.5f, v.Name + ": '" + t.text + "' overflows its box");
+                    var r = t.rectTransform; float half = r.rect.height / 2f;
+                    Assert.LessOrEqual(Mathf.Abs(r.anchoredPosition.x) + r.rect.width / 2f, card.rect.width / 2f, v.Name + " spills off the card's side");
+                    Assert.LessOrEqual(Mathf.Abs(r.anchoredPosition.y) + half, card.rect.height / 2f + 0.5f, v.Name + " spills off the card's edge");
+                }
+            }
+        }
+
+        // GDD-D233 (4): a stat row shows its icon (a code-drawn glyph for its key, tinted) and its text
+        [Test]
+        public void AVowFace_DrawsOneIconPerStatRow()
+        {
+            var c = AtSafehouse(); var sh = Open(c); var v = c.VowOffer()[0]; var f = sh.Faces[0];
+            for (int i = 0; i < v.Stats.Length; i++)
+            {
+                Assert.AreEqual(v.Stats[i].Icon, f.IconKeys[i]); Assert.AreEqual(v.Stats[i].Text, f.Stats[i].text);
+                Assert.AreSame(VowGlyphs.Get(v.Stats[i].Icon), f.Icons[i].sprite); Assert.AreEqual(VowGlyphs.Tint(v.Stats[i].Icon), f.Icons[i].color);
+            }
+        }
+
+        // GDD-D233 (4): every icon key has its own glyph, each one covering some of its square and never all of it
+        [Test]
+        public void EveryIconKey_HasItsOwnGlyph()
+        {
+            var seen = new System.Collections.Generic.HashSet<Sprite>();
+            foreach (var key in Vows.Icons)
+            {
+                var sp = VowGlyphs.Get(key); Assert.IsNotNull(sp, key); Assert.IsTrue(seen.Add(sp), key + " shares a glyph");
+                var px = sp.texture.GetPixels32(); int on = 0; foreach (var p in px) if (p.a > 127) on++;
+                Assert.Greater(on, px.Length / 12, key + " is nearly empty"); Assert.Less(on, px.Length * 3 / 4, key + " is a blob");
             }
         }
 
@@ -64,16 +96,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void OnArrival_BothVowCardsAndWalkOnShow_AndEachCardHasNameKindAndNumbers()   // GDD-D224: Still Water and Glass
+        public void OnArrival_ThreeVowCardsAndWalkOnShow_EachWithNameKindLoreAndStats()   // GDD-D233: 3 of the 5 kept
         {
             var c = AtSafehouse(); var sh = Open(c); var offer = c.VowOffer();
-            Assert.AreEqual(2, offer.Length); Assert.IsFalse(Active(sh.Cards[2]));
-            for (int i = 0; i < 2; i++)
+            Assert.AreEqual(3, offer.Length);
+            for (int i = 0; i < 3; i++)
             {
-                Assert.IsTrue(Active(sh.Cards[i]));
-                var t = sh.Cards[i].GetComponentInChildren<Text>().text;
-                StringAssert.Contains(offer[i].Name.ToUpperInvariant(), t); StringAssert.Contains(offer[i].Text, t);
-                StringAssert.Contains(offer[i].Kind == VowKind.Buff ? "BUFF" : offer[i].Kind == VowKind.Price ? "PRICE" : "MIX", t);
+                Assert.IsTrue(Active(sh.Cards[i])); Assert.IsTrue(sh.Faces[i].Root.gameObject.activeSelf);
+                var f = sh.Faces[i];
+                StringAssert.Contains(offer[i].Name.ToUpperInvariant(), f.Name.text);
+                StringAssert.Contains(offer[i].Kind == VowKind.Buff ? "BUFF" : offer[i].Kind == VowKind.Price ? "PRICE" : "MIX", f.Name.text);
+                Assert.AreEqual(offer[i].Lore, f.Lore.text); Assert.AreEqual(FontStyle.Italic, f.Lore.fontStyle, "the lore reads quieter");
+                for (int j = 0; j < offer[i].Stats.Length; j++) Assert.AreEqual(offer[i].Stats[j].Text, f.Stats[j].text);
             }
             Assert.IsTrue(Active(sh.WalkOn)); Assert.IsTrue(Active(sh.Prompt)); Assert.IsFalse(Active(sh.VowsLine));
             StringAssert.Contains("campaign", sh.Prompt.text);
@@ -107,14 +141,22 @@ namespace Hardlight.Tests
             Assert.AreEqual("YOUR VOWS: none", SafehouseScreen.HeldText(1 << 4));
         }
 
-        // review 2026-11-30 (5): two vow cards sit centred in the three-card band
+        // review 2026-11-30 (5): one or two cards sit centred in the three-card band; three fill it
         [Test]
-        public void TheTwoVowCards_SitCentred()
+        public void TheVowCards_FillTheThreeCardBand()
         {
             var sh = Open(AtSafehouse());
-            Assert.AreEqual(SafehouseScreen.CardYFor(0, 2), ((RectTransform)sh.Cards[0].transform).anchoredPosition.y, 1e-3f);
-            Assert.AreEqual(SafehouseScreen.CardYFor(1, 2), ((RectTransform)sh.Cards[1].transform).anchoredPosition.y, 1e-3f);
-            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), (SafehouseScreen.CardYFor(0, 2) + SafehouseScreen.CardYFor(1, 2)) * 0.5f, 1e-3f, "centred on the middle card's place");
+            for (int i = 0; i < 3; i++) Assert.AreEqual(SafehouseScreen.CardYFor(i, 3), ((RectTransform)sh.Cards[i].transform).anchoredPosition.y, 1e-3f);
+            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), (SafehouseScreen.CardYFor(0, 2) + SafehouseScreen.CardYFor(1, 2)) * 0.5f, 1e-3f, "two would centre on the middle card's place");
+        }
+
+        // GDD-D233 (4): a card that holds a deal or a weapon shows no vow face (the face is a vow's only)
+        [Test]
+        public void AfterAPick_NoVowFaceStaysOnScreen()
+        {
+            var c = AtSafehouse(); var sh = Open(c);
+            Assert.IsNull(sh.DoTake(0));
+            foreach (var f in sh.Faces) Assert.IsFalse(f.Root.gameObject.activeInHierarchy);
         }
 
         [Test]

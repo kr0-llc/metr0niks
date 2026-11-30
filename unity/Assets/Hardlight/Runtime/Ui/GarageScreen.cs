@@ -229,7 +229,7 @@ namespace Hardlight.Runtime.Ui
             BuildShelf(root);      // the data column on PARTS
             // TO METR0NIKS (GDD-D222 (1)), big and pink, under the column
             drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);
-            drop.name = CtaName;   // tests find it by name: its label changes (TO METR0NIKS, BACK TO LOBBY, REST STOP)
+            drop.name = CtaName;   // tests find it by name: its label changes (TO METR0NIKS, BACK TO LOBBY, UNKNOWN STOP)
             Brand.Style(drop.GetComponentInChildren<Text>());   // the slash on TO METR0NIKS's pink 0 (it draws nothing on a label without one)
             drop.gameObject.AddComponent<CtaHover>();   // game-feel GF-5: a bright pink shows no tint change, so hover scales and rims it
             dropNote = HlUi.Label(root, "", MinText, PInk.Pink, new Vector2(ColX, DropY + DropH / 2 + 18f), new Vector2(ColW - 20f, 30), TextAnchor.MiddleCenter, false, 0f);   // cfc7b895: why DROP IN did not go
@@ -705,7 +705,7 @@ namespace Hardlight.Runtime.Ui
 
         /// GDD-D222 (1): TO METR0NIKS (the city map) in solo, with or without an op in progress: the op's missions start from the map. BACK TO
         /// LOBBY in the co-op garage. At a rest stop the button keeps its route: DROP IN when a raid is next, else the rest stop.
-        public static string DropLabel(bool coop, bool raidNext, bool restStop) => coop ? "BACK TO LOBBY" : restStop ? (raidNext ? "DROP IN" : PlayerWords.RestStopCaps) : PlayerWords.ToMetr0niks;
+        public static string DropLabel(bool coop, bool raidNext, bool restStop) => coop ? "BACK TO LOBBY" : restStop ? (raidNext ? "DROP IN" : PlayerWords.UnknownStopCaps) : PlayerWords.ToMetr0niks;
 
         /// GDD-D222 (1): a solo press goes to the city map, with or without an op in progress; only a rest stop keeps its own route.
         public static bool OpensMap(Campaign c) => c != null && !c.AtRestStop;

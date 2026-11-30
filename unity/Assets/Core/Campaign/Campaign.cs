@@ -11,7 +11,7 @@ namespace Metr0niks.Core
     {
         public CampaignSave Save;
         public readonly RulesProfile Rules;
-        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask; }   // GDD-D224: a cut vow is lost at load
+        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask; }   // GDD-D224, GDD-D233: a cut vow is lost at load
 
         // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
         // armour, the Chapel repair price) and the solo raid read this; Rules stays the base the vows apply to.
@@ -649,7 +649,8 @@ namespace Metr0niks.Core
         public bool DefectorOpen { get { var p = Save.OpState; return CurrentStopFor(false) == StopType.Defector && !p.StopAnswered(p.Step); } }
         public int WipePrice() => Stops.WipePrice(Rules, AlertNow);
         public int PlansPrice() => Stops.PlansPrice(Rules, AlertNow);
-        // The Plans this Defector offers: always empty since GDD-D224 cut Stolen plans (Stops.PlansOffer).
+        // The Plans this Defector offers (Stops.Unit types, up to Stops.PlansCards, none already exposed); empty when not a Defector or every
+        // offerable type is exposed (8 with a Warden in the rules, 7 without). GDD-D233: back beside Expunge records.
         public int[] PlansOffer()
         {
             var p = Save.OpState;

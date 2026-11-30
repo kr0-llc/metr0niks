@@ -172,7 +172,7 @@ namespace Hardlight.Runtime.Ui
 
         sealed class Tile
         {
-            public RectTransform Rt; public CanvasGroup Group; public RawImage Pic; public Text Mark, Name, Line, Kind; public Image Card, Sticker, Plans; public float Rot;
+            public RectTransform Rt; public CanvasGroup Group; public RawImage Pic; public Text Mark, Name, Line, Kind; public Image Card, Sticker, Plans; public float Rot; public VowCardFace Face;
         }
         readonly Tile[] tiles = new Tile[Collection.PosterCuts];
         readonly Tile[] cards = new Tile[Collection.Monsters];
@@ -198,6 +198,8 @@ namespace Hardlight.Runtime.Ui
         public string VowName(int i) => vowCards[i].Name.text;
         public string VowKindText(int i) => vowCards[i].Kind.text;
         public string VowText(int i) => vowCards[i].Line.text;
+        /// GDD-D233 (4): a kept vow's face on its card (lore, icon stat rows); inactive on an unseen or cut vow.
+        public VowCardFace VowFace(int i) => vowCards[i].Face;
         public string VowMark(int i) => vowCards[i].Mark.text;
         public bool ChapelShown(int i) => chapels[i].Mark.text.Length == 0;
         public RectTransform VowRect(int i) => vowCards[i].Rt;
@@ -302,6 +304,7 @@ namespace Hardlight.Runtime.Ui
             t.Kind = HlUi.Label(t.Rt, "", 20, Caption, new Vector2(0, 70), new Vector2(VowW - 30, 28), TextAnchor.MiddleCenter, true);
             t.Line = HlUi.Label(t.Rt, "", 21, HlUi.Ink0, new Vector2(0, -50), new Vector2(VowW - 34, 190), TextAnchor.UpperCenter);
             t.Line.verticalOverflow = VerticalWrapMode.Truncate;
+            t.Face = VowCardFace.Tall(t.Rt, VowW); t.Face.SetActive(false);   // GDD-D233 (4): a kept vow reads lore first, then its icon stat rows
             t.Sticker = Sticker(t.Rt, new Vector2(VowW / 2 - 40, VowH / 2 - 26));
             return t;
         }
@@ -448,7 +451,9 @@ namespace Hardlight.Runtime.Ui
                 t.Name.text = seen ? v.Name.ToUpperInvariant() : "";
                 t.Kind.text = seen ? KindWord(v.Kind) : "";
                 t.Kind.color = v.Kind == VowKind.Price ? PInk.Pink : Caption;
-                t.Line.text = seen ? v.Text : "";
+                bool face = seen && !string.IsNullOrEmpty(v.Lore);   // GDD-D233 (4): a kept vow's card; a cut one keeps its plain line
+                if (face) t.Face.Show(v); else t.Face.SetActive(false);
+                t.Line.text = seen && !face ? v.Text : "";
             }
             openT = 0f; Pose(0f);
         }

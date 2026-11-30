@@ -89,9 +89,22 @@ namespace Metr0niks.Core
         public static int PlansPrice(RulesProfile rules, int alert) => DealPrice(PlansScale, rules, alert);
         static int DealPrice(int scale, RulesProfile rules, int alert) => (int)Math.Floor(scale * LevelScale.Scrap(rules ?? RulesProfile.Default, Math.Max(1, alert)) + 0.5f);
 
-        // GDD-D224 (kr0 2026-11-30): Stolen plans are cut. The Defector offers one deal, Expunge records, so the Plans offer is always empty
-        // (Campaign.TakePlans refuses every unit). The weak-point code in the sim stays dormant: nothing sets OpProgress.Exposed any more.
-        public static int[] PlansOffer(int opSeed, int run, int step, int exposed, bool wardenOn) => new int[0];
+        // The Plans the Defector offers: up to PlansCards distinct unit types not yet exposed (the Warden only when wardenOn), fixed by the op
+        // seed, the run and the step (a death or a quit shows the same ones). Empty when every offerable type is exposed. GDD-D233 brings
+        // Stolen plans back beside Expunge records (GDD-D224 had cut them).
+        public static int[] PlansOffer(int opSeed, int run, int step, int exposed, bool wardenOn)
+        {
+            var open = new List<int>(ExposedTypes);
+            for (int u = 0; u < ExposedTypes; u++) if ((exposed >> u & 1) == 0 && (wardenOn || u != (int)Unit.Warden) && (Collection.BulwarksOn || u != (int)Unit.Bulwark)) open.Add(u);   // GDD-D190: no Plan for a Bulwark while it is off
+            var rng = Stream(0xDEF3C7UL, opSeed, run, step, 0);
+            var pick = new List<int>(PlansCards);
+            while (pick.Count < PlansCards && open.Count > 0)
+            {
+                int i = rng.Range(0, open.Count);
+                pick.Add(open[i]); open.RemoveAt(i);
+            }
+            return pick.ToArray();
+        }
 
         // How many types the Plans can still expose in all: 8 with the Warden, 7 without; one fewer while Bulwarks are off (GDD-D190).
         public static int Offerable(bool wardenOn) => (wardenOn ? ExposedTypes : ExposedTypes - 1) - (Collection.BulwarksOn ? 0 : 1);

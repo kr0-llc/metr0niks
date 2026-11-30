@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Ui
         public const string ContinueWord = "CONTINUE", FeedbackWord = "FEEDBACK";
         public const string SkipHint = "SPACE · ENTER · ESC  SKIP";
 
-        /// The credit lines, top to bottom (kr0 2026-11-30: "kr0 / mushislove / my love mhz / dz33 / JJ"). A line starting with "#" is a head.
+        /// The credit lines, top to bottom (kr0 2026-11-30: "kr0 / mushislove / my love mhz / dz33 / JJ", then Spooky Johnson and Y-Hat). A line starting with "#" is a head.
         /// kr0 and Metr0niks carry the pink 0 (Brand). No asset-pack line: no licence in the repo asks for one (fonts are OFL with their
         /// licence files shipped beside them; the Downtown kit is CC0).
         public static readonly string[] Lines =
@@ -39,6 +39,8 @@ namespace Hardlight.Runtime.Ui
             "my love mhz",
             "dz33",
             "JJ",
+            "Spooky Johnson",   // q-d1-polish-calls (kr0 2026-11-30): "add "Spooky Johnson" and "Y-Hat" to credits"; the shout font sets them in caps
+            "Y-Hat",
             "",
             "#THANK YOU FOR PLAYING",
         };

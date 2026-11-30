@@ -39,12 +39,29 @@ namespace Metr0niks.Core.Tests
             for (int i = 0; i < Vows.All.Length; i++) Assert.AreEqual(i, Vows.All[i].Id);
             Assert.AreEqual((1 << 10) - 1, Vows.AllMask);
         }
-        // GDD-D224 (kr0 2026-11-30): two vows stay in the game, Still Water and Glass; the other eight keep their ids but are cut
-        [Test] public void TheKeptSet_IsStillWaterAndGlass()
+        // GDD-D233 (kr0 2026-11-30, amends GDD-D224): five vows stay in the game; the other five keep their ids but are cut
+        [Test] public void TheKeptSet_IsStillWaterGlassSwarmOverdriveAndQuickFeet()
         {
             var kept = new List<string>(); foreach (var v in Vows.All) if (Vows.Kept(v.Id)) kept.Add(v.Name);
-            CollectionAssert.AreEqual(new[] { "Still Water", "Glass" }, kept);
-            Assert.AreEqual((1 << 1) | (1 << 3), Vows.KeptMask);
+            CollectionAssert.AreEqual(new[] { "Still Water", "Glass", "Swarm", "Overdrive", "Quick Feet" }, kept);
+            Assert.AreEqual((1 << 1) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 9), Vows.KeptMask);
+        }
+        // GDD-D233 (4): every kept vow's card has a lore line and at least one stat row, each with an icon from the fixed vocabulary
+        [Test] public void EveryKeptVow_HasALoreLineAndIconStatRows()
+        {
+            var icons = new HashSet<string>(Vows.Icons);
+            foreach (var v in Vows.All)
+            {
+                if (!Vows.Kept(v.Id)) continue;
+                Assert.IsFalse(string.IsNullOrEmpty(v.Lore), v.Name);
+                Assert.GreaterOrEqual(v.Stats.Length, 1, v.Name);
+                foreach (var st in v.Stats) { Assert.IsTrue(icons.Contains(st.Icon), v.Name + ": " + st.Icon); Assert.IsFalse(string.IsNullOrEmpty(st.Text), v.Name); }
+            }
+        }
+        // GDD-D233 (4): the lore line carries no numbers (they live in the stat rows)
+        [Test] public void AVowsLoreLine_HoldsNoDigits()
+        {
+            foreach (var v in Vows.All) if (Vows.Kept(v.Id)) foreach (char ch in v.Lore) Assert.IsFalse(char.IsDigit(ch), v.Name);
         }
 
         [Test] public void MaskZero_ReturnsTheSameInstance() => Assert.AreSame(P, Vows.Apply(P, 0));
@@ -57,11 +74,23 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void StillWater_ChangesOnlyHeatDrainAndLockout() { var r = Vows.Apply(P, 1 << 1); Assert.AreEqual(Set("HeatDrain", "HeatLockout"), Changed(P, r)); Assert.AreEqual(25f, r.HeatDrain); Assert.AreEqual(2.5f, r.HeatLockout); }
         [Test] public void Glass_ChangesOnlyArmourAndAtbFill() { var r = Vows.Apply(P, 1 << 3); Assert.AreEqual(Set("MechArmor", "AtbFill"), Changed(P, r)); Assert.AreEqual(75f, r.MechArmor, 1e-4f); Assert.AreEqual(4.5f, r.AtbFill); }
-        // GDD-D224: Gardener, Tithe, Bell, Swarm, Hunted, Overdrive, Iron and Quick Feet are cut: a cut bit changes nothing, alone or next to a kept vow
+        [Test] public void Swarm_AddsTwoDronesToEveryWave_RaisesTheCap_AndPaysMoreForANormalKill()
+        {
+            var r = Vows.Apply(P, 1 << 5);
+            var want = Set("DroneCap", "NormalKillScrap"); for (int i = 0; i < P.Waves.Length; i++) want.Add($"Waves[{i}][0]");
+            Assert.AreEqual(want, Changed(P, r));
+            for (int i = 0; i < P.Waves.Length; i++) Assert.AreEqual(P.Waves[i][0] + 2, r.Waves[i][0]);
+            Assert.AreEqual(8, r.DroneCap); Assert.AreEqual(0.7f, r.NormalKillScrap);
+        }
+        [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockEndLockMul"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockEndLockMul); }
+        [Test] public void QuickFeet_ChangesOnlyTheDashAndArmour() { var r = Vows.Apply(P, 1 << 9); Assert.AreEqual(Set("DashCooldown", "MechArmor"), Changed(P, r)); Assert.AreEqual(1.0f, r.DashCooldown); Assert.AreEqual(90f, r.MechArmor, 1e-4f); }
+        [Test] public void GlassAndQuickFeet_StackTheirArmour_To0675() => Assert.AreEqual(67.5f, Vows.Apply(P, (1 << 3) | (1 << 9)).MechArmor, 1e-3f);
+
+        // GDD-D224, GDD-D233: Gardener, Tithe, Bell, Hunted and Iron are cut: a cut bit changes nothing, alone or next to a kept vow
         [Test] public void ACutVow_ChangesNothing()
         {
-            foreach (int id in new[] { 0, 2, 4, 5, 6, 7, 8, 9 }) Assert.AreSame(P, Vows.Apply(P, 1 << id), Vows.All[id].Name);
-            Assert.AreEqual(75f, Vows.Apply(P, (1 << 3) | (1 << 9)).MechArmor, 1e-3f, "Glass alone: Quick Feet's x0.9 is gone");
+            foreach (int id in new[] { 0, 2, 4, 6, 8 }) Assert.AreSame(P, Vows.Apply(P, 1 << id), Vows.All[id].Name);
+            Assert.AreEqual(Changed(P, Vows.Apply(P, 1 << 3)), Changed(P, Vows.Apply(P, (1 << 3) | (1 << 8))), "Glass next to Iron: only Glass applies");
         }
 
         [Test] public void AJunkBit_ChangesNothing() => Assert.AreSame(P, Vows.Apply(P, 1 << 20));
@@ -72,16 +101,23 @@ namespace Metr0niks.Core.Tests
         [Test] public void TheOffer_IsTheSameForTheSameSeedRunAndStep()
         {
             var a = Vows.Offer(1234, 1, 1, 0); var b = Vows.Offer(1234, 1, 1, 0);
-            Assert.AreEqual(2, a.Length); for (int i = 0; i < 2; i++) Assert.AreSame(a[i], b[i]);
+            Assert.AreEqual(3, a.Length); for (int i = 0; i < 3; i++) Assert.AreSame(a[i], b[i]);
         }
-        // GDD-D224: only the two kept vows are ever offered, and with neither held a Chapel offers both, over 200 seeds, runs and steps
-        [Test] public void TheOffer_IsStillWaterAndGlass_Both()
+        // GDD-D233 (1): a Chapel offers 3 different vows of the 5 kept, over 200 seeds, runs and steps
+        [Test] public void TheOffer_HoldsThreeDifferentKeptVows()
         {
             for (int seed = 1; seed <= 200; seed++)
             {
-                var o = Vows.Offer(seed * 31, 1 + seed % 3, 1 + seed % 4, 0); var ids = new HashSet<int>(); foreach (var v in o) ids.Add(v.Id);
-                CollectionAssert.AreEquivalent(new[] { 1, 3 }, ids, "seed " + seed);
+                var o = Vows.Offer(seed * 31, 1 + seed % 3, 1 + seed % 4, 0); var ids = new HashSet<int>(); foreach (var v in o) { ids.Add(v.Id); Assert.IsTrue(Vows.Kept(v.Id), v.Name); }
+                Assert.AreEqual(3, ids.Count, "seed " + seed);
             }
+        }
+        // GDD-D233 (1): every one of the 5 kept vows turns up in some Chapel's offer
+        [Test] public void TheOffer_ReachesEveryKeptVow()
+        {
+            var seen = new HashSet<int>();
+            for (int seed = 1; seed <= 200; seed++) foreach (var v in Vows.Offer(seed * 31, 1, 1, 0)) seen.Add(v.Id);
+            CollectionAssert.AreEquivalent(new[] { 1, 3, 5, 7, 9 }, seen);
         }
         [Test] public void TheOffer_NeverIncludesAHeldVow()
         {
@@ -91,9 +127,10 @@ namespace Metr0niks.Core.Tests
         [Test] public void TheOffer_ShrinksWhenFewerAreLeft()
         {
             int all = Vows.AllMask;
-            Assert.AreEqual(2, Vows.Offer(5, 1, 1, all & ~Vows.KeptMask).Length, "every cut vow held: both kept ones still offered");
+            Assert.AreEqual(3, Vows.Offer(5, 1, 1, all & ~Vows.KeptMask).Length, "every cut vow held: still 3 of the 5 kept");
+            Assert.AreEqual(2, Vows.Offer(5, 1, 1, all & ~((1 << 5) | (1 << 9))).Length);
             Assert.AreEqual(1, Vows.Offer(5, 1, 1, all & ~(1 << 1)).Length);
-            Assert.AreEqual(0, Vows.Offer(5, 1, 1, Vows.KeptMask).Length, "both kept held: nothing left");
+            Assert.AreEqual(0, Vows.Offer(5, 1, 1, Vows.KeptMask).Length, "every kept vow held: nothing left");
             Assert.AreEqual(0, Vows.Offer(5, 1, 1, all).Length);
         }
         [Test] public void TheOffer_DiffersAcrossStepsAndSeeds()
@@ -210,10 +247,10 @@ namespace Metr0niks.Core.Tests
 
         // ---- the campaign
 
-        [Test] public void AtAnOps_FirstSafehouse_BothVowsAreOffered()
+        [Test] public void AtAnOps_FirstSafehouse_ThreeVowsAreOffered()
         {
             var c = AtSafehouse(); var o = c.VowOffer();
-            Assert.AreEqual(2, o.Length);
+            Assert.AreEqual(3, o.Length);
         }
         [Test] public void NoOfferOutsideAChapel()
         {
@@ -357,6 +394,18 @@ namespace Metr0niks.Core.Tests
                 OnToTheSecondSafehouse(c);
                 Assert.IsFalse(Ids(c.VowOffer()).Contains(took), "seed " + seed);
             }
+        }
+
+        [Test] public void TwoNewCampaigns_OnDifferentSeeds_GetDifferentOffers()
+        {
+            var seen = new HashSet<string>();
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var c = AtSafehouseOn(seed * 7919);
+                Assert.AreEqual(seed * 7919, c.Progress.SeedBase, "the campaign's own seed base");
+                var ids = new List<int>(Ids(c.VowOffer())); ids.Sort(); seen.Add(string.Join(",", ids));
+            }
+            Assert.Greater(seen.Count, 3, "offers vary with the campaign's seed (10 ways to pick 3 of 5)");
         }
 
         [Test] public void ANewCampaign_HasNoSeedBaseYet_SoItsFirstOpDrawsAFreshOne()
