@@ -258,7 +258,7 @@ try {
 
 // ---------- the desk's database and Submit (marking on the PC) ----------
 {
-  const sh = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const sh = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) }).trim();   // a git hook leaks GIT_DIR into npm test
   const origin = path.join(tmp, 'origin.git'), clone = path.join(tmp, 'deskclone'), other = path.join(tmp, 'other');
   sh(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
   sh(tmp, 'clone', '-q', origin, other); sh(other, 'checkout', '-q', '-b', 'main');

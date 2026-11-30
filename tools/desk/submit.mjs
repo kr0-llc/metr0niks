@@ -20,7 +20,8 @@ import { collect } from '../review/build.mjs';
 const clip = (s, n = 300) => String(s || '').slice(0, n);
 
 export function gitIn(root, env = {}) {
-  const e = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'echo', SSH_ASKPASS: 'echo', GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND || 'ssh -o BatchMode=yes',
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR'].includes(k)));   // run from a hook, these would aim at the wrong repo
+  const e = { ...base, GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: 'echo', SSH_ASKPASS: 'echo', GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND || 'ssh -o BatchMode=yes',
     GIT_AUTHOR_NAME: 'Metr0niks Desk', GIT_AUTHOR_EMAIL: 'desk@kr0-linux', GIT_COMMITTER_NAME: 'Metr0niks Desk', GIT_COMMITTER_EMAIL: 'desk@kr0-linux', ...env };
   return args => new Promise((resolve, reject) => execFile('git', ['-C', root, '-c', 'core.hooksPath=/dev/null', ...args], { timeout: 120e3, env: e, maxBuffer: 8e6 },
     (err, out, errOut) => err ? reject(Object.assign(new Error(clip(String(errOut || err.message).trim().split('\n').slice(-3).join(' | '))), { stderr: String(errOut || '') })) : resolve(String(out || '').trim())));
