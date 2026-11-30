@@ -12,7 +12,7 @@ namespace Metr0niks.Core
         public const float Window = 20f;
         public const int JokeFrom = 4;
 
-        readonly List<float> clicks = new List<float>();
+        int streak; float last = float.NegativeInfinity;
         readonly Dictionary<string, int> cursor = new Dictionary<string, int>();
         int jokeNext;
 
@@ -22,16 +22,12 @@ namespace Metr0niks.Core
         /// True when the last line given was a joke.
         public bool LastWasJoke { get; private set; }
 
-        /// Counted clicks in the Window seconds up to now (the click at now included once it is made).
-        public int ClicksWithin(float now)
-        {
-            int n = 0;
-            foreach (var t in clicks) if (now - t <= Window) n++;
-            return n;
-        }
+        /// The counted clicks in the current run (GDD-D231 (3)): each click within Window seconds of the last one adds to it; Window
+        /// seconds with no click starts it over (0 at now once that much quiet has passed).
+        public int Streak(float now) => now - last <= Window ? streak : 0;
 
         /// The keys of the lines for what the map has selected, most specific first; the useful lines are every listed set in this order.
-        /// Garage: "garage". Orbit: "op.N", "op". District (or deploying): the viewed step's kind ("liberation", "uplink.N" then "uplink",
+        /// Garage: "garage". Orbit: "op.N", "op". District (or deploying): the viewed step's kind ("liberation", "uplink" then "uplink.N",
         /// "sabotage", "convoy", "stop"); a kind with no lines of its own (Hold, or a key missing from the file) falls back to its op's (Click).
         public static string[] KeysFor(CityMapState m)
         {
@@ -43,7 +39,7 @@ namespace Metr0niks.Core
             switch (k)
             {
                 case StepKind.Liberation: return new[] { "liberation" };
-                case StepKind.Uplink: return new[] { "uplink." + m.District, "uplink" };
+                case StepKind.Uplink: return new[] { "uplink", "uplink." + m.District };
                 case StepKind.Strike: return new[] { "sabotage" };   // GDD-D151: the Strike mission reads Sabotage
                 case StepKind.Convoy: return new[] { "convoy" };
                 case StepKind.Unknown: return new[] { "stop" };
@@ -51,12 +47,18 @@ namespace Metr0niks.Core
             }
         }
 
-        /// The useful lines for the keys, in key order (missing keys skipped).
+        /// The useful lines for the keys (missing keys skipped). On the orbit, in key order. On a step (its mission's key first, then the
+        /// district's, as "uplink", "uplink.N"), the mission's job line comes first, then the district's facts, then the mission's other
+        /// lines (review S2: the first click teaches the mission).
         public static List<string> Useful(DaoLines lines, string[] keys)
         {
             var all = new List<string>();
             if (lines == null) return all;
-            foreach (var k in keys) { var s = lines.Get(k); if (s != null) all.AddRange(s); }
+            bool lead = keys.Length > 1 && !keys[0].StartsWith("op");
+            var first = lines.Get(keys[0]);
+            if (lead && first != null) all.Add(first[0]);
+            for (int n = lead ? 1 : 0; n < keys.Length; n++) { var s = lines.Get(keys[n]); if (s != null) all.AddRange(s); }
+            if (lead && first != null) for (int n = 1; n < first.Length; n++) all.Add(first[n]);
             return all;
         }
 
@@ -65,10 +67,9 @@ namespace Metr0niks.Core
         public string Click(float now, bool busy, CityMapState map, DaoLines lines)
         {
             if (busy) return null;
-            clicks.RemoveAll(t => now - t > Window);
-            clicks.Add(now);
+            streak = Streak(now) + 1; last = now;
             var jokes = lines != null ? lines.Jokes : null;
-            if (clicks.Count >= JokeFrom && jokes != null && jokes.Length > 0)
+            if (streak >= JokeFrom && jokes != null && jokes.Length > 0)
             {
                 LastWasJoke = true;
                 var j = jokes[jokeNext % jokes.Length]; jokeNext = (jokeNext + 1) % jokes.Length;
@@ -79,8 +80,9 @@ namespace Metr0niks.Core
             var useful = Useful(lines, keys);
             if (useful.Count == 0 && map != null && Ops.Get(map.District) != null) { keys = new[] { "op." + map.District, "op" }; useful = Useful(lines, keys); }   // a step with no lines of its own: its op's
             if (useful.Count == 0) return null;
-            cursor.TryGetValue(keys[0], out int i);
-            cursor[keys[0]] = (i + 1) % useful.Count;
+            string at = string.Join("|", keys);
+            cursor.TryGetValue(at, out int i);
+            cursor[at] = (i + 1) % useful.Count;
             return useful[i % useful.Count];
         }
     }

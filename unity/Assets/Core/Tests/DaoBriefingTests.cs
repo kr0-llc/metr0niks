@@ -45,7 +45,7 @@ namespace Metr0niks.Core.Tests
         {
             Assert.AreEqual("liberation", DaoBriefing.KeysFor(Map(MapPhase.District, 1, 0))[0]);
             Assert.AreEqual("stop", DaoBriefing.KeysFor(Map(MapPhase.District, 1, 1))[0], "the ? stop");
-            CollectionAssert.AreEqual(new[] { "uplink.1", "uplink" }, DaoBriefing.KeysFor(Map(MapPhase.District, 1, 2)), "the Undercity's Uplink, then any Uplink");
+            CollectionAssert.AreEqual(new[] { "uplink", "uplink.1" }, DaoBriefing.KeysFor(Map(MapPhase.District, 1, 2)), "any Uplink's, then the Undercity's");
         }
 
         [Test] public void InTheDistrict_Op2sStepsReadConvoyAndSabotage()
@@ -76,12 +76,17 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual("lib2", b.Click(60f, false, Map(MapPhase.District, 1, 0), l), "back on the Liberation: its next line");
         }
 
-        [Test] public void TheUplinkCard_GivesTheDistrictsLinesFirst_ThenAnyUplinks()
+        [Test] public void TheUplinkCard_GivesTheJobLineFirst_ThenTheDistrictsFacts_ThenTheRest()
         {
             var b = new DaoBriefing(); var m = Map(MapPhase.District, 1, 2); var l = Lines();
-            Assert.AreEqual("jugg", b.Click(0f, false, m, l));
-            Assert.AreEqual("up-a", b.Click(1f, false, m, l));
-            Assert.AreEqual("up-b", b.Click(2f, false, m, l));
+            Assert.AreEqual("up-a", b.Click(0f, false, m, l), "the Uplink's job first (review S2)");
+            Assert.AreEqual("jugg", b.Click(30f, false, m, l));
+            Assert.AreEqual("up-b", b.Click(60f, false, m, l));
+        }
+
+        [Test] public void TheOrbit_KeepsKeyOrder_TheDistrictFirst()
+        {
+            CollectionAssert.AreEqual(new[] { "u1", "u2", "op-a" }, DaoBriefing.Useful(Lines(), new[] { "op.1", "op" }));
         }
 
         [Test] public void ClicksOneToThree_WithinTheWindow_AreUseful()
@@ -120,7 +125,15 @@ namespace Metr0niks.Core.Tests
             for (int i = 0; i < 3; i++) b.Click(i, false, m, l);
             b.Click(2f + DaoBriefing.Window + 0.5f, false, m, l);
             Assert.IsFalse(b.LastWasJoke, "after 20 s quiet the 4th click is the first of a new count");
-            Assert.AreEqual(1, b.ClicksWithin(2f + DaoBriefing.Window + 0.5f));
+            Assert.AreEqual(1, b.Streak(2f + DaoBriefing.Window + 0.5f));
+        }
+
+        [Test] public void ClicksUnder20sApart_KeepCounting_EvenPast20sInAll()   // GDD-D231 (3): only 20 s with no click resets
+        {
+            var b = new DaoBriefing(); var m = Map(MapPhase.District, 1, 0); var l = Lines();
+            foreach (var t in new[] { 0f, 8f, 16f }) { b.Click(t, false, m, l); Assert.IsFalse(b.LastWasJoke, "at " + t); }
+            b.Click(24f, false, m, l);
+            Assert.IsTrue(b.LastWasJoke, "0, 8, 16, 24 s: the 4th is a joke");
         }
 
         [Test] public void AClick_WhileATransmissionIsUp_SaysNothing_AndIsNotCounted()
@@ -128,7 +141,7 @@ namespace Metr0niks.Core.Tests
             var b = new DaoBriefing(); var m = Map(MapPhase.District, 1, 0); var l = Lines();
             for (int i = 0; i < 3; i++) b.Click(i, false, m, l);
             Assert.IsNull(b.Click(3f, true, m, l));
-            Assert.AreEqual(3, b.ClicksWithin(3f));
+            Assert.AreEqual(3, b.Streak(3f));
             Assert.AreEqual("lib1", b.Click(30f, false, m, l), "the busy click moved no cycle either");
         }
 
