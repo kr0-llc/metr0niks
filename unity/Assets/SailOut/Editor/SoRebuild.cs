@@ -79,6 +79,8 @@ namespace SailOut.EditorTools
             {
                 var s = mb ? MonoScript.FromMonoBehaviour(mb) : null;
                 if (s && s.text.Contains("Input.")) mb.enabled = false;
+                // the TopDown Wizard's zone triggers hide and show renderers that the merge below replaces
+                if (mb && (mb.GetType().Name.StartsWith("TDZone") || mb.GetType().Name == "TDScene")) mb.enabled = false;
             }
             int merged = Merge(go, name);
             Debug.Log($"[SailOut] section {name}: {merged} renderers merged");

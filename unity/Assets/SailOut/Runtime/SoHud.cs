@@ -10,8 +10,8 @@ namespace SailOut
 
         static readonly string[,] MechKeys =
         {
-            { "W A S D", "walk, strafe, back up" }, { "Shift", "run" }, { "Mouse", "look around" }, { "Wheel", "zoom" },
-            { "Space", "jump (fly: climb)" }, { "F", "fly on / off" }, { "Ctrl", "fly: descend" }, { "Left click", "melee swing" },
+            { "W A S D", "move (full speed)" }, { "Shift", "creep" }, { "Mouse", "aim, look around" }, { "Wheel", "zoom" },
+            { "Space", "jump; again in air: jet" }, { "Q / Ctrl", "dash" }, { "F", "fly on / off" }, { "V", "melee swing" },
             { "T", "free cam" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "free the mouse (click to grab)" },
         };
         static readonly string[,] FreeKeys =

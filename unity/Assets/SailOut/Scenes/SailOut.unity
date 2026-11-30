@@ -247,7 +247,7 @@ MonoBehaviour:
   Free: {fileID: 888785043}
   Levels: {fileID: 418826473}
   FreeCam: 0
-  ShowHelp: 1
+  ShowHelp: 0
 --- !u!114 &418826475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -304,8 +304,9 @@ GameObject:
   - component: {fileID: 609275331}
   - component: {fileID: 609275330}
   - component: {fileID: 609275329}
+  - component: {fileID: 609275332}
   m_Layer: 2
-  m_Name: Mech
+  m_Name: Bell-E
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -326,14 +327,27 @@ MonoBehaviour:
   Anim: {fileID: 1219229335248802221}
   View: {fileID: 888785042}
   Scale: 0.43478262
-  WalkSpeed: 2.7
-  RunSpeed: 12.6
+  WalkSpeed: 3
+  RunSpeed: 8
   FlySpeed: 30
   Climb: 12
-  JumpSpeed: 22
+  TurnRate: 720
+  AccelTime: 0.4
+  BrakeMul: 1.6
+  AirControl: 0.45
+  JumpSpeed: 15
   Gravity: 30
-  TurnRate: 360
-  Controlled: 1
+  FallMul: 1.5
+  JetVy: 17
+  JetCooldown: 1.2
+  Coyote: 0.1
+  JumpBuffer: 0.12
+  DashSpeed: 22
+  DashTime: 0.4
+  DashCooldown: 1.2
+  AlwaysRun: 1
+  Controlled: 0
+  FaceUntil: 0
 --- !u!143 &609275330
 CharacterController:
   m_ObjectHideFlags: 0
@@ -375,6 +389,40 @@ Transform:
   - {fileID: 7807913320837955890}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &609275332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609275328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ed65fbf8eba3af05884ca9ff7eb62b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoBellE
+  Mech: {fileID: 609275329}
+  View: {fileID: 0}
+  BulletPrefab: {fileID: 7379766186394809799, guid: 38be042dfb68717418a819c5100d24c1, type: 3}
+  RocketPrefab: {fileID: 1397720318666087701, guid: c7689ad91c7b34d44b0b47deec47ae16, type: 3}
+  ShellPrefab: {fileID: 4873512637210225061, guid: 7f956a96bbfaa464e9a83694d65a6ff8, type: 3}
+  SawRate: 12
+  SawSpeed: 150
+  SawSpread: 0.6
+  SawDamage: 6
+  RocketCooldown: 2.4
+  RocketSalvo: 4
+  RocketGap: 0.09
+  RocketStart: 28
+  RocketTop: 85
+  RocketAccel: 90
+  RocketRadius: 5.5
+  RocketDamage: 35
+  ArtyCooldown: 3.2
+  ArtyRadius: 10
+  ArtyDamage: 90
+  ArtyGravity: 30
+  ShowPanel: 1
 --- !u!115 &730655122
 MonoScript:
   m_ObjectHideFlags: 0
@@ -420,7 +468,7 @@ Transform:
   m_GameObject: {fileID: 888785041}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -20, y: 3, z: -20}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -433,7 +481,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 888785041}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93e739bb6ad1708258dfc9c372e51cca, type: 3}
   m_Name: 
@@ -442,7 +490,7 @@ MonoBehaviour:
   MinSpeed: 1
   MaxSpeed: 200
   Sensitivity: 0.12
-  Yaw: 0
+  Yaw: 45
   Pitch: 0
 --- !u!114 &888785044
 MonoBehaviour:
@@ -451,7 +499,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 888785041}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dcd96cabea88045f5907e90502eb834f, type: 3}
   m_Name: 

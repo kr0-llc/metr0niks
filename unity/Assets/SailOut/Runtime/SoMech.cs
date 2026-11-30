@@ -5,39 +5,64 @@ namespace SailOut
 {
     public enum SoMove { Ground, Air, Fly }
 
-    // Drives one FRAME mech: walk, run, strafe, jump, fly and a melee swing, steered relative to the camera.
-    // Walk and run speeds are the clips' own (Root travel over clip length, from FrameMech), scaled with the mech.
+    // Bell-E: the FRAME mech, moving like the Breaker from Hardlight (feel numbers ported, no Hardlight code):
+    // top speed 8 m/s reached in 0.4 s, harder braking, a 22 m/s dash for 0.4 s on a 1.2 s cooldown (one air dash per airtime,
+    // flat), a 15 m/s jump with a heavier fall, and a jet burst on a second Space press in the air. Steered relative to the camera.
+    // Speeds are real metres: the mech is 4 m tall, so Scale only sizes the model and the ground-contact numbers.
     public class SoMech : MonoBehaviour
     {
         public Animator Anim;
         public Transform View;            // the camera; moves are relative to its yaw
         public float Scale = 1f;
-        public float WalkSpeed = 2.7f, RunSpeed = 12.6f, FlySpeed = 30f, Climb = 12f, JumpSpeed = 22f, Gravity = 30f, TurnRate = 360f;
+        public float WalkSpeed = 3f, RunSpeed = 8f, FlySpeed = 30f, Climb = 12f, TurnRate = 720f;
+        public float AccelTime = 0.4f, BrakeMul = 1.6f, AirControl = 0.45f;
+        public float JumpSpeed = 15f, Gravity = 30f, FallMul = 1.5f, JetVy = 17f, JetCooldown = 1.2f, Coyote = 0.1f, JumpBuffer = 0.12f;
+        public float DashSpeed = 22f, DashTime = 0.4f, DashCooldown = 1.2f;
+        public bool AlwaysRun = true;     // like the Breaker, top speed is the default; Shift creeps. Off: Shift runs
         public bool Controlled = true;
 
         public SoMove Move { get; private set; }
         public bool Running { get; private set; }
         public float SpeedNow { get; private set; }
+        public float DashLeft => Mathf.Max(0f, dashCd);
+        public float JetLeft => Mathf.Max(0f, jetCd);
+        public bool Dashing => dashT > 0f;
+        public float FaceUntil;           // weapons: face the camera until this time
+        public System.Action<Vector3, bool> OnDash;   // direction, in the air
+        public System.Action<bool> OnJump;
+        // Test seam (scripted play checks drive these from the Editor; zero in play): move stick, a dash press, a jump press.
+        [System.NonSerialized] public Vector2 TestMove;
+        [System.NonSerialized] public bool TestDash, TestJump;            // true for the jet burst, false for the jump
 
         CharacterController cc;
         SoDrive drive;
-        float vy, speed;
+        SoChaseCam chase;
+        float vy, dashT, dashCd, jetCd, coyote, jumpBuf;
+        bool airDashReady = true, jetReady = true, fast;
+        Vector3 hv, dashDir;
+        float baseAnimSpeed = 1f;
 
         void Start()
         {
             cc = GetComponent<CharacterController>();
             drive = new SoDrive(Anim);
             drive.Play("Idle_1", 0f);
+            if (View) chase = View.GetComponent<SoChaseCam>();
         }
+
+        public SoDrive Drive => drive;
+        public bool Standing => Move == SoMove.Ground && hv.sqrMagnitude < 0.5f && !drive.Busy;
 
         void Update()
         {
             float dt = Time.deltaTime;
             drive.Tick(dt);
+            dashCd -= dt; jetCd -= dt;
+            if (Anim) Anim.speed = baseAnimSpeed;
             var k = Keyboard.current;
             var m = Mouse.current;
             Vector2 input = Vector2.zero;
-            bool jump = false, fly = false, up = false, down = false, melee = false, run = false;
+            bool jump = false, fly = false, up = false, down = false, melee = false, run = false, dash = false;
             if (Controlled && k != null)
             {
                 input = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
@@ -45,72 +70,151 @@ namespace SailOut
                 jump = k.spaceKey.wasPressedThisFrame;
                 up = k.spaceKey.isPressed; down = k.leftCtrlKey.isPressed;
                 fly = k.fKey.wasPressedThisFrame;
-                melee = m != null && m.leftButton.wasPressedThisFrame && Cursor.lockState == CursorLockMode.Locked;
+                dash = k.qKey.wasPressedThisFrame || (Move != SoMove.Fly && k.leftCtrlKey.wasPressedThisFrame);
+                melee = k.vKey.wasPressedThisFrame;   // the left mouse button is Bell-E's saw gun now
             }
             Running = run;
+            fast = AlwaysRun ? !run : run;
+            if (Controlled) { input += TestMove; if (input.sqrMagnitude > 1f) input.Normalize(); jump |= TestJump; dash |= TestDash && Move != SoMove.Fly; TestJump = TestDash = false; }
+            if (jump) jumpBuf = JumpBuffer; else jumpBuf -= dt;
             float yaw = View ? View.eulerAngles.y : transform.eulerAngles.y;
             var look = Quaternion.Euler(0f, yaw, 0f);
             var wish = look * new Vector3(input.x, 0f, input.y);
             if (wish.sqrMagnitude > 1f) wish.Normalize();
+            if (Time.time < FaceUntil && Move != SoMove.Fly) Turn(look, dt);
 
+            if (dash && Move != SoMove.Fly) TryDash(input, wish, look);
             switch (Move)
             {
-                case SoMove.Ground: Ground(dt, input, wish, look, jump, fly, melee); break;
-                case SoMove.Air: Air(dt, wish, fly); break;
+                case SoMove.Ground: Ground(dt, input, wish, look, fly, melee); break;
+                case SoMove.Air: Air(dt, input, wish, look, fly, jump); break;
                 case SoMove.Fly: Fly(dt, input, wish, look, up, down, fly); break;
             }
         }
 
-        void Ground(float dt, Vector2 input, Vector3 wish, Quaternion look, bool jump, bool fly, bool melee)
+        void TryDash(Vector2 input, Vector3 wish, Quaternion look)
+        {
+            bool air = Move == SoMove.Air;
+            if (dashCd > 0f || dashT > 0f || (air && !airDashReady)) return;
+            // Toward the stick; with none, the way the camera faces (a forward burst).
+            dashDir = wish.sqrMagnitude > 0.01f ? wish.normalized : look * Vector3.forward;
+            dashT = DashTime; dashCd = DashCooldown;
+            if (air) { airDashReady = false; vy = 0f; }
+            string dir = input.sqrMagnitude < 0.01f || input.y > 0.3f ? "F" : input.y < -0.3f ? "B" : input.x > 0 ? "R" : "L";
+            drive.Snap(air ? "Fly_" + (dir == "B" ? "F" : dir) : "Slide_" + dir, 0.08f);
+            baseAnimSpeed = 1f;
+            Turn(look, 1f);
+            OnDash?.Invoke(dashDir, air);
+            if (chase) { chase.Fov(14f, 0.35f); chase.Shake(0.25f, 0.2f); chase.Punch(-1.5f, 0f); }
+        }
+
+        void Ground(float dt, Vector2 input, Vector3 wish, Quaternion look, bool fly, bool melee)
         {
             if (fly) { EnterFly(); return; }
-            if (!cc.isGrounded) { Move = SoMove.Air; drive.Once("Jump_Idle_Fall_Start", "Jump_Idle_Fall_loop"); return; }
-            if (jump) { vy = JumpSpeed * Mathf.Sqrt(Scale); Move = SoMove.Air; drive.Once("Jump_Idle_Fall_Start", "Jump_Idle_Fall_loop"); cc.Move(Vector3.up * vy * dt); return; }
-            if (melee && !drive.Busy) { drive.Once("Melee_1", "Idle_1"); }
+            bool grounded = cc.isGrounded;
+            if (grounded) { coyote = Coyote; airDashReady = true; jetReady = true; }
+            else coyote -= dt;
+            if (!grounded && coyote <= 0f && dashT <= 0f) { Move = SoMove.Air; drive.Once("Jump_Idle_Fall_Start", "Jump_Idle_Fall_loop"); return; }
+            if (jumpBuf > 0f && dashT <= 0f) { Jump(dt); return; }
+            if (melee && !drive.Busy) drive.Once("Melee_1", "Idle_1");
+            if (drive.Interruptible && (input.sqrMagnitude > 0.01f || dashT > 0f)) drive.Cancel();
             bool moving = input.sqrMagnitude > 0.01f && !drive.Busy;
-            if (moving)
+            float top = (fast ? RunSpeed : WalkSpeed);
+            if (dashT > 0f)
             {
-                // Face the camera's heading; sideways keys strafe, S backs up.
+                dashT -= dt;
+                hv = dashDir * DashSpeed;
+                if (dashT <= 0f)
+                {
+                    // Out of the dash: back to top speed at once, and back into the stride.
+                    if (hv.magnitude > top) hv = hv.normalized * top;
+                    drive.Cancel();
+                    if (input.sqrMagnitude > 0.01f) drive.Snap(Gait(input), 0.12f); else drive.Play("Idle_1", 0.2f);
+                }
+            }
+            else if (moving)
+            {
                 Turn(look, dt);
                 string dir = input.y > 0.3f ? "F" : input.y < -0.3f ? "B" : input.x > 0 ? "R" : "L";
-                string gait = dir == "F" ? (Running ? "Idle_Run_F" : "Walk_F")
-                            : dir == "B" ? "Walk_B"
-                            : (Running ? "Idle_Run_" : "Idle_Walk_") + dir;
-                drive.Go(gait, "Idle_1");
-                float target = (Running && dir != "B" ? RunSpeed : WalkSpeed) * Scale;
-                speed = Mathf.MoveTowards(speed, target, 40f * Scale * dt);
+                if (dir == "B") top = WalkSpeed * 1.5f;
+                drive.Go(Gait(input), "Idle_1");
+                hv = Vector3.MoveTowards(hv, wish.normalized * top * Mathf.Min(1f, wish.magnitude + 0.001f), top / AccelTime * dt);
+                // Stride speed follows the ground speed so the feet do not skate.
+                baseAnimSpeed = Mathf.Clamp(hv.magnitude / (fast ? 5.5f : 1.3f), 0.8f, fast ? 1.5f : 1.8f);
             }
             else
             {
                 if (!drive.Busy) drive.Go(null, "Idle_1");
-                speed = Mathf.MoveTowards(speed, 0f, 40f * Scale * dt);
+                hv = Vector3.MoveTowards(hv, Vector3.zero, RunSpeed / AccelTime * BrakeMul * dt);
+                baseAnimSpeed = 1f;
             }
             vy = -2f;
-            var v = (moving ? wish.normalized : transform.forward * 0f) * speed;
-            if (!moving && speed > 0f) v = lastDir * speed;
-            if (moving) lastDir = wish.normalized;
-            SpeedNow = speed;
-            cc.Move((v + Vector3.up * vy) * dt);
+            SpeedNow = hv.magnitude;
+            cc.Move((hv + Vector3.up * vy) * dt);
         }
-        Vector3 lastDir;
 
-        void Air(float dt, Vector3 wish, bool fly)
+        string Gait(Vector2 input)
+        {
+            string dir = input.y > 0.3f ? "F" : input.y < -0.3f ? "B" : input.x > 0 ? "R" : "L";
+            return dir == "F" ? (fast ? "Idle_Run_F" : "Walk_F")
+                 : dir == "B" ? "Walk_B"
+                 : (fast ? "Idle_Run_" : "Idle_Walk_") + dir;
+        }
+
+        void Jump(float dt)
+        {
+            jumpBuf = 0f; coyote = 0f;
+            vy = JumpSpeed; Move = SoMove.Air;
+            drive.Cancel(); drive.Once("Jump_Idle_Fall_Start", "Jump_Idle_Fall_loop");
+            baseAnimSpeed = 1f;
+            OnJump?.Invoke(false);
+            if (chase) chase.Punch(1.2f, 0f);
+            cc.Move((hv + Vector3.up * vy) * dt);
+        }
+
+        void Air(float dt, Vector2 input, Vector3 wish, Quaternion look, bool fly, bool jump)
         {
             if (fly) { EnterFly(); return; }
-            vy -= Gravity * Scale * dt;
-            var v = wish * WalkSpeed * 2f * Scale + Vector3.up * vy;
-            var flags = cc.Move(v * dt);
-            SpeedNow = new Vector3(v.x, 0, v.z).magnitude;
-            if ((flags & CollisionFlags.Below) != 0 && vy < 0f)
+            baseAnimSpeed = 1f;
+            if (dashT > 0f)
             {
-                Move = SoMove.Ground; vy = 0f; speed = 0f;
-                drive.Once("Jump_Idle_Fall_End", "Idle_1");
+                dashT -= dt;
+                hv = dashDir * DashSpeed; vy = 0f;       // an air dash is flat: no height gained or lost
+                if (dashT <= 0f) { if (hv.magnitude > RunSpeed) hv = hv.normalized * RunSpeed; drive.Cancel(); drive.Play("Jump_Idle_Fall_loop", 0.2f); }
+            }
+            else
+            {
+                // Air control is a fraction of the ground's; a dash's speed bleeds off toward top speed.
+                float top = fast ? RunSpeed : WalkSpeed;
+                if (hv.magnitude > RunSpeed) hv = Vector3.MoveTowards(hv, hv.normalized * RunSpeed, 25f * dt);
+                hv = Vector3.MoveTowards(hv, wish * top * 1.0f, top / AccelTime * AirControl * dt);
+                // Short hop: releasing Space cuts the rise (the key is read by Update; jumpBuf only fires the jump).
+                bool held = Keyboard.current != null && Keyboard.current.spaceKey.isPressed;
+                float g = Gravity * (vy < 0f ? FallMul : (held ? 1f : 1.8f));
+                vy -= g * dt;
+                if (jump && jetReady && jetCd <= 0f)
+                {
+                    // Jet: the Breaker's second push, once per airtime.
+                    vy = JetVy; jetReady = false; jetCd = JetCooldown;
+                    drive.Once("Jump_Idle_Fall_Start", "Jump_Idle_Fall_loop");
+                    OnJump?.Invoke(true);
+                    if (chase) { chase.Punch(1.8f, 0f); chase.Shake(0.2f, 0.18f); }
+                }
+            }
+            var flags = cc.Move((hv + Vector3.up * vy) * dt);
+            SpeedNow = hv.magnitude;
+            if ((flags & CollisionFlags.Above) != 0 && vy > 0f) vy = 0f;
+            if ((flags & CollisionFlags.Below) != 0 && vy <= 0f)
+            {
+                Move = SoMove.Ground; vy = 0f; dashT = 0f;
+                drive.Once("Jump_Idle_Fall_End", "Idle_1", 0.1f, true);
+                if (chase) { chase.Punch(-1.0f, 0f); chase.Shake(0.15f, 0.12f); }
             }
         }
 
         void EnterFly()
         {
-            Move = SoMove.Fly; vy = 0f;
+            Move = SoMove.Fly; vy = 0f; hv = Vector3.zero; dashT = 0f; baseAnimSpeed = 1f;
             drive.Go(null, null);
             drive.Play("Fly_F_loop", 0.3f);
         }
@@ -139,7 +243,7 @@ namespace SailOut
             cc.enabled = false;
             transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
             cc.enabled = true;
-            vy = 0f; speed = 0f;
+            vy = 0f; hv = Vector3.zero; dashT = 0f;
             if (fly) EnterFly();
             else { Move = SoMove.Ground; drive.Go(null, null); drive.Play("Idle_1", 0f); }
         }
