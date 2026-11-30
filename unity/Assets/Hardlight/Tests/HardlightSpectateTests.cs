@@ -132,7 +132,7 @@ namespace Hardlight.Tests
         {
             var r = Pair(RulesProfile.Default); r.DevJumpWave(1);
             Assert.AreEqual(ReviveWhen.Never, ReviveText.When(r), "never, even in wave 1");
-            Assert.AreEqual(ReviveWhen.WaveEnd, ReviveText.When(Pair()), "the rule path, on: wave 1 revives at its end");
+            Assert.AreEqual(ReviveWhen.Splice, ReviveText.When(Pair()), "the rule path, on: an Uplink raid revives at its next splice (GDD-D228: no wave end)");
             Assert.AreEqual("DOWN · WATCHING kr0 · IF YOUR TEAM EXTRACTS, YOU GO WITH IT", ReviveText.Banner("kr0", ReviveWhen.Never, 40, 31));
             Assert.AreEqual("DOWN", ReviveText.Card(ReviveWhen.Never, 40, 31));
         }

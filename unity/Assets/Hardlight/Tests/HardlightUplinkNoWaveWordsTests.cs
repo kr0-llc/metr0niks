@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hardlight.Runtime;
+using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -95,6 +96,29 @@ namespace Hardlight.Tests
             var lines = ReportScreen.DestroyedLines(snap, r.LevelNo, snap.Wave, 0);
             Assert.AreEqual("YOU REACHED RELAY 2 OF " + r.RelaysPlaced, lines.reached);
             NoWave(lines.lost, "lost"); NoWave(lines.kept, "kept");
+        }
+
+        [Test]
+        public void ThePodLine_InTheBossStage_SaysWhenThePodsGo_WithNoWave()
+        {
+            var r = Uplink(); Run(r, 2, "drop");
+            r.DevSetStage(r.Rules.Waves.Length); r.Breather = 0;
+            r.Pods.Add(new Pod { Id = 77, X = r.Mechs[0].X + 10f, Y = r.Mechs[0].Y, Z = r.Mechs[0].Z, Landed = true });
+            Assert.IsTrue(PodWatch.Expiring(r), "the boss stage's pods go with the charge");
+            var line = PodWatch.Line(r);
+            StringAssert.Contains("expire", line); NoWave(line, "the pod line");
+        }
+
+        [Test]
+        public void TheReviveLines_WithTheRuleOn_SayTheNextSplice_NeverAWave()
+        {
+            var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, RulesProfile.Default.With(p => p.ReviveAtClear = true));
+            r.Step(new PilotInput[2]); r.Events.Clear();
+            var when = ReviveText.When(r);
+            Assert.AreEqual(ReviveWhen.Splice, when, "an Uplink raid revives at a splice");
+            NoWave(ReviveText.Next(when, 40, 12), "the down banner"); NoWave(ReviveText.Card(when, 40, 12), "the partner card");
+            NoWave(ReviveText.Banner("DZ33", when, 40, 12), "the banner");
+            r.DevSpliceRelays(); Assert.AreEqual(ReviveWhen.Never, ReviveText.When(r), "no splice left: no revive");
         }
     }
 }

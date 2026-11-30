@@ -19,7 +19,8 @@ namespace Hardlight.Runtime
 
     // When the next revive check can bring a down mech back: at the end of a wave (the clears of waves 1 to 4), or never (from the
     // wave-4 clear on: the approach, wave 5, the charge and the prompt; GDD-D102 removed the Overtime check).
-    public enum ReviveWhen : byte { WaveEnd, Never }
+    // GDD-D228: an Uplink raid has no wave end; its revive check runs at each splice (RaidRelays.scheduleResponse), so its own word is Splice.
+    public enum ReviveWhen : byte { WaveEnd, Never, Splice }
 
     // The revive lines (plain words, the next step; GDD Co-op "Partner down and revive"): the down banner, the short-wallet line and the
     // revived line, for whichever pilot reads them. Pure, so the EditMode tests read them.
@@ -31,12 +32,15 @@ namespace Hardlight.Runtime
             return ReviveWhen.Never;
         }
 
-        public static ReviveWhen When(Raid r) => r.Rules.ReviveAtClear ? When(r.Wave, r.Rules.Waves.Length, r.Phase) : ReviveWhen.Never;   // GDD-D152: no revive unless a rule turns it on
+        public static ReviveWhen When(Raid r) => !r.Rules.ReviveAtClear ? ReviveWhen.Never   // GDD-D152: no revive unless a rule turns it on
+            : r.Responses ? (r.Phase < ExtractPhase.Boss && r.RelaysNeeded > 0 ? ReviveWhen.Splice : ReviveWhen.Never)   // GDD-D228: the Uplink revives at a splice, never after the last
+            : When(r.Wave, r.Rules.Waves.Length, r.Phase);   // GDD-D152: no revive unless a rule turns it on
 
         /// "REVIVE AT WAVE END: 44 SCRAP (HAS 31)": what brings the down mech back and how far the payer's wallet is from it.
         public static string Next(ReviveWhen when, int price, int has, bool convoy = false) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} SCRAP (HAS {has})",
+            ReviveWhen.Splice => $"REVIVE AT THE NEXT SPLICE: {price} SCRAP (HAS {has})",
             _ => convoy ? "IF YOUR TEAM DELIVERS, YOU GO WITH IT" : "IF YOUR TEAM EXTRACTS, YOU GO WITH IT",
         };
 
@@ -47,6 +51,7 @@ namespace Hardlight.Runtime
         public static string Card(ReviveWhen when, int price, int mine) => when switch
         {
             ReviveWhen.WaveEnd => $"REVIVE AT WAVE END: {price} (YOU HAVE {mine})",
+            ReviveWhen.Splice => $"REVIVE AT THE NEXT SPLICE: {price} (YOU HAVE {mine})",
             _ => "DOWN",
         };
 

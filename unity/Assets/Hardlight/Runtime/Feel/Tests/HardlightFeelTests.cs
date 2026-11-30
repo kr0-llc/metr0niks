@@ -393,8 +393,8 @@ namespace Hardlight.Tests
             var r = FinalWave(3, 1, 2);
             Assert.IsTrue(r.Responses, "an Uplink raid");
             var line = PodWatch.Line(r);
-            StringAssert.Contains("PODS 2", line); StringAssert.Contains("expire at wave clear", line);
-            StringAssert.DoesNotContain("left", line); StringAssert.DoesNotContain("enem", line);
+            StringAssert.Contains("PODS 2", line); StringAssert.Contains("expire when the Uplink charges", line);   // GDD-D228: no wave
+            StringAssert.DoesNotContain("wave", line); StringAssert.DoesNotContain("left", line); StringAssert.DoesNotContain("enem", line);
         }
 
         [Test]

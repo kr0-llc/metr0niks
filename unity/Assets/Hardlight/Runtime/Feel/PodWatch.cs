@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Feel
             if (pods == 0) return "";
             string head = pods == 1 ? "POD 1" : $"PODS {pods}";
             if (!Expiring(r)) return head;
-            if (r.Responses) return head + " — expire at wave clear";   // the Uplink's boss phase: no enemy counts on screen
+            if (r.Responses) return head + " — expire when the Uplink charges";   // GDD-D228: the Uplink's boss stage: the floor's pods go when the zone is full and the Extract prompt opens (beginChoose)
             int left = EnemiesLeft(r);
             return $"{head} — expire at wave clear ({left} {(left == 1 ? "enemy" : "enemies")} left)";
         }
