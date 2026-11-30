@@ -216,6 +216,7 @@ namespace Hardlight.Dev
             Add("mtune", "[FIELD VALUE | reset]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
+            Add("liberation", "[SEED]", "play a single Liberation on the Undercity (hold the market square through five waves, Elites on 3 and 5) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Liberation));
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
             RegisterHazard();  // hazard: the Foundry's vats, chimney and pools (DevConsole.Hazard.cs)
@@ -272,21 +273,21 @@ namespace Hardlight.Dev
             return "resumed: level " + g.Campaign.Save.Level + ", bank " + g.Campaign.Save.Bank;
         }
         // Foundry slice 6a: jump to op N for hand tests (its requirements taken as done), in the sandboxed save.
-        /// The `convoy` and `strike` commands: the next raid is a Convoy (RaidSpec.Convoy on the Foundry Belt) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
+        /// The `convoy`, `strike` and `liberation` commands: the next raid is a Convoy or a Sabotage (on the Foundry Belt) or a Liberation (GDD-D208, on the Undercity) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
         string DevSpecRaid(string[] a, RaidKind kind)
         {
-            string name = kind == RaidKind.Strike ? "strike" : "convoy";
+            string name = kind == RaidKind.Strike ? "strike" : kind == RaidKind.Liberation ? "liberation" : "convoy";
             var g = NeedGame(); EnsureSandbox();
             if (g.Campaign == null) g.NewCampaign();
             if (a.Length > 1) SetSeed(Arg(a, 1));
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
             int lvl = g.Campaign.Save.Level;
-            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : RaidSpec.Convoy(lvl);
+            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : kind == RaidKind.Liberation ? RaidSpec.Liberation(lvl) : RaidSpec.Convoy(lvl);
             if (DevMissionTune != null) { var mt = DevMissionTune; run.Spec = run.Spec.With(s => s.Tune = mt); }   // `mtune` (dev, sandboxed)
-            if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : "Convoy") + " (start it from the lobby); banks nothing"; }
+            if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : kind == RaidKind.Liberation ? "Liberation" : "Convoy") + " (start it from the lobby); banks nothing"; }
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
-            return name + " (Foundry Belt, banks nothing): " + res;
+            return name + (kind == RaidKind.Liberation ? " (Undercity, banks nothing): " : " (Foundry Belt, banks nothing): ") + res;
         }
 
         /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.

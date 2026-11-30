@@ -992,6 +992,9 @@ M['lots'] = [{k: v for k, v in o.items() if not k.startswith('_')} for o in lots
 for l_ in M['landmarks']:
     if l_['kind'] == 'terminal': l_['z'] = TERMINAL_Z
 M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'roofstep'] + STEPS
+# GDD-D208 (S1 Liberation, 2026-11-29): the Liberation zone, the market square on the spine in band 2 (25 m round its centre on the street floor), and
+# where a Liberation's mechs drop in, 75 m from its edge down the spine street (insertion 60 to 90 m from the edge; lint: HardlightLiberationZoneLintTests)
+M['landmarks'] = [l for l in M['landmarks'] if l['kind'] not in ('liberation', 'liberation-insert')] + [dict(kind='liberation', x=160, y=0, z=205, r=25), dict(kind='liberation-insert', x=60, z=205)]
 
 def dump(m):
     out = ['{']

@@ -3,7 +3,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    public enum RaidKind : byte { Uplink = 0, Strike = 1, Convoy = 2 }
+    public enum RaidKind : byte { Uplink = 0, Strike = 1, Convoy = 2, Liberation = 3 }   // Liberation (GDD-D208): hold a zone through five waves (RaidLiberation)
     /// <summary>A district's signature rule (TDD-D37): None, or the Foundry's Furnace draft (the Heat wave numbers; Strike and Uplink raids only, never the Convoy).</summary>
     public enum RaidRule : byte { None = 0, FurnaceDraft = 1 }
 
@@ -26,6 +26,8 @@ namespace Hardlight.Sim
         public static RaidSpec Convoy(int alert = 2) => new RaidSpec { Kind = RaidKind.Convoy, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
         /// <summary>The Foundry Belt's Strike at an alert (op 2's third step): three guarded sites, the Furnace draft on.</summary>
         public static RaidSpec Strike(int alert = 2) => new RaidSpec { Kind = RaidKind.Strike, Profile = ProfileId.FoundryBelt, Alert = alert, Rule = RaidRule.FurnaceDraft };
+        /// <summary>GDD-D208: Liberation on the Undercity at an alert: hold the map's zone through five waves (RaidLiberation). No rule, no boss.</summary>
+        public static RaidSpec Liberation(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert };
         public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>
@@ -39,7 +41,7 @@ namespace Hardlight.Sim
         /// <summary>The spec those four bytes name, or null when one is out of range (a corrupt or newer message).</summary>
         public static RaidSpec FromWire(int alert, byte kind, byte profile, byte rule, byte boss)
         {
-            if (kind > (byte)RaidKind.Convoy || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden) return null;
+            if (kind > (byte)RaidKind.Liberation || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden) return null;
             return new RaidSpec { Alert = alert, Kind = (RaidKind)kind, Profile = (ProfileId)profile, Rule = (RaidRule)rule, Boss = (BossKind)boss };
         }
 

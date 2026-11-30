@@ -112,6 +112,8 @@ namespace Hardlight.Sim
         public int VaultsLeft { get { int n = 0; for (int i = 0; i < vaults.Count; i++) if (!vaults[i].Cracked) n++; return n; } }
         /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).</summary>
         public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;
+        /// <summary>Vault i is shut to a breach now: every door once VaultsSealed, and GDD-D208 (default, a kr0 question) in a Liberation every door but band 2's.</summary>
+        public bool VaultShut(int i) => VaultsSealed || Spec.Kind == RaidKind.Liberation && i >= 0 && i < (vaults?.Count ?? 0) && vaults[i].Band != LibTune.VaultBand;
 
         void initVaults()
         {
@@ -205,7 +207,7 @@ namespace Hardlight.Sim
             int need = (int)Math.Round(VaultTune.HoldTime * FixedClock.Hz);
             foreach (var v in vaults)
             {
-                if (v.Cracked) continue;
+                if (v.Cracked || VaultShut(v.Index)) continue;   // GDD-D208: a Liberation opens only band 2's door
                 for (int s = 0; s + 3 < strikes.Count; s += 4)
                     if (heavyLands(v, (int)strikes[s], strikes[s + 1], strikes[s + 2], strikes[s + 3])) { breach(v, (int)strikes[s]); break; }
                 if (v.Cracked) continue;
@@ -403,7 +405,7 @@ namespace Hardlight.Sim
         public void DevCrackVault(int i, int by = 0)
         {
             initVaults();
-            if (i < 0 || i >= vaults.Count || vaults[i].Cracked || VaultsSealed) return;
+            if (i < 0 || i >= vaults.Count || vaults[i].Cracked || VaultShut(i)) return;
             breach(vaults[i], by);
         }
 

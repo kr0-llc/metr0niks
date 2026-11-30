@@ -7,7 +7,8 @@ namespace Hardlight.Gen
     // hookup maps by name): the Foundry puts its layout marks and the mission marks on RaidLevel.Marks after the standard ones.
     public enum MarkKind { Insert, Uplink, Patrol, Turret, Camera, Vault, Extract, Pillar, Glass,
         Gate, Site, Support, Perch, Vat, Chimney, Vent, Depot, Dock, Pickup, Pit, Barricade, Valve, Crane, Train, Pocket, Ambush, PodPad, SniperSpot, RoofEdge,
-        Relay }   // Relay: GDD-D167, an Uplink relay (RelaySites)
+        Relay,    // Relay: GDD-D167, an Uplink relay (RelaySites)
+        Liberation }   // GDD-D208: the Liberation zone (an authored map's `liberation` landmark): X, Y, Z its centre on the floor; Holds { radius, insertion x, insertion z }
 
     // A point of interest in whole metres (y up from the street top). Holds: the deck spans a pillar carries.
     public struct Mark

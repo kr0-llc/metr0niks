@@ -17,6 +17,7 @@ namespace Hardlight.Sim
             {
                 case RaidKind.Strike: updateStrike(dt, inputs); break;
                 case RaidKind.Convoy: updateConvoy(dt, inputs); break;
+                case RaidKind.Liberation: if (WavesOn) updateLiberation(dt); break;   // GDD-D208 (RaidLiberation): the zone, its fill and its five waves
                 default:
                     if (WavesOn) updateWave(dt);
                     if (WavesOn) updateExtract(dt, inputs);   // GDD-D101: the approach, the activation and the charge (RaidExtract)

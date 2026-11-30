@@ -121,6 +121,7 @@ namespace Hardlight.Sim
         // Jump to wave n: the living wave is cleared with no credit, the queue and pods reset, and wave n begins now.
         public void DevJumpWave(int n)
         {
+            if (Spec.Kind == RaidKind.Liberation) { DevLibJump(n); return; }   // GDD-D208: a Liberation's own jump (RaidLiberation)
             n = Math.Max(1, Math.Min(Rules.Waves.Length, n));   // GDD-D102: no wave past the last
             Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Held.Clear(); LullT = 0; Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false;

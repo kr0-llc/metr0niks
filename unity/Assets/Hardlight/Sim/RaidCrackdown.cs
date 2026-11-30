@@ -55,7 +55,10 @@ namespace Hardlight.Sim
         }
 
         /// <summary>The raid is past wave 4: the Uplink terminal is lit (or the raid has no wave before its last). Time weighs CrackLateMul here.</summary>
-        public bool CrackdownLate => Phase != ExtractPhase.Waves || FinalClear;
+        public bool CrackdownLate => Spec.Kind == RaidKind.Liberation ? LibWavesEnded >= LibTune.LateFromWave : Phase != ExtractPhase.Waves || FinalClear;   // GDD-D208: Liberation's from wave 4's end
+
+        /// <summary>Before the climax: the patrol cap holds at HlTune.CrackWaveCap. The Uplink: until its terminal lights (wave 4 clear). GDD-D208, Liberation: until wave 5 lands.</summary>
+        public bool PreClimax => Spec.Kind == RaidKind.Liberation ? Wave < Rules.Waves.Length : Phase == ExtractPhase.Waves && !FinalClear;
 
         // Once a tick, after the enemies and the scrap moved and before the dead are swept (so this tick's kills are still listed).
         void updateCrackdown()
@@ -122,11 +125,11 @@ namespace Hardlight.Sim
         readonly byte[] crackKinds = new byte[HlTune.CrackMaxGroup];
         void crackPatrol()
         {
-            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze) return;
+            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze || Liberated) return;   // GDD-D208: no patrol lands once the block is LIBERATED
             int tier = CrackdownTier, living = 0, elites = 0;
             if (tier == 0) return;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elites++; }
-            int cap = HlTune.CrackCap[HlTune.CrackRow(tier)]; if (Phase == ExtractPhase.Waves && !FinalClear) cap = Math.Min(cap, HlTune.CrackWaveCap) + VaultCapBonus;   // GDD-D155: before the Uplink lights (GDD-D166: +1 for 60 s after a vault breach, at any tier)
+            int cap = HlTune.CrackCap[HlTune.CrackRow(tier)]; if (PreClimax) cap = Math.Min(cap, HlTune.CrackWaveCap) + VaultCapBonus;   // GDD-D155: before the Uplink lights (GDD-D166: +1 for 60 s after a vault breach, at any tier)
             int room = cap - living;
             if (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge) room = Math.Min(room, Wave5Room);
             if (SoloWarden && (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Charge)) return;   // GDD-D200: no patrol joins a solo Warden fight
