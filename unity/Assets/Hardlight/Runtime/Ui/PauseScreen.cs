@@ -24,6 +24,8 @@ namespace Hardlight.Runtime.Ui
         public RectTransform Modifiers { get; private set; }
         public RectTransform CodePanel { get; private set; }
         public bool TwistRowShown => TwistName != null && TwistName.transform.parent.gameObject.activeSelf;
+        public bool ConditionRowShown => ConditionName != null && ConditionName.transform.parent.gameObject.activeSelf;
+        public bool ModifiersShown => Modifiers != null && Modifiers.gameObject.activeSelf;
         public Image Shade { get; private set; }
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
         public HlUi.Bar Progress;
@@ -97,7 +99,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         // The Modifiers panel (slice A review items 2 and 3): its top ModGap under the contract note (whose bottom is at -10), two rows tall with
-        // the twist, one row tall without it (ShowTwistRow), so the Code panel under it never touches it.
+        // the twist, one row tall with one, hidden with none (ShowModRows), so the Code panel under it never touches it.
         public const float ModGap = 8f, ModTop = -10f - ModGap, ModRows = 230f, ModRow1 = 118f, ModRowY = 57f;
 
         // One modifier row: a pink header, the name beside it, and the line under (up to two lines, best-fit down to 20).
@@ -111,14 +113,19 @@ namespace Hardlight.Runtime.Ui
             desc.resizeTextForBestFit = true; desc.resizeTextMinSize = 20; desc.resizeTextMaxSize = 26;
         }
 
-        // Shows or hides the twist row and sizes the panel to the rows it shows (the condition row centred when it is alone).
-        void ShowTwistRow(bool on)
+        // Shows or hides the condition and twist rows and sizes the panel to the rows it shows (a row alone is centred); with neither
+        // (GDD-D215: none drawn for now) the panel itself is hidden, so no empty card shows.
+        void ShowModRows(bool cond, bool twist)
         {
-            TwistName.transform.parent.gameObject.SetActive(on);
-            float h = on ? ModRows : ModRow1;
+            ConditionName.transform.parent.gameObject.SetActive(cond);
+            TwistName.transform.parent.gameObject.SetActive(twist);
+            Modifiers.gameObject.SetActive(cond || twist);
+            bool both = cond && twist;
+            float h = both ? ModRows : ModRow1;
             Modifiers.sizeDelta = new Vector2(Modifiers.sizeDelta.x, h);
             Modifiers.anchoredPosition = new Vector2(Modifiers.anchoredPosition.x, ModTop - h / 2f);
-            ((RectTransform)ConditionName.transform.parent).anchoredPosition = new Vector2(0, on ? ModRowY : 0f);
+            ((RectTransform)ConditionName.transform.parent).anchoredPosition = new Vector2(0, both ? ModRowY : 0f);
+            ((RectTransform)TwistName.transform.parent).anchoredPosition = new Vector2(0, both ? -ModRowY : 0f);
         }
 
         /// The mission kind a raid plays, from its own spec (no spec: the plain Uplink raid). Slice A review item 1: never from the op stamp,
@@ -196,7 +203,7 @@ namespace Hardlight.Runtime.Ui
                 ConditionName.text = Loc.T("pz.none"); ConditionDesc.text = ""; TwistName.text = Loc.T("pz.none"); TwistDesc.text = "";
             }
             // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown; nor with no plan or Twist.None (review items 1, 5)
-            ShowTwistRow(SplashWords.TwistShown(kind ?? KindOf(r), r.Plan));
+            ShowModRows(SplashWords.ConditionShown(r.Plan), SplashWords.TwistShown(kind ?? KindOf(r), r.Plan));   // GDD-D215: no condition, no row
             int cast = PlayerWords.CastSlots(game != null && game.Campaign != null ? game.Campaign.Save : null);
             var l = r.Mechs[me].Loadout;
             if (!ReferenceEquals(l, shownLoadout) || cast != shownCast) { shownLoadout = l; shownCast = cast; BuildKeys(l, cast); }

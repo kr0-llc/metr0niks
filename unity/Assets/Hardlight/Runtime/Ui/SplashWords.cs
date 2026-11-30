@@ -30,6 +30,9 @@ namespace Hardlight.Runtime.Ui
         /// ... and only when the plan drew one (no plan, or Twist.None: no card, no row; slice A review items 1 and 6).
         public static bool TwistShown(StepKind k, LevelPlan p) => TwistShown(k) && p != null && p.Twist != Twist.None;
 
+        /// GDD-D215: the condition card and row show only when the plan drew one (no plan, or Condition.None: no card, no row).
+        public static bool ConditionShown(LevelPlan p) => p != null && p.Condition != Condition.None;
+
         /// The contract card's header: "CONTRACT · +15 SCRAP" (the pay at the plan's alert, shared by every living mech).
         public static string ContractHead(RulesProfile rules, LevelPlan p) => p == null ? Loc.T("sp.contractnone") : Loc.T("sp.contracthead", LevelPlan.Pay(rules ?? RulesProfile.Default, p.Level));
 

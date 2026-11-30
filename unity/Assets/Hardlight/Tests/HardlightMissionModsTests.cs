@@ -44,7 +44,7 @@ namespace Hardlight.Tests
                     Assert.IsTrue(MissionMods.Fits(p.Contract, k, f, P), $"seed {seed} step {step} {p.Contract}");
                     Assert.IsTrue(MissionMods.Fits(p.Condition, k, f), $"seed {seed} step {step} {p.Condition}");
                     if (k != StepKind.Convoy) Assert.AreNotEqual(Condition.HeatWave, p.Condition, "Heat wave only on the Foundry's Convoy");
-                    Assert.AreEqual(k == StepKind.Uplink, p.Twist != Twist.None, $"seed {seed} step {step} twist");
+                    Assert.AreEqual(Twist.None, p.Twist, $"seed {seed} step {step} twist (GDD-D215)");
                 }
         }
 
