@@ -30,8 +30,9 @@ namespace Hardlight.Runtime
         public Transmission Transmission => transmission != null ? transmission : transmission = Transmission.Create(transform);
         GarageOpening garageOpening;
         float introBlackUntil = -1f; bool introOn;
-        /// Read by HlGame's menu Esc (it skips a running intro first).
-        bool introRunning => introOn;
+        /// Read by HlGame's menu Esc (it skips a running intro first): also true while the credits roll is up (GDD-D223), so Esc skips the
+        /// roll instead of leaving the city map.
+        bool introRunning => introOn || CreditsScreen.Up(this);
 
         /// The opening is running for this campaign (a solo campaign whose garage beats are not done).
         public bool OpeningActive => Campaign != null && !InCoop && !Campaign.OpeningGarageDone;

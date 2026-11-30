@@ -180,6 +180,7 @@ namespace Hardlight.Runtime
             res.Coop = run.NetLive;   // a co-op raid (OpFlow and the campaign read it)
             if (run.NetLive) res.ArmorEnd = OpFlow.CoopArmorEnd(opStartArmor, res.Taken, res.ArmorEnd);   // EX-1: a co-op raid started full
             bool alive = !run.Raid.Mechs[idx].Dead;
+            CreditsScreen.Arm(this, Campaign, RaidOp, run.NetLive);   // GDD-D223: this extract may take op 1 for the first time
             NextAfterReport = OpFlow.Extracted(Campaign, RaidOp, res, alive, out LastOpNote);
             if (LastOpNote != null)
             {
@@ -196,6 +197,7 @@ namespace Hardlight.Runtime
         bool RouteAfterReport()
         {
             var next = NextAfterReport; NextAfterReport = OpAfter.Garage;
+            if (next == OpAfter.CityMap && CreditsScreen.TakeDue(this)) { ShowCityMap(); CreditsScreen.Roll(this); return true; }   // GDD-D223: the credits over the map, once
             if (next == OpAfter.CityMap) { ShowCityMap(); return true; }
             if (next == OpAfter.RestStop && Campaign.AtRestStop) { ShowRestStop(); return true; }
             return false;
