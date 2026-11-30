@@ -59,6 +59,27 @@ namespace Hardlight.Tests
             }
         }
 
+        // review must-fix 2: a stat row shrinks to fit (best fit, min 14 pt) and at that size every kept vow's row is at most two lines inside its box
+        [Test]
+        public void EveryKeptVowStatRow_FitsItsBoxAtTheMinimumSize_InTwoLines()
+        {
+            var c = AtSafehouse(); var sh = Open(c); var f = sh.Faces[0];
+            foreach (var v in Vows.All)
+            {
+                if (!Vows.Kept(v.Id)) continue;
+                f.Show(v);
+                for (int i = 0; i < v.Stats.Length; i++)
+                {
+                    var t = f.Stats[i]; Assert.IsTrue(t.resizeTextForBestFit); Assert.AreEqual(VowCardFace.StatMinSize, t.resizeTextMinSize);
+                    var g = t.cachedTextGeneratorForLayout; var set = t.GetGenerationSettings(t.rectTransform.rect.size);
+                    set.resizeTextForBestFit = false; set.fontSize = VowCardFace.StatMinSize;
+                    float h = g.GetPreferredHeight(v.Stats[i].Text, set);
+                    Assert.LessOrEqual(h, VowCardFace.StatBoxH + 0.5f, v.Name + ": '" + v.Stats[i].Text + "' needs " + h + " px at " + VowCardFace.StatMinSize + " pt");
+                    Assert.LessOrEqual(g.lineCount, 2, v.Name + ": '" + v.Stats[i].Text + "' wraps past two lines");
+                }
+            }
+        }
+
         // GDD-D233 (4): a stat row shows its icon (a code-drawn glyph for its key, tinted) and its text
         [Test]
         public void AVowFace_DrawsOneIconPerStatRow()

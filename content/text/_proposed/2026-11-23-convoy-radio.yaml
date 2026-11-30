@@ -51,13 +51,3 @@
   grounded_in: [char.dao-mandela, term.scrap]
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
-
-- id: "bark.convoy-radio-impounded.1"
-  slot: "Impounded"
-  kind: "bark"
-  speaker: "Dao Mandela"
-  context: "Convoy race radio, comms card: the clock runs out in overtime and the truck is impounded"
-  text: "The clock ran out and the State impounded the truck. The cores are gone, so head home."
-  grounded_in: [char.dao-mandela, faction.government, term.scrap]
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"

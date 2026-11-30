@@ -44,18 +44,6 @@
    "lore": [
     "char.dz33"
    ]
-  },
-  {
-   "event": "Impounded",
-   "speaker": "dao",
-   "variants": [
-    "The clock ran out and the State impounded the truck. The cores are gone, so head home."
-   ],
-   "lore": [
-    "char.dao-mandela",
-    "faction.government",
-    "term.scrap"
-   ]
   }
  ]
 }

@@ -81,13 +81,19 @@ namespace Metr0niks.Core.Tests
             int exposed = 0b00011111;   // the original five
             for (int run = 1; run <= 40; run++) foreach (int u in Stops.PlansOffer(5, run, 1, exposed, false)) Assert.IsTrue(u == 5 || u == 6, "only the drone or the tick is left");
         }
-        [Test] public void ThePlansOffer_ShrinksAsTypesRunOut_AndNoWardenWhileTheRulesDoNotField_It()
+        [Test] public void ThePlansOffer_ShrinksAsTypesRunOut()
         {
             Assert.AreEqual(1, Stops.PlansOffer(5, 1, 1, 0b01111111 & ~(1 << 6), false).Length, "one type left: one card");
             Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 0b01111111, false).Length, "seven exposed, no Warden: none offered (the cap is 7)");
-            CollectionAssert.AreEqual(new[] { (int)Stops.Unit.Warden }, Stops.PlansOffer(5, 1, 1, 0b01111111, true), "with the Warden fielded the eighth is offered");
             Assert.AreEqual(0, Stops.PlansOffer(5, 1, 1, 255, true).Length);
+        }
+        [Test] public void ThePlansOffer_NamesTheWardenOnlyWhenTheRulesFieldIt()
+        {
+            CollectionAssert.AreEqual(new[] { (int)Stops.Unit.Warden }, Stops.PlansOffer(5, 1, 1, 0b01111111, true), "with the Warden fielded the eighth is offered");
             for (int run = 1; run <= 60; run++) CollectionAssert.DoesNotContain(Stops.PlansOffer(9, run, 2, 0, false), (int)Stops.Unit.Warden);
+        }
+        [Test] public void Offerable_CountsSevenWithoutTheWarden_EightWith()
+        {
             Assert.AreEqual(7, Stops.Offerable(false)); Assert.AreEqual(8, Stops.Offerable(true));
         }
         [Test] public void ThePlansOffer_ReachesEveryOfferableType()

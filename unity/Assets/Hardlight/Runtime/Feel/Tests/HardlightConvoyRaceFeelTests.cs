@@ -200,7 +200,7 @@ namespace Hardlight.Tests
         [Test] public void Radio_EachSpeakingBeat_HasOneClearSentence()
         {
             var w = RaceWords.Load();
-            CollectionAssert.AreEquivalent(new[] { RaceBeat.ClockStart, RaceBeat.Left30, RaceBeat.ClampBolted, RaceBeat.StopClear, RaceBeat.Impounded }, RaceLines.Speaking);
+            CollectionAssert.AreEquivalent(new[] { RaceBeat.ClockStart, RaceBeat.Left30, RaceBeat.ClampBolted, RaceBeat.StopClear }, RaceLines.Speaking);
             foreach (var b in RaceLines.Speaking)
             {
                 Assert.IsTrue(w.Has(b), b + " has words"); Assert.AreEqual(1, w.Count(b), b + ": one line, no variants");
@@ -227,13 +227,10 @@ namespace Hardlight.Tests
             StringAssert.Contains("three minutes", RaceWords.Load().Variant(RaceBeat.ClockStart, 0));
         }
 
-        // the impound (HlEv.Impounded, a view-side read: the sim already emits it) is Dao's line, and it goes up past the queue's gap
-        [Test] public void Radio_TheImpound_IsDaosLine_AndSkipsTheGap()
+        // kr0 2026-11-30: the impound has no radio line (the loss screen says it); the sim event still fires but the picker ignores it
+        [Test] public void Radio_TheImpound_HasNoRadioLine()
         {
-            Assert.AreEqual(RaceBeat.Impounded, new RacePicker().Note(Ev(HlEv.Impounded), null));
-            Assert.AreEqual(KrewSpeaker.Dao, RaceWords.Load().Speaker(RaceBeat.Impounded));
-            var q = new RaceQueue(); q.Push(RaceBeat.ClampBolted); Assert.AreEqual(RaceBeat.ClampBolted, q.Step(0f, true));
-            q.Push(RaceBeat.Impounded); Assert.AreEqual(RaceBeat.Impounded, q.Step(0.5f, true), "no gap for the impound");
+            Assert.AreEqual(RaceBeat.None, new RacePicker().Note(Ev(HlEv.Impounded), null));
         }
 
         // retired: Radio_DaoBailLine_NamesCheckpointTwoNotTheFork (GDD-D182, kr0 2026-11-23: "remove the bail mechanic its bad")

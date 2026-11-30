@@ -193,10 +193,16 @@ namespace Metr0niks.Core.Tests
         // GDD-D233 (2): Stolen plans are back (GDD-D224 had cut them), with their Crackdown cost
         [Test] public void StolenPlans_AddTwelveFifty_ToThisOp()
         {
+            var c = AtDefector(1500);
+            Assert.IsNull(c.TakePlans(c.PlansOffer()[0]));
+            Assert.AreEqual(2750, c.Progress.Crack); Assert.AreEqual(2750, c.StopRules(P).CrackStart);
+        }
+
+        [Test] public void StolenPlans_ExposeTheChosenType_ForThisOp()
+        {
             var c = AtDefector(1500); int unit = c.PlansOffer()[0];
             Assert.IsNull(c.TakePlans(unit));
-            Assert.AreEqual(2750, c.Progress.Crack); Assert.AreEqual(1 << unit, c.Progress.Exposed);
-            Assert.AreEqual(2750, c.StopRules(P).CrackStart); Assert.AreEqual(1 << unit, c.StopRules(P).WeakPoints);
+            Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.AreEqual(1 << unit, c.StopRules(P).WeakPoints);
         }
 
         [Test] public void StolenPlans_JoinTheMonsterCollection_TheFirstTime()

@@ -137,7 +137,7 @@ namespace Hardlight.Runtime.Ui
     public sealed class VowCardFace
     {
         public const int MaxStats = 2;
-        public const int LoreSize = 18, StatSize = 18, NameSize = 26;
+        public const int LoreSize = 18, StatSize = 18, StatMinSize = 14, NameSize = 26, StatBoxH = 48;
         public static readonly Color LoreInk = PInk.Hex("5a4d72");   // the route line's muted violet, a touch darker for a paper card
         static readonly Color TagBuff = PInk.Hex("0b93a8"), TagPrice = PInk.Hex("d6334f"), TagMix = PInk.Hex("c27a00");
 
@@ -187,8 +187,9 @@ namespace Hardlight.Runtime.Ui
             Chips[i] = HlUi.Img(Root, "Chip " + i, HlUi.Panel, HlUi.Dark, at + new Vector2(18, 0), new Vector2(36, 36), new Vector2(0.5f, 0.5f));
             Icons[i] = HlUi.Img(Chips[i].rectTransform, "Icon", null, Color.white, Vector2.zero, new Vector2(26, 26), new Vector2(0.5f, 0.5f));
             Icons[i].preserveAspect = true;
-            Stats[i] = HlUi.Label(Root, "", StatSize, HlUi.Ink0, at + new Vector2(44 + textW / 2, 0), new Vector2(textW, 48), TextAnchor.MiddleLeft);   // two 18 pt lines need 45 px
+            Stats[i] = HlUi.Label(Root, "", StatSize, HlUi.Ink0, at + new Vector2(44 + textW / 2, 0), new Vector2(textW, StatBoxH), TextAnchor.MiddleLeft);   // two 18 pt lines need 45 px
             Stats[i].lineSpacing = 0.9f;
+            Stats[i].resizeTextForBestFit = true; Stats[i].resizeTextMinSize = StatMinSize; Stats[i].resizeTextMaxSize = StatSize;   // a long row shrinks to fit, never past two lines
         }
 
         /// The row's centre height for row i of n: Wide rows stack in the right column; Tall rows sit under the lore.

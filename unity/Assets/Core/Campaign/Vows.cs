@@ -59,7 +59,7 @@ namespace Metr0niks.Core
             new VowDef { Id = 6, Name = "Hunted", Kind = VowKind.Mix, Text = "The trickles keep up to 4 (approach) and 6 (charge) alive, was 2 and 4. Trickle kills pay full scrap (was half)." },
             new VowDef { Id = 7, Name = "Overdrive", Kind = VowKind.Mix, Text = "An Overclock lasts 22 s (was 15) and its overheat at the end locks you twice as long (6 s).",
                 Lore = "Burn the candle to the wick. It gives the brightest light it will ever give.",
-                Stats = new[] { new VowStat("overclock", "Overclock lasts 22 s (was 15)"), new VowStat("heat", "Its end-of-overclock overheat locks you twice as long (6 s)") } },
+                Stats = new[] { new VowStat("overclock", "Overclock lasts 22 s (was 15)"), new VowStat("heat", "Overheat at its end locks 6 s (was 3)") } },
             new VowDef { Id = 8, Name = "Iron", Kind = VowKind.Mix, Text = "Enemy damage grows +12% a level (was +8%). A Perfect kill pays x2.6 (was x2)." },
             new VowDef { Id = 9, Name = "Quick Feet", Kind = VowKind.Mix, Text = "Dash cooldown 1.0 s (was 1.3). Max armour x0.9.",
                 Lore = "Hang an armour plate on the chapel wall and leave it there. Lighter feet find the way out.",

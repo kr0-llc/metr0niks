@@ -57,7 +57,7 @@
   lore: "Burn the candle to the wick. It gives the brightest light it will ever give."
   stats:
     - { icon: overclock, text: "Overclock lasts 22 s (was 15)" }
-    - { icon: heat, text: "Its end-of-overclock overheat locks you twice as long (6 s)" }
+    - { icon: heat, text: "Overheat at its end locks 6 s (was 3)" }
   grounded_in: [faction.crew]
   status: "proposed"
   critic: "lore-writer keep 1 of 5 (kr0 revision 2026-11-30, picked by hand; candidates in the .candidates file)"

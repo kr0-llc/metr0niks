@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Ui
     // RaceQueue.Quiet s, Dao's lines first, any other line waiting more than RaceQueue.MaxWait s dropped.
     // kr0 2026-11-30 (Review Desk, convoy radio: "they are so short they don't really read well. make sure they are clear. reduce number. we
     // don't want to spam either."): five race slots speak, one full-sentence line each (no variant pool): ClockStart, Left30, ClampBolted,
-    // StopClear and Impounded; Delivered is CommsBeat.ConvoyDelivered's line (Comms.cs). Every other beat stays in the enum (its byte and
+    // and StopClear (the loss screen says the truck was impounded); Delivered is CommsBeat.ConvoyDelivered's line (Comms.cs). Every other beat stays in the enum (its byte and
     // said-mask bit never move) but has no words, so it never reaches the card (RaceLines.Speaks).
     // View only: it reads sim events and polls the raid, and never writes a rule (TDD-D16).
     public enum RaceBeat : byte
@@ -25,7 +25,6 @@ namespace Hardlight.Runtime.Ui
         HazardNear, HazardPour, HazardCrush, DoorAhead, DoorSealed,       // Dz33, round 2 (GDD-D195): the first armed hazard in reach, a pour, a drop's kills, the first door, a sealed door
         RunnerSeen,                                                       // Dz33, round 2 (GDD-D195 (9)): the first truck runner of a raid
         HazardSwing,                                                      // Dz33: a crane sweep fired (its own words; the pour's "Hot floor" read wrong for a swinging arm, playtest U4)
-        Impounded,                                                        // Dao (kr0 2026-11-30): the clock ran out and the State took the truck (HlEv.Impounded; the raid is lost the same tick)
     }
 
     public static class RaceLines
@@ -38,7 +37,7 @@ namespace Hardlight.Runtime.Ui
 
         /// The five race beats that speak (kr0 2026-11-30: "reduce number"). Overtime, ClampOff, Armour25, Dock, LastLoad, the dock's gate, deck and
         /// quay calls, the depot line, the hazard, door and runner calls are cut: the HUD's own clock, clamp bar, tells and markers carry them.
-        public static readonly RaceBeat[] Speaking = { RaceBeat.ClockStart, RaceBeat.Left30, RaceBeat.ClampBolted, RaceBeat.StopClear, RaceBeat.Impounded };
+        public static readonly RaceBeat[] Speaking = { RaceBeat.ClockStart, RaceBeat.Left30, RaceBeat.ClampBolted, RaceBeat.StopClear };
         public static bool Speaks(RaceBeat b) => Array.IndexOf(Speaking, b) >= 0;
 
         public static string[] For(RaceBeat b)
@@ -49,15 +48,14 @@ namespace Hardlight.Runtime.Ui
                 case RaceBeat.Left30: return new[] { "Thirty seconds left. Clear a stop to add time, or the State takes the truck." };
                 case RaceBeat.ClampBolted: return new[] { "A State clamp is bolted to the truck. Shoot the clamp off to free it." };
                 case RaceBeat.StopClear: return new[] { "Stop cleared and time added to the clock. Get the truck moving to the next one." };
-                case RaceBeat.Impounded: return new[] { "The clock ran out and the State impounded the truck. The cores are gone, so head home." };
                 default: return null;
             }
         }
 
-        /// A beat that goes up the moment the card can take it, past the queue's Gap: the impound ends the raid the same tick.
-        public static bool Urgent(RaceBeat b) => b == RaceBeat.Impounded;
+        /// A beat that goes up the moment the card can take it, past the queue's Gap: none now (the impound line was cut, kr0 2026-11-30).
+        public static bool Urgent(RaceBeat b) => false;
 
-        public static KrewSpeaker Speaker(RaceBeat b) => (b >= RaceBeat.Depot && b <= RaceBeat.LastLoad) || b == RaceBeat.Impounded ? KrewSpeaker.Dao : b == RaceBeat.None ? KrewSpeaker.None : KrewSpeaker.Dz33;
+        public static KrewSpeaker Speaker(RaceBeat b) => (b >= RaceBeat.Depot && b <= RaceBeat.LastLoad) ? KrewSpeaker.Dao : b == RaceBeat.None ? KrewSpeaker.None : KrewSpeaker.Dz33;
 
         /// Beats that can come again in a raid (each clamp, each stop, each surge), with a cooldown; the rest are once a raid.
         public static float Cooldown(RaceBeat b)
@@ -194,7 +192,6 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ClampOff: return e.B == 0 ? Again(RaceBeat.ClampOff) : RaceBeat.None;
                 case HlEv.RaceAdd: return e.B == 0 && e.A > 0 ? Again(RaceBeat.StopClear) : RaceBeat.None;
                 case HlEv.LastLoad: return Once(RaceBeat.LastLoad);
-                case HlEv.Impounded: return Once(RaceBeat.Impounded);
                 case HlEv.StopStart: return e.B == (int)StopKind.Dock ? Once(RaceBeat.Dock) : RaceBeat.None;
                 // round 2 (GDD-D195): a pour fires; a drop that killed (its kills come between its fire and its end, in the same tick); a door sealed; the first door
                 case HlEv.HazardFire: if (e.B == (int)HazardKind.Drop) { dropOpen = e.A; dropKills = 0; return RaceBeat.None; } return Again(RaceLines.FireBeat((HazardKind)e.B));
