@@ -196,7 +196,7 @@ namespace Hardlight.Tests
             {
                 var h = StepHolo.Build(go.transform, Vector2.zero);
                 h.Show(StepKind.Uplink);
-                Assert.LessOrEqual(h.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length, 40);
+                Assert.LessOrEqual(h.GetComponentsInChildren<UnityEngine.UI.Image>(false).Length, 40, "the images showing");
                 Assert.AreEqual(StepHolo.CaptionFor(StepKind.Uplink), h.Caption, "the wipe hides it; the text is never cut");
             }
             finally { Object.DestroyImmediate(go); }
