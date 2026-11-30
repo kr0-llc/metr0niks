@@ -35,6 +35,19 @@ namespace Metr0niks.Core
 
         const ulong Salt = 0x4D4F4453UL;   // "MODS"
 
+        /// GDD-D215 (kr0 2026-11-30): "lets just get rid of twists and conditions everywhere for now". Every mission (op, Sweep, climb, dev, co-op room)
+        /// carries Condition.None and Twist.None; the draws still run underneath, so every contract stays the one it was. Flip to bring them back.
+        public static readonly bool ConditionsOn = false, TwistsOn = false;
+
+        /// The switches applied to a drawn plan (the contract is never touched).
+        public static LevelPlan Off(LevelPlan p)
+        {
+            if (p == null) return null;
+            if (!ConditionsOn) p.Condition = Condition.None;
+            if (!TwistsOn) p.Twist = Twist.None;
+            return p;
+        }
+
         // ---- the pools (GDD-D185 (2))
 
         /// Bring it down only where the district has enough overpass spans to finish it; Full combo and Wrecking crew on every kind.
@@ -62,8 +75,13 @@ namespace Metr0niks.Core
         // ---- the roll
 
         /// One mission's draw on its own stream: (op seed, run, attempt, step). prev is the mission before it in this run (null for the first):
-        /// its contract and condition are left out when the pool leaves another. alert sets the plan's level (the contract's pay).
-        public static LevelPlan Roll(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules = null)
+        /// its contract and condition are left out when the pool leaves another. alert sets the plan's level (the contract's pay). The switches
+        /// (ConditionsOn, TwistsOn) apply to what it returns.
+        public static LevelPlan Roll(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules = null) =>
+            Off(Draw(opSeed, run, attempt, step, kind, alert, f, prev, rules));
+
+        // The draw before the switches: the chain in ForStep runs on it, so a mission's prev is the plan it would have drawn.
+        static LevelPlan Draw(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules)
         {
             rules = rules ?? RulesProfile.Default;
             var rng = Stream(opSeed, run, attempt, step);
@@ -95,9 +113,9 @@ namespace Metr0niks.Core
             {
                 var k = op.Route[i];
                 if (!Ops.IsRaid(k)) continue;
-                prev = Roll(opSeed, run, attempt, i, k, alert, facts(op.District, k, alert), prev, rules);
+                prev = Draw(opSeed, run, attempt, i, k, alert, facts(op.District, k, alert), prev, rules);
             }
-            return prev;
+            return Off(prev);
         }
 
         /// The draw the pilot whose save this is plays at op opId's step (solo, and the host's for a room). The op in progress uses its own seed

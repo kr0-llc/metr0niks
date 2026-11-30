@@ -40,6 +40,7 @@ namespace Hardlight.Runtime.Ui
         public Text TwistLine { get; private set; }
         /// The twist card is hidden on a Convoy or a Sabotage (SplashWords.TwistShown).
         public bool TwistShown => LayerNodes[5] != null && LayerNodes[5].gameObject.activeSelf;
+        public bool ConditionShown => LayerNodes[4] != null && LayerNodes[4].gameObject.activeSelf;
         public Text Job { get; private set; }                       // the one-line job for the mission type
         public Text DropLabel { get; private set; }                 // DROP IN · <MISSION>
         public RectTransform Root { get; private set; }
@@ -194,6 +195,7 @@ namespace Hardlight.Runtime.Ui
             ContractLine.text = SplashWords.ContractLine(rules, p);
             ConditionLine.text = SplashWords.ConditionLine(p, s.IsOp ? s.Kind : StepKind.Uplink);
             TwistLine.text = SplashWords.TwistLine(p);
+            LayerNodes[4].gameObject.SetActive(SplashWords.ConditionShown(p));   // GDD-D215: no condition, no card
             LayerNodes[5].gameObject.SetActive(SplashWords.TwistShown(s.IsOp ? s.Kind : StepKind.Uplink, p));   // GDD-D185 (2): a Convoy or a Sabotage has no twist
             Job.text = SplashWords.Job(s.IsOp ? s.Kind : StepKind.Uplink, boss);
             DropLabel.text = SplashWords.DropButton(s);

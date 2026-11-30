@@ -40,7 +40,7 @@ namespace Hardlight.Tests
         [Test]
         public void ThePause_EveryConditionAndTwist_HasANonEmptyLine()
         {
-            foreach (Condition c in System.Enum.GetValues(typeof(Condition))) Assert.IsNotEmpty(LevelPlan.Desc(c), c.ToString());
+            foreach (Condition c in MissionMods.Conditions) Assert.IsNotEmpty(LevelPlan.Desc(c), c.ToString());
             foreach (Twist t in MissionMods.Twists) Assert.IsNotEmpty(LevelPlan.Desc(t), t.ToString());   // Twist.None (GDD-D185) is never shown
         }
 
@@ -120,6 +120,16 @@ namespace Hardlight.Tests
             Assert.AreEqual(PauseScreen.ShadeNet, p.Shade.color.a, 1e-4f);
             p.Fill(r, 0, false);
             Assert.AreEqual("", p.NetLine.text); Assert.AreEqual(PauseScreen.ShadeSolo, p.Shade.color.a, 1e-4f);
+        }
+
+        // GDD-D215 (kr0 2026-11-30): with no condition and no twist the Modifiers panel is hidden, never an empty card
+        [Test]
+        public void ThePause_HidesTheModifiers_WhenThePlanHasNoConditionAndNoTwist()
+        {
+            var n = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, null, 2, new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.None, Twist = Twist.None });
+            p.Fill(n, 0, false, null, StepKind.Uplink);
+            Assert.IsFalse(p.ConditionRowShown); Assert.IsFalse(p.TwistRowShown); Assert.IsFalse(p.ModifiersShown, "no empty panel");
+            Assert.AreEqual(LevelPlan.Name(Contract.FullCombo), p.ContractName.text, "the contract stays");
         }
 
         [Test]

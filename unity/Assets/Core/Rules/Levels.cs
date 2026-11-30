@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace Metr0niks.Core
 {
     public enum Contract : byte { BringItDown, FullCombo, WreckingCrew }
-    public enum Condition : byte { Reinforced, HeatWave, ScrapStorm }
+    // None (appended, GDD-D215, kr0 2026-11-30: MissionMods.ConditionsOn): no sector condition.
+    public enum Condition : byte { Reinforced, HeatWave, ScrapStorm, None }
     // None (GDD-D185 (2), appended: the byte rides the Setup wire and the hash): a Convoy or a Sabotage draws no twist.
     public enum Twist : byte { DeeperInsertion, Wave5Elsewhere, Wave4Elite, None }
 
@@ -38,6 +39,8 @@ namespace Metr0niks.Core
                 p.Twist = (Twist)rng.Range(0, 3);
                 prev = p;
             }
+            // GDD-D215 (kr0 2026-11-30): no condition and no twist for now. The draws above still run, so the contract stays the one it was.
+            if (p != null) { if (!MissionMods.ConditionsOn) p.Condition = Condition.None; if (!MissionMods.TwistsOn) p.Twist = Twist.None; }
             return p;
         }
 
@@ -74,8 +77,8 @@ namespace Metr0niks.Core
             return (pay * (100 + step * (Math.Max(1, level) - 1)) + 50) / 100;
         }
 
-        public static string Name(Condition c) => c == Condition.Reinforced ? "Reinforced" : c == Condition.HeatWave ? "Heat wave" : "Scrap storm";
-        public static string Desc(Condition c) => c == Condition.Reinforced ? "Chunks hold longer; collapse scrap doubles"
+        public static string Name(Condition c) => c == Condition.None ? "" : c == Condition.Reinforced ? "Reinforced" : c == Condition.HeatWave ? "Heat wave" : "Scrap storm";
+        public static string Desc(Condition c) => c == Condition.None ? "" : c == Condition.Reinforced ? "Chunks hold longer; collapse scrap doubles"
             : c == Condition.HeatWave ? "Heat drains 30% slower; the ATB fills 15% faster" : "Scrap +30%; one more drone a wave";
         /// GDD-D185 (2): on a Convoy or a Sabotage (no waves) Scrap storm is only its scrap, and says so.
         public static string Desc(Condition c, bool waves) => !waves && c == Condition.ScrapStorm ? "Scrap drops +30%" : Desc(c);
