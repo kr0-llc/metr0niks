@@ -340,5 +340,62 @@ namespace Hardlight.Tests
             public void Tick() => Hud.Tick(raid, 0, cam, Vector3.zero, false);
             public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(cam.gameObject); }
         }
+
+        // ---- GDD-D213 (S6 First Light tutorial): the beats' lines and readouts
+
+        static Raid Training(TutStep s = TutStep.Move)
+        {
+            var r = new Raid(RaidSpec.FirstLightTraining(1), 77, 1); r.Dev.God = true; r.Dev.Freeze = true;
+            r.Step(new PilotInput[1]); r.Events.Clear();
+            if (s != TutStep.Move) { r.DevTutorialBeat((int)s); r.Events.Clear(); }
+            return r;
+        }
+
+        [Test] public void Training_EachBeat_HasItsLine_NamingItsKey()
+        {
+            Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(Training(TutStep.Move)));
+            Assert.AreEqual(ObjectiveStrip.TutJetDash, ObjectiveStrip.Line(Training(TutStep.JetDash)));
+            Assert.AreEqual(ObjectiveStrip.TutShoot, ObjectiveStrip.Line(Training(TutStep.Shoot)));
+            Assert.AreEqual("HOLD RMB · RELEASE ON RING", ObjectiveStrip.Line(Training(TutStep.Heavy)));
+            Assert.AreEqual(ObjectiveStrip.TutBox, ObjectiveStrip.Line(Training(TutStep.Box)));
+        }
+
+        [Test] public void Training_JetAndDash_DropsEachVerbOnceDone()
+        {
+            var r = Training(TutStep.JetDash); var p = r.Mechs[0];
+            r.Step(new[] { PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Jet) }); r.Events.Clear();
+            Assert.AreEqual(ObjectiveStrip.TutDash, ObjectiveStrip.Line(r));
+            var o = ObjectiveStrip.Readout(r); Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(2, o.Count); Assert.AreEqual(1, o.Lit);
+        }
+
+        [Test] public void Training_At30Seconds_TheLineGoesPlain()
+        {
+            var r = Training(TutStep.Move); Run(r, TutTune.Hint2 + 0.1f);
+            Assert.AreEqual(ObjectiveStrip.TutMovePlain, ObjectiveStrip.Line(r));
+        }
+
+        [Test] public void Training_TheBoxsHold_IsTheBar()
+        {
+            var o = ObjectiveStrip.Readout(Training(TutStep.Box));
+            Assert.AreEqual(ReadoutKind.Bar, o.Kind); Assert.AreEqual(0f, o.Part);
+        }
+
+        [Test] public void Training_TheSkipHint_ShowsForMovesFirst10Seconds()
+        {
+            var r = Training(TutStep.Move);
+            Assert.AreEqual(ObjectiveStrip.SkipTraining, ObjectiveStrip.SkipHint(r));
+            Run(r, TutTune.SkipHintFor);
+            Assert.IsNull(ObjectiveStrip.SkipHint(r));
+            Assert.IsNull(ObjectiveStrip.SkipHint(Training(TutStep.JetDash)), "MOVE only");
+        }
+
+        [Test] public void Training_TheCameraPips_HideUntilTheBeatsEnd()
+        {
+            var r = Training(TutStep.Move);
+            Assert.AreEqual(-1, ObjectiveStrip.Readout(r).Cams);
+            r.SkipTutorial();
+            Assert.AreEqual(3, ObjectiveStrip.Readout(r).Cams);
+            Assert.AreEqual(ObjectiveStrip.GetIn, ObjectiveStrip.Line(r), "the plain Liberation's line after the beats");
+        }
     }
 }

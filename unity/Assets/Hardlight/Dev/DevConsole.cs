@@ -217,6 +217,7 @@ namespace Hardlight.Dev
             Add("mtune", "[FIELD VALUE | reset]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
+            Add("tutorial", "on [SEED]|skip|beat N", "First Light's training (GDD-D213): on drops a training Liberation on the Undercity now (solo, sandboxed, banks nothing); skip ends the beats as SKIP TRAINING does; beat N (1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E) jumps to that beat; no args shows the beat, its seconds and hint step", NetPolicy.Off, a => Tutorial(a));
             Add("liberation", "[SEED]", "play a single Liberation on the Undercity (hold the market square through five waves, Elites on 3 and 5) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Liberation));
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
@@ -289,6 +290,29 @@ namespace Hardlight.Dev
             string res;
             try { res = Restart(); } finally { run.Spec = null; }   // one shot, even when no raid started
             return name + (kind == RaidKind.Liberation ? " (Undercity, banks nothing): " : " (Foundry Belt, banks nothing): ") + res;
+        }
+
+        // GDD-D213: First Light's training beats (RaidTutorial). Solo only: co-op never trains.
+        string Tutorial(string[] a)
+        {
+            var sub = a.Length > 1 ? a[1].ToLowerInvariant() : "";
+            if (sub == "on")
+            {
+                var g = NeedGame(); EnsureSandbox();
+                if (g.Campaign == null) g.NewCampaign();
+                if (a.Length > 2) SetSeed(Arg(a, 2));
+                var run = Ctx.Run; if (run == null) throw new Exception("no runner");
+                run.Spec = RaidSpec.FirstLightTraining(g.Campaign.Save.Level);
+                string res;
+                try { res = Restart(); } finally { run.Spec = null; }
+                return "tutorial (Undercity, banks nothing): " + res;
+            }
+            var r = NeedRaid();
+            if (!r.TutOn) return "this raid does not train (`tutorial on` drops one)";
+            if (sub == "skip") { r.SkipTutorial(); MarkDevCampaign(); return "tutorial skipped: wave 1 on the zone entry or in 20 s"; }
+            if (sub == "beat") { int n = Int(a, 2); if (n < 1 || n > 5) throw new Exception("tutorial beat 1..5"); r.DevTutorialBeat(n); MarkDevCampaign(); return "tutorial beat " + n + ": " + r.TutStage; }
+            if (sub != "") throw new Exception("tutorial on [SEED]|skip|beat N");
+            return "tutorial: " + r.TutStage + " " + F(r.TutT) + " s, hint " + r.TutHint + (r.TutEased ? " (eased)" : "") + (r.TutFinished ? (r.TutSkipped ? ", skipped" : ", done") : "");
         }
 
         /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.

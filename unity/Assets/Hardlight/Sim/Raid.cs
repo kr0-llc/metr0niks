@@ -175,7 +175,7 @@ namespace Hardlight.Sim
         public readonly List<byte> Held = new List<byte>();    // GDD-D155: wave 4's later groups, behind the live one (groups split by 255)
         public float LullT;                                    // GDD-D155: seconds to the next held group (0 none running)
         /// GDD-D155: a unit of the wave itself (not the trickle, a Crackdown patrol, a called drone or a garrison response): only these hold a wave open.
-        public static bool isWaveUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack && !e.Spill;
+        public static bool isWaveUnit(Enemy e) => e.Alive && !e.Trickle && !e.Called && e.RespOf < 0 && !e.Crack && !e.Spill && e.Tut == 0;   // GDD-D213: nor a training unit
         /// GDD-D171 (kr0 2026-11-22: "the wave counter should count kills"): waves 1 to 4 end on a kill count, not on their own units. WaveQuota is
         /// the wave's roster size at its start; WaveKills counts every mob killed since (any kind, any source: a patrol, a called drone, a wave unit).
         public int WaveQuota, WaveKills;
@@ -256,6 +256,7 @@ namespace Hardlight.Sim
             initHazards();   // slice 8 (RaidHazards): the Foundry's vats, chimney and immune supports; nothing on a district without their marks
             initInteriors();   // slice f (RaidInteriors): a hall's immune shell; nothing on a map without an interior record
             if (Spec.Kind != RaidKind.Convoy) initCrewHazards();   // GDD-D206: the map's crew hazards armed for an Uplink or a Sabotage (the Convoy loads in initConvoy)
+            initTutorial();   // GDD-D213 (RaidTutorial): First Light's training spots; nothing unless the spec trains a solo Liberation
         }
 
         // One fixed tick. inputs[i] drives Mechs[i]; missing entries are an idle pilot.
@@ -1122,6 +1123,7 @@ namespace Hardlight.Sim
             HashConvoy(ref h);
             HashStrike(ref h);
             HashLiberation(ref h);   // GDD-D208: nothing outside a Liberation
+            HashTutorial(ref h);     // GDD-D213: nothing unless the raid trains
             if (Truck == null) HashConvoyHazards(ref h);   // GDD-D206: an Uplink's or a Sabotage's crew hazards, only once one is tripped (a Convoy hashes them in HashConvoy)
             HashHazards(ref h);   // slice 8: nothing until a vat spills or a dev pool (the topple rides District.Hash)
             if (Tune.UplinkSniperRefill > 0f) h.F(refillT);   // the Foundry Uplink's refill clock; off (and unhashed) by default
@@ -1162,6 +1164,7 @@ namespace Hardlight.Sim
                 if (e.Trickle) h.U(0x7C1);
                 if (e.Spill) h.U(0x5B11);   // GDD-D171: a wave unit left up after its wave's kill count was met
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
+                if (e.Tut != 0) { h.U(0x7E7C); h.U(e.Tut); }   // GDD-D213: a First Light training unit
                 if (e.Exposed) h.U(0xE805);   // GDD-D153 (8): a marked weak-point mob (only a raid under the Plans sets it)
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }

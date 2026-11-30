@@ -74,7 +74,7 @@ namespace Hardlight.Sim
                 CrackdownTier = HlTune.CrackTierOf(CrackdownStart);   // noise added before the first tick is a climb, and says so below
                 crackNext = -1; planCrack();
             }
-            if (Tick % FixedClock.Hz == 0) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));
+            if (Tick % FixedClock.Hz == 0 && !TutActive) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));   // GDD-D213 (EX-3): the clock stands still during First Light's beats; noise still counts
             for (int i = garrEv; i < Events.Count; i++) CrackdownNoise(noiseOf(Events[i]));
             int tier = HlTune.CrackTierOf(CrackdownPts);
             if (tier > CrackdownTier)
@@ -129,7 +129,7 @@ namespace Hardlight.Sim
         readonly byte[] crackKinds = new byte[HlTune.CrackMaxGroup];
         void crackPatrol()
         {
-            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze || Liberated) return;   // GDD-D208: no patrol lands once the block is LIBERATED
+            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze || Liberated || TutActive) return;   // GDD-D213: nor while First Light's beats run   // GDD-D208: no patrol lands once the block is LIBERATED
             int tier = CrackdownTier, living = 0, elites = 0;
             if (tier == 0) return;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elites++; }

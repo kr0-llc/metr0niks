@@ -238,7 +238,7 @@ namespace Hardlight.Runtime.Mission
             {
                 var k = camMarks[i];
                 bool live = raid.State == RaidState.Playing && i < cs.Count;
-                bool standing = cam != null && live && !cs[i].Broken;
+                bool standing = cam != null && live && !cs[i].Broken && raid.LibCamsShown;   // GDD-D213: First Light's box reveals them
                 // S7 juice: a marker on screen when its camera breaks collapses where it stood (LibCamFeel), then hides for good
                 if (live && cs[i].Broken && k.Fall == -1f && k.Rt.gameObject.activeSelf) k.Fall = 0f;
                 if (k.Fall >= 0f)

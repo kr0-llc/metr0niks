@@ -116,7 +116,7 @@ namespace Hardlight.Sim
         /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).</summary>
         public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;
         /// <summary>Vault i is shut to a breach now: every door once VaultsSealed, and GDD-D208 (default, a kr0 question) in a Liberation every door but band 2's.</summary>
-        public bool VaultShut(int i) => VaultsSealed || Spec.Kind == RaidKind.Liberation && i >= 0 && i < (vaults?.Count ?? 0) && vaults[i].Band != LibTune.VaultBand;
+        public bool VaultShut(int i) => VaultsSealed || Spec.Kind == RaidKind.Liberation && i >= 0 && i < (vaults?.Count ?? 0) && (vaults[i].Band != LibTune.VaultBand || TutActive);   // GDD-D213 (EX-3): band 2's too while First Light's beats run
 
         void initVaults()
         {

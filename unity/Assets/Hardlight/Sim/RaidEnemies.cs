@@ -188,6 +188,7 @@ namespace Hardlight.Sim
                 if (b.Burst != 0 && b.Wind <= 0 && dist >= Move.DroneRange * 1.2f) { b.Burst = 0; b.Cd = Math.Max(b.Cd, Move.DroneFireEvery); }   // reviewer F2: out of its fire range mid-burst, the same
                 // one of the last of a wave closes in to MarkedRange instead of holding at range (pacing)
                 float range = b.Marked ? HlTune.MarkedRange : Move.DroneRange;
+                if (b.Tut == 1 && TutEased) range = Math.Min(range, TutTune.EaseRange);   // GDD-D213 (GF-3): the ease brings the training drones closer
                 if (squadOn(b, p)) squadStep(b, p, sees, dt);                  // GDD-D145 (RaidSquad): the squad brain, every SquadThink
                 bool hiding = b.Sq == 1 || b.Sq == 2;
                 if (hiding) { gx = b.SqX; gz = b.SqZ; alt = Math.Max(floor + 4f, b.SqY); want = HlTune.CoverSpeed; }   // ducking to cover, or popping out
@@ -247,6 +248,7 @@ namespace Hardlight.Sim
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;
             b.Vx += (vx - b.Vx) * Math.Min(1, 4 * dt); b.Vz += (vz - b.Vz) * Math.Min(1, 4 * dt);
+            if (b.Tut == 1 && TutEased) alt = Math.Min(alt, floor + TutTune.EaseAlt);   // GDD-D213 (GF-3): ... and lower
             // under a ceiling (the deck) fly below it
             if (District.Ray(b.X, b.Y, b.Z, 0, 1, 0, 12, out _, out int cy, out _, out _)) alt = Math.Min(alt, cy - 2f);
             float vy = Math.Max(-6, Math.Min(6, (alt - b.Y) * 2));
@@ -322,8 +324,9 @@ namespace Hardlight.Sim
             if (packStep(b, p, dt)) return;                // GDD-D149 (RaidPack): lurking out of sight of a roof camper, or the rush when it comes down
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
             bool sees = dist < Move.DroneSight && Math.Abs(p.Y - b.Y) < 4 && Los(b.X, b.Y + b.H * .6f, b.Z, p.X, p.Y + Move.ChestY, p.Z);
-            if (walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
-            if (sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
+            bool tutCalm = b.Tut == 2 && !TutHeavyLanded;   // GDD-D213 (review minor 1): the training walker walks in without a ram, sprint or stomp until HEAVY passes
+            if (!tutCalm && walkerStart(b, p, dx, dz, dist, sees)) { Fall(b, dt); return; }   // GDD-D146: a stomp at a mech beside or behind it, a sprint at one far off
+            if (!tutCalm && sees && dist < Move.WalkerEngage && b.Cd <= 0 && ramFree(p))   // GDD-D149: ram tells at one mech start PackRamGap apart
             {
                 if (b.K != null) gunStop(b);                 // GDD-D142: no bolts while it tells and charges
                 takeRam(p);

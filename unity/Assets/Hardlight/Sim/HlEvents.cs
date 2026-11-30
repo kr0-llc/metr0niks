@@ -280,6 +280,10 @@ namespace Hardlight.Sim
         // ---- Liberation cameras (GDD-D214, RaidLiberation); appended, never renumber
         LibCamBroken,    // A the camera (index in Raid.LibCameras), B the pilot who broke it (by a ray, a pile or a blast); X..Z the lens; V cameras still standing; X2 its sector round the zone (0 to 2, as LibIncoming's B)
         LibCamsWait,     // once: the fill is full and wave 5 has ended but cameras stand (BREAK THE CAMERAS): A cameras standing, B cameras placed (LibTune.Cameras); X..Z the zone's centre; V the fill (1)
+        // ---- First Light's training beats (GDD-D213, RaidTutorial); appended, never renumber
+        TutBeat,         // a beat starts or its hint ladder steps: A the beat (TutStep: 1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E), B the hint step (0 the start, 1 at 15 s: the line again, 2 at 30 s: the plain line, 3 at 45 s: the ease); X..Z the beat's target (the mark, the drones' drop, the walker's, the box); V seconds into the beat
+        TutTick,         // a beat's part done or missed: A the beat; B 1 a jet, 2 a dash (JET AND DASH), the drones down (SHOOT), 0 a Miss (HEAVY: Dz33's count, V its seconds), 2 a walker replaced (HEAVY), 1 the hold began, 2 the box spliced (HOLD E: X..Z the box, the lamps turn Krew pink, the cameras show)
+        TutDone,         // the beats are over: A 0 done (the box spliced), 1 skipped (SKIP TRAINING); X..Z the zone's centre. The game marks Opening.Trained
     }
 
     public struct HlEvent

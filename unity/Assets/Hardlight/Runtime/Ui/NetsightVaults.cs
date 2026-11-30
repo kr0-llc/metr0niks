@@ -203,7 +203,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < libDots.Count; i++)
             {
                 Vector2 q = default;
-                bool on = i < ls.Count && !ls[i].Broken && !raid.Liberated && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
+                bool on = i < ls.Count && !ls[i].Broken && !raid.Liberated && raid.LibCamsShown && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
                 Set(libDots[i].gameObject, on);
                 if (!on) continue;
                 libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = CamRed; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * 1.25f;

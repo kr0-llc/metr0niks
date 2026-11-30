@@ -34,6 +34,11 @@ namespace Hardlight.Runtime.Ui
         public const string Splice = "SPLICE THE RELAYS", Hack = "HACK THE UPLINK", HoldZone = "HOLD THE ZONE", ExtractEnter = "EXTRACT ▸ ENTER",
             KillJuggernaut = "KILL THE " + PlayerWords.Juggernaut, KillWarden = "KILL THE " + PlayerWords.Warden, KillElite = "KILL THE ELITE",
             GetReady = "GET READY";
+        // GDD-D213: First Light's beat lines (each names its key), their plain lines at the 30 s hint, and the skip hint under the strip
+        public const string TutMove = "MOVE · WASD", TutJetDash = "JET · SPACE  DASH · SHIFT", TutJet = "JET · SPACE", TutDash = "DASH · SHIFT",
+            TutShoot = "SHOOT THE DRONES · LMB", TutHeavy = "HOLD RMB · RELEASE ON RING", TutCut = "HOLD RMB · CUT THE WALKER", TutBox = "SPLICE THE BOX · HOLD E",
+            TutMovePlain = "WALK TO THE MARK · WASD", TutShootPlain = "AIM AT A DRONE · HOLD LMB", TutHeavyPlain = "GET CLOSE · HOLD RMB",
+            TutBoxPlain = "WALK TO THE BOX · HOLD E", SkipTraining = "ESC · SKIP TRAINING";
         public const int MaxChars = 28;
 
         // ---- layout, canvas px at the 1920 x 1080 reference (HlHud's scaler expands, so 1280 x 720 is the same canvas)
@@ -51,7 +56,7 @@ namespace Hardlight.Runtime.Ui
         /// <summary>GDD-D214 (5): the cameras still standing in a Liberation (Raid.LibCamsLeft, S7), -1 when none stands or the raid has none: the
         /// three pips show only while a camera stands. A hook so a test can feed it.</summary>
         public static Func<Raid, int> CamsLeft = LibCamsLeft;
-        public static int LibCamsLeft(Raid r) { int n = r != null && r.Spec != null && r.Spec.Kind == RaidKind.Liberation ? r.LibCamsLeft : 0; return n > 0 ? n : -1; }
+        public static int LibCamsLeft(Raid r) { int n = r != null && r.Spec != null && r.Spec.Kind == RaidKind.Liberation && r.LibCamsShown ? r.LibCamsLeft : 0; return n > 0 ? n : -1; }   // GDD-D213: hidden until First Light's box shows them
 
         /// <summary>The kinds the strip speaks for: the Uplink raid and Liberation.</summary>
         public static bool Owns(Raid r) => r != null && r.Spec != null && (r.Spec.Kind == RaidKind.Uplink || r.Spec.Kind == RaidKind.Liberation);
@@ -72,6 +77,7 @@ namespace Hardlight.Runtime.Ui
 
         static string LibLine(Raid r)
         {
+            if (r.TutActive) return TutLine(r);   // GDD-D213: First Light's beats
             if (r.Liberated) return Liberated;
             if (r.LibCamsWait) return BreakCams;   // GDD-D214 (4): the sim's own wait (S7 review minor 5); the count is the camera pips beside the bar (D211: no count in the line)
             if (!r.LibStarted) return GetIn;
@@ -80,6 +86,24 @@ namespace Hardlight.Runtime.Ui
             if (r.LibInside == 0 && r.Breather <= 0f) return GetIn;
             return HoldBlock;
         }
+
+        /// <summary>GDD-D213: the beat's line; from the 30 s hint (TutHint 2) the plainer one. JET AND DASH drops each verb once it is done (the tick).</summary>
+        public static string TutLine(Raid r)
+        {
+            bool plain = r.TutHint >= 2;
+            switch (r.TutStage)
+            {
+                case TutStep.Move: return plain ? TutMovePlain : TutMove;
+                case TutStep.JetDash: return r.TutJetDone ? TutDash : r.TutDashDone ? TutJet : TutJetDash;
+                case TutStep.Shoot: return plain ? TutShootPlain : TutShoot;
+                case TutStep.Heavy: return r.TutCutter ? TutCut : plain ? TutHeavyPlain : TutHeavy;   // review M2: the cutter has no ring
+                case TutStep.Box: return plain ? TutBoxPlain : TutBox;
+                default: return null;
+            }
+        }
+
+        /// <summary>GF-8: ESC · SKIP TRAINING under the strip for MOVE's first 10 s, else null.</summary>
+        public static string SkipHint(Raid r) => r != null && r.TutStage == TutStep.Move && r.TutT < TutTune.SkipHintFor && r.State == RaidState.Playing ? SkipTraining : null;
 
         /// <summary>The segment in play is full and its kills are left: CLEAR THE WAVE and the lock tick.</summary>
         public static bool LibCapped(Raid r) => r.LibStarted && r.Wave > 0 && r.LibNext == 0 && r.Breather <= 0f && r.LibWavesEnded < r.Wave
@@ -117,6 +141,16 @@ namespace Hardlight.Runtime.Ui
             var o = new StripReadout { Cams = -1 };
             if (!Owns(r) || r.State != RaidState.Playing) return o;
             if (r.Choosing) { o.Kind = ReadoutKind.Bar; o.Part = ExtractHud.ChooseFill(r); o.Pink = true; return o; }   // review M2: the 6 s run-out, both kinds
+            if (r.Spec.Kind == RaidKind.Liberation && r.TutActive)   // GDD-D213: a pip per verb or drone, the box's hold as a bar; nothing for MOVE and HEAVY
+            {
+                switch (r.TutStage)
+                {
+                    case TutStep.JetDash: o.Kind = ReadoutKind.Pips; o.Count = 2; o.Lit = (r.TutJetDone ? 1 : 0) + (r.TutDashDone ? 1 : 0); break;
+                    case TutStep.Shoot: o.Kind = ReadoutKind.Pips; o.Count = TutTune.Drones; o.Lit = Mathf.Min(o.Count, r.TutDronesDown); break;
+                    case TutStep.Box: o.Kind = ReadoutKind.Bar; o.Part = r.TutBoxHold; break;
+                }
+                return o;
+            }
             if (r.Spec.Kind == RaidKind.Liberation)
             {
                 o.Kind = ReadoutKind.Segments; o.Count = LibTune.Segments;

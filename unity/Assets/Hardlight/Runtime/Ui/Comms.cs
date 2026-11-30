@@ -32,6 +32,9 @@ namespace Hardlight.Runtime.Ui
         LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
+        // GDD-D213: First Light's beats, Dz33, in story order (a later beat drops a waiting earlier one); each beat's line, its 30 s help line, the
+        // HEAVY Miss count and the last line. Words only from the lines file (placeholders marked proposed until kr0 accepts the lore-writer's)
+        TutMove, TutMoveHelp, TutJetDash, TutJetDashHelp, TutShoot, TutShootHelp, TutHeavy, TutHeavyMiss, TutHeavyHelp, TutBox, TutBoxHelp, TutDone,
     }
 
     public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }

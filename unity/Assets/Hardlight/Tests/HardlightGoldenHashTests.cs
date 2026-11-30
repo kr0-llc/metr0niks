@@ -183,6 +183,24 @@ namespace Hardlight.Tests
             Assert.AreEqual(LiberationCameras, h);
         }
 
+        // GDD-D213 (S6 First Light tutorial, 2026-11-30): First Light as the tutorial, solo, its five beats played by the scripted pilot (HardlightTutorialTests'
+        // TutorialPilot: walk to the mark, a jet and a dash, the two drones shot, a Perfect pile on the walker as it walks in, the box held), then idle
+        // to 120 s (wave 1 called 20 s after the box). Recorded on the sim tier (.NET 8) at protocol 113 (re-recorded after the review fix pass: the walker does not ram before the pass, the box moved out of the zone).
+        const ulong TutorialSolo = 17958120264563002265UL;
+
+        [Test]
+        public void TutorialSoloKeepsItsStateHash()
+        {
+            var r = new Raid(RaidSpec.FirstLightTraining(1), 77, 1);
+            var pilot = new TutorialPilot(); var inp = new PilotInput[1];
+            for (int t = 0; t < 7200 && r.State == RaidState.Playing; t++) { inp[0] = pilot.Next(r); r.Step(inp); r.Events.Clear(); }
+            Assert.IsTrue(r.TutFinished, "the beats ended");
+            Assert.IsFalse(r.TutSkipped);
+            ulong h = r.StateHash();
+            if (TutorialSolo == 0UL) Assert.Inconclusive("record: TutorialSolo = " + h + "UL");
+            Assert.AreEqual(TutorialSolo, h);
+        }
+
         [Test]
         public void DeckJuggernautPairKeepsItsStateHash()
         {

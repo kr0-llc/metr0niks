@@ -316,6 +316,10 @@ namespace Hardlight.Runtime
             wave.horizontalOverflow = HorizontalWrapMode.Wrap; wave.verticalOverflow = VerticalWrapMode.Truncate;
             wave.resizeTextForBestFit = true; wave.resizeTextMinSize = Ui.ObjectiveStrip.LineMinSize; wave.resizeTextMaxSize = Ui.ObjectiveStrip.LineSize;
             BuildReadout();
+            // GDD-D213 (GF-8): ESC · SKIP TRAINING under the readout for First Light's MOVE beat (Ui.ObjectiveStrip.SkipHint)
+            skipHint = Label(wave.rectTransform, "", shout, 24, PInk.Cyan, new Vector2(0f, -(Ui.ObjectiveStrip.ReadoutY - Ui.ObjectiveStrip.LineY) - 30f), 2f);
+            skipHint.rectTransform.sizeDelta = new Vector2(Ui.ObjectiveStrip.MaxW, 30f); skipHint.horizontalOverflow = HorizontalWrapMode.Overflow;
+            skipHint.gameObject.SetActive(false);
             // the boss bar, top centre under the top line: JUGGERNAUT, its health in State red, a notch at each phase change, three phase pips,
             // WEAK POINT! in hazard yellow beside the core while a window is open (QA UX-2; canon uplink-boss-banner-v1 lettered JUGGERNAUT, one bar)
             {
@@ -412,7 +416,9 @@ namespace Hardlight.Runtime
         RectTransform readoutRoot, barRoot; Image barFill;
         readonly Image[] segTrack = new Image[5], segFill = new Image[5], segElite = new Image[5], segLock = new Image[5];
         readonly Image[] relayPip = new Image[3], camPip = new Image[3];
-        string shownLine; float lockPulse;
+        string shownLine, shownSkip; float lockPulse; Text skipHint;
+        /// GDD-D213: the skip hint shown now (tests), null when hidden.
+        public string SkipHintShown => skipHint != null && skipHint.gameObject.activeSelf ? skipHint.text : null;
         public static readonly Color PipUnlit = new Color(0.24f, 0.24f, 0.32f, 1f), PipRing = new Color(0.93f, 0.9f, 0.84f, 0.9f);   // an opaque slate disc with a pale ring: readable over a dark street and a bright one
         static readonly Color ReadoutDim = new Color(0.08f, 0.07f, 0.12f, 0.6f);
         void BuildReadout()
@@ -1039,6 +1045,7 @@ namespace Hardlight.Runtime
             // strings only when a value changes (reviewer G2): the top line is the objective strip's line (GDD-D211), kept strings compared by reference
             if (m.Combo != shownCombo) { shownCombo = m.Combo; comboX.text = "x" + m.Combo; }
             { var line = Ui.ObjectiveStrip.Line(r); if (!ReferenceEquals(line, shownLine)) { shownLine = line; wave.text = ExtractHud.Printable(line) ?? ""; beatKey = long.MinValue; } }
+            { var sk = Ui.ObjectiveStrip.SkipHint(r); if (!ReferenceEquals(sk, shownSkip)) { shownSkip = sk; skipHint.text = ExtractHud.Printable(sk) ?? ""; skipHint.gameObject.SetActive(sk != null); } }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             { bool clockUp = r.Truck != null && r.RaceOn && !r.Delivered; float ty = -ToastY(clockUp); if (!Mathf.Approximately(toast.rectTransform.anchoredPosition.y, ty)) toast.rectTransform.anchoredPosition = new Vector2(0, ty); }
@@ -1227,6 +1234,7 @@ namespace Hardlight.Runtime
             {
                 Playing = playing && KeysLive, InMap = m.InMap, Moved = moved, EnemyInView = tipEnemyInView,
                 TraceReady = m.PingCd <= 0 && m.Bw.Value + 1e-4f >= traceCost, CanCast = tipCanCast, Beaming = m.Beaming,
+                Training = r.TutActive,   // GDD-D213 (5)
             };
             tips.Observe(view, KeysLive ? dt : 0f);
             if (playing && !m.InMap && tips.CurrentId == null && tips.NeedsElite && tipFrame % TipEliteEvery == 0 && EliteInView(r, cam)) tips.EliteSeen();

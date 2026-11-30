@@ -14,8 +14,9 @@ namespace Metr0niks.Core
         public const int PowersMet = 16;      // beat 5: Dz33's line on the first visit to the powers tab
         public const int CalBlackout = 32, CalDecoy = 64, CalTrace = 128;   // beat 5: each power clicked (calibrated)
         public const int DaoMet = 256;        // beat 6: Dao's greeting and the scrap he gives
+        public const int Trained = 512;       // GDD-D213: First Light's training beats done or skipped (or a training run lost): later runs play the plain Liberation
         public const int CalAll = CalBlackout | CalDecoy | CalTrace;
-        public const int All = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll | DaoMet;
+        public const int All = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll | DaoMet | Trained;
         /// Beat 6: Dao gives this much scrap on the first visit to his tab, once a campaign.
         public const int DaoGift = 30;
 
@@ -24,6 +25,8 @@ namespace Metr0niks.Core
         public static bool Has(int bits, int b) => (bits & b) == b;
         /// The calibration bit of a power slot shown in the opening: 0 Blackout, 1 Decoy, 2 Trace.
         public static int CalBit(int i) => i == 0 ? CalBlackout : i == 1 ? CalDecoy : i == 2 ? CalTrace : 0;
+        /// GDD-D213 (4): First Light trains: a solo pilot's op 1, step 0 (the Liberation), never on a Sweep, until the Trained bit is set.
+        public static bool Trains(int bits, bool solo, int opId, int step, bool sweep) => solo && opId == 1 && step == 0 && !sweep && !Has(bits, Trained);
         /// Tab at the start (kr0 2026-11-23): skip the first garage visit. The frame is equipped and the powers calibrated; Dao's greeting stays for his first visit.
         public const int SkipBits = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll;
     }

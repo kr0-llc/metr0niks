@@ -1,0 +1,29 @@
+using Metr0niks.Core;
+using NUnit.Framework;
+
+namespace Metr0niks.Core.Tests
+{
+    // GDD-D213 (4): First Light trains only a solo pilot's first First Light (op 1, step 0), never on a Sweep, until the Trained bit is set (the beats
+    // done or skipped, or a training run lost). The bit is part of Opening.All (a save from before the opening has played past it) and not of
+    // SkipBits (Tab at the start skips the garage beats, not the training). One rule per test.
+    public class FirstLightTrainingTests
+    {
+        [Test] public void ASoloFirstFirstLight_Trains() => Assert.IsTrue(Opening.Trains(0, true, 1, 0, false));
+        [Test] public void Coop_NeverTrains() => Assert.IsFalse(Opening.Trains(0, false, 1, 0, false));
+        [Test] public void ASweep_NeverTrains() => Assert.IsFalse(Opening.Trains(0, true, 1, 0, true));
+        [Test] public void AnotherStep_NeverTrains() => Assert.IsFalse(Opening.Trains(0, true, 1, 2, false));
+        [Test] public void AnotherOp_NeverTrains() => Assert.IsFalse(Opening.Trains(0, true, 2, 0, false));
+        [Test] public void OnceTrained_FirstLightPlaysPlain() => Assert.IsFalse(Opening.Trains(Opening.Trained, true, 1, 0, false));
+        [Test] public void All_HoldsTheTrainedBit() => Assert.IsTrue(Opening.Has(Opening.All, Opening.Trained));
+        [Test] public void SkipBits_LeaveTheTrainedBitClear() => Assert.IsFalse(Opening.Has(Opening.SkipBits, Opening.Trained));
+        [Test] public void TheTrainedBit_SharesNoBitWithTheGarageBeats() => Assert.AreEqual(0, (Opening.Intro | Opening.GarageMet | Opening.FrameEquipped | Opening.EquipSaid | Opening.PowersMet | Opening.CalAll | Opening.DaoMet) & Opening.Trained);
+
+        [Test] public void MarkingTheBit_EndsTraining()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(1)); c.Save.Opening = 0;
+            Assert.IsTrue(Opening.Trains(c.Save.Opening, true, 1, 0, false));
+            c.MarkOpening(Opening.Trained);
+            Assert.IsFalse(Opening.Trains(c.Save.Opening, true, 1, 0, false));
+        }
+    }
+}

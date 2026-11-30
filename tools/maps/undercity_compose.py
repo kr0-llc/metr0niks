@@ -998,6 +998,11 @@ M['landmarks'] = [l for l in M['landmarks'] if l['kind'] not in ('liberation', '
 # GDD-D214 (S7 Liberation cameras, 2026-11-30): the zone's three State cameras, one per wave sector, on walls facing the zone, 32 to 48 m from its
 # centre and 6.5 to 7.5 m up (the lens), each in sight of the zone's edge and the insertion street (lint: LiberationCameraLintTests)
 M['landmarks'] = [l for l in M['landmarks'] if l['kind'] != 'lib-camera'] + [dict(kind='lib-camera', x=204, y=7, z=223), dict(kind='lib-camera', x=138, y=6, z=181), dict(kind='lib-camera', x=185, y=6, z=177)]
+# GDD-D213 (S6 First Light tutorial, 2026-11-30): the training spots along the insertion-to-zone street (z 205, open floor from z 190 to 219), in
+# beat order: the move mark 25 m out, the riot drones' drop 48 m out, the walker's 56 m out, and the Krew junction box by the zone's near edge, about
+# 10 m outside its ring (34.9 m from its centre, so a splice in the box's 7 m reach is never inside the zone; review minor 3), 66 m from the insertion;
+# the whole beat path 90 m or less; lint: TutorialMarkLintTests
+M['landmarks'] = [l for l in M['landmarks'] if not l['kind'].startswith('tut-')] + [dict(kind='tut-move', x=85, y=0, z=205), dict(kind='tut-drones', x=108, y=0, z=205), dict(kind='tut-walker', x=116, y=0, z=205), dict(kind='tut-box', x=126, y=0, z=211)]
 
 def dump(m):
     out = ['{']
