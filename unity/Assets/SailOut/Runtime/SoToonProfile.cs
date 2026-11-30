@@ -55,6 +55,8 @@ namespace SailOut
         public List<Material> Materials = new List<Material>();
         public ScriptableObject OutlineSettings, FogSettings;
         public Material[] Presets;   // Flat Kit's shared presets, for the Look Lab
+        [HideInInspector] public List<Material> GlowMats = new List<Material>();   // each sign's own glow, before GlowBoost
+        [HideInInspector] public List<Color> GlowBase = new List<Color>();
 
         static readonly int[] none = { };
 
@@ -88,8 +90,9 @@ namespace SailOut
             if (m.IsKeywordEnabled("_EMISSION"))
             {
                 // the sign's own glow, kept from the pack, scaled by GlowBoost against the value it came with
-                var baseGlow = m.GetVector("_SoGlowBase");
-                if (baseGlow == Vector4.zero) { baseGlow = m.GetColor("_EmissionColor"); m.SetVector("_SoGlowBase", baseGlow); }
+                int gi = GlowMats.IndexOf(m);
+                if (gi < 0) { GlowMats.Add(m); GlowBase.Add(m.GetColor("_EmissionColor")); gi = GlowMats.Count - 1; }
+                var baseGlow = GlowBase[gi];
                 m.SetColor("_EmissionColor", (Color)baseGlow * GlowBoost);
             }
         }

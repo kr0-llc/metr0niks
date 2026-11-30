@@ -76,13 +76,13 @@ namespace SailOut
             terminal = MakeBeacon(Terminal, "Uplink terminal", Pink);
             terminal.Root.gameObject.SetActive(false);
             phase = Phase.Relays;
-            Say("Splice the 3 relays: fly or climb to each cyan beam and hold E.");
+            Say($"Splice the {Relays.Length} relays: fly or climb to each cyan beam and hold E.");
         }
 
         Beacon MakeBeacon(Vector3 at, string name, Color c)
         {
-            float y = 1f;
-            if (Physics.Raycast(new Vector3(at.x, 250f, at.z), Vector3.down, out var hit, 400f, ~(1 << 2), QueryTriggerInteraction.Ignore)) y = hit.point.y;
+            float y = 1f;   // the drop starts at the spot's own height when it gives one (under the towers), else from the sky
+            if (Physics.Raycast(new Vector3(at.x, at.y > 5f ? at.y : 250f, at.z), Vector3.down, out var hit, 400f, ~(1 << 2), QueryTriggerInteraction.Ignore)) y = hit.point.y;
             var root = new GameObject("Beacon " + name).transform;
             root.SetParent(transform);
             root.position = new Vector3(at.x, y, at.z);

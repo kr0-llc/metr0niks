@@ -116,7 +116,7 @@ namespace SailOut
         // A Flat Kit preset on every toon material: its shading floats, colours (not base colour, texture or glow) and keywords.
         void Try(Material pre)
         {
-            var keep = new[] { "_BaseColor", "_Color", "_EmissionColor", "_SoGlowBase" };
+            var keep = new[] { "_BaseColor", "_Color", "_EmissionColor" };
             foreach (var m in Profile.Materials)
             {
                 if (!m || m.shader != pre.shader) continue;

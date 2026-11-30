@@ -134,10 +134,10 @@ GameObject:
   - component: {fileID: 418826473}
   - component: {fileID: 418826472}
   - component: {fileID: 418826471}
-  - component: {fileID: 418826478}
-  - component: {fileID: 418826481}
   - component: {fileID: 418826480}
   - component: {fileID: 418826479}
+  - component: {fileID: 418826478}
+  - component: {fileID: 418826481}
   m_Layer: 0
   m_Name: SailOut
   m_TagString: Untagged
@@ -185,9 +185,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoLevels
   Levels:
-  - Name: Neon Undercity
-    Scene: Assets/SailOut/Levels/NeonUndercity.unity
-    Note: 'Hardlight''s Undercity map: 309 buildings, 245 ads, 192 lamps, 132 cars, 57 sky pieces'
+  - Name: Undercity rebuild
+    Scene: Assets/SailOut/Levels/UndercityRebuild.unity
+    Note: 'M1 slums: Neon City demo Low Town and High Town, lifted whole'
   Director: {fileID: 418826474}
   Current: -1
 --- !u!114 &418826474
@@ -207,7 +207,7 @@ MonoBehaviour:
   Free: {fileID: 888785043}
   Levels: {fileID: 418826473}
   FreeCam: 0
-  ShowHelp: 1
+  ShowHelp: 0
 --- !u!114 &418826475
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -262,46 +262,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 418826470}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 88c1c72a6d25232b0bc457a8b3a122d4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SailOut::SailOut.SoUplinkMission
-  Levels: {fileID: 418826473}
-  Mech: {fileID: 609275329}
-  Relays:
-  - {x: 196, y: 10, z: 401}
-  - {x: 330, y: 1, z: 470}
-  - {x: 450, y: 1, z: 300}
-  RelayNames:
-  - Relay slum roof
-  - Relay overpass
-  - Relay megablocks
-  Terminal: {x: 672, y: 21, z: 262}
-  ZoneRadius: 220
-  HackSeconds: 60
-  HoldSeconds: 1.5
-  Reach: 12
-  KrewScreens:
-  - {fileID: 2100000, guid: 1c616d44c11cfc27e9bcce3c11a8e274, type: 2}
-  - {fileID: 2100000, guid: f5a4a084f8487acef9294eb17c66c849, type: 2}
-  - {fileID: 2100000, guid: e61131d08b6912429b47c7dfb4cfb073, type: 2}
-  KrewHolos:
-  - {fileID: 2100000, guid: 4d8f9924cf372f409bf223bd36f7102c, type: 2}
-  - {fileID: 2100000, guid: 61f3ecce8b30f20a2aa1edb07df7326a, type: 2}
-  - {fileID: 2100000, guid: a7eeb3679c8ffbbd6aa92cd9ca773979, type: 2}
---- !u!114 &418826479
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 418826470}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 99502b43d694da95fa0a061ffddd7391, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoConsole
   ShowFps: 0
---- !u!114 &418826480
+--- !u!114 &418826479
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -313,7 +278,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 241575fef7b9d592cab0695c0dd0a082, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoFeedback
---- !u!114 &418826481
+--- !u!114 &418826480
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -326,6 +291,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SailOut::SailOut.SoMenu
   Director: {fileID: 418826474}
+--- !u!114 &418826481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418826470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88c1c72a6d25232b0bc457a8b3a122d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoUplinkMission
+  Levels: {fileID: 418826473}
+  Mech: {fileID: 609275329}
+  Relays:
+  - {x: -10, y: 40, z: -40}
+  - {x: 10, y: 40, z: 30}
+  - {x: 77, y: 40, z: 10}
+  - {x: 147, y: 40, z: -40}
+  - {x: 157, y: 40, z: 70}
+  RelayNames:
+  - Relay slums south
+  - Relay slums market
+  - Relay link road
+  - Relay avenue south
+  - Relay avenue north
+  Terminal: {x: 157, y: -1, z: 15}
+  ZoneRadius: 220
+  HackSeconds: 60
+  HoldSeconds: 1.5
+  Reach: 12
+  KrewScreens:
+  - {fileID: 2100000, guid: 1c616d44c11cfc27e9bcce3c11a8e274, type: 2}
+  - {fileID: 2100000, guid: f5a4a084f8487acef9294eb17c66c849, type: 2}
+  - {fileID: 2100000, guid: e61131d08b6912429b47c7dfb4cfb073, type: 2}
+  KrewHolos:
+  - {fileID: 2100000, guid: 4d8f9924cf372f409bf223bd36f7102c, type: 2}
+  - {fileID: 2100000, guid: 61f3ecce8b30f20a2aa1edb07df7326a, type: 2}
+  - {fileID: 2100000, guid: a7eeb3679c8ffbbd6aa92cd9ca773979, type: 2}
 --- !u!1 &609275328
 GameObject:
   m_ObjectHideFlags: 0
@@ -647,7 +651,7 @@ Transform:
   m_GameObject: {fileID: 888785041}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -20, y: 3, z: -20}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -660,7 +664,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 888785041}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93e739bb6ad1708258dfc9c372e51cca, type: 3}
   m_Name: 
@@ -669,7 +673,7 @@ MonoBehaviour:
   MinSpeed: 1
   MaxSpeed: 200
   Sensitivity: 0.12
-  Yaw: 0
+  Yaw: 45
   Pitch: 0
 --- !u!114 &888785044
 MonoBehaviour:
@@ -678,7 +682,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 888785041}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dcd96cabea88045f5907e90502eb834f, type: 3}
   m_Name: 
