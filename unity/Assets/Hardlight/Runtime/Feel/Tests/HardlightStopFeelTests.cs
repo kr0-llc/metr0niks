@@ -443,7 +443,7 @@ namespace Hardlight.Tests
         public void OpLost_NoMeterAndNoPlans_SaysNeither()
         {
             var d = ReportScreen.OpDestroyedLines(new ReportScreen.Snap { Carried = 0 }, new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Uplink, Alert = 1 }, 0, 0);
-            StringAssert.DoesNotContain("Crackdown", d.lost); StringAssert.DoesNotContain("plans", d.lost);
+            StringAssert.DoesNotContain("Alert Level", d.lost, "no meter: the lost line names no Alert Level"); StringAssert.DoesNotContain("plans", d.lost);
         }
 
         [Test]

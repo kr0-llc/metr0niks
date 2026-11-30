@@ -146,6 +146,23 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ALevelUp_GlowsTheTopEdgeOnce_ForAFraction_NoneAtTheDrop_AThirdReduced()
+        {
+            var p = Panel(); var b = new AlertLevelBeat(p);
+            var r = new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackStart = HlTune.CrackTierAt(1)));
+            Run(p, b, r, 0.1f);
+            Assert.IsNotNull(b.TopGlow); Assert.AreEqual(0f, b.TopGlowAlpha, "the raid-start punch is silent: no glow");
+            var g = b.TopGlow.rectTransform; Assert.AreEqual(0f, g.anchorMin.x); Assert.AreEqual(1f, g.anchorMax.x, "full width"); Assert.AreEqual(0, g.GetSiblingIndex(), "behind the HUD");
+            r.DevCrackdown(HlTune.CrackTierAt(2)); p.Tick(r, Frame); b.Tick(r, Frame, false);
+            float last = b.TopGlowAlpha; Assert.Greater(last, 0.4f, "a level up glows the top edge");
+            for (float t = 0f; t < 1f; t += Frame) { p.Tick(r, Frame); b.Tick(r, Frame, false); Assert.LessOrEqual(b.TopGlowAlpha, last + 1e-5f, "one fade"); last = b.TopGlowAlpha; }
+            Assert.AreEqual(0f, b.TopGlowAlpha, "off between beats"); Assert.IsFalse(b.TopGlow.gameObject.activeSelf);
+            r.DevCrackdown(HlTune.CrackTierAt(3)); p.Tick(r, Frame); b.Tick(r, Frame, true);
+            Assert.AreEqual(CrackdownStrip.Glow(Frame, true, false), b.TopGlowAlpha, 0.02f, "a third under reduced effects");
+            Assert.Less(b.TopGlowAlpha, CrackdownStrip.GlowPeak * 0.4f);
+        }
+
+        [Test]
         public void TheBar_EmptiesAtALevelUp_AndRefillsEased()
         {
             var p = Panel(); var b = new AlertLevelBeat(p); var r = Fresh();

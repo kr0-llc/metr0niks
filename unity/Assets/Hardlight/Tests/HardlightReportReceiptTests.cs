@@ -403,7 +403,7 @@ namespace Hardlight.Tests
         [Test]
         public void ALiberationExtract_StampsCrackdownReset_FromItsTierToZero()
         {
-            Assert.AreEqual("ALERT RESET", ReportScreen.CrackResetWords);
+            Assert.AreEqual("ALERT LEVEL RESET", ReportScreen.CrackResetWords);
             Assert.AreEqual("LEVEL " + HlTune.CrackTierOf(3000) + " -> 0", ReportScreen.CrackResetTierLine(3000));
             Assert.AreEqual("LEVEL 0 -> 0", ReportScreen.CrackResetTierLine(0));
         }

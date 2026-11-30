@@ -229,8 +229,8 @@ namespace Hardlight.Runtime.Ui
         public static bool CrackLineShown(bool banked, int gained) => banked && gained > 0;
 
         // GDD-D208 (EX-5/GF-5) and game-feel 2026-11-30 GF-3: a LIBERATED extract resets the op's meter (Raid.CrackdownResets), and the
-        // report says so as a reward: the same stamp reads "ALERT RESET" over "LEVEL n -> 0" (n: the level the mission ended at).
-        public const string CrackResetWords = "ALERT RESET";   // GDD-D234
+        // report says so as a reward: the same stamp reads "ALERT LEVEL RESET" over "LEVEL n -> 0" (n: the level the mission ended at).
+        public const string CrackResetWords = "ALERT LEVEL RESET";   // GDD-D234
         /// <summary>"LEVEL 3 -> 0": the level the Liberation ended at, back to 0.</summary>
         public static string CrackResetTierLine(int endPts) => $"LEVEL {HlTune.CrackTierOf(System.Math.Max(0, endPts))} -> 0";
         /// <summary>True when the stamp shows the reset: a banked raid whose end actually reset this pilot's op meter (HlGame.LastCrackReset:

@@ -67,6 +67,26 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void LoreSlotLnPlusOne_NamesLevelN_AndL8HoldsPastTheList()
+        {
+            Assert.AreEqual("L1", AlertWords.SlotOf(0), "every op starts at level 0: the YAML's L1");
+            Assert.AreEqual("L5", AlertWords.SlotOf(4));
+            Assert.AreEqual("L8", AlertWords.SlotOf(7)); Assert.AreEqual("L8", AlertWords.SlotOf(40), "L8 is level 7 and every level past it");
+            Assert.AreEqual(8, AlertWords.NameCount, "one name per YAML slot L1 to L8");
+        }
+
+        [Test]
+        public void TheTitle_ReadsAt4Point5To1_OnTheLevel5RedPlate()
+        {
+            var hard = CrackdownStrip.HardPlate; hard.a = 1f;
+            Assert.GreaterOrEqual(AlertLevelPanel.Contrast(AlertLevelPanel.TitleColour(5), hard), 4.5f);
+            Assert.GreaterOrEqual(AlertLevelPanel.Contrast(AlertLevelPanel.TitleColour(12), hard), 4.5f);
+            Assert.AreEqual(CrackdownStrip.Red, AlertLevelPanel.TitleColour(4), "State red below level 5");
+            var meter = Panel(); meter.Tick(StartingAt(HlTune.CrackTierAt(5)), 0.016f);
+            Assert.AreEqual(AlertLevelPanel.TitleColour(5), meter.TitleText.color, "the panel uses it");
+        }
+
+        [Test]
         public void TheNames_AreAtMostThreeWords()
         {
             for (int n = 0; n < AlertWords.NameCount; n++) Assert.LessOrEqual(AlertWords.LevelName(n).Split(' ').Length, 3, AlertWords.LevelName(n));

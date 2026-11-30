@@ -6,7 +6,10 @@ using UnityEngine.UI;
 namespace Hardlight.Runtime.Ui
 {
     /// <summary>GDD-D234 (1), (4): the player's words for the State's per-op clock (once Crackdown). It counts in levels: "ALERT LEVEL 3".
-    /// The level names are the State's procedure voice, at most 3 words, the last held past the list (no top level, GDD-D158).</summary>
+    /// The level names are the State's voice, at most 3 words, the last held past the list (no top level, GDD-D158).
+    /// Slots (review 2026-11-30 must-fix 1): the code names levels 0 to 7 and holds 7 past the end; the lore drafts
+    /// (content/text/_proposed/2026-11-30-alert-level-names.yaml) are slots L1 to L8, and slot L(n+1) names level n: L1 is level 0
+    /// (every op starts there), L8 is level 7 and every level past it. kr0's pick for slot Lk goes in Names[k - 1].</summary>
     public static class AlertWords
     {
         public const string Title = "ALERT LEVEL";
@@ -18,18 +21,21 @@ namespace Hardlight.Runtime.Ui
         public const bool NamesAreDraft = true;
         static readonly string[] Names =
         {
-            "ROUTINE WATCH",        // 0  [Draft]
-            "NOTICE FILED",         // 1  [Draft]
-            "PATROLS ADVISED",      // 2  [Draft]
-            "SECTOR SWEEP",         // 3  [Draft]
-            "RAPID RESPONSE",       // 4  [Draft]
-            "HEAVY UNITS CLEARED",  // 5  [Draft] from level 5 every enemy lands tougher (HlTune.CrackScaleFrom)
-            "LOCKDOWN ORDER",       // 6  [Draft]
-            "ERASURE ORDER",        // 7  [Draft] held past 7
+            "ROUTINE WATCH",        // level 0, slot L1  [Draft]
+            "NOTICE FILED",         // level 1, slot L2  [Draft]
+            "PATROLS ADVISED",      // level 2, slot L3  [Draft]
+            "SECTOR SWEEP",         // level 3, slot L4  [Draft]
+            "RAPID RESPONSE",       // level 4, slot L5  [Draft]
+            "HEAVY UNITS CLEARED",  // level 5, slot L6  [Draft] from level 5 every enemy lands tougher (HlTune.CrackScaleFrom)
+            "LOCKDOWN ORDER",       // level 6, slot L7  [Draft]
+            "ERASURE ORDER",        // level 7, slot L8  [Draft] held past 7
         };
         public static int NameCount => Names.Length;
         /// <summary>Level n's name; below 0 reads as 0, past the list the last name holds.</summary>
-        public static string LevelName(int level) => Names[level < 0 ? 0 : level >= Names.Length ? Names.Length - 1 : level];
+        public static string LevelName(int level) => Names[Index(level)];
+        static int Index(int level) => level < 0 ? 0 : level >= Names.Length ? Names.Length - 1 : level;
+        /// <summary>The lore draft slot that names this level: "L1" for level 0 ... "L8" for level 7 and past it.</summary>
+        public static string SlotOf(int level) => "L" + (Index(level) + 1);
 
         /// <summary>Whole hundredths of a second in t (a hair of slack so 754.79 is not read as 754.78 in float).</summary>
         public static long Hundredths(float seconds) => seconds <= 0f ? 0 : (long)System.Math.Floor(seconds * 100.0 + 1e-2);
@@ -166,6 +172,17 @@ namespace Hardlight.Runtime.Ui
             return stripe = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
         }
 
+        /// <summary>The ALERT LEVEL title's colour: State red on the gunmetal plate, Bone from level 5 (CrackdownStrip.Hard) where the plate is
+        /// dark State red (review 2026-11-30 item 3: red on red read under 4.5:1).</summary>
+        public static Color TitleColour(int level) => CrackdownStrip.Hard(level) ? Bone : Red;
+
+        /// <summary>WCAG contrast ratio of two opaque colours (sRGB): (L1 + 0.05) / (L2 + 0.05).</summary>
+        public static float Contrast(Color a, Color b)
+        {
+            float L(Color c) { float Ch(float v) => v <= 0.03928f ? v / 12.92f : Mathf.Pow((v + 0.055f) / 1.055f, 2.4f); return 0.2126f * Ch(c.r) + 0.7152f * Ch(c.g) + 0.0722f * Ch(c.b); }
+            float x = L(a), y = L(b); return (Mathf.Max(x, y) + 0.05f) / (Mathf.Min(x, y) + 0.05f);
+        }
+
         /// <summary>The level the raid shows: the sim's, or the start level before the first tick sets it (GDD-D158).</summary>
         public static int LevelOf(Raid r) => System.Math.Max(r.CrackdownTier, HlTune.CrackTierOf(r.CrackdownStart));
         /// <summary>Shown while a raid is playing with the Alert Level on; hidden once it ends.</summary>
@@ -183,6 +200,7 @@ namespace Hardlight.Runtime.Ui
             {
                 shownLevel = level;
                 number.text = level.ToString();
+                title.color = TitleColour(level);   // level 5+: Bone on the dark-red plate (State red there was under 4.5:1)
                 prevName.text = level > 0 ? AlertWords.LevelName(level - 1) : "";
                 prevName.transform.parent.gameObject.SetActive(level > 0);
                 curName.text = AlertWords.LevelName(level);
