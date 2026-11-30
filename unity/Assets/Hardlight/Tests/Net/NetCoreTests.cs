@@ -682,16 +682,17 @@ namespace Hardlight.Tests
                 if (r.Tick == t0) { var w = r.SpawnAt(EnemyKind.Walker, false, r.Mechs[0].X + 25, r.Mechs[0].Z); w.Dropping = false; w.Hp = w.MaxHp = 5000; r.hitEnemy(w, r.Move.PileDmg, 0, HitKind.Heavy, Grade.Perfect); }
                 if (r.Tick == t0 + 30) foreach (var e in r.Enemies) if (e.PerfBy == 0) r.hitEnemy(e, r.Move.PileDmg, 1, HitKind.Heavy, Grade.Perfect);
                 if (r.Tick == t0 + 60) { r.Mechs[1].Dead = true; r.Mechs[1].Armor = 0; r.Mechs[0].Scrap = 100; r.Scraps.Clear(); r.Queue.Clear(); r.ClearEnemies(); }
+                if (r.Tick == t0 + 61) r.DevSpliceRelay(0, 0);   // GDD-D209: no wave clears in an Uplink raid; the revive comes at a splice (the same tick on both machines)
                 return r.Mechs[1].Dead ? 1 : 0;
             };
             Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick > t0 + 120 && rig.Raids[c].Tick > t0 + 120, 8), "both raids ran past the revive");
             foreach (var r in new[] { rig.Raids[rig.Host], rig.Raids[c] })
             {
                 Assert.AreEqual(1, r.Stats.Total(1).Tandems, "the guest's Perfect chained on the host's");
-                Assert.IsFalse(r.Mechs[1].Dead, "the guest is back after the clear"); Assert.AreEqual(1, r.Stats.Total(0).Revives);
+                Assert.IsFalse(r.Mechs[1].Dead, "the guest is back after the splice"); Assert.AreEqual(1, r.Stats.Total(0).Revives);
                 Assert.AreEqual(Revive.Price(r.Rules, r.LevelNo), r.Stats.Total(0).ReviveSpent, "the host paid");
             }
-            Assert.AreEqual(1, rig.Probes[rig.Host][t0 + 60]); Assert.AreEqual(0, rig.Probes[rig.Host][t0 + 61], "revived on the next tick's clear");
+            Assert.AreEqual(1, rig.Probes[rig.Host][t0 + 60]); Assert.AreEqual(0, rig.Probes[rig.Host][t0 + 61], "revived on the next tick's splice");
             AssertSameHashesFrom(rig, rig.Host, c, t0);
             Assert.AreEqual(0, rig.Desyncs);
         }
