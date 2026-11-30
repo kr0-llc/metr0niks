@@ -264,6 +264,7 @@ namespace Hardlight.Tests
                 Assert.IsNull(rig.Hud.ObjectiveLine, "the top strip yields to the bar");
                 Assert.AreEqual(ExtractHud.Printable(ObjectiveStrip.Line(r)), rig.Hud.BossBeatText, "the strip's line under the bar");
                 Assert.AreEqual(0.4f, rig.Hud.BossZoneFill, 1e-4f, "the zone bar under it");
+                Assert.IsTrue(rig.Hud.BeatPlateShown, "the beat has its dark plate (it read badly over the cyan beacon)");
             }
         }
 

@@ -54,6 +54,7 @@ namespace Hardlight.Runtime.Feel
             if (pods == 0) return "";
             string head = pods == 1 ? "POD 1" : $"PODS {pods}";
             if (!Expiring(r)) return head;
+            if (r.Responses) return head + " — expire at wave clear";   // the Uplink's boss phase: no enemy counts on screen
             int left = EnemiesLeft(r);
             return $"{head} — expire at wave clear ({left} {(left == 1 ? "enemy" : "enemies")} left)";
         }

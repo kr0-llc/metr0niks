@@ -15,6 +15,8 @@ namespace Hardlight.Runtime.Ui
     // Views only: it draws what NetsightView hands it and reads nothing it may change.
     public sealed class NetsightScreen : MonoBehaviour
     {
+        public static readonly Color TitlePlate = new Color(0.08f, 0.07f, 0.12f, 0.82f);
+        public const float TitlePlateW = 760f;
         public static readonly Color Paper = new Color(0.984f, 0.965f, 0.918f), Ink = new Color(0.08f, 0.07f, 0.12f), EnemyRed = new Color(1f, 0.3f, 0.26f), CrewPink = new Color(1f, 0.31f, 0.6f),
             PodCyan = new Color(0.27f, 0.88f, 1f), MarkAmber = new Color(1f, 0.76f, 0.28f), Wash = new Color(0.02f, 0.07f, 0.09f);
         const float DockX = 60f, DockY = 96f, DockStep = 44f;   // the hand and Bandwidth dock: pinned to the screen's bottom-left, above the hint strip, whatever the map does
@@ -154,6 +156,7 @@ namespace Hardlight.Runtime.Ui
                 bwMark[i].gameObject.SetActive(false); bwMarkKey[i].gameObject.SetActive(false);
             }
             bwNum = Words(head.transform, "0", shout, 42, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(MeterX + MeterW + 18, -2), new Vector2(90, 60), TextAnchor.MiddleLeft, false);
+            Box(flapTop, "TitlePlate", new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12 - HeaderH - 6), new Vector2(TitlePlateW, 34), TitlePlate);   // S4 verify: the title was faint over the bright map
             titleText = Words(flapTop, "NETSIGHT", letter, 26, Paper, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12 - HeaderH - 6), new Vector2(1200, 34), TextAnchor.MiddleCenter, true);
             // the controls card bottom left (PlayerWords.MapControls; the old hint strip in the bottom border is gone)
             var ctl = Box(flapBottom, "controls", Vector2.zero, Vector2.zero, new Vector2(40, CardY), new Vector2(430, CardH), paper, panel);

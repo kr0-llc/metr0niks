@@ -61,5 +61,21 @@ namespace Hardlight.Tests
             var mid = ResponseFeel.RingAt(new Vector2(900f, 500f), false, canvas);
             Assert.AreEqual(new Vector2(900f, 500f), mid, "an in-box landing stays put");
         }
-    }
+    
+        [Test]
+        public void S4_TheUnlitRelayPip_IsAnOpaqueSlateDisc_WithAPaleRing()
+        {
+            Assert.AreEqual(1f, HlHud.PipUnlit.a, "opaque, not the see-through readout dim");
+            Assert.Greater(HlHud.PipRing.r, 0.8f, "a pale ring reads over a dark street");
+            Assert.Greater(HlHud.PipUnlit.r, 0.15f);
+        }
+
+        [Test]
+        public void S4_TheNetsightTitle_HasADarkPlate()
+        {
+            Assert.Greater(Hardlight.Runtime.Ui.NetsightScreen.TitlePlate.a, 0.7f);
+            Assert.Less(Hardlight.Runtime.Ui.NetsightScreen.TitlePlate.r, 0.2f, "dark behind the cream title");
+            Assert.Greater(Hardlight.Runtime.Ui.NetsightScreen.TitlePlateW, 500f);
+        }
+}
 }
