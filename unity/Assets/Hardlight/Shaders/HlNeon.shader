@@ -5,6 +5,9 @@
 // vertex colour with no mask (glyph strokes, tube rings, sign fields, shop-mouth glow), uv1.z = -2 (Line) is solid, fogged like a backing
 // and leaves the depth prepass past 60 m (dithered from 45 m) so the ink pass draws no outline on a thin far line; vertex alpha 2 and up
 // picks a flicker state: 2 + phase steady, 3 + phase hum, 4 + phase stutter, 5 + phase a dead segment. Alpha under 2 is the old hum.
+// Holograms and ads change 8 (`look linenear`, global _HlLineNear set by UndercityLandmark): in the TopDown view (the lens pitched more than 30 degrees
+// down) a Line (wires and the string bulbs on them) stipples out within 16 to 26 m of the lens and in the top band of the frame, where the HUD strip
+// sits, in every pass. ALU only; no keyword.
 Shader "Hardlight/Neon"
 {
     Properties
@@ -50,6 +53,16 @@ Shader "Hardlight/Neon"
             float f = smoothstep(45.0, 60.0, distance(ws, _WorldSpaceCameraPos));
             clip(HlBayer(pixel) - f - 1e-4);
         }
+        float _HlLineNear;   // 1: the near-lens and top-band line fade (UndercityLandmark, `look linenear`); 0 or unset: off
+        void HlLineNearClip(float flag, float3 ws, float2 pixel)
+        {
+            if (flag > -1.5 || _HlLineNear < 0.5) return;
+            if (-UNITY_MATRIX_V[2].y > -0.5) return;                                   // the lens's forward: TopDown only (pitch past 30 degrees)
+            float3 vs = mul(UNITY_MATRIX_V, float4(ws, 1.0)).xyz;
+            float sy = vs.y / max(-vs.z, 1e-3) * abs(UNITY_MATRIX_P[1][1]);           // -1 at the frame's bottom edge, 1 at its top
+            float f = max(1.0 - smoothstep(16.0, 26.0, length(vs)), smoothstep(0.5, 0.72, sy));
+            clip(HlBayer(pixel) - f - 1e-4);
+        }
         ENDHLSL
 
         Pass
@@ -75,6 +88,7 @@ Shader "Hardlight/Neon"
             half4 frag (Varyings i) : SV_Target
             {
                 HlClipColour(i.positionWS, i.positionCS.xy);
+                HlLineNearClip(i.uv1.z, i.positionWS, i.positionCS.xy);
                 float m = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).r;
                 bool solid = i.uv1.z < -0.5;
                 if (solid) m = 1.0;
@@ -122,7 +136,7 @@ Shader "Hardlight/Neon"
             struct Attributes { float4 positionOS : POSITION; float3 uv1 : TEXCOORD1; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float flag : TEXCOORD1; };
             Varyings vert (Attributes i) { Varyings o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); o.flag = i.uv1.z; return o; }
-            half frag (Varyings i) : SV_Target { HlClipDepth(i.positionWS); HlLineDepthClip(i.flag, i.positionWS, i.positionCS.xy); return 0; }
+            half frag (Varyings i) : SV_Target { HlClipDepth(i.positionWS); HlLineDepthClip(i.flag, i.positionWS, i.positionCS.xy); HlLineNearClip(i.flag, i.positionWS, i.positionCS.xy); return 0; }
             ENDHLSL
         }
 
@@ -142,6 +156,7 @@ Shader "Hardlight/Neon"
             {
                 HlClipDepth(i.positionWS);
                 HlLineDepthClip(i.flag, i.positionWS, i.positionCS.xy);
+                HlLineNearClip(i.flag, i.positionWS, i.positionCS.xy);
                 float3 n = normalize(i.normalWS) * (front ? 1 : -1);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(n);
