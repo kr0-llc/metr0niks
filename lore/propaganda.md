@@ -71,7 +71,7 @@ Kept out of the game: a-not-ours ("Not ours. We remember.", no lore source, NC-1
 
 ## In-game text about the State
 
-- Crackdown (the State's answer clock for one op): `CRACKDOWN · TIER n`, `CRACKDOWN · MAX`, `FLAGGED`; comms "State is waking up. Keep it moving." and "Crackdown is climbing. Heavies are coming."
+- Alert Level (the State's answer clock for one op): `ALERT LEVEL n`, `ALERT LEVEL · MAX`, `FLAGGED`; comms "State is waking up. Keep it moving." and "Alert Level is climbing. Heavies are coming."
 - Strike HUD: RESPONSE INBOUND, SECOND ALERT · DOUBLE RESPONSE, CHARGE DISARMED. Vaults: STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE. City map: "The State hits back: hold the Uplinks."
 
 ## Concept art (canon, repo paths)
