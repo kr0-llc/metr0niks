@@ -77,7 +77,7 @@ namespace SailOut.EditorTools
             Ground(cut, root.transform);
 
             var pieces = Pieces();
-            bakes.Clear();
+            bakes.Clear(); lore = null;
             string bagPath = SoSceneBuilder.LevelDir + "/NeonUndercity_Buildings.asset";
             AssetDatabase.DeleteAsset(bagPath);
             bakeBag = ScriptableObject.CreateInstance<SoMeshBag>();
@@ -352,6 +352,7 @@ namespace SailOut.EditorTools
                     float scale = Mathf.Clamp(Mathf.Min(along * 0.5f, h * 0.35f) / Mathf.Max(a.Size.y, Mathf.Max(a.Size.x, a.Size.z)), 0.6f, 3f);
                     var go = BakedCopy(a.Prefab, parent);
                     if (!go) continue;
+                    Lorify(go, a.Prefab, rng);
                     go.transform.SetPositionAndRotation(at, rot);
                     go.transform.localScale = Vector3.one * scale;
                     n++;
@@ -486,6 +487,7 @@ namespace SailOut.EditorTools
                         bool thinX = a.Size.x < a.Size.z;
                         var go = BakedCopy(a.Prefab, root);
                         if (!go) continue;
+                        Lorify(go, a.Prefab, rng);
                         go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(normal) * Quaternion.Euler(0, thinX ? 90 : 0, 0));
                         go.transform.localScale = Vector3.one * Mathf.Clamp(10f / Mathf.Max(a.Size.x, a.Size.z), 0.8f, 3f);
                         n++;
@@ -505,7 +507,13 @@ namespace SailOut.EditorTools
             {
                 var p = Measure(Load<GameObject>(holo));
                 var go = Put(holo, root, c + Vector3.up * 30f, 0, Mathf.Clamp(40f / Mathf.Max(p.Size.x, p.Size.y, p.Size.z), 1f, 12f));
-                if (go) go.name = "Uplink hologram";
+                if (go)
+                {
+                    go.name = "Uplink hologram";   // the State's eye over its own Uplink
+                    var eye = LoreFor("Logo").FirstOrDefault(e => e.file.Contains("state"));
+                    if (eye != null) foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                        r.sharedMaterials = r.sharedMaterials.Select(m => m && m.shader.name == "SailOut/NeonScreen" ? eye.holo : m).ToArray();
+                }
             }
             var l = new GameObject("Uplink light").AddComponent<Light>();
             l.transform.SetParent(root); l.transform.position = c + Vector3.up * 18f;
@@ -671,12 +679,13 @@ namespace SailOut.EditorTools
             int n = 0;
             foreach (var t in root.GetComponentsInChildren<Transform>(true).Where(t => t.parent && (t.parent.name == "Neon Ads" || t.parent.name == "Deck ads")).ToList())
             {
-                if (rng.NextDouble() > 0.3) continue;
+                int tag = t.name.IndexOf("|lore#");
+                if (rng.NextDouble() > (tag >= 0 ? 0.6 : 0.25)) continue;
                 var l = new GameObject("glow").AddComponent<Light>();
                 l.transform.SetParent(holder);
                 l.transform.position = t.position + t.forward * 4f;
                 l.type = LightType.Point; l.range = 22f; l.intensity = 8f; l.shadows = LightShadows.None;
-                l.color = LampTints[rng.Next(LampTints.Length)];
+                l.color = tag >= 0 && ColorUtility.TryParseHtmlString(t.name.Substring(tag + 5), out var gc) ? gc : LampTints[rng.Next(LampTints.Length)];
                 n++;
             }
             return n;
@@ -758,6 +767,87 @@ namespace SailOut.EditorTools
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             AssetDatabase.CreateAsset(m, path);
             return m;
+        }
+
+        // ASSET-107 (art-director, drafts for kr0's marks): our lore's State, megacorp and Krew propaganda in the kit's screen shapes.
+        // About two screens in three show one; the rest keep the pack's own ads, so the city still reads as a mixed street.
+        [Serializable] sealed class LoreSet { public List<LoreAd> ads = new List<LoreAd>(); }
+        [Serializable] sealed class LoreAd
+        {
+            public string file, shape, family, slogan_en, glow_color; public bool transparent;
+            [NonSerialized] public Material opaque, holo;
+        }
+        static Dictionary<string, List<LoreAd>> lore;
+
+        static List<LoreAd> LoreFor(string shape)
+        {
+            if (lore == null)
+            {
+                lore = new Dictionary<string, List<LoreAd>>();
+                const string dir = SoSceneBuilder.Root + "/Ads/";
+                var json = System.IO.File.Exists(dir + "ads.json") ? System.IO.File.ReadAllText(dir + "ads.json") : null;
+                var set = json != null ? JsonUtility.FromJson<LoreSet>(json) : new LoreSet();
+                if (!AssetDatabase.IsValidFolder(dir + "Materials")) AssetDatabase.CreateFolder(SoSceneBuilder.Root + "/Ads", "Materials");
+                foreach (var a in set.ads)
+                {
+                    var tex = Load<Texture2D>(dir + a.file);
+                    if (!tex) continue;
+                    a.opaque = LoreMat(dir + "Materials/" + System.IO.Path.GetFileNameWithoutExtension(a.file) + ".mat", tex, a, false);
+                    a.holo = LoreMat(dir + "Materials/" + System.IO.Path.GetFileNameWithoutExtension(a.file) + "_holo.mat", tex, a, true);
+                    if (!lore.TryGetValue(a.shape, out var list)) lore[a.shape] = list = new List<LoreAd>();
+                    list.Add(a);
+                }
+            }
+            return lore.TryGetValue(shape, out var l) ? l : new List<LoreAd>();
+        }
+
+        static Material LoreMat(string path, Texture2D tex, LoreAd a, bool holo)
+        {
+            var m = Load<Material>(path);
+            if (!m) { m = new Material(Shader.Find("SailOut/NeonScreen")); AssetDatabase.CreateAsset(m, path); }
+            m.SetTexture("_MainTex", tex);
+            m.SetColor("_EmissiveColor", Color.white);
+            m.SetFloat("_EmissionIntensity", a.family == "state" ? 0.85f : 1.3f);   // the cream State posters glare at full strength
+            m.SetFloat("_StripesIntensity", 0.35f);
+            m.SetFloat("_GlitchIntensity", a.family == "krew" ? 3f : 1.2f);
+            m.SetFloat("_SoTransparent", holo ? 1 : 0);
+            if (holo) m.EnableKeyword("_SO_TRANSPARENT"); else m.DisableKeyword("_SO_TRANSPARENT");
+            m.SetFloat("_SrcBlend", holo ? (float)BlendMode.SrcAlpha : 1f);
+            m.SetFloat("_DstBlend", holo ? (float)BlendMode.OneMinusSrcAlpha : 0f);
+            m.SetFloat("_ZWrite", holo ? 0 : 1);
+            m.SetFloat("_Opacity", holo ? 0.85f : 1f);
+            m.renderQueue = holo ? 3000 : 2000;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static string ShapeOf(GameObject prefab)
+        {
+            var p = AssetDatabase.GetAssetPath(prefab);
+            if (p.Contains("Ultra")) return "UltraWide";
+            if (p.Contains("Vertical")) return "Vertical";
+            if (p.Contains("Wide")) return "Wide";
+            if (p.Contains("Square")) return "Square";
+            if (p.Contains("Logo") || p.Contains("Holo Round")) return "Logo";
+            return null;
+        }
+
+        static void Lorify(GameObject go, GameObject prefab, System.Random rng)
+        {
+            var shape = ShapeOf(prefab);
+            if (shape == null || rng.NextDouble() > 0.65) return;
+            var pool = LoreFor(shape);
+            if (pool.Count == 0) return;
+            var a = pool[rng.Next(pool.Count)];
+            bool any = false;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                r.sharedMaterials = r.sharedMaterials.Select(m =>
+                {
+                    if (!m || m.shader.name != "SailOut/NeonScreen") return m;
+                    any = true;
+                    return m.GetFloat("_SoTransparent") > 0.5f ? a.holo : a.opaque;
+                }).ToArray();
+            if (any) go.name += "|lore" + a.glow_color;
         }
     }
 }
