@@ -122,7 +122,7 @@ namespace SailOut
             float lift = (up ? 1 : 0) - (down ? 1 : 0);
             string gait = lift > 0 ? "Fly_F_up" : lift < 0 ? "Fly_F_down" : input.x > 0.3f && input.y < 0.3f ? "Fly_R" : input.x < -0.3f && input.y < 0.3f ? "Fly_L" : "Fly_F";
             drive.Go(gait, "Fly_F_loop");
-            var v = wish * FlySpeed * Scale * (Running ? 2f : 1f) + Vector3.up * lift * Climb * Scale;
+            var v = wish * FlySpeed * (Running ? 2f : 1f) + Vector3.up * lift * Climb;   // flight keeps full speed at any mech size: no feet to match
             SpeedNow = v.magnitude;
             var flags = cc.Move(v * dt);
             if ((flags & CollisionFlags.Below) != 0 && lift <= 0f && input.sqrMagnitude < 0.01f)

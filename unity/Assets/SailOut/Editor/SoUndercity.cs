@@ -228,20 +228,21 @@ namespace SailOut.EditorTools
 
         // The piece whose shape is nearest the lot's (height over width), from the best few for variety; scaled to the lot,
         // stretched in height by at most a third either way, and turned so its long side runs along the lot's.
-        static readonly Dictionary<GameObject, (Mesh mesh, Material[] mats)> bakes = new Dictionary<GameObject, (Mesh, Material[])>();
+        static readonly Dictionary<(GameObject, bool), (Mesh mesh, Material[] mats)> bakes = new Dictionary<(GameObject, bool), (Mesh, Material[])>();
         static SoMeshBag bakeBag;
 
         // Every visible mesh of the prefab (LOD 0 only) merged into one mesh, one submesh per material, in the prefab's own space.
-        static (Mesh mesh, Material[] mats) Baked(Piece pc)
+        static (Mesh mesh, Material[] mats) Baked(Piece pc, bool low = false)
         {
-            if (bakes.TryGetValue(pc.Prefab, out var b)) return b;
+            if (bakes.TryGetValue((pc.Prefab, low), out var b)) return b;
             var tmp = (GameObject)PrefabUtility.InstantiatePrefab(pc.Prefab);
             tmp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); tmp.transform.localScale = Vector3.one;
             var skip = new HashSet<Renderer>();
             foreach (var lg in tmp.GetComponentsInChildren<LODGroup>(true))
             {
                 var lods = lg.GetLODs();
-                for (int i = 1; i < lods.Length; i++) foreach (var r in lods[i].renderers) if (r) skip.Add(r);
+                int keep = low ? lods.Length - 1 : 0;   // low: each LOD group's last level, the far version
+                for (int i = 0; i < lods.Length; i++) if (i != keep) foreach (var r in lods[i].renderers) if (r) skip.Add(r);
             }
             var byMat = new Dictionary<Material, List<CombineInstance>>();
             foreach (var mf in tmp.GetComponentsInChildren<MeshFilter>(false))
@@ -265,13 +266,13 @@ namespace SailOut.EditorTools
                 parts.Add(new CombineInstance { mesh = part, transform = Matrix4x4.identity });
                 matList.Add(kv.Key);
             }
-            var mesh = new Mesh { name = "bake_" + pc.Name, indexFormat = IndexFormat.UInt32 };
+            var mesh = new Mesh { name = "bake_" + pc.Name + (low ? "_low" : ""), indexFormat = IndexFormat.UInt32 };
             mesh.CombineMeshes(parts.ToArray(), false, false);
             mesh.RecalculateBounds();
             foreach (var p in parts) Object.DestroyImmediate(p.mesh);
             AssetDatabase.AddObjectToAsset(mesh, bakeBag);
             b = (mesh, matList.ToArray());
-            bakes[pc.Prefab] = b;
+            bakes[(pc.Prefab, low)] = b;
             return b;
         }
 
@@ -289,11 +290,34 @@ namespace SailOut.EditorTools
             float sxz = Mathf.Min(s.W / px, s.D / pz) * 0.96f;
             float sy = sxz * Mathf.Clamp(h / (pc.Size.y * sxz), 0.75f, 1.33f);
             // One baked mesh per building type (a premade is 100 to 4000 renderers; 300 of them ran at 3 fps), a box collider round it.
+            float sxzFor = Mathf.Min(s.W / px, s.D / pz) * 0.96f;
+            float syFor = sxzFor * Mathf.Clamp(h / (pc.Size.y * sxzFor), 0.75f, 1.33f);
+            // Near: the full mesh; far: the pack's lowest LOD levels; then culled. A box collider round it.
             var baked = Baked(pc);
+            var far = Baked(pc, true);
             var go = new GameObject(pc.Name);
             go.transform.SetParent(parent);
-            go.AddComponent<MeshFilter>().sharedMesh = baked.mesh;
-            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = baked.mats; mr.shadowCastingMode = ShadowCastingMode.Off;
+            Renderer Part(string n, (Mesh mesh, Material[] mats) bk)
+            {
+                var c = new GameObject(n); c.transform.SetParent(go.transform, false);
+                c.AddComponent<MeshFilter>().sharedMesh = bk.mesh;
+                var r = c.AddComponent<MeshRenderer>(); r.sharedMaterials = bk.mats; r.shadowCastingMode = ShadowCastingMode.Off;
+                c.isStatic = true;
+                return r;
+            }
+            var near = Part("near", baked);
+            bool hasLow = far.mesh.vertexCount > 0 && far.mesh.triangles.Length * 4 < baked.mesh.triangles.Length;
+            var lowR = hasLow ? Part("far", far) : null;
+            // Farther still: a box the building's size with lit windows, one draw call (a premade is 40 to 140 materials).
+            var boxGo = new GameObject("box"); boxGo.transform.SetParent(go.transform, false);
+            boxGo.AddComponent<MeshFilter>().sharedMesh = WindowBox(baked.mesh.bounds, go.transform, pc, sxzFor, syFor);
+            var boxR = boxGo.AddComponent<MeshRenderer>(); boxR.sharedMaterial = WindowMaterial(); boxR.shadowCastingMode = ShadowCastingMode.Off;
+            boxGo.isStatic = true;
+            var lg = go.AddComponent<LODGroup>();
+            lg.SetLODs(lowR != null
+                ? new[] { new LOD(0.3f, new[] { near }), new LOD(0.12f, new[] { lowR }), new LOD(0.004f, new Renderer[] { boxR }) }
+                : new[] { new LOD(0.22f, new[] { near }), new LOD(0.004f, new Renderer[] { boxR }) });
+            lg.RecalculateBounds();
             var bc = go.AddComponent<BoxCollider>(); bc.center = baked.mesh.bounds.center; bc.size = baked.mesh.bounds.size;
             go.isStatic = true;
             var rot = Quaternion.Euler(0, (turn ? 90 : 0) + (rng.Next(2) * 180), 0);
@@ -326,7 +350,8 @@ namespace SailOut.EditorTools
                     bool thinX = a.Size.x < a.Size.z;
                     var rot = Quaternion.LookRotation(normal) * Quaternion.Euler(0, thinX ? 90 : 0, 0);
                     float scale = Mathf.Clamp(Mathf.Min(along * 0.5f, h * 0.35f) / Mathf.Max(a.Size.y, Mathf.Max(a.Size.x, a.Size.z)), 0.6f, 3f);
-                    var go = (GameObject)PrefabUtility.InstantiatePrefab(a.Prefab, parent);
+                    var go = BakedCopy(a.Prefab, parent);
+                    if (!go) continue;
                     go.transform.SetPositionAndRotation(at, rot);
                     go.transform.localScale = Vector3.one * scale;
                     n++;
@@ -385,10 +410,16 @@ namespace SailOut.EditorTools
                         if (z < 0 || z >= g.D) continue;
                         int y = GroundTop(g, x, z, 30);
                         if (y <= 0 || y > 24 || g.Get(x, y + 2, z) != 0 || g.Get(x, y + 12, z) != 0) continue;
-                        var go = Put(Deco + "Lighting/Lighting_Deco002c_lgt.prefab", root, new Vector3(x, y, z), z == z0 + 2 ? 0 : 180, 2f);
+                        var go = BakedCopy(Load<GameObject>(Deco + "Lighting/Lighting_Deco002c_lgt.prefab"), root);
                         if (!go) continue;
-                        var tint = LampTints[rng.Next(LampTints.Length)];
-                        foreach (var l in go.GetComponentsInChildren<Light>(true)) { l.range = 34f; l.intensity = 14f; l.color = tint; l.shadows = LightShadows.None; }
+                        go.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(0, z == z0 + 2 ? 0 : 180, 0));
+                        go.transform.localScale = Vector3.one * 2f;
+                        if (n % 2 == 0)   // a real light at every second lamp: the pools overlap, half the cost
+                        {
+                            var l = new GameObject("lamp light").AddComponent<Light>();
+                            l.transform.SetParent(go.transform, false); l.transform.localPosition = new Vector3(0, 6.2f, 0);
+                            l.type = LightType.Point; l.range = 40f; l.intensity = 16f; l.color = LampTints[rng.Next(LampTints.Length)]; l.shadows = LightShadows.None;
+                        }
                         n++;
                     }
             return n;
@@ -421,17 +452,17 @@ namespace SailOut.EditorTools
             {
                 float zc = z0 + RaidGen.St * 0.5f;
                 int gy = GroundTop(g, g.W / 2, (int)zc, 30);
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(0, 1, zc - 4), To = new Vector3(g.W, 1, zc - 4), Speed = 16, Cars = 5 });
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(g.W, 1, zc + 4), To = new Vector3(0, 1, zc + 4), Speed = 14, Cars = 5 });
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(0, 32 + rng.Next(10), zc - 3), To = new Vector3(g.W, 32 + rng.Next(10), zc - 3), Speed = 30, Cars = 6, Air = true });
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(g.W, 52 + rng.Next(14), zc + 3), To = new Vector3(0, 52 + rng.Next(14), zc + 3), Speed = 38, Cars = 6, Air = true });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(0, 1, zc - 4), To = new Vector3(g.W, 1, zc - 4), Speed = 16, Cars = 3 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(g.W, 1, zc + 4), To = new Vector3(0, 1, zc + 4), Speed = 14, Cars = 3 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(0, 32 + rng.Next(10), zc - 3), To = new Vector3(g.W, 32 + rng.Next(10), zc - 3), Speed = 30, Cars = 4, Air = true });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(g.W, 52 + rng.Next(14), zc + 3), To = new Vector3(0, 52 + rng.Next(14), zc + 3), Speed = 38, Cars = 4, Air = true });
                 n += 22;
             }
             if (lv.Under != null)
                 foreach (var cr in lv.Under.Cross)
                 {
                     float xc = cr[0] + cr[1] * 0.5f;
-                    tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(xc, 44 + rng.Next(20), 0), To = new Vector3(xc, 44 + rng.Next(20), g.D), Speed = 34, Cars = 4, Air = true });
+                    tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(xc, 44 + rng.Next(20), 0), To = new Vector3(xc, 44 + rng.Next(20), g.D), Speed = 34, Cars = 3, Air = true });
                     n += 4;
                 }
             return n;
@@ -453,7 +484,8 @@ namespace SailOut.EditorTools
                         var at = dk.AlongX ? new Vector3(p, dk.Top - 3, across) : new Vector3(across, dk.Top - 3, p);
                         var normal = dk.AlongX ? new Vector3(0, 0, side) : new Vector3(side, 0, 0);
                         bool thinX = a.Size.x < a.Size.z;
-                        var go = (GameObject)PrefabUtility.InstantiatePrefab(a.Prefab, root);
+                        var go = BakedCopy(a.Prefab, root);
+                        if (!go) continue;
                         go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(normal) * Quaternion.Euler(0, thinX ? 90 : 0, 0));
                         go.transform.localScale = Vector3.one * Mathf.Clamp(10f / Mathf.Max(a.Size.x, a.Size.z), 0.8f, 3f);
                         n++;
@@ -599,6 +631,20 @@ namespace SailOut.EditorTools
             return 0;
         }
 
+        // A prefab drawn as its baked mesh (no collider, no scripts): ads, lamp poles. Keeps the prefab's own pivot.
+        static GameObject BakedCopy(GameObject prefab, Transform parent)
+        {
+            var pc = Measure(prefab);
+            if (pc == null) return null;
+            var baked = Baked(pc);
+            var go = new GameObject(pc.Name);
+            go.transform.SetParent(parent);
+            go.AddComponent<MeshFilter>().sharedMesh = baked.mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = baked.mats; mr.shadowCastingMode = ShadowCastingMode.Off;
+            go.isStatic = true;
+            return go;
+        }
+
         // A kit piece baked to one mesh with a mesh collider, its top centre at `at`.
         static void Walkable(GameObject prefab, Transform parent, Vector3 at, float yaw, float scale)
         {
@@ -625,7 +671,7 @@ namespace SailOut.EditorTools
             int n = 0;
             foreach (var t in root.GetComponentsInChildren<Transform>(true).Where(t => t.parent && (t.parent.name == "Neon Ads" || t.parent.name == "Deck ads")).ToList())
             {
-                if (rng.NextDouble() > 0.6) continue;
+                if (rng.NextDouble() > 0.3) continue;
                 var l = new GameObject("glow").AddComponent<Light>();
                 l.transform.SetParent(holder);
                 l.transform.position = t.position + t.forward * 4f;
@@ -655,6 +701,63 @@ namespace SailOut.EditorTools
             var v = new GameObject("Undercity grade").AddComponent<Volume>();
             v.transform.SetParent(root);
             v.isGlobal = true; v.priority = 10; v.sharedProfile = profile;
+        }
+
+        // The building's bounds as a box with window UVs in metres (one window cell every 4 m), in the building's own space.
+        static Mesh WindowBox(Bounds b, Transform t, Piece pc, float sxz, float sy)
+        {
+            var mn = b.min; var mx = b.max;
+            var pos = new List<Vector3>(); var uv = new List<Vector2>(); var idx = new List<int>(); var nrm = new List<Vector3>();
+            void Face(Vector3 o, Vector3 u, Vector3 v, float um, float vm, Vector3 n)
+            {
+                int i = pos.Count;
+                pos.Add(o); pos.Add(o + u); pos.Add(o + u + v); pos.Add(o + v);
+                uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(um / 4f, 0)); uv.Add(new Vector2(um / 4f, vm / 4f)); uv.Add(new Vector2(0, vm / 4f));
+                for (int k = 0; k < 4; k++) nrm.Add(n);
+                idx.AddRange(new[] { i, i + 2, i + 1, i, i + 3, i + 2 });
+            }
+            var sz = mx - mn;
+            float wx = sz.x * sxz, wz = sz.z * sxz, hy = sz.y * sy;
+            Face(new Vector3(mn.x, mn.y, mn.z), new Vector3(sz.x, 0, 0), new Vector3(0, sz.y, 0), wx, hy, Vector3.back);
+            Face(new Vector3(mx.x, mn.y, mx.z), new Vector3(-sz.x, 0, 0), new Vector3(0, sz.y, 0), wx, hy, Vector3.forward);
+            Face(new Vector3(mn.x, mn.y, mx.z), new Vector3(0, 0, -sz.z), new Vector3(0, sz.y, 0), wz, hy, Vector3.left);
+            Face(new Vector3(mx.x, mn.y, mn.z), new Vector3(0, 0, sz.z), new Vector3(0, sz.y, 0), wz, hy, Vector3.right);
+            Face(new Vector3(mn.x, mx.y, mn.z), new Vector3(0, 0, sz.z), new Vector3(sz.x, 0, 0), 0.01f, 0.01f, Vector3.up);
+            var m = new Mesh { name = "box_" + pc.Name };
+            m.SetVertices(pos); m.SetUVs(0, uv); m.SetNormals(nrm); m.SetTriangles(idx, 0); m.RecalculateBounds();
+            AssetDatabase.AddObjectToAsset(m, bakeBag);
+            return m;
+        }
+
+        // Dark facade with scattered warm and cyan windows, emissive: what a far tower reads as at night.
+        static Material WindowMaterial()
+        {
+            string path = SoSceneBuilder.Root + "/Materials/SoWindows.mat";
+            var m = Load<Material>(path);
+            if (m) return m;
+            string texPath = SoSceneBuilder.Root + "/Materials/SoWindows.png";
+            var tex = new Texture2D(64, 64, TextureFormat.RGB24, false);
+            var rnd = new System.Random(4);
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) tex.SetPixel(x, y, Color.black);
+            for (int cy = 0; cy < 4; cy++) for (int cx = 0; cx < 4; cx++)   // 4 x 4 window cells per tile, each 16 px
+            {
+                if (rnd.NextDouble() > 0.45) continue;
+                var c = rnd.NextDouble() < 0.7 ? new Color(1f, 0.75f, 0.45f) : new Color(0.4f, 0.9f, 1f);
+                c *= 0.5f + 0.5f * (float)rnd.NextDouble();
+                for (int y = 4; y < 12; y++) for (int x = 3; x < 13; x++) tex.SetPixel(cx * 16 + x, cy * 16 + y, c);
+            }
+            tex.Apply();
+            System.IO.File.WriteAllBytes(texPath, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(texPath);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(texPath); ti.filterMode = FilterMode.Point; ti.wrapMode = TextureWrapMode.Repeat; ti.SaveAndReimport();
+            var t2 = Load<Texture2D>(texPath);
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.SetColor("_BaseColor", new Color(0.09f, 0.08f, 0.13f));
+            m.SetFloat("_Smoothness", 0.2f);
+            m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", t2); m.SetColor("_EmissionColor", Color.white * 1.6f);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            AssetDatabase.CreateAsset(m, path);
+            return m;
         }
     }
 }

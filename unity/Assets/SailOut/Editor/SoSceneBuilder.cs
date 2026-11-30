@@ -35,7 +35,7 @@ namespace SailOut.EditorTools
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             camGo.AddComponent<AudioListener>();
-            cam.allowHDR = true; cam.farClipPlane = 3000f; cam.nearClipPlane = 0.3f;
+            cam.allowHDR = true; cam.farClipPlane = 700f;   // the night fog closes the view by about 500 m cam.nearClipPlane = 0.3f;
             camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
 
             var rig = new GameObject("SailOut");
@@ -46,6 +46,7 @@ namespace SailOut.EditorTools
             mech.View = cam.transform;
             var chase = camGo.AddComponent<SoChaseCam>();
             chase.Target = mech.transform;
+            chase.Height = 3.2f; chase.Distance = 9f; chase.MinDistance = 3f;
             var free = camGo.AddComponent<SoFreeCam>();
             free.enabled = false;
             var dir = rig.AddComponent<SoDirector>();
@@ -226,6 +227,10 @@ namespace SailOut.EditorTools
             cc.height = 8.6f; cc.radius = 1.8f; cc.center = new Vector3(0f, 4.4f, 0f); cc.stepOffset = 1.2f; cc.slopeLimit = 50f; cc.skinWidth = 0.1f;
             var mech = root.AddComponent<SoMech>();
             mech.Anim = anim;
+            // kr0 2026-11-30: SailOut's mech is 4 m (the FRAME model is 9.2 m). The controller and speeds scale with it.
+            const float height = 4f;
+            mech.Scale = height / 9.2f;
+            root.transform.localScale = Vector3.one * mech.Scale;
             return mech;
         }
     }
