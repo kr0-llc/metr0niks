@@ -455,7 +455,7 @@ namespace Hardlight.Tests.Dev
             { "screenshot", DevConsole.Taint.None }, { "log", DevConsole.Taint.None }, { "code", DevConsole.Taint.None }, { "seed", DevConsole.Taint.None },
             { "resume", DevConsole.Taint.None }, { "freshsave", DevConsole.Taint.None }, { "persist", DevConsole.Taint.None },
             { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "liberation", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
-            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None }, { "libcams", DevConsole.Taint.None },   // relays and libcams: a list; its splice and tp mark the campaign themselves (solo) or ride the host op (co-op)
+            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None }, { "libcams", DevConsole.Taint.None }, { "tutorial", DevConsole.Taint.None },   // relays, libcams and tutorial: a list; a splice, tp, break, skip or beat marks the campaign (tutorial on is sandboxed) themselves (solo) or ride the host op (co-op)
         };
 
         [Test] public void Taint_EveryCommandHasItsRow()
