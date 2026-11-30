@@ -72,7 +72,7 @@ namespace SailOut.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SoSceneBuilder.Stage(false);
             RenderSettings.fogDensity = 0.0035f;
-            RenderSettings.ambientLight = new Color(0.34f, 0.27f, 0.5f);   // the city glow lifts the shadows: facades read at night
+            RenderSettings.ambientLight = new Color(0.45f, 0.37f, 0.62f);   // the city glow lifts the shadows: facades read at night
             var root = new GameObject("Neon Undercity");
             Ground(cut, root.transform);
 
@@ -93,8 +93,12 @@ namespace SailOut.EditorTools
             int lamps = Lamps(cut, lv, dRoot, rng);
             int cars = Cars(cut, lv, dRoot, rng);
             int deck = DeckAds(lv, AdPieces(), dRoot, rng);
+            int lines = StreetLines(cut, lv, dRoot);
+            int sky = SkyRoute(g, lv, dRoot, rng);
+            int glow = SignLights(root.transform, rng);
+            LevelPost(root.transform);
             Uplink(lv, dRoot);
-            int quiet = Quiet(root.transform);
+            int quiet = Quiet(root.transform, glow);
             AssetDatabase.SaveAssets();
 
             var spawn = new GameObject("SailOut Spawn");
@@ -102,7 +106,7 @@ namespace SailOut.EditorTools
 
             string dst = SoSceneBuilder.LevelDir + "/NeonUndercity.unity";
             EditorSceneManager.SaveScene(scene, dst);
-            return new SoLevel { Name = "Neon Undercity", Scene = dst, Note = $"Hardlight's Undercity map: {placed} buildings, {ads + deck} ads, {lamps} lamps, {cars} cars" };
+            return new SoLevel { Name = "Neon Undercity", Scene = dst, Note = $"Hardlight's Undercity map: {placed} buildings, {ads + deck} ads, {lamps} lamps, {cars} cars, {sky} sky pieces" };
         }
 
         // The voxels minus the buildings, greedy-meshed per 64 m tile (4 x 4 chunks) with a collider each.
@@ -332,11 +336,11 @@ namespace SailOut.EditorTools
 
         // The packs' own lights (hundreds in the buildings, one per car) and their cable and trail lines: off. Only the street lamps,
         // the sign glow and the Uplink light are real lights; the rest of the glow is emissive.
-        static int Quiet(Transform root)
+        static int Quiet(Transform root, int _ = 0)
         {
             int n = 0;
             var keep = new HashSet<Light>();
-            foreach (var name in new[] { "Street lights", "Uplink" })
+            foreach (var name in new[] { "Street lights", "Uplink", "Sign glow" })
             {
                 var t = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name);
                 if (t) foreach (var l in t.GetComponentsInChildren<Light>(true)) keep.Add(l);
@@ -384,7 +388,7 @@ namespace SailOut.EditorTools
                         var go = Put(Deco + "Lighting/Lighting_Deco002c_lgt.prefab", root, new Vector3(x, y, z), z == z0 + 2 ? 0 : 180, 2f);
                         if (!go) continue;
                         var tint = LampTints[rng.Next(LampTints.Length)];
-                        foreach (var l in go.GetComponentsInChildren<Light>(true)) { l.range = 26f; l.intensity = 6f; l.color = tint; l.shadows = LightShadows.None; }
+                        foreach (var l in go.GetComponentsInChildren<Light>(true)) { l.range = 34f; l.intensity = 14f; l.color = tint; l.shadows = LightShadows.None; }
                         n++;
                     }
             return n;
@@ -407,14 +411,29 @@ namespace SailOut.EditorTools
                     if (y <= 0 || y > 24 || g.Get(x, y + 1, z) != 0) continue;
                     if (Put(Deco + "Street Deco/Cars/" + parked[rng.Next(parked.Length)] + ".prefab", root, new Vector3(x, y, z), 90 + 180 * rng.Next(2), 1.8f)) n++;
                 }
-                for (int lane = 0; lane < 2; lane++)
-                {
-                    float y = 34 + 16 * lane + rng.Next(8);
-                    var go = Put(Deco + "Street Deco/Cars/MovingCars/Car Line Spawner.prefab", root,
-                        new Vector3(lane == 0 ? 0 : g.W, y, z0 + RaidGen.St * 0.5f + (lane == 0 ? -3 : 3)), lane == 0 ? 0 : 180, 1.5f);
-                    if (go) n++;
-                }
             }
+            // Moving traffic (SoTraffic): two ground lanes and two air lanes on every east-west street, plus air lanes over the cross streets.
+            var tr = root.gameObject.AddComponent<SoTraffic>();
+            tr.GroundCars = parked.Select(c => Load<GameObject>(Deco + "Street Deco/Cars/" + c + ".prefab")).Where(x => x).ToArray();
+            tr.AirCars = new[] { "FloatingCar00", "FloatingCar00b", "FloatingCar00c", "FloatingCar00d", "FloatingCar00e Variant" }
+                .Select(c => Load<GameObject>(Deco + "Street Deco/Cars/" + c + ".prefab")).Where(x => x).ToArray();
+            foreach (var z0 in lv.Streets ?? new int[0])
+            {
+                float zc = z0 + RaidGen.St * 0.5f;
+                int gy = GroundTop(g, g.W / 2, (int)zc, 30);
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(0, 1, zc - 4), To = new Vector3(g.W, 1, zc - 4), Speed = 16, Cars = 5 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(g.W, 1, zc + 4), To = new Vector3(0, 1, zc + 4), Speed = 14, Cars = 5 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(0, 32 + rng.Next(10), zc - 3), To = new Vector3(g.W, 32 + rng.Next(10), zc - 3), Speed = 30, Cars = 6, Air = true });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(g.W, 52 + rng.Next(14), zc + 3), To = new Vector3(0, 52 + rng.Next(14), zc + 3), Speed = 38, Cars = 6, Air = true });
+                n += 22;
+            }
+            if (lv.Under != null)
+                foreach (var cr in lv.Under.Cross)
+                {
+                    float xc = cr[0] + cr[1] * 0.5f;
+                    tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(xc, 44 + rng.Next(20), 0), To = new Vector3(xc, 44 + rng.Next(20), g.D), Speed = 34, Cars = 4, Air = true });
+                    n += 4;
+                }
             return n;
         }
 
@@ -467,6 +486,175 @@ namespace SailOut.EditorTools
                 var beam = Put(Deco + "Lighting/Deco/" + beams[i % 3] + ".prefab", root, at, i * 60, 1f);
                 if (beam) beam.transform.localScale = new Vector3(5f, 1.6f, 5f);   // wide columns of light, 150 m up
             }
+        }
+
+        // Street markings: glowing kerb lines along both edges of every street, a dashed amber centre line, and zebra crossings
+        // where the cross streets meet them. One unlit mesh; it reads the streets from the air and at night.
+        static int StreetLines(VoxelGrid g, RaidLevel lv, Transform parent)
+        {
+            var pos = new List<Vector3>(); var col = new List<Color>(); var idx = new List<int>();
+            void Quad(float x0, float z0, float x1, float z1, float y, Color c)
+            {
+                int b = pos.Count;
+                pos.Add(new Vector3(x0, y, z0)); pos.Add(new Vector3(x0, y, z1)); pos.Add(new Vector3(x1, y, z1)); pos.Add(new Vector3(x1, y, z0));
+                for (int i = 0; i < 4; i++) col.Add(c);
+                idx.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+            var kerb = new Color(0.3f, 0.9f, 1f) * 2.2f; var dash = new Color(1f, 0.7f, 0.25f) * 1.8f; var zebra = new Color(0.9f, 0.9f, 1f) * 1.2f;
+            var cross = lv.Under != null ? lv.Under.Cross : new List<int[]>();
+            int n = 0;
+            foreach (var z0 in lv.Streets ?? new int[0])
+                for (int x = 0; x < g.W; x += 4)
+                {
+                    float zc = z0 + RaidGen.St * 0.5f;
+                    if (GroundTop(g, x, (int)zc, 4) != 1) continue;   // only where the street is at street level and open
+                    bool inCross = cross.Any(c => x >= c[0] && x < c[0] + c[1]);
+                    float y = 1.03f;
+                    if (inCross) { for (int k = 0; k < 6; k++) Quad(x, z0 + 2 + 3 * k, x + 4, z0 + 3.2f + 3 * k, y, zebra); n++; continue; }
+                    if (GroundTop(g, x, z0 + 1, 4) == 1) Quad(x, z0 + 0.6f, x + 4, z0 + 1.0f, y, kerb);
+                    if (GroundTop(g, x, z0 + RaidGen.St - 2, 4) == 1) Quad(x, z0 + RaidGen.St - 1.0f, x + 4, z0 + RaidGen.St - 0.6f, y, kerb);
+                    if ((x / 4) % 2 == 0) Quad(x, zc - 0.25f, x + 3, zc + 0.25f, y, dash);
+                    n++;
+                }
+            var m = new Mesh { name = "street_lines", indexFormat = IndexFormat.UInt32 };
+            m.SetVertices(pos); m.SetColors(col); m.SetTriangles(idx, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            AssetDatabase.AddObjectToAsset(m, bakeBag);
+            var go = new GameObject("Street lines");
+            go.transform.SetParent(parent);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            go.AddComponent<MeshRenderer>().sharedMaterial = LineMaterial();
+            return n;
+        }
+
+        static Material LineMaterial()
+        {
+            string path = SoSceneBuilder.Root + "/Materials/SoStreetLines.mat";
+            var m = Load<Material>(path);
+            if (m) return m;
+            m = new Material(Shader.Find("Sprites/Default"));   // unlit, vertex coloured, HDR colours bloom
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        // The High City route (kr0 2026-11-30, "I like some of the neon high city vertical gameplay"): a ramp of sky-bridge tiles off
+        // the insertion street, then a chain of floating islands that climbs over the district toward the podium, joined by bridges.
+        // Everything at x2 (the kit is built for people). Walkable: each piece is baked with a mesh collider.
+        static int SkyRoute(VoxelGrid g, RaidLevel lv, Transform parent, System.Random rng)
+        {
+            const string HC = Premade + "High City/";
+            var root = new GameObject("High City route").transform; root.SetParent(parent);
+            var streets = lv.Streets ?? new int[0];
+            if (streets.Length == 0) return 0;
+            // the street nearest the map's middle carries the route
+            float mid = g.D * 0.5f;
+            int z0 = streets.OrderBy(z => Mathf.Abs(z + RaidGen.St * 0.5f - mid)).First();
+            float zc = z0 + RaidGen.St * 0.5f;
+            float endX = lv.PodX > 0 ? lv.PodX - 20 : g.W - 120;
+            string[] islands = { "PlatformIsland06", "PlatformIsland07", "PlatformIsland05", "PlatformIsland08", "PlatformIsland04" };
+            var tile = Load<GameObject>(HC + "Platform Floating/PlatformBridge00_5x5.prefab");
+            int n = 0;
+            // The ramp: 10 m tiles rising 1 m each from the street to the first island.
+            float x = 70, y = 1;
+            float firstY = 20;
+            while (y < firstY && tile)
+            {
+                Walkable(tile, root, new Vector3(x, y, zc), 0, 2f); n++;
+                x += 10; y += 1f;
+            }
+            // Islands, climbing; each one at least 6 m over the roofs it hangs over.
+            var stops = new List<Vector3>();
+            int k = 0;
+            for (float ix = x + 30; ix < endX; ix += 85, k++)
+            {
+                float iz = zc + (k % 2 == 0 ? -1 : 1) * (6 + rng.Next(8));
+                float roof = 0;
+                for (int dx = -24; dx <= 24; dx += 4) for (int dz = -20; dz <= 20; dz += 4)
+                    roof = Mathf.Max(roof, GroundTopAll(g, (int)ix + dx, (int)iz + dz));
+                float iy = Mathf.Max(firstY + 7 * k, roof + 6);
+                var p = Load<GameObject>(HC + "Platform Floating/" + islands[k % islands.Length] + ".prefab");
+                if (p) { Walkable(p, root, new Vector3(ix, iy, iz), rng.Next(4) * 90, 2f); n++; stops.Add(new Vector3(ix, iy, iz)); }
+            }
+            // Bridges: tiles from the ramp top to the first island and between islands, stepping evenly.
+            var path = new List<Vector3> { new Vector3(x - 10, firstY - 1, zc) };
+            path.AddRange(stops);
+            for (int i = 0; i + 1 < path.Count && tile; i++)
+            {
+                var a = path[i]; var b = path[i + 1];
+                var flat = new Vector3(b.x - a.x, 0, b.z - a.z);
+                int steps = Mathf.Max(2, Mathf.CeilToInt(flat.magnitude / 7f));   // 10 m tiles every 7 m: they overlap, no gaps on a turn
+                float yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+                for (int sIdx = 0; sIdx <= steps; sIdx++)
+                {
+                    float t = sIdx / (float)steps;
+                    Walkable(tile, root, Vector3.Lerp(a, b, t), yaw, 2f); n++;
+                }
+            }
+            return n;
+        }
+
+        static float GroundTopAll(VoxelGrid g, int x, int z)
+        {
+            if (x < 0 || z < 0 || x >= g.W || z >= g.D) return 0;
+            for (int y = g.H - 1; y >= 0; y--) if (g.Get(x, y, z) != 0) return y + 1;
+            return 0;
+        }
+
+        // A kit piece baked to one mesh with a mesh collider, its top centre at `at`.
+        static void Walkable(GameObject prefab, Transform parent, Vector3 at, float yaw, float scale)
+        {
+            var pc = Measure(prefab);
+            if (pc == null) return;
+            var baked = Baked(pc);
+            var go = new GameObject(pc.Name);
+            go.transform.SetParent(parent);
+            go.AddComponent<MeshFilter>().sharedMesh = baked.mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = baked.mats; mr.shadowCastingMode = ShadowCastingMode.Off;
+            go.AddComponent<MeshCollider>().sharedMesh = baked.mesh;
+            var rot = Quaternion.Euler(0, yaw, 0);
+            go.transform.rotation = rot; go.transform.localScale = Vector3.one * scale;
+            var b = baked.mesh.bounds;
+            var topCentre = rot * new Vector3(b.center.x, b.max.y, b.center.z) * scale;
+            go.transform.position = at - topCentre;
+            go.isStatic = true;
+        }
+
+        // A coloured light at most screens and holograms, so the ads light the street and the walls round them.
+        static int SignLights(Transform root, System.Random rng)
+        {
+            var holder = new GameObject("Sign glow").transform; holder.SetParent(root);
+            int n = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true).Where(t => t.parent && (t.parent.name == "Neon Ads" || t.parent.name == "Deck ads")).ToList())
+            {
+                if (rng.NextDouble() > 0.6) continue;
+                var l = new GameObject("glow").AddComponent<Light>();
+                l.transform.SetParent(holder);
+                l.transform.position = t.position + t.forward * 4f;
+                l.type = LightType.Point; l.range = 22f; l.intensity = 8f; l.shadows = LightShadows.None;
+                l.color = LampTints[rng.Next(LampTints.Length)];
+                n++;
+            }
+            return n;
+        }
+
+        // This level's grade: brighter than the rig's default and more bloom, so the city reads lit, not dark.
+        static void LevelPost(Transform root)
+        {
+            string path = SoSceneBuilder.Root + "/Rendering/SailOut-UndercityPost.asset";
+            var profile = Load<VolumeProfile>(path);
+            if (!profile)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+                var bloom = profile.Add<UnityEngine.Rendering.Universal.Bloom>(true);
+                bloom.intensity.Override(2.2f); bloom.threshold.Override(0.8f); bloom.scatter.Override(0.75f);
+                var ca = profile.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true); ca.postExposure.Override(0.9f); ca.saturation.Override(18f); ca.contrast.Override(8f);
+                profile.Add<UnityEngine.Rendering.Universal.Tonemapping>(true).mode.Override(UnityEngine.Rendering.Universal.TonemappingMode.ACES);
+                foreach (var c in profile.components) { c.name = c.GetType().Name; AssetDatabase.AddObjectToAsset(c, profile); }
+                AssetDatabase.SaveAssets();
+            }
+            var v = new GameObject("Undercity grade").AddComponent<Volume>();
+            v.transform.SetParent(root);
+            v.isGlobal = true; v.priority = 10; v.sharedProfile = profile;
         }
     }
 }

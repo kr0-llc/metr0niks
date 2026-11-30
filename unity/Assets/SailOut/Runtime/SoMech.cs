@@ -12,7 +12,7 @@ namespace SailOut
         public Animator Anim;
         public Transform View;            // the camera; moves are relative to its yaw
         public float Scale = 1f;
-        public float WalkSpeed = 2.7f, RunSpeed = 12.6f, FlySpeed = 30f, Climb = 12f, JumpSpeed = 14f, Gravity = 30f, TurnRate = 360f;
+        public float WalkSpeed = 2.7f, RunSpeed = 12.6f, FlySpeed = 30f, Climb = 12f, JumpSpeed = 22f, Gravity = 30f, TurnRate = 360f;
         public bool Controlled = true;
 
         public SoMove Move { get; private set; }
