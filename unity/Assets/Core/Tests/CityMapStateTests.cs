@@ -1,0 +1,142 @@
+using NUnit.Framework;
+
+namespace Metr0niks.Core.Tests
+{
+    // GDD-D230 (the Ops Orbit city map) and the slice-A ground for GDD-D232 (co-op votes): CityMapState, the map's engine-free state. The rows
+    // and words come from the real op table and OpProgress (op 1: Liberation, ?, Uplink, GDD-D210). One rule per test.
+    public class CityMapStateTests
+    {
+        static readonly RulesProfile P = RulesProfile.Default;
+
+        [TearDown] public void ShipTheTables() { Ops.ResetBuilt(); Stops.ResetBuilt(); }
+
+        static Campaign Fresh() => new Campaign(CampaignSave.NewCampaign(7), P);
+        static CityMapState Map(Campaign c, bool opening = false) { var m = new CityMapState { Progress = c.Progress, Opening = opening }; m.Open(); return m; }
+        static RaidResult Out(Campaign c) { var op = c.CurrentOp; return new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] }; }
+
+        [Test] public void Op1_Rows_AreLiberationStopUplink_FromTheOpTable()
+        {
+            var rows = Map(Fresh()).Rows(Ops.FirstLight);
+            Assert.AreEqual(3, rows.Length);
+            Assert.AreEqual(StepKind.Liberation, rows[0].Kind); Assert.IsTrue(rows[1].Unknown); Assert.IsTrue(rows[2].Uplink);
+        }
+
+        [Test] public void Op1_Rows_MarkDoneCurrentAhead_FromARealOpProgress()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); Assert.IsNull(c.CompleteRaid(Out(c)));   // the Liberation won: the stop is next
+            var rows = Map(c).Rows(Ops.FirstLight);
+            Assert.AreEqual(StepMark.Done, rows[0].Mark); Assert.AreEqual(StepMark.Current, rows[1].Mark); Assert.AreEqual(StepMark.Ahead, rows[2].Mark);
+        }
+
+        [Test] public void Op2_HasFiveRows()
+        {
+            var c = Fresh(); c.Progress.Take(1);
+            Assert.AreEqual(5, Map(c).Rows(2).Length);
+        }
+
+        [Test] public void TheDeployTarget_IsTheCurrentStep_WhateverIsViewed()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); Assert.IsNull(c.CompleteRaid(Out(c))); Assert.IsNull(c.LeaveRestStop());
+            var m = Map(c); Assert.IsTrue(m.Apply(MapIntent.Dive));
+            Assert.AreEqual(2, m.Viewed, "the dive opens on the current step");
+            Assert.IsTrue(m.Apply(MapIntent.View, 0));
+            Assert.AreEqual(2, m.DeployStep(Ops.FirstLight)); Assert.AreEqual("DEPLOY · STEP 3", m.DeployLabel(Ops.FirstLight));
+        }
+
+        [Test] public void AStopNext_ReadsRestStop_AndIsNotADeploy()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); Assert.IsNull(c.CompleteRaid(Out(c)));
+            var m = Map(c); m.Apply(MapIntent.Dive);
+            Assert.AreEqual(CityMapState.StopLabel, m.DeployLabel(Ops.FirstLight)); Assert.IsTrue(m.DeployIsStop(Ops.FirstLight));
+            Assert.IsFalse(m.Apply(MapIntent.Deploy), "the view opens the stop; no rush"); Assert.AreEqual(MapPhase.District, m.Phase);
+        }
+
+        [Test] public void ALockedDistrict_NeverDives()
+        {
+            var m = Map(Fresh());
+            Assert.IsFalse(m.Apply(MapIntent.Pick, 3), "op 3 is locked"); Assert.IsFalse(m.CanDive(3)); Assert.AreEqual("LOCKED", m.OrbitLabel(3));
+        }
+
+        [Test] public void AComingSoonDistrict_NeverDives()
+        {
+            var c = Fresh(); c.Progress.Take(1); c.Progress.Take(2);   // op 3 open, its district not built
+            var m = Map(c);
+            Assert.AreEqual(3, m.District, "the map opens on it, to read its card");
+            Assert.AreEqual(CityMapState.ComingSoonLabel, m.OrbitLabel(3)); Assert.IsFalse(m.Apply(MapIntent.Dive)); Assert.AreEqual(MapPhase.Orbit, m.Phase);
+        }
+
+        [Test] public void AViewlessOp_IsComingSoon_ByThePlayableGate()
+        {
+            var c = Fresh(); c.Progress.Take(1);
+            var m = new CityMapState { Progress = c.Progress, Playable = id => id != 2 }; m.Open();
+            Assert.IsTrue(m.ComingSoon(2)); Assert.IsFalse(m.CanDive(2)); Assert.AreEqual(CityMapState.ComingSoonLabel, m.DeployLabel(2)); Assert.IsFalse(m.DeployEnabled(2));
+        }
+
+        [Test] public void TheOpening_AllowsOnlyTheGarage()
+        {
+            var m = Map(Fresh(), opening: true);
+            Assert.AreEqual(CityMapState.Garage, m.District); Assert.AreEqual(CityMapState.GarageLabel, m.OrbitLabel(CityMapState.Garage));
+            for (int id = 1; id <= Ops.Count; id++) { Assert.AreEqual(DistrictState.Locked, m.State(id)); Assert.IsFalse(m.Apply(MapIntent.Pick, id), "op " + id); }
+            Assert.IsFalse(m.Apply(MapIntent.Dive), "the garage is a button, not a dive");
+        }
+
+        [Test] public void ATakenOp_ReadsSweep_WithEveryStepDone()
+        {
+            var c = Fresh(); c.Progress.Take(1);
+            var m = Map(c);
+            Assert.AreEqual("SWEEP", m.DeployLabel(1)); Assert.IsTrue(m.DeployEnabled(1));
+            foreach (var r in m.Rows(1)) Assert.AreEqual(StepMark.Done, r.Mark);
+        }
+
+        [Test] public void AFreshOp_ReadsStart_AndAnotherOpInProgressBlocksIt()
+        {
+            var c = Fresh(); c.Progress.Take(1);
+            var m = Map(c);
+            Assert.AreEqual("START", m.DeployLabel(2));
+            Assert.IsNull(c.StartOp(1, 7));   // a Sweep of op 1 in progress
+            Assert.AreEqual("OP 1 IN PROGRESS", m.DeployLabel(2)); Assert.IsFalse(m.DeployEnabled(2));
+        }
+
+        [Test] public void LeaveOp_BringsTheMapBackToStep1()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); Assert.IsNull(c.CompleteRaid(Out(c))); Assert.IsNull(c.LeaveRestStop());
+            var m = Map(c); m.Apply(MapIntent.Dive); Assert.AreEqual(2, m.Viewed);
+            Assert.IsNull(c.LeaveOp()); Assert.IsTrue(m.Apply(MapIntent.Left));
+            Assert.AreEqual(0, m.Viewed); Assert.AreEqual("START", m.DeployLabel(1)); Assert.AreEqual(StepMark.Current, m.Rows(1)[0].Mark);
+        }
+
+        [Test] public void Deploy_MovesToDeploying_AndCancelComesBack()
+        {
+            var m = Map(Fresh()); m.Apply(MapIntent.Dive);
+            Assert.IsTrue(m.Apply(MapIntent.Deploy)); Assert.AreEqual(MapPhase.Deploying, m.Phase);
+            Assert.IsFalse(m.Apply(MapIntent.View, 1), "no step change mid-rush");
+            Assert.IsTrue(m.Apply(MapIntent.Cancel)); Assert.AreEqual(MapPhase.District, m.Phase);
+        }
+
+        [Test] public void Votes_ClearOnAPickADiveOrOrbit_NotOnAView()
+        {
+            var c = Fresh(); c.Progress.Take(1);
+            var m = Map(c); m.Apply(MapIntent.Dive);
+            m.SetReady(0, true); m.SetReady(1, true);
+            Assert.IsTrue(m.Apply(MapIntent.View, 1)); Assert.AreEqual(3, m.Ready, "viewing a step keeps the votes");
+            Assert.IsTrue(m.Apply(MapIntent.Orbit)); Assert.AreEqual(0, m.Ready, "orbit clears them");
+            m.SetReady(1, true); Assert.IsTrue(m.Apply(MapIntent.Pick, 1)); Assert.AreEqual(0, m.Ready, "another district clears them");
+        }
+
+        [Test] public void EncodeDecode_RoundTrips()
+        {
+            var c = Fresh(); c.Progress.Take(1);
+            var m = Map(c); m.Apply(MapIntent.Pick, 2); m.Apply(MapIntent.Dive); m.Apply(MapIntent.View, 3); m.SetReady(1, true); m.InGarage = 0b10;
+            var back = new CityMapState();
+            Assert.IsNull(back.Decode(m.Encode()));
+            Assert.AreEqual(m.Seq, back.Seq); Assert.AreEqual(MapPhase.District, back.Phase); Assert.AreEqual(2, back.District); Assert.AreEqual(3, back.Viewed);
+            Assert.AreEqual(m.Ready, back.Ready); Assert.AreEqual(0b10, back.InGarage);
+        }
+
+        [Test] public void Decode_RefusesAStepPastTheRoute()
+        {
+            var b = new CityMapState().Encode(); b[3] = 1; b[4] = 3;   // op 1 has 3 steps
+            var m = new CityMapState(); Assert.IsNotNull(m.Decode(b)); Assert.AreEqual(0, m.District, "nothing changed");
+        }
+    }
+}
