@@ -138,7 +138,7 @@ namespace Metr0niks.Core.Tests
             var s = CampaignSave.NewCampaign(7);
             Assert.AreEqual(0, s.Vows); Assert.AreEqual(0, s.OpState.StopDone); Assert.AreEqual(0, s.OpState.Run); Assert.IsNull(s.Validate(P));
         }
-        [Test] public void TheSaveVersion_IsThirteen() => Assert.AreEqual(13, CampaignSave.CurrentVersion);   // 13: the op Crackdown (GDD-D158); 12: the parts sold to Dao (GDD-D184)
+        [Test] public void TheSaveVersion_IsFourteen() => Assert.AreEqual(14, CampaignSave.CurrentVersion);   // 14: the Undercity's op is Liberation, ?, Uplink (GDD-D210); 13: the op Crackdown (GDD-D158); 12: the parts sold to Dao (GDD-D184)
 
         // review 2026-11-20 S1: a version 7 save (Chapels only, StallBought by slot) carries no stop choice into version 8
         [Test] public void AVersion7Save_MigratesWithNoStopChoiceOrStallBuy()
@@ -174,10 +174,9 @@ namespace Metr0niks.Core.Tests
         // GDD-D158: save version 13 holds the op and climb meters and the Stolen plans lore; a version 12 save starts them at 0 (no shim)
         [Test] public void AVersion12Save_StartsTheMetersAtZero_AndDropsStolenPlansOutsideAnOp()
         {
-            Assert.AreEqual(13, CampaignSave.CurrentVersion);
             var s = CampaignSave.NewCampaign(7); s.Version = 12; s.ClimbCrack = 999; s.OpState.Crack = 400; s.OpState.Exposed = 0b11; s.Records.PlansLore = 1;
             s.Migrate();
-            Assert.AreEqual(13, s.Version); Assert.AreEqual(0, s.ClimbCrack); Assert.AreEqual(0, s.OpState.Crack); Assert.AreEqual(0, s.OpState.Exposed); Assert.AreEqual(0, s.Records.PlansLore); Assert.IsNull(s.Validate(P));
+            Assert.AreEqual(CampaignSave.CurrentVersion, s.Version); Assert.AreEqual(0, s.ClimbCrack); Assert.AreEqual(0, s.OpState.Crack); Assert.AreEqual(0, s.OpState.Exposed); Assert.AreEqual(0, s.Records.PlansLore); Assert.IsNull(s.Validate(P));
         }
 
         [Test] public void AVersion4Save_MigratesWithNoVowsAndNoAnsweredStops()
@@ -204,9 +203,9 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(c.Save), P, out var back));
             Assert.AreEqual(c.Save.Vows, back.Vows); Assert.AreEqual(c.Save.OpState.StopDone, back.OpState.StopDone); Assert.AreEqual(1 << 1, back.OpState.StopDone);
         }
-        [Test] public void TheCodeVersion_IsEighteen_AndAVersion10CodeIsRefusedAsOlder()
+        [Test] public void TheCodeVersion_IsNineteen_AndAVersion10CodeIsRefusedAsOlder()
         {
-            Assert.AreEqual(18, CampaignCode.Version);
+            Assert.AreEqual(19, CampaignCode.Version);
             var code = CampaignCode.Encode(CampaignSave.NewCampaign(7));
             var body = new List<byte>(Convert.FromBase64String(Pad(code.Substring(4)))); body.RemoveRange(body.Count - 4, 4); body[0] = 10;
             uint h = 2166136261u; foreach (var x in body) { h ^= x; h *= 16777619u; }

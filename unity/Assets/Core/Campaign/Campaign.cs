@@ -815,13 +815,14 @@ namespace Metr0niks.Core
         // scrap and crate item are lost (never banked) and the op starts over from its first step with full armour, a new run (its stops draw
         // anew), no stop choices or stall buys, no Stolen plans and a fresh meter. Kept: the bank, parts, vows, Bazaar goods, unlocks, the paid
         // steps (a replay pays at Sweep rates, EX-1) and the collection. ownStep false (a guest's death in someone else's op) counts the death and
-        // moves nothing (EX-3).
+        // moves nothing (EX-3). GDD-D210 (GF-3 default): a lost Uplink raid of the Undercity's op restarts at that Uplink step instead
+        // (Ops.LossRestartStep), with everything else as above: full armour, a new run, a fresh meter.
         public void LoseOp(bool ownStep = true)
         {
             Save.InRaid = false; Save.Records.Deaths++;
             var p = Save.OpState;
             if (!ownStep || p == null || !p.InOp) return;
-            p.Step = 0; p.Checkpoint = 0;
+            p.Step = Ops.LossRestartStep(p.Op, p.Step); p.Checkpoint = 0;
             p.Run = p.Run < int.MaxValue ? p.Run + 1 : 1;
             p.StopDone = 0; p.StallBought = 0; p.Exposed = 0; p.Crack = 0;
             p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();
