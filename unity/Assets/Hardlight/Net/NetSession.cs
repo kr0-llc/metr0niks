@@ -43,7 +43,9 @@ namespace Hardlight.Netplay
             // NGO refuses to start a NetworkManager nested under another object in a player build, so it stays a root of its own.
             utp = go.AddComponent<UnityTransport>();
             nm = go.AddComponent<NetworkManager>();
-            nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false };
+            // QA-6: ClientConnectionBufferTimeout 30 s (NGO's default 10): a joiner on a cold first launch can spend over 10 s in one frame
+            // before its connection request leaves, and the host dropped it at the door (the first try of every LAN join on a busy PC).
+            nm.NetworkConfig = new NetworkConfig { NetworkTransport = utp, ConnectionApproval = true, TickRate = 30, EnableSceneManagement = false, ClientConnectionBufferTimeout = 30 };
             utp.MaxPacketQueueSize = 4096;       // the guest builds the raid on one frame (seconds); the default 128 overflows and drops frames
             nm.ConnectionApprovalCallback = Approve;
             return nm;

@@ -69,6 +69,9 @@ namespace Hardlight.Netplay
         ApprovalState ApprovalOf()
         {
             if (Client == null) return ApprovalState.Waiting;
+            // QA-6 (2026-11-30): a Welcome can sit in the queue through one long frame (a cold first launch compiles shaders for seconds);
+            // pump it before the flow judges the step, so the Approval step's 10 s clock never fails a pilot the host already let in.
+            Client.Pump();
             if (Client.Welcomed) return ApprovalState.Approved;
             if (Client.Phase == NetPhase.Ended) return ApprovalState.Rejected;
             return ApprovalState.Waiting;
