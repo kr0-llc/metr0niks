@@ -453,21 +453,12 @@ namespace Hardlight.Runtime.Ui
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
             string crack = crackLost > 0 ? $", its Crackdown TIER {HlTune.CrackTierOf(crackLost)}" : "";
-            if (op.IsOp && Ops.LossRestartStep(op.OpId, op.Step) > 0)   // GDD-D210 (GF-3 default): a lost op 1 Uplink raid loses the mission, not the op or its route
-            {
-                string mlost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
-                return (mlost, MissionLostKept(bank), MissionLostReached(op.Kind));
-            }
             string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}, the op's route{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
             string reached = $"{PlayerWords.OpLost} · BACK TO STEP {to + 1} {toName}";
             return (lost, OpLostKept(bank), reached);
         }
 
         /// <summary>What a lost op keeps (GDD-D158 (6)): "KEPT: 340 banked scrap, your parts, vows, stall goods, unlocks and collection".</summary>
-        /// GDD-D210: the big line after a lost op 1 Uplink raid: "UPLINK RAID LOST · RETRY THE UPLINK" (the route is kept; kr0 settles the words).
-        public static string MissionLostReached(StepKind k) => $"{OpFlow.Name(k).ToUpperInvariant()} LOST · RETRY THE UPLINK";
-        /// GDD-D210: what a lost op 1 Uplink raid keeps: the route too (First Light stays done).
-        public static string MissionLostKept(int bank) => $"<b>KEPT:</b> {bank} banked scrap, the op's route, your parts, vows, stall goods, unlocks and collection";
         public static string OpLostKept(int bank) => $"<b>KEPT:</b> {bank} banked scrap, your parts, vows, stall goods, unlocks and collection";
 
         /// A partner's line in co-op: their colour and name, made it out, went down or still in the raid (I left), and the scrap they carried.

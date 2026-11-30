@@ -133,16 +133,6 @@ namespace Metr0niks.Core
             return seen.Count == 0 ? null : string.Join(", ", seen.ConvertAll(k => k == StepKind.Strike ? "Sabotage" : k.ToString()));   // GDD-D151: the Strike mission reads Sabotage
         }
 
-        // GDD-D210 (GF-3 default, a question for kr0): the route step a lost mission at `step` of op id starts over from. A lost Uplink raid
-        // of the Undercity's op (op 1) restarts at that Uplink step, so a pilot who liberated the block never plays the tutorial again; every
-        // other loss (and every other op) restarts from the first step (GDD-D158 (4)).
-        public static int LossRestartStep(int id, int step)
-        {
-            var def = Get(id);
-            if (id != FirstLight || def == null || step <= 0 || step >= def.Route.Length) return 0;
-            return def.Route[step] == StepKind.Uplink ? step : 0;
-        }
-
         // GDD-D153: the only stop is the Unknown stop (the code keeps the name rest stop; the player word is the stop's type, CHAPEL and so on).
         public static bool IsRestStop(StepKind k) => k == StepKind.Unknown;
         public static bool IsRaid(StepKind k) => !IsRestStop(k);

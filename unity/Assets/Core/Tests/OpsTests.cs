@@ -58,13 +58,6 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void Liberation_IsABuiltRaidKind() { Assert.IsTrue(Ops.KindBuilt(StepKind.Liberation)); Assert.IsTrue(Ops.IsRaid(StepKind.Liberation)); Assert.IsTrue(Ops.Startable(Ops.FirstLight)); }
 
-        [Test] public void OnlyALostOp1Uplink_RestartsAtItsStep()   // GDD-D210 (GF-3 default)
-        {
-            Assert.AreEqual(2, Ops.LossRestartStep(1, 2), "op 1's Uplink raid");
-            Assert.AreEqual(0, Ops.LossRestartStep(1, 0), "op 1's Liberation: the op starts over");
-            Assert.AreEqual(0, Ops.LossRestartStep(2, 4), "op 2's Uplink: the op starts over (GDD-D158 (4))");
-        }
-
         [Test] public void TheAlerts_Are1_2_4_5_AndTheDistrictsRunInStoryOrder_GddD172()
         {
             CollectionAssert.AreEqual(new[] { 1, 2, 4, 5 }, System.Array.ConvertAll(Ops.All, o => o.Alert));

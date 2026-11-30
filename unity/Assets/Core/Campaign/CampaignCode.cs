@@ -153,6 +153,7 @@ namespace Metr0niks.Core
                 s.Sold = new List<string>();
                 for (int i = 0; i < Parts.All.Length && i < 32; i++) if ((sold >> i & 1u) != 0) s.Sold.Add(Parts.All[i].Id);
                 p.Crack = r.ReadInt32(); s.ClimbCrack = r.ReadInt32(); s.Records.PlansLore = r.ReadInt32();   // version 18 (GDD-D158); Validate keeps each in range
+                p.DropLostRetry();   // kr0 2026-11-30: a code from the old GF-3 default, a lost op 1 Uplink waiting for its retry, is a lost op (step 0)
                 if (p.InOp && Ops.Get(p.Op) != null && p.Step >= 0 && p.Step < Ops.Get(p.Op).Route.Length)
                 {
                     // wear goes through the code at 1/255, so the decoded max armour can round 1 under the encoded one (review L1); read after the vows, which change the max

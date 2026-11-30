@@ -416,15 +416,14 @@ namespace Hardlight.Tests
             Assert.IsFalse(ReportScreen.CrackResetShown(true, false), "this pilot's meter took no reset (another op, any other end)");
         }
 
-        // GDD-D210 (review M1): a lost op 1 Uplink raid restarts at that step: the report loses the mission, never the op or its route
+        // kr0 2026-11-30 ("Losing a mission means you lose the OP run"): a lost op 1 Uplink raid reads as every lost op, OP LOST back to step 1
         [Test]
-        public void ALostOp1Uplink_ReadsAsALostMission_NotALostOp()
+        public void ALostOp1Uplink_ReadsAsALostOp_BackToTheLiberation()
         {
-            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 2, 50, HlTune.CrackTierAt(2) + 5);
-            Assert.AreEqual("UPLINK RAID LOST · RETRY THE UPLINK", d.reached);
-            StringAssert.DoesNotContain("OP LOST", d.reached); StringAssert.DoesNotContain("the op's route", d.lost);
-            StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
-            StringAssert.Contains("the op's route", d.kept);
+            var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 0, 50, HlTune.CrackTierAt(2) + 5);
+            StringAssert.StartsWith("OP LOST · BACK TO STEP 1 LIBERATION", d.reached); StringAssert.DoesNotContain("RETRY", d.reached);
+            StringAssert.Contains("the op's route", d.lost); StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Crackdown TIER 2", d.lost);
+            StringAssert.DoesNotContain("the op's route", d.kept);
         }
 
         [Test]

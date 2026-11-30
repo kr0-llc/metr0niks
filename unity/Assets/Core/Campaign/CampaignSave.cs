@@ -204,6 +204,7 @@ namespace Metr0niks.Core
                 if (OpState.InOp) OpState.Clear();
                 if (!OpState.IsDone(Ops.FirstLight) && OpState.Paid != null && OpState.Paid.Length > 0) OpState.Paid[0] = 0;
             }
+            OpState.DropLostRetry();   // kr0 2026-11-30: a lost op 1 Uplink raid waiting for its retry (the old GF-3 default) is a lost op
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
             if (NetUnlocked == null) NetUnlocked = new[] { false, true, false, true, true, false };

@@ -236,7 +236,7 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(Stops.ExposedTypes, Collection.PlansLoreTypes); Assert.AreEqual(Stops.ExposedMaskAll, Collection.PlansLoreMaskAll);
         }
 
-        // ---- GDD-D208 (EX-5/GF-5) and GDD-D210: a LIBERATED extract resets the op's meter; a lost op 1 Uplink restarts with a fresh one
+        // ---- GDD-D208 (EX-5/GF-5) and GDD-D210: a LIBERATED extract resets the op's meter; a lost op 1 Uplink loses the op with a fresh one
 
         [Test] public void ALiberationExtract_ResetsTheOpsMeterToZero()
         {
@@ -251,11 +251,11 @@ namespace Metr0niks.Core.Tests
             Assert.IsTrue(c.EndCrack(1, 100)); Assert.AreEqual(300, c.Progress.Crack, "EX-3 kept for every other end");
         }
 
-        [Test] public void ALostOp1Uplink_RestartsThereWithAFreshMeter()
+        [Test] public void ALostOp1Uplink_LosesTheOpWithAFreshMeter()   // kr0 2026-11-30
         {
             var c = Fresh(); Assert.IsNull(c.StartOp(1)); ToOp1Uplink(c);
             c.BeginRaid(9, 1, c.Progress.Step); Played(c, 1400); c.LoseOp();
-            Assert.AreEqual(2, c.Progress.Step); Assert.AreEqual(0, c.Progress.Crack); Assert.IsNull(c.Save.Validate(P));
+            Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(0, c.Progress.Crack); Assert.IsNull(c.Save.Validate(P));
         }
     }
 }
