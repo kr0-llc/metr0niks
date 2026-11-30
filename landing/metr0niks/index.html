@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><meta name="description" content="Metr0niks: a co-op mech extraction brawler. Hop in your mech, it's time to take down the State."><meta name="viewport" content="width=device-width,initial-scale=1"><title>Metr0niks</title><style>@font-face{font-family:"Bangers";src:url("assets/Bangers-Regular.ttf") format("truetype");font-display:swap}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="/metr0niks/assets/favicon.svg" type="image/svg+xml"><meta name="description" content="Metr0niks: a co-op mech extraction brawler. Hop in your mech, it's time to take down the State."><meta name="viewport" content="width=device-width,initial-scale=1"><title>Metr0niks</title><style>@font-face{font-family:"Bangers";src:url("/metr0niks/assets/Bangers-Regular.ttf") format("truetype");font-display:swap}
 :root{--ink:#0d0d10;--ink2:#17171c;--paper:#f4ecdc;--pink:#ff4f9a;--cyan:#38e1ff;--dim:#8b8a93;--fg:#e8e6e1;--disp:"Bangers","Impact",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--ink);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -15,7 +15,7 @@ a{color:var(--pink)}
 .btn svg{width:1.15em;height:1.15em;flex:none;position:relative;top:-.06em}
 
 .hero{position:relative;min-height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 16px 90px;background:#0d0d10}
-.scene{position:absolute;inset:-3%;background:url(assets/keyart-garage.jpg) 50% 50%/cover;animation:drift 26s ease-in-out infinite alternate}
+.scene{position:absolute;inset:-3%;background:url(/metr0niks/assets/keyart-garage.jpg) 50% 50%/cover;animation:drift 26s ease-in-out infinite alternate}
 @keyframes drift{from{transform:scale(1.04) translate(-.8%,0)}to{transform:scale(1.07) translate(.8%,-.6%)}}
 .neon{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
 .neon.a{background:radial-gradient(ellipse 18% 14% at 18% 28%,#ff4f9acc,transparent 70%);animation:flick 5.3s steps(1) infinite}
@@ -40,7 +40,7 @@ h1{font:400 clamp(60px,13vw,150px)/1 var(--disp);letter-spacing:.04em;margin:0;c
 .alt a:hover{color:var(--pink)}
 .links{position:absolute;left:0;right:0;bottom:22px;z-index:2;display:flex;flex-direction:column;gap:12px;align-items:center}
 .links nav a{font:400 18px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--paper);text-decoration:none;border-bottom:3px solid var(--pink);padding-bottom:3px}
-.links nav a:hover{color:var(--pink)}
+.links nav{display:flex;gap:26px}.links nav a:hover{color:var(--pink)}
 .by{font-size:12px;color:var(--dim)}
 .by a{color:var(--paper);text-decoration:none;border-bottom:1px solid var(--pink)}
 @media(max-width:640px){.cta{flex-direction:column;align-items:center}.cta .btn{width:100%;max-width:300px;justify-content:center}}
@@ -56,7 +56,7 @@ h1{font:400 clamp(60px,13vw,150px)/1 var(--disp);letter-spacing:.04em;margin:0;c
     </div>
     <div class="alt">No download? <a href="https://metr0niks.web.app/">Try the browser version</a> (early, runs slower)</div>
   </div>
-  <div class="links"><nav><a href="readme.html">Read me</a></nav><div class="by">Made by <a class="dc" href="https://discord.com/users/448952446040145931">kr<span class="z0 sm" aria-hidden="true"></span></a></div></div>
+  <div class="links"><nav><a href="/metr0niks/making.html">The making of</a><a href="/metr0niks/readme.html">Read me</a></nav><div class="by">Made by <a class="dc" href="https://discord.com/users/448952446040145931">kr<span class="z0 sm" aria-hidden="true"></span></a></div></div>
 </main>
 <script>
 (function(){
