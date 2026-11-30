@@ -112,8 +112,39 @@ namespace Hardlight.Runtime
             return true;
         }
 
-        /// A click on Dao's feed (DaoFeed): his city map line again, never over another transmission.
-        public void ReplayDao() { if (!Transmission.Busy) Transmission.Say(KrewSpeaker.Dao, OpeningLines.Dao); }
+        // ---- Dao's briefings from his feed (GDD-D231)
+
+        DaoBriefing daoBrief;
+        /// A click on Dao's feed (DaoFeed, wired by CityMapScreen): his briefing on what the map has selected (DaoBrief).
+        public void ReplayDao() => DaoBrief();
+        /// The last feed click gave a joke (a juicer cue can hang on it).
+        public bool DaoJoked => daoBrief != null && daoBrief.LastWasJoke;
+
+        /// GDD-D231: a click on Dao's feed. Clicks 1 to 3 within 20 s give the next useful line for what is selected (the orbit's op, the
+        /// viewed step, a ?, the garage), the 4th on a joke (DaoBriefing, Core); a click while a transmission is up does nothing. Every line
+        /// is a Transmission from Dao; no scrap, and the once-a-campaign greeting stays TryGreetDao's. Briefings are local to the clicker
+        /// (co-op map, slice D). With no line file the greeting line plays, as before. The line said, or null.
+        public string DaoBrief() => DaoBrief(Time.unscaledTime);
+
+        /// DaoBrief at a given clock (tests drive the 20 s window with it).
+        public string DaoBrief(float now)
+        {
+            if (daoBrief == null) daoBrief = new DaoBriefing(Campaign != null ? Campaign.Save.ClimbSeed : 0);
+            bool busy = Transmission.Busy;
+            var lines = DaoMapLines.Load();
+            string line = lines == null ? (busy ? null : OpeningLines.Dao) : daoBrief.Click(now, busy, DaoMapState(), lines);
+            if (line != null) Transmission.Say(KrewSpeaker.Dao, line);
+            return line;
+        }
+
+        /// What the map has selected: the city map's own state, or (no map built, as in tests) a fresh map at its default district.
+        CityMapState DaoMapState()
+        {
+            if (cityMap != null) return cityMap.Map;
+            var m = new CityMapState { Progress = Campaign != null ? Campaign.Progress : null, Opening = Campaign != null && !InCoop && !Campaign.OpeningGarageDone };
+            m.Open();
+            return m;
+        }
 
         /// DROP IN with no op in progress (and no stop to resume) opens the city map: the op is picked there (GDD-D181).
         public bool DropOpensMap() => Campaign != null && !InCoop && Campaign.Progress != null && !Campaign.Progress.InOp && !Campaign.AtRestStop;
@@ -127,6 +158,36 @@ namespace Hardlight.Runtime
 
         internal void SaveCampaignNow() { if (Campaign != null) Save(Campaign.Save); }
         internal void RefreshGarage() { if (Phase == Phase.Garage) garage.Refresh(); }
+    }
+
+    /// Dao's city map lines (GDD-D231): `Resources/Text/dao-map.json`, keys (DaoBriefing.KeysFor) to [Draft] lines, and his jokes. Loaded
+    /// once; null when the file is missing or unreadable. The lines keep their [Draft] tag in the file; Transmission strips it on screen.
+    public static class DaoMapLines
+    {
+        public const string ResourcePath = "Text/dao-map";
+        [System.Serializable] sealed class FileJson { public bool proposed = false; public SetJson[] sets = null; public string[] jokes = null; }
+        [System.Serializable] sealed class SetJson { public string key = null; public string[] lines = null; }
+        static DaoLines loaded; static bool tried;
+
+        public static DaoLines Parse(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            FileJson f;
+            try { f = JsonUtility.FromJson<FileJson>(json); } catch (System.ArgumentException) { return null; }
+            if (f == null || f.sets == null) return null;
+            var d = new DaoLines();
+            foreach (var s in f.sets) if (s != null) d.Set(s.key, s.lines);
+            if (f.jokes != null) d.Jokes = f.jokes;
+            return d;
+        }
+
+        public static DaoLines Load()
+        {
+            if (tried) return loaded;
+            tried = true;
+            var t = Resources.Load<TextAsset>(ResourcePath);
+            return loaded = Parse(t != null ? t.text : null);
+        }
     }
 
     /// The garage's opening beats (GDD-D181): EQUIP in TO METR0NIKS's place until a frame is on, the mech hidden until then, the powers to

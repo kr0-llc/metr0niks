@@ -65,6 +65,79 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, game.Campaign.Save.Bank, "a replay from his feed pays nothing");
         }
 
+        // ---- GDD-D231: briefings from his feed
+
+        static DaoLines FileLines() { var l = DaoMapLines.Load(); Assert.IsNotNull(l, "Resources/Text/dao-map.json loads"); return l; }
+        static System.Collections.Generic.IEnumerable<string> AllLines(DaoLines l) { foreach (var k in l.Keys) foreach (var x in l.Get(k)) yield return x; foreach (var j in l.Jokes) yield return j; }
+
+        [Test] public void TheLineFile_GivesEverySelectableCard_ThreeUsefulLines()
+        {
+            var l = FileLines();
+            var cards = new System.Collections.Generic.List<string[]> { new[] { "garage" } };
+            for (int id = 1; id <= Ops.Count; id++)
+            {
+                cards.Add(DaoBriefing.KeysFor(new CityMapState { Phase = MapPhase.Orbit, District = id }));
+                for (int i = 0; i < Ops.Get(id).Route.Length; i++)
+                    if (Ops.Get(id).Route[i] != StepKind.Hold) cards.Add(DaoBriefing.KeysFor(new CityMapState { Phase = MapPhase.District, District = id, Viewed = i }));
+            }
+            foreach (var keys in cards) Assert.GreaterOrEqual(DaoBriefing.Useful(l, keys).Count, 3, string.Join(",", keys));
+        }
+
+        [Test] public void TheLineFile_HasFiveJokesOrMore()
+        {
+            Assert.GreaterOrEqual(FileLines().Jokes.Length, 5);
+        }
+
+        [Test] public void NoUplinkLine_SaysWave()   // GDD-D228: waves are the Liberation's only
+        {
+            var l = FileLines();
+            foreach (var k in new[] { "uplink", "uplink.1", "uplink.2" }) foreach (var x in l.Get(k)) StringAssert.DoesNotContain("wave", x.ToLowerInvariant(), k);
+        }
+
+        [Test] public void NoDaoMapLine_SaysAlertOrCrackdown()   // GDD-D191, D234
+        {
+            foreach (var x in AllLines(FileLines())) { var t = x.ToLowerInvariant(); StringAssert.DoesNotContain("alert", t); StringAssert.DoesNotContain("crackdown", t); }
+        }
+
+        [Test] public void EveryDaoMapLine_FitsTwoLinesOfTheTransmission()
+        {
+            foreach (var x in AllLines(FileLines())) Assert.LessOrEqual(Transmission.StripDraft(x).Length, 100, x);
+        }
+
+        [Test] public void AClickOnTheFeed_BriefsAsDao_AndPaysNothing()
+        {
+            var game = Game(WithOpening(Opening.All));
+            var line = game.DaoBrief(0f);
+            Assert.IsNotNull(line); Assert.AreEqual(KrewSpeaker.Dao, game.Transmission.Speaker);
+            Assert.AreEqual(Transmission.StripDraft(line), Strip(game));
+            Assert.AreEqual(0, game.Campaign.Save.Bank);
+        }
+
+        static string Strip(HlGame game) { game.Transmission.Advance(); var t = game.Transmission.ShownText; game.Transmission.Advance(); return t; }
+
+        [Test] public void TheFourthQuickClick_IsAJoke()
+        {
+            var game = Game(WithOpening(Opening.All)); var jokes = FileLines().Jokes;
+            for (int i = 0; i < 3; i++) { var x = game.DaoBrief(i * 4f); CollectionAssert.DoesNotContain(jokes, x, "click " + (i + 1)); game.Transmission.Skip(); }
+            CollectionAssert.Contains(jokes, game.DaoBrief(15f));
+        }
+
+        [Test] public void AClick_WhileATransmissionIsUp_SaysNothing()
+        {
+            var game = Game(WithOpening(Opening.Intro));
+            Assert.IsTrue(game.TryGreetDao(true));
+            Assert.IsNull(game.DaoBrief(0f));
+            Assert.AreEqual(HlGame.OpeningLines.Dao, Strip(game), "the greeting is the line up, untouched");
+        }
+
+        [Test] public void AClick_BeforeTheGreeting_LeavesTheGreetingDue()
+        {
+            var game = Game(WithOpening(Opening.Intro));
+            game.DaoBrief(0f); game.Transmission.Skip();
+            Assert.IsFalse(game.Campaign.OpeningHas(Opening.DaoMet), "only the greeting marks Dao met");
+            Assert.IsTrue(game.TryGreetDao(true));
+        }
+
         [Test] public void DaosFeed_HidesInCoop()
         {
             root = new GameObject("feed root", typeof(RectTransform));

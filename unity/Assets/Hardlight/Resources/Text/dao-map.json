@@ -1,0 +1,83 @@
+{
+  "proposed": true,
+  "note": "GDD-D231: Dao's briefings from his city map feed. [Draft] lines by the implementer (2026-11-30) in Dao's voice (char.dao-mandela: dry, fast, counts in scrap) for the lore-writer and kr0; copy in content/text/_proposed/dao-city-map.md. Keys: DaoBriefing.KeysFor. No 'wave' in Uplink lines (GDD-D228); no 'alert' or 'crackdown' anywhere (GDD-D191, D234).",
+  "sets": [
+    { "key": "garage", "lines": [
+      "[Draft] Garage is Spooky J's. Frame, parts, powers. Refit there before an op starts, never after.",
+      "[Draft] Buy parts off Spooky J's list. Scrap sitting in the bank never shot anybody.",
+      "[Draft] Dz33 calibrates your Netsight in the garage. Fit the powers you'll actually press.",
+      "[Draft] Mid-op, no refits. Check your kit before you hit START, not after."
+    ] },
+    { "key": "op", "lines": [
+      "[Draft] One op at a time. Lose any mission, you lose the op. Back to step one, fresh armour.",
+      "[Draft] Armour carries from mission to mission. What you lose on step one, step two never sees.",
+      "[Draft] Every op ends on the district's Uplink. Take it and the district is ours for good."
+    ] },
+    { "key": "op.1", "lines": [
+      "[Draft] Undercity. A Liberation, then a ?, then their Uplink. The Juggernaut waits at the end.",
+      "[Draft] Take one block, flip their Uplink, and the Undercity is Krew-held. Cheapest district in town.",
+      "[Draft] Juggernaut guards the Undercity Uplink. Big, knuckle-walker. Its chest core is the price tag."
+    ] },
+    { "key": "op.2", "lines": [
+      "[Draft] Foundry Belt. Convoy, ?, Sabotage, ?, Uplink. The Warden sits on that Uplink.",
+      "[Draft] The Warden is a crab the size of a block. Strip the riders, break the legs.",
+      "[Draft] Foundry lanes are rigged: slag, drops, live floors. Shoot one lit, let it work for free."
+    ] },
+    { "key": "op.3", "lines": [
+      "[Draft] Ministry Core. A sniper on every block. Two Sabotages and a Convoy before their Uplink.",
+      "[Draft] Ministry Uplink has a big sniper team on it. Move cover to cover or pay in armour.",
+      "[Draft] Not built yet. When it is, bring a frame that can eat a sniper round."
+    ] },
+    { "key": "op.4", "lines": [
+      "[Draft] Glass Quarter. Megacorp drones fire in pairs. Kill one, the other's still aiming.",
+      "[Draft] Glass Quarter Uplink: a sniper team and a Juggernaut. Last door in the city.",
+      "[Draft] Not built yet. Last stop on the route, biggest payday. We'll get there."
+    ] },
+    { "key": "liberation", "lines": [
+      "[Draft] Liberation. Take the zone and hold it through five waves. Stand in it and it fills.",
+      "[Draft] Three State cameras watch the zone. One hit each. No LIBERATED while one stands.",
+      "[Draft] Each wave's side is called before it lands. Red arc on the ring. Face that way.",
+      "[Draft] A State unit standing in the zone stops the fill. Clear it out and the bar moves again."
+    ] },
+    { "key": "uplink", "lines": [
+      "[Draft] Uplink raid. Splice three relays, hack the terminal, kill the boss, charge the zone.",
+      "[Draft] The State streams units at you from the drop. The longer you take, the heavier it gets.",
+      "[Draft] Every splice brings a response. Fight it or run past it. The hack only needs three splices.",
+      "[Draft] Hold E to splice. Get shoved, you keep the progress. Get downed, you splice nothing."
+    ] },
+    { "key": "uplink.1", "lines": [
+      "[Draft] Undercity relays: a slum roof, the overpass, the megablock row. Your order, your walk.",
+      "[Draft] Juggernaut lands 8 seconds after the hack. Chest core opens after it blocks. Hit it there."
+    ] },
+    { "key": "uplink.2", "lines": [
+      "[Draft] Foundry relays: the smelter yard, the furnace catwalk roof, under the plate gantry.",
+      "[Draft] Warden lands after the hack. Break all four legs and it drops on its belly."
+    ] },
+    { "key": "sabotage", "lines": [
+      "[Draft] Sabotage. Plant charges at three guarded supports. Hold E at each, then get clear.",
+      "[Draft] The State will try to disarm a planted charge. Cover it till it blows.",
+      "[Draft] An alarm brings a response. A second alarm brings a double one. Plant quiet if you can."
+    ] },
+    { "key": "convoy", "lines": [
+      "[Draft] Convoy. The truck rolls only with a pilot within 12 metres. Lose the truck, lose the op.",
+      "[Draft] Impound clock. Each checkpoint buys time. At zero it's overtime, and overtime is short.",
+      "[Draft] Clampers bolt the truck in place. Kill the clamper first, or shoot the clamp off fast.",
+      "[Draft] Truck runners go for the truck, not you. Hit one and it turns on you instead."
+    ] },
+    { "key": "stop", "lines": [
+      "[Draft] That's a ?. You find out on arrival: a Chapel, the Night Bazaar or the Defector.",
+      "[Draft] A Chapel repairs free and offers a vow. The Night Bazaar sells one weapon, repairs for scrap.",
+      "[Draft] The Defector sells deals, no repair. Read the cost before you sign.",
+      "[Draft] One choice a visit: take it or walk on. Quit there and the op keeps."
+    ] }
+  ],
+  "jokes": [
+    "[Draft] Click me one more time and I bill you. Per click. In scrap.",
+    "[Draft] I'm planning an op, not running a help desk.",
+    "[Draft] That feed is forty percent feed. The rest is you, tapping the glass.",
+    "[Draft] Yes, I'm live. No, I'm not a button. ...Fine. I'm a button.",
+    "[Draft] Keep poking. The State loves a pilot with nothing to do.",
+    "[Draft] I don't ask where parts come from. I'm starting to ask where you came from.",
+    "[Draft] Every click is a minute I am not planning. Minutes are scrap. Do the math."
+  ]
+}
