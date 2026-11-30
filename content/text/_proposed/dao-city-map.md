@@ -2,14 +2,16 @@
 
 Status: **proposed** (implementer draft, 2026-11-30), for the lore-writer (critic: generate 5, keep 3) and kr0. Rule: [GDD-D231](../../../decisions/gdd-decisions.md). Speaker: `char.dao-mandela` (dry, fast, counts in scrap). In game: `unity/Assets/Hardlight/Resources/Text/dao-map.json` (this file is a copy; change both together).
 
-A click on Dao's feed on the city map gives the next line for what is selected; the 4th click within 20 s gives a joke. Checks: no "wave" in Uplink lines (GDD-D228), no "alert" or "crackdown" anywhere (GDD-D191, D234), at most 100 characters a line. Lore: `char.dao-mandela`, `char.spooky-j`, `char.dz33`, `place.garage`, `place.night-bazaar`, `char.the-defector`.
+A click on Dao's feed on the city map gives the next line for what is selected; the 4th click in a run with no 20 s gap gives a joke. Checks: no "wave" in Uplink lines (GDD-D228), no "alert" or "crackdown" anywhere (GDD-D191, D234), at most 100 characters a line. Lore: `char.dao-mandela`, `char.spooky-j`, `char.dz33`, `place.garage`, `place.night-bazaar`, `char.the-defector`.
+
+Revised 2026-11-30 after the critic round (`feedback/synthetic/critic/2026-11-30-dao-city-map.verdicts.json`): garage lines 1 and 4, the Warden's size, Sabotage's site count, four jokes replaced.
 
 ## `garage`: The Krew's garage (selected on the orbit)
 
-- Garage is Spooky J's. Frame, parts, powers. Refit there before an op starts, never after.
+- Krew's garage. Spooky J's bench, Dz33's rig.
 - Buy parts off Spooky J's list. Scrap sitting in the bank never shot anybody.
 - Dz33 calibrates your Netsight in the garage. Fit the powers you'll actually press.
-- Mid-op, no refits. Check your kit before you hit START, not after.
+- No garage refits mid-op.
 
 ## `op`: Any op on the orbit (after its own lines)
 
@@ -26,7 +28,7 @@ A click on Dao's feed on the city map gives the next line for what is selected; 
 ## `op.2`: Orbit: op 2, Foundry Belt
 
 - Foundry Belt. Convoy, ?, Sabotage, ?, Uplink. The Warden sits on that Uplink.
-- The Warden is a crab the size of a block. Strip the riders, break the legs.
+- The Warden is a crab you can walk under. Strip the riders, break the legs.
 - Foundry lanes are rigged: slag, drops, live floors. Shoot one lit, let it work for free.
 
 ## `op.3`: Orbit: op 3, Ministry Core (not built)
@@ -67,7 +69,7 @@ A click on Dao's feed on the city map gives the next line for what is selected; 
 
 ## `sabotage`: District: a Sabotage step
 
-- Sabotage. Plant charges at three guarded supports. Hold E at each, then get clear.
+- Sabotage. Plant charges at the guarded supports. Hold E at each, then get clear.
 - The State will try to disarm a planted charge. Cover it till it blows.
 - An alarm brings a response. A second alarm brings a double one. Plant quiet if you can.
 
@@ -85,12 +87,11 @@ A click on Dao's feed on the city map gives the next line for what is selected; 
 - The Defector sells deals, no repair. Read the cost before you sign.
 - One choice a visit: take it or walk on. Quit there and the op keeps.
 
-## Jokes (4th click within 20 s on)
+## Jokes (4th click on, each under 20 s after the last)
 
 - Click me one more time and I bill you. Per click. In scrap.
-- I'm planning an op, not running a help desk.
+- Clicks don't buy parts. Scrap buys parts. You're spending the wrong one.
 - That feed is forty percent feed. The rest is you, tapping the glass.
-- Yes, I'm live. No, I'm not a button. ...Fine. I'm a button.
-- Keep poking. The State loves a pilot with nothing to do.
 - I don't ask where parts come from. I'm starting to ask where you came from.
-- Every click is a minute I am not planning. Minutes are scrap. Do the math.
+- Tap again and it's a fee. Talking is free. Silence costs extra.
+- This feed is for planning. Right now it's for watching you click.

@@ -3,10 +3,10 @@
   "note": "GDD-D231: Dao's briefings from his city map feed. [Draft] lines by the implementer (2026-11-30) in Dao's voice (char.dao-mandela: dry, fast, counts in scrap) for the lore-writer and kr0; copy in content/text/_proposed/dao-city-map.md. Keys: DaoBriefing.KeysFor. No 'wave' in Uplink lines (GDD-D228); no 'alert' or 'crackdown' anywhere (GDD-D191, D234).",
   "sets": [
     { "key": "garage", "lines": [
-      "[Draft] Garage is Spooky J's. Frame, parts, powers. Refit there before an op starts, never after.",
+      "[Draft] Krew's garage. Spooky J's bench, Dz33's rig.",
       "[Draft] Buy parts off Spooky J's list. Scrap sitting in the bank never shot anybody.",
       "[Draft] Dz33 calibrates your Netsight in the garage. Fit the powers you'll actually press.",
-      "[Draft] Mid-op, no refits. Check your kit before you hit START, not after."
+      "[Draft] No garage refits mid-op."
     ] },
     { "key": "op", "lines": [
       "[Draft] One op at a time. Lose any mission, you lose the op. Back to step one, fresh armour.",
@@ -20,7 +20,7 @@
     ] },
     { "key": "op.2", "lines": [
       "[Draft] Foundry Belt. Convoy, ?, Sabotage, ?, Uplink. The Warden sits on that Uplink.",
-      "[Draft] The Warden is a crab the size of a block. Strip the riders, break the legs.",
+      "[Draft] The Warden is a crab you can walk under. Strip the riders, break the legs.",
       "[Draft] Foundry lanes are rigged: slag, drops, live floors. Shoot one lit, let it work for free."
     ] },
     { "key": "op.3", "lines": [
@@ -54,7 +54,7 @@
       "[Draft] Warden lands after the hack. Break all four legs and it drops on its belly."
     ] },
     { "key": "sabotage", "lines": [
-      "[Draft] Sabotage. Plant charges at three guarded supports. Hold E at each, then get clear.",
+      "[Draft] Sabotage. Plant charges at the guarded supports. Hold E at each, then get clear.",
       "[Draft] The State will try to disarm a planted charge. Cover it till it blows.",
       "[Draft] An alarm brings a response. A second alarm brings a double one. Plant quiet if you can."
     ] },
@@ -73,11 +73,10 @@
   ],
   "jokes": [
     "[Draft] Click me one more time and I bill you. Per click. In scrap.",
-    "[Draft] I'm planning an op, not running a help desk.",
+    "[Draft] Clicks don't buy parts. Scrap buys parts. You're spending the wrong one.",
     "[Draft] That feed is forty percent feed. The rest is you, tapping the glass.",
-    "[Draft] Yes, I'm live. No, I'm not a button. ...Fine. I'm a button.",
-    "[Draft] Keep poking. The State loves a pilot with nothing to do.",
     "[Draft] I don't ask where parts come from. I'm starting to ask where you came from.",
-    "[Draft] Every click is a minute I am not planning. Minutes are scrap. Do the math."
+    "[Draft] Tap again and it's a fee. Talking is free. Silence costs extra.",
+    "[Draft] This feed is for planning. Right now it's for watching you click."
   ]
 }

@@ -120,7 +120,7 @@ namespace Hardlight.Runtime
         /// The last feed click gave a joke (a juicer cue can hang on it).
         public bool DaoJoked => daoBrief != null && daoBrief.LastWasJoke;
 
-        /// GDD-D231: a click on Dao's feed. Clicks 1 to 3 within 20 s give the next useful line for what is selected (the orbit's op, the
+        /// GDD-D231: a click on Dao's feed. Clicks 1 to 3 of a run (20 s with no click starts a new one) give the next useful line for what is selected (the orbit's op, the
         /// viewed step, a ?, the garage), the 4th on a joke (DaoBriefing, Core); a click while a transmission is up does nothing. Every line
         /// is a Transmission from Dao; no scrap, and the once-a-campaign greeting stays TryGreetDao's. Briefings are local to the clicker
         /// (co-op map, slice D). With no line file the greeting line plays, as before. The line said, or null.
