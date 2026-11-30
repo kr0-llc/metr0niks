@@ -24,7 +24,14 @@ namespace SailOut.EditorTools
                 var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
                 if (!m || !m.shader) continue;
                 string s = m.shader.name;
-                if (s.StartsWith("DLNK Shaders/ASE/SciFi/Hologram") || s.StartsWith("DLNK Shaders/ASE/SciFi/ScreenGlitchy"))
+                if (s.Contains("WaterSimple"))
+                {
+                    // Daelonik's ASE water renders black in URP (visual critic 2026-11-30): dark wet URP Lit instead
+                    var lit = Shader.Find("Universal Render Pipeline/Lit");
+                    m.shader = lit; m.SetColor("_BaseColor", new Color(0.03f, 0.05f, 0.07f)); m.SetFloat("_Smoothness", 0.92f); m.SetFloat("_Metallic", 0.1f);
+                    n++;
+                }
+                else if (s.StartsWith("DLNK Shaders/ASE/SciFi/Hologram") || s.StartsWith("DLNK Shaders/ASE/SciFi/ScreenGlitchy"))
                 {
                     bool holo = s.Contains("Hologram");
                     m.shader = neon;

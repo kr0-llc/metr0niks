@@ -1,4 +1,4 @@
-// tools/desk (Project Desk M1): path guard, Cloudflare Access JWT check, URL-mode desk data, and the server end to end.
+// tools/desk (Project Desk): path guard, Cloudflare Access JWT check, Tailscale logins, the lore agent endpoint, URL-mode desk data, and the server end to end.
 // Dependency-free (node:crypto keys, node:http); thumbnails are off here (no Pillow needed), so ?w= serves the original.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +9,11 @@ import assert from 'node:assert/strict';
 import { ROOT } from '../../tools/rag/lib.mjs';
 import { resolveMedia, createThumbs, typeHeaders } from '../../tools/desk/media.mjs';
 import { createAccessVerifier, teamOrigin } from '../../tools/desk/access.mjs';
-import { createDesk, hostAllowed, checkExposure, watchTree } from '../../tools/desk/server.mjs';
+import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } from '../../tools/desk/server.mjs';
+import { createAsk } from '../../tools/desk/ask.mjs';
+import { createStore } from '../../tools/desk/store.mjs';
+import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
+import { execFileSync } from 'node:child_process';
 import { buildData, collect } from '../../tools/review/build.mjs';
 
 let n = 0;
@@ -121,15 +125,15 @@ ok(Object.values(D.served).every(u => u.startsWith('/media/') && /\.(glb|gltf)$/
 ok(D.items.filter(i => i.kind === 'audio').every(i => i.audio.served.startsWith('/media/')), 'audio served from /media/');
 
 // ---------- the server ----------
-assert.throws(() => checkExposure(['desk.example.com'], null), /Access is not configured/); n++;
+assert.throws(() => checkExposure(['desk.example.com'], null), /nor Tailscale is configured/); n++;
 assert.throws(() => createDesk({ root: repo, hosts: ['desk.example.com'], thumbs: createThumbs(path.join(tmp, 't0'), { workers: 0 }), watch: false }), /Access/); n++;
 ok((() => { checkExposure([], null); checkExposure(['desk.example.com'], verify); return true; })(), 'localhost without Access, or a tunnel host with Access, is fine (F2)');
 
-const get = (srv, p, { method = 'GET', headers = {} } = {}) => new Promise((resolve, reject) => {
+const get = (srv, p, { method = 'GET', headers = {}, body = null } = {}) => new Promise((resolve, reject) => {
   const r = http.request({ host: '127.0.0.1', port: srv.address().port, path: p, method, headers }, res => {
     const chunks = []; res.on('data', c => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
   });
-  r.on('error', reject); r.end();
+  r.on('error', reject); r.end(body);
 });
 const thumbsOff = createThumbs(path.join(tmp, 'thumbs'), { workers: 0 });
 const srv = createDesk({ root: ROOT, thumbs: thumbsOff, watch: false });
@@ -224,6 +228,121 @@ try {
   h = await get(locked, '/healthz', { headers: { 'Cf-Access-Jwt-Assertion': sign(good) } });
   ok('commit' in JSON.parse(h.body.toString()), 'Access on: /healthz details with a token');
 } finally { locked.close(); }
+
+// Tailscale mode: the ts.net host needs an allowed Tailscale-User-Login; localhost passes; the lore agent is same-origin only.
+const ts = tailscaleFromEnv({ DESK_TAILSCALE_USERS: ' Owner@Example.com ' });
+ok(ts.has('owner@example.com') && tailscaleFromEnv({}) === null, 'Tailscale logins from env');
+ok((() => { checkExposure(['kr0-home.example.ts.net'], null, ts); return true; })(), 'a ts.net host with Tailscale logins is fine');
+const prompts = [];
+const fakeAsk = createAsk({ root: ROOT, run: async prompt => { prompts.push(prompt); return { text: 'The Juggernaut is 8 m. [lore/x.md]\n\nTags: #juggernaut', ms: 5 }; } });
+const tsd = createDesk({ root: ROOT, thumbs: createThumbs(path.join(tmp, 't4'), { workers: 0 }), watch: false, tailscale: ts, hosts: ['kr0-home.example.ts.net'], data: () => ({ ...D }), ask: fakeAsk });
+await new Promise(r => tsd.listen(0, '127.0.0.1', r));
+try {
+  const H = 'kr0-home.example.ts.net';
+  ok((await get(tsd, '/', { headers: { Host: H } })).status === 403, 'Tailscale: no login is refused');
+  ok((await get(tsd, '/', { headers: { Host: H, 'Tailscale-User-Login': 'someone@else.com' } })).status === 403, 'Tailscale: another login is refused');
+  ok((await get(tsd, '/', { headers: { Host: H, 'Tailscale-User-Login': 'owner@example.com' } })).status === 200, 'Tailscale: the owner passes');
+  ok((await get(tsd, '/')).status === 200, 'Tailscale: localhost still passes');
+  const q = JSON.stringify({ question: 'How big is the Juggernaut?', history: [{ role: 'me', text: 'hi' }] });
+  ok((await get(tsd, '/api/ask', { method: 'POST', headers: { Host: H, 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: q })).status === 403, 'ask: refused without the login');
+  ok((await get(tsd, '/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: q })).status === 403, 'ask: refused without the X-Desk header (cross-site)');
+  ok((await get(tsd, '/api/ask')).status === 405, 'ask: POST only');
+  let r = await get(tsd, '/api/ask', { method: 'POST', headers: { Host: H, 'Tailscale-User-Login': 'owner@example.com', 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: q });
+  const j = JSON.parse(r.body.toString());
+  ok(r.status === 200 && /Juggernaut/.test(j.text) && Array.isArray(j.sources) && j.sources.length > 0, 'ask: answers with sources');
+  ok(prompts.length === 1 && /# Search results/.test(prompts[0]) && /How big is the Juggernaut/.test(prompts[0]) && /kr0: hi/.test(prompts[0]), 'ask: the prompt carries search results, history and the question');
+  r = await get(tsd, '/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: '{"question":""}' });
+  ok(r.status === 400, 'ask: empty question is a 400');
+  ok((await get(tsd, '/media/BOARD.md', { method: 'POST' })).status === 405, 'Tailscale: other writes stay refused');
+} finally { tsd.close(); }
+
+// ---------- the desk's database and Submit (marking on the PC) ----------
+{
+  const sh = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) }).trim();   // a git hook leaks GIT_DIR into npm test
+  const origin = path.join(tmp, 'origin.git'), clone = path.join(tmp, 'deskclone'), other = path.join(tmp, 'other');
+  sh(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
+  sh(tmp, 'clone', '-q', origin, other); sh(other, 'checkout', '-q', '-b', 'main');
+  fs.mkdirSync(path.join(other, 'review'), { recursive: true });
+  fs.writeFileSync(path.join(other, 'review/marks.json'), JSON.stringify({ _how: 'x', marks: { 'q-old': { mark: 'keep', note: 'old', keep: [], rev: 'r0', at: '2026-11-01T00:00:00Z', done: true } } }, null, 2) + '\n');
+  sh(other, 'add', '-A'); sh(other, 'commit', '-q', '-m', 'init'); sh(other, 'push', '-q', 'origin', 'main');
+  sh(tmp, 'clone', '-q', origin, clone);
+
+  // store: atomic file, reload, seed never overwrites, id and size guards
+  const dbFile = path.join(tmp, 'data/db.json');
+  let st = createStore(dbFile);
+  st.set('drafts', 'q-a', { mark: 'keep', note: 'n' }); st.update('drafts', 'q-a', { note: 'n2' });
+  ok(st.get('drafts', 'q-a').note === 'n2' && st.get('drafts', 'q-a').mark === 'keep', 'store: set then merge-update');
+  st = createStore(dbFile);
+  ok(st.get('drafts', 'q-a').note === 'n2', 'store: reloaded from the file');
+  ok(st.seed('marks', { 'q-old': { mark: 'keep' }, 'q-new': { mark: 'fix' } }) === 2 && st.seed('marks', { 'q-old': { mark: 'DROP' } }) === 0 && st.get('marks', 'q-old').mark === 'keep', 'store: seed adds missing docs and never overwrites');
+  assert.throws(() => st.set('nope', 'a', {}), /unknown collection/); assert.throws(() => st.set('drafts', '../x', {}), /bad id/); assert.throws(() => st.set('drafts', 'a', 'str'), /JSON object/); n += 3;
+  assert.throws(() => st.set('drafts', 'big', { x: 'y'.repeat(300e3) }), /too large/); n++;
+  st.delete('drafts', 'q-a'); ok(st.get('drafts', 'q-a') === undefined, 'store: delete');
+  ok(seedMarks(clone, createStore(path.join(tmp, 'data/db2.json'))) === 1, 'seedMarks copies review/marks.json into the store');
+
+  // Submit: transcribe, commit, push (with one rejected push re-applied), idempotent, and the failure paths
+  const store = createStore(path.join(tmp, 'data/db3.json'));
+  const items = new Map([['q-x', { id: 'q-x', title: 'A question', kind: 'question', rev: 'r1' }], ['art-1', { id: 'art-1', title: 'Art', kind: 'art', rev: 'r2' }]]);
+  const real = gitIn(clone); let pushes = 0;
+  const git = args => (args[0] === 'push' && ++pushes === 1) ? Promise.reject(new Error('rejected: fetch first')) : real(args);
+  const fired = [];
+  const sub = createSubmitter({ root: clone, store, git, collectItems: () => items, fire: async x => { fired.push(x.text); return 'sent'; }, now: () => new Date('2026-11-30T22:00:00Z') });
+  const sid = 'sub-20261130220000-1';
+  store.set('submissions', sid, { at: '2026-11-30T22:00:00Z', status: 'new', count: 2, ids: ['q-x', 'art-1'], items: [{ id: 'q-x', title: 'A question', mark: 'Option B', note: 'because', tags: ['x'], thread: 'cmsg_1', owner: 'Owner T' }, { id: 'art-1', title: 'Art', mark: 'keep', note: '', tags: [], thread: 'coordinator', owner: 'Project coordinator' }] });
+  await assert.rejects(sub.submit(sid), /no marks yet/); n++;
+  store.set('marks', 'q-x', { mark: 'Option B', note: 'because', keep: [], tags: ['x'], rev: 'r1', at: '2026-11-30T21:59:00Z', submission: sid });
+  store.set('marks', 'art-1', { mark: 'keep', note: '', keep: ['art/a.png'], tags: [], rev: 'r2', at: '2026-11-30T21:59:10Z', submission: sid });
+  sh(other, 'pull', '-q', 'origin', 'main'); fs.writeFileSync(path.join(other, 'BOARD.md'), 'x'); sh(other, 'add', '-A'); sh(other, 'commit', '-q', '-m', 'someone pushed'); sh(other, 'push', '-q', 'origin', 'main');
+  const r = await sub.submit(sid);
+  ok(r.ok && r.status === 'transcribed' && /^[0-9a-f]{7,}$/.test(r.commit) && r.notified === 'sent' && pushes === 2, 'Submit: transcribed after one rejected push, commit and routine fired');
+  ok(fired.length === 1 && fired[0].includes(sid) && fired[0].includes(r.commit), 'Submit: the fire names the submission and the commit');
+  sh(other, 'pull', '-q', 'origin', 'main');
+  const mj = JSON.parse(fs.readFileSync(path.join(other, 'review/marks.json'), 'utf8'));
+  ok(mj.marks['q-x'].note === 'because' && mj.marks['q-x'].mark === 'Option B' && mj.marks['q-x'].submission === sid && mj.marks['art-1'].keep[0] === 'art/a.png' && mj.marks['q-old'].done === true, 'Submit: marks word for word in review/marks.json on origin; older marks kept');
+  const fb = fs.readFileSync(path.join(other, 'feedback/human/2026-11-30-review-desk-marks.md'), 'utf8');
+  ok(fb.includes('| q-x | A question | Option B #x |  | because |') && fb.includes('| art-1 | Art | keep | a.png |  |'), 'Submit: kr0\'s words transcribed verbatim to feedback/human');
+  const sj = JSON.parse(fs.readFileSync(path.join(other, `review/submissions/${sid}.json`), 'utf8'));
+  ok(sj.status === 'new' && sj.via === 'desk' && sj.items[0].thread === 'cmsg_1' && sj.items[0].owner === 'Owner T' && /question|record/i.test(sj.items[0].next), 'Submit: review/submissions/<id>.json routes each item to its owner thread');
+  ok(sh(other, 'log', '--format=%s', '-3').split('\n').includes(`Review Desk: transcribe submission ${sid}`) && fs.existsSync(path.join(other, 'BOARD.md')), 'Submit: one commit on top of what others pushed');
+  const again = await sub.submit(sid);
+  ok(again.commit === r.commit && fired.length === 1 && sh(clone, 'rev-list', '--count', 'HEAD') === sh(other, 'rev-list', '--count', 'HEAD'), 'Submit is idempotent: no second commit, no second fire');
+  // a thread routes it and pushes status received; the next pull copies it back
+  sj.status = 'received'; sj.received_at = '2026-11-30T22:30:00Z'; sj.routed = ['cmsg_1'];
+  fs.writeFileSync(path.join(other, `review/submissions/${sid}.json`), JSON.stringify(sj)); sh(other, 'add', '-A'); sh(other, 'commit', '-q', '-m', 'routed'); sh(other, 'push', '-q', 'origin', 'main');
+  sh(clone, 'pull', '-q', '--ff-only', 'origin', 'main');
+  ok(syncSubmissionFiles(clone, store) === 1 && store.get('submissions', sid).status === 'received' && store.get('submissions', sid).routed[0] === 'cmsg_1', 'a routed submission (status received in git) shows in the store');
+  // a clone on another branch refuses; the marks stay in the store with the error
+  sh(clone, 'checkout', '-q', '-b', 'wip');
+  const sid2 = 'sub-2'; store.set('submissions', sid2, { at: 'x', status: 'new', ids: ['q-y'], items: [] }); store.set('marks', 'q-y', { mark: 'keep', rev: 'r', at: '2026-11-30T22:05:00Z', submission: sid2 });
+  await assert.rejects(sub.submit(sid2), /could not save to the repo.*not main/); n++;
+  ok(store.get('submissions', sid2).status === 'new' && /not main/.test(store.get('submissions', sid2).error) && store.get('marks', 'q-y').mark === 'keep', 'a failed Submit keeps the marks and says why');
+  sh(clone, 'checkout', '-q', 'main');
+  // the optional HTTP fire
+  const calls = [];
+  const f = fireFromEnv({ DESK_FIRE_URL: 'https://x.test/fire', DESK_FIRE_TOKEN: 'tok' }, async (u, o) => { calls.push([u, o]); return { ok: false, status: 401 }; });
+  ok(await f({ text: 'hi' }) === 'HTTP 401' && calls[0][1].headers.Authorization === 'Bearer tok' && JSON.parse(calls[0][1].body).text === 'hi' && fireFromEnv({}) === null, 'the HTTP fire: bearer token, text body, reports the status; off without a token');
+
+  // the API: same-origin writes only, ETag polling, Submit through the server
+  const api = createDesk({ root: ROOT, thumbs: createThumbs(path.join(tmp, 't5'), { workers: 0 }), watch: false, data: () => ({ ...D }), store: createStore(path.join(tmp, 'data/db4.json')), submitter: { submit: async x => ({ ok: true, status: 'transcribed', commit: 'abc1234', notified: 'off', sid: x }), busy: () => false } });
+  await new Promise(r => api.listen(0, '127.0.0.1', r));
+  try {
+    const J = { 'Content-Type': 'application/json', 'X-Desk': 'db' };
+    ok((await get(api, '/api/db/drafts/q-a', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{"mark":"keep"}' })).status === 403, 'api: a write without X-Desk is refused');
+    ok((await get(api, '/api/db/drafts/q-a', { method: 'PUT', headers: { 'X-Desk': 'db' }, body: '{}' })).status === 415, 'api: a write must be JSON');
+    ok((await get(api, '/api/db/drafts/q-a', { method: 'PUT', headers: J, body: '{"mark":"keep","note":"hi"}' })).status === 200, 'api: PUT a draft');
+    let g = await get(api, '/api/db/drafts');
+    ok(g.status === 200 && JSON.parse(g.body).docs['q-a'].note === 'hi' && g.headers.etag, 'api: GET the collection with an ETag');
+    ok((await get(api, '/api/db/drafts', { headers: { 'If-None-Match': g.headers.etag } })).status === 304, 'api: unchanged collection answers 304');
+    await get(api, '/api/db/drafts/q-a', { method: 'PATCH', headers: J, body: '{"note":"hi2"}' });
+    g = await get(api, '/api/db/drafts'); ok(JSON.parse(g.body).docs['q-a'].note === 'hi2' && JSON.parse(g.body).docs['q-a'].mark === 'keep', 'api: PATCH merges');
+    ok((await get(api, '/api/db/nope')).status === 404 && (await get(api, '/api/db/drafts/..%2Fx', { method: 'PUT', headers: J, body: '{}' })).status === 400, 'api: unknown collection 404, bad id 400');
+    ok((await get(api, '/api/db/drafts/q-a', { method: 'DELETE', headers: J })).status === 200 && !('q-a' in JSON.parse((await get(api, '/api/db/drafts')).body).docs), 'api: DELETE');
+    const sres = await get(api, '/api/submit/sub-1', { method: 'POST', headers: { 'X-Desk': 'db' } });
+    ok(sres.status === 200 && JSON.parse(sres.body).commit === 'abc1234', 'api: POST /api/submit/<id> runs Submit');
+    ok((await get(api, '/api/submit/sub-1', { method: 'POST' })).status === 403, 'api: Submit needs X-Desk too');
+    ok(/"readonly":false/.test((await get(api, '/')).body.toString()), 'with a store the page is not read only');
+  } finally { api.close(); }
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`desk: ok (${n} checks)`);

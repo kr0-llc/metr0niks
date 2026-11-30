@@ -1,5 +1,5 @@
 {
-  "_how": "Settings the Review Desk page reads at build. notify: the scheduled task the page fires on Submit (each run starts a thread that transcribes the submission). sync: the task behind the desk's Sync now button (kr0 2026-11-30); it has no schedule and only kr0's button fires it, never a thread. See review/README.md, Sync.",
+  "_how": "The frozen claude.ai artifact desk's settings (notify, sync triggers) and the models it stopped serving. Since 2026-11-30 the desk is a service on kr0-linux (tools/desk/, review/README.md, 'The desk service'): no sync, Submit saves to git itself.",
   "url": "https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i",
   "notify": {
     "server": "Claude Code Remote",
@@ -28,5 +28,9 @@
     "art/hardlight/meshes/juggernaut/juggernaut-torso-headless.glb",
     "art/hardlight/meshes/juggernaut/juggernaut-torso-hump.glb",
     "art/hardlight/meshes/warden/warden-claw-palm.raw.glb"
-  ]
+  ],
+  "service": {
+    "url": "https://kr0-home.tail0245a1.ts.net:4317",
+    "note": "tailnet only; kr0's Tailscale login"
+  }
 }

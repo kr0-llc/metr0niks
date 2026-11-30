@@ -1,10 +1,10 @@
-# Project Desk (M1, read only) as a systemd user service on kr0's PC: http://127.0.0.1:4317, local only.
+# Project Desk as a systemd user service on kr0's PC: http://127.0.0.1:4317, reached from kr0's devices through `tailscale serve`.
 # Install: see tools/desk/README.md. The desk serves its own clone (plan section 1), never kr0's working checkout.
 [Unit]
-Description=Metr0niks Project Desk (127.0.0.1:4317, local only)
-X-Metr0niks-Status=on-ask
+Description=Metr0niks Project Desk (127.0.0.1:4317; tailnet via tailscale serve on 4317)
+X-Metr0niks-Status=on
 X-Metr0niks-Readme=tools/desk/README.md
-X-Metr0niks-Note=start it when kr0 wants the Project Desk
+X-Metr0niks-Note=kr0's desk on the phone: https://<this PC>.ts.net:4317 (tailnet only); the lore agent runs claude -p here
 After=network-online.target
 Wants=network-online.target
 
@@ -14,8 +14,8 @@ ExecStart=/usr/bin/env node tools/desk/server.mjs
 Environment=DESK_PORT=4317
 # Pull origin/main every 60 s (the clone never holds local edits).
 Environment=DESK_PULL=1
-# Later (Cloudflare, not in M1): DESK_HOSTS, DESK_ACCESS_TEAM, DESK_ACCESS_AUD, DESK_ACCESS_EMAILS in this file
-# (mode 600, outside the repo). Leave it absent for localhost only; the leading - makes it optional.
+# DESK_HOSTS (the ts.net name) and DESK_TAILSCALE_USERS (kr0's Tailscale login) live in this file
+# (mode 600, outside the repo; Cloudflare Access settings would go here too). Leave it absent for localhost only; the leading - makes it optional.
 EnvironmentFile=-%h/.config/metr0niks-desk/secrets.env
 Restart=always
 RestartSec=3

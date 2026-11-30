@@ -345,6 +345,29 @@ function save(it, patch) {
   setStatus('Staging…');
   return (unstage ? dcol.doc(it.id).delete() : dcol.doc(it.id).set(m)).then(() => { setStatus(unstage ? 'Unstaged' : 'Staged · submit when ready'); return true; }).catch(e => { setStatus('Not saved: ' + (e?.message || e?.code || 'error')); return false; });
 }
+// Server mode: the desk's own database over /api/db (tools/desk/store.mjs), with the artifact db's shape:
+// collection(c).doc(id).set / update / delete and collection(c).onSnapshot(cb, err); changes are polled every 4 s (ETag).
+function makeServerDb() {
+  const cache = {}, subs = {};
+  async function pull(c) {
+    const r = await fetch('/api/db/' + c, { headers: cache[c]?.etag ? { 'If-None-Match': cache[c].etag } : {} });
+    if (r.status === 304) return false;
+    if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { code: 'http_' + r.status });
+    const j = await r.json(); cache[c] = { etag: r.headers.get('ETag'), docs: j.docs || {} }; return true;
+  }
+  const emit = c => { const docs = Object.entries(cache[c].docs).map(([id, d]) => ({ id, data: () => d })); for (const x of subs[c] || []) x.cb({ docs }); };
+  async function tick(c) { try { if (await pull(c)) emit(c); } catch (e) { for (const x of subs[c] || []) if (x.err) x.err(e); } }
+  async function write(method, c, id, body) {
+    const r = await fetch('/api/db/' + c + '/' + encodeURIComponent(id), { method, headers: body ? { 'X-Desk': 'db', 'Content-Type': 'application/json' } : { 'X-Desk': 'db' }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) {} throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { code: 'http_' + r.status }); }
+    tick(c);
+  }
+  setInterval(() => { if (!document.hidden) for (const c of Object.keys(subs)) tick(c); }, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const c of Object.keys(subs)) tick(c); });
+  return { collection: c => ({
+    doc: id => ({ set: d => write('PUT', c, id, d), update: d => write('PATCH', c, id, d), delete: () => write('DELETE', c, id) }),
+    onSnapshot(cb, err) { (subs[c] ||= []).push({ cb, err }); tick(c); return () => {}; } }) };
+}
 function setStatus(s) { document.getElementById('status').textContent = s; }
 
 const todoItems = () => D.items.filter(it => !it.parent && isActionable(it) && isOpen(it));
@@ -626,7 +649,9 @@ function trayButton() {
 }
 const typingNow = () => document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || (document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text'));
 let lastSent = null;   // the submission made in this visit, shown at the top of the Submit page
-const SUBSTATE = s => s.status === 'received' ? `Claude received it ${String(s.received_at || '').slice(0, 16).replace('T', ' ')}${s.commit ? ' · commit ' + s.commit : ''}`
+const SUBSTATE = s => s.status === 'transcribed' ? `Saved to the repo${s.commit ? ' (commit ' + s.commit + ')' : ''}, word for word. ${s.notified === 'sent' ? 'Claude was pinged and passes each mark to its thread.' : 'Claude passes each mark to its thread when it next reads the desk.'}`
+  : s.status === 'new' && s.error ? `Not saved to the repo yet: ${s.error}. Retry saving below; your marks are safe here.`
+  : s.status === 'received' ? `Claude received it ${String(s.received_at || '').slice(0, 16).replace('T', ' ')}${s.commit ? ' · commit ' + s.commit : ''}`
   : s.notified === 'sent' ? 'Sent. Claude was pinged: it copies your marks into the repo and passes each one to its thread.'
   : s.notified ? `Sent and saved. Claude was not pinged (${s.notified}); the next thread that reads the desk picks it up.` : 'Sending…';
 const ownerTitle = it => (it?.owner?.title) || 'Project coordinator (routes it)';
@@ -668,7 +693,7 @@ function submitPage() {
     box.append(el('h3', { class: 'sh' }, 'Earlier submissions'));
     box.append(el('div', { class: 'panel' }, recent.map(s => el('div', { class: 'row', style: 'cursor:default' },
       el('div', { class: 'top' }, el('b', { style: 'flex:1' }, `${s.count || (s.ids || []).length} marks · ${String(s.at || '').slice(0, 16).replace('T', ' ')}`),
-        s.status !== 'received' && s.notified && s.notified !== 'sent' ? el('button', { type: 'button', class: 'btn small', onclick: async e => { e.currentTarget.disabled = true; const n = await notify(s.id); scol.doc(s.id).update({ notified: n }).catch(() => {}); } }, 'Ping Claude') : null),
+        (SERVER ? s.status === 'new' : s.status !== 'received' && s.notified && s.notified !== 'sent') ? el('button', { type: 'button', class: 'btn small', onclick: async e => { e.currentTarget.disabled = true; const n = await notify(s.id); if (!SERVER) scol.doc(s.id).update({ notified: n }).catch(() => {}); } }, SERVER ? 'Retry saving' : 'Ping Claude') : null),
       el('span', {}, SUBSTATE(s)),
       Array.isArray(s.next) && s.next.length ? el('span', {}, s.next.map(x => x && typeof x === 'object' ? `${x.id || ''}: ${x.next || ''}` : x ? String(x) : '').filter(Boolean).join(' · ')) : typeof s.next === 'string' && s.next ? el('span', {}, s.next) : null))));
   }
@@ -680,6 +705,14 @@ function stale() { const t = Date.parse(String(D.built).replace(' ', 'T')); retu
 (() => { const b = document.getElementById('syncb'); if (!b || !D.sync || D.readonly) return; b.hidden = false;
   b.onclick = async () => { b.disabled = true; b.textContent = 'Syncing…'; const n = await notify(null, D.sync); b.textContent = n === 'sent' ? 'Sync asked · reload in ~15 min' : 'Sync not sent: ' + n; if (n !== 'sent') b.disabled = false; }; })();
 async function notify(sid, trig) {
+  if (SERVER) {   // the desk server saves the submission to git (and fires a routine when one is set up)
+    try {
+      const r = await fetch('/api/submit/' + encodeURIComponent(sid), { method: 'POST', headers: { 'X-Desk': 'db' } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return j.error || 'HTTP ' + r.status;
+      return j.notified === 'sent' ? 'sent' : 'saved';
+    } catch (e) { return 'could not reach the desk'; }
+  }
   const N = trig || D.notify; if (!N) return 'off';
   let mcp = null; try { mcp = await window.claude?.use?.('mcp'); } catch (e) { mcp = null; }
   if (!mcp) return 'connector not available here';
@@ -708,10 +741,10 @@ async function submit(btn) {
     for (const id of ids) if (drafts[id] && drafts[id].at === snap[id].at) { await dcol.doc(id).delete(); delete drafts[id]; }
   } catch (e) { submitting = false; setStatus('Submit failed: ' + (e?.code || e?.message || 'error') + '. Your staged marks are still here; try again.'); render(true); return; }
   submitting = false; window.scrollTo(0, 0);
-  setStatus('Submitted · pinging Claude…'); trayButton(); render(true);
+  setStatus(SERVER ? 'Submitted · saving to the repo…' : 'Submitted · pinging Claude…'); trayButton(); render(true);
   const n = await notify(sid);
-  scol.doc(sid).update({ notified: n }).catch(() => {});
-  setStatus(n === 'sent' ? 'Submitted · Claude pinged' : 'Submitted · Claude not pinged (see Staged marks)');
+  if (!SERVER) scol.doc(sid).update({ notified: n }).catch(() => {});
+  setStatus(n === 'sent' ? 'Submitted · Claude pinged' : n === 'saved' ? 'Submitted · saved to the repo' : 'Submitted · not saved to the repo yet (see Staged marks)');
 }
 
 function library() {
@@ -940,7 +973,17 @@ async function copyText(btn, text) {
   catch (e) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} btn.textContent = ok ? 'Copied' : 'Select and copy'; ta.remove(); }
   setTimeout(() => { btn.textContent = 'Copy markdown'; }, 1600);
 }
+// On the PC desk the lore agent runs on the server (POST /api/ask: claude -p with read-only tools in the repo).
+async function askServer(q) {
+  const history = chat.slice(0, -1).slice(-8).map(m => ({ role: m.role, text: m.text }));
+  const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desk': 'ask' }, body: JSON.stringify({ question: q, history }) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw Object.assign(new Error(j.code === 'not_logged_in' ? 'Claude Code is not signed in on the PC. Run claude setup-token there once (see tools/desk/README.md).' : (j.error || 'HTTP ' + r.status)), { code: r.status === 429 ? 'rate_limited' : j.code });
+  const st = splitTags(j.text);
+  return { text: st.text, tags: st.tags, sources: j.sources || [], model: 'Claude Code on the PC' };
+}
 async function askAgent(q, out) {
+  if (SERVER) { out.textContent = 'Searching the repo on the PC… (about 20 to 60 s)'; return askServer(q); }
   if (!sampler) { try { sampler = await window.claude?.use?.('sample'); } catch (e) { sampler = null; } }
   if (!sampler) throw new Error('Asking Claude only works with the desk open signed in to claude.ai');
   await loadRag();
@@ -958,7 +1001,7 @@ async function askAgent(q, out) {
 function askPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   box.append(el('h2', { class: 'vh' }, 'Ask the lore agent'));
-  if (SERVER) { box.append(el('div', { class: 'empty' }, 'The lore agent arrives in M2 on this desk (it will run on this PC). Until then, ask in a thread or run npm run lore:ask in the repo.')); return box; }
+  if (SERVER && !D.ask) { box.append(el('div', { class: 'empty' }, 'The lore agent is off on this desk (DESK_ASK=0). Ask in a thread or run npm run lore:ask in the repo.')); return box; }
   box.append(el('p', { class: 'how', style: 'margin:0' }, 'Ask about the world, the rules or the art. Claude searches the same files the crew\'s RAG reads (lore, GDD and TDD, specs, decisions, your verdicts) and cites them. Answers are not canon: to change lore or a rule, mark it on the desk or tell a thread.'));
   const log = el('div', { class: 'chat', 'aria-live': 'polite' });
   const bubble = m => {
@@ -1084,7 +1127,7 @@ hh(); render(); trayButton(); hh();
 (async () => {
   const timer = setTimeout(() => { if (!db) { setStatus('Read only'); } }, 10000);
   if (RO) { clearTimeout(timer); setStatus('Read only · sent marks: ' + Object.values(marks).filter(m => m.mark || m.note).length); return; }
-  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  try { db = SERVER ? makeServerDb() : await window.claude?.use?.('db'); } catch (e) { db = null; }
   clearTimeout(timer);
   if (!db) { setStatus('Read only'); render(true); return; }
   col = db.collection('marks'); dcol = db.collection('drafts'); scol = db.collection('submissions');

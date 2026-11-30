@@ -118,6 +118,7 @@ Every other claim is released.
 
 On the Review Desk unless noted.
 
+- **Landing site (done 2026-11-30):** play.kr0.space/metr0niks (home, Read me, The Making of Metr0niks) on Firebase Hosting `metr0niks-landing`, source `landing/` (`landing/README.md`). Open: third-party asset credits list, Bell-E 2D art on the Making page, kr0.space as a portfolio site (separate project).
 - **Play** op 2, the harder mobs and the pile bunker on the latest build, and tell us what feels off; hand test the drop splash.
 - **Convoy race:** fun round 1 is planned (Plans); answer [GDD-D175](decisions/gdd-decisions.md) (is a delivered truck safe?) and the six level questions `q-convoy-act3-leg`, `-furnace-gate`, `-bail-pad`, `-dock-bay`, `-fork-choice`, `-lane-cover`; play round 1 when it lands to settle [GDD-D176](decisions/gdd-decisions.md)'s numbers.
 - **itch:** tick "played in browser" on `web-hardlight`.
