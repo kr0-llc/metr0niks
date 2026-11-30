@@ -42,10 +42,10 @@ namespace Hardlight.Dev
                 // no-op (the same wave) allows nothing. The co-op path is not wrapped: a host op marks the raid Dev.Used, which check exempts.
                 var run = c.Run; c.Run = a =>
                 {
-                    var before = Ctx.Raid; int w = before != null ? before.Wave : -1;
+                    var before = Ctx.Raid; int w = before != null ? before.Row : -1;
                     var res = run(a);
                     var after = Ctx.Raid;
-                    if (after != null && (after != before || after.Wave != w)) Checks.AllowJump();
+                    if (after != null && (after != before || after.Row != w)) Checks.AllowJump();
                     return res;
                 };
             }
@@ -316,7 +316,7 @@ namespace Hardlight.Dev
                 // review #3: the seed and level are fields, so the repro replays this district. In co-op the seed cannot be set (seed is off there).
                 if (!Ctx.Net && string.IsNullOrEmpty(copy.seed)) copy.seed = r.Seed.ToString(CultureInfo.InvariantCulture);
                 if (copy.level <= 0) copy.level = r.LevelNo;
-                copy.note = (string.IsNullOrEmpty(copy.note) ? "" : copy.note + " ") + "[dumped at tick " + r.Tick + ": mission seed " + r.Seed + ", level " + r.LevelNo + ", wave " + r.Wave
+                copy.note = (string.IsNullOrEmpty(copy.note) ? "" : copy.note + " ") + "[dumped at tick " + r.Tick + ": mission seed " + r.Seed + ", level " + r.LevelNo + ", wave " + r.Row
                     + (Ctx.Net ? "; co-op: the seed is not replayed (seed is off in co-op)" : "") + "]";
             }
             var json = copy.ToJson();

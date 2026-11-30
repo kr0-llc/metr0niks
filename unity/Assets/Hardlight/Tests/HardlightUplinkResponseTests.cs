@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace Hardlight.Tests
 {
     // GDD-D209 (S2, 2026-11-29): the Uplink raid is relays, then the hack, then the boss, with no counted waves. The terminal is lit (locked) at the
-    // drop; the drop lands wave 1's roster; each splice lands the next roster as a response (RaidRelays); the activation cancels what has not
+    // drop; GDD-D228: the drop lands no roster (the Uplink director's stream starts, HardlightUplinkDirectorTests); each splice lands the next roster as a response (RaidRelays); the activation cancels what has not
     // landed; Crackdown's full tier table runs from the drop and counts double from the third splice. One rule per test; driven by hand.
     public class HardlightUplinkResponseTests
     {
@@ -64,18 +64,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheDrop_LandsWave1sRoster_WithNoWaveCounter()
-        {
-            var r = New(); var ev = Run(r, (int)(1.5f * Hz));
-            Assert.AreEqual(1, r.Wave);
-            Assert.AreEqual(0, Count(ev, HlEv.WaveStart), "no counted wave");
-            var call = ev.Find(e => e.Type == HlEv.SpliceResponse);
-            Assert.AreEqual(1, call.A, "the drop calls wave 1's roster"); Assert.AreEqual(-1, call.B, "no splice called it");
-            Assert.AreEqual(Roster(r, 1), r.Queue.Count + Count(ev, HlEv.EnemySpawn), "wave 1's roster");
-            Assert.IsFalse(r.KillWave, "nothing waits on a kill count");
-        }
-
-        [Test]
         public void ASplice_LandsTheNextRoster_RespDelayAfterIt()
         {
             var r = Dropped(New());
@@ -89,7 +77,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, Count(before, HlEv.EnemySpawn), "nothing lands before the delay");
             var after = Run(r, 4);
             Assert.Greater(Count(after, HlEv.EnemySpawn), 0, "its first drop lands RespDelay after the splice");
-            Assert.AreEqual(2, r.Wave); Assert.AreEqual(0, r.ResponsesPending);
+            Assert.AreEqual(2, r.UplinkStage); Assert.AreEqual(0, r.ResponsesPending);
         }
 
         [Test]
@@ -129,7 +117,7 @@ namespace Hardlight.Tests
             Run(r, Delay + 2); r.Queue.Clear(); r.Held.Clear(); r.ClearEnemies();
             r.DevSpliceRelay(2, 0);
             Run(r, Delay + 2);
-            Assert.AreEqual(4, r.Wave);
+            Assert.AreEqual(4, r.UplinkStage);
             Assert.Greater(r.Held.Count, 0, "wave 4's later groups wait behind the first");
         }
 
@@ -188,17 +176,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheApproachTrickle_RunsFromApproachGraceAfterTheDrop()
-        {
-            var r = Dropped(New(2));   // GDD-D226 (1): alert 1 waits for the first splice (HardlightUplinkEaseTests)
-            int Trickle() { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle && !e.Crack && !e.Relay) n++; return n; }
-            Run(r, (int)((r.Rules.ApproachGrace - 1.5f) * Hz));
-            Assert.AreEqual(0, Trickle(), "nothing before the grace");
-            Run(r, 2 * Hz);
-            Assert.Greater(Trickle(), 0, "the trickle starts ApproachGrace after the drop");
-        }
-
-        [Test]
         public void Crackdown_RunsItsFullTierTable_FromTheDrop()
         {
             var rules = RulesProfile.Default.With(p => p.CrackStart = HlTune.CrackTierAt(3));   // tier 3: up to 4 patrol units alive
@@ -209,6 +186,7 @@ namespace Hardlight.Tests
             for (int t = 0; t < 150 * Hz && r.State == RaidState.Playing; t++)
             {
                 r.Step(In(r, God)); r.Events.Clear();
+                foreach (var e in r.Enemies) if (e.Stream != 0) { e.Alive = false; e.Hp = 0; }   // GDD-D229: the stream shares the hunter cap; this test reads the patrols' own cap
                 int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) n++;
                 most = Math.Max(most, n);
             }
@@ -310,7 +288,6 @@ namespace Hardlight.Tests
         public void ARosterThatDragsOn_IsMarkedAfterCloseInAfter()
         {
             var r = Dropped(New()); var m = r.Mechs[0];
-            r.Wave = 1;
             var far = new List<Enemy>();
             for (int i = 0; i < 4; i++)
             {
@@ -341,7 +318,7 @@ namespace Hardlight.Tests
             var call = r.Events.Find(e => e.Type == HlEv.SpliceResponse);
             Assert.AreEqual(2, call.A); Assert.AreEqual(1, r.ResponsesPending);
             Run(r, Delay + 2);
-            Assert.AreEqual(2, r.Wave);
+            Assert.AreEqual(2, r.UplinkStage);
         }
 
         [Test]

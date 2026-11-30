@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Feel
 
         // True while clearing the wave would despawn the pods on the floor (the final wave).
         public static bool Expiring(Raid r) =>
-            r.State == RaidState.Playing && r.Wave == RulesProfile.Default.Waves.Length && !r.Choosing && !r.Done && r.Breather <= 0;
+            r.State == RaidState.Playing && r.Row == RulesProfile.Default.Waves.Length && !r.Choosing && !r.Done && r.Breather <= 0;
 
         // The last HlTune.MarkLast enemies: the same count the sim marks them at.
         public static bool Warning(bool expiring, int pods, int enemiesLeft) =>

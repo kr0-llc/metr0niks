@@ -80,6 +80,17 @@ namespace Hardlight.Runtime.Ui
         /// NC-4: what stays is said whole: owned parts, upgrades and unlocks, the bank.
         public static string DestroyedKept(int bank) => Loc.T("pw.destroyedkept", bank);
         public static string DestroyedReached(int level, int wave) => $"YOU REACHED WAVE {wave}";
+        /// <summary>GDD-D228 (5): how far an Uplink raid got, by stage (Raid.UplinkStage): RELAY n OF N on the way to relay n, THE HACK after the
+        /// last splice, the boss by its kind from the activation (THE JUGGERNAUT, THE WARDEN: the HUD never says a bare BOSS). No wave.</summary>
+        public static string StageWords(int stage, int relays, string boss = "JUGGERNAUT")
+        {
+            if (stage >= 5) return "AT THE " + (string.IsNullOrEmpty(boss) ? "JUGGERNAUT" : boss);
+            int n = System.Math.Max(1, stage);
+            if (relays > 0 && n <= relays && n <= 3) return $"AT RELAY {n} OF {relays}";
+            return "AT THE HACK";
+        }
+        /// <summary>GDD-D228 (5): the destroyed card's reach line in an Uplink raid: YOU REACHED RELAY n OF 3, THE HACK or the boss by its kind.</summary>
+        public static string DestroyedReachedStage(int stage, int relays, string boss = "JUGGERNAUT") => "YOU REACHED " + StageWords(stage, relays, boss).Substring(3);
 
         // ---- the garage (ASSET-056 garage-shelf-v1, garage-powers-v1): the crew are the tabs (char.spooky-j fits and sells parts, char.dz33
         // installs powers; Dao left the garage's menus, GDD-D222)

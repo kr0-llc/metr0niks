@@ -102,7 +102,7 @@ namespace Hardlight.Sim
                 dephase(dropIn(EnemyKind.Sniper, false, p.X, p.Z, p.Y));
                 return;
             }
-            int n = pickSpawn(BandOf(Wave), true);
+            int n = pickSpawn(BandOf(Row), true);
             if (n >= 0) dephase(dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]));
         }
 
@@ -113,7 +113,7 @@ namespace Hardlight.Sim
         void updateSniperRefill(float dt)
         {
             float every = Tune.UplinkSniperRefill;
-            if (every <= 0f || Spec.Kind != RaidKind.Uplink || Wave != Rules.Waves.Length || State != RaidState.Playing) return;
+            if (every <= 0f || Spec.Kind != RaidKind.Uplink || Row != Rules.Waves.Length || State != RaidState.Playing) return;
             bool boss = false; int snipers = 0;
             foreach (var e in Enemies)
             {

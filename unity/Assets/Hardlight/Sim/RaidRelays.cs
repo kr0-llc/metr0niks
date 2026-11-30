@@ -506,8 +506,8 @@ namespace Hardlight.Sim
             scheduleResponse(r, by);   // GDD-D209: the splice kicks the hornet's nest (after the guide moved on: the response lands toward the next goal)
         }
 
-        // ---- GDD-D209 (S2): the Uplink raid's splice responses replace waves 1 to 4. The drop lands wave 1's roster in sight of the insertion
-        // (beginWave(1) on the drop's breather, band 1 as before); splice k lands wave k + 1's roster (the first splice wave 2's with its ticks, the
+        // ---- GDD-D209 (S2), D228: the Uplink raid's splice responses replace waves 1 to 4. The drop lands no roster (GDD-D228: the Uplink
+        // director's stream starts there, RaidDirector); splice k lands the response roster of table row k + 1 (the first splice wave 2's with its ticks, the
         // second wave 3's with the mission's Elite and its crate, the third wave 4's in its three groups), its first drop RespDelay after the
         // splice, RespLo to RespHi from the splicing pilot toward its next goal. They are wave units (full scrap, pods, marks and re-drops), but
         // no counter shows them and nothing waits on them: the hack needs only the splices. At the activation every response not landed yet is
@@ -546,8 +546,10 @@ namespace Hardlight.Sim
             if (!Responses || Phase >= ExtractPhase.Boss || State != RaidState.Playing) return;
             reviveCheck();   // G (off by default, GDD-D152): a down partner comes back at a splice, as it did at the clears of waves 1 to 3
             int n = RelaysSpliced + 1;
+            UplinkStage = Math.Max(UplinkStage, Math.Min(Rules.Waves.Length - 1, n));   // GDD-D228: the stage moves at the splice
             if (n >= Rules.Waves.Length) return;   // the last roster is the boss's (the activation)
             Mech a = by >= 0 && by < Mechs.Count && !Mechs[by].Dead ? Mechs[by] : nearestPlayer(r.X, r.Z);
+            holdStream(a);   // GDD-D229 (8): the response holds the stream off its splicer
             var p = new RespPend { Due = Tick + Ticks(RelayTune.RespDelay), N = n, Relay = r.Index };
             if (a != null) { p.AX = a.X; p.AY = a.Y; p.AZ = a.Z; } else { p.AX = r.X; p.AY = r.Floor; p.AZ = r.Z; }
             p.GX = RelaysLocked ? TrailGoalX : ExtractX; p.GZ = RelaysLocked ? TrailGoalZ : ExtractZ;
@@ -568,7 +570,7 @@ namespace Hardlight.Sim
         void beginResponse(int n, bool anchored)
         {
             bool idle = Queue.Count == 0 && Held.Count == 0;
-            Wave = n; Breather = 0; TailT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0;
+            Breather = 0; TailT = 0; FinalClear = false; WaveKills = 0; WaveQuota = 0;   // GDD-D228: no wave index (UplinkStage moved at the splice)
             foreach (var m in Mechs) m.PackCalls = 0;
             if (!anchored) RespOn = false;
             if (anchored && UplinkEase) sendHomeIn = Queue.Count;   // GDD-D226 (3): after the drops still ahead of this roster
@@ -597,8 +599,8 @@ namespace Hardlight.Sim
                 RespOn = true; RespAX = p.AX; RespAY = p.AY; RespAZ = p.AZ; RespGX = p.GX; RespGZ = p.GZ;
                 beginResponse(p.N, true);
             }
-            if (Wave < 1) return;
-            WaveT += dt; Stats.At(0, Wave).Time += dt;
+            if (UplinkStage < 1) return;
+            WaveT += dt; Stats.At(0, Row).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;
             if (Queue.Count > 0)
             {

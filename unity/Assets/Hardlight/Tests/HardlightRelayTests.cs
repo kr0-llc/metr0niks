@@ -428,14 +428,14 @@ namespace Hardlight.Tests
         // ---- the approach trickle and the hunter cap (EX-1, EX-9, EX-11, GF-1)
 
         [Test]
-        public void TheApproachTrickle_StillDrops_WithFourGuardsUp()
+        public void TheStream_StillLands_WithFourGuardsUp()   // GDD-D229: the Uplink director's stream took the approach trickle's place
         {
-            var r = New(2); ToApproach(r, God);   // GDD-D226 (2), (1): alert 1 posts 1 drone, sends 2 a mission and holds the trickle to the first splice; the alert-2 rule here
+            var r = New(2); ToApproach(r, God);   // GDD-D226 (2): alert 1 posts 1 drone; the alert-2 rule here
             foreach (var g in r.Relays) { r.DevTeleport(r.Mechs[0], g.X + 45f, g.Z); Run(r, 1, God); }
             AtTerminal(r, 0);
-            int t0 = r.PhaseTick;
-            while (r.Tick - t0 < (int)((r.Rules.ApproachGrace + r.Rules.ApproachEvery + 1) * Hz)) r.Step(In(r, GodFreeze));
-            int trickle = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle && !e.Relay && !e.Crack) trickle++;
+            int t0 = r.Tick;
+            while (r.Tick - t0 < (int)((DirTune.FirstLater + DirTune.AfterFail(2) + 1) * Hz)) r.Step(In(r, GodFreeze));
+            int trickle = 0; foreach (var e in r.Enemies) if (e.Alive && e.Stream != 0) trickle++;
             Assert.GreaterOrEqual(trickle, 1);
         }
 

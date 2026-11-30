@@ -159,8 +159,7 @@ namespace Hardlight.Tests
         [Test]
         public void Pods_TwoAWave()
         {
-            var r = new Raid(HlTune.Seed, 1); r.Breather = 0.001f;
-            r.Step(new[] { Idle(r.Mechs[0]) });
+            var r = new Raid(HlTune.Seed, 1, false); r.DevJumpWave(1);   // GDD-D228: a raid that counts waves (an Uplink raid's pods ride its responses: HardlightUplinkResponseTests)
             Assert.AreEqual(1, r.Wave); Assert.AreEqual(RulesProfile.Default.PodTwoFrom <= 1 ? 2 : 1, r.PodsDue, "PodTwoFrom is 1 (tuned)");
         }
 
@@ -168,8 +167,9 @@ namespace Hardlight.Tests
         public void Pods_LandAfterTheMarker_25To55mAlongTheFlow_OnFoot()
         {
             var r = new Raid(HlTune.Seed, 1); var m = r.Mechs[0];
+            r.Step(new[] { Idle(m) }); r.DevJumpWave(2);   // GDD-D228: no pod at the drop (the stream drops none); the first splice's response brings its two
             Pod p = null; int marked = -1, landed = -1;
-            for (int t = 0; t < 60 * 20 && landed < 0; t++)
+            for (int t = 0; t < 60 * 60 && landed < 0; t++)
             {
                 r.Step(new[] { Idle(m) });
                 foreach (var e in r.Events) { if (e.Type == HlEv.PodMarker && marked < 0) { marked = t; p = r.Pods[0]; } if (e.Type == HlEv.PodLanded && p != null && e.A == p.Id) landed = t; }
@@ -213,7 +213,7 @@ namespace Hardlight.Tests
         public void Pods_OnTheFloorDespawnWhenThePromptOpens()
         {
             var r = new Raid(HlTune.Seed, 1); LandPod(r, PodType.Repair, 30f);
-            r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
+            r.Breather = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; r.Queue.Clear();   // GDD-D228: the boss stage
             r.Step(new[] { Idle(r.Mechs[0]) });
             Assert.IsTrue(r.Choosing); Assert.AreEqual(0, r.Pods.Count);
         }
@@ -291,7 +291,7 @@ namespace Hardlight.Tests
         static Raid AtPrompt(int scrap = 0)
         {
             var r = new Raid(HlTune.Seed, 1); r.Mechs[0].Scrap = scrap;
-            r.Breather = 0; r.Wave = RulesProfile.Default.Waves.Length; r.Queue.Clear();
+            r.Breather = 0; r.UplinkStage = RulesProfile.Default.Waves.Length; r.Queue.Clear();   // GDD-D228: the boss stage
             r.Step(new[] { Idle(r.Mechs[0]) });
             return r;
         }
@@ -316,11 +316,11 @@ namespace Hardlight.Tests
         [Test]
         public void F_DoesNothingAtThePrompt_TheTimerStillExtracts()   // GDD-D102: Overtime is gone
         {
-            var r = AtPrompt(); int wave = r.Wave;
+            var r = AtPrompt(); int wave = r.Row;
             r.Step(new[] { Idle(r.Mechs[0], OldOvertimeBit) });
-            Assert.IsTrue(r.Choosing, "the prompt stays open"); Assert.AreEqual(wave, r.Wave, "no wave 6");
+            Assert.IsTrue(r.Choosing, "the prompt stays open"); Assert.AreEqual(wave, r.Row, "no wave 6");
             Run(r, (int)(RulesProfile.Default.ChooseTime * FixedClock.Hz) + 2);
-            Assert.AreEqual(RaidState.Extracted, r.State); Assert.AreEqual(wave, r.Wave);
+            Assert.AreEqual(RaidState.Extracted, r.State); Assert.AreEqual(wave, r.Row);
         }
 
         [Test]

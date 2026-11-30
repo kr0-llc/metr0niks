@@ -21,25 +21,23 @@ namespace Hardlight.Tests.QA
     {
         static int[] Seeds()
         {
-            var s = Environment.GetEnvironmentVariable("PT_SEEDS") ?? "4,5,6";
+            var s = Environment.GetEnvironmentVariable("PT_SEEDS") ?? "4,5,7,8,9";
             var l = new List<int>(); foreach (var p in s.Split(',')) if (int.TryParse(p.Trim(), out int v)) l.Add(v); return l.ToArray();
         }
         static int Env(string k, int d) => int.TryParse(Environment.GetEnvironmentVariable(k), out int v) ? v : d;
 
-        /// <summary>The source group an enemy belongs to; `wave` is the raid's wave when it was first seen.</summary>
-        public static string Group(Enemy e, int wave)
+        /// <summary>GDD-D228 (6): the source an enemy belongs to, `stage` the raid's Uplink stage when it was first seen: the stream (the Uplink
+        /// director's groups and the charge trickle that takes over at the Uplink), relay guard (its posted drones and its site's response drones),
+        /// response (a splice's roster, with its pack calls), Crackdown patrol (with vault squads), boss (with what it calls and owns), boss adds.</summary>
+        public static string Group(Enemy e, int stage)
         {
             if (e == null) return "unknown";
-            if (e.Kind == EnemyKind.Boss || e.Kind == EnemyKind.Part) return "boss";
-            if (e.Vault >= 0) return "vault squad";
-            if (e.Crack) return "patrol";
-            if (e.Relay) return e.Site >= 0 ? "relay guard" : "response";
-            if (e.RespOf >= 0) return "response";
-            if (e.Site >= 0) return "guard";
-            if (e.PackOf > 0) return "pack call";
-            if (e.Trickle) return "approach trickle";
-            if (e.Kind == EnemyKind.Sniper) return "sniper";
-            return wave <= 1 ? "wave 1 roster" : "wave " + wave + " roster";
+            if (e.Kind == EnemyKind.Boss || e.Kind == EnemyKind.Part || e.Owner != 0) return "boss";
+            if (e.Vault >= 0 || e.Crack) return "Crackdown patrol";
+            if (e.Relay || e.Site >= 0) return "relay guard";
+            if (e.Stream != 0 || e.Trickle) return "stream";
+            if (stage >= 5) return e.Called ? "boss" : "boss adds";
+            return "response";
         }
 
         sealed class Run
@@ -52,7 +50,11 @@ namespace Hardlight.Tests.QA
             public readonly Dictionary<string, Dictionary<string, float>> Ph = new Dictionary<string, Dictionary<string, float>>();
             public readonly Dictionary<string, float> PhT = new Dictionary<string, float>();
             public readonly List<string> PhOrder = new List<string>();
+            public readonly List<(int tick, int cost, int units, string kind)> Groups = new List<(int, int, int, string)>();
+            public int Splice1Tick = -1, HackTick = -1; public float LongestEmpty, EmptyT;
         }
+
+        static int GroupCost(in HlEvent g) => g.Z2 == 1f ? DirTune.OpenerCost : g.A == (int)EnemyKind.Drone ? DirTune.DroneCost * g.B : g.A == (int)EnemyKind.Sniper ? DirTune.SniperCost : g.Y2 == 1f ? DirTune.EliteCost : DirTune.WalkerCost * g.B;
 
         static readonly string[] PhaseNames = { "pre-splice", "after splice 1", "after splice 2", "after splice 3 (road)", "hack", "boss", "charge", "choose", "waves" };
         /// <summary>The raid's phase for the table: before the first splice, after each splice, at the terminal (the mech within 20 m of it with
@@ -75,7 +77,7 @@ namespace Hardlight.Tests.QA
 
         static void Seen(Raid r, Run run)
         {
-            foreach (var e in r.Enemies) if (!run.GroupOf.ContainsKey(e.Id)) run.GroupOf[e.Id] = Group(e, Math.Max(1, r.Wave));
+            foreach (var e in r.Enemies) if (!run.GroupOf.ContainsKey(e.Id)) run.GroupOf[e.Id] = Group(e, r.UplinkStage);
         }
 
         // The enemy a MechHit came from: a ranged hit (B 0) from the nearest pre-step orb or lob; anything else from the nearest pre-step
@@ -106,9 +108,11 @@ namespace Hardlight.Tests.QA
         {
             int cap = Env("PT_CAP", 900), crack = Env("PT_CRACK", 0); bool survive = Env("PT_SURVIVE", 1) != 0; int trace = Env("PT_TRACE", 0);
             var sb = new StringBuilder();
+            var allGroups = new List<(int tick, int cost, int units, string kind)>(); int reached = 0, seeds = 0;
             var allBy = new Dictionary<string, float>(); float allTotal = 0; var allPh = new Dictionary<string, Dictionary<string, float>>(); var allPhT = new Dictionary<string, float>(); var allEng = new List<float>(); var allTell = new List<float>();
             foreach (int seed in Seeds())
             {
+                seeds++;
                 var rules = crack > 0 ? RulesProfile.Default.With(q => q.CrackStart = crack) : null;
                 var r = new Raid(RaidSpec.Uplink(1), seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, null, rules);
                 var pilot = new QaOpPilot(0, seed, QaStyle.Kiter);
@@ -144,6 +148,7 @@ namespace Hardlight.Tests.QA
                                 if (!run.Ph.TryGetValue(ph, out var pd)) run.Ph[ph] = pd = new Dictionary<string, float>();
                                 pd.TryGetValue(g, out float pv); pd[g] = pv + ev.V;
                             }
+                            else if (ev.Type == HlEv.StreamGroup) run.Groups.Add((r.Tick, GroupCost(ev), ev.B, ev.Y2 == 1f ? "Elite" : ((EnemyKind)ev.A).ToString()));
                             else if (ev.Type == HlEv.DroneTell)
                             {
                                 foreach (var e in r.Enemies) if (e.Id == ev.A) { run.AtTell.Add(e.Y - mf); break; }
@@ -164,6 +169,13 @@ namespace Hardlight.Tests.QA
                                 }
                             }
                         r.Events.Clear();
+                        if (run.Splice1Tick < 0 && r.RelaysSpliced >= 1) run.Splice1Tick = r.Tick;
+                        if (run.HackTick < 0 && r.Phase >= ExtractPhase.Boss) run.HackTick = r.Tick;
+                        if (run.HackTick < 0 && r.Clock > DirTune.FirstA1)
+                        {   // a stretch with no living enemy within 80 m (before the hack, after the opener's 15 s)
+                            bool any = false; foreach (var e in r.Enemies) if (e.Alive && (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) < 80f * 80f) { any = true; break; }
+                            run.EmptyT = any ? 0f : run.EmptyT + FixedClock.Dt; run.LongestEmpty = Math.Max(run.LongestEmpty, run.EmptyT);
+                        }
                         if (trace > 0 && r.Tick % (trace * FixedClock.Hz) == 0)
                         {   // PT_TRACE n: every n s, where the pilot is and what is alive near it
                             var tl = new StringBuilder($"  t {r.Clock:0} at {m.X:0},{m.Y:0},{m.Z:0} phase {PhaseOf(r)}:");
@@ -178,6 +190,9 @@ namespace Hardlight.Tests.QA
                 string outcome = r.State == RaidState.Extracted ? "extracted" : mm.Dead ? "dead" : r.State == RaidState.Lost ? "lost" : "timeout";
                 sb.AppendLine($"seed {seed}: {outcome} at {r.Clock:0} s, phase {r.Phase}, relays {r.RelaysSpliced}/{r.RelaysPlaced}, armour left {Math.Max(0, mm.Armor):0}/{mm.MaxArmor:0}, crackdown tier {r.CrackdownTier}{(exc != null ? ", exception " + exc : "")}");
                 sb.AppendLine("  lost " + run.Total.ToString("0") + ": " + Split(run.By, run.Total));
+                sb.AppendLine($"  first splice at {(run.Splice1Tick >= 0 ? (run.Splice1Tick / (float)FixedClock.Hz).ToString("0") + " s" : "never")}; longest stretch with nothing within 80 m before the hack {run.LongestEmpty:0} s");
+                sb.AppendLine("  stream: " + GroupStats(run.Groups, run.Splice1Tick));
+                foreach (var g in run.Groups) allGroups.Add((g.tick + seeds * 10000000, g.cost, g.units, g.kind)); if (run.Splice1Tick >= 0) reached++;   // ticks apart by seed: no gap spans two runs
                 foreach (var ph in run.PhOrder)
                 {
                     run.Ph.TryGetValue(ph, out var pd); pd = pd ?? new Dictionary<string, float>(); float pt = 0; foreach (var v in pd.Values) pt += v;
@@ -196,16 +211,34 @@ namespace Hardlight.Tests.QA
                 allTotal += run.Total; allEng.AddRange(run.Engaged); allTell.AddRange(run.AtTell);
             }
             sb.AppendLine($"all seeds{(survive ? " (survive-and-count: armour refilled every tick)" : "")}: lost {allTotal:0}: {Split(allBy, allTotal)}");
+            sb.AppendLine($"  reached the first splice on {reached} of {seeds} seeds");
+            float allT = 0; foreach (var v in allPhT.Values) allT += v;
+            sb.AppendLine($"  overall: {(allT > 0 ? allTotal / allT * 60f : 0):0}/min over {allT:0} s");
             foreach (var ph in PhaseNames)
             {
                 if (!allPhT.ContainsKey(ph)) continue; allPh.TryGetValue(ph, out var ad); ad = ad ?? new Dictionary<string, float>(); float t = 0; foreach (var v in ad.Values) t += v;
                 sb.AppendLine($"  {ph} ({allPhT[ph]:0} s): lost {t:0} ({(allPhT[ph] > 0 ? t / allPhT[ph] * 60f : 0):0}/min): {Split(ad, t)}");
             }
+            sb.AppendLine("  stream, all seeds: " + GroupStats(allGroups, -1));
             sb.AppendLine("  engaged drone height: " + Stats(allEng));
             sb.AppendLine("  at tell: " + Stats(allTell));
             QaOpRun.Save("uplink-damage", "probe.txt", sb.ToString());
             TestContext.Out.WriteLine(sb.ToString());
             Assert.Pass(sb.ToString());
+        }
+
+        // Group gaps (all, and median before the first splice), group sizes by kind, mean group cost in the first and last thirds of the groups.
+        static string GroupStats(List<(int tick, int cost, int units, string kind)> g, int splice1)
+        {
+            if (g.Count == 0) return "no group";
+            var gaps = new List<float>(); var pre = new List<float>();
+            for (int i = 1; i < g.Count; i++) { if (g[i].tick - g[i - 1].tick >= 5000000) continue; float d = (g[i].tick - g[i - 1].tick) / (float)FixedClock.Hz; gaps.Add(d); if (splice1 < 0 || g[i].tick < splice1) pre.Add(d); }
+            gaps.Sort(); pre.Sort();
+            int third = Math.Max(1, g.Count / 3); float c0 = 0, c1 = 0;
+            for (int i = 0; i < third; i++) { c0 += g[i].cost; c1 += g[g.Count - 1 - i].cost; }
+            var kinds = new Dictionary<string, int>(); foreach (var x in g) { kinds.TryGetValue(x.kind, out int k); kinds[x.kind] = k + x.units; }
+            var ks = new StringBuilder(); foreach (var kv in kinds) ks.Append($"{kv.Key} {kv.Value}, ");
+            return $"{g.Count} groups, gap min {(gaps.Count > 0 ? gaps[0] : 0):0.0} s, median {(gaps.Count > 0 ? gaps[gaps.Count / 2] : 0):0.0} s, median pre-splice {(pre.Count > 0 ? pre[pre.Count / 2] : 0):0.0} s; units {(ks.Length > 0 ? ks.ToString(0, ks.Length - 2) : "")}; mean group cost first third {c0 / third:0.0}, last third {c1 / third:0.0}";
         }
 
         static string Split(Dictionary<string, float> by, float total)

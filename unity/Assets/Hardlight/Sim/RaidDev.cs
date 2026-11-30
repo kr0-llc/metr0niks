@@ -118,7 +118,8 @@ namespace Hardlight.Sim
             return n;
         }
 
-        // Jump to wave n: the living wave is cleared with no credit, the queue and pods reset, and wave n begins now.
+        // Jump to wave n: the living wave is cleared with no credit, the queue and pods reset, and wave n begins now. GDD-D228: in an Uplink raid
+        // with splice responses n is a stage (1 the drop: the stream only; 2 to 4 that stage's response roster lands at once; 5 the boss stage).
         public void DevJumpWave(int n)
         {
             if (Spec.Kind == RaidKind.Liberation) { DevLibJump(n); return; }   // GDD-D208: a Liberation's own jump (RaidLiberation)
@@ -127,7 +128,8 @@ namespace Hardlight.Sim
             Choosing = false; Done = false;
             resetExtract(n);
             clearPods();
-            beginWave(n);
+            if (Responses) { UplinkStage = n; streamDevReset(n); if (n > 1) beginWave(n); }
+            else beginWave(n);
             relaysDevReset();   // GDD-D167 (AH-10): the relays post their guards again when a mech comes near
         }
 

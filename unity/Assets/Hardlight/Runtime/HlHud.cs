@@ -603,8 +603,8 @@ namespace Hardlight.Runtime
             endTitle.color = won ? PInk.Cyan : PInk.Pink;
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             endBody.text = won
-                ? $"Five waves held. You banked {r.Banked} scrap.\n{kills} kills, {r.District.Broken + r.District.Fallen} pieces of the district down, {r.Clock:0} s."
-                : $"Down on wave {r.Wave} of {RulesProfile.Default.Waves.Length}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";
+                ? $"{(r.Responses ? "Uplink hacked." : "Five waves held.")} You banked {r.Banked} scrap.\n{kills} kills, {r.District.Broken + r.District.Fallen} pieces of the district down, {r.Clock:0} s."
+                : $"Down {(r.Responses ? Ui.PlayerWords.StageWords(r.UplinkStage, r.RelaysPlaced, ExtractHud.BossKindOf(r) == BossKind.Warden ? "WARDEN" : "JUGGERNAUT").ToLowerInvariant() : "on wave " + r.Wave + " of " + RulesProfile.Default.Waves.Length)}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";   // GDD-D228 (5): an Uplink raid by stage
         }
 
         int localIdx;   // the local pilot's mech, set each Tick: only their refused casts toast
@@ -649,7 +649,8 @@ namespace Hardlight.Runtime
                     break;
                 case HlEv.WaveStart: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.WaveToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, false, true); break; }      // wave 5 is the boss's: the banner says it
                 case HlEv.WaveCleared: { var w = Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) w = HudText.ClearedToast(e.A, RulesProfile.Default.Waves.Length); if (w != null) Toast(w, true, true); break; }
-                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }   // GDD-D211 (4): the call, 3 s ahead, with its Elite
+                case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }
+                case HlEv.SpliceResponse: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }   // GDD-D228 (5): RESPONSE INBOUND through the lane   // GDD-D211 (4): the call, 3 s ahead, with its Elite
                 case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
                 case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); } break;   // a Liberation's call named it (one toast)
                 case HlEv.EnemyOff:
@@ -1747,7 +1748,7 @@ namespace Hardlight.Runtime
         public static BossKind BossKindOf(Raid r)
         {
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) return e.Boss;
-            return WaveTable.BossOf(r.Rules, r.Wave, r.LevelNo, out var k) ? k : BossKind.Juggernaut;
+            return WaveTable.BossOf(r.Rules, r.Responses ? r.Rules.Waves.Length : r.Wave, r.LevelNo, out var k) ? k : BossKind.Juggernaut;   // GDD-D228: an Uplink raid's boss is its last row's
         }
         /// KILL THE JUGGERNAUT or KILL THE WARDEN, by the boss's kind (no allocation: both are constants).
         public static string DropBossFor(Raid r) => BossKindOf(r) == BossKind.Warden ? DropWarden : DropBoss;
@@ -1926,6 +1927,7 @@ namespace Hardlight.Runtime
         public static string WaveLine(Raid r, int left)
         {
             if (r.Done || r.Choosing || r.State != RaidState.Playing || r.Phase != ExtractPhase.Waves) return null;
+            if (r.Responses) return r.UplinkStage <= 0 ? "GET READY" : null;   // GDD-D228: an Uplink raid counts no wave
             int n = Counted(r.Rules);
             if (r.Wave <= 0) return "GET READY";
             if (r.Wave > n || FinalWaveDone(r, left)) return null;

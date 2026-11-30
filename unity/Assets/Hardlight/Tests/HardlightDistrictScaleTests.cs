@@ -194,7 +194,7 @@ namespace Hardlight.Tests
                 }
                 Debug.Log($"HLFIRST seed {seed}: first contact {first:0.0} s");
                 Assert.GreaterOrEqual(first, 0f, $"seed {seed}: an enemy came into view");
-                Assert.Less(first, 12f, $"seed {seed}: first contact at {first:0.0} s");
+                Assert.Less(first, DirTune.FirstA1 + 4f, $"seed {seed}: first contact at {first:0.0} s");   // GDD-D228, D229: no roster at the drop; the alert-1 opener lands at FirstA1 (was 12 s with wave 1's roster)
             }
         }
     }

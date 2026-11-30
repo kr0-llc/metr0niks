@@ -33,7 +33,7 @@ namespace Hardlight.Tests
             game.NewCampaign(); game.Campaign.Save.Bank = 10; game.ShowGarage(); game.DropIn();
             yield return null;
             var r = run.Raid; r.Dev.Used = true;                          // what a host's dev input does on every machine
-            r.Mechs[0].Scrap = 30; r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
+            r.Mechs[0].Scrap = 30; r.Enemies.Clear(); r.Queue.Clear(); r.UplinkStage = RulesProfile.Default.Waves.Length; r.Breather = 0;   // GDD-D228: the boss stage
             run.StepTicks(1);
             var m = r.Mechs[0];
             run.ScriptedInput = PilotInput.Make(0, 0, m.X + 40, m.Y + 7, m.Z, PilotInput.Extract);

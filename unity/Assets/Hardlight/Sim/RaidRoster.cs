@@ -136,7 +136,7 @@ namespace Hardlight.Sim
             int first = -1, clear = -1;   // clear: the first draw whose body fits even if the boss's flow does not reach it (better than a wall)
             for (int tries = 0; tries < 12; tries++)
             {
-                int n = pickSpawn(BandOf(Wave), true);
+                int n = pickSpawn(BandOf(Row), true);
                 if (n < 0) continue;
                 if (first < 0) first = n;
                 if (clear < 0 && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight)) clear = n;
@@ -149,7 +149,7 @@ namespace Hardlight.Sim
                 for (int i = 1; i < Nav.Count; i++)
                 {
                     int n = (first + i) % Nav.Count;
-                    if (Nav.Alive[n] && InBand(BandOf(Wave), n) && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) { BossTrace?.Invoke($"scan picked {n} at {Nav.NX[n]},{Nav.NY[n]},{Nav.NZ[n]}"); return n; }
+                    if (Nav.Alive[n] && InBand(BandOf(Row), n) && !Blocked(Nav.NX[n], Nav.NZ[n], Nav.NY[n], HlRoster.BossRadius, Move.BossHeight) && BossRouteOk(n)) { BossTrace?.Invoke($"scan picked {n} at {Nav.NX[n]},{Nav.NY[n]},{Nav.NZ[n]}"); return n; }
                 }
             BossTrace?.Invoke($"no fit: first {first} clear {clear}");
             return clear >= 0 ? clear : first;

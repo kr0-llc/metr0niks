@@ -83,7 +83,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(p.Groups[1].Contains(EnemyKind.Walker) || p.Groups[1].Contains(EnemyKind.Tick));
             Assert.IsTrue(p.Groups[1].Contains(EnemyKind.Bulwark) || p.Groups[1].Contains(EnemyKind.Sniper), "Bulwarks, snipers and the other drones second");
             foreach (var k in p.Groups[2]) Assert.AreEqual(EnemyKind.Tick, k, "the tick pack last");
-            Assert.AreEqual(4, r.Wave);
+            Assert.AreEqual(4, r.UplinkStage);
             Assert.AreEqual(ExtractPhase.Approach, r.Phase, "nothing waits on the roster: the terminal stays lit for the hack");
             });
         }

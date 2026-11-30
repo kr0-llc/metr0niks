@@ -249,8 +249,9 @@ namespace Hardlight.Tests
         [Test]
         public void Tick_PackLandsTogether_AllWithinAFewMetresAndFewTenthsOfASecond()
         {
-            var rules = RulesProfile.Default.With(p => p.Roster[0] = new[] { 0, 4, 0 });
+            var rules = RulesProfile.Default.With(p => p.Roster[1] = new[] { 0, 4, 0 });
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1, null, rules);
+            r.DevJumpWave(2);   // GDD-D228: no roster at the drop; the first splice's response opens with its tick pack
             var times = new List<float>();
             for (int i = 0; i < 600 && times.Count < 4; i++)
             {
@@ -542,8 +543,8 @@ namespace Hardlight.Tests
 
         static List<byte> QueueOf(int level, int wave)
         {
-            var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, level);
-            r.Wave = wave - 1; r.Breather = 0.001f; r.Step(null);
+            var r = new Raid(HlTune.Seed, 1, false, HlTune.Seed, null, null, level);   // GDD-D228: a raid that counts waves (an Uplink raid's rows are its responses and the boss's adds)
+            r.DevJumpWave(wave);
             Assert.AreEqual(wave, r.Wave);
             return new List<byte>(r.Queue);
         }

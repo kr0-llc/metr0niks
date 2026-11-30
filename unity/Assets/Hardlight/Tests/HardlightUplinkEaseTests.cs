@@ -98,29 +98,6 @@ namespace Hardlight.Tests
         static int ApproachTrickle(Raid r) { int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle && !e.Crack && !e.Relay && e.Vault < 0) n++; return n; }
         static int MaxTrickle(Raid r, float sec) { int m = 0; Run(r, (int)(sec * Hz), () => { int n = ApproachTrickle(r); if (n > m) m = n; }); return m; }
 
-        [Test]
-        public void D226_1_Alert1_NoApproachTrickleBeforeTheFirstSplice()
-        {
-            var r = Uplink(1);
-            Assert.AreEqual(0, MaxTrickle(r, 60f), "no approach trickle in the first minute with no splice");
-        }
-
-        [Test]
-        public void D226_1_Alert1_AtMostOneTrickleAlive_UntilTheSecondSplice()
-        {
-            var r = Uplink(1); Run(r, Hz);
-            r.DevSpliceRelay(0);
-            int m = MaxTrickle(r, 60f);
-            Assert.AreEqual(1, m, "after the first splice the trickle comes, one alive at most");
-        }
-
-        [Test]
-        public void D226_1_Alert2_TheTrickleIsAsBefore()
-        {
-            var r = Uplink(2);
-            Assert.AreEqual(2, MaxTrickle(r, 60f), "alert 2: from the grace on, ApproachCap alive, no splice needed");
-        }
-
         static int PostedDrones(int alert)
         {
             var r = Uplink(alert); Run(r, 2);
@@ -147,16 +124,14 @@ namespace Hardlight.Tests
         public void D226_3_AResponseLanding_SendsFarRosterUnitsHome_KeepsTheNearOneAndTheCarrier_AndPaysNothing()
         {
             var r = Uplink(1);
-            Run(r, 20 * Hz);   // wave 1's roster lands at the drop (frozen in place)
-            var roster = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && !e.Dropping && !e.Trickle && !e.Crack && e.RespOf < 0) roster.Add(e);
-            Assert.GreaterOrEqual(roster.Count, 3, "wave 1's roster stands");
-            var m = r.Mechs[0]; var near = roster[0];
-            r.DevTeleport(m, near.X + 10f, near.Z);
-            for (int k = 0; k < 2; k++)   // two more roster-like units (plain, not trickle) far off the mech
+            Run(r, 2);   // GDD-D228: the drop lands no roster; roster-like units (plain, not trickle) by hand, one near the mech and three far off
+            var m = r.Mechs[0]; var roster = new List<Enemy>();
+            for (int k = 0; k < 4; k++)
             {
-                var x = r.SpawnAt(k == 0 ? EnemyKind.Walker : EnemyKind.Drone, false, m.X + 90f, m.Z + 10f * k);
+                var x = k == 0 ? r.SpawnAt(EnemyKind.Drone, false, m.X + 10f, m.Z) : r.SpawnAt(k == 1 ? EnemyKind.Walker : EnemyKind.Drone, false, m.X + 90f, m.Z + 10f * k);
                 x.Dropping = false; roster.Add(x);
             }
+            var near = roster[0];
             Enemy carrier = null; var far = new List<Enemy>();
             foreach (var e in roster) if (e != near && (e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z) > 46f * 46f) { if (carrier == null) carrier = e; else far.Add(e); }
             string at = ""; foreach (var e in roster) at += $" {e.Kind}@{System.Math.Sqrt((e.X - m.X) * (e.X - m.X) + (e.Z - m.Z) * (e.Z - m.Z)):0}";

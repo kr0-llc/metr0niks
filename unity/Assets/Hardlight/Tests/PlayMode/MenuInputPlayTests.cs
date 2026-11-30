@@ -108,7 +108,7 @@ namespace Hardlight.Tests
             while (game.Phase != Phase.Raid && Time.realtimeSinceStartup - t0 < 6f) yield return null;
             Assert.AreEqual(Phase.Raid, game.Phase);
             var run = Object.FindFirstObjectByType<HlRunner>(); var r = run.Raid;
-            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = Metr0niks.Core.RulesProfile.Default.Waves.Length; r.Breather = 0;   // wave 5 cleared on a quiet field
+            r.Enemies.Clear(); r.Queue.Clear(); r.UplinkStage = Metr0niks.Core.RulesProfile.Default.Waves.Length; r.Breather = 0;   // GDD-D228: the boss stage   // wave 5 cleared on a quiet field
             t0 = Time.realtimeSinceStartup;
             while (!r.Choosing && Time.realtimeSinceStartup - t0 < 3f) yield return null;
             Assert.IsTrue(r.Choosing, "UPLINK READY: the Extract prompt is open");
@@ -138,7 +138,7 @@ namespace Hardlight.Tests
             float t0 = Time.realtimeSinceStartup;
             while (game.Phase != Phase.Raid && Time.realtimeSinceStartup - t0 < 6f) yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var r = run.Raid;
-            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = Metr0niks.Core.RulesProfile.Default.Waves.Length; r.Breather = 0;
+            r.Enemies.Clear(); r.Queue.Clear(); r.UplinkStage = Metr0niks.Core.RulesProfile.Default.Waves.Length; r.Breather = 0;   // GDD-D228: the boss stage
             t0 = Time.realtimeSinceStartup;
             while (!r.Choosing && Time.realtimeSinceStartup - t0 < 3f) yield return null;
             Assert.IsTrue(r.Choosing, "UPLINK READY");

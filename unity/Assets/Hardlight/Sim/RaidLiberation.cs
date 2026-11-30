@@ -201,7 +201,7 @@ namespace Hardlight.Sim
         // kill count AND a full segment.
         void libWaveStep(float dt)
         {
-            WaveT += dt; Stats.At(0, Wave).Time += dt;
+            WaveT += dt; Stats.At(0, Row).Time += dt;
             int alive = 0; foreach (var e in Enemies) if (isWaveUnit(e)) alive++;
             if (WaveKills >= WaveQuota && (alive > 0 || Unlanded > 0))
             {
@@ -259,7 +259,7 @@ namespace Hardlight.Sim
             Queue.Clear(); Held.Clear(); LullT = 0;
             int pay = (int)Math.Floor(LibTune.Bounty * LevelScale.Scrap(Rules, LevelNo) + 0.5f), n = 0;
             LibBounty = pay;
-            foreach (var q in Mechs) { if (q.Dead) continue; q.Scrap += pay; Stats.At(q.Idx, Wave).ScrapContract += pay; n++; }
+            foreach (var q in Mechs) { if (q.Dead) continue; q.Scrap += pay; Stats.At(q.Idx, Row).ScrapContract += pay; n++; }
             Emit(HlEv.Liberated, pay, n, LibX, LibY, LibZ);
             beginChoose();
         }

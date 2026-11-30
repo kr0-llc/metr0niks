@@ -51,7 +51,7 @@ namespace Hardlight.Sim
         internal Chunk pickDeckSpan(out float lx, out float lz, out float lf)
         {
             lx = lz = lf = 0;
-            int band = BandOf(Wave);
+            int band = BandOf(Row);
             deckCands.Clear();
             foreach (var c in District.Chunks)
             {
@@ -109,7 +109,7 @@ namespace Hardlight.Sim
         /// node), the near edge a wave comes in at (nearestShare). With no reachable band node, the first living mech.</summary>
         internal void DeckAnchor(out float ax, out float az)
         {
-            int best = -1, band = BandOf(Wave); float bd = float.MaxValue;
+            int best = -1, band = BandOf(Row); float bd = float.MaxValue;
             for (int n = 0; n < Nav.Count; n++)
             {
                 if (!Nav.Alive[n] || !InBand(band, n)) continue;

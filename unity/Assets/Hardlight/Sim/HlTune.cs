@@ -360,4 +360,29 @@ namespace Hardlight.Sim
         public const float Wave4Lull = 6f; public const int Wave4Groups = 3, CrackWaveCap = 2;   // GDD-D155: wave 4's lull between groups; patrols alive at most before the Uplink lights
         public const float PackCallLo = 20f, PackCallHi = 30f;         // they land this far from the mech
     }
+    // GDD-D229 (Accepted, kr0 2026-11-30): the Uplink director's numbers (RaidDirector). Architect defaults, tuned on QaUplinkDamageProbe.
+    public static class DirTune
+    {
+        // (1) credits a second = base x D x N, in thousandths: base 1.0 at alert 1 + 0.25 an alert; D = 1 + P / DPts capped at DCap; N = 1 + 0.5 a pilot past the first
+        public const int BaseMilli = 1000, BasePerAlertMilli = 250, DPts = 900, DCapMilli = 3000, NPerPilotMilli = 500;
+        public const int BankA1 = 60, BankPerAlert = 20;     // the bank cap (x N; or the dearest unlocked card's cost if higher)
+        public const int StartA1 = 5, StartLater = 20;       // credits at the drop: alert 1, alert 2 and up
+        // (2) the cards: riot drone, Police walker, rooftop sniper, Elite walker (cost, weight)
+        public const int DroneCost = 10, DroneWeight = 4, WalkerCost = 30, WalkerWeight = 2, SniperCost = 40, SniperWeight = 1, EliteCost = 100, EliteWeight = 1;
+        public const int WalkersMax = 3;                     // walkers in one group
+        public const int SniperFromTier = 2, SniperFromAlert = 3, EliteFromTier = 4, EliteFromAlert = 4;
+        public const int TooCheap = 6;                       // (3) a card whose cost x 6 is below the credits leaves the set (unless that empties it)
+        public static int GroupCap(int alert) => alert <= 1 ? 3 : alert <= 3 ? 4 : 5;   // (4)
+        // (5) timing
+        public const float FirstA1 = 25f, FirstLater = 8f, AfterGroup = 6f;
+        public static float AfterFail(int alert) => alert <= 1 ? 10f : alert == 2 ? 8f : 6f;
+        // (6) stream units alive a pilot: before the first splice, until the third, from it; + 1 from Crackdown tier 3, never past AliveMax
+        public static int AliveCap(int alert, int col) => alert <= 1 ? (col == 0 ? 2 : col == 1 ? 3 : 4) : alert == 2 ? (col < 2 ? 3 : 4) : 3 + col;
+        public const int AliveCrackTier = 3, AliveMax = 5;
+        // (7) landing
+        public const float LandLo = 35f, LandHi = 60f, LandCos = 0.5f, LandMechClear = 30f, Ring = 4f, Widen = 1.5f;   // Widen: the last pass's far edge when the ring has no spot (by the terminal, whose full zone takes no landing)
+        public const float OpenerLo = 40f, OpenerHi = 60f; public const int OpenerDrones = 2, OpenerCost = 20;
+        // (8) the splice-response hold
+        public const float HoldNear = 80f, HoldMax = 45f;
+    }
 }

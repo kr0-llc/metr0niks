@@ -1058,7 +1058,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(115, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(116, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -1098,12 +1098,12 @@ namespace Hardlight.Tests
         public void CoopDev_HostSpawnAndWaveGiveEqualEnemiesAndHashes()
         {
             var rig = new Rig(); var c = rig.Add(); rig.StartRaid(); rig.Run(1);
-            rig.Probe = r => r.Enemies.Count * 100 + r.Wave;
+            rig.Probe = r => r.Enemies.Count * 100 + r.Row;
             rig.HostDev.Enqueue(Dev(0, DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Drone, false, 3))); rig.Run(1);
             int drones = 0; foreach (var e in rig.Raids[rig.Host].Enemies) if (e.Kind == EnemyKind.Drone) drones++;
             Assert.GreaterOrEqual(drones, 3, "three drones dropped in");
             rig.HostDev.Enqueue(Dev(0, DevOps.Wave, 2)); rig.Run(2);
-            Assert.AreEqual(2, rig.Raids[rig.Host].Wave); Assert.AreEqual(2, rig.Raids[c].Wave);
+            Assert.AreEqual(2, rig.Raids[rig.Host].Row); Assert.AreEqual(2, rig.Raids[c].Row);
             int same = 0;
             foreach (var kv in rig.Probes[rig.Host]) if (rig.Probes[c].TryGetValue(kv.Key, out var v)) { Assert.AreEqual(kv.Value, v, "enemies and wave at tick " + kv.Key); same++; }
             Assert.Greater(same, 120);
@@ -1243,7 +1243,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(115, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(116, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

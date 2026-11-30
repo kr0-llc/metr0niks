@@ -106,7 +106,7 @@ namespace Hardlight.Tests
         {
             var r = AtApproach();
             var ev = Run(r, 600 * Hz, clearEnemies: true);
-            Assert.AreEqual(4, r.Wave);
+            Assert.AreEqual(4, r.UplinkStage); Assert.AreEqual(0, r.Wave, "GDD-D228: no wave");
             Assert.AreEqual(ExtractPhase.Approach, r.Phase);
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.WaveStart));
         }
@@ -135,52 +135,6 @@ namespace Hardlight.Tests
             Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.EnemySpawn), "no trickle in the grace");
             foreach (var e in r.Enemies) Assert.IsFalse(e.Alive, "no enemy left over from wave 4");
             Assert.That(r.ApproachGraceLeft, Is.GreaterThan(0f));
-        }
-
-        [Test]
-        public void TheApproachTrickle_DropsOneEvery12SecondsAfterTheGrace()
-        {
-            var r = AtApproach(); int t0 = r.Tick;
-            var ev = Run(r, 35 * Hz, clearEnemies: true);
-            var at = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn).ConvertAll(e => e.tick - t0);
-            CollectionAssert.AreEqual(new[] { 10 * Hz, 22 * Hz, 34 * Hz }, at);
-        }
-
-        [Test]
-        public void TheApproachTrickle_LandsAheadAlongTheRoute()
-        {
-            var r = AtApproach(); var m = r.Mechs[0];
-            r.routeProject(m.X, m.Z, out float sm, out _, out _);
-            var ev = Run(r, 35 * Hz, clearEnemies: true);
-            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
-            Assert.AreEqual(3, spawns.Count);
-            foreach (var s in spawns)
-            {
-                r.routeProject(s.ev.X, s.ev.Z, out float sn, out float lat, out _);
-                Assert.That(sn - sm, Is.InRange(HlTune.ApproachLo, HlTune.ApproachHi + 1f));
-                Assert.That(lat, Is.LessThanOrEqualTo(HlTune.ApproachLateral + 1f));
-            }
-        }
-
-        [Test]
-        public void TheApproachTrickle_KeepsAtMostTwoAlive()
-        {
-            var r = AtApproach();
-            Run(r, 120 * Hz);
-            int trickle = 0; foreach (var e in r.Enemies) if (e.Alive && e.Trickle) trickle++;
-            Assert.AreEqual(2, RulesProfile.Default.ApproachCap);
-            Assert.AreEqual(RulesProfile.Default.ApproachCap, trickle);
-        }
-
-        [Test]
-        public void TheApproachTrickle_NeverGrowsWithTheWait()
-        {
-            var r = AtApproach(); int t0 = r.Tick;
-            var ev = Run(r, 130 * Hz, clearEnemies: true);
-            var spawns = ev.FindAll(e => e.ev.Type == HlEv.EnemySpawn);
-            Assert.AreEqual(11, spawns.Count, "one drop at 10 s, then every 12 s to 130 s");
-            foreach (var s in spawns) Assert.AreEqual(0, (s.tick - t0 - 10 * Hz) % (12 * Hz), "one drone a drop, on the 12 s beat");
-            Assert.IsFalse(ev.Exists(e => e.ev.Type == HlEv.TrickleStep && e.ev.A == 0), "no approach step");
         }
 
         [Test]
@@ -213,7 +167,7 @@ namespace Hardlight.Tests
             var r = AtApproach(); ToPoint(r, 0);
             var ev = Run(r, 2 * Hz, use: true);
             Assert.IsTrue(ev.Exists(e => e.ev.Type == HlEv.Activated && e.ev.A == 0));
-            Assert.AreEqual(5, r.Wave); Assert.AreEqual(ExtractPhase.Boss, r.Phase);
+            Assert.AreEqual(5, r.UplinkStage); Assert.AreEqual(ExtractPhase.Boss, r.Phase);
         }
 
         [Test]
@@ -221,7 +175,7 @@ namespace Hardlight.Tests
         {
             var r = AtApproach(); ToPoint(r, 0);
             Run(r, 114, use: true);
-            Assert.AreEqual(ExtractPhase.Approach, r.Phase); Assert.AreEqual(4, r.Wave);
+            Assert.AreEqual(ExtractPhase.Approach, r.Phase); Assert.AreEqual(4, r.UplinkStage);
         }
 
         // GDD-D207 (2): a step out of reach keeps the hack's progress on the terminal.
@@ -944,10 +898,10 @@ namespace Hardlight.Tests
                 for (int t = 0; t < 40 * 60 * Hz && r.State == RaidState.Playing && met == 0; t++)
                 {
                     inp[0] = ap.Next(r); r.Step(inp);
-                    foreach (var e in r.Events) if (e.Type == HlEv.EnemySpawn && e.B == (int)EnemyKind.Boss && r.Wave == 5) met++;
+                    foreach (var e in r.Events) if (e.Type == HlEv.EnemySpawn && e.B == (int)EnemyKind.Boss && r.UplinkStage == 5) met++;
                     r.Events.Clear();
                 }
-                last = $"seed {seed}: state {r.State} phase {r.Phase} wave {r.Wave} charge {r.Charge:0.00}";
+                last = $"seed {seed}: state {r.State} phase {r.Phase} stage {r.UplinkStage} charge {r.Charge:0.00}";
             }
             Assert.Greater(met, 0, "a seed of 1 to 32 met the Juggernaut at wave 5; last: " + last);
         }

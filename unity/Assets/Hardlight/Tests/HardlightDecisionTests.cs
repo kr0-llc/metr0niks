@@ -128,7 +128,7 @@ namespace Hardlight.Tests
                 r.Step(idle);
                 foreach (var e in r.Events)
                 {
-                    if (e.Type == HlEv.EnemyLanded && e.A >= 0 && landedAt < 0 && r.Wave == 1) landedAt = r.Tick * FixedClock.Dt;
+                    if (e.Type == HlEv.EnemyLanded && e.A >= 0 && landedAt < 0 && r.Row == 1) landedAt = r.Tick * FixedClock.Dt;
                     if (e.Type == HlEv.EnemyShot && firstShot < 0) firstShot = r.Tick * FixedClock.Dt;
                 }
                 r.Events.Clear();

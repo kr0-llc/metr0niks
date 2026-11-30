@@ -170,7 +170,7 @@ namespace Hardlight.Dev
         {
             Add("help", "", "list the commands", NetPolicy.Any, a => Help(), false);
             Add("level", "N", "set the climb alert 1..5 (in a mission: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
-            Add("wave", "N", "jump the mission to wave N (1 to 5), clearing the current wave", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
+            Add("wave", "N", "jump the mission to step N (1 to 5), clearing the field: an Uplink's stage (1 the drop, 2 to 4 after the first, second and third splice, 5 the boss fight), a Liberation's N", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
             Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; one route since GDD-D183, a or b is ignored), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
             Add("race", "SECONDS", "in a Convoy: set the IMPOUND clock (0 or more seconds; 0 starts overtime at once); the clock runs from there", NetPolicy.Off, a => Race(Num(a, 1)), taints: Taint.SoloRaid);
             Add("seed", "S", "set the mission seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
@@ -396,7 +396,7 @@ namespace Hardlight.Dev
             if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
             n = Math.Max(1, Math.Min(r.Rules.Waves.Length, n));
             r.DevJumpWave(n);
-            return "wave " + n;
+            return r.Responses ? "stage " + n : "wave " + n;   // GDD-D228: an Uplink raid has stages, not waves
         }
 
         string Stop(int n, string branch)
@@ -1025,7 +1025,7 @@ namespace Hardlight.Dev
             var sb = new StringBuilder("{");
             sb.Append("\"tick\":").Append(r.Tick).Append(",\"clock\":").Append(F(r.Clock))
               .Append(",\"state\":\"").Append(r.State).Append("\",\"phase\":\"").Append(g != null ? g.Phase.ToString() : "none")
-              .Append("\",\"level\":").Append(r.LevelNo).Append(",\"seed\":").Append(r.Seed).Append(",\"wave\":").Append(r.Wave)
+              .Append("\",\"level\":").Append(r.LevelNo).Append(",\"seed\":").Append(r.Seed).Append(",\"wave\":").Append(r.Row)
               .Append(",\"choosing\":").Append(B(r.Choosing))
               .Append(",\"queue\":").Append(r.Queue.Count);
             int alive = 0; var kinds = (EnemyKind[])Enum.GetValues(typeof(EnemyKind)); var by = new int[kinds.Length];

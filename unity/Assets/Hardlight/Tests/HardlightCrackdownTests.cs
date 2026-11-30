@@ -389,6 +389,7 @@ namespace Hardlight.Tests
             for (int s = 0; s < 90; s++)
             {
                 var ev = Run(r, Hz); came += Count(ev, HlEv.CrackdownDrop);
+                foreach (var e in r.Enemies) if (e.Stream != 0) { e.Alive = false; e.Hp = 0; }   // GDD-D229: the stream shares the hunter cap; this reads the patrols' own cap
                 if (r.CrackdownLate) break;
                 int n = 0; foreach (var e in r.Enemies) if (e.Alive && e.Crack) n++;
                 most = System.Math.Max(most, n);

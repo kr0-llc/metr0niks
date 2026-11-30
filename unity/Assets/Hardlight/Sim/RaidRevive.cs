@@ -32,7 +32,7 @@ namespace Hardlight.Sim
                     continue;
                 }
                 payer.Scrap -= price;
-                var st = Stats.At(payer.Idx, Wave); st.ReviveSpent += price; st.Revives++;
+                var st = Stats.At(payer.Idx, Row); st.ReviveSpent += price; st.Revives++;
                 standBeside(d, payer);
                 ReviveReset(d);
                 any = true;

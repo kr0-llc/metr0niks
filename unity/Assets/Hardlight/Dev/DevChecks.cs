@@ -92,8 +92,8 @@ namespace Hardlight.Dev
             }
             if (reportShown && r.State == RaidState.Playing) fails.Add("FAIL sequence: the report is up while the mission still plays");
             // a co-op dev raid (a host op landed) may jump waves on every machine: no skip there
-            if (seen == r && !jumpOk && !r.Dev.Used && r.Wave != lastWave && (r.Wave > lastWave + 1 || r.Wave < lastWave))
-                fails.Add("FAIL sequence: wave " + lastWave + " to " + r.Wave + " with no console jump");
+            if (seen == r && !jumpOk && !r.Dev.Used && r.Row != lastWave && (r.Row > lastWave + 1 || r.Row < lastWave))
+                fails.Add("FAIL sequence: wave " + lastWave + " to " + r.Row + " with no console jump");
         }
 
         // ---- softlock: no progress for StallSeconds in a running raid while a pilot is playing (review #4)
@@ -110,7 +110,7 @@ namespace Hardlight.Dev
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             int boss = 0; double hp = 0;
             foreach (var e in r.Enemies) { if (!e.Alive) continue; if (e.Kind == EnemyKind.Boss) boss += e.Phase; if (!float.IsNaN(e.Hp) && !float.IsInfinity(e.Hp)) hp += e.Hp; }
-            h.U((ulong)(uint)r.Wave); h.U((ulong)(uint)kills); h.U((ulong)r.Phase); h.U((ulong)(uint)(int)Math.Floor(r.Charge * 100f));
+            h.U((ulong)(uint)r.Row); h.U((ulong)(uint)kills); h.U((ulong)r.Phase); h.U((ulong)(uint)(int)Math.Floor(r.Charge * 100f));
             h.U((ulong)(uint)boss); h.U((ulong)(uint)r.Queue.Count); h.U(r.Choosing ? 1UL : 0UL); h.U((ulong)(long)Math.Floor(hp / 10.0));
             if (r.Truck != null)   // Convoy fun round 1 (audit F6): the truck's metres, the stop's progress, the dock, and the clamp's armour are progress too
             {
@@ -163,7 +163,7 @@ namespace Hardlight.Dev
             bool active = pilotActive || PilotSignature(r) != lastPilot || AnyFiring(r);
             if (!active || !GameDriven(r) || r.Dev.Freeze || PilotsHold(r)) return;
             float idle = (r.Tick - progressTick) * FixedClock.Dt;
-            if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Wave + ", phase " + r.Phase + ")");
+            if (idle >= StallSeconds) fails.Add("FAIL softlock: a pilot plays but no wave, kill, damage, charge or phase progress for " + F(idle) + " s (wave " + r.Row + ", phase " + r.Phase + ")");
         }
 
         /// <summary>`log state`'s Convoy fields (Convoy fun round 1, audit F6; 1b: no fork): the clock, overtime, the fuse and budget, the clamp and clamper, the dock's next gate and a pilot on the crane deck.
@@ -189,13 +189,13 @@ namespace Hardlight.Dev
         {
             ulong sig = Signature(r), pilot = PilotSignature(r);
             bool fresh = seen != r;
-            if (fresh) { seen = r; lastSig = sig; lastPilot = pilot; pilotActive = false; progressTick = r.Tick; lastWave = r.Wave; jumpOk = false; holdTick = -1; chooseTick = -1; }
+            if (fresh) { seen = r; lastSig = sig; lastPilot = pilot; pilotActive = false; progressTick = r.Tick; lastWave = r.Row; jumpOk = false; holdTick = -1; chooseTick = -1; }
             else
             {
                 if (sig != lastSig) { lastSig = sig; progressTick = r.Tick; pilotActive = false; }
                 else if (pilot != lastPilot || AnyFiring(r)) pilotActive = true;
                 lastPilot = pilot;
-                if (r.Wave != lastWave) { lastWave = r.Wave; jumpOk = false; }
+                if (r.Row != lastWave) { lastWave = r.Row; jumpOk = false; }
             }
             if (r.Phase == ExtractPhase.Approach && AnyHolding(r)) { if (holdTick < 0) holdTick = r.Tick; } else holdTick = -1;
             if (!r.Choosing) chooseTick = -1;

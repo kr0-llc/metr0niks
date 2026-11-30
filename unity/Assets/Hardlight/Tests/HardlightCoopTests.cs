@@ -18,7 +18,7 @@ namespace Hardlight.Tests
         // the prompt is open: wave 5 cleared on a quiet field
         static Raid AtPrompt()
         {
-            var r = Two(true); r.Enemies.Clear(); r.Queue.Clear(); r.Wave = RulesProfile.Default.Waves.Length; r.Breather = 0;
+            var r = Two(true); r.Enemies.Clear(); r.Queue.Clear(); r.UplinkStage = RulesProfile.Default.Waves.Length; r.Breather = 0;   // GDD-D228: the boss stage, not wave 5
             Step(r); Assert.IsTrue(r.Choosing, "the Extract prompt is open");
             return r;
         }

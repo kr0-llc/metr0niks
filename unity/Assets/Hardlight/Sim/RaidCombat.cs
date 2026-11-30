@@ -176,7 +176,7 @@ namespace Hardlight.Sim
             p.Atb = 0; p.Ring = -1; p.PileT = 0.4f; p.LastGrade = grade; p.ComboT = 0;
             if (perfect) setCombo(p, Combo.AfterPerfect(Rules, p.Combo));   // the +BwPerfect Bandwidth waits for the heavy to connect (GDD-D77)
             else if (grade == Grade.Miss) { setCombo(p, 1); if (p.Stats.Heavy == HeavyKind.Pile || p.Stats.Heavy == HeavyKind.Winch) p.Retract = HlTune.PileRetract; }
-            var gs = Stats.At(p.Idx, Wave); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
+            var gs = Stats.At(p.Idx, Row); if (perfect) gs.Perfect++; else if (grade == Grade.Good) gs.Good++; else gs.Miss++;
             if (p.Stats.Heavy == HeavyKind.Winch) { ownRiders.Clear(); foreach (var e in Enemies) if (e.Alive && e.Kind == EnemyKind.Tick && e.Latch == p.Idx) ownRiders.Add(e.Id); }   // GDD-D170 (8), K-3: never hooked by its own pilot's cable
             shakeTicks(p, 1, grade);   // any heavy smashes the ticks riding this mech first (pile, winch, bunker-buster)
             if (p.Stats.Heavy == HeavyKind.Buster) { perfectPays(p, perfect, fireBuster(p, grade)); return; }
@@ -271,7 +271,7 @@ namespace Hardlight.Sim
             d = (float)Math.Round(d);
             if (by >= 0) e.LastBy = by;
             e.LastKind = kind; e.LastGrade = grade;
-            if (by_ != null) Stats.At(by, Wave).Dealt += Math.Max(0, Math.Min(d, e.Hp));
+            if (by_ != null) Stats.At(by, Row).Dealt += Math.Max(0, Math.Min(d, e.Hp));
             e.Hp -= d; e.Flash = 0.12f;
             Emit(HlEv.EnemyHit, e.Id, by, e.X, e.CentreY, e.Z, d, grade);
             if (e.Tut != 0) tutHeavyHit(e, by, kind, grade);   // GDD-D213: HEAVY passes on a Good or Perfect hit on the training walker
@@ -344,7 +344,7 @@ namespace Hardlight.Sim
             e.Chained = true;
             var a = Mechs[by]; if (!a.Dead) a.Bw.Add(HlTune.BwTandem);
             var b = anchor >= 0 && anchor < Mechs.Count ? Mechs[anchor] : null; if (b != null && !b.Dead) b.Bw.Add(HlTune.BwTandem);
-            Stats.At(by, Wave).Tandems++;
+            Stats.At(by, Row).Tandems++;
             Emit(HlEv.Tandem, e.Id, by, e.X, e.CentreY, e.Z, dmg, Grade.Perfect, anchor);
         }
 
@@ -373,7 +373,7 @@ namespace Hardlight.Sim
             if (pl != null && !b.Called && !tutFree)
             {
                 pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
-                var ks = Stats.At(pl.Idx, Wave);
+                var ks = Stats.At(pl.Idx, Row);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;
                 else if (b.LastKind == HitKind.Collapse) ks.KillsCollapse++; else ks.KillsKnock++;

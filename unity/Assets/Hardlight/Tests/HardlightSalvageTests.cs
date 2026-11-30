@@ -180,7 +180,7 @@ namespace Hardlight.Tests
         public void AnUntouchedCrate_IsLostAtExtract_WithAnEvent()
         {
             var r = WavesRaidOf(NeedyLoadout()); var m = r.Mechs[0]; var c = Dropped(r); m.X += 300; m.Z += 300;
-            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = P.Waves.Length; r.Breather = 0; r.Step(null);
+            r.Enemies.Clear(); r.Queue.Clear(); if (r.Responses) r.UplinkStage = P.Waves.Length; else r.Wave = P.Waves.Length; r.Breather = 0;   /* GDD-D228 */ r.Step(null);
             Assert.IsTrue(r.Choosing); r.Events.Clear();
             r.Step(new[] { PilotInput.Make(0, 0, m.X, m.Y + HlTune.EyeHeight, m.Z + 40, PilotInput.Extract) });
             Assert.AreEqual(RaidState.Extracted, r.State);
@@ -191,7 +191,7 @@ namespace Hardlight.Tests
         public void ACrateOpenedBeforeExtract_IsNotLost()
         {
             var r = WavesRaidOf(NeedyLoadout()); var m = r.Mechs[0]; var c = Dropped(r); StandOn(m, c); r.Step(null);
-            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = P.Waves.Length; r.Breather = 0; r.Step(null); r.Events.Clear();
+            r.Enemies.Clear(); r.Queue.Clear(); if (r.Responses) r.UplinkStage = P.Waves.Length; else r.Wave = P.Waves.Length; r.Breather = 0;   /* GDD-D228 */ r.Step(null); r.Events.Clear();
             r.Step(new[] { PilotInput.Make(0, 0, m.X, m.Y + HlTune.EyeHeight, m.Z + 40, PilotInput.Extract) });
             Assert.AreEqual(0, Count(r, HlEv.CrateLost));
         }
@@ -218,7 +218,7 @@ namespace Hardlight.Tests
             var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Plan = LevelPlan.For(4242, 1), Loadouts = new[] { lo } };
             var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
             Assert.AreEqual(lo.CratePool, s2.Loadouts[0].CratePool); Assert.AreEqual(lo.Hash(), s2.Loadouts[0].Hash());
-            Assert.AreEqual(115, HlBuild.Protocol);   // 5 brought the crate pool; 6 (the crew Flag), 7 (the Ext byte), 8 (the boss switch bit) 9 (DetMath), 10 (the Warden) and 11 (the raid spec and MissionTune bits) keep it
+            Assert.AreEqual(116, HlBuild.Protocol);   // 5 brought the crate pool; 6 (the crew Flag), 7 (the Ext byte), 8 (the boss switch bit) 9 (DetMath), 10 (the Warden) and 11 (the raid spec and MissionTune bits) keep it
         }
 
         [Test]
@@ -268,7 +268,7 @@ namespace Hardlight.Tests
                 { WaveTable.Counts(rules, w, lv, LevelPlan.For(1, lv), out _, out _, out int el); if (WaveTable.HasBoss(rules, w, lv) && el > 0) { wave = w; level = lv; break; } }
             Assert.Greater(wave, 0, "the profile has a boss wave that also has an Elite");
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { NeedyLoadout() }, level, LevelPlan.For(1, level));
-            r.Enemies.Clear(); r.Queue.Clear(); r.Wave = wave - 1; r.Breather = 0.001f;
+            r.Enemies.Clear(); r.Queue.Clear(); r.DevJumpWave(wave); r.Enemies.Clear();   // GDD-D228: an Uplink raid's boss stage (no wave index)
             for (int i = 0; i < 400 && r.Enemies.Count == 0; i++) r.Step(null);
             Assert.AreEqual(1, r.Enemies.Count, "the first drop of the wave");
             Assert.AreEqual(EnemyKind.Boss, r.Enemies[0].Kind); Assert.AreEqual(r.Enemies[0].Id, r.CarrierId);

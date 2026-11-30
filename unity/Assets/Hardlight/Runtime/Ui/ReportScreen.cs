@@ -434,7 +434,7 @@ namespace Hardlight.Runtime.Ui
         public static (string lost, string kept, string reached) DestroyedLines(Snap s, int level, int wave, int bank, int resetTo = 1)
         {
             string lost = PlayerWords.DestroyedLost(Mathf.Max(0, s.Carried), Mathf.Max(1, resetTo), s.CrateItem != 0 ? ItemInfo.ItemName(s.CrateItem) : null);
-            return (lost, PlayerWords.DestroyedKept(bank), PlayerWords.DestroyedReached(Mathf.Max(1, level), Mathf.Max(1, wave)));
+            return (lost, PlayerWords.DestroyedKept(bank), s.Uplink ? PlayerWords.DestroyedReachedStage(s.Stage, s.Relays, s.Boss) : PlayerWords.DestroyedReached(Mathf.Max(1, level), Mathf.Max(1, wave)));   // GDD-D228 (5): an Uplink raid by stage
         }
 
         /// The OP LOST card (GDD-D158, Campaign.LoseOp; juicer 2026-11-21, fun criterion "OP LOST reads as fair: it shows what was kept"):
@@ -451,7 +451,8 @@ namespace Hardlight.Runtime.Ui
             if (def != null && def.Route[to] == StepKind.Unknown && prog != null && prog.InOp && prog.Op == op.OpId)
             { var t = Stops.TypeAt(prog.OpSeed, prog.Run, def.Route, to); if (t.HasValue) toName = Stops.Title(t.Value).ToUpperInvariant(); }
             string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
-            string wave = op.Kind == StepKind.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
+            string wave = op.Kind == StepKind.Uplink && s.Uplink && s.Stage > 0 ? $" ({PlayerWords.StageWords(s.Stage, s.Relays, s.Boss).ToLowerInvariant()})"   // GDD-D228 (5): how far, by stage
+                : op.Kind == StepKind.Uplink && !s.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
             string crack = crackLost > 0 ? $", its Crackdown TIER {HlTune.CrackTierOf(crackLost)}" : "";
             string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}, the op's route{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
             string reached = $"{PlayerWords.OpLost} · BACK TO STEP {to + 1} {toName}";
@@ -479,6 +480,7 @@ namespace Hardlight.Runtime.Ui
             public bool Impounded, Delivered;   // a Convoy's clock ran out (GDD-D161), the truck got out
             public bool TruckLost;   // a Convoy's truck was destroyed (the raid is lost with the mech alive)
             public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
+            public bool Uplink; public int Stage, Relays; public string Boss;   // GDD-D228: an Uplink raid with splice responses, its stage reached (Raid.UplinkStage) and its relays
             public int Bounty; public bool Liberation;   // P2 (DP-12): a Liberation's bounty this pilot got (it rides in ScrapContract), and the mission was a Liberation
         }
 
@@ -500,7 +502,7 @@ namespace Hardlight.Runtime.Ui
             bool lost = r.State == RaidState.Lost, anyAlive = false; foreach (var m in r.Mechs) if (!m.Dead) anyAlive = true;
             s.Impounded = r.Truck != null && r.Truck.Alive && lost && r.RaceOn && !r.Delivered && anyAlive;   // the fuse or budget ran out: the truck lives, the mission is lost
             s.Delivered = r.Truck != null && r.Delivered && r.State == RaidState.Extracted;
-            s.Wave = r.Wave; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
+            s.Wave = r.Wave; s.Uplink = r.Responses; s.Stage = r.UplinkStage; s.Relays = r.RelaysPlaced; s.Boss = ExtractHud.BossKindOf(r) == BossKind.Warden ? "WARDEN" : "JUGGERNAUT"; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
             s.Liberation = r.Spec != null && r.Spec.Kind == RaidKind.Liberation;
             s.Bounty = r.Liberated && s.Slot < r.Mechs.Count && !r.Mechs[s.Slot].Dead ? r.LibBounty : 0;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }

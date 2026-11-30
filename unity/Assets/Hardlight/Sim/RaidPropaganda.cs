@@ -143,7 +143,7 @@ namespace Hardlight.Sim
             int pay = 0;
             if (credit)
             {
-                var st = Stats.At(by, Wave); st.Propaganda++;
+                var st = Stats.At(by, Row); st.Propaganda++;
                 if (props[i].Cut < Collection.PosterCuts) propCuts[by] |= 1 << props[i].Cut;   // GDD-D140: the tearer's own cut
                 pay = Math.Max(0, Math.Min(HlTune.PropPay, HlTune.PropCap - propPaid[by]));
                 if (pay > 0) { Mechs[by].Scrap += pay; propPaid[by] += pay; st.ScrapPropaganda += pay; }

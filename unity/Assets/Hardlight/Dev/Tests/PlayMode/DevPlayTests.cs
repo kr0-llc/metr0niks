@@ -48,7 +48,7 @@ namespace Hardlight.Tests.Dev
             var res = HlDev.Run("scenario wave3-boss");
             StringAssert.DoesNotContain("error", res);
             Assert.AreEqual(Phase.Raid, game.Phase);
-            Assert.AreEqual(3, run.Raid.LevelNo); Assert.AreEqual(3, run.Raid.Wave);
+            Assert.AreEqual(3, run.Raid.LevelNo); Assert.AreEqual(3, run.Raid.Row);
             Assert.AreEqual(50f, run.Raid.Mechs[0].Bw.Value, 0.01f);
             Assert.AreEqual("slag", run.Raid.Mechs[0].Loadout.Fitted[(int)Metr0niks.Core.Slot.Core], "the tank build");
             run.StepTicks(30);
@@ -61,7 +61,7 @@ namespace Hardlight.Tests.Dev
             yield return Load();
             HlDev.Run("restart");
             HlDev.Run("god on; wave 2; spawn walker 2 ahead 30");
-            Assert.IsTrue(run.Raid.Dev.God); Assert.AreEqual(2, run.Raid.Wave);
+            Assert.IsTrue(run.Raid.Dev.God); Assert.AreEqual(2, run.Raid.Row);
             yield return null;
             HlDev.Run("restart");
             yield return null;
