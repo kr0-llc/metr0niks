@@ -52,7 +52,7 @@ namespace Hardlight.Tests
 
         [Test] public void Liberated_SaysSoWithTheBounty()
         {
-            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f);
+            var r = Lib(); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f);
             var inp = new PilotInput[1];
             for (int t = 0; t < 120 * 60 && !r.Liberated; t++) { r.Step(inp); r.Events.Clear(); if (t % 60 == 0) r.DevKillAll(); }
             Assert.AreEqual("LIBERATED · +" + r.LibBounty + " SCRAP", LiberationWords.Line(r));

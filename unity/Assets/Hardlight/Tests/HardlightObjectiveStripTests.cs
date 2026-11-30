@@ -22,11 +22,30 @@ namespace Hardlight.Tests
         static void InZone(Raid r) => r.DevTeleport(r.Mechs[0], r.LibX, r.LibZ, r.LibY);
         static Raid Liberated()
         {
-            var r = Lib(); r.DevLibJump(5); r.DevLibFill(1f);
+            var r = Lib(); r.DevLibCamBreak(); r.DevLibJump(5); r.DevLibFill(1f);
             var inp = new PilotInput[1];
             for (int t = 0; t < 120 * 60 && !r.Liberated; t++) { r.Step(inp); r.Events.Clear(); if (t % 60 == 0) r.DevKillAll(); }
             Assert.IsTrue(r.Liberated, "self-test: LIBERATED");
             return r;
+        }
+
+        // GDD-D214 (4): the fill full and wave 5 ended with two cameras standing.
+        static Raid CamsWait()
+        {
+            var r = Lib(); r.DevLibCamBreak(0); r.DevLibJump(5); r.DevLibFill(1f);
+            var inp = new PilotInput[1];
+            for (int t = 0; t < 120 * 60 && r.LibWavesEnded < 5; t++) { r.Step(inp); r.Events.Clear(); if (t % 60 == 0) r.DevKillAll(); }
+            Assert.IsTrue(r.LibCamsWait, "self-test: waiting on the cameras");
+            return r;
+        }
+
+        [Test]
+        public void BreakTheCameras_IsTheLine_OnceFullWithACameraStanding()   // GDD-D214 (4)
+        {
+            var r = CamsWait();
+            Assert.AreEqual(ObjectiveStrip.BreakCams, ObjectiveStrip.Line(r));
+            Assert.AreEqual(2, ObjectiveStrip.Readout(r).Cams, "the count is the pips");
+            r.DevLibCamBreak(1); Assert.AreEqual(1, ObjectiveStrip.Readout(r).Cams);
         }
 
         // Every state the strip can be in, both kinds, as (name, raid).
@@ -40,6 +59,7 @@ namespace Hardlight.Tests
             { var r = Lib(); r.DevLibJump(1); InZone(r); r.SpawnAt(EnemyKind.Walker, false, r.LibX + 5f, r.LibZ); Run(r, 2f); yield return ("lib: contested", r); }
             { var r = Lib(); r.DevLibJump(1); Run(r, 6f); r.DevLibFill(0.2f); r.DevKillAll(); Run(r, 0.5f); yield return ("lib: breather", r); }
             yield return ("lib: liberated", Liberated());
+            yield return ("lib: break the cameras", CamsWait());
             { var r = Uplink(); yield return ("uplink: drop", r); }
             { var r = Uplink(); Run(r, 1f); yield return ("uplink: first second", r); }
             { var r = Uplink(); Run(r, 1f); r.Phase = ExtractPhase.Approach; yield return ("uplink: approach", r); }
@@ -145,11 +165,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheCameraPips_StayHidden_UntilARaidHasCameras_ThenTheHookFillsThem()
+        public void TheCameraPips_ShowWhileACameraStands_ThenHide()   // GDD-D214 (5), S7
         {
             var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f);
-            Assert.AreEqual(-1, ObjectiveStrip.Readout(r).Cams);
-            using (var rig = new Rig(r)) { rig.Tick(); Assert.AreEqual(0, rig.Hud.CamPipsShown, "no cameras yet (S7)"); }
+            Assert.AreEqual(3, ObjectiveStrip.Readout(r).Cams, "three State cameras stand");
+            using (var rig = new Rig(r)) { rig.Tick(); Assert.AreEqual(3, rig.Hud.CamPipsShown); }
+            r.DevLibCamBreak(0); Assert.AreEqual(2, ObjectiveStrip.Readout(r).Cams);
+            r.DevLibCamBreak(); Assert.AreEqual(-1, ObjectiveStrip.Readout(r).Cams, "none standing: the pips go");
+            using (var rig = new Rig(r)) { rig.Tick(); Assert.AreEqual(0, rig.Hud.CamPipsShown); }
             var was = ObjectiveStrip.CamsLeft;
             try
             {

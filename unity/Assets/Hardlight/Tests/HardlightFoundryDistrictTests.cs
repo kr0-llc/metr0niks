@@ -45,8 +45,8 @@ namespace Hardlight.Tests
             Assert.IsNull(d.Level.Mission);
             // Undercity pass C: the default district is the one authored Undercity map (GDD-D196), not RaidGen's seeded layout.
             Assert.AreEqual(Hardlight.Gen.Maps.AuthoredMap.Build(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, 4).Grid.Hash(), d.Level.Grid.Hash());
-            // Relay (GDD-D167) and Liberation (GDD-D208) sit after the Foundry kinds in the enum; the authored Undercity always places its relays and its Liberation zone.
-            Assert.IsTrue(d.Level.Marks.TrueForAll(m => m.Kind <= MarkKind.Glass || m.Kind == MarkKind.Relay || m.Kind == MarkKind.Liberation), "no Foundry mark kind on the Undercity (review L5)");
+            // Relay (GDD-D167), Liberation (GDD-D208) and LibCamera (GDD-D214) sit after the Foundry kinds in the enum; the authored Undercity always places its relays and its Liberation zone.
+            Assert.IsTrue(d.Level.Marks.TrueForAll(m => m.Kind <= MarkKind.Glass || m.Kind == MarkKind.Relay || m.Kind == MarkKind.Liberation || m.Kind == MarkKind.LibCamera), "no Foundry mark kind on the Undercity (review L5)");
         }
     }
 }

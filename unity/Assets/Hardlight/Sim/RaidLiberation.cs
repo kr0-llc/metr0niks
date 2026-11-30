@@ -21,6 +21,7 @@ namespace Hardlight.Sim
         public const float PodLo = 15f, PodHi = 40f; // pods land this far from the zone's centre
         public const int LateFromWave = 4;           // Crackdown time counts double (HlTune.CrackLateMul) from this wave's end
         public const int VaultBand = 2;              // the one vault band a Liberation opens (default, a kr0 question)
+        public const int Cameras = 3;                // GDD-D214: the State cameras by the zone (the map's lib-camera marks); all down before LIBERATED
     }
 
     public sealed partial class Enemy
@@ -34,7 +35,9 @@ namespace Hardlight.Sim
     // ahead from another 120 degree sector and lands 60 to 100 m round the zone. The zone fills in five 30 s segments at the share of living
     // mechs inside (as the Uplink charge), pauses with nobody inside or while a wave unit on the ground contests it, and never drains. Wave n
     // ends only when its kill count is met AND segment n is full (the fill stops at the segment's end until then), then an 8 s breather.
-    // At 100% with wave 5 ended the block is LIBERATED: the bounty, no more patrols, the usual 6 s Extract prompt. No relays (initRelays is the
+    // At 100% with wave 5 ended AND every State camera by the zone down (GDD-D214, checked every tick) the block is LIBERATED: the bounty, no
+    // more patrols, the usual 6 s Extract prompt. The cameras break any time (one hit, as a vault camera: RaidVaults.camRay and camBlast); a full
+    // bar with a camera standing holds full, needs nobody inside, and the Crackdown keeps landing patrols (counting double, as after wave 4). No relays (initRelays is the
     // Uplink's), no terminal, no boss; only band 2's vault opens (RaidVaults.VaultShut). Every draw comes from the raid Rng in tick order.
     public sealed partial class Raid
     {
@@ -48,6 +51,14 @@ namespace Hardlight.Sim
         public int LibCallAt = -1;                    // the tick it lands (beginWave)
         public int LibSector = -1;                    // the sector of the wave called or in play (0 to 2; -1 none yet)
         public int LibBounty;                         // scrap each living pilot got at LIBERATED (0 before)
+        /// <summary>GDD-D214: State cameras by the zone broken so far, the tick of the last (-1 none). Views poll and compare, or take HlEv.LibCamBroken.</summary>
+        public int LibCamsBroken { get; private set; }
+        public int LastLibCamTick { get; private set; } = -1;
+        bool libCamsAsked;                            // HlEv.LibCamsWait said (once: the fill full and wave 5 ended with a camera standing)
+        /// <summary>GDD-D214: State cameras by the zone still standing (0 on any raid but a Liberation).</summary>
+        public int LibCamsLeft { get { var cs = LibCameras; int n = 0; for (int i = 0; i < cs.Count; i++) if (!cs[i].Broken) n++; return n; } }
+        /// <summary>GDD-D214 (4): the fill is full and wave 5 has ended, but a camera stands: "BREAK THE CAMERAS".</summary>
+        public bool LibCamsWait => !Liberated && LibWavesEnded >= Rules.Waves.Length && LibCamsLeft > 0;
         /// <summary>Living mechs inside and wave units contesting, as of this tick's fill step (the views and the HUD line).</summary>
         public int LibInside { get; private set; }
         public int LibContesting { get; private set; }
@@ -114,6 +125,11 @@ namespace Hardlight.Sim
         {
             if (State != RaidState.Playing || Liberated) return;
             libFillStep(dt);
+            if (LibWavesEnded >= Rules.Waves.Length)   // GDD-D214 (3, 4): every wave ended; the bar holds full until the last camera falls
+            {
+                if (LibFill >= 1f - 1e-5f && LibCamsLeft == 0) liberate();
+                return;
+            }
             if (!LibStarted)
             {
                 if (Clock >= LibTune.StartAfter || LibInside > 0) { LibStarted = true; libCall(1); }
@@ -221,7 +237,13 @@ namespace Hardlight.Sim
             LibWavesEnded = Wave; LibWaveCleared = false; TailT = 0;
             Emit(HlEv.WaveCleared, Wave);
             Emit(HlEv.LibWave, Wave, LibSegments, LibX, LibY, LibZ, LibFill);
-            if (Wave >= Rules.Waves.Length) { liberate(); return; }
+            if (Wave >= Rules.Waves.Length)
+            {
+                int left = LibCamsLeft;
+                if (left == 0) { liberate(); return; }
+                if (!libCamsAsked) { libCamsAsked = true; Emit(HlEv.LibCamsWait, left, LibTune.Cameras, LibX, LibY, LibZ, LibFill); }   // GDD-D214 (4)
+                return;
+            }
             reviveCheck();   // G: a down partner comes back at a wave's end, as at the Uplink's clears
             Breather = LibTune.Breather;
         }
@@ -298,11 +320,29 @@ namespace Hardlight.Sim
         {
             n = Math.Max(1, Math.Min(Rules.Waves.Length, n));
             Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Held.Clear(); LullT = 0; Shells.Clear(); WardenShells.Clear();
-            Choosing = false; Done = false; Liberated = false; clearPods();
+            Choosing = false; Done = false; Liberated = false; libCamsAsked = false; clearPods();
             LibStarted = true; LibNext = 0; LibCallAt = -1; Breather = 0; LibWaveCleared = false;
             LibWavesEnded = n - 1; LibFill = Math.Max(LibFill, (n - 1) / (float)LibTune.Segments); libSegShown = LibSegments;
             LibSector = libLast < 0 ? 0 : (libLast + 1) % LibTune.Sectors; libLast = LibSector;
             beginWave(n);
+        }
+
+        // GDD-D214 (2): one hit breaks a Liberation camera (RaidVaults.camRay, camBlast): the vault camera's Crackdown noise, an event, nothing else
+        // (a broken camera's sector is painted by the views; the next wave's side stays the draw at its call).
+        void breakLibCam(VaultCamera c, int by)
+        {
+            c.Broken = true; c.BrokenBy = by; c.BrokenTick = Tick;
+            LibCamsBroken++; LastLibCamTick = Tick;
+            CrackdownNoise(VaultTune.CamNoise);
+            Emit(HlEv.LibCamBroken, c.Index, by, c.X, c.Y, c.Z, LibCamsLeft, Grade.None, SectorOf(c.X, c.Z));
+        }
+
+        /// <summary>Dev and test hook (the console's `libcams break`): breaks Liberation camera i (every standing one with i -1) as pilot by, by the same
+        /// rule as a hit. No-op off a Liberation or on a broken camera.</summary>
+        public void DevLibCamBreak(int i = -1, int by = 0)
+        {
+            var cs = LibCameras;
+            for (int k = 0; k < cs.Count; k++) if ((i < 0 || k == i) && !cs[k].Broken) breakLibCam(cs[k], by);
         }
 
         /// <summary>Dev and test hook: sets the fill (0 to 1, clamped; it may pass the wave's cap only here).</summary>
@@ -314,6 +354,11 @@ namespace Hardlight.Sim
             h.U(0x1B3AUL); h.F(LibX); h.F(LibY); h.F(LibZ); h.F(LibR); h.F(LibFill); h.U((ulong)LibWavesEnded); h.B(Liberated); h.B(LibStarted);
             h.U((ulong)LibNext); h.U((ulong)(LibCallAt + 1)); h.U((ulong)(LibSector + 1)); h.U((ulong)(libLast + 1)); h.U((ulong)libSegShown); h.B(libContested); h.U((ulong)LibBounty);
             foreach (var e in Enemies) if (e.LibIn > 0) { h.U((ulong)e.Id); h.F(e.LibIn); }
+            if (LibCamsBroken > 0 || libCamsAsked)   // GDD-D214: hashed once a camera falls or the bar waits on one, so a run that breaks none hashes as before
+            {
+                h.U(0x1BCAUL); h.B(libCamsAsked);
+                foreach (var c in LibCameras) { h.B(c.Broken); h.U((ulong)(c.BrokenBy + 1)); h.U((ulong)(c.BrokenTick + 1)); }
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
+using System.Collections.Generic;
 using Hardlight.Sim;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +14,12 @@ namespace Hardlight.Runtime.Mission
         public static readonly Color Idle = StatePalette.Bone, Filling = PInk.Cyan, Held = HlPalette.GovGlow, Ours = PInk.Pink;
         public const float Lift = 0.15f, LineWidth = 0.6f, ArcWidth = 1.4f, FillAlpha = 0.16f, StampTime = 4f;
         public const int ArcSegments = 24;
+        /// GDD-D214 (5): a standing State camera's world marker: CAMERA and its ground metres over the lens, an arrow down at it; off screen the
+        /// arrow at the screen's edge points the way (PodWatch.EdgeArrow). Red: the State's.
+        public static readonly Color Camera = HlPalette.GovGlow;
+        public const float CamLift = 2.5f, CamArrowMargin = 120f;
+        public const string CamWord = "CAMERA";
+        public static string CamText(int metres) => CamWord + " · " + metres + " M";
 
         /// <summary>The ring's colour now: pink once LIBERATED, red while a unit holds the fill, cyan while it fills, bone otherwise.</summary>
         public static Color Ring(Raid r)
@@ -39,6 +46,11 @@ namespace Hardlight.Runtime.Mission
         Canvas canvas; Text stamp;
         float stampT;
         readonly Vector3[] arcPts = new Vector3[LiberationLook.ArcSegments + 1];
+        sealed class CamMark { public RectTransform Rt; public Image Arrow; public Text Label; public int Metres = -1; }
+        readonly List<CamMark> camMarks = new List<CamMark>();
+
+        /// The camera markers shown now, and those of them on the screen's edge (tests).
+        public int CamMarksShown { get { int n = 0; foreach (var c in camMarks) if (c.Rt.gameObject.activeSelf) n++; return n; } }
 
         /// The stamp now (tests).
         public string StampText => stamp != null && stampT > 0f ? stamp.text : "";
@@ -78,6 +90,18 @@ namespace Hardlight.Runtime.Mission
             stamp = HlUi.Label(top, "", 56, LiberationLook.Ours, Vector2.zero, new Vector2(1000f, StampH), TextAnchor.MiddleCenter, true, 3f);
             Anchor(stamp.rectTransform, -StampTop);
             stamp.horizontalOverflow = HorizontalWrapMode.Overflow;
+            for (int i = 0; i < raid.LibCameras.Count; i++) camMarks.Add(MakeCamMark(top));
+        }
+
+        static CamMark MakeCamMark(RectTransform top)
+        {
+            var rt = HlUi.Node(top, "camera marker"); rt.anchorMin = rt.anchorMax = Vector2.zero; rt.sizeDelta = Vector2.zero;
+            var arrow = HlUi.Img(rt, "arrow", HlUi.Down, LiberationLook.Camera, Vector2.zero, new Vector2(30, 22), new Vector2(0.5f, 0.5f));
+            arrow.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            var label = HlUi.Label(rt, LiberationLook.CamWord, 22, LiberationLook.Camera, new Vector2(0, 26), new Vector2(200, 28), TextAnchor.MiddleCenter, false, 2f);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            rt.gameObject.SetActive(false);
+            return new CamMark { Rt = rt, Arrow = arrow, Label = label };
         }
 
         /// The stamp's top edge, px down from the canvas top: under the toast band (HlHud.ToastY, its 56 px line) with a gap, so the strip (to
@@ -93,7 +117,7 @@ namespace Hardlight.Runtime.Mission
             if (canvas != null) { Kill(canvas.gameObject); canvas = null; }
             if (ring != null) { Kill(ring.LineMat); Kill(ring.FillMat); Kill(ring.Mesh); ring = null; }
             if (arcMat != null) { Kill(arcMat); arcMat = null; }
-            arc = null; stamp = null; stampT = 0f;
+            arc = null; stamp = null; stampT = 0f; camMarks.Clear();
         }
 
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -131,6 +155,32 @@ namespace Hardlight.Runtime.Mission
             }
             if (stampT > 0f) stampT -= dt;
             stamp.enabled = stampT > 0f;
+            CamMarks(raid);
+        }
+
+        // GDD-D214 (5): a marker over each standing camera, an edge arrow when it is off screen; none once it falls or the block is LIBERATED.
+        void CamMarks(Raid raid)
+        {
+            var cam = runner != null ? runner.Cam : null;
+            var cs = raid.LibCameras;
+            var me = runner != null && raid.Mechs.Count > 0 ? raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)] : null;
+            var size = ((RectTransform)canvas.transform).rect.size;
+            float sx = Screen.width > 0 ? size.x / Screen.width : 1f, sy = Screen.height > 0 ? size.y / Screen.height : 1f;
+            for (int i = 0; i < camMarks.Count; i++)
+            {
+                var k = camMarks[i];
+                bool show = cam != null && i < cs.Count && !cs[i].Broken && raid.State == RaidState.Playing;
+                if (k.Rt.gameObject.activeSelf != show) k.Rt.gameObject.SetActive(show);
+                if (!show) continue;
+                var c = cs[i];
+                var sp = cam.WorldToScreenPoint(new Vector3(c.X, c.Y + LiberationLook.CamLift, c.Z));
+                bool edge = PodWatch.EdgeArrow(sp, Screen.width, Screen.height, LiberationLook.CamArrowMargin * Screen.height / 1080f, out var pos, out float ang);
+                if (!edge) pos = new Vector2(sp.x, sp.y);
+                k.Rt.anchoredPosition = new Vector2(pos.x * sx, pos.y * sy);
+                k.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, edge ? ang + 90f : 0f);   // the sprite points down: +90 turns it to 0 = right
+                int m = me != null ? Mathf.RoundToInt(Mathf.Sqrt((me.X - c.X) * (me.X - c.X) + (me.Z - c.Z) * (me.Z - c.Z))) : -1;
+                if (m != k.Metres) { k.Metres = m; k.Label.text = m >= 0 ? LiberationLook.CamText(m) : LiberationLook.CamWord; }
+            }
         }
     }
 }
