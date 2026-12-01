@@ -150,3 +150,18 @@ for i,a in enumerate(ART):
     open(f'{A}/{a["id"]}.html','w',encoding='utf8').write(page(f'{a["t"]} · Metr0niks',a['d'],body,a['id'],a['js']))
 shutil.copy(R+'/src/site.css',R+'/metr0niks/assets/site.css');shutil.copy(R+'/src/site.js',R+'/metr0niks/assets/site.js')
 print('built',len(ART),'articles')
+
+# ---- cache buster: stamp ?v=<content hash> on every /metr0niks/assets/ URL in the pages and site.css
+import hashlib,glob
+def _stamp(path):
+    t=open(path,encoding='utf8').read()
+    def f(m):
+        u=m.group(1);fp=R+u
+        if not os.path.exists(fp): return m.group(0)
+        return u+'?v='+hashlib.md5(open(fp,'rb').read()).hexdigest()[:8]
+    t=re.sub(r'(/metr0niks/assets/[A-Za-z0-9_./-]+\.(?:webp|jpg|png|svg|mp4|ttf|css|js))(?:\?v=[0-9a-f]{8})?',f,t)
+    open(path,'w',encoding='utf8').write(t)
+# css/js first so the pages hash their final content
+_stamp(R+'/metr0niks/assets/site.css')
+for f in [R+'/metr0niks/index.html']+glob.glob(A+'/*.html'): _stamp(f)
+print('stamped')

@@ -8,3 +8,7 @@ Static site on Firebase Hosting site `metr0niks-landing` (project `metr0niks`). 
 - DNS: Cloudflare CNAME `play` to `metr0niks-landing.web.app`, DNS only. Bare `kr0.space` has no records (kr0's portfolio later, separate project).
 
 Deploy by hand: `cd landing && npx firebase-tools deploy --only hosting:metr0niks-landing --project metr0niks`
+
+## Cache busting
+
+`python3 build_about.py` stamps `?v=<content hash>` on every `/metr0niks/assets/` URL in `index.html`, the About pages and `site.css`, so a changed file always gets a new URL. Run it before every deploy (it is idempotent). Pages, CSS, JS and video are served `no-cache` (they revalidate); images are cached for a day but their URLs change with their content. URLs built inside `stops.js` are not stamped.

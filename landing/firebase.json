@@ -23,7 +23,7 @@
         ]
       },
       {
-        "source": "**/*.html",
+        "source": "**/*.@(html|css|js|mp4)",
         "headers": [
           {
             "key": "Cache-Control",

@@ -1,5 +1,5 @@
 
-@font-face{font-family:"Bangers";src:url("/metr0niks/assets/Bangers-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Bangers";src:url("/metr0niks/assets/Bangers-Regular.ttf?v=d78984da") format("truetype");font-display:swap}
 :root{--ink:#0d0d10;--ink2:#15151c;--ink3:#1d1d27;--paper:#f4ecdc;--pink:#ff4f9a;--cyan:#38e1ff;--dim:#9a98a6;--fg:#e8e6e1;--line:#2a2a36;--disp:"Bangers","Impact",sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html{background:var(--ink);scroll-behavior:smooth;scroll-padding-top:84px}
@@ -73,7 +73,7 @@ button{font:inherit;color:inherit}
 
 /* ---- hub ---- */
 .hub-hero{position:relative;overflow:hidden;border-bottom:3px solid #000}
-.hub-hero .bg{position:absolute;inset:0;background:url(/metr0niks/assets/making/c5.webp) 50% 40%/cover;opacity:.55;animation:drift 30s ease-in-out infinite alternate}
+.hub-hero .bg{position:absolute;inset:0;background:url(/metr0niks/assets/making/c5.webp?v=f7772aa8) 50% 40%/cover;opacity:.55;animation:drift 30s ease-in-out infinite alternate}
 .hub-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,13,16,.2),var(--ink))}
 .hub-hero .in{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:70px 20px 56px}
 .eyebrow{font:12px ui-monospace,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px}
