@@ -74,6 +74,21 @@ html{scroll-behavior:smooth}
 @keyframes glin2{0%,30%{text-shadow:6px 0 var(--pink),-6px 0 var(--cyan)}45%{text-shadow:-5px 0 var(--pink),5px 0 var(--cyan)}60%{text-shadow:3px 2px var(--pink),-3px -2px var(--cyan)}75%,100%{text-shadow:5px 5px 0 #000}}
 @media(prefers-reduced-motion:reduce){.in2{opacity:1}.down{opacity:.85}.in2.glin,.in2.glin h2,.down.show{animation:none}}
 .by2{transition:opacity .2s}
+.hero2 .ln2{background:none!important;-webkit-text-fill-color:currentColor;color:var(--paper)!important;font-size:.62em;letter-spacing:.08em;-webkit-text-stroke:0;text-shadow:4px 4px 0 #000}
+.hero2 .ln1{color:var(--paper)}
+.sign{width:clamp(84px,12vw,120px);height:auto;filter:drop-shadow(4px 4px 0 #000);margin:2px auto 8px;display:block}
+.sub{font:400 clamp(22px,3vw,32px)/1.15 var(--disp);letter-spacing:.06em;color:#fff;background:#0d0d10cc;border:2px solid var(--pink);display:inline-block;padding:8px 16px 5px;margin:0 auto 18px;text-shadow:2px 2px 0 #000;box-shadow:4px 4px 0 #000}
+.hero2 p{background:#0d0d10b3;border-left:4px solid var(--cyan);padding:12px 16px;font-size:20px!important;line-height:1.5;color:#f6f2e8!important;text-shadow:none!important;text-align:left;max-width:52ch!important;margin:0 auto 26px!important}
+.pill{font:400 24px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--paper);text-decoration:none;border:3px solid var(--pink);border-radius:30px;padding:14px 26px 10px;background:rgba(13,13,16,.7);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:10px;transition:.2s}
+.pill:hover,.pill:focus-visible{background:var(--pink);color:var(--ink);outline:0;transform:translateX(-3px)}
+.pill i{font-style:normal;display:inline-block;transition:transform .2s}.pill:hover i{transform:translateX(5px)}
+.in2{opacity:0;transition:opacity .5s}
+.in2.vis{opacity:1}
+.in2.glin{animation:none}
+.in2.gl2{animation:glin3 .9s steps(1) 1}
+.in2.gl2 h2,.in2.gl2 .sub{animation:glin2 .9s steps(1) 1}
+@keyframes glin3{0%{transform:translate(-8px,1px);clip-path:inset(0 0 60% 0);filter:hue-rotate(80deg) saturate(2)}14%{transform:translate(7px,-2px);clip-path:inset(30% 0 10% 0)}28%{transform:translate(-4px,0);clip-path:inset(0);opacity:.35}42%{transform:translate(4px,1px);opacity:1;filter:hue-rotate(-60deg)}58%{transform:none;clip-path:inset(0 0 45% 0);filter:none}72%{transform:translate(-2px,0);clip-path:inset(0);filter:contrast(1.5)}100%{transform:none;clip-path:none;filter:none}}
+@media(prefers-reduced-motion:reduce){.in2{opacity:1}.in2.gl2,.in2.gl2 h2{animation:none}}
 </style><noscript><style>.in2{opacity:1}.down{opacity:.85}</style></noscript></head><body>
 <main class="hero">
   <div class="scene"></div><div class="neon a"></div><div class="neon b"></div><div class="neon c"></div><div class="fog"></div><canvas id="fx"></canvas><div class="flash"></div><div class="shade"></div>
@@ -87,11 +102,13 @@ html{scroll-behavior:smooth}
 <section class="hero2" id="play"><div class="bg2" id="bg2"></div><div class="shade2"></div>
   <div class="in2">
     <div class="kick">Hop in</div>
-    <h2 data-text="Say no to the State"><span class="ln1">Say no to the State</span><span class="ln2" data-text="Hack your way into freedom">Hack your way into freedom</span></h2>
-    <p>A fast co-op mech brawler: scrap a mech together, tear the district down around the State, hack the Uplink and get out with the scrap.</p>
+    <svg class="sign" viewBox="0 0 120 120" role="img" aria-label="Stop sign: the State, crossed out"><polygon points="36,4 84,4 116,36 116,84 84,116 36,116 4,84 4,36" fill="#e0263f" stroke="#fff" stroke-width="6"/><text x="60" y="68" text-anchor="middle" font-family="Bangers,Impact,sans-serif" font-size="30" fill="#fff" letter-spacing="2">STATE</text><line x1="16" y1="104" x2="104" y2="16" stroke="#0d0d10" stroke-width="12" stroke-linecap="round"/><line x1="16" y1="104" x2="104" y2="16" stroke="#ff4f9a" stroke-width="5" stroke-linecap="round"/></svg>
+    <h2><span class="ln1">Join the Krew</span><span class="ln2">Fight for freedom</span></h2>
+    <div class="sub">Say no to the State. Hack your way in.</div>
+    <p>A fast co-op mech brawler. Build a scrap mech, take the city one district at a time, beat the boss guarding each Uplink and get out with the scrap.</p>
     <div class="cta">
       <a class="btn" href="https://kr0nies.itch.io/metr0niks"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg> Get it on itch.io</a>
-      <a class="btn dark" href="/metr0niks/about/">Read me</a>
+      <a class="pill" href="/metr0niks/about/">Read me <i>→</i></a>
     </div>
     <div class="alt">No download? <a href="https://metr0niks.web.app/">Try the browser version</a> (early, runs slower)</div>
   </div>
@@ -117,9 +134,10 @@ html{scroll-behavior:smooth}
 })();
 </script>
 <script>(function(){var s=document.getElementById('play'),b=document.getElementById('bg2'),cue=document.getElementById('cue'),by=document.getElementById('by1'),msg=document.querySelector('.in2'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var shown=false;function show(){if(shown||!msg)return;shown=true;msg.classList.add('vis');if(!reduce)setTimeout(function(){msg.classList.add('gl2')},1600)}
 function f(){var y=scrollY,v=innerHeight,fade=Math.max(0,1-y/(v*.18));if(by)by.style.opacity=fade;if(cue){if(y>8){cue.classList.add('gone');cue.classList.remove('show')}}
-var r=s.getBoundingClientRect();if(msg&&r.top<v*.6&&r.bottom>0)msg.classList.add('glin');if(r.bottom<0||r.top>v)return;if(!reduce)b.style.transform='translateY('+((r.top-v*.2)*-.18)+'px)'}
+var r=s.getBoundingClientRect();if(msg&&r.top<v*.6&&r.bottom>0)show();if(r.bottom<0||r.top>v)return;if(!reduce)b.style.transform='translateY('+((r.top-v*.2)*-.18)+'px)'}
 addEventListener('scroll',f,{passive:true});f();
 var t=setTimeout(function(){if(scrollY<8&&cue)cue.classList.add('show')},4500);
-if(msg){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){msg.classList.add('glin');io.disconnect()}})},{threshold:.35});io.observe(s)}
+if(msg){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show();io.disconnect()}})},{threshold:.35});io.observe(s)}
 })();</script></body></html>

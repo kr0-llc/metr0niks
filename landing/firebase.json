@@ -67,6 +67,16 @@
         "source": "/metr0niks/about/making.html",
         "destination": "/metr0niks/about/early-prototypes",
         "type": 301
+      },
+      {
+        "source": "/metr0niks/about/assets",
+        "destination": "/metr0niks/about/credits",
+        "type": 301
+      },
+      {
+        "source": "/metr0niks/about/assets.html",
+        "destination": "/metr0niks/about/credits",
+        "type": 301
       }
     ]
   }
