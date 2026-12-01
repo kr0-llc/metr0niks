@@ -1228,6 +1228,16 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 3094c568f25daf84a8a97f075835c3d1, type: 2}
   - {fileID: 2100000, guid: bde0c67c26f7d5e4fb72dab69c76bea8, type: 2}
   - {fileID: 2100000, guid: ac437de3645517543a4281e9a5d71a1f, type: 2}
+  - {fileID: 2100000, guid: 4ecf2afd3bfe843479c0cf90b4948d2c, type: 2}
+  - {fileID: 2100000, guid: b43ec368ea3916e42bf5fe05605fab7b, type: 2}
+  - {fileID: 2100000, guid: 312db99ba767ae64e8dfbe5e032184eb, type: 2}
+  - {fileID: 2100000, guid: 21a9e3aa5dd51904fb33aa781262c427, type: 2}
+  - {fileID: 2100000, guid: 7ae795e96cdb4c740a76b76e94af3b64, type: 2}
+  - {fileID: 2100000, guid: a985f1b4de57424439c7ec5df5ee12d1, type: 2}
+  - {fileID: 2100000, guid: 01fb51577c341204e81e6c3254aa6f9a, type: 2}
+  - {fileID: 2100000, guid: 7c82e6f82db67614392fb87a9746cc4d, type: 2}
+  - {fileID: 2100000, guid: 534b8e927bc45944ba8de513527720ba, type: 2}
+  - {fileID: 2100000, guid: c175c4b53f8fec04e9ec40b26136ef15, type: 2}
   GlowBase:
   - {r: 1.7411765, g: 1.8745098, b: 1.3490196, a: 1}
   - {r: 0.376157, g: 0.5810474, b: 0.745283, a: 1}
@@ -1555,3 +1565,13 @@ MonoBehaviour:
   - {r: 2, g: 2, b: 2, a: 1}
   - {r: 2, g: 2, b: 2, a: 1}
   - {r: 1.553, g: 1.553, b: 1.553, a: 1}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.2, g: 0.2, b: 0.2, a: 0.2}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.004, g: 0.012, b: 0.02, a: 1}
