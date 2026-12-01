@@ -34,7 +34,7 @@ namespace Hardlight.Tests
                 var f = p.Foot;
                 if (p.Kind == EdgeKind.PodiumDoor)
                 {
-                    doors++; Assert.AreEqual(s.Bands[3], p.Pos.x - p.Hi.z, 0.5f, "a door's face sits on the podium wall"); Assert.AreEqual(20f, p.Hi.x - p.Lo.x, 0.01f, "the 20 m door");
+                    doors++; Assert.LessOrEqual(p.Pos.x + 0.2f, s.Bands[3], "the closed leaf (local z -0.2) is on the street side of the wall"); Assert.GreaterOrEqual(p.Pos.x + 0.2f, s.Bands[3] - 0.3f, "at most 0.3 m proud"); Assert.LessOrEqual(s.Bands[3] - (p.Pos.x - p.Hi.z), 1.6f, "the piers stand at most 1.6 m proud"); Assert.AreEqual(20f, p.Hi.x - p.Lo.x, 0.01f, "the 20 m door");
                     continue;
                 }
                 if (p.Kind == EdgeKind.ParapetCorner)   // an L: its box is mostly air; both arms lie outside when the post does

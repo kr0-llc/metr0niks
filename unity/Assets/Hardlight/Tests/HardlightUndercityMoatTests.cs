@@ -22,12 +22,25 @@ namespace Hardlight.Tests
                 if (b.Side == 2 && b.Row == 0)
                     foreach (float m in UndercityRing.WestMouthZ)
                         if (b.Z0 < m + 14f && b.Z1 > m - 14f) Assert.LessOrEqual(b.X1, -UndercityRing.MoatMouthNear + 0.001f, "mouth z" + m);
-                if (b.Side == 3) Assert.LessOrEqual(b.Top, 0f, "east mass sits low");
+                if (b.Side == 3) { Assert.AreEqual(-1f, b.BaseY, 0.01f); Assert.Less(b.Top, 20f, "east mass sits under the podium rim"); Assert.Greater(b.Top, 3f, "and shows above the skyline floor"); }
+                Assert.IsFalse(b.Side == 2 && b.Row == 0, "no west row 0: it is inside the wall");
             }
             Assert.LessOrEqual(tris, UndercityRing.MoatMaxTris);
             var again = UndercityRing.MoatPlan(L, D);
             Assert.AreEqual(plan.Count, again.Count);
             for (int i = 0; i < plan.Count; i++) Assert.AreEqual(plan[i].H, again[i].H);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void RoadRunsOnBehindEveryGantryAndFenceMouth(bool south)
+        {
+            var mouths = UndercityRing.NsMouths(south);
+            Assert.GreaterOrEqual(mouths.Count, 3, "the side has its streets");
+            foreach (var b in UndercityRing.MoatPlan(768f, 512f, UndercityRing.NsMouths(true), UndercityRing.NsMouths(false)))
+            {
+                if (b.Side != (south ? 0 : 1) || b.Row > 1) continue;
+                foreach (var m in mouths) Assert.That(b.X1 <= m.x - m.y * 0.5f + 0.001f || b.X0 >= m.x + m.y * 0.5f - 0.001f, "row " + b.Row + " block " + b.X0 + ".." + b.X1 + " in the road at x" + m.x);
+            }
         }
     }
 }

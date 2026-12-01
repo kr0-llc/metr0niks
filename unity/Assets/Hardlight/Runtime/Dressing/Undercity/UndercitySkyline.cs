@@ -50,7 +50,19 @@ namespace Hardlight.Runtime.Dressing
             public int Tris => 12 * (1 + (Tank > 0f ? 1 : 0) + (Band > 0f ? 1 : 0));
         }
 
-        public static List<MoatBlock> MoatPlan(float L, float D)
+        /// The N/S street and alley mouths the edge builds a gantry or fence at (centre, width), read from the edge's own mouth list.
+        public static List<Vector2> NsMouths(bool south)
+        {
+            var o = new List<Vector2>();
+            try { foreach (var m in UndercityEdge.Mouths(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"))) if (m.Side == (south ? EdgeSide.South : EdgeSide.North)) o.Add(new Vector2(m.Centre, m.Width)); }
+            catch (System.Exception) { }
+            return o;
+        }
+        public const float MouthRoadDepth = 36f;   // rows 0 and 1 (out to 36 m) stay open behind a gantry or fence: the road runs on
+
+        public static List<MoatBlock> MoatPlan(float L, float D) => MoatPlan(L, D, NsMouths(true), NsMouths(false));
+
+        public static List<MoatBlock> MoatPlan(float L, float D, List<Vector2> southMouths, List<Vector2> northMouths)
         {
             var list = new List<MoatBlock>(); float tris = 0f;
             for (int side = 0; side < SidesCount; side++)
@@ -61,18 +73,29 @@ namespace Hardlight.Runtime.Dressing
                     for (int n = 0; cur < hi - 4f; n++)
                     {
                         float a0 = cur, a1 = Mathf.Min(hi, a0 + 9f + 11f * Hash(side * 5 + row, n, 11));
+                        if (side == 2 && row == 0) { cur = hi; continue; }   // inside the west wall (x -22..-8): the mass steps up behind it from row 1
                         if (alongX && a1 > CorridorLo && a0 < CorridorHi)
                         {
                             if (a0 < CorridorLo - 4f) a1 = CorridorLo; else { cur = Mathf.Max(cur, CorridorHi); continue; }
+                        }
+                        if (alongX && row < 2)   // a road continues out behind every gantry and fence mouth: at least the mouth's width, 36 m deep
+                        {
+                            bool skip = false;
+                            foreach (var mo in side == 0 ? southMouths : northMouths)
+                            {
+                                float gl = mo.x - mo.y * 0.5f - 3f, gh = mo.x + mo.y * 0.5f + 3f;
+                                if (a1 > gl && a0 < gh) { if (a0 < gl - 4f) a1 = gl; else { cur = Mathf.Max(cur, gh); skip = true; } break; }
+                            }
+                            if (skip) continue;
                         }
                         cur = a1 + 0.6f;
                         if (a1 - a0 < 4f) continue;
                         float oLo = MoatOutLo[row];
                         if (side == 2 && row == 0) foreach (float m in WestMouthZ) if (a0 < m + MouthHalf && a1 > m - MouthHalf) oLo = MoatMouthNear;
                         float oHi = MoatOutHi[row];
-                        var b = new MoatBlock { Side = side, Row = row, BaseY = east ? MoatBaseEast : -1f };
+                        var b = new MoatBlock { Side = side, Row = row, BaseY = -1f };
                         b.H = Mathf.Lerp(MoatHLo[row], MoatHHi[row], Hash(side * 3 + row, n, 12)) + (east ? 0f : 1f);
-                        if (east) b.H = 14f + 12f * Hash(side, n * 3 + row, 12);   // tops at -16 to -4: below the rim, under the canyon fog
+                        if (east) b.H = 6f + 8f * Hash(side, n * 3 + row, 12);   // base -1, tops 5 to 13: a roofscape below the podium rim (y 20), above the skyline floor
                         switch (side)
                         {
                             case 0: b.X0 = a0; b.X1 = a1; b.Z0 = -oHi; b.Z1 = -oLo; break;

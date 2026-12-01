@@ -50,7 +50,7 @@ namespace Hardlight.Runtime.Dressing
     public static class UndercityEdge
     {
         public const string RootName = "uc-edge";
-        public const float GroundY = 1f, WallTop = 30f, AlleyReach = 8f, RimDepth = 30f, Seg = 32f, GantryClear = 12f;
+        public const float GroundY = 1f, WallTop = 18f, AlleyReach = 8f, RimDepth = 30f, Seg = 32f, GantryClear = 12f, PodiumDoorSet = 0.3f;   // PodiumDoorSet: the door module's pivot stands this far street-side of the wall, so its leaf (local z -0.2) is 0.1 m proud
 
         // the modules' local boxes (art/hardlight/kit/undercity/blender/edge-pieces.json, "bounds0")
         static readonly Dictionary<string, (Vector3 lo, Vector3 hi)> Box = new Dictionary<string, (Vector3, Vector3)>
@@ -129,7 +129,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 var m = mouths[i]; float a = m.Centre - m.Width * 0.5f, b = m.Centre + m.Width * 0.5f;
                 if (a > z0) p.Add(Mass("uc_edge_wall", EdgeKind.Wall, EdgeSide.West, new Vector3(-6.8f, GroundY - 0.5f, (z0 + a) * 0.5f), new Vector3(10.4f, WallTop, a - z0)));
-                p.Add(Mass("uc_edge_wall", EdgeKind.Wall, EdgeSide.West, new Vector3(-6.8f, GroundY + 14f, m.Centre), new Vector3(10.4f, WallTop - 14f, m.Width)));   // the lintel
+                p.Add(Mass("uc_edge_wall", EdgeKind.Wall, EdgeSide.West, new Vector3(-6.8f, GroundY + 14f, m.Centre), new Vector3(10.4f, WallTop - 14.5f, m.Width)));   // the lintel
                 z0 = b;
             }
             if (z0 < D + 20f) p.Add(Mass("uc_edge_wall", EdgeKind.Wall, EdgeSide.West, new Vector3(-6.8f, GroundY - 0.5f, (z0 + D + 20f) * 0.5f), new Vector3(10.4f, WallTop, D + 20f - z0)));
@@ -163,8 +163,8 @@ namespace Hardlight.Runtime.Dressing
                     string g = m.Width + 4f <= 24.01f ? "uc_edge_gantry_24" : "uc_edge_gantry_32";
                     p.Add(Mod(g, EdgeKind.Gantry, m.Side, i, new Vector3(m.Centre, GroundY, edge + sg * 4.2f), yaw));   // its front (z +4.1) ends at the edge line
                 }
-                else if (m.Side == EdgeSide.Podium)   // the 20 m door, its front 0.2 m proud of the wall
-                    p.Add(Mod("uc_edge_podium_door", EdgeKind.PodiumDoor, EdgeSide.Podium, i, new Vector3(m.At.x + 0.9f, GroundY, m.Centre), 270f));
+                else if (m.Side == EdgeSide.Podium)   // the 20 m door: its leaf flush on the street face of the wall, the piers and header proud
+                    p.Add(Mod("uc_edge_podium_door", EdgeKind.PodiumDoor, EdgeSide.Podium, i, new Vector3(m.At.x - PodiumDoorSet, GroundY, m.Centre), 270f));
             }
             // ---- east: 8 m parapet modules along the rim between two corner posts, and the rim face below
             float top = RaidGen.PodY + 1f, px = L + 0.65f;
@@ -216,7 +216,11 @@ namespace Hardlight.Runtime.Dressing
             if (pc.Kind == EdgeKind.Wall || pc.Kind == EdgeKind.RimFace)
             {
                 var size = pc.Hi - pc.Lo; var c = pc.Pos + new Vector3(0, size.y * 0.5f, 0);
-                if (pc.Kind == EdgeKind.Wall) sd.MassLit.Box(c, size, Lin(Gun));
+                if (pc.Kind == EdgeKind.Wall)
+                {
+                    sd.MassLit.Box(c, size, Lin(Gun));
+                    if (size.x < 12f && size.y > 10f) WallBands(pc, size, sd);
+                }
                 else
                 {
                     sd.MassLit.Box(c, size, Lin(GunDeep));
@@ -227,6 +231,19 @@ namespace Hardlight.Runtime.Dressing
             }
             var mesh = MeshSource != null ? MeshSource(pc.Id) : null; if (mesh == null || !mesh.isReadable) return;
             Append(sd, mesh, pc);
+        }
+
+        /// The west wall's city face (x -1.6): a floor line every 4 m and sparse lit windows, so the wall reads as a megablock, not a slab. Same recipe as the moat bands.
+        static void WallBands(EdgePiece pc, Vector3 size, Side sd)
+        {
+            float face = pc.Pos.x + size.x * 0.5f, z0 = pc.Pos.z - size.z * 0.5f, z1 = pc.Pos.z + size.z * 0.5f; var glow = Lin("ffb85a");
+            for (float y = GroundY + 5f; y < GroundY + size.y - 1f; y += 4f)
+            {
+                sd.MassLit.Box(new Vector3(face + 0.1f, y + 2f, pc.Pos.z), new Vector3(0.2f, 0.25f, size.z), Lin(GunDeep));
+                int lv = Mathf.RoundToInt((y - GroundY) / 4f);
+                for (float z = z0 + 2f; z + 3.5f < z1; z += 7f)
+                    if (UndercityRing.Hash(lv, Mathf.RoundToInt(z), 31) < 0.28f) sd.MassGlow.Box(new Vector3(face + 0.1f, y + 1f, z + 1.75f), new Vector3(0.15f, 1.3f, 3.5f), glow);
+            }
         }
 
         static void Append(Side sd, Mesh m, EdgePiece pc)
