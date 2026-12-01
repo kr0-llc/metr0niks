@@ -115,7 +115,7 @@ namespace Hardlight.Runtime
 
         /// The facade a material draws (buildings pass, LookProfile.Facade): its building kind, one per (band, wall byte) like the colour
         /// block, so the kinds cost no new material and no new draw call; 0 is the old cell. Pure: tests read it.
-        public static int FacadeKindOf(Dressing.Band band, byte wall) => Dressing.LookProfile.Facade ? (int)Dressing.BuildingKinds.Of(band, wall) : 0;
+        public static int FacadeKindOf(Dressing.Band band, byte wall) => Dressing.LookProfile.Facade && !Dressing.LookProfile.Foundry2 ? (int)Dressing.BuildingKinds.Of(band, wall) : 0;
 
         static void Facade(Material m, Dressing.Band band, byte i)
         {

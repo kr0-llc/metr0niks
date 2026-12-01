@@ -50,8 +50,32 @@ namespace Hardlight.Runtime.Dressing
             c = Hex(hex); return true;
         }
 
+        /// Foundry 2's ink-to-colour table (tech-artist 2026-12-01; kr0 tunes the hex values here): dark gunmetal, grey, red, sodium orange, white; no teal
+        /// or blue. Unlisted inks (Street, PadPaint pink, Holo) fall through to the district's. Pure.
+        public static bool Foundry2Role(byte i, out Color c)
+        {
+            string hex = null;
+            switch (i)
+            {
+                case RInk.Slate: hex = "3a3f45"; break;      // dark gunmetal
+                case RInk.Stone: hex = "7b7e82"; break;      // mid grey
+                case RInk.Podium: hex = "1e2024"; break;     // near-black trim
+                case RInk.Rust: hex = "d2691e"; break;       // sodium orange
+                case RInk.Ochre: hex = "f2a94a"; break;      // light sodium
+                case RInk.AwnRed: hex = "b3231f"; break;     // red
+                case RInk.Deck: hex = "34363a"; break;       // dark grey
+                case RInk.Lane: case RInk.Pave: hex = "a4a6a8"; break;   // light grey floor
+                case RInk.Glass: case RInk.Indigo: hex = "2c3036"; break;   // no blue glass
+                case RInk.AwnTeal: hex = "5a5d61"; break;
+                case RInk.NeonCyan: case RInk.WinCyan: hex = "fff0d0"; break;   // warm white
+                case RInk.Cream: hex = "d9d6cf"; break;      // white
+            }
+            c = hex == null ? default : Hex(hex); return hex != null;
+        }
+
         public static Color District(byte i, Color raw, Band band)
         {
+            if (LookProfile.Foundry2 && Foundry2Role(i, out var f2)) return f2;
             if (UndercityLevel && UndercityRecolour && UndercityRole(i, BuildingKinds.Of(band, i), out var uc)) return uc;
             if (FoundryGround && i == RInk.Street) return FoundryStreet;
             if (LookProfile.Flat)

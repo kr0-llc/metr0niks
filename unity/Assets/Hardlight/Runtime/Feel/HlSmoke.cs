@@ -42,7 +42,7 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             var dv = runner != null ? runner.DistrictView : null;
             var root = dv != null ? dv.FoundryHeroesRoot : null;
-            Sync(HlFogRules.IsFoundry(raid), root, LookProfile.LowQuality, FeelSettings.Reduced, LookProfile.Smog, dv != null ? dv.FoundryKitPlan : null);
+            Sync(HlFogRules.IsFoundry(raid), root, LookProfile.LowQuality, FeelSettings.Reduced, LookProfile.SmogOn, dv != null ? dv.FoundryKitPlan : null);
         }
 
         /// <summary>Mounts, rebuilds or hides the smoke for this state; tests call it directly with a heroes root of their own.</summary>

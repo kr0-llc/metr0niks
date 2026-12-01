@@ -90,6 +90,13 @@ namespace Hardlight.Runtime.Dressing
         // cumulus or sun, a dim key, distance haze and a dark fog. `look smog on|off`, OFF by default (kr0 decides later whether it becomes the base);
         // off is the Foundry exactly as before; the other districts never read it. `look old|new` turn it off. Not in Names, like heroes.
         public static bool Smog = false;
+        /// Foundry 2 look (view only, tech-artist 2026-12-01): `Foundry2Look` is the A/B switch (false = Foundry 1's dressing on the new map). Foundry2 holds
+        /// only when District.FoundryMapName is "foundry2" (the FoundryLab scene sets it); Foundry 1 and the Undercity never see it. When it holds:
+        /// the industrial ink table (BoardPalette.Foundry2Role), no facade windows or ground decals, the smog look forced on, and a forced night.
+        public static bool Foundry2Look = true;
+        public static bool Foundry2 => Foundry2Look && Hardlight.Sim.District.FoundryMapName == "foundry2";
+        /// The smog key shows: `look smog on`, or Foundry 2.
+        public static bool SmogOn => Smog || Foundry2;
         // District 1 Undercity look pass (tech-artist build 2026-11-30, feedback/synthetic/tech-artist/2026-11-30-undercity-look.md). View only; each is
         // its own A/B, not in Names (the pinned switch list); Get and Set take them by name, `look new` restores these defaults, `look old` turns them off.
         /// Item 1: fewer string lights over the fight lanes (12 to 18 m) and the round 8 fight streets (24 to 40 m): a wire every 7 m, 60 in 100 kept, their bulbs at 0.7 of the string gain; the market keeps its strings. `look uclanewires`.

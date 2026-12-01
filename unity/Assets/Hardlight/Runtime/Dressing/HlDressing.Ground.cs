@@ -69,7 +69,7 @@ namespace Hardlight.Runtime.Dressing
         {
             decals.Clear(); rubble.Clear();
             var g = d.Grid;
-            bool nu = LookProfile.Decals;
+            bool nu = LookProfile.Decals && !LookProfile.Foundry2;
             var litterCells = new HashSet<long>();
             // the Foundry's ground is street ink everywhere (lots, yards, aprons): its lane dashes go only on its streets and the Convoy lane
             // (fix round W, final-capture finding: dashes over every lot read as noise from 90 m)
