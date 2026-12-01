@@ -443,7 +443,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Report) ShowGarage();
                 else if (Phase == Phase.CityMap) ShowGarage();
                 else if (Phase == Phase.Collection) { if (!collection.CloseDetail()) CloseCollection(); }   // a6026d0a: Esc closes the large poster first
-                else if (Phase == Phase.RestStop) safehouse.CancelDeal();   // GDD-D153 (8): Esc backs out of a selected Defector deal
+                else if (Phase == Phase.RestStop) { if (!safehouse.CancelDeal()) ShowTitle(); }   // GDD-D153 (8): Esc backs out of a selected Defector deal; with none selected it abandons to the title (the op waits at this stop, kr0 2026-11-30)
             }
         }
 

@@ -153,7 +153,7 @@ namespace Hardlight.Runtime.Ui
         public Button Continue { get; private set; }
         public Button Quit { get; private set; }
         public GameObject Default => Continue.gameObject;
-        HlUi.Bar armour; Button codeButton;
+        HlUi.Bar armour;
         static readonly Color PanelBack = PInk.Hex("f4ecdc");
 
         public static SafehouseScreen Create(HlGame g)
@@ -203,14 +203,13 @@ namespace Hardlight.Runtime.Ui
             Info = HlUi.Label(p, "Checkpoint saved here.", 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(700, 32), TextAnchor.MiddleCenter);
             armour = HlUi.MakeBar(p, "ARMOUR", new Vector2(0, -165), 620);
             Note = HlUi.Label(p, "", 22, HlUi.Ink0, new Vector2(0, -207), new Vector2(700, 36), TextAnchor.MiddleCenter);
-            Repair = HlUi.Button(p, "REPAIR", new Vector2(0, -252), new Vector2(460, 60), HlUi.Dark, () => DoRepair(), 24, false);
+            Repair = HlUi.Button(p, "REPAIR", new Vector2(0, -252), new Vector2(700, 64), HlUi.Paper, () => DoRepair(), 24, false);   // kr0 2026-11-30: Repair is an option, drawn like the option cards
             Msg = HlUi.Label(p, "", 22, PInk.Pink, new Vector2(0, -306), new Vector2(700, 34), TextAnchor.MiddleCenter);
             CoopLine = HlUi.Label(p, VowText.CoopSleeps, 18, PInk.Hex("6a5a8a"), new Vector2(0, -336), new Vector2(700, 26), TextAnchor.MiddleCenter);
             Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -388), new Vector2(560, 84), PInk.Pink, () => DoContinue(), 40);
-            Quit = HlUi.Button(p, "QUIT HERE", new Vector2(0, -454), new Vector2(560, 44), HlUi.Paper, () => DoQuit(), 18, false);
-            codeButton = HlUi.Button(p, PlayerWords.SaveCodeCaps, new Vector2(0, -495), new Vector2(560, 34), HlUi.Paper, () => { if (game != null) { game.CopyResumeCode(); msg = "Save code copied."; Msg.text = msg; } }, 16, false);
+            Quit = HlUi.Button(p, "SAVE & QUIT", new Vector2(0, -462), new Vector2(560, 64), HlUi.Dark, () => DoQuit(), 28, false);   // kr0 2026-11-30: the second CTA; Esc abandons, the title then reads CONTINUE: <next step>
             BuildFeel(root, p);
-            foreach (var rt in new RectTransform[] { Info.rectTransform, (RectTransform)armour.Label.rectTransform.parent, Note.rectTransform, Repair.GetComponent<RectTransform>(), Msg.rectTransform, CoopLine.rectTransform, Continue.GetComponent<RectTransform>(), Quit.GetComponent<RectTransform>(), codeButton.GetComponent<RectTransform>() })
+            foreach (var rt in new RectTransform[] { Info.rectTransform, (RectTransform)armour.Label.rectTransform.parent, Note.rectTransform, Repair.GetComponent<RectTransform>(), Msg.rectTransform, CoopLine.rectTransform, Continue.GetComponent<RectTransform>(), Quit.GetComponent<RectTransform>() })
                 lower.Add((rt, rt.anchoredPosition));
         }
 
@@ -579,11 +578,10 @@ namespace Hardlight.Runtime.Ui
             }
             else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
             Continue.interactable = !asking; Quit.interactable = !asking;
-            Grey(Continue, PInk.Pink); Grey(Quit, HlUi.Dark); Grey(Repair, HlUi.Dark);   // a button that cannot be pressed looks it: flat grey, dim text
+            Grey(Continue, PInk.Pink); Grey(Quit, HlUi.Dark); Grey(Repair, HlUi.Paper, true);   // a button that cannot be pressed looks it: flat grey, dim text
             Msg.text = msg;
             HlUi.SetText(Continue, $"CONTINUE: {StopFeel.RouteName(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
-            { var code = game.ResumeCode(); codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
-            HlUi.SetText(Quit, "QUIT HERE (the op resumes at this stop)");
+            HlUi.SetText(Quit, "SAVE & QUIT");
         }
 
         /// The route as text with the current step in brackets and an Unknown step as "?", e.g. "Convoy > [?] > Sabotage > ? > Uplink raid".
@@ -846,11 +844,11 @@ namespace Hardlight.Runtime.Ui
         public string DoWalkOn() { pending = -1; var err = stopNow == StopType.Bazaar ? game.WalkOnFromStall() : stopNow == StopType.Defector ? game.WalkOnFromDefector() : game.SkipVow(); msg = err ?? ""; Refresh(); return err; }
 
         static readonly Color Off = new Color(0.22f, 0.22f, 0.24f, 1f), OffText = new Color(1f, 1f, 1f, 0.35f);
-        static void Grey(Button b, Color live)
+        static void Grey(Button b, Color live, bool darkText = false)
         {
             if (b == null) return;
             var img = b.GetComponent<Image>(); if (img != null) img.color = b.interactable ? live : Off;
-            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? Color.white : OffText;
+            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? (darkText ? HlUi.Ink0 : Color.white) : OffText;
         }
 
         public string DoRepair() { var err = game.RepairAtSafehouse(); msg = err ?? ""; Refresh(); return err; }
