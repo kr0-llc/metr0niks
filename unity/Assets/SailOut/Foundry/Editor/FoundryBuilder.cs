@@ -85,8 +85,9 @@ namespace SailOut.Foundry
             ground.name = "Ground 600 x 480"; ground.transform.SetParent(root.transform);
             ground.transform.position = new Vector3(map.L * 0.5f, 0f, map.D * 0.5f);
             ground.transform.localScale = new Vector3(map.L / 10f, 1f, map.D / 10f);
-            ground.GetComponent<Renderer>().sharedMaterial = InkMat("Ground", Hex("2b2e33"));
+            ground.GetComponent<Renderer>().sharedMaterial = GroundMat(map);
 
+            _pieces = pieces; PartCache.Clear(); _lampBaseDone = false;
             var lotsRoot = new GameObject("Lots").transform; lotsRoot.SetParent(root.transform);
             int placed = 0; var missing = new List<string>();
             foreach (var lot in map.Lots)
@@ -96,7 +97,7 @@ namespace SailOut.Foundry
             }
 
             var primRoot = new GameObject("Prims").transform; primRoot.SetParent(root.transform);
-            int boxes = 0, paint = 0;
+            int boxes = 0, paint = 0; var recs = new List<BoxRec>();
             foreach (var p in map.Prims)
             {
                 if (p.Kind != "box") continue;
@@ -111,20 +112,27 @@ namespace SailOut.Foundry
                     q.GetComponent<Renderer>().sharedMaterial = InkMat(p.Ink, col);
                     paint++; continue;
                 }
-                var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.name = "box " + p.Ink; b.transform.SetParent(primRoot);
-                b.transform.position = new Vector3(p.X + p.W * 0.5f, p.Y + p.H * 0.5f, p.Z + p.D * 0.5f);
-                b.transform.localScale = new Vector3(p.W, p.H, p.D);
-                b.GetComponent<Renderer>().sharedMaterial = InkMat(p.Ink, col);
+                recs.Add(new BoxRec { P = p, Go = BuildBox(p, primRoot) });
                 boxes++;
             }
+
+            // V5: visual swap of the building boxes for pack parts, the canyon pipes for Mega_pipes, props along the lane (colliders and layout stay as the map says)
+            var visRoot = new GameObject("Visuals").transform; visRoot.SetParent(root.transform);
+            var propsRoot = new GameObject("Props").transform; propsRoot.SetParent(root.transform);
+            var swapNote = BoxSwap(recs, map, visRoot, out int swapped, out int pipes, out int keptTargets);
+            int props = PlaceProps(recs, map, propsRoot, out string propNote);
 
             var spawn = new GameObject("SailOut Spawn");   // Bell-E drops here and heads east along the Convoy road
             spawn.transform.SetPositionAndRotation(new Vector3(map.Insert.X, 1f, map.Insert.Z), Quaternion.Euler(0f, 90f, 0f));
             var lit = Lighting(root.transform, map);
+            var statics = new List<Transform> { primRoot, visRoot, propsRoot, lotsRoot, ground.transform };
+            if (_polesRoot) statics.Add(_polesRoot);
+            int staticCount = 0;
+            foreach (var t in statics) foreach (var tr in t.GetComponentsInChildren<Transform>(true)) { GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticFlags); staticCount++; }
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works from the Industrial Zone pack: {placed} pack pieces, {boxes} grey boxes, {paint} floor paints; {lit}" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works from the Industrial Zone pack: {placed} pack pieces, {boxes} textured boxes ({swapped} swapped to pack parts, {pipes} pipe runs to Mega_pipes, {keptTargets} swap targets kept as boxes), {props} props, {paint} floor paints, {staticCount} static objects; {lit}; {propNote}; {swapNote}" };
             Register(level);
             var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
@@ -245,7 +253,8 @@ namespace SailOut.Foundry
             var poleMat = InkMat("Pole", Hex("1e2024"));
             var lampMat = EmissiveMat("Lamp", SodiumColour, 4f);
             // Convoy lamps every PoleSpacing along the route, on a pole beside the lane
-            float next = 0f; int poles = 0;
+            float next = 0f; int poles = 0, packPoles = 0;
+            _polesRoot = new GameObject("Lamp poles").transform; _polesRoot.SetParent(root);
             for (int i = 0; i + 1 < Route.Length; i++)
             {
                 var a = Route[i]; var b = Route[i + 1]; float len = Vector2.Distance(a, b); var dir = (b - a) / len; var perp = new Vector2(-dir.y, dir.x);
@@ -253,13 +262,18 @@ namespace SailOut.Foundry
                 for (; along < len; along += PoleSpacing)
                 {
                     var pt = a + dir * along + perp * PoleSide;
-                    var pole = GameObject.CreatePrimitive(PrimitiveType.Cube); pole.name = "pole " + (++poles); pole.transform.SetParent(lightsRoot);
-                    pole.transform.position = new Vector3(pt.x, PoleHeight * 0.5f, pt.y); pole.transform.localScale = new Vector3(0.5f, PoleHeight, 0.5f);
-                    Object.DestroyImmediate(pole.GetComponent<Collider>()); pole.GetComponent<Renderer>().sharedMaterial = poleMat;
-                    var head = GameObject.CreatePrimitive(PrimitiveType.Cube); head.name = "lamp head"; head.transform.SetParent(lightsRoot); 
-                    head.transform.position = new Vector3(pt.x - perp.x * 0.9f, PoleHeight + 0.1f, pt.y - perp.y * 0.9f); head.transform.localScale = new Vector3(2.4f, 0.5f, 1.2f);
-                    head.transform.rotation = Quaternion.LookRotation(new Vector3(perp.x, 0f, perp.y));
-                    Object.DestroyImmediate(head.GetComponent<Collider>()); head.GetComponent<Renderer>().sharedMaterial = lampMat;
+                    ++poles;
+                    if (PackLamp("pole " + poles, new Vector3(pt.x, 0f, pt.y), new Vector2(-perp.x, -perp.y), PoleHeight, _polesRoot)) packPoles++;
+                    else
+                    {   // no pack lamp: the plain pole and lamp head
+                        var pole = GameObject.CreatePrimitive(PrimitiveType.Cube); pole.name = "pole " + poles; pole.transform.SetParent(_polesRoot);
+                        pole.transform.position = new Vector3(pt.x, PoleHeight * 0.5f, pt.y); pole.transform.localScale = new Vector3(0.5f, PoleHeight, 0.5f);
+                        Object.DestroyImmediate(pole.GetComponent<Collider>()); pole.GetComponent<Renderer>().sharedMaterial = poleMat;
+                        var head = GameObject.CreatePrimitive(PrimitiveType.Cube); head.name = "lamp head"; head.transform.SetParent(_polesRoot);
+                        head.transform.position = new Vector3(pt.x - perp.x * 0.9f, PoleHeight + 0.1f, pt.y - perp.y * 0.9f); head.transform.localScale = new Vector3(2.4f, 0.5f, 1.2f);
+                        head.transform.rotation = Quaternion.LookRotation(new Vector3(perp.x, 0f, perp.y));
+                        Object.DestroyImmediate(head.GetComponent<Collider>()); head.GetComponent<Renderer>().sharedMaterial = lampMat;
+                    }
                     Lamp("lane light " + poles, pt.x - perp.x * 3f, PoleHeight - 0.5f, pt.y - perp.y * 3f, SodiumColour, PoleRange, PoleIntensity);
                     if (poles % PoleFillEvery == 1) Lamp("lane fill " + poles, pt.x - perp.x * 0.9f, PoleHeight + 1.2f, pt.y - perp.y * 0.9f, SodiumColour, PoleFillRange, PoleFillIntensity);
                 }
@@ -323,7 +337,7 @@ namespace SailOut.Foundry
             {
                 var m = r.sharedMaterial; if (!m) continue;
                 if (m.name != "Fv2_Rust" && m.name != "Fv2_Ochre") continue;
-                m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * InkGlow);
+                m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Inks[m.name.Substring(4)] * InkGlow);   // the flat ink colour, so the texture tint does not wash it out
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; EditorUtility.SetDirty(m); glowing++;
             }
 
@@ -383,7 +397,299 @@ namespace SailOut.Foundry
                 }
                 if (dirty) r.sharedMaterials = mats;
             }
-            return $"night: {lights} lights ({poles} lane poles), {plumes} smoke plumes, {glowing} glowing boxes, {fires} fire groups, {canyon} canyon lights, {fixedMats} non-URP pack materials swapped";
+            return $"night: {lights} lights ({poles} lane poles, {packPoles} of them pack Lights_C_03), {plumes} smoke plumes, {glowing} glowing boxes, {fires} fire groups, {canyon} canyon lights, {fixedMats} non-URP pack materials swapped";
+        }
+
+        // ---- V5 box swap (plan 3.9): every box keeps its collider; the building boxes lose their renderer to a pack part, the rest get a tiled pack texture.
+        // The pack's listing forbids AI use: nothing here sends a pack model, texture or render anywhere.
+        const string TexDir = "Assets/_IndustrialZone/Textures/";
+        const float SwapMinArea = 400f, SwapMinH = 12f, SwapMaxH = 50f, SwapScaleMin = 0.8f, SwapScaleMax = 1.25f;   // swap targets: Slate or Stone, more than 400 m2, 12 to 50 m tall
+        const float SwapOverhang = 1.1f, SwapCoverage = 0.55f, SwapHeightMin = 0.55f, SwapHeightMax = 1.4f;        // a part may overhang its box 10 %, must cover 55 % of it, and be 0.55 to 1.4 of its height
+        const int PartUseMax = 2;
+        const float PipeMinLen = 30f, PipeScaleMin = 0.4f, PipeScaleMax = 1.3f;                                    // pipe runs: Rust, 9 to 32 m up, at least 30 m long, tiled along the run
+        const float PropSpacing = 25f, PropOffset = 14f, PropRouteClear = 12.5f; const int PropMax = 60;           // props: every 25 m along the Convoy route, 14 m off its centre line (the lane band is 20 m)
+        const StaticEditorFlags StaticFlags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;
+        // whole sub-buildings of HERO_Buildings_Parts_2K (the Ground slabs and the *_assembly pieces are never used)
+        static readonly string[] SwapParts =
+        {
+            "Warehouse_03", "Warehouse_04", "Warehouse_05", "Warehouse_06", "Generator_A_01", "Generator_A_02", "Generator_A_03", "Generator_A_04",
+            "Generator_B_01", "Generator_B_03", "Generator_B_04", "Generator_B_05", "Steel_refinery_03", "Steel_refinery_04", "Steel_refinery_06", "Steel_refinery_07",
+            "Steel_refinery_08", "Steel_refinery_09", "Clarifier_01", "Clarifier_02", "Clarifier_03", "Mega_factory_01", "Mega_factory_02", "Mega_factory_03",
+            "Mega_factory_04", "Mega_factory_05", "Mega_factory_06", "Mega_factory_07", "Grain_terminal_01", "Grain_terminal_02", "Evaporator_01", "Evaporator_02",
+            "Pipe_warehouse", "Greeble_large", "Cooling_tower_01", "Cooling_tower_02",
+        };
+        static readonly string[] PipeParts = { "Mega_pipes_07", "Mega_pipes_09" };
+        // props: (piece, most instances); the heavy ones (130k triangles each) are capped. Main props alternate sides along the lane, the small ones fill the other side.
+        static readonly (string piece, int max)[] MainProps = { ("Barrier_03", 5), ("Crates_01", 5), ("Barrels_B_01", 6), ("Pipe_support_02", 6), ("Barrier_05", 5), ("Barrels_B_02", 6), ("Barrier_01", 3), ("Pipe_support_01", 6), ("Barrels_A_02", 3), ("Barrier_04", 5), ("Pipe_support_03", 6), ("Barrier_02", 3) };
+        static readonly (string piece, int max)[] SmallProps = { ("Barrier_04", 8), ("Pipe_support_01", 8), ("Barrels_B_02", 8), ("Barrier_05", 8), ("Pipe_support_03", 8), ("Barrier_03", 8) };
+        static Dictionary<string, string> _pieces;
+        static Transform _polesRoot;
+
+        class BoxRec { public MapPrim P; public GameObject Go; public bool Swapped; }
+        class Part { public string Name; public GameObject Fbx; public Vector3 Size, Centre; public float MinY; public int Used; }
+        struct InkTex { public string Tex; public float Tile; public Color Tint; }
+        static InkTex T(string tex, float tile, string tint) => new InkTex { Tex = tex, Tile = tile, Tint = Hex(tint) };
+        // two colour textures for the walls and stacks (Concrete_panel_color for Slate, Rust_panel_color for Rust), the rest per ink; world-space tiling, Tile = metres per repeat
+        static readonly Dictionary<string, InkTex> InkTextures = new Dictionary<string, InkTex>
+        {
+            ["Slate"] = T("Concrete_panel_color", 10f, "d0d4da"), ["Stone"] = T("Concrete_basic_color", 10f, "ffffff"), ["Rust"] = T("Rust_panel_color", 6f, "ffffff"),
+            ["Ochre"] = T("Yellow_panel_color", 6f, "e8d8b8"), ["Deck"] = T("Metal_panel_main_color", 6f, "c0c0c0"), ["Podium"] = T("dark_grey_color", 6f, "ffffff"),
+            ["Rail"] = T("Metal_panel_main_color", 6f, "c0c0c0"), ["Lane"] = T("Concrete_floor_color", 10f, "b0b0b0"), ["Pave"] = T("Concrete_floor_color", 10f, "b0b0b0"),
+            ["AwnRed"] = T("Rust_panel_color", 6f, "ffffff"), ["Indigo"] = T("Metal_panel_large_color", 6f, "b0b0d8"),
+        };
+
+        static Texture2D PackTex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + name + ".jpg");
+
+        // the ink's material with its tiled pack texture (flat colour only when the pack is not imported)
+        static Material BoxMat(string ink)
+        {
+            var col = Inks.TryGetValue(ink, out var c) ? c : Hex("808080");
+            var m = InkMat(ink, col);
+            Texture2D tex = null;
+            if (InkTextures.TryGetValue(ink, out var it)) tex = PackTex(it.Tex);
+            m.SetTexture("_BaseMap", tex); m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero);
+            if (tex) { m.SetColor("_BaseColor", it.Tint); m.SetFloat("_Smoothness", 0.15f); }
+            EditorUtility.SetDirty(m); return m;
+        }
+
+        static Material GroundMat(MapSpec map)
+        {
+            var m = InkMat("Ground", Hex("2b2e33"));
+            var tex = PackTex("Concrete_ground_color");
+            m.SetTexture("_BaseMap", tex);
+            if (tex) { m.SetColor("_BaseColor", Hex("a8aab0")); m.SetTextureScale("_BaseMap", new Vector2(map.L / 12f, map.D / 12f)); }
+            EditorUtility.SetDirty(m); return m;
+        }
+
+        // a box with its collider and a mesh of its true size whose UVs run in world metres (Tile m per repeat), so the texture tiles evenly on every face
+        static GameObject BuildBox(MapPrim p, Transform parent)
+        {
+            var b = new GameObject("box " + p.Ink); b.transform.SetParent(parent);
+            var centre = new Vector3(p.X + p.W * 0.5f, p.Y + p.H * 0.5f, p.Z + p.D * 0.5f); var size = new Vector3(p.W, p.H, p.D);
+            b.transform.position = centre;
+            b.AddComponent<MeshFilter>().sharedMesh = BoxMesh(centre, size, InkTextures.TryGetValue(p.Ink, out var it) ? it.Tile : 10f);
+            b.AddComponent<MeshRenderer>().sharedMaterial = BoxMat(p.Ink);
+            b.AddComponent<BoxCollider>().size = size;
+            return b;
+        }
+
+        static Mesh BoxMesh(Vector3 centre, Vector3 size, float tile)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            Vector3[] ax = { Vector3.right, Vector3.up, Vector3.forward }; var h = size * 0.5f;
+            for (int i = 0; i < 6; i++)
+            {
+                int k = i / 2; var nrm = ax[k] * (i % 2 == 0 ? 1f : -1f); var a = ax[(k + 1) % 3]; var b = ax[(k + 2) % 3];
+                Vector3 C(float sa, float sb) => Vector3.Scale(nrm + a * sa + b * sb, h);
+                Vector3[] q = { C(-1, -1), C(1, -1), C(1, 1), C(-1, 1) };
+                int o = v.Count;
+                foreach (var pt in q) { v.Add(pt); n.Add(nrm); var w = pt + centre; uv.Add(new Vector2(Vector3.Dot(w, a), Vector3.Dot(w, b)) / tile); }
+                if (Vector3.Dot(Vector3.Cross(q[1] - q[0], q[2] - q[0]), nrm) >= 0f) t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+                else t.AddRange(new[] { o, o + 2, o + 1, o, o + 3, o + 2 });
+            }
+            var m = new Mesh { name = "box mesh" }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds();
+            return m;
+        }
+
+        // a pack part: its FBX and its size and centre at scale 1 (renderer bounds of an instance at the origin, no turn)
+        static Part GetPart(string piece)
+        {
+            if (PartCache.TryGetValue(piece, out var have)) return have;
+            Part part = null;
+            string path = _pieces != null ? FindFbx(piece, _pieces) : null;
+            var fbx = path != null ? AssetDatabase.LoadAssetAtPath<GameObject>(path) : null;
+            if (fbx)
+            {
+                var tmp = new GameObject("measure");
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, tmp.transform);
+                inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+                var rs = inst.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0)
+                {
+                    var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+                    part = new Part { Name = piece, Fbx = fbx, Size = bb.size, Centre = bb.center, MinY = bb.min.y };
+                }
+                Object.DestroyImmediate(tmp);
+            }
+            PartCache[piece] = part; return part;
+        }
+        static readonly Dictionary<string, Part> PartCache = new Dictionary<string, Part>();
+
+        // the part standing on the ground at (x, groundY, z), turned yaw degrees and scaled uniformly, centred on its footprint
+        static GameObject PlacePart(Part part, Vector3 groundCentre, float yaw, float scale, Transform parent, string name)
+        {
+            var holder = new GameObject(name); holder.transform.SetParent(parent);
+            holder.transform.position = groundCentre; holder.transform.rotation = Quaternion.Euler(0f, yaw, 0f); holder.transform.localScale = Vector3.one * scale;
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(part.Fbx, holder.transform);
+            inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+            inst.transform.localPosition = new Vector3(-part.Centre.x, -part.MinY, -part.Centre.z);
+            return holder;
+        }
+
+        static List<Rect> LotRects(MapSpec map)
+        {
+            var rects = new List<Rect>();
+            foreach (var lot in map.Lots)
+            {
+                try
+                {
+                    var dims = LoadDims(lot.Shape.StartsWith("iz/") ? lot.Shape.Substring(3) : lot.Shape);
+                    float pct = (lot.ScalePct == 0 ? 100 : lot.ScalePct) / 100f; bool odd = (lot.Rot & 1) == 1;
+                    rects.Add(new Rect(lot.X, lot.Z, (odd ? dims.d : dims.w) * pct, (odd ? dims.w : dims.d) * pct));
+                }
+                catch (Exception) { }
+            }
+            return rects;
+        }
+
+        // (1) building boxes -> pack parts, (2) pipe runs -> Mega_pipes. Part choice rule: for every target box (largest first), every part not yet used twice, in both
+        // quarter-turn orientations (longer side along the box's longer side) and uniform scales 0.8 to 1.25: the footprint may overhang 10 %, must cover 55 % of the box
+        // and the part's height must be 0.55 to 1.4 of the box's; best score = coverage minus a height-mismatch penalty plus a small bonus for big parts. No fit keeps the box.
+        static string BoxSwap(List<BoxRec> recs, MapSpec map, Transform visRoot, out int swapped, out int pipes, out int keptTargets)
+        {
+            swapped = 0; pipes = 0; keptTargets = 0;
+            var lots = LotRects(map); var keptList = new List<string>(); var used = new List<string>(); int missing = 0, idx = 0;
+            foreach (var r in recs.Where(r => (r.P.Ink == "Slate" || r.P.Ink == "Stone") && r.P.Y >= 0 && r.P.W * r.P.D > SwapMinArea && r.P.H >= SwapMinH && r.P.H <= SwapMaxH).OrderByDescending(r => r.P.W * r.P.D))
+            {
+                var p = r.P;
+                bool perimeter = p.Y == 0 && (p.W >= map.L * 0.9f || p.D >= map.D * 0.9f);
+                bool stack = p.H >= 20 && Mathf.Max(p.W, p.D) <= 12;
+                var centre = new Vector2(p.X + p.W * 0.5f, p.Z + p.D * 0.5f);
+                if (perimeter || stack || lots.Any(l => l.Contains(centre))) continue;
+                float W = p.W, D = p.D; float bestScore = float.MinValue; Part bestPart = null; int bestO = 0; float bestS = 1f;
+                foreach (var name in SwapParts)
+                {
+                    var part = GetPart(name); if (part == null) { missing++; continue; }
+                    if (part.Used >= PartUseMax) continue;
+                    for (int o = 0; o < 2; o++)
+                    {
+                        float pa = o == 0 ? part.Size.x : part.Size.z, pb = o == 0 ? part.Size.z : part.Size.x;   // footprint along map x and map z
+                        if ((pa > pb) != (W > D) && Mathf.Abs(pa - pb) > 0.15f * Mathf.Max(pa, pb) && Mathf.Abs(W - D) > 0.15f * Mathf.Max(W, D)) continue;   // longer side along longer side
+                        for (int k = 0; k <= 9; k++)
+                        {
+                            float s = SwapScaleMin + 0.05f * k;
+                            if (s > SwapScaleMax + 1e-4f || pa * s > W * SwapOverhang || pb * s > D * SwapOverhang) continue;
+                            float cov = pa * pb * s * s / (W * D); if (cov < SwapCoverage) continue;
+                            float hr = part.Size.y * s / p.H; if (hr < SwapHeightMin || hr > SwapHeightMax) continue;
+                            float score = cov - 0.6f * Mathf.Abs(Mathf.Log(hr)) + 0.02f * Mathf.Log(pa * pb * s * s);
+                            if (score > bestScore) { bestScore = score; bestPart = part; bestO = o; bestS = s; }
+                        }
+                    }
+                }
+                if (bestPart == null) { keptTargets++; keptList.Add($"{p.Ink} {p.X},{p.Z} {p.W}x{p.D}x{p.H}"); continue; }
+                bestPart.Used++; idx++;
+                float yaw = (bestO == 0 ? 0f : 90f) + (idx % 2) * 180f;
+                PlacePart(bestPart, new Vector3(centre.x, p.Y, centre.y), yaw, bestS, visRoot, "vis " + bestPart.Name + " (box " + p.X + "," + p.Z + ")");
+                r.Go.GetComponent<MeshRenderer>().enabled = false; r.Swapped = true; swapped++;
+                used.Add(bestPart.Name + "@" + bestS.ToString("0.00"));
+            }
+            // pipe runs: tile the 78 m Mega_pipes along the box (uniform scale = run length / (tiles x part length), 0.4 to 1.3), centred on the box's height
+            int pipeKept = 0; int pi = 0;
+            foreach (var r in recs.Where(r => r.P.Ink == "Rust" && r.P.Y >= 9 && r.P.Y <= 32 && Mathf.Max(r.P.W, r.P.D) >= PipeMinLen && Mathf.Min(r.P.W, r.P.D) <= 8 && r.P.H <= 6))
+            {
+                var p = r.P; var part = GetPart(PipeParts[pi % PipeParts.Length]); pi++;
+                if (part == null) { pipeKept++; continue; }
+                bool boxLongX = p.W >= p.D, partLongX = part.Size.x >= part.Size.z; float L = Mathf.Max(p.W, p.D), len = Mathf.Max(part.Size.x, part.Size.z);
+                int n = Mathf.Max(1, Mathf.RoundToInt(L / len)); float s = L / (n * len);
+                if (s < PipeScaleMin || s > PipeScaleMax) { pipeKept++; continue; }
+                float yaw = partLongX == boxLongX ? 0f : 90f; float y0 = p.Y + p.H * 0.5f - part.Size.y * s * 0.5f;
+                for (int i = 0; i < n; i++)
+                {
+                    float along = (boxLongX ? p.X : p.Z) + (i + 0.5f) * L / n;
+                    var at = boxLongX ? new Vector3(along, y0, p.Z + p.D * 0.5f) : new Vector3(p.X + p.W * 0.5f, y0, along);
+                    PlacePart(part, at, yaw, s, visRoot, "vis " + part.Name + " pipe " + p.X + "," + p.Y + "," + p.Z + " #" + (i + 1));
+                }
+                r.Go.GetComponent<MeshRenderer>().enabled = false; r.Swapped = true; pipes++;
+            }
+            int shortPipes = recs.Count(r => r.P.Ink == "Rust" && r.P.Y >= 9 && r.P.Y <= 32 && Mathf.Max(r.P.W, r.P.D) < PipeMinLen && Mathf.Min(r.P.W, r.P.D) <= 8 && r.P.H <= 6);
+            return $"parts {string.Join(" ", used)}; {missing} part lookups missing; kept targets: {(keptList.Count == 0 ? "none" : string.Join("; ", keptList))}; {pipeKept} pipe runs kept, {shortPipes} short pipes (under {PipeMinLen} m) textured only";
+        }
+
+        static float DistToRoute(Vector2 pt)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i + 1 < Route.Length; i++)
+            {
+                var a = Route[i]; var ab = Route[i + 1] - a; float t = Mathf.Clamp01(Vector2.Dot(pt - a, ab) / ab.sqrMagnitude);
+                best = Mathf.Min(best, Vector2.Distance(pt, a + ab * t));
+            }
+            return best;
+        }
+
+        // (4) props as cover along the Convoy route: a main prop every PropSpacing m on alternating sides, a small one opposite, all PropOffset m off the centre line; no colliders (layout stays)
+        static int PlaceProps(List<BoxRec> recs, MapSpec map, Transform propsRoot, out string note)
+        {
+            var lots = LotRects(map); var counts = new Dictionary<string, int>(); int placed = 0, rejected = 0, mi = 0, si = 0, stop = 0;
+            var blockers = recs.Where(r => r.P.Y < 6 && r.P.H >= 1.5f && r.P.Ink != "Lane" && r.P.Ink != "Pave" && r.P.Ink != "Rail")
+                .Select(r => new Rect(r.P.X - 2f, r.P.Z - 2f, r.P.W + 4f, r.P.D + 4f)).ToList();
+            bool Free(Vector2 pt) => pt.x > 8f && pt.y > 8f && pt.x < map.L - 8f && pt.y < map.D - 8f && DistToRoute(pt) >= PropRouteClear
+                                     && !blockers.Any(b => b.Contains(pt)) && !lots.Any(l => new Rect(l.x - 2f, l.y - 2f, l.width + 4f, l.height + 4f).Contains(pt));
+            bool Put((string piece, int max)[] set, ref int cursor, Vector2 pt, float yaw)
+            {
+                for (int tries = 0; tries < set.Length; tries++)
+                {
+                    var (piece, max) = set[(cursor + tries) % set.Length];
+                    counts.TryGetValue(piece, out int have); if (have >= max) continue;
+                    var part = GetPart(piece); if (part == null) continue;
+                    cursor = (cursor + tries + 1) % set.Length; counts[piece] = have + 1;
+                    PlacePart(part, new Vector3(pt.x, 0f, pt.y), yaw, 1f, propsRoot, "prop " + piece + " " + (placed + 1));
+                    return true;
+                }
+                return false;
+            }
+            float carried = 0f; int side = 1;
+            for (int i = 0; i + 1 < Route.Length && placed < PropMax; i++)
+            {
+                var a = Route[i]; var b = Route[i + 1]; float len = Vector2.Distance(a, b); var dir = (b - a) / len; var perp = new Vector2(-dir.y, dir.x);
+                float yaw = Mathf.Atan2(-dir.y, dir.x) * Mathf.Rad2Deg;   // the prop's long x axis along the lane
+                float along = carried;
+                for (; along < len && placed < PropMax; along += PropSpacing)
+                {
+                    stop++; side = -side;
+                    var main = a + dir * along + perp * (PropOffset * side);
+                    if (Free(main) && Put(MainProps, ref mi, main, yaw)) placed++; else rejected++;
+                    var small = a + dir * (along + PropSpacing * 0.5f) - perp * (PropOffset * side); if (along + PropSpacing * 0.5f > len) continue;
+                    if (placed < PropMax && Free(small) && Put(SmallProps, ref si, small, yaw)) placed++; else rejected++;
+                }
+                carried = along - len;
+            }
+            note = $"{placed} props ({string.Join(", ", counts.Select(kv => kv.Key + " x" + kv.Value))}), {rejected} spots rejected (blocked, or no part)";
+            return placed;
+        }
+
+        // a pack lamp pole (Lights_C_03: a post with an arm) standing at basePt, its arm turned toward the lane; false when the part is missing
+        static bool PackLamp(string name, Vector3 basePt, Vector2 towardLane, float height, Transform parent)
+        {
+            var part = GetPart("Lights_C_03"); if (part == null) return false;
+            var baseXZ = LampBase(part, out _);
+            var arm = new Vector2(part.Centre.x, part.Centre.z) - baseXZ; if (arm.sqrMagnitude < 1e-4f) arm = Vector2.right;
+            float yaw = Mathf.Atan2(towardLane.x, towardLane.y) * Mathf.Rad2Deg - Mathf.Atan2(arm.x, arm.y) * Mathf.Rad2Deg; float s = height / part.Size.y;
+            var holder = new GameObject(name); holder.transform.SetParent(parent);
+            holder.transform.position = basePt; holder.transform.rotation = Quaternion.Euler(0f, yaw, 0f); holder.transform.localScale = Vector3.one * s;
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(part.Fbx, holder.transform);
+            inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+            inst.transform.localPosition = new Vector3(-baseXZ.x, -part.MinY, -baseXZ.y);
+            return true;
+        }
+
+        static Vector2 _lampBase; static bool _lampBaseDone;
+        // where the post stands in the part's own frame: the mean xz of the vertices within 0.4 m of the lowest point (readable meshes only); else the -z end of the long axis
+        static Vector2 LampBase(Part part, out bool measured)
+        {
+            measured = true;
+            if (_lampBaseDone) return _lampBase;
+            var sum = Vector2.zero; int cnt = 0;
+            var tmp = new GameObject("measure"); var inst = (GameObject)PrefabUtility.InstantiatePrefab(part.Fbx, tmp.transform);
+            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+            foreach (var mf in inst.GetComponentsInChildren<MeshFilter>())
+            {
+                var m = mf.sharedMesh; if (!m || !m.isReadable) continue;
+                foreach (var v in m.vertices) { var w = mf.transform.TransformPoint(v); if (w.y < part.MinY + 0.4f) { sum += new Vector2(w.x, w.z); cnt++; } }
+            }
+            Object.DestroyImmediate(tmp);
+            if (cnt > 0) _lampBase = sum / cnt;
+            else { measured = false; _lampBase = new Vector2(part.Centre.x, part.Centre.z - part.Size.z * 0.5f + 0.15f); }
+            _lampBaseDone = true; return _lampBase;
         }
 
         static Material EmissiveMat(string name, Color col, float hdr)
