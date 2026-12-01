@@ -64,7 +64,11 @@ namespace Hardlight.Netplay
                 if (res.Reason.StartsWith("M|")) Debug.Log($"[Hardlight.Net] refused a pilot: payload {s}, host {ConnectionPayload()} (math tags differ, TDD-D36)");
                 return;
             }
-            res.Approved = nm.ConnectedClientsIds.Count <= MaxPilots;   // one over: a pilot's ghost connection may still be counted; the host's Hello check decides who really is in
+            // The count includes the host and any ghost: a pilot who crashed or dropped is still counted until the transport times its old connection out
+            // (tens of seconds), so a rejoin inside that window must pass. Every pilot may have one ghost; the host's Hello check (RoomFull in the lobby,
+            // RaidInProgress in a raid, a same-token rejoin replaces its ghost) decides who really is in.
+            res.Approved = nm.ConnectedClientsIds.Count <= MaxPilots * 2;
+            if (nm.ConnectedClientsIds.Count > MaxPilots) Debug.Log($"[Hardlight.Net] approval with {nm.ConnectedClientsIds.Count} connections counted (ghosts count until the transport times them out): approved={res.Approved}");
             if (!res.Approved) res.Reason = "FULL";
         }
         public int MaxPilots = 2;

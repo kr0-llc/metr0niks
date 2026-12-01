@@ -305,11 +305,12 @@ namespace Hardlight.Runtime.Feel
             if (glint == null)
             {
                 var go = new GameObject("garage glint"); go.transform.SetParent(transform, false);
-                glint = go.AddComponent<Light>(); glint.type = LightType.Point; glint.shadows = LightShadows.None; glint.color = Brand.Pink; glint.range = 7f;
+                glint = go.AddComponent<Light>(); glint.type = LightType.Point; glint.shadows = LightShadows.None; glint.color = Brand.Pink; glint.range = 5f;
             }
             glint.transform.position = at + Vector3.back * 1.2f;   // in front of the part, toward the lens
-            glint.intensity = 0f; glint.enabled = true; glintPeak = 6f * strength;
+            glint.intensity = 0f; glint.enabled = true; glintPeak = GlintCap * strength;   // kr0 2026-12-01 (e30d9050): 6 over a whole 8 m frame washed it magenta at the first EQUIP
         }
+        const float GlintCap = 2.5f;   // was 6: a lit pink wash, not a flood
         float glintPeak;
 
         // ---- every frame

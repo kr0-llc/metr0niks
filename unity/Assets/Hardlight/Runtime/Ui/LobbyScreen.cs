@@ -189,8 +189,8 @@ namespace Hardlight.Runtime.Ui
         {
             bool failed = flow != null && flow.State == FlowState.Failed;
             status.text = failed ? "" : flow != null ? flow.Status : "Connecting...";
-            error.text = failed ? flow.ErrorText : "";
-            retry.gameObject.SetActive(failed && flow.Error != NetErr.RoomFull && flow.Error != NetErr.VersionMismatch && flow.Error != NetErr.MathMismatch && flow.Error != NetErr.NoSuchRoom && flow.Error != NetErr.BadCode);
+            error.text = failed ? flow.ErrorText + (flow.Error == NetErr.RoomFull ? "\nIf you just dropped, your old connection may still be closing. Try again in a few seconds." : "") : "";
+            retry.gameObject.SetActive(failed && flow.Error != NetErr.VersionMismatch && flow.Error != NetErr.MathMismatch && flow.Error != NetErr.NoSuchRoom && flow.Error != NetErr.BadCode);
             lanOffer.gameObject.SetActive(failed && flow.OfferLan);
 
             cancel.gameObject.SetActive(true);
