@@ -118,15 +118,15 @@ def page(title,desc,body,cur,extra_js=False):
 <div id="prog"></div>
 <header class="nav" id="nav"><div class="bar"><a class="mark" id="logo" href="/metr0niks/" aria-label="Metr0niks home">{Z}</a>
 <nav class="nl" aria-label="Main"><button type="button" id="aboutBtn" aria-expanded="false" aria-controls="mega"{on('about')}>Readme ▾</button><a href="/metr0niks/about/credits"{on('credits')}>Credits</a></nav><span class="grow"></span>
-<button class="kbd" id="palBtn" type="button" aria-label="Search the site">Search <kbd>Ctrl K</kbd></button><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a>
+<a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a>
 <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button></div>
 <div class="mega" id="mega"><div class="in">{mega}</div></div></header>
 <div class="drawer" id="drawer">{drawer}</div>
-<div class="pal" id="pal"><div class="box"><input id="palq" placeholder="Jump to an article or a section..." aria-label="Search"><ul id="pall"></ul></div></div>
+
 <dialog id="lb"><img alt=""><p></p></dialog>
 <main>{body}</main>
 <div class="foot">Made by kr<span class="z0 sm" aria-hidden="true"></span> · <a href="/metr0niks/">Metr<span class="z0 sm" aria-hidden="true"></span>niks</a></div>
-<script>window.SITE_ITEMS={json.dumps(items)};</script><script src="{AS}site.js" defer></script><script src="{AS}music.js" defer></script><script src="{AS}nav.js" defer></script>{f'<script src="{AS}stops.js" defer></script>' if extra_js else ''}
+<script src="{AS}site.js" defer></script><script src="{AS}music.js" defer></script><script src="{AS}nav.js" defer></script>{f'<script src="{AS}stops.js" defer></script>' if extra_js else ''}
 </body></html>'''
 os.makedirs(A,exist_ok=True)
 # hub
