@@ -520,7 +520,7 @@ export function suggestTags(it) {
   const add = s => { s = slug(String(s)).replace(/-+/g, '-'); if (s && s.length > 1 && s.length < 24 && !STOP.has(s) && !/^\d+$/.test(s)) t.add(s); };
   const hay = [it.title, it.source, it.ask, it.detail, it.status, it.group, ...(it.images || []).slice(0, 3), ...(it.models || [])].join(' ');
   if (['sound', 'sheet', 'board', 'audio'].includes(it.kind) || /hardlight|\bHl[A-Z]|netsight|blackout|bandwidth|uplink|extraction/i.test(hay)) add('hardlight');
-  add({ art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', audio: 'audio', gallery: 'capture', mesh: '3d' }[it.kind]);
+  add({ backlog: 'backlog', art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', audio: 'audio', gallery: 'capture', mesh: '3d' }[it.kind]);
   if (it.group && it.group !== 'other') add(it.group);
   if (it.ui) add('ui');
   for (const id of it.lore_ids || []) { const [type, name] = String(id).split('.'); if (name) add(name); add(type); }
