@@ -36,3 +36,4 @@ unity/Assets/SailOut/Levels.meta
 
 # Firebase deploy cache (landing)
 landing/.firebase/
+.claude/worktrees/
