@@ -244,6 +244,7 @@ namespace SailOut.EditorTools
             bell.BulletPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Saw_Bullet.prefab");
             bell.RocketPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_MRL_Roket.prefab");
             bell.ShellPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FramePack + "/Prefabs/BW_Arty_Shell.prefab");
+            SoFramesWire.Wire(root);   // P-1: Frame Basic and the Breaker, F5
             return mech;
         }
     }
