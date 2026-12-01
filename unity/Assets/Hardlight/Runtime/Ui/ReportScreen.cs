@@ -161,7 +161,7 @@ namespace Hardlight.Runtime.Ui
                     bool on = i < rc.Lines.Count; lineRow[i].SetActive(on);
                     if (!on) continue;
                     lineLabel[i].text = rc.Lines[i].Label; lineValue[i].text = rc.Lines[i].Value;
-                    lineValue[i].color = rc.Lines[i].Signed < 0 || rc.Lines[i].Value == PlayerWords.Failed ? PInk.Pink : HlUi.Ink0;
+                    lineValue[i].color = rc.Lines[i].Signed < 0 ? PInk.Pink : HlUi.Ink0;   // GDD-D236: no FAILED contract line any more
                     Shown.Add((rc.Lines[i].Label, rc.Lines[i].Value));
                     FitLeader(i);
                 }
