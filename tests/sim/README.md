@@ -6,8 +6,8 @@ Editors for CPU. The tests now run in tiers (kr0, 2026-11-23). Run the lowest ti
 | Tier | What is in it | Command | Needs | When |
 | --- | --- | --- | --- | --- |
 | 0. Node | Tools, docs, layering, lore, schemas | `npm test` | node | every push (pre-push hook) |
-| 1. Sim | Every EditMode test file that builds without the engine: Core, Gen and Sim rules, maps and lint, relays, hazards, economy, campaign, replays and goldens that need no engine | `npm run simtest` | .NET 8 SDK, no Editor | every change to `Core/`, `Gen/`, `Sim/` or a sim test |
-| 2. Unity fast | The rest of EditMode: views, HUD, kit and look, Editor tools, Net | `npm run utest -- --changed` (while building), `--final` (a pass) | an Editor slot | view, Runtime, Net or asset changes |
+| 1. Sim | Every EditMode test file that builds without the engine: Core, Gen and Sim rules, maps and lint, relays, hazards, economy, campaign, replays and goldens that need no engine | `npm run simtest` | .NET 8 SDK, no Editor | every change to `Core/`, `Gen/`, `Sim/` or a sim test; the pre-push hook and the main-tip gate run `--changed` (the classes the commits pick) |
+| 2. Unity fast | The rest of EditMode: views, HUD, kit and look, Editor tools, Net | `npm run utest -- --changed` (while building), `--final` (a pass) | an Editor slot | view, Runtime, Net or asset changes; after each push to main the main-tip gate runs `--changed` on the tip (`tools/maintip/README.md`) |
 | 3. Nightly | `[Category("Nightly")]` classes: autopilot playthroughs, seed sweeps, long raids, PlayMode | `npm run simtest -- --nightly`, `npm run utest -- --final --nightly` and `--playmode` | both | once a day, before a release, or by `--class` when you touch them |
 
 `[Explicit]` tests (measures, probes, 50-minute sweeps) stay out of every tier and run only by name.

@@ -142,7 +142,7 @@ if (disk() < env('HL_SENTINEL_WT_PRUNE_BELOW_GB', WT_PRUNE_BELOW_GB)) {
     git('fetch', '-q', 'origin', 'main');
     const busy = new Set(); for (const p of pids()) { try { busy.add(fs.readlinkSync(`/proc/${p}/cwd`)); } catch {} }
     const used = w => [...busy].some(c => c === w || c.startsWith(w + '/')) || editors().some(e => e.project.startsWith(w + '/'));
-    const wts = git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).map(l => l.slice(9)).filter(w => w !== repo && !/\/Metr0niks-(run-\d+|web|feedback)$/.test(w));
+    const wts = git('worktree', 'list', '--porcelain').split('\n').filter(l => l.startsWith('worktree ')).map(l => l.slice(9)).filter(w => w !== repo && !/\/Metr0niks-(run-\d+|web|feedback|tip)$/.test(w));
     const cands = [];
     for (const w of wts) {
       try {

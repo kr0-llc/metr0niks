@@ -1,0 +1,13 @@
+[Unit]
+Description=Metr0niks main-tip gate: scoped sim and Unity tests on each new main tip that changes unity/, one line on BOARD.md
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/maintip/README.md
+X-Metr0niks-Note=one Unity runner at most; the whole suite stays with the Stabilize run
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.dotnet:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Runs the gate from its own worktree, which it resets to the new tip each run, so the gate updates with main.
+ExecStart=/usr/bin/env node %h/Developer/Metr0niks-tip/tools/maintip/gate.mjs
+TimeoutStartSec=3h
+Nice=5

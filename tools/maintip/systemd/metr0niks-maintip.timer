@@ -1,0 +1,13 @@
+[Unit]
+Description=Metr0niks: check main for a new tip every 5 minutes
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/maintip/README.md
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=metr0niks-maintip.service
+
+[Install]
+WantedBy=timers.target
