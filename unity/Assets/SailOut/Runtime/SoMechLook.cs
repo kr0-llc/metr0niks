@@ -10,6 +10,15 @@ namespace SailOut
         public class Entry { public Renderer R; public Material[] Pack, Toon; }
         public Entry[] Entries;
 
+        // P-1: a body built at run time (the Breaker) adds its own pairs.
+        public void Add(System.Collections.Generic.IEnumerable<Entry> more)
+        {
+            var list = new System.Collections.Generic.List<Entry>(Entries ?? new Entry[0]);
+            list.AddRange(more);
+            Entries = list.ToArray();
+            Apply(SoLook.IsToon);
+        }
+
         void OnEnable() { SoLook.OnLook += Apply; Apply(SoLook.IsToon); }
         void OnDisable() { SoLook.OnLook -= Apply; }
 

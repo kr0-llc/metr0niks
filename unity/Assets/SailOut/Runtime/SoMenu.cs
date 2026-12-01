@@ -67,7 +67,7 @@ namespace SailOut
             SoUi.Text(new Rect(menu.x, menu.y + 14, menu.width, 100), "PAUSED", SoUi.Big);
             SoUi.Text(new Rect(menu.x, menu.y + 108, menu.width, 34), SoUi.Wordmark + "  <size=18>SailOut</size>", new GUIStyle(SoUi.Label) { alignment = TextAnchor.MiddleCenter });
             var look = Director ? Director.GetComponent<SoLook>() : null;
-            float y = menu.y + 160; const float bw = 440, bh = 84, gap = 22;
+            float y = menu.y + 160; const float bw = 440, bh = 70, gap = 16;
             float bx = menu.x + (menu.width - bw) / 2;
             if (confirmQuit)
             {
@@ -84,6 +84,10 @@ namespace SailOut
                 string lk = look ? "LOOK: " + look.Label : "LOOK";   // lit, then each named look (SoLook.Cycle)
                 if (SoUi.Button(new Rect(bx, y, bw, bh), lk, SoUi.Dark, look != null && look.Label.Length > 10 ? 30 : 38) && look) look.Cycle();
                 y += bh + gap;
+                var frames = Director ? Director.GetComponentInChildren<SoFrames>() : null;
+                if (!frames && Director && Director.Mech) frames = Director.Mech.GetComponent<SoFrames>();
+                if (frames && SoUi.Button(new Rect(bx, y, bw, bh), "FRAME: " + frames.Label.ToUpperInvariant(), SoUi.Dark, frames.Label.Length > 8 ? 32 : 38)) frames.Cycle();   // P-1: Bell-E, FRAME Basic, Breaker
+                if (frames) y += bh + gap;
                 if (SoUi.Button(new Rect(bx, y, bw, bh), "SETTINGS", SoUi.Dark, 38)) page = Page.Settings;
                 y += bh + gap;
                 if (SoUi.Button(new Rect(bx, y, bw, bh), "SEND FEEDBACK", SoUi.Dark, 34)) { Show(false); Metr0niks.Feedback.FeedbackModal.Begin(); }
@@ -134,6 +138,14 @@ namespace SailOut
             var f = typeof(SoHud).GetField(free ? "FreeKeys" : "MechKeys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             if (f?.GetValue(null) is string[,] a)
                 for (int i = 0; i < a.GetLength(0); i++) list.Add(new Row { Key = a[i, 0], Word = a[i, 1] });
+            if (!free)
+            {
+                // P-1: the frame switch, and the weapon keys say so on the frames without weapons
+                list.Add(new Row { Key = "F5", Word = "frame: Bell-E, FRAME Basic, Breaker" });
+                if (!SoFrames.Armed)
+                    for (int i = 0; i < list.Count; i++)
+                        if (list[i].Key == "L / R mouse" || list[i].Key == "V" || list[i].Key == "G") list[i] = new Row { Key = list[i].Key, Word = "no weapons on this frame" };
+            }
             for (int i = 0; i < ToolKeys.GetLength(0); i++) list.Add(new Row { Key = ToolKeys[i, 0], Word = ToolKeys[i, 1] });
             return list;
         }
