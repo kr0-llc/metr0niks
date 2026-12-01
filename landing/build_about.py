@@ -18,9 +18,25 @@ ART=[]
 def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None):
     ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js))
 # 01 game
-art('game','The game','What Metr0niks is, and who made it.','hl-title','Tear down the State one district at a time in a scrap-built mech, with a friend or on your own.',[
- ('What it is','',"<p class=\"lede\">Drop into a megacity that covers the whole world in Metr0niks, a fast co-op mech extraction brawler. Bolt your mech together from salvaged parts, each one a tradeoff between power, armour, speed and heat, then drive it through a State district in real time. Land your heavy weapon on the beat, hack the city's grid with Netsight to turn its own defences against it, and bring pillars and overpasses crashing down on the security forces hunting you. Take down the Juggernaut guarding the district's Uplink and fight your way to extraction, because scrap only counts if you get out. Lose the run and the alarm resets, but your garage stays, so every climb starts stronger.</p>"+figs([('hl-look7','The street at night'),('hl-span','Dropping an overpass on the enemy'),('mc-garage','The Krew garage')])),
- ('Get it','','<p class="lede">Download it on <a href="https://kr0nies.itch.io/metr0niks">itch.io</a>, or try the early <a href="https://metr0niks.web.app/">browser version</a> (it runs slower).</p>')])
+def card(n,t,d): return f'<div class="lcard"><span class="ln">{n}</span><h3>{t}</h3><p>{d}</p></div>'
+LOOP=''.join([card('1','Build','In the Krew garage you bolt a mech together from salvaged parts. Every part is a tradeoff between power, armour, speed and heat, so a bigger gun makes you slower and hotter.'),
+ card('2','Drop','Land in a State district and drive, jump and dash in real time, with a friend or on your own. Light guns never stop firing.'),
+ card('3','Tear it down','Bring pillars and overpasses down on the security forces, hack the city grid with Netsight, and gather scrap while enemies race you for the pods that keep you alive.'),
+ card('4','Beat the boss','Hack the district Uplink and the State answers with a boss: the Juggernaut, or the Warden in the Foundry Belt. Take it down and hold the ground.'),
+ card('5','Get out','Scrap only counts if you extract. Lose the run and the climb restarts, but your garage stays, so every try starts stronger.')])
+FUN=''.join([card('◆','The heavy hit','Your heavy weapon charges on its own and rewards a release on the beat. Land it and everything in front of you folds.'),
+ card('◆','The city is a weapon','Pillars and overpass spans hit harder than any gun. Drop one on a squad, just keep out from under it yourself.'),
+ card('◆','Netsight','Hack the grid to turn the State\'s own defences against it. Your hacker rides in your ear the whole way.'),
+ card('◆','Bosses with tells','Each boss has a body to read: strip the riders, break the legs, wait for the core to open.'),
+ card('◆','Better together','Everything works solo. In co-op you add Tandem Perfects and a shield partner while the other flanks.')])
+WORLD='<p class="lede">Metr0niks is a city that covers the planet, with almost no wilderness left. It is run by <b>The State</b> and its open cronies, the megacorps, whose riot drones, police walkers and rooftop snipers keep every district in line. Their Uplinks, lit comms towers on the skyline, tie it all to one grid.</p><p class="lede">You are <b>the Krew</b>: libertarians from the favelas and the underbelly who scrap mechs together out of what the city throws away. Dao runs the garage, Dz33 hacks, Spooky J turns the wrenches, and you pilot. Take the city one district at a time, from the Undercity to the Foundry Belt and beyond.</p>'
+TLDR='<div class="tldr"><b>TL;DR</b><p>A fast, arcade co-op mech brawler. Build a scrap mech, drop into a State district, tear it down with your guns and the city itself, hack the Uplink, beat the boss and get out with the scrap. Lose, and you keep the garage.</p><p><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a> <a class="btn ghost" href="https://metr0niks.web.app/">Try the browser version</a></p></div>'
+art('game','The game','What Metr0niks is, in a minute.','c1','A fast co-op mech brawler where the city itself is your weapon.',[
+ ('The look','',figs([('c1','Hardlight Raid'),('c4','Netsight turns the city into a grid'),('c5','Red-line transit')])),
+ ('How a run plays','','<div class="loop">'+LOOP+'</div>'+figs([('c2','Twin seat'),('c3','Skyline cut')])),
+ ("What's fun",'','<div class="loop fun">'+FUN+'</div>'),
+ ('A taste of the world','',WORLD+figs([('c6','Cold boot')])),
+ ('TL;DR','',TLDR)])
 # 02 early prototypes
 secs=[]
 for k in ['old','ideas','voxel','ink','labs']:
@@ -46,9 +62,22 @@ art('propaganda','Propag4nda and The World','Posters and signs from the city we 
 st,h2,pre,subs=split(frag('sailout'))
 lede=re.search(r'<p class="lede">(.*?)</p>',pre).group(1)
 art('sailout','Prototype: SailOut','The second look: Bell-E and the Undercity.','so-undercity-night',lede,[(a,'',b) for a,b in subs])
-# 09 credits
-art('credits','Credits','Who made it, and what helped.','cast-dao','Thank you.',[('The team','','<ul class="credits"><li><a href="https://discord.com/users/234709625113411594" target="_blank" rel="noopener"><b>mushislove</b></a><span class="r">Play testing, Spanish language regionalization</span></li><li><a href="https://mylovemhz.bandcamp.com/" target="_blank" rel="noopener"><b>My Love Mhz</b></a><span class="r">Music and SFX</span></li><li><b>Third-party assets</b><span class="r">List coming</span></li></ul>'),
- ('AI contributions','','<ul class="credits"><li><span><a href="https://gemini.google.com/" target="_blank" rel="noopener"><b>Gemini</b></a> and <a href="https://claude.ai/" target="_blank" rel="noopener"><b>Claude</b></a></span><span class="r">Music, sound effects and Unity development</span></li></ul>')])
+# 09 assets and art
+def li(name,who,what,link=None):
+    n=f'<a href="{link}" target="_blank" rel="noopener"><b>{name}</b></a>' if link else f'<b>{name}</b>'
+    return f'<li><span>{n}<br><span class="r">{who}</span></span><span class="r">{what}</span></li>'
+art('assets','Assets and art','Third-party assets and the art we use.','so-bell-street','What we bought, what we borrowed, and how the art is made.',[
+ ('Unity assets','','<p class="lede">Paid packs are used under the Unity Asset Store licence. They stay on our machines and are never redistributed.</p><ul class="credits">'+
+   li('FRAME Project','LPSF, Unity Asset Store','Mech models and animations: Bell-E in SailOut, and motion for the Krew mechs')+
+   li('Neon City Bundle and Neon Ads','Daelonik Artworks, Unity Asset Store','The SailOut city, its buildings and its screens','https://dlnkworks.com/')+
+   li('Flat Kit: Toon Shading and Water','Dustyroom, Unity Asset Store','Toon shading in SailOut')+
+   li('CircuitForms Mech_00','jimmys7777, itch.io','Modular mech used in the labs')+
+   li('ProtoFactor mechs','ProtoFactor, Unity Asset Store','Enemy mech tests in the labs')+'</ul>'),
+ ('Fonts','','<ul class="credits">'+li('Bangers','Vernon Adams, SIL Open Font Licence','Titles and the Metr0niks wordmark','https://fonts.google.com/specimen/Bangers')+li('Patrick Hand SC','Patrick Wagesreiter, SIL Open Font Licence','In-game cards','https://fonts.google.com/specimen/Patrick+Hand+SC')+'</ul>'),
+ ('Art','','<p class="lede">The concept art, posters, character sheets and screen ads were drawn with AI image tools, then picked, redrawn and approved by kr0. Nothing becomes canon until kr0 marks it. The game engine is Unity.</p>')])
+# 10 credits
+art('credits','Credits','Who made it, and what helped.','cast-dao','Thank you.',[('The team','','<ul class="credits"><li><span><a href="https://discord.com/users/448952446040145931" target="_blank" rel="noopener"><b>kr0</b></a><br><span class="r">A game by</span></span></li><li><a href="https://discord.com/users/234709625113411594" target="_blank" rel="noopener"><b>mushislove</b></a><span class="r">Play testing, Spanish language regionalization</span></li><li><a href="https://mylovemhz.bandcamp.com/" target="_blank" rel="noopener"><b>My Love Mhz</b></a><span class="r">Music and SFX</span></li></ul>'),
+ ('AI assistance','','<ul class="credits"><li><b>AI assistance</b><span class="r">Music, sound effects and Unity development</span></li></ul><p class="lede">Third-party packs, fonts and art tools are listed on <a href="/metr0niks/about/assets">Assets and art</a>.</p>')])
 for a in ART:
     a['n']=f'{ART.index(a)+1:02d}'
     a['url']=f'/metr0niks/about/{a["id"]}'

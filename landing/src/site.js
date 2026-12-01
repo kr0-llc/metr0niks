@@ -27,7 +27,8 @@ if(secs.length&&links.length){var so=new IntersectionObserver(function(es){es.fo
 // lightbox
 $$('button.zoom').forEach(function(b){b.addEventListener('click',function(){var f=b.closest('figure'),c=f&&f.querySelector('figcaption');lb.querySelector('img').src=b.dataset.src;lb.querySelector('p').textContent=c?c.textContent:'';lb.showModal()})});
 lb.addEventListener('click',function(){lb.close()});
-// logo glitch
-var logo=$('#logo');function gl(){logo.classList.remove('gl');void logo.offsetWidth;logo.classList.add('gl')}
-logo.addEventListener('mouseenter',gl);setInterval(function(){if(Math.random()<.6)gl()},7000);
+// logo glitch: the whole page glitches 2-3 times when the logo is hovered, then stops
+var logo=$('#logo'),busy=false,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function burst(){$$('main,.nav').forEach(function(e){e.classList.remove('pg');void e.offsetWidth;e.classList.add('pg')});logo.classList.remove('gl');void logo.offsetWidth;logo.classList.add('gl')}
+logo.addEventListener('mouseenter',function(){if(busy||reduce)return;busy=true;var n=2+Math.floor(Math.random()*2),t=0;for(var i=0;i<n;i++){t+=350+Math.random()*1100;(function(d){setTimeout(burst,d)})(t)}setTimeout(function(){busy=false},t+500)});
 })();
