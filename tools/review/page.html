@@ -259,6 +259,7 @@ const NAV = [
   { id: 'todo', label: 'To do' },
   { id: 'staged', label: 'Staged marks' },
   { id: 'search', label: 'Search and tags' },
+  { id: 'feedback', label: 'Player feedback' },
   { id: 'ask', label: 'Ask the lore agent' },
   { id: 'art', label: 'Concept art', views: [
     { id: 'review', label: 'In review', filter: is('art') },
@@ -372,7 +373,7 @@ function setStatus(s) { document.getElementById('status').textContent = s; }
 
 const todoItems = () => D.items.filter(it => !it.parent && isActionable(it) && isOpen(it));
 const todoShown = () => D.items.filter(it => !it.parent && isActionable(it) && (isOpen(it) || sticky.has(it.id)));
-const count = v => ['home', 'library', 'project', 'ask', 'search'].includes(v.id) ? null : v.id === 'staged' ? Object.keys(drafts).length : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
+const count = v => ['home', 'library', 'project', 'ask', 'search', 'feedback'].includes(v.id) ? null : v.id === 'staged' ? Object.keys(drafts).length : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
 function tabs() {   // keeps the old name: redraws the sidebar, counts and header
   const side = document.getElementById('side'); side.replaceChildren();
   const link = (v, cls, label) => { const n = count(v); return el('a', { class: cls, href: '#' + v.id, 'aria-current': view === v.id ? 'page' : null, onclick: e => { e.preventDefault(); go(v.id); } }, el('span', { class: 'lbl' }, label), n == null ? null : typeof n === 'object' ? el('span', { class: 'n dim' }, String(n.dim)) : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))); };
@@ -999,6 +1000,73 @@ async function askAgent(q, out) {
   const st = splitTags(res.text);
   return { text: st.text, tags: st.tags, sources: [...used.keys()].slice(0, 8), model: res.modelApplied ? 'Sonnet' : '' };
 }
+// ---------- Player feedback (server mode): every kind of feedback in the repo, read only (tools/desk/feedback.mjs) ----------
+let FB = null, fbLoading = false, fbTab = 'reports', fbQ = '', fbOnlyNew = false, fbSurface = '';
+async function loadFeedback(force) {
+  if (fbLoading || (FB && !force)) return;
+  fbLoading = true;
+  try { const r = await fetch('/api/feedback'); if (!r.ok) throw new Error('HTTP ' + r.status); FB = await r.json(); } catch (e) { FB = { error: e.message || String(e) }; }
+  fbLoading = false; if (view === 'feedback') render(true);
+}
+const fbAgo = iso => { const t = Date.parse(iso); if (isNaN(t)) return ''; const m = Math.round((Date.now() - t) / 60e3); return m < 90 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+function fbDoc(path) {   // a repo file shown inline (Markdown rendered, JSON as text)
+  const box = el('div', { class: 'detail', style: 'margin-top:8px;max-height:60vh;overflow:auto' }, 'Loading…');
+  fetch('/media/' + path.split('/').map(encodeURIComponent).join('/')).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).then(t => { box.replaceChildren(/\.md$/i.test(path) ? md(t) : el('pre', {}, t.slice(0, 20000))); }).catch(e => { box.textContent = 'Could not load: ' + e.message; });
+  return box;
+}
+function fbFileRow(f, extra) {
+  const open = el('div'); let shown = false;
+  return el('div', { class: 'row', style: 'cursor:default' },
+    el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, f.title || f.name), extra ? el('span', { class: 'chip' }, extra) : null, el('span', { class: 'how' }, f.date),
+      el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; open.replaceChildren(shown ? fbDoc(f.path) : ''); e.currentTarget.textContent = shown ? 'Hide' : 'Read'; } }, 'Read')),
+    el('span', { class: 'how' }, f.path), open);
+}
+function feedbackPage() {
+  const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
+  box.append(el('h2', { class: 'vh' }, 'Player feedback'));
+  if (!SERVER) { box.append(el('div', { class: 'empty' }, 'The feedback view is on the desk service (kr0-linux), not in the artifact.')); return box; }
+  loadFeedback();
+  if (!FB) { box.append(el('div', { class: 'empty' }, 'Loading feedback…')); return box; }
+  if (FB.error) { box.append(el('div', { class: 'banner' }, 'Could not load feedback: ' + FB.error)); return box; }
+  const c = FB.counts;
+  box.append(el('p', { class: 'how', style: 'margin:0' }, `${c.reports} reports from the game's feedback button (web and desktop), ${c.unrouted} not routed to a thread yet. Last one ${FB.lastReport ? fbAgo(FB.lastReport) : 'never'}. Reports reach the repo from Firebase and the local server every 15 minutes. Read only: to act on one, tell this thread or the coordinator.`));
+  const tabsEl = el('div', { class: 'bar' }, [['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
+    el('button', { type: 'button', class: 'btn small' + (fbTab === id ? ' primary' : ''), onclick: () => { fbTab = id; render(true); } }, label)),
+    el('button', { type: 'button', class: 'btn small', onclick: () => { FB = null; loadFeedback(true); render(true); } }, 'Reload'));
+  box.append(tabsEl);
+  if (fbTab === 'reports') {
+    const surfaces = [...new Set(FB.reports.map(r => r.surface).filter(Boolean))];
+    const q = el('input', { type: 'search', placeholder: 'Filter reports…', value: fbQ, 'aria-label': 'Filter reports', style: 'flex:1;min-width:140px', oninput: e => { fbQ = e.target.value; clearTimeout(window._fq); window._fq = setTimeout(() => render(true), 250); } });
+    const sel = el('select', { 'aria-label': 'Surface', onchange: e => { fbSurface = e.target.value; render(true); } }, el('option', { value: '' }, 'All surfaces'), surfaces.map(s => el('option', { value: s, selected: s === fbSurface }, s)));
+    const chk = el('label', { class: 'how' }, el('input', { type: 'checkbox', checked: fbOnlyNew, onchange: e => { fbOnlyNew = e.target.checked; render(true); } }), ' Only not routed');
+    box.append(el('div', { class: 'bar' }, q, sel, chk));
+    const t = fbQ.toLowerCase();
+    const list = FB.reports.filter(r => (!fbOnlyNew || !r.routed) && (!fbSurface || r.surface === fbSurface) && (!t || (r.text + ' ' + r.id + ' ' + r.build + ' ' + r.surface).toLowerCase().includes(t)));
+    box.append(el('p', { class: 'how', style: 'margin:0' }, `${list.length} shown`));
+    for (const r of list.slice(0, 120)) {
+      const detail = el('div');
+      box.append(el('article', { class: 'card' },
+        el('div', { class: 'top' }, el('span', { class: 'chip k' }, r.surface || 'report'), r.build ? el('span', { class: 'chip' }, r.build) : null, r.level ? el('span', { class: 'chip' }, 'level ' + r.level) : null,
+          el('span', { class: 'chip' }, r.routed ? 'routed · ' + String(r.routed.triage || '').replace(/-triage\.md$/, '') : 'not routed'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, (r.received || '').slice(0, 16).replace('T', ' ') + ' · ' + fbAgo(r.received))),
+        el('p', { style: 'white-space:pre-wrap;margin:6px 0' }, r.text || '(no text)'),
+        r.shot ? el('a', { href: '/media/' + r.shot, target: '_blank', rel: 'noopener', title: 'Open the screenshot full size' }, el('img', { src: '/media/' + r.shot + '?w=640', alt: 'Screenshot of report ' + r.id, loading: 'lazy', style: 'max-width:100%;max-height:260px;border-radius:4px' })) : null,
+        r.box ? el('p', { class: 'how' }, 'Box: ' + r.box) : null,
+        el('div', { class: 'bar' }, el('span', { class: 'how', style: 'flex:1' }, r.id), el('button', { type: 'button', class: 'btn small', onclick: e => { const on = !detail.firstChild; detail.replaceChildren(on ? fbDoc(r.report) : ''); e.currentTarget.textContent = on ? 'Hide full report' : 'Full report'; } }, 'Full report')), detail));
+    }
+    if (list.length > 120) box.append(el('p', { class: 'how' }, `${list.length - 120} older reports not shown: filter to narrow.`));
+  } else if (fbTab === 'triage') {
+    if (FB.summary && FB.summary.text) box.append(el('div', { class: 'panel' }, el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, 'Latest summary' + (FB.summary.updated ? ' · ' + FB.summary.updated.slice(0, 10) : '')), el('span', {}, FB.summary.text))));
+    box.append(el('p', { class: 'how', style: 'margin:0' }, 'Each triage groups new reports into blockers, bugs, UX and rule asks, quotes the player, and names the owner thread.'));
+    box.append(el('div', { class: 'panel' }, FB.triage.map(f => fbFileRow(f))));
+  } else if (fbTab === 'notes') {
+    box.append(el('p', { class: 'how', style: 'margin:0' }, 'kr0\'s own verdicts and notes, and the desk marks the crew transcribed word for word.'));
+    box.append(el('div', { class: 'panel' }, FB.notes.map(f => fbFileRow(f, f.kind === 'marks' ? 'desk marks' : f.kind === 'lab' ? 'lab' : ''))));
+  } else {
+    box.append(el('p', { class: 'how', style: 'margin:0' }, 'What the crew found: playtests (feedback/agent) and reviewer and specialist reports (feedback/synthetic), newest first.'));
+    box.append(el('div', { class: 'panel' }, FB.crew.slice(0, 120).map(f => fbFileRow(f, f.kind))));
+  }
+  return box;
+}
 function askPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   box.append(el('h2', { class: 'vh' }, 'Ask the lore agent'));
@@ -1046,6 +1114,7 @@ function render(keepScroll) {
   if (V.id === 'staged') { page(submitPage); return; }
   if (V.id === 'project') { page(projectPage); return; }
   if (V.id === 'ask') { page(askPage); return; }
+  if (V.id === 'feedback') { page(feedbackPage); return; }
   if (V.id === 'listen') main.append(radioBar());
   const t = q.toLowerCase();
   if (V.id === 'search' && !t) { page(tagCloud); return; }

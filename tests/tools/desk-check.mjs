@@ -12,6 +12,7 @@ import { createAccessVerifier, teamOrigin } from '../../tools/desk/access.mjs';
 import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } from '../../tools/desk/server.mjs';
 import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
+import { feedbackIndex } from '../../tools/desk/feedback.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
 import { buildData, collect } from '../../tools/review/build.mjs';
@@ -343,6 +344,26 @@ try {
     ok(/"readonly":false/.test((await get(api, '/')).body.toString()), 'with a store the page is not read only');
     ok(!/"runUrl":"/.test((await get(api, '/')).body.toString()), 'no DESK_RUN_URL, no run link');
   } finally { api.close(); }
+}
+
+// ---------- the Feedback view ----------
+{
+  const fr = path.join(tmp, 'fbrepo'); const wf = (p, t) => { fs.mkdirSync(path.dirname(path.join(fr, p)), { recursive: true }); fs.writeFileSync(path.join(fr, p), t); };
+  const rep = (id, text, at) => `# Feedback ${id}\n\n- Surface: web\n- Build: b1\n- Level: 2\n- Box: none\n- Received: ${at}\n\n## Text\n\n\`\`\`\n${text}\n\`\`\`\n`;
+  wf('feedback/human/web/20261130100000-aaaa1111/report.md', rep('a', 'old one', '2026-11-30T10:00:00Z')); wf('feedback/human/web/20261130100000-aaaa1111/shot.png', 'x');
+  wf('feedback/human/web/20261201100000-bbbb2222/report.md', rep('b', 'new one\nsecond line', '2026-12-01T10:00:00Z'));
+  wf('feedback/human/web/routed.json', JSON.stringify({ '20261130100000-aaaa1111': { triage: '2026-11-30-triage.md', at: 'x' } }));
+  wf('feedback/human/web/2026-11-30-triage.md', '# Player feedback triage, 2026-11-30\n'); wf('feedback/human/2026-12-01-review-desk-marks.md', '# marks\n'); wf('feedback/human/2026-11-23-verdict.md', '# A verdict\n');
+  wf('feedback/agent/2026-11-23-first-session.md', '# First session\n'); wf('feedback/synthetic/2026-12-01-x-review.md', '# X review\n'); wf('feedback/synthetic/qa/2026-11-30-qa.md', '# QA\n');
+  wf('feedback/triage.json', JSON.stringify({ updated: '2026-11-23T00:00:00Z', summary: 'two themes' }));
+  const fx = feedbackIndex(fr);
+  ok(fx.counts.reports === 2 && fx.counts.unrouted === 1 && fx.counts.withShot === 1 && fx.reports[0].id.startsWith('20261201') && fx.reports[0].text === 'new one\nsecond line', 'feedback: reports newest first, text and unrouted count');
+  ok(fx.reports[1].routed.triage === '2026-11-30-triage.md' && fx.reports[1].shot === 'feedback/human/web/20261130100000-aaaa1111/shot.png' && fx.reports[1].surface === 'web' && fx.reports[1].level === '2', 'feedback: routed state, screenshot path, fields');
+  ok(fx.triage.length === 1 && fx.summary.text === 'two themes' && fx.notes.some(n => n.kind === 'marks') && fx.notes.some(n => n.kind === 'note' && n.title === 'A verdict') && fx.crew.length === 3 && fx.crew.some(c => c.kind === 'playtest'), 'feedback: triage, notes (desk marks apart) and crew reports');
+  ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
+  const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
+  await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
+  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 2 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -27,6 +27,7 @@ import { resolveMedia, sendFile, createThumbs, THUMB_WIDTHS } from './media.mjs'
 import { accessFromEnv, tokenOf } from './access.mjs';
 import { createAsk } from './ask.mjs';
 import { createStore } from './store.mjs';
+import { createFeedback } from './feedback.mjs';
 import { createSubmitter, fireFromEnv, seedMarks, syncSubmissionFiles } from './submit.mjs';
 import os from 'node:os';
 
@@ -106,6 +107,7 @@ export function watchTree(root, names, onChange, rearmMs = 30e3) {
 export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null, runUrl = null } = {}) {
   checkExposure(hosts, access, tailscale);
   const boot = Date.now().toString(36);
+  const feedback = createFeedback(root);
   const th = thumbs || createThumbs(path.join(root, '.cache/desk/thumbs'), { log });
   let page = null, builtAt = 0, dirty = true, building = null, stats = { builds: 0, lastBuildMs: 0 };
   async function rebuild() {
@@ -192,6 +194,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'read only\n', { Allow: 'GET, HEAD' });
       // /healthz: without a verified token (Access on) only {"ok":true}; the details need the same check as the page.
       if (pathname === '/healthz') return send(200, JSON.stringify(authed ? { ok: true, commit: page?.commit || null, items: page?.items || null, built: builtAt ? new Date(builtAt).toISOString() : null, dirty, thumbs: { format: th.format(), ...(th.stats?.() || {}) }, pull: pullState(), watching: watcher?.live() || [], ...stats } : { ok: true }) + '\n', { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      if (pathname === '/api/feedback' && (req.method === 'GET' || req.method === 'HEAD')) return send(200, JSON.stringify(feedback()), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       if (pathname === '/' || pathname === '/index.html') {
         const p = await getPage();
         if (req.headers['if-none-match'] === p.etag) { res.writeHead(304, { ...SECURITY, ETag: p.etag }); return res.end(); }
