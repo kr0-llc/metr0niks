@@ -44,10 +44,10 @@ namespace Hardlight.Runtime.Ui
         {
             switch (b)
             {
-                case RaceBeat.ClockStart: return new[] { "I'm in the truck, but my firewall won't hold long. You have three minutes to the dock before the State fires its kill switch." };   // MissionTune.RaceStart is 180 s (test-pinned)
-                case RaceBeat.Left30: return new[] { "Thirty seconds of firewall left. Clear a stop to buy me time, or we're cooked for n0thing." };
+                case RaceBeat.ClockStart: return new[] { "...Ok i'm patched into the truck. This firewall won't hold long. Watch the timer before the state pulls the kill sw1tch." };   // kr0's words (desk 2026-12-01)
+                case RaceBeat.Left30: return new[] { "I'll lose my hack in 30s. Buy me time or we're co0ked." };
                 case RaceBeat.ClampBolted: return new[] { "A State clamp is bolted to the truck. Shoot the clamp off to free it." };
-                case RaceBeat.StopClear: return new[] { "Stop cleared, firewall patched, time on the clock. Get the truck moving to the next one." };
+                case RaceBeat.StopClear: return new[] { "Stop cleared, we've got time on the clock!" };
                 default: return null;
             }
         }

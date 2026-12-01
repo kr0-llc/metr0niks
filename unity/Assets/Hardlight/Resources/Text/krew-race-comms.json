@@ -6,7 +6,7 @@
    "event": "ClockStart",
    "speaker": "dz33",
    "variants": [
-    "I'm in the truck, but my firewall won't hold long. You have three minutes to the dock before the State fires its kill switch."
+    "...Ok i'm patched into the truck. This firewall won't hold long. Watch the timer before the state pulls the kill sw1tch."
    ],
    "lore": [
     "char.dz33",
@@ -17,7 +17,7 @@
    "event": "Left30",
    "speaker": "dz33",
    "variants": [
-    "Thirty seconds of firewall left. Clear a stop to buy me time, or we're cooked for n0thing."
+    "I'll lose my hack in 30s. Buy me time or we're co0ked."
    ],
    "lore": [
     "char.dz33",
@@ -39,7 +39,7 @@
    "event": "StopClear",
    "speaker": "dz33",
    "variants": [
-    "Stop cleared, firewall patched, time on the clock. Get the truck moving to the next one."
+    "Stop cleared, we've got time on the clock!"
    ],
    "lore": [
     "char.dz33"

@@ -205,7 +205,7 @@ namespace Hardlight.Tests
             {
                 Assert.IsTrue(w.Has(b), b + " has words"); Assert.AreEqual(1, w.Count(b), b + ": one line, no variants");
                 var s = w.Variant(b, 0);
-                Assert.GreaterOrEqual(s.Split(' ').Length, 10, s + ": says what happened and what to do"); Assert.IsTrue(s.EndsWith("."), s);
+                Assert.GreaterOrEqual(s.Split(' ').Length, 5, s + ": a full line, not a fragment"); Assert.IsTrue(s.EndsWith(".") || s.EndsWith("!"), s);   // kr0's own words, desk 2026-12-01
                 StringAssert.DoesNotContain("BOSS", s.ToUpperInvariant(), "never BOSS in player text");
             }
             Assert.IsTrue(w.Proposed, "the lines stay proposed until kr0 accepts them");
@@ -220,11 +220,11 @@ namespace Hardlight.Tests
                 if (b != RaceBeat.None && !RaceLines.Speaks(b)) Assert.IsFalse(w.Has(b), b + " is cut");
         }
 
-        // the ClockStart line names the clock's real start: MissionTune.RaceStart, 180 s
+        // the clock starts at MissionTune.RaceStart, 180 s; the ClockStart line (kr0's words, desk 2026-12-01) points at the timer and the kill switch
         [Test] public void Radio_TheClockStartLine_MatchesTheClock()
         {
             Assert.AreEqual(180f, new MissionTune().RaceStart, "three minutes");
-            StringAssert.Contains("three minutes", RaceWords.Load().Variant(RaceBeat.ClockStart, 0));
+            var s = RaceWords.Load().Variant(RaceBeat.ClockStart, 0); StringAssert.Contains("timer", s); StringAssert.Contains("kill sw1tch", s);
         }
 
         // kr0 2026-11-30: the impound has no radio line (the loss screen says it); the sim event still fires but the picker ignores it
