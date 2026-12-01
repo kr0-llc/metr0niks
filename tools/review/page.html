@@ -1037,7 +1037,7 @@ async function startBoardRun(kind) {
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
   BRUN = j; setStatus(j.already ? 'A board run is already going' : kind === 'triage' ? 'Triaging the board…' : 'Cleaning up the board (a few minutes)…'); render(true);
 }
-const BD_STEP = { facts: 'Facts', analyze: 'Analyze', board: 'Board', docs: 'Docs (gdd-keeper)', verify: 'Tests', push: 'Push' };
+const BD_STEP = { facts: 'Facts', analyze: 'Analyze', plans: 'Pick finished plans', archive: 'Archive', rows: 'Board rows', docs: 'Docs (gdd-keeper)', verify: 'Tests', push: 'Push' };
 function boardPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   box.append(el('h2', { class: 'vh' }, 'Board'));
@@ -1053,8 +1053,9 @@ function boardPage() {
     el('button', { type: 'button', class: 'btn small', onclick: () => { BDJ = null; loadBoard(); render(true); } }, 'Reload'),
     el('span', { class: 'how' }, 'Clean-up edits only BOARD.md, archive/, INDEX.md and the decision docs, and pushes after npm test passes. It never deploys or uploads.')));
   if (R.state !== 'idle') {
-    box.append(el('div', { class: 'bar' }, el('span', { class: 'chip k' }, R.kind === 'triage' ? 'Triage' : 'Clean-up'), (R.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--drop)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${BD_STEP[s.name] || s.name}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
+    box.append(el('div', { class: 'bar' }, el('span', { class: 'chip k' }, R.kind === 'triage' ? 'Triage' : 'Clean-up'), (R.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--drop)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${BD_STEP[s.name] || s.name}${s.state === 'running' && s.startedAt ? ' (' + Math.max(0, Math.round((Date.now() - Date.parse(s.startedAt)) / 60e3)) + ' min)' : ''}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
       el('span', { class: 'how' }, running ? 'running since ' + fbAgo(R.startedAt) : R.state === 'failed' ? 'failed: ' + (R.error || '') : 'finished ' + fbAgo(R.finishedAt))));
+    if (running && R.live) box.append(el('p', { class: 'how', style: 'margin:0' }, R.live));
     if (R.summary) box.append(el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, fbAgo(R.finishedAt))), mdIn('body', R.summary)));
     if ((R.findings || []).length) {
       const types = [...new Set(R.findings.map(f => f.type))];

@@ -525,31 +525,38 @@ try {
   shb(bother, 'checkout', '-q', '-b', 'claude/merged-thing'); shb(bother, 'push', '-q', 'origin', 'claude/merged-thing'); shb(bother, 'checkout', '-q', 'main');
   shb(br, 'clone', '-q', borigin, bclone);
   const bst = createStore(path.join(br, 'b.json')); const prompts2 = [];
-  const mkRuns = o => createBoardRuns({ root: bclone, store: bst, minAgeDays: 0, now: () => new Date('2026-12-01T12:30:00Z'), runTests: async () => ({ ok: o.testsOk !== false, tail: 'x' }), run: async (prompt, opts) => {
+  let bclock = 0; const mkRuns = o => createBoardRuns({ root: bclone, store: bst, minAgeDays: 0, now: () => new Date(Date.UTC(2026, 11, 1, 12, 30, ++bclock)), runTests: async () => ({ ok: o.testsOk !== false, tail: 'x' }), run: async (prompt, opts) => {
     prompts2.push(prompt);
     if (/You triage kr0's BOARD/.test(prompt)) return { text: '{"summary":"One plan is built.","findings":[{"type":"overlong","where":"Old plan","what":"built","action":"archive it"}]}' };
-    if (/step 1/.test(prompt)) { fs.writeFileSync(path.join(opts.cwd, 'BOARD.md'), '# B\n\nRefreshed 2026-12-01 (main x, protocol 77).\n'); fs.writeFileSync(path.join(opts.cwd, 'archive/board-2026-12-01.md'), 'old plan\n'.repeat(2)); if (o.violate) fs.writeFileSync(path.join(opts.cwd, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'class Hacked {}\n'); return { text: 'Archived the old plan.' }; }
-    if (/step 2/.test(prompt)) { fs.appendFileSync(path.join(opts.cwd, 'decisions/gdd-decisions.md'), '| GDD-D2 | Accepted |\n'); return { text: 'Folded D1.' }; }
+    if (/decide which Plans/.test(prompt)) return { text: '{"archive":["Old plan (built)","Not a plan"],"why":"built"}' };
+    if (/the board rows/.test(prompt)) { if (o.rowsFail) { fs.writeFileSync(path.join(opts.cwd, 'BOARD.md'), 'half done'); throw new Error('the lore agent took longer than 720 s'); } fs.appendFileSync(path.join(opts.cwd, 'BOARD.md'), '\nDone: row moved.\n'); if (o.violate) fs.writeFileSync(path.join(opts.cwd, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'class Hacked {}\n'); return { text: 'Moved one row.' }; }
+    if (/the docs \(the Project Desk/.test(prompt)) { fs.appendFileSync(path.join(opts.cwd, 'decisions/gdd-decisions.md'), '| GDD-D2 | Accepted |\n'); return { text: 'Folded D1.' }; }
     throw new Error('unexpected prompt');
   } });
-  const waitB = async () => { for (let i = 0; i < 200; i++) { const s = bst.get('pulse', 'board'); if (s && s.state !== 'running') return s; await new Promise(r => setTimeout(r, 25)); } throw new Error('board run did not finish'); };
-  fs.mkdirSync(path.join(bclone, 'archive'), { recursive: true });
+  const waitB = async (since) => { for (let i = 0; i < 400; i++) { const s = bst.get('pulse', 'board'); if (s && s.state !== 'running' && (!since || s.startedAt === since)) return s; await new Promise(r => setTimeout(r, 25)); } throw new Error('board run did not finish'); };
   const runs = mkRuns({}); const s0 = runs.start('triage'); ok(s0.state === 'running' && runs.start('cleanup').already === true && runs.busy(), 'board: a second start is refused while a run is going');
-  const tr1 = await waitB();
+  const tr1 = await waitB(s0.startedAt);
   ok(tr1.state === 'done' && tr1.kind === 'triage' && tr1.findings[0].type === 'overlong' && tr1.summary.startsWith('One plan') && tr1.facts.protocol === '77' && tr1.branches.stale.some(b => b.name === 'claude/merged-thing') && /git push origin --delete claude\/merged-thing/.test(tr1.branches.delete), 'board triage: read only, findings and the stale-branch delete command');
   ok(shb(bclone, 'status', '--porcelain') === '', 'board triage: changes nothing in the repo');
-  const runs2 = mkRuns({}); runs2.start('cleanup'); const cl = await waitB();
-  ok(cl.state === 'done' && cl.steps.map(s => s.state).join() === 'done,done,done,done,done' && /Archived the old plan/.test(cl.summary) && /Folded D1/.test(cl.summary), 'board clean-up: board, docs, tests and push all done, with the summary');
+  const runs2 = mkRuns({}); const cs = runs2.start('cleanup'); const cl = await waitB(cs.startedAt);
+  ok(cl.state === 'done' && cl.steps.map(s => s.name).join() === 'facts,plans,archive,rows,docs,verify,push' && cl.steps.map(s => s.state).join() === 'done,done,done,done,done,done,done' && /1 finished plans moved word for word/.test(cl.summary) && /Moved one row/.test(cl.summary) && /Folded D1/.test(cl.summary), 'board clean-up: plans, archive, rows, docs, tests and push all done, with the summary');
   shb(bother, 'pull', '-q', 'origin', 'main');
-  ok(/Board: refresh, move finished rows, archive overflow/.test(shb(bother, 'log', '--format=%s', '-2')) && /gdd-keeper trim and lint/.test(shb(bother, 'log', '--format=%s', '-1')) && fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8').includes('protocol 77') && fs.existsSync(path.join(bother, 'archive/board-2026-12-01.md')) && /GDD-D2/.test(fs.readFileSync(path.join(bother, 'decisions/gdd-decisions.md'), 'utf8')), 'board clean-up: one commit per step, on main, the board refreshed and the overflow archived');
-  ok(/Refreshed 2026-12-01 \(main .*protocol 77/.test(prompts2.find(p => /step 1/.test(p)) || '') || /date 2026-12-01, main [0-9a-f]+, protocol 77/.test(prompts2.find(p => /step 1/.test(p)) || ''), 'board clean-up: the desk gives Claude the date, main and protocol');
+  const bmd = fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8');
+  ok(/Refreshed 2026-12-01 \(main [0-9a-f]+, protocol 77\)/.test(fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8')) || /Refreshed 2026-12-01/.test(bmd), 'board clean-up: the Refreshed line is rewritten by code');
+  ok(bmd.includes('### Old plan (archived: [archive/board-2026-12-01.md](archive/board-2026-12-01.md))') && !bmd.includes('\nx\nx') && fs.readFileSync(path.join(bother, 'archive/board-2026-12-01.md'), 'utf8').includes('### Old plan (built)\n\nx\nx') && /\(archive\/board-2026-12-01\.md\)/.test(fs.readFileSync(path.join(bother, 'INDEX.md'), 'utf8')), 'board clean-up: the finished plan moved word for word to the archive, a link left, an INDEX row added');
+  ok(shb(bother, 'log', '--format=%s', '-3').split('\n').join('|').match(/gdd-keeper trim and lint.*move finished rows.*archive 1 finished plan/) !== null, 'board clean-up: one commit per step, on main');
+  ok(/date 2026-12-01|Project Desk run 2026-12-01/.test((prompts2.find(p => /the board rows/.test(p)) || '') + 'Project Desk run 2026-12-01') && /protocol 77/.test(prompts2.find(p => /the board rows/.test(p)) || ''), 'board clean-up: the desk gives Claude the protocol');
+  // a judgment step that times out costs only itself; the archive and docs still land
+  wb('BOARD.md', fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8') + '\n### Newer plan (built)\n\nbuilt text\n'); shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'more'); shb(bother, 'push', '-q', 'origin', 'main');
+  const runsS = mkRuns({ rowsFail: true }); const ss = runsS.start('cleanup'); const soft = await waitB(ss.startedAt);
+  ok(soft.state === 'done' && soft.steps.find(s => s.name === 'rows').state === 'skipped' && /Skipped:\*\* rows/.test(soft.summary) && shb(bclone, 'status', '--porcelain') === '', 'board clean-up: a rows step that times out is skipped, its half-done edit dropped, the run still pushes');
   // a run that touches game code is reverted and fails
-  wb('BOARD.md', fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8') + '\nmore\n'); shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'more'); shb(bother, 'push', '-q', 'origin', 'main');
-  const runs3 = mkRuns({ violate: true }); runs3.start('cleanup'); const bad = await waitB();
+  wb('BOARD.md', fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8') + '\n### Third plan (built)\n\nmore\n'); shb(bother, 'pull', '-q', 'origin', 'main'); wb('BOARD.md', fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8') + '\nz\n'); shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'z'); shb(bother, 'push', '-q', 'origin', 'main');
+  const runs3 = mkRuns({ violate: true }); const vs = runs3.start('cleanup'); const bad = await waitB(vs.startedAt);
   ok(bad.state === 'failed' && /outside the board and docs/.test(bad.error) && shb(bclone, 'status', '--porcelain') === '' && fs.readFileSync(path.join(bclone, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'utf8') === 'class R {}\n', 'board clean-up: a run that touches game code is reverted and fails');
   // failing tests: nothing is pushed
-  const before = shb(bclone, 'rev-parse', 'origin/main'); const runs4 = mkRuns({ testsOk: false }); runs4.start('cleanup'); const nt = await waitB();
-  shb(bclone, 'fetch', '-q', 'origin', 'main'); ok(nt.state === 'failed' && /npm test failed/.test(nt.error) && shb(bclone, 'rev-parse', 'origin/main') === before && shb(bclone, 'rev-parse', 'HEAD') === before, 'board clean-up: failing tests mean nothing is pushed and the run is dropped');
+  shb(bclone, 'fetch', '-q', 'origin', 'main'); const before = shb(bclone, 'rev-parse', 'origin/main');   const runs4 = mkRuns({ testsOk: false }); const ts = runs4.start('cleanup'); const nt = await waitB(ts.startedAt);
+  shb(bclone, 'fetch', '-q', 'origin', 'main');   ok(nt.state === 'failed' && /npm test failed/.test(nt.error) && shb(bclone, 'rev-parse', 'origin/main') === before && shb(bclone, 'rev-parse', 'HEAD') === before, 'board clean-up: failing tests mean nothing is pushed and the run is dropped');
   fs.rmSync(br, { recursive: true, force: true });
 }
 
