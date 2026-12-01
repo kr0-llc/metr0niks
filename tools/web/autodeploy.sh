@@ -63,10 +63,9 @@ if nice -n 10 bash tools/playtest/build.sh --parallel --with-web --push "${HL_IT
   node "$tool" publish "$deploy" "$clone/unity/Builds/Hardlight-WebGL" "$head" "$((SECONDS - start))" "$log" && ok=1 || ok=0
 else ok=0; fi
 if [ "$ok" = 1 ]; then
-  # Firebase (TDD-D53; kr0 2026-11-23: "yes do that"): the same release goes to https://metr0niks.web.app. Needs the firebase-tools
-  # login of this user; a failure is logged and never fails the local deploy (kr0-home already serves the new build).
-  # HL_FIREBASE_DEPLOY=0 turns it off.
-  if [ "${HL_FIREBASE_DEPLOY:-1}" != 0 ] && [ -f "$clone/webapp/stage.mjs" ]; then
+  # Firebase: off here since kr0 2026-12-01 (the web release is its own manual step: npm run web:deploy, tools/web/deploy-firebase.sh).
+  # HL_FIREBASE_DEPLOY=1 brings the old behaviour back for one run.
+  if [ "${HL_FIREBASE_DEPLOY:-0}" = 1 ] && [ -f "$clone/webapp/stage.mjs" ]; then
     fb="$deploy/logs/$(date +%Y%m%d-%H%M%S)-${head:0:8}-firebase.log"
     if node "$clone/webapp/stage.mjs" "$deploy/current" >"$fb" 2>&1 &&
        (cd "$clone/webapp" && timeout 1800 npx -y firebase-tools deploy --only hosting --project "${HL_FIREBASE_PROJECT:-metr0niks}" --non-interactive) >>"$fb" 2>&1; then

@@ -264,7 +264,8 @@ if [ -n "$push" ]; then
       fi
       # WebGL: ONLY on webapp (never pushed to itch per kr0 directive)
       if [ "$with_web" = 1 ] && [ -d "${webDir:-}" ]; then
-        if [ "${HL_FIREBASE_DEPLOY:-1}" != 0 ] && [ -f "$repo/webapp/stage.mjs" ]; then
+        # Off by default since kr0 2026-12-01: the web release is its own manual step (npm run web:deploy). HL_FIREBASE_DEPLOY=1 for one run.
+        if [ "${HL_FIREBASE_DEPLOY:-0}" = 1 ] && [ -f "$repo/webapp/stage.mjs" ]; then
           echo "Deploying WebGL to Firebase Hosting (metr0niks.web.app)..."
           if [ "$dry" = 1 ]; then
             echo "DRY: node $repo/webapp/stage.mjs $webDir && (cd $repo/webapp && firebase deploy --only hosting)"

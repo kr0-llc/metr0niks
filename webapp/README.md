@@ -19,7 +19,7 @@ The self-hosted build on kr0-linux (`tools/web/`, TDD-D51) keeps running; this f
 
 ## Deploy
 
-Automatic: after every successful web build of main, `tools/web/autodeploy.sh` stages the new release and deploys it here (kr0, 2026-11-23; at most one build per 45 minutes; `HL_FIREBASE_DEPLOY=0` turns it off; a line per deploy in `deploy.log`). Players see an **UPDATE** button in the header when `/version` names a newer build (checked every 2 minutes and when the tab comes back); it reloads the page, asking first once the game runs. By hand:
+By hand only, on kr0's go (kr0 2026-12-01): `npm run web:deploy` builds main and stages it, `npm run web:deploy -- --no-build --go` deploys it (`tools/web/README.md` "Web release"); the itch auto deploy no longer deploys here. Players see an **UPDATE** button in the header when `/version` names a newer build (checked every 2 minutes and when the tab comes back); it reloads the page, asking first once the game runs. Rules or a one-off stage by hand:
 
 ```bash
 node webapp/stage.mjs                 # from the live self-hosted release; or: node webapp/stage.mjs unity/Builds/Hardlight-WebGL
