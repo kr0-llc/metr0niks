@@ -32,9 +32,15 @@ export function createPrioritiesSender({ root, store, git = gitIn(root), fire = 
         reports: g.reports, count: g.count, summary: g.summary || '', suggested: p.suggested ? { tier: p.suggested.tier, rank: p.suggested.rank, why: p.suggested.why } : null, agreed: !!(p.suggested && p.suggested.tier === p.tier) }));
       const md = [`# kr0's feedback priorities, ${day} ${hm.slice(0, 2)}:${hm.slice(2)} UTC`, '', `${items.length} request groups sorted on the Project Desk. The tier is kr0's decision (Sonnet's suggestion is beside it). The coordinator passes each group to its owner thread.`, '']
         .concat(ORDER.flatMap(t => { const rows = items.filter(i => i.tier === t); return rows.length ? [`## ${TIER_LABEL[t]} (${rows.length})`, '', '| Group | Game | Owner | Reports | Sonnet said |', '| --- | --- | --- | --- | --- |', ...rows.map(i => `| ${i.title} (\`${i.id}\`) | ${i.game || ''}${i.scene ? ' · ' + i.scene : ''} | ${i.owner ? i.owner.title : 'coordinator routes'} | ${i.count} | ${i.suggested ? TIER_LABEL[i.suggested.tier] + (i.agreed ? ' (agreed)' : ' (kr0 changed it)') : 'n/a'} |`), ''] : []; })).join('\n');
+      // By owner: the part a coordinator routes from (each owner thread gets its own groups).
+      const ownerKey = i => i.owner && i.owner.thread ? i.owner.thread : '';
+      const owners = [...new Set(items.map(ownerKey))];
+      const byOwner = owners.map(k => { const rows = items.filter(i => ownerKey(i) === k); return { thread: k, title: k ? rows[0].owner.title : 'No owner thread yet (coordinator picks)', items: rows.map(i => ({ id: i.id, title: i.title, tier: i.tier, game: i.game, scene: i.scene, reports: i.reports })) }; });
+      const routing = byOwner.map(o => `${o.title}${o.thread ? ' (' + o.thread + ')' : ''}:\n` + o.items.map(i => `- ${TIER_LABEL[i.tier]}: ${i.title} [${i.id}] reports ${i.reports.map(r => r.slice(-8)).join(', ')}`).join('\n')).join('\n\n');
+      const mdFull = md + '\n## By owner\n\n' + byOwner.map(o => `### ${o.title}${o.thread ? ' (`' + o.thread + '`)' : ''}\n\n` + o.items.map(i => `- **${TIER_LABEL[i.tier]}**: ${i.title} (\`${i.id}\`)`).join('\n')).join('\n\n') + '\n';
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, base + '.json'), JSON.stringify({ at, items }, null, 2) + '\n');
-      fs.writeFileSync(path.join(dir, base + '.md'), md + '\n');
+      fs.writeFileSync(path.join(dir, base + '.json'), JSON.stringify({ at, status: 'new', note: 'Written by the Project Desk. The coordinator passes each owner its groups, then sets \"status\": \"received\" (and received_at) here and pushes.', by_owner: byOwner, items }, null, 2) + '\n');
+      fs.writeFileSync(path.join(dir, base + '.md'), mdFull);
       const rel = [`feedback/human/web/${base}.json`, `feedback/human/web/${base}.md`];
       const br = await git(['rev-parse', '--abbrev-ref', 'HEAD']);
       if (br !== 'main') throw new Error(`the desk clone is on ${br}, not main`);
@@ -50,7 +56,7 @@ export function createPrioritiesSender({ root, store, git = gitIn(root), fire = 
       for (const { g, p } of todo) store.update('priorities', g.id, { sent: { tier: p.tier, at, commit, file: rel[0] } });
       let notified = 'off';
       if (fire) notified = await fire({ text: `Review Desk: kr0 sent ${items.length} feedback priorities, commit ${commit}. Read ${rel[1]} on main and pass each group to its owner thread.` });
-      return { ok: true, count: items.length, file: rel[1], commit, notified, now: items.filter(i => i.tier === 'now').length };
+      return { ok: true, count: items.length, file: rel[1], commit, notified, now: items.filter(i => i.tier === 'now').length, routing: `kr0 sent ${items.length} feedback priorities (commit ${commit}, ${rel[1]}). Pass each owner its groups:\n\n${routing}` };
     } finally { busy = false; }
   };
   fn.busy = () => busy;

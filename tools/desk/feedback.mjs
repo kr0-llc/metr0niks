@@ -49,7 +49,7 @@ export function feedbackIndex(root) {
     const f = path.join(web, id, 'report.md');
     if (!fs.existsSync(f)) continue;
     const md = fs.readFileSync(f, 'utf8');
-    const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked'), platform = field(md, 'Platform');
+    const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked'), platform = field(md, 'Platform') || (md.match(/^Platform: (.*)$/m) || [])[1] || '';
     reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface, game, scene, kind, marked, platform, level: field(md, 'Level'), box: field(md, 'Box'),
       text: textOf(md).trim(), owner: null, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
   }
@@ -70,9 +70,15 @@ export function feedbackIndex(root) {
     const j = readJson(path.join(web, f), null); if (!j || !Array.isArray(j.groups)) continue;
     for (const g of j.groups) groups.push({ ...g, owner: (() => { const o = ownerOf(routes0, g.game || '', g.scene || ''); return o ? { thread: o.thread, title: o.title || o.game } : null; })(), file: `feedback/human/web/${f}`, triage: j.triage || null, at: j.at || null, count: (g.reports || []).length });
   }
+  // Sends of priorities (tools/desk/priorities.mjs): status new until a thread routes it and sets received.
+  const sends = fs.existsSync(web) ? fs.readdirSync(web).filter(x => /-priorities-\d+\.json$/.test(x)).sort().reverse().map(f => { const j = readJson(path.join(web, f), {}); return { file: `feedback/human/web/${f.replace(/\.json$/, '.md')}`, at: j.at || null, count: (j.items || []).length, status: j.status || 'new' }; }) : [];
+  // Which games have reached the desk: expected ones (every game with a route, plus the four Unity games) and their latest report.
+  const expected = [...new Set(['hardlight', 'hardlight-lab', 'sailout', 'foundrylab', ...routes0.filter(r => r.game && !['web', 'desktop', 'lab'].includes(r.game)).map(r => r.game)])];
+  const gameStats = {}; for (const r of reports) { const g = gameStats[r.game || 'unknown'] ||= { count: 0, last: '' }; g.count++; if ((r.received || '') > g.last) g.last = r.received || ''; }
+  const sources = [...new Set([...expected, ...Object.keys(gameStats)])].map(game => ({ game, count: (gameStats[game] || {}).count || 0, last: (gameStats[game] || {}).last || null, expected: expected.includes(game) }));
   const unrouted = reports.filter(r => !r.routed).length;
   return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
-    groups,
+    groups, sends, sources,
     lastReport: reports[0]?.received || null, routes: routes.length, games: [...new Set(reports.map(r => r.game).filter(Boolean))].sort(), summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
 }
 

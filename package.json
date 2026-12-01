@@ -46,6 +46,7 @@
     "review:assets-from-log": "node tools/review/assets-from-log.mjs",
     "desk": "node tools/desk/server.mjs",
     "desk:test": "node tools/desk/test.mjs",
+    "feedback:pending": "node tools/desk/pending.mjs",
     "services:build": "node tools/services/build.mjs"
   }
 }
