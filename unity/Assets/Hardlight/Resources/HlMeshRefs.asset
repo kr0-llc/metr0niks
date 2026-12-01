@@ -928,6 +928,66 @@ MonoBehaviour:
   - name: uc-kit-sky-Conduit
     mesh: {fileID: 1688055358565005009, guid: 9d9146b84c675cdc684158b2c4614885, type: 3}
     texture: {fileID: 0}
+  - name: uc_edge_barrier-lod0
+    mesh: {fileID: -2899925797481102396, guid: 6318125d82d81606da5d666bf8a28f87, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_barrier-lod1
+    mesh: {fileID: 7699503870446898140, guid: 79c3901a35ded6dcea4802d47537534f, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_fence-lod0
+    mesh: {fileID: -3919552082734385455, guid: 2c4003c1265759ebaa79dd7fd0ded28a, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_fence-lod1
+    mesh: {fileID: 8513013194999449931, guid: edaf7a43d47ac81219201fa3705c37df, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_gantry_24-lod0
+    mesh: {fileID: 274977287546527655, guid: d71a906fe36cbf2babdbea005db16936, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_gantry_24-lod1
+    mesh: {fileID: 6087302635403438999, guid: 39c5f28de9bb984b8978bb1c90460221, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_gantry_32-lod0
+    mesh: {fileID: -7773748211916746445, guid: a196940b6c165e945aea9745f4888654, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_gantry_32-lod1
+    mesh: {fileID: 2820033821649803466, guid: 148329eb4059b1cd4a60c854ae4d7a44, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_parapet-lod0
+    mesh: {fileID: -3853564884709148801, guid: f0cb8db65c7bb6b6aa725fe4adaaf843, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_parapet-lod1
+    mesh: {fileID: -4253696445157234929, guid: 080591a99990afcab95a3db41cf03420, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_parapet_corner-lod0
+    mesh: {fileID: -1935572350252520331, guid: 952ce82505fb44e2ebc3968f5391e42e, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_parapet_corner-lod1
+    mesh: {fileID: -4131610784399202517, guid: f2396f6ce9a034dc4815c7c7f08696ee, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_podium_door-lod0
+    mesh: {fileID: -1391452071964050899, guid: 601f47c9cef06b94fa38cd7db40a0527, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_podium_door-lod1
+    mesh: {fileID: -3657695047895933761, guid: 6c39799477c37a0b7b015538eeaa0f47, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_rubble-lod0
+    mesh: {fileID: -922001161145577610, guid: 51e0c0187ced1c80083ae33231ad862d, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_rubble-lod1
+    mesh: {fileID: 6968439475903456105, guid: dea15f332bdc4c539ac4633eedaaa177, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_shutter_bay-lod0
+    mesh: {fileID: -2454807507185240774, guid: 2a4f3ace9dd191ff797591ea09457fc0, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_shutter_bay-lod1
+    mesh: {fileID: 827463723724956811, guid: 847b20ff4aa82c8c48bd10ca04944ea1, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_shutter_jamb-lod0
+    mesh: {fileID: -2309808753906873590, guid: 3a506b0fbb62dfc2b95028e8283f416b, type: 3}
+    texture: {fileID: 0}
+  - name: uc_edge_shutter_jamb-lod1
+    mesh: {fileID: 3958642175010253181, guid: ef36fc6f26b42c33c9834fda3464d6cb, type: 3}
+    texture: {fileID: 0}
   - name: walker-body
     mesh: {fileID: -4505346478424756092, guid: 89fa4b74c986f0747907d36d4571272b, type: 3}
     texture: {fileID: 2800000, guid: 4f8cc07b5525f624cb7001bd6c651912, type: 3}
