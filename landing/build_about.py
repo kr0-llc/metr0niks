@@ -41,7 +41,7 @@ FUN=''.join([card('◆','Rhythmic hit mechanics','Your heavy weapon charges on i
  card('◆','Better together','Everything works solo. In co-op you add Tandem Perfects and a shield partner while the other flanks.')])
 WORLD='<p class="lede">Metr0niks is a city that covers the planet, with almost no wilderness left. It is run by <b>The State</b> and its open cronies, the megacorps, whose riot drones, police walkers and rooftop snipers keep every district in line. Their Uplinks, lit comms towers on the skyline, tie it all to one grid.</p><p class="lede">You are <b>the Krew</b>: libertarians from the favelas and the underbelly who scrap mechs together out of what the city throws away. Dao runs the garage, Dz33 hacks, Spooky J turns the wrenches, and you pilot. Take the city one district at a time, from the Undercity to the Foundry Belt and beyond.</p>'
 TLDR='<div class="tldr"><b>TL;DR</b><p>A fast, arcade co-op mech brawler on a city map. Build a scrap mech in the garage, take a district\'s op mission by mission, beat the boss at its Uplink and get out with the scrap. Lose a mission and the op restarts, but your garage stays.</p><p><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a> <a class="btn ghost" href="https://metr0niks.web.app/">Try the browser version</a></p></div>'
-art('game','The game','What Metr0niks is, in a minute.','c1','A fast co-op mech brawler: build a scrap mech, take the city district by district.',[
+art('game','The game','What Metr0niks is, in a minute.','c4','A fast co-op mech brawler: build a scrap mech, take the city district by district.',[
  ('The look','',figs([('c1','Hardlight Raid'),('c4','Netsight turns the city into a grid'),('c5','Red-line transit')])),
  ('What it is','',WHATIS+figs([('mc-garage','The Krew garage at night')])),
  ('How a run plays','','<div class="loop">'+LOOP+'</div>'+figs([('c2','Twin seat'),('c3','Skyline cut')])),
@@ -71,7 +71,7 @@ st,h2,pre,subs=split(frag('hardlight'))
 art('hardlight','Prototype: Hardlight','The main game at the moment: concepts, the city, the ? stops.','hl-look7',re.sub('<.*?>','',pre) or 'Hardlight Raid started as one more prototype and became the game on Nov 15.',[(a.replace(': the ? stops',' stops') if 0 else a,'',b) for a,b in subs],stat=[('3','kinds of ? stop on every route')],extra_js=True)
 # 04 cast
 st,h2,pre,subs=split(frag('cast'))
-art('cast','The cast','The State, the Krew, and the frames between.','cast-elite',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
+art('cast','The cast','The State, the Krew, and the frames between.','cast-breaker',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
 # 05 bosses
 st,h2,pre,subs=split(frag('bosses'))
 art('bosses','Bosses','The Juggernaut and the Warden.','boss-jugg-turn',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs],stat=[('2','guardians rigged and animated')])
