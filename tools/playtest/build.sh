@@ -84,21 +84,9 @@ winDir="$builds/$dirName-Win64"; linDir="$builds/$dirName-Linux64"; macDir="$bui
 need_linux=0
 { [ "$only" = linux ] || [ "$only" = all ] || [ "$preflight" = 1 ] || [ -n "$push" ] || [ "$smoke" = 1 ]; } && need_linux=1
 
-# The performance and bug report note every tester zip carries (Mac performance plan, kr0 2026-11-15)
-readme_perf() {
-  cat <<'TXT'
-
-## If it stutters, or something breaks
-
-- If it stutters: Settings > VSync (on), Render scale (75% or 50%). Settings > Show FPS monitor shows the frame times.
-- Report a bug: Settings > Keep performance log (optional, stays on this computer), play until it happens, then Settings > Report a bug.
-  Type what happened and press Save. The game writes a zip and opens its folder. Send that zip to kr0. Nothing is uploaded.
-- Where the files live:
-  Mac: ~/Library/Logs/kr0/Metr0niks/Player.log; reports in ~/Library/Application Support/kr0/Metr0niks/bug-reports/
-  Windows: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks\ (Player.log, bug-reports\)
-  Linux: ~/.config/unity3d/kr0/Metr0niks/ (Player.log, bug-reports/)
-TXT
-}
+# Every player folder carries READ ME FIRST.txt (TESTERS-HARDLIGHT.md: install per platform, first game, controls, co-op, bugs;
+# kr0 2026-12-01: someone new plays within 5 minutes). readme DIR copies it and drops Unity's do-not-ship symbols folder.
+readme() { find "$1" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +; cp "$here/TESTERS-HARDLIGHT.md" "$1/READ ME FIRST.txt"; }
 
 if [ "$parallel" = 1 ]; then
   winWorktree="${HL_BUILD_WIN:-$HOME/Developer/Metr0niks-build-win}"
@@ -179,13 +167,14 @@ if [ "$parallel" = 1 ]; then
   done
   [ "$fail_build" = 0 ] || exit 1
 
+  [ "$dry" = 1 ] || readme "$linDir"
+
   # Package Windows zip
   if [ "$dry" = 1 ]; then
     echo "DRY: drop *DontShip* from $winDir, copy TESTERS-HARDLIGHT.md, zip Windows"
   else
     find "$winDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
     cp "$here/TESTERS-HARDLIGHT.md" "$winDir/READ ME FIRST.txt"
-    readme_perf >> "$winDir/READ ME FIRST.txt"
     zip="$winWorktree/unity/Builds/$zipName-win64.zip"
     rm -f "$zip"
     (cd "$winDir" && zip -r -q "$zip" .)
@@ -207,7 +196,6 @@ else
     else
       find "$winDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
       cp "$here/TESTERS-HARDLIGHT.md" "$winDir/READ ME FIRST.txt"
-      readme_perf >> "$winDir/READ ME FIRST.txt"
       rm -f "$zip"
       (cd "$winDir" && zip -r -q "$zip" .)   # zip stores forward-slash paths
       echo "Windows zip: $zip ($(du -m "$zip" | cut -f1) MB)"
@@ -223,7 +211,6 @@ else
       find "$macDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
       chmod +x "$macDir"/*.app/Contents/MacOS/*   # the exec bit must survive into the zip and the butler push
       cp "$here/TESTERS-HARDLIGHT.md" "$macDir/READ ME FIRST.txt"
-      readme_perf >> "$macDir/READ ME FIRST.txt"
       rm -f "$zip"
       (cd "$macDir" && zip -r -y -q "$zip" .)   # -y keeps any symlinks inside the .app as links
       echo "Mac zip: $zip ($(du -m "$zip" | cut -f1) MB)"
@@ -235,6 +222,7 @@ else
     [ "$ldev" = 1 ] && linDir="$builds/Hardlight-Dev-Linux64"
     run rm -rf "$linDir"
     unity_build Linux "$linDir" "$ldev"
+    [ "$dry" = 1 ] || readme "$linDir"
   fi
 fi
 

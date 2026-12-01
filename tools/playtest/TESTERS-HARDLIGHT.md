@@ -1,66 +1,88 @@
-Metr0niks: co-op test
-====================================
+METR0NIKS: READ ME FIRST
+========================
 
-Two pilots, one raid. Each of you keeps your own garage and save; the host's seed
-and level pick decide the raid, and the lower Highest of the two caps the level.
+Metr0niks is a co-op mech game. You pilot an 8 m mech through a
+locked-down city: splice relays, crack State vaults, hack the Uplink and
+get out alive. Play solo, or with a friend online or on the same network.
+You can be playing in 5 minutes.
 
-Start
------
-1. Unzip the folder anywhere and run Metr0niks-Hardlight.exe.
-   Windows may warn that the app is unrecognised: More info, then Run anyway.
-   Mac: unzip, then open "Metr0niks.app". The app is not signed by Apple, so the
-   first time macOS refuses it ("can't be opened" or "is damaged"). Either right-click the app and
-   choose Open (on macOS 15 and later: System Settings > Privacy & Security > Open Anyway), or in
-   Terminal run once:  xattr -dr com.apple.quarantine "/path/to/Metr0niks.app"
-   It runs natively on both Apple Silicon and Intel Macs.
-2. HOST: press CO-OP · HOST OR JOIN, then HOST A RAID. A 6-character room code appears.
-   Press COPY INVITE and send the line to your friend (chat, mail, anywhere).
-3. JOIN: press CO-OP · HOST OR JOIN, paste the invite (or just the code) into the field, press Enter.
-   Capitals, spaces and a zero for an O do not matter.
-4. In the lobby press GARAGE to refit if you like, then READY. When both are ready the
-   host presses START; a 3 second countdown follows (anyone can cancel by pressing NOT READY).
 
-Same house or office? On the CO-OP screen, HOST ON LAN shows this PC's address; the
-other person types it in the LAN box and presses JOIN LAN. No internet needed.
+1. START THE GAME (1 minute)
+----------------------------
+WINDOWS
+  Unzip the whole folder anywhere, then run Metr0niks-Hardlight.exe.
+  If Windows says "Windows protected your PC": press More info, then Run anyway.
 
-Both of you need the internet and nothing else: no port forwarding, no account.
-A new pilot starts at level 1, and the lower of your two levels caps the raid.
+LINUX (x86_64)
+  Unzip, then in a terminal in that folder:
+    chmod +x Metr0niks-Hardlight.x86_64 && ./Metr0niks-Hardlight.x86_64
+  (The itch app does this for you.)
 
-Controls
---------
-WASD: walk. Mouse: aim the torso. Left mouse: light gun (hold).
-Right mouse: heavy weapon. Hold to charge, release on the timing ring.
-Shift: dash. Space: jump-jet. Q: shoulder part, if one is fitted.
-R: Trace. Middle mouse: Ping (a marker for your partner). Tab: Netsight map; keys 1 and 2 cast there, at the map cursor.
+MAC (Apple Silicon and Intel)
+  Unzip and open Metr0niks.app. The app is not signed by Apple, so the
+  first time macOS blocks it ("can't be opened" or "is damaged"). Fix it once:
+    - Right-click Metr0niks.app, choose Open, then Open again.
+    - macOS 15 or newer: try to open it once, then go to
+      System Settings > Privacy & Security, scroll down, press Open Anyway.
+    - Still blocked? In Terminal run (drag the app in for the path):
+        xattr -dr com.apple.quarantine /path/to/Metr0niks.app
 
-If something goes wrong
------------------------
-- "The host runs build X, you have Y": you have different zips. Get the new one.
-- "Can't reach the online service": the screen offers to play on this network instead.
-- Dropped mid-raid? Press REJOIN within 60 seconds; the game catches up by itself.
-- The host leaving ends the raid for both of you; you keep your save and lose nothing.
-- Leaving a raid on purpose counts as a death for you.
+Easiest updates: install the itch app (itch.io/app) and add Metr0niks there.
+It downloads only what changed.
 
-Tell us
--------
-- Did it connect? How long did it take? What did the ms number (top right) say?
-- Did your partner's mech move smoothly? Did you feel the delay on the heavy ring?
-- Any "drifted apart" warning (the games disagreed)? There is a desync-*.json next to the log.
-- The log: %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks\Player.log
-  (Mac: ~/Library/Logs/kr0/Metr0niks/Player.log)
 
-## Ubuntu (for kr0 and the crew, not testers)
+2. FIRST GAME (3 minutes)
+-------------------------
+  - Title screen: press NEW CAMPAIGN. Your crew calls in (Esc skips a call).
+  - On the city map open KREW'S GARAGE (GO TO GARAGE). Pick a frame,
+    press EQUIP, then click each Netsight power once. Press TO METR0NIKS.
+  - Back on the city map, pick the Undercity and DEPLOY. Its first mission
+    teaches the controls as you play.
+  - An op is a few missions in a row. Lose one and the op ends.
+  - CONTINUE on the title picks up where you left off.
 
-The `.ps1` scripts are Windows-only; the bash equivalents live beside them. The preflight and smoke run a **Linux** build of the same commit; the **Windows** zip is what gets pushed.
+Heads-up: dropping into a mission takes about 20 seconds with a frozen
+screen while the district builds. It has not crashed. Just wait.
 
-```
-bash tools/playtest/build.sh --only linux            # Linux player: unity/Builds/Hardlight-Linux64
-bash tools/playtest/preflight.sh [--seconds 60]      # go/no-go report: unity/Builds/preflight/report.md
-bash tools/playtest/smoke.sh --lan                   # host + guest copies, equal StateHash (add --chaos for rejoin / host-left)
-bash tools/playtest/build.sh                         # Windows build + zip: unity/Builds/Metr0niks-Hardlight-win64.zip
-bash tools/playtest/build.sh --push USER/GAME[:CHANNEL]   # builds Linux, runs the preflight, refuses on NO-GO, then butler push
-```
 
-Builds and the preflight Editor checks go through the Unity CLI (`unity build`, `unity test`, `unity run`; the command is `unity`, override with `UNITY=`, and it picks the Editor from `ProjectSettings/ProjectVersion.txt`); butler from `BUTLER=` or PATH, key from `BUTLER_API_KEY` or a prior `butler login`. The player needs a display: the scripts use `xvfb-run -a` when `DISPLAY` is unset. Runs are muted by pointing PulseAudio at nothing (they never set `METR0NIKS_AUDIO`). Close the Editor on the worktree first.
+3. CONTROLS (mouse and keyboard)
+--------------------------------
+  WASD ............ walk (camera-relative)
+  Mouse ........... aim the torso
+  Left mouse ...... light gun (hold)
+  Right mouse ..... heavy weapon: when its bar is full, hold, then
+                    release as the ring closes. On the ring = Perfect, x2
+  Shift ........... dash          Space ..... jump-jet
+  E (hold) ........ splice a relay, breach a vault, hack the Uplink
+  Tab ............. Netsight map; 1-3 cast powers at the map cursor
+  R ............... Trace: shows enemies hidden behind cover
+  Q ............... shoulder part, if fitted
+  Enter ........... extract when the zone is charged
+  T ............... switch camera view (Shoulder is the default)
+  Esc ............. pause / settings      H ..... hide tips
+Change any key in SETTINGS.
 
-Runs with `-autopilot` or `-hlpreflight` are muted unless `-audio` (or `METR0NIKS_AUDIO=1`) is also passed.
+
+4. CO-OP WITH A FRIEND
+----------------------
+  Both players need the same download (get the latest from itch).
+  HOST: title > CO-OP > HOST A MISSION. A 6-character ROOM CODE appears.
+        Send it to your friend.
+  JOIN: title > CO-OP, type the code, press JOIN.
+  Both press READY, then the host presses START.
+  Same house or office? Use HOST ON LAN / JOIN LAN instead.
+  No accounts and no port forwarding. Dropped? REJOIN within 60 seconds.
+  "The host runs build X, you have Y": one of you needs the latest download.
+
+
+5. IF IT STUTTERS OR BREAKS
+---------------------------
+  Stutter: SETTINGS > DISPLAY: VSync on, Render scale 75% or 50%.
+           FPS monitor shows frame times.
+  Bug: SETTINGS > DIAGNOSTICS > REPORT A BUG. Type what happened and
+       press Save. The game writes a zip and opens its folder.
+       Send that zip to kr0. Nothing is uploaded on its own.
+  Logs (Player.log):
+    Windows  %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks\
+    Linux    ~/.config/unity3d/kr0/Metr0niks/
+    Mac      ~/Library/Logs/kr0/Metr0niks/

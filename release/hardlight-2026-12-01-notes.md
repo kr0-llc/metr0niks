@@ -68,5 +68,23 @@ Do not use `build.sh --only all --push` from one worktree: in the serial path it
 
 ### Risks found
 - `metr0niks-autodeploy.timer` is enabled but elapsed (last ran 2026-11-25). Its `autodeploy.sh` runs `build.sh --parallel --with-web --push kr0nies/metr0niks`, which would push to itch and Firebase on its own if the timer is restarted (a reboot or `systemctl --user restart`). That goes against "push only when kr0 says so".
-- `tools/playtest/TESTERS-HARDLIGHT.md` (the READ ME FIRST in the zip) still has Mac steps.
+- Fixed the same day: `tools/playtest/TESTERS-HARDLIGHT.md` rewritten as a 5-minute quickstart for Windows, Linux and Mac, now in every player folder (Linux had none).
 - `unity/Assets/Hardlight/Lab/FoundryLabFeedback.cs` was on main without its `.meta`; added with this draft.
+
+## itch page text (paste into the game page; butler can't set it)
+
+**Metr0niks** is a co-op mech game. Pilot an 8 m mech through a locked-down city: splice relays, crack State vaults, hack the Uplink and get out. Solo, or two players online or on LAN.
+
+**Play in 5 minutes**
+1. Download for your system, or get the **itch app** (it updates by itself).
+   - **Windows:** unzip, run `Metr0niks-Hardlight.exe`. On "Windows protected your PC": More info, Run anyway.
+   - **Linux:** unzip, `chmod +x Metr0niks-Hardlight.x86_64`, run it.
+   - **Mac** (Apple Silicon and Intel, unsigned): right-click `Metr0niks.app`, Open, Open. On macOS 15+: try once, then System Settings > Privacy & Security > Open Anyway. Still blocked: `xattr -dr com.apple.quarantine /path/to/Metr0niks.app`.
+2. **NEW CAMPAIGN**, open **KREW'S GARAGE**, pick a frame, **EQUIP**, click each Netsight power, **TO METR0NIKS**, then **DEPLOY** to the Undercity. The first mission teaches the controls.
+3. Dropping into a mission freezes for about 20 s while the district builds. It hasn't crashed.
+
+**Controls:** WASD move, mouse aim, left mouse gun, right mouse heavy (release on the ring for a Perfect), Shift dash, Space jump-jet, hold E to splice or hack, Tab map, R Trace, T camera, Esc pause. Rebind in Settings.
+
+**Co-op:** CO-OP, then HOST A MISSION and send the room code. Your friend types it and presses JOIN. Both need the same version.
+
+**Found a bug?** Settings > Diagnostics > Report a bug saves a zip; send it to kr0. Every download has a READ ME FIRST.txt with all of this.
