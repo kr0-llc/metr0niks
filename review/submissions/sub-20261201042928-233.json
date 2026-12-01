@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201042928-233",
   "at": "2026-12-01T04:29:28.233Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 9,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -94,6 +94,63 @@
       "tags": [],
       "thread": "coordinator",
       "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    }
+  ],
+  "received_at": "2026-12-01T04:32:15.525Z",
+  "routed": [
+    {
+      "id": "text-2026-11-23-convoy-radio",
+      "thread": "coordinator",
+      "mark": "",
+      "next": "nothing (tags only)"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1",
+      "thread": "coordinator",
+      "mark": "change",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-left30-1",
+      "thread": "coordinator",
+      "mark": "change",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clampbolted-1",
+      "thread": "coordinator",
+      "mark": "accept",
+      "next": "lore-writer: move this line out of content/text/_proposed/"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1",
+      "thread": "coordinator",
+      "mark": "change",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1",
+      "thread": "coordinator",
+      "mark": "change",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "q-first-light-hints",
+      "thread": "coordinator",
+      "mark": "Other (note)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    },
+    {
+      "id": "q-coop-rejoin-op-time",
+      "thread": "coordinator",
+      "mark": "see-note",
+      "next": "architect or the asking agent: kr0 answered in the note (no option picked); record that answer where it belongs; set the question answered in review/questions.json"
+    },
+    {
+      "id": "q-spanish-alert-names",
+      "thread": "coordinator",
+      "mark": "Lore-writer and critic",
       "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
     }
   ]
