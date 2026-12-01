@@ -25,7 +25,7 @@ namespace SailOut
             var k = Keyboard.current; var m = Mouse.current;
             if (k == null) return;
             if (SoInput.Blocked) { if (Mech) Mech.Controlled = false; return; }   // a menu, the feedback panel or the console owns the keys
-            if (Mech) Mech.Controlled = !FreeCam;
+            if (Mech) Mech.Controlled = !FreeCam && !(SoHealth.Player && SoHealth.Player.Down);   // down: no walking until R
             if (k.tKey.wasPressedThisFrame && Mech)
             {
                 FreeCam = !FreeCam;
@@ -40,7 +40,7 @@ namespace SailOut
             if (FreeCam && Free) Free.From(Free.transform);
             if (Free) Free.enabled = FreeCam;
             if (Chase) Chase.enabled = !FreeCam;
-            if (Mech) Mech.Controlled = !FreeCam;
+            if (Mech) Mech.Controlled = !FreeCam && !(SoHealth.Player && SoHealth.Player.Down);   // down: no walking until R
         }
     }
 }

@@ -131,7 +131,7 @@ namespace SailOut
             if (drive.Interruptible && (input.sqrMagnitude > 0.01f || dashT > 0f)) drive.Cancel();
             if (input.sqrMagnitude > 0.01f && Turning) { Turning = false; drive.Cancel(); }
             bool moving = input.sqrMagnitude > 0.01f && !drive.Busy;
-            float top = (fast ? RunSpeed : WalkSpeed);
+            float top = (fast ? RunSpeed : WalkSpeed) * SoOverdrive.Speed;
             if (dashT > 0f)
             {
                 dashT -= dt;
