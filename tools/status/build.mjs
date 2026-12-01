@@ -30,7 +30,7 @@ write('threads', snap.threads.map((t) => ({
 const questions = JSON.parse(show('review/questions.json')).items.filter((q) => q.status === 'open');
 const asks = [
   ...snap.threads.flatMap((t) => (t.asks || []).map((a) => ({ ask: a, kind: 'Thread', where: t.title, since: t.last, link: threadUrl(t.id) }))),
-  ...questions.map((q) => ({ ask: q.title, kind: 'Desk question', where: q.id, since: q.added, link: 'https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i' })),
+  ...questions.map((q) => ({ ask: q.title, kind: 'Desk question', where: q.id, since: q.added, link: 'https://kr0-home.tail0245a1.ts.net:4317' })),
   ...(snap.extra_asks || []).map((a) => ({ ask: a.ask, kind: 'Board', where: a.where, since: snap.taken.slice(0, 10), link: 'https://github.com/kr0-llc/metr0niks/blob/main/BOARD.md' })),
 ];
 write('asks', asks, [{ label: 'Desk questions', value: 'review/questions.json, status open' }]);
@@ -60,7 +60,7 @@ write('builds', [
 const proposed = ['gdd', 'tdd', 'lore'].flatMap((k) => show(`decisions/${k}-decisions.md`).split('\n')
   .filter((l) => /^\| (GDD|TDD|LORE)-D\d+/.test(l) && /\|\s*\**Proposed/.test(l))
   .map((l) => l.match(/(GDD|TDD|LORE)-D\d+/)[0]));
-write('desk', [{ open_questions: questions.length, proposed_decisions: proposed.length, proposed_ids: proposed.join(', '), link: 'https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i' }],
+write('desk', [{ open_questions: questions.length, proposed_decisions: proposed.length, proposed_ids: proposed.join(', '), link: 'https://kr0-home.tail0245a1.ts.net:4317' }],
   [{ label: 'Open questions', value: 'review/questions.json items with status open' }, { label: 'Proposed decisions', value: 'decision rows whose Status starts with Proposed' }]);
 
 console.log(`status: ${snap.threads.length} threads, ${asks.length} asks, ${snap.parked.length} branches -> .cache/status/`);

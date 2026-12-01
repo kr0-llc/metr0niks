@@ -344,5 +344,10 @@
       },
       "agreed": true
     }
+  ],
+  "status": "received",
+  "received_at": "2026-12-01T10:40:00Z",
+  "routed": [
+    "coordinator (message sent by the Run the Review Desk thread)"
   ]
 }

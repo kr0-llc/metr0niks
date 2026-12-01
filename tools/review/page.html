@@ -1004,7 +1004,8 @@ async function askAgent(q, out) {
   return { text: st.text, tags: st.tags, sources: [...used.keys()].slice(0, 8), model: res.modelApplied ? 'Sonnet' : '' };
 }
 // ---------- Player feedback (server mode): every kind of feedback in the repo, read only (tools/desk/feedback.mjs) ----------
-let PULSE = null, FBL = null;
+let PULSE = null, AUTO = null;
+let fbGroupBy = 'priority';
 let FB = null, fbLoading = false, fbTab = 'pulse', fbQ = '', fbOnlyNew = false, fbSurface = '', PRI = {}, fbBusy = '';
 const TIERS = [['now', 'Now', 'var(--drop)'], ['next', 'Next', 'var(--fix)'], ['later', 'Later', 'var(--cyan)'], ['none', 'Not planned', 'var(--muted)'], ['', 'Unsorted', 'var(--line)']];
 const tierOf = g => (PRI[g.id] && PRI[g.id].tier) || '';
@@ -1118,6 +1119,20 @@ function fbPulse(box, c) {
   }
   if (P.summary) { const card = el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Feedback summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, 'Claude Sonnet · ' + fbAgo(P.finishedAt))), mdIn('body', P.summary)); box.append(card); }
   else if (P.state === 'idle') box.append(el('div', { class: 'empty' }, 'Nothing analyzed yet. Press Analyze feedback and Claude pulls, triages, presorts and writes a summary here.'));
+  // Automatic intake: the desk pulls every game's new reports and analyzes them by itself.
+  if (AUTO) {
+    const nxt = AUTO.nextTick ? Math.max(0, Math.round((Date.parse(AUTO.nextTick) - Date.now()) / 60e3)) : null;
+    box.append(el('div', { class: 'bar' }, el('span', { class: 'chip', style: 'border-color:' + (AUTO.enabled === false ? 'var(--muted)' : 'var(--keep)') }, AUTO.enabled === false ? 'Automatic intake: off' : `Automatic intake: on, every ${AUTO.everyMin || 20} min`),
+      el('span', { class: 'how', style: 'flex:1;min-width:200px' }, AUTO.enabled === false ? 'Turn it on and the desk pulls and analyzes new reports by itself.' : `Last check ${AUTO.lastTick ? fbAgo(AUTO.lastTick) : 'not yet'}: ${AUTO.lastResult || '…'}${AUTO.lastError ? ' (' + AUTO.lastError + ')' : ''}${nxt != null ? ' · next in about ' + nxt + ' min' : ''}`),
+      el('button', { type: 'button', class: 'btn small', onclick: async () => { try { const r = await fetch('/api/auto', { method: 'POST', headers: { 'X-Desk': 'triage', 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: AUTO.enabled === false }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status); setStatus(AUTO.enabled === false ? 'Automatic intake on' : 'Automatic intake off'); } catch (err) { setStatus('Could not change it: ' + err.message); } } }, AUTO.enabled === false ? 'Turn on' : 'Turn off')));
+  }
+  // Last send of priorities: waiting for a thread to route it, or routed.
+  const ls = (FB.sends || [])[0];
+  if (ls) box.append(el('div', { class: 'bar' }, el('span', { class: 'chip', style: 'border-color:' + (ls.status === 'new' ? 'var(--fix)' : 'var(--keep)') }, ls.status === 'new' ? 'Last send: waiting for the coordinator to route' : 'Last send: routed'),
+    el('span', { class: 'how', style: 'flex:1;min-width:200px' }, `${ls.count} groups sent ${ls.at ? fbAgo(ls.at) : ''}. The routing note, grouped by owner thread, is in the file.`),
+    el('button', { type: 'button', class: 'btn small', onclick: async e => { const b = e.currentTarget; try { const t = await fetch('/media/' + ls.file.split('/').map(encodeURIComponent).join('/')).then(r => r.text()); await navigator.clipboard.writeText(t.slice(t.indexOf('## By owner'))); b.textContent = 'Copied'; } catch (err) { b.textContent = 'Could not copy'; } setTimeout(() => { b.textContent = 'Copy routing note'; }, 1800); } }, 'Copy routing note')));
+  // Sources: every game that should reach the desk, with its count and latest report.
+  if ((FB.sources || []).length) box.append(el('div', { class: 'bar' }, el('span', { class: 'how' }, 'Sources:'), FB.sources.map(s => el('span', { class: 'chip', title: s.count ? 'latest ' + (s.last || '') : 'no report from this game has arrived yet', style: s.expected && !s.count ? 'border-color:var(--fix)' : '' }, `${s.game} · ${s.count}${s.count ? ' · ' + fbAgo(s.last) : ' · none yet'}`))));
   const tile = (n, label, sub) => el('div', { class: 'tile' }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
   const week = FB.reports.filter(r => Date.now() - Date.parse(r.received) < 7 * 864e5).length;
   const nowN = groups.filter(g => (tierOf(g) || (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.tier)) === 'now').length;
@@ -1170,9 +1185,13 @@ function feedbackPage() {
     box.append(el('div', { class: 'stack', role: 'img', 'aria-label': 'Reports per priority' }, byTier.map(([id, label, col, gs]) => { const n = gs.reduce((k, g) => k + (g.count || 0), 0); return n ? el('span', { title: `${label}: ${n} reports`, style: `flex:${n};background:${col};min-width:4px` }, n > 4 ? `${label} ${n}` : '') : null; })));
     box.append(el('div', { class: 'how' }, byTier.filter(([, , , gs]) => gs.length).map(([, label, , gs]) => `${label} ${gs.reduce((k, g) => k + (g.count || 0), 0)} (${gs.length} groups)`).join(' · ') || 'Nothing prioritized yet'));
     const order = id => TIERS.findIndex(t => t[0] === id);
+    box.append(el('div', { class: 'bar' }, [['priority', 'By priority'], ['owner', 'By owner']].map(([id, label]) => el('button', { type: 'button', class: 'btn small' + (fbGroupBy === id ? ' primary' : ''), onclick: () => { fbGroupBy = id; render(true); } }, label))));
     const sRank = g => (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.rank) || 999;
     const sorted = [...groups].sort((a, b) => order(tierOf(a)) - order(tierOf(b)) || sRank(a) - sRank(b) || (b.count || 0) - (a.count || 0));
-    for (const g of sorted) {
+    let lastOwner = null;
+    const list2 = fbGroupBy === 'owner' ? [...sorted].sort((a, b) => ((a.owner && a.owner.title) || 'zzz').localeCompare((b.owner && b.owner.title) || 'zzz') || order(tierOf(a)) - order(tierOf(b)) || sRank(a) - sRank(b)) : sorted;
+    for (const g of list2) {
+      if (fbGroupBy === 'owner') { const on = (g.owner && g.owner.title) || 'No owner thread yet'; if (on !== lastOwner) { lastOwner = on; box.append(el('h3', { class: 'sh' }, on + ' (' + list2.filter(x => ((x.owner && x.owner.title) || 'No owner thread yet') === on).length + ')')); } }
       const tier = tierOf(g), col = (TIERS.find(t => t[0] === tier) || TIERS[4])[2];
       const pct = Math.max(3, Math.round(100 * (g.count || 0) / Math.max(...groups.map(x => x.count || 0), 1)));
       box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + col },
@@ -1371,6 +1390,7 @@ hh(); render(); trayButton(); hh();
   }, () => {});
   db.collection('pulse').onSnapshot(snap => {
     const prev = PULSE; const d = snap.docs.find(x => x.id === 'latest'); PULSE = d ? d.data() : null;
+    const au = snap.docs.find(x => x.id === 'auto'); AUTO = au ? au.data() : null;
     if (prev && PULSE && prev.state === 'running' && PULSE.state !== 'running') { FB = null; loadFeedback(true); }   // a finished pulse changes the reports and groups
     if (view === 'feedback' && !typingNow()) render(true);
   }, () => {});

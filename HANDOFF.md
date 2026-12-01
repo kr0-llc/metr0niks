@@ -31,7 +31,7 @@ Paste this as the first message:
   - GDD-D97 Accepted as changed: standing still drains the combo faster, with **no Bandwidth penalty**.
   - D90 (first-raid opener and tips with a Show tips setting) and D98 (Tandem, +50% damage plus juice) Accepted. D95 (uplink hack) Rejected.
   - **None of these are built yet.**
-- **Review Desk:** https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i is the one page for kr0's marks (`review/README.md`). Rebuild it with `npm run review:build` and publish `.cache/review/dashboard.html` to that URL.
+- **Review Desk:** the service on kr0-linux, https://kr0-home.tail0245a1.ts.net:4317 (Tailscale), is the one page for kr0's marks (`review/README.md`). It pulls main every minute; there is nothing to rebuild or publish. The claude.ai artifact is retired.
 
 ## 4. Order to start (at most 3 build threads at once, never two on the same files)
 

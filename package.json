@@ -42,10 +42,11 @@
     "docs:renames": "node tools/docs/renames.mjs",
     "gap": "node tools/gap/gap-agent.mjs",
     "review:assets": "node tools/review/assets.mjs",
-    "review:sync": "node tools/review/build.mjs build && node tools/review/build.mjs plan",
+    "review:sync": "echo retired: the Review Desk service pulls main by itself, nothing to sync (review/README.md)",
     "review:assets-from-log": "node tools/review/assets-from-log.mjs",
     "desk": "node tools/desk/server.mjs",
     "desk:test": "node tools/desk/test.mjs",
+    "feedback:pending": "node tools/desk/pending.mjs",
     "services:build": "node tools/services/build.mjs"
   }
 }

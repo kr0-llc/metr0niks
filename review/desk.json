@@ -1,6 +1,6 @@
 {
-  "_how": "The frozen claude.ai artifact desk's settings (notify, sync triggers) and the models it stopped serving. Since 2026-11-30 the desk is a service on kr0-linux (tools/desk/, review/README.md, 'The desk service'): no sync, Submit saves to git itself.",
-  "url": "https://claude.ai/artifact/6S6MyiRjLNSRHEcPCYNx9i",
+  "_how": "History only. The desk is the service on kr0-linux (tools/desk/, review/README.md): no sync, no routine to fire for marks. notify and sync name the retired artifact desk's routines (both deleted or unused); models_retired is unused.",
+  "url": "https://kr0-home.tail0245a1.ts.net:4317",
   "notify": {
     "server": "Claude Code Remote",
     "tool": "fire_trigger",

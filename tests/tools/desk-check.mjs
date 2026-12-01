@@ -15,6 +15,7 @@ import { createStore } from '../../tools/desk/store.mjs';
 import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
 import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
 import { createPulse } from '../../tools/desk/pulse.mjs';
+import { createAuto } from '../../tools/desk/auto.mjs';
 import { createPrioritiesSender, pendingPriorities } from '../../tools/desk/priorities.mjs';
 import { gitIn as gitInDesk } from '../../tools/desk/submit.mjs';
 import { parseBacklog, backlogIndex } from '../../tools/desk/backlog.mjs';
@@ -372,12 +373,16 @@ try {
   ok(d.game === 'sailout' && d.scene === 'Convoy.unity' && d.kind === 'bug' && d.marked === 'yes' && d.owner.thread === 'cmsg_convoy', 'feedback: Game, Scene, Kind parsed; a scene route wins over the game route');
   const oldR = fx2.reports.find(r => r.id.startsWith('20261130100000')); ok(oldR.game === 'web' && oldR.owner === null && fx2.routes === 2, 'feedback: old reports fall back to Surface; no route, no owner');
   ok(loadRoutes(path.join(tmp, 'none')).length === 0 && ownerOf([{ game: 'x', scene: '', thread: 't' }], 'x', 'y').thread === 't', 'feedback: no routes file is fine; a game route catches any scene');
+  const fx3 = feedbackIndex(fr); const srcs = Object.fromEntries(fx3.sources.map(s => [s.game, s]));
+  ok(srcs.sailout.count === 1 && srcs.sailout.expected && srcs.hardlight.count === 0 && srcs.hardlight.expected && srcs.foundrylab.count === 0 && srcs.web.count >= 1 && !srcs.web.expected, 'feedback: sources list every expected game, with none-yet ones counted as 0');
+  wf('feedback/human/web/20261201091000-eeee5555/report.md', rep('e', 'x', '2026-12-01T09:10:00Z') + '\n## System\n\n```\nPlatform: WebGLPlayer\n```\n');
+  ok(feedbackIndex(fr).reports.find(r => r.id.startsWith('20261201091000')).platform === 'WebGLPlayer', 'feedback: platform is read from the System block');
   ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
   const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
   await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
   ok((await get(fsrv, '/api/feedback/pull', { method: 'POST' })).status === 403, 'pull needs X-Desk');
   ok((await get(fsrv, '/api/feedback/pull')).status === 405, 'pull is POST only');
-  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 3 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
+  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 4 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
 }
 
 // ---------- triage and the priorities store ----------
@@ -438,6 +443,8 @@ try {
   const pj2 = JSON.parse(fs.readFileSync(path.join(tother, 'feedback/human/web/2026-12-01-priorities-0920.json'), 'utf8'));
   ok(pj2.items[0].id === 'hud-and-map' && pj2.items[0].tier === 'next' && pj2.items[0].suggested.tier === 'now' && pj2.items[0].agreed === false && pj2.items[0].owner && pj2.items[0].owner.thread === 'cmsg_sail' && pj2.items[0].reports.length === 2, 'priorities: the file carries kr0\'s tier beside Sonnet\'s, the owner and the reports');
   ok(/priorities for 1 request group/.test(sh2(tother, 'log', '-1', '--format=%s')) && /Next \(1\)/.test(fs.readFileSync(path.join(tother, 'feedback/human/web/2026-12-01-priorities-0920.md'), 'utf8')) && pst0.get('priorities', 'hud-and-map').sent.tier === 'next', 'priorities: pushed to main, readable, and the group marked sent');
+  ok(/Pass each owner its groups/.test(s1.routing) && /SailOut owner \(cmsg_sail\)/.test(s1.routing) && /Next: HUD over the map/.test(s1.routing) && pj2.status === 'new' && pj2.by_owner[0].thread === 'cmsg_sail' && /## By owner/.test(fs.readFileSync(path.join(tother, 'feedback/human/web/2026-12-01-priorities-0920.md'), 'utf8')), 'priorities: the routing note is grouped by owner thread and the file waits as status new');
+  ok(feedbackIndex(tclone).sends[0].status === 'new' && feedbackIndex(tclone).sends[0].count === 1, 'the feedback index lists the sends and their routing status');
   ok((await sender()).count === 0 && fired2.length === 1, 'priorities: nothing new, nothing sent');
   pst0.update('priorities', 'hud-and-map', { tier: 'now', at: 'later' });
   const s2 = await sender(); ok(s2.count === 1 && s2.now === 1 && fired2.length === 2, 'priorities: a changed tier is sent again');
@@ -476,6 +483,25 @@ try {
   ok(d3.steps.find(s => s.name === 'triage').state === 'skipped' && d3.steps.find(s => s.name === 'presort').state === 'skipped' && !calls.includes('NOPE') && d3.state === 'done', 'pulse: nothing new and suggestions current means triage and presort are skipped');
   const p4 = mk({ triageFails: true }); p4.start({ pull: false }); const d4 = await waitDone();
   ok(d4.state === 'failed' && /boom/.test(d4.error) && d4.steps.find(s => s.name === 'triage').state === 'failed' && !p4.busy(), 'pulse: a failing step fails the run and frees it');
+  // Automatic intake
+  const ar = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-')); fs.mkdirSync(path.join(ar, 'feedback/human/web/20261201010000-ffff6666'), { recursive: true });
+  fs.writeFileSync(path.join(ar, 'feedback/human/web/20261201010000-ffff6666/report.md'), '# Feedback f\n\n- Game: sailout\n- Received: 2026-12-01T01:00:00Z\n\n## Text\n\n```\nnew one\n```\n');
+  const ast = createStore(path.join(ar, 'a.json')); const acalls = [];
+  const fakePulse = { busy: () => false, state: () => ast.get('pulse', 'latest') || { state: 'idle' }, start: o => { acalls.push(['pulse', o.pull]); return { state: 'running' }; } };
+  const mkAuto = o => createAuto({ root: ar, store: ast, pulse: o.pulse || fakePulse, pull: async () => { acalls.push('pull'); if (o.pullFails) throw new Error('offline'); }, gitPull: async () => { acalls.push('gitpull'); }, busy: o.busy || (() => false), everyMs: 600e3, now: () => new Date('2026-12-01T10:00:00Z') });
+  const au1 = mkAuto({}); const r1a = await au1.tick();
+  ok(acalls.join() === 'pull,gitpull,pulse,false' && /analyzing 1 new/.test(r1a.result) && au1.state().lastResult.includes('analyzing') && au1.state().nextTick, 'auto: pulls, then analyzes when there are new reports (without a second pull)');
+  acalls.length = 0; fs.writeFileSync(path.join(ar, 'feedback/human/web/routed.json'), JSON.stringify({ '20261201010000-ffff6666': { triage: 't', at: 'x' } }));
+  ok((await au1.tick()).result === 'nothing new' && !acalls.some(c => Array.isArray(c)), 'auto: nothing new means no analysis (no Claude run)');
+  fs.rmSync(path.join(ar, 'feedback/human/web/routed.json'));
+  acalls.length = 0; const au2 = mkAuto({ busy: () => true }); ok((await au2.tick()).result === 'busy, skipped' && !acalls.length, 'auto: skips while something else is running');
+  acalls.length = 0; au1.setEnabled(false); ok((await au1.tick()).result === 'off' && !acalls.length && au1.state().enabled === false, 'auto: switched off does nothing');
+  au1.setEnabled(true);
+  ast.set('pulse', 'latest', { state: 'failed', error: 'Not logged in', finishedAt: '2026-12-01T09:50:00Z' }); acalls.length = 0;
+  ok(/last analysis failed/.test((await au1.tick()).result) && !acalls.some(c => Array.isArray(c)), 'auto: after a failed analysis it waits instead of retrying every tick');
+  ast.delete('pulse', 'latest'); const au3 = mkAuto({ pullFails: true }); acalls.length = 0;
+  ok(/analyzing/.test((await au3.tick()).result), 'auto: a failed pull does not stop the analysis of what the repo has');
+  fs.rmSync(ar, { recursive: true, force: true });
   fs.rmSync(pr, { recursive: true, force: true });
 }
 
