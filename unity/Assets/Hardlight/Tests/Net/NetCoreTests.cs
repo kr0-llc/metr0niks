@@ -385,6 +385,9 @@ namespace Hardlight.Tests
             rig.StartRaid();
             Assert.AreEqual(60 * 300, rig.Host.Setup.OpTicks); Assert.AreEqual(60 * 300, rig.SetupOf[c].OpTicks, "the guest reads it off the wire");
             Assert.AreEqual(rig.Raids[rig.Host].Rules.OpTicksStart, rig.Raids[c].Rules.OpTicksStart, "both raids carry the same op timer");
+            Assert.IsTrue(rig.RunUntil(() => rig.Raids[rig.Host].Tick >= 300 && rig.Raids[c].Tick >= 300, 20), "300 ticks on both");
+            AssertSameHashes(rig, rig.Host, c, 3);
+            Assert.AreEqual(0, rig.Desyncs, "the op timer is a view input: no desync");
         }
 
         [Test]

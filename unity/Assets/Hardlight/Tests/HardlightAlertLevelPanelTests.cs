@@ -88,6 +88,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(AlertWords.EnglishName(n), en[AlertWords.Key(n)], "en.json holds kr0's pick for level " + n);
                 Assert.IsTrue(es.ContainsKey(AlertWords.Key(n)), "es.json has level " + n);
                 Assert.AreNotEqual(AlertWords.EnglishName(n), es[AlertWords.Key(n)], "level " + n + " is translated");
+                Assert.LessOrEqual(es[AlertWords.Key(n)].Split(' ').Length, 3, "the Spanish name is at most 3 words too: " + es[AlertWords.Key(n)]);
             }
             Assert.AreEqual(AlertWords.Key(7), AlertWords.Key(40));
         }
