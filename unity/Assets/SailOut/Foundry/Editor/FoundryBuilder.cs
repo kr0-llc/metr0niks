@@ -111,7 +111,8 @@ namespace SailOut.Foundry
             var scene = EditorSceneManager.OpenScene(SoSceneBuilder.ScenePath, OpenSceneMode.Single);
             var lv = Object.FindAnyObjectByType<SoLevels>();
             lv.Levels.RemoveAll(l => l.Name == LevelName);
-            lv.Levels.Insert(Mathf.Min(2, lv.Levels.Count), level);
+            int garage = lv.Levels.FindIndex(l => l.Name == "Mech garage");   // right after the garage (key 3) once it exists, else index 1 (key 2)
+            lv.Levels.Insert(Mathf.Min(garage >= 0 ? garage + 1 : 1, lv.Levels.Count), level);
             EditorUtility.SetDirty(lv);
             EditorSceneManager.SaveScene(scene);
         }
