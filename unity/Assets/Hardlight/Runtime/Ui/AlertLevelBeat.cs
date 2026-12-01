@@ -7,16 +7,18 @@ namespace Hardlight.Runtime.Ui
 {
     /// <summary>
     /// GDD-D234 (juicer 2026-11-30): the numbers of the Alert Level panel's beat. Pure, so the caps and the timing are tested without a scene.
-    /// A level up: the name reel slides the new name under the pointer (0.35 s, a small mechanical overshoot), the number punches
+    /// The name strip scrolls with the Alert points (the Alert Level strip decision, RoR2): its place eases toward level + share (StripRate)
+    /// and a level up adds no move of its own; the slide is the scroll catching up (from at most one name behind, settled under MaxBeat).
+    /// A level up: the number punches
     /// (CrackdownStrip.Pulse: x1.3 over 0.6 s, from level 5 x1.5 over 0.8 s), the plate flashes once (one fade, never a strobe: a second
     /// flash waits FlashGap) and the pointer goes red to white. The whole beat is over in MaxBeat (0.8 s). The x2 switching on: the tag
     /// pops once and a quiet tick plays. The bar eases toward the share and its edge has a slow glint (1.2 Hz, CrackdownStrip.ShimmerHz,
-    /// wider near the next level). Reduced effects: nothing moves, the flash is at a third, the glint holds still, the fill snaps.
+    /// wider near the next level). Reduced effects: nothing moves, the flash is at a third, the glint holds still, the fill and the strip snap.
     /// </summary>
     public static class AlertBeat
     {
         public const float MaxBeat = 0.8f;
-        public const float SlideTime = 0.35f, SlideBack = 1.2f;                     // easeOutBack: about 4% past the slot, then home
+        public const float StripRate = 9f, StripSnap = 0.002f;                      // the strip's ease (1/s) and its snap (levels: under half a pixel)
         public const float FlashTime = 0.4f, FlashPeak = 0.45f, HardFlashTime = 0.6f, HardFlashPeak = 0.65f, FlashGap = 0.5f;
         public const float PointerTime = 0.35f;
         public const float LateTime = 0.3f, LateScale = 0.35f;
@@ -25,16 +27,20 @@ namespace Hardlight.Runtime.Ui
         public static readonly Cue LateTick = new Cue { Sound = Sfx.BwTick, Volume = 0.45f, Pitch = 0.8f };
 
         /// <summary>The longest part of a level-up beat (the punch at level 5+); never past MaxBeat.</summary>
-        public static float Duration(bool hard) => Mathf.Max(SlideTime, PointerTime, hard ? HardFlashTime : FlashTime, hard ? CrackdownStrip.HardPulseTime : CrackdownStrip.PulseTime);
+        public static float Duration(bool hard) => Mathf.Max(PointerTime, hard ? HardFlashTime : FlashTime, hard ? CrackdownStrip.HardPulseTime : CrackdownStrip.PulseTime);
 
-        /// <summary>The reel's x t seconds after a level up: one slot right (the old name under the pointer) easing home to 0. Reduced: 0.</summary>
-        public static float SlideX(float t, bool reduced)
+        /// <summary>The strip's shown place (in levels: level + share at rest) one frame on: never more than one name behind the shown level,
+        /// eased toward the target (level + share), snapped once within StripSnap. Reduced effects: the target, no smoothing.</summary>
+        public static float Strip(float shown, float target, int level, float dt, bool reduced)
         {
-            if (reduced || t >= SlideTime) return 0f;
-            if (t <= 0f) return AlertLevelPanel.SlotW;
-            float u = t / SlideTime - 1f, c3 = SlideBack + 1f;
-            return AlertLevelPanel.SlotW * -(c3 * u * u * u + SlideBack * u * u);   // SlotW * (1 - easeOutBack)
+            if (reduced || float.IsNaN(shown) || shown > target) return target;   // never runs ahead; a level down (dev) snaps
+            float s = Mathf.Max(shown, level - 1f);
+            s += (target - s) * (1f - Mathf.Exp(-StripRate * Mathf.Max(0f, dt)));
+            return target - s < StripSnap ? target : s;
         }
+
+        /// <summary>Seconds the strip takes to settle from one name behind (a level up the scroll had not started on).</summary>
+        public static float CatchUpTime => Mathf.Log(1f / StripSnap) / StripRate;
 
         /// <summary>The number's scale (CrackdownStrip.Pulse; 1 under reduced effects).</summary>
         public static float Punch(float t, bool reduced, bool hard) => CrackdownStrip.Pulse(t, reduced, hard);
@@ -84,7 +90,7 @@ namespace Hardlight.Runtime.Ui
 
     /// <summary>
     /// GDD-D234 (juicer 2026-11-30): drives the beat on the plain AlertLevelPanel. Reads the panel (LevelShown, FillShown) and the raid
-    /// (CrackdownTierShare, CrackdownLate) after the panel's Tick; writes only view state (the reel's x, the number's and the tag's scale,
+    /// (CrackdownTierShare, CrackdownLate) after the panel's Tick; writes only view state (the strip's place through panel.SetStrip, the number's and the tag's scale,
     /// the flash overlay, the pointer's colour, the fill, the top-edge glow). The sim never waits for it (TDD-D16). Alphas go through
     /// CanvasRenderer.SetAlpha so the glint, the flash and the glow do not rebuild meshes; once a beat is over and the fill has settled only
     /// the fill edge's glint alpha is still written each frame (no layout or mesh change).
@@ -100,8 +106,8 @@ namespace Hardlight.Runtime.Ui
         readonly Image flash, edgeImg, pointerImg, topGlow;
         object raidFor;
         int level = -1; bool late, hard, flashHard;
-        float beatT = Idle, flashT = Idle, punchT = Idle, lateT = Idle, glowT = Idle, shownFill, clock; bool glowHard;
-        bool slide, pointerOn;
+        float beatT = Idle, flashT = Idle, punchT = Idle, lateT = Idle, glowT = Idle, shownFill, clock, strip = float.NaN; bool glowHard;
+        bool pointerOn;
 
         public float BeatT => beatT;
         public float FlashT => flashT;
@@ -116,6 +122,7 @@ namespace Hardlight.Runtime.Ui
         {
             Debug.Assert(panel != null, nameof(panel));
             this.panel = panel;
+            panel.StripDriven = true;   // the beat eases the strip; the panel stops snapping it
             pointerImg = panel.Pointer.GetComponent<Image>();
             // the number and the x2 tag punch from their left middle, not their top-left corner
             Repivot(panel.NumberText.rectTransform); Repivot(panel.LateText.rectTransform);
@@ -168,9 +175,9 @@ namespace Hardlight.Runtime.Ui
             {
                 // a new raid: no level-up beat for the start level; the GF-5 drop pulse (number only, silent) when it starts above 0
                 raidFor = r; level = panel.LevelShown; late = CrackdownStrip.LateShown(r); shownFill = share;
-                hard = CrackdownStrip.Hard(level); beatT = Idle; flashT = Idle; lateT = Idle; slide = false; pointerOn = false;
+                hard = CrackdownStrip.Hard(level); beatT = Idle; flashT = Idle; lateT = Idle; pointerOn = false;
                 punchT = level > 0 ? 0f : Idle;
-                panel.Reel.anchoredPosition = new Vector2(0f, panel.Reel.anchoredPosition.y);
+                strip = level + share;   // the strip starts where the raid is: no scroll in from level 0
                 pointerImg.color = Color.white;
                 panel.LateText.color = CrackdownStrip.Hot; panel.LateText.rectTransform.localScale = Vector3.one;
                 flash.enabled = false;
@@ -183,23 +190,22 @@ namespace Hardlight.Runtime.Ui
                 if (now > level)
                 {
                     hard = CrackdownStrip.Hard(now);
-                    beatT = 0f; punchT = 0f; slide = true; pointerOn = true; shownFill = 0f;   // the bar is spent; it refills toward the new share
+                    beatT = 0f; punchT = 0f; pointerOn = true; shownFill = 0f;   // the bar is spent and refills; no reel move here: the strip catches up
                     if (AlertBeat.CanFlash(flashT)) { flashT = 0f; flashHard = hard; flash.enabled = true; }
                     glowT = 0f; glowHard = hard;
                 }
-                else if (now < level) { hard = CrackdownStrip.Hard(now); shownFill = share; }
+                else if (now < level) { hard = CrackdownStrip.Hard(now); shownFill = share; strip = float.NaN; }
                 level = now;
                 bool lateNow = CrackdownStrip.LateShown(r);
                 if (lateNow && !late) { lateT = 0f; UiSfx.Play(AlertBeat.LateTick); }
                 late = lateNow;
             }
 
-            // the reel and the pointer
-            if (slide)
-            {
-                panel.Reel.anchoredPosition = new Vector2(AlertBeat.SlideX(beatT, reduced), panel.Reel.anchoredPosition.y);
-                if (beatT >= AlertBeat.SlideTime || reduced) slide = false;
-            }
+            // the strip: eased toward level + share (the panel writes the reel and the fades only when the place changed)
+            int lvl = panel.LevelShown;
+            strip = AlertBeat.Strip(strip, lvl + share, lvl, dt, reduced);
+            panel.SetStrip(strip - lvl);
+            // the pointer
             if (pointerOn)
             {
                 pointerImg.color = AlertBeat.Pointer(beatT, reduced);

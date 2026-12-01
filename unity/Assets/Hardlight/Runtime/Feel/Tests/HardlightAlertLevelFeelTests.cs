@@ -1,3 +1,4 @@
+using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
@@ -12,7 +13,7 @@ namespace Hardlight.Tests
     public class HardlightAlertLevelFeelTests
     {
         GameObject go;
-        [TearDown] public void Down() { if (go != null) Object.DestroyImmediate(go); }
+        [TearDown] public void Down() { if (go != null) Object.DestroyImmediate(go); Loc.Set(Lang.En); }
 
         AlertLevelPanel Panel()
         {
@@ -33,20 +34,131 @@ namespace Hardlight.Tests
         {
             Assert.LessOrEqual(AlertBeat.Duration(false), AlertBeat.MaxBeat);
             Assert.LessOrEqual(AlertBeat.Duration(true), AlertBeat.MaxBeat, "the harder level 5+ beat too");
-            Assert.AreEqual(0f, AlertBeat.SlideX(AlertBeat.MaxBeat, false));
+            Assert.LessOrEqual(AlertBeat.CatchUpTime, AlertBeat.MaxBeat, "the strip's catch-up after a level up too");
             Assert.AreEqual(1f, AlertBeat.Punch(AlertBeat.MaxBeat, false, true));
             Assert.AreEqual(0f, AlertBeat.Flash(AlertBeat.MaxBeat, false, true));
         }
 
+        // ---- the Alert Level strip decision (kr0 2026-12-01, "follow risk of rain example. as it scrolls you can read it")
+
+        static int Mid(int level, float share) => HlTune.CrackTierAt(level) + Mathf.RoundToInt(share * (HlTune.CrackTierAt(level + 1) - HlTune.CrackTierAt(level)));
+
         [Test]
-        public void TheReel_SlidesOneSlotHome_In0Point35Seconds_WithASmallOvershoot()
+        public void TheStrip_SitsAtTheShare_TowardTheNextName()
         {
-            Assert.AreEqual(AlertLevelPanel.SlotW, AlertBeat.SlideX(0f, false), 1e-3f, "starts with the old name under the pointer");
-            Assert.AreEqual(0f, AlertBeat.SlideX(AlertBeat.SlideTime, false), "home: the new name under the pointer");
-            float least = 0f;
-            for (float t = 0f; t < AlertBeat.SlideTime; t += 0.005f) least = Mathf.Min(least, AlertBeat.SlideX(t, false));
-            Assert.Less(least, 0f, "a mechanical clunk past the slot");
-            Assert.Greater(least, -0.1f * AlertLevelPanel.SlotW, "the overshoot stays under a tenth of a slot");
+            Assert.AreEqual(0f, AlertStrip.Offset(0f, 150f, 170f), "an empty bar: the current name under the pointer");
+            Assert.AreEqual(-85f, AlertStrip.Offset(0.5f, 150f, 170f), 1e-4f, "half full: halfway to the next name");
+            Assert.AreEqual(-170f, AlertStrip.Offset(1f, 150f, 170f), "full: the next name under the pointer");
+            Assert.AreEqual(75f, AlertStrip.Offset(-0.5f, 150f, 170f), 1e-4f, "behind a level up: back toward the name before");
+            var p = Panel(); var b = new AlertLevelBeat(p); var r = new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackStart = Mid(2, 0.5f)));
+            Run(p, b, r, 0.1f);
+            Assert.AreEqual(r.CrackdownTierShare, p.StripShown, 1e-4f, "the panel's strip is the bar's share");
+            Assert.AreEqual(-r.CrackdownTierShare * p.NextDistance, p.Reel.anchoredPosition.x, 0.01f);
+        }
+
+        [Test]
+        public void TheStrip_ScrollsWithThePoints_NotOneJumpPerLevel()
+        {
+            var p = Panel(); var b = new AlertLevelBeat(p); var r = Fresh();
+            Run(p, b, r, 0.1f);
+            float x0 = p.Reel.anchoredPosition.x;
+            r.DevCrackdown(Mid(0, 0.3f)); Run(p, b, r, 1f);
+            Assert.AreEqual(0, p.LevelShown, "still level 0");
+            Assert.Less(p.Reel.anchoredPosition.x, x0 - 0.25f * p.NextDistance, "the strip moved within the level");
+            r.DevCrackdown(Mid(0, 0.6f)); p.Tick(r, Frame); b.Tick(r, Frame, false);
+            Assert.Greater(p.StripShown, 0.3f); Assert.Less(p.StripShown, 0.6f, "eased toward the new share, not snapped");
+            Run(p, b, r, 1f);
+            Assert.AreEqual(0.6f, p.StripShown, 0.01f, "settled on the share");
+        }
+
+        [Test]
+        public void ALevelUp_DoesNotDoubleMoveTheReel_TheSlideIsTheScrollCatchingUp()
+        {
+            var p = Panel(); var b = new AlertLevelBeat(p); var r = Fresh();
+            Run(p, b, r, 0.1f);
+            r.DevCrackdown(Mid(0, 0.7f)); Run(p, b, r, 1f);
+            string next = p.NextName;
+            float nextAt = (p.NameLeft(AlertLevelPanel.NextSlot) + p.NameRight(AlertLevelPanel.NextSlot)) * 0.5f;   // window units, 0 at the pointer
+            r.DevCrackdown(HlTune.CrackTierAt(1)); p.Tick(r, Frame); b.Tick(r, 0f, false);   // the level-up frame, no time passed
+            Assert.AreEqual(1, p.LevelShown); Assert.AreEqual(next, p.NameUnderPointer);
+            float curAt = (p.NameLeft(AlertLevelPanel.CurSlot) + p.NameRight(AlertLevelPanel.CurSlot)) * 0.5f;
+            Assert.AreEqual(nextAt, curAt, 0.5f, "the new name is where the scroll had it: no jump back a slot, no jump ahead");
+            Assert.Greater(curAt, 0f, "still right of the pointer, catching up");
+            Run(p, b, r, AlertBeat.MaxBeat);
+            Assert.AreEqual(0f, p.Reel.anchoredPosition.x, 0.5f, "caught up inside the beat: the new name under the pointer");
+        }
+
+        [Test]
+        public void TheStrip_IsNeverMoreThanOneNameBehind()
+        {
+            Assert.AreEqual(3f, AlertBeat.Strip(0.4f, 4f, 4, 0f, false), 1e-5f, "a jump of several levels starts one name back");
+            Assert.AreEqual(4.2f, AlertBeat.Strip(4.5f, 4.2f, 4, Frame, false), "never ahead of the points");
+        }
+
+        [Test]
+        public void ReducedEffects_SnapTheStrip_NoSmoothing()
+        {
+            Assert.AreEqual(2.6f, AlertBeat.Strip(1.3f, 2.6f, 2, Frame, true));
+            var p = Panel(); var b = new AlertLevelBeat(p); var r = Fresh();
+            Run(p, b, r, 0.1f, true);
+            r.DevCrackdown(Mid(0, 0.4f)); p.Tick(r, Frame); b.Tick(r, Frame, true);
+            Assert.AreEqual(r.CrackdownTierShare, p.StripShown, 1e-5f, "on the share the same frame");
+            r.DevCrackdown(HlTune.CrackTierAt(1)); p.Tick(r, Frame); b.Tick(r, Frame, true);
+            Assert.AreEqual(0f, p.Reel.anchoredPosition.x, 1e-4f, "a level up lands at once");
+        }
+
+        [Test]
+        public void ANameFadesWhole_AtTheWindowEdges_NeverCut()
+        {
+            float half = AlertLevelPanel.WindowW * 0.5f, fw = AlertLevelPanel.FadeW;
+            Assert.AreEqual(1f, AlertStrip.Alpha(-50f, 50f, half, fw));
+            Assert.AreEqual(0f, AlertStrip.Alpha(-50f, half + 1f, half, fw), "a letter past the edge: gone");
+            Assert.AreEqual(0f, AlertStrip.Alpha(-half, 50f, half, fw), "touching the edge: gone");
+            Assert.AreEqual(0.5f, AlertStrip.Alpha(-50f, half - fw * 0.5f, half, fw), 1e-5f, "fading in the band");
+            foreach (var lang in new[] { Lang.En, Lang.Es })
+            {
+                Loc.Set(lang);
+                for (int lvl = 0; lvl <= 8; lvl++)
+                {
+                    var p = Panel(); p.Tick(new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackStart = HlTune.CrackTierAt(lvl))), Frame);
+                    for (float f = -1f; f <= 1f; f += 0.02f)
+                    {
+                        p.SetStrip(f);
+                        for (int i = 0; i < AlertLevelPanel.Slots; i++)
+                        {
+                            if (p.NameAlpha(i) <= 0f) continue;
+                            string at = lang + " level " + lvl + " f " + f + " " + p.NameText(i).text;
+                            Assert.Greater(p.NameLeft(i), -half, "cut on the left: " + at);
+                            Assert.Less(p.NameRight(i), half, "cut on the right: " + at);
+                        }
+                    }
+                    Object.DestroyImmediate(go);
+                }
+            }
+        }
+
+        [Test]
+        public void EveryName_FitsItsSlot_AtItsSize_EnAndEs()
+        {
+            foreach (var lang in new[] { Lang.En, Lang.Es })
+            {
+                Loc.Set(lang);
+                for (int lvl = 0; lvl < AlertWords.NameCount; lvl++)
+                {
+                    var p = Panel(); p.Tick(new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.CrackStart = HlTune.CrackTierAt(lvl))), Frame);
+                    var t = p.NameText(AlertLevelPanel.CurSlot);
+                    string at = lang + " level " + lvl + " " + t.text + " (" + p.NameWidth(AlertLevelPanel.CurSlot) + ")";
+                    Assert.AreEqual(AlertWords.LevelName(lvl), t.text);
+                    Assert.AreEqual(AlertLevelPanel.NameSize, t.fontSize, at); Assert.IsFalse(t.resizeTextForBestFit, "never shrunk: " + at);
+                    Assert.Greater(p.NameWidth(AlertLevelPanel.CurSlot), 20f, "measured with the font: " + at);
+                    Assert.GreaterOrEqual(p.NameBoxWidth(AlertLevelPanel.CurSlot), t.preferredWidth, "its box holds it on one line: " + at);
+                    Assert.LessOrEqual(p.NameWidth(AlertLevelPanel.CurSlot), AlertLevelPanel.MaxNameW, "whole and opaque under the pointer: " + at);
+                    Assert.AreEqual(1f, p.NameAlpha(AlertLevelPanel.CurSlot), "read at an empty bar: " + at);
+                    Object.DestroyImmediate(go);
+                }
+            }
+            Loc.Set(Lang.En);
+            Assert.AreEqual("UNITS DISPATCHED", AlertWords.LevelName(3)); Assert.AreEqual("CURFEW IN FORCE", AlertWords.LevelName(4));
         }
 
         [Test]
@@ -87,7 +199,7 @@ namespace Hardlight.Tests
         [Test]
         public void ReducedEffects_KeepTheBeatStill()
         {
-            Assert.AreEqual(0f, AlertBeat.SlideX(0f, true), "the reel snaps");
+            Assert.AreEqual(1f, AlertBeat.Strip(0.2f, 1f, 1, Frame, true), "the strip snaps");
             Assert.AreEqual(1f, AlertBeat.Punch(0f, true, true), "no punch");
             Assert.AreEqual(1f, AlertBeat.LatePop(0f, true), "no x2 pop");
             Assert.AreEqual(Color.white, AlertBeat.Pointer(0f, true));
@@ -115,7 +227,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ALevelUp_SlidesTheReel_PunchesTheNumber_AndFlashesThePlate()
+        public void ALevelUp_PunchesTheNumber_FlashesThePlate_AndTheStripCatchesUp()
         {
             var p = Panel(); var b = new AlertLevelBeat(p); var r = Fresh();
             Run(p, b, r, 0.1f);
@@ -123,11 +235,11 @@ namespace Hardlight.Tests
             r.DevCrackdown(HlTune.CrackTierAt(1));
             p.Tick(r, Frame); b.Tick(r, Frame, false);
             Assert.AreEqual(1, p.LevelShown);
-            Assert.Greater(p.Reel.anchoredPosition.x, AlertLevelPanel.SlotW * 0.8f, "the old name still near the pointer");
+            Assert.Greater(p.Reel.anchoredPosition.x, 0.8f * p.PrevDistance, "the old name still near the pointer: the strip catches up");
             Assert.Greater(p.NumberText.rectTransform.localScale.x, 1.2f, "the number punches");
             Assert.Greater(b.FlashAlpha, 0.3f, "the plate flashes");
             Run(p, b, r, AlertBeat.MaxBeat);
-            Assert.AreEqual(0f, p.Reel.anchoredPosition.x, "the new name under the pointer");
+            Assert.AreEqual(0f, p.Reel.anchoredPosition.x, 0.5f, "the new name under the pointer");
             Assert.AreEqual(1f, p.NumberText.rectTransform.localScale.x, 1e-5f);
             Assert.AreEqual(0f, b.FlashAlpha, "one flash, over");
             Assert.AreEqual(AlertWords.LevelName(1), p.NameUnderPointer);

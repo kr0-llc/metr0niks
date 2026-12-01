@@ -61,22 +61,49 @@ namespace Hardlight.Runtime.Ui
         public static string TimerHundredths(float seconds) => hund[(int)(Hundredths(seconds) % 100)];
     }
 
+    /// <summary>The Alert Level strip decision (kr0 2026-12-01, "follow risk of rain example. as it scrolls you can read it"): the name strip
+    /// under the fixed pointer scrolls with the Alert points, like Risk of Rain 2. Pure numbers, tested without a scene. The strip's place
+    /// is f, in levels from the shown level: 0 puts the current name's centre under the pointer, 1 the next one's, -1 the one before (a
+    /// level up the scroll has not caught up with yet). Names never cut: each fades by its distance from the window's edges and is gone
+    /// before the window's mask could clip a letter.</summary>
+    public static class AlertStrip
+    {
+        /// <summary>The reel's x for strip place f: toward the next name (dNext: centre to centre) for f &gt;= 0, back toward the one before
+        /// (dPrev) for f &lt; 0. Continuous over a level up: f = 1 at level n is f = 0 at level n + 1, and f = s - 1 is the same spot as s one level down.</summary>
+        public static float Offset(float f, float dPrev, float dNext) => f >= 0f ? -f * dNext : -f * dPrev;
+
+        /// <summary>A name's alpha from its text's left and right edges (window units, 0 at the pointer): 1 while it is FadeW or more inside
+        /// both edges, falling to 0 as either edge nears the window's (half wide), 0 once a letter would cross it.</summary>
+        public static float Alpha(float left, float right, float half, float fadeW)
+        {
+            float m = Mathf.Min(left + half, half - right);
+            return m <= 0f ? 0f : m >= fadeW ? 1f : m / fadeW;
+        }
+    }
+
     /// <summary>
     /// GDD-D234 (3): the Alert Level panel, top right over the scrap count (the old CrackdownMeter's slot, CrackdownStrip.W wide), a Risk of
     /// Rain 2 style panel in the FLAT look: a gunmetal plate, the State's red. Left: ALERT LEVEL over the big level number, the x2 tag beside it
     /// while the clock counts double (GDD-D229, Liberation's late waves). Right: the op timer mm:ss with small hundredths on a darker inset
     /// (GDD-D234 "whole op timer": the op's banked mission time plus Raid.Clock from the drop, frozen when the raid ends; the view adds the time since the last sim tick, capped at one tick, so the
     /// hundredths run smooth; never fed back). Under them a striped bar filling to the next level (Raid.CrackdownTierShare), and a strip of
-    /// level names behind a fixed pointer: the current level's name under it, the next one waiting on the right in red.
+    /// level names behind a fixed pointer (the Alert Level strip decision, RoR2's scroll): the names sit end to end, each in a block its own
+    /// width (every name fits at NameSize, EN and ES), the current one under the pointer at an empty bar, the next one (red block) sliding in
+    /// from the right as the bar fills; a name fades whole at the window's edges (AlertStrip.Alpha), never cut.
     /// Plain view: reads the raid, writes nothing; text is rebuilt only when it changes (the hundredths' Text from a cached table).
-    /// The beat on a level up (number punch, the reel sliding one name, pulse, edge glow) is the juicer's (AlertLevelBeat): it can drive
-    /// Root's scale, Reel's anchoredPosition.x and Pointer's colour, and listens for LevelShown changing (or the sim's CrackdownTier event).
+    /// The beat on a level up (number punch, pulse, edge glow) and the strip's smoothing are the juicer's (AlertLevelBeat): it sets
+    /// StripDriven and calls SetStrip with its eased place; without it the panel snaps the strip to the share.
     /// </summary>
     public sealed class AlertLevelPanel
     {
         // layout, canvas units at 1920 x 1080; the content's height is CrackdownStrip.H (the strip keeps the HUD's column constants)
         public const float TitleH = 26f, NumberH = 48f, TopH = TitleH + NumberH, LeftW = 150f, TimerW = 152f;
-        public const float BarH = 10f, NamesH = 34f, Gap = 6f, SlotW = 190f, PointerW = 18f, PointerH = 12f;
+        public const float BarH = 10f, NamesH = 34f, Gap = 6f, PointerW = 18f, PointerH = 12f;
+        /// <summary>The name window's width (the plate's inner width), the fade band at each edge, the block's padding each side of its
+        /// name, the gap between blocks, and the widest name that can sit whole and opaque under the pointer.</summary>
+        public const float WindowW = CrackdownStrip.W - 2f * CrackdownStrip.Pad, FadeW = 12f, NamePad = 8f, SlotGap = 4f, MaxNameW = WindowW - 2f * FadeW;
+        /// <summary>The strip's slots: the name before, the current, the next, the one after it.</summary>
+        public const int PrevSlot = 0, CurSlot = 1, NextSlot = 2, AfterSlot = 3, Slots = 4;
         public const int TitleSize = 22, NumberSize = 48, TimerSize = 46, HundSize = 24, NameSize = 22, LateSize = 28;
         public static readonly Color Gunmetal = Hex("1d2126"), GunmetalDeep = Hex("111316"), Bone = Hex("e8e0cc"), Stripe = Hex("3b4048");
         public static readonly Color Red = CrackdownStrip.Red;
@@ -84,15 +111,16 @@ namespace Hardlight.Runtime.Ui
 
         readonly RectTransform root, fillRt, reel, pointer;
         readonly Image plate, fill;
-        readonly Text title, number, timer, hundredths, late, prevName, curName, nextName;
-        int shownLevel = -1, lastTick = -1; long shownSecond = -1; float sub, shownShare = -1f; bool lateShown; object raidFor; Lang langShown;
+        readonly Text title, number, timer, hundredths, late;
+        readonly Text[] names; readonly RectTransform[] blocks; readonly float[] textW = new float[Slots], slotX = new float[Slots], alpha = { -1f, -1f, -1f, -1f };
+        int shownLevel = -1, lastTick = -1; long shownSecond = -1; float sub, shownShare = -1f, stripF = float.NaN; bool lateShown; object raidFor; Lang langShown;
 
         public RectTransform Root => root;
         public bool Visible => root.gameObject.activeSelf;
         public int LevelShown => shownLevel;
         public string LabelShown => title.text + " " + number.text;
-        public string NameUnderPointer => curName.text;
-        public string NextName => nextName.text;
+        public string NameUnderPointer => names[CurSlot].text;
+        public string NextName => names[NextSlot].text;
         public string TimerShown => timer.text + hundredths.text;
         public float FillShown => fillRt.anchorMax.x;
         public bool LateTagShown => late.gameObject.activeInHierarchy;
@@ -101,14 +129,32 @@ namespace Hardlight.Runtime.Ui
         /// <summary>True while the plate wears the level 5+ State red (CrackdownStrip.HardPlate: every enemy lands tougher).</summary>
         public bool HardShown => plate.color == CrackdownStrip.HardPlate;
         public RectTransform Bar => (RectTransform)fillRt.parent;
-        /// <summary>The name reel (prev, current, next slots); the juicer slides it. Its rest x is 0.</summary>
+        /// <summary>The name reel (prev, current, next, after); SetStrip moves it. x 0 puts the current name under the pointer.</summary>
         public RectTransform Reel => reel;
+        /// <summary>Set by the beat (AlertLevelBeat): it eases the strip and calls SetStrip; the plain panel then leaves the reel alone.</summary>
+        public bool StripDriven { get; set; }
+        /// <summary>The strip place last shown (levels from LevelShown; AlertStrip.Offset).</summary>
+        public float StripShown => stripF;
+        public Text NameText(int slot) => names[slot];
+        /// <summary>A slot's name alpha now (0 when the slot is off: no level before 0).</summary>
+        public float NameAlpha(int slot) => names[slot].transform.parent.gameObject.activeSelf ? alpha[slot] : 0f;
+        /// <summary>The width of a slot's name at NameSize (canvas units) and its text box's width.</summary>
+        public float NameWidth(int slot) => textW[slot];
+        public float NameBoxWidth(int slot) => names[slot].rectTransform.sizeDelta.x;
+        /// <summary>A slot's name edges now, window units with 0 at the pointer.</summary>
+        public float NameLeft(int slot) => reel.anchoredPosition.x + slotX[slot] - textW[slot] * 0.5f;
+        public float NameRight(int slot) => reel.anchoredPosition.x + slotX[slot] + textW[slot] * 0.5f;
+        /// <summary>Centre to centre: the current name to the next one, and the one before to the current one.</summary>
+        public float NextDistance => slotX[NextSlot] - slotX[CurSlot];
+        public float PrevDistance => slotX[CurSlot] - slotX[PrevSlot];
         public RectTransform Pointer => pointer;
 
-        AlertLevelPanel(RectTransform root, Image plate, RectTransform fillRt, Image fill, RectTransform reel, RectTransform pointer, Text title, Text number, Text timer, Text hund, Text late, Text prev, Text cur, Text next)
+        AlertLevelPanel(RectTransform root, Image plate, RectTransform fillRt, Image fill, RectTransform reel, RectTransform pointer, Text title, Text number, Text timer, Text hund, Text late, Text[] names)
         {
             this.root = root; this.plate = plate; this.fillRt = fillRt; this.fill = fill; this.reel = reel; this.pointer = pointer;
-            this.title = title; this.number = number; this.timer = timer; hundredths = hund; this.late = late; prevName = prev; curName = cur; nextName = next;
+            this.title = title; this.number = number; this.timer = timer; hundredths = hund; this.late = late; this.names = names;
+            blocks = new RectTransform[Slots];
+            for (int i = 0; i < Slots; i++) blocks[i] = (RectTransform)names[i].transform.parent;
         }
 
         static Color Hex(string h) { ColorUtility.TryParseHtmlString("#" + h, out var c); return c; }
@@ -149,24 +195,22 @@ namespace Hardlight.Runtime.Ui
             var f = HlUi.Img(track.rectTransform, "Fill", StripeSprite(), Red, Vector2.zero, Vector2.zero, new Vector2(0, 0));
             f.type = Image.Type.Tiled; f.pixelsPerUnitMultiplier = StripeTile / BarH;
             var fr = f.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = new Vector2(0f, 1f); fr.pivot = new Vector2(0f, 0.5f); fr.offsetMin = fr.offsetMax = Vector2.zero;
-            // the name strip: a masked window, the reel of three slots, the pointer over its middle
+            // the name strip: a masked window, the reel of four blocks laid end to end (sized per name in Layout), the pointer over its middle
             float namesY = barY - BarH - Gap;
             var win = HlUi.Img(rt, "Names", null, GunmetalDeep, new Vector2(p, namesY), new Vector2(inner, NamesH), new Vector2(0, 1));
             win.gameObject.AddComponent<RectMask2D>();
             var reel = HlUi.Node(win.rectTransform, "Reel");
-            Text Slot(string name, float x, Color back, Color text)
+            Text Slot(string name, Color back, Color text)
             {
-                var s = HlUi.Img(reel, name, null, back, new Vector2(x, 0f), new Vector2(SlotW - 4f, NamesH), new Vector2(0.5f, 0.5f));
-                var t = T(s.rectTransform, "", NameSize, text, new Vector2(SlotW - 12f, NamesH), TextAnchor.MiddleCenter, 1f);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap; t.resizeTextForBestFit = true; t.resizeTextMinSize = 16; t.resizeTextMaxSize = NameSize;
+                var s = HlUi.Img(reel, name, null, back, Vector2.zero, new Vector2(2f * NamePad, NamesH), new Vector2(0.5f, 0.5f));
+                var t = T(s.rectTransform, "", NameSize, text, new Vector2(0f, NamesH), TextAnchor.MiddleCenter, 1f);
+                t.resizeTextForBestFit = false;   // every name fits at NameSize: the block grows to the name, the name never shrinks
                 return t;
             }
-            var prev = Slot("Prev", -SlotW, GunmetalDeep, PrevText);
-            var cur = Slot("Current", 0f, Gunmetal, Color.white);
-            var next = Slot("Next", SlotW, NextBlock, Bone);
+            var slots = new[] { Slot("Prev", GunmetalDeep, PrevText), Slot("Current", Gunmetal, Color.white), Slot("Next", NextBlock, Bone), Slot("After", NextBlock, Bone) };
             var ptr = HlUi.Img(rt, "Pointer", HlUi.Down, Color.white, new Vector2(p + inner * 0.5f - PointerW * 0.5f, namesY + PointerH * 0.5f), new Vector2(PointerW, PointerH), new Vector2(0, 1));
             rt.gameObject.SetActive(false);
-            return new AlertLevelPanel(rt, bg, fr, f, reel, ptr.rectTransform, title, number, timer, hund, late, prev, cur, next);
+            return new AlertLevelPanel(rt, bg, fr, f, reel, ptr.rectTransform, title, number, timer, hund, late, slots);
         }
 
         // Diagonal stripes (white on clear, tiled; the Image tints them): the bar's hazard look, a code shape (no art asset).
@@ -202,7 +246,7 @@ namespace Hardlight.Runtime.Ui
         public void Tick(Raid r, float dt)
         {
             bool on = Shown(r);
-            if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);
+            if (root.gameObject.activeSelf != on) { root.gameObject.SetActive(on); ForgetStrip(); }
             if (!on) return;
             if (!ReferenceEquals(r, raidFor)) { raidFor = r; shownLevel = -1; shownSecond = -1; shownShare = -1f; lastTick = -1; lateShown = !CrackdownStrip.LateShown(r); }
             int level = LevelOf(r);
@@ -211,10 +255,7 @@ namespace Hardlight.Runtime.Ui
                 shownLevel = level; langShown = Loc.Current;
                 number.text = level.ToString();
                 title.color = TitleColour(level);   // level 5+: Bone on the dark-red plate (State red there was under 4.5:1)
-                prevName.text = level > 0 ? AlertWords.LevelName(level - 1) : "";
-                prevName.transform.parent.gameObject.SetActive(level > 0);
-                curName.text = AlertWords.LevelName(level);
-                nextName.text = AlertWords.LevelName(level + 1);
+                Layout(level);
             }
             bool lateNow = CrackdownStrip.LateShown(r);
             if (lateNow != lateShown) { lateShown = lateNow; late.gameObject.SetActive(lateNow); }
@@ -228,8 +269,54 @@ namespace Hardlight.Runtime.Ui
             if (!ReferenceEquals(hundredths.text, hh)) hundredths.text = hh;
             float share = Mathf.Clamp01(r.CrackdownTierShare);
             if (share != shownShare) { shownShare = share; fillRt.anchorMax = new Vector2(share, 1f); }
+            if (!StripDriven) SetStrip(share);   // plain: the strip snaps to the share (the beat eases it)
             var pc = CrackdownStrip.Hard(level) ? CrackdownStrip.HardPlate : CrackdownStrip.Plate;
             if (plate.color != pc) plate.color = pc;
+        }
+
+        /// <summary>The names for this level and the blocks sized to them, laid end to end with the current one centred at x 0. Only on a level
+        /// or language change (text generation here, never per frame).</summary>
+        void Layout(int level)
+        {
+            names[PrevSlot].text = level > 0 ? AlertWords.LevelName(level - 1) : "";
+            blocks[PrevSlot].gameObject.SetActive(level > 0);
+            names[CurSlot].text = AlertWords.LevelName(level);
+            names[NextSlot].text = AlertWords.LevelName(level + 1);
+            names[AfterSlot].text = AlertWords.LevelName(level + 2);
+            for (int i = 0; i < Slots; i++)
+            {
+                textW[i] = Mathf.Ceil(names[i].preferredWidth);
+                names[i].rectTransform.sizeDelta = new Vector2(textW[i] + 2f, NamesH);
+                blocks[i].sizeDelta = new Vector2(textW[i] + 2f * NamePad, NamesH);
+            }
+            float Half(int i) => blocks[i].sizeDelta.x * 0.5f;
+            slotX[CurSlot] = 0f;
+            slotX[PrevSlot] = -(Half(CurSlot) + SlotGap + Half(PrevSlot));
+            slotX[NextSlot] = Half(CurSlot) + SlotGap + Half(NextSlot);
+            slotX[AfterSlot] = slotX[NextSlot] + Half(NextSlot) + SlotGap + Half(AfterSlot);
+            for (int i = 0; i < Slots; i++) blocks[i].anchoredPosition = new Vector2(slotX[i], 0f);
+            ForgetStrip();
+        }
+
+        /// <summary>Re-place the reel and re-send every fade on the next SetStrip (after a relayout or the panel showing again).</summary>
+        void ForgetStrip() { stripF = float.NaN; for (int i = 0; i < Slots; i++) alpha[i] = -1f; }
+
+        /// <summary>Places the strip at f levels from LevelShown (clamped to -1..1: the scroll is never more than a name behind or ahead) and
+        /// fades each name by its distance from the window's edges. Moves the reel's anchoredPosition and sets CanvasRenderer alphas only;
+        /// no layout, no text, no garbage. A no-op when f has not changed.</summary>
+        public void SetStrip(float f)
+        {
+            f = Mathf.Clamp(f, -1f, 1f);
+            if (f == stripF) return;
+            stripF = f;
+            float x = AlertStrip.Offset(f, PrevDistance, NextDistance);
+            var at = reel.anchoredPosition;
+            if (at.x != x) reel.anchoredPosition = new Vector2(x, at.y);
+            for (int i = 0; i < Slots; i++)
+            {
+                float c = x + slotX[i], a = AlertStrip.Alpha(c - textW[i] * 0.5f, c + textW[i] * 0.5f, WindowW * 0.5f, FadeW);
+                if (a != alpha[i]) { alpha[i] = a; names[i].canvasRenderer.SetAlpha(a); }
+            }
         }
     }
 }
