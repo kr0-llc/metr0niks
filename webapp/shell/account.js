@@ -149,38 +149,41 @@ async function signIn() {
   }
 }
 
-// ---- the landing modal: Guest or Sign in with Google. Shown once per visit to a signed-out visitor while the game
-// loads behind it; a signed-in player never sees it. The choice is kept for the browser tab (sessionStorage).
+// ---- the landing modal (kr0 2026-12-01): every visitor first reads that the browser build runs far slower than the desktop
+// one, with a link to the latest download on itch. A signed-out visitor with Firebase running also picks Guest or Sign in with
+// Google; everyone else gets PLAY IN BROWSER ANYWAY. Shown once per browser tab (sessionStorage) while the game loads behind it.
 const CHOICE_KEY = "hl_acct_choice";
+const ITCH_URL = "https://kr0nies.itch.io/metr0niks";
 function landing() {
-  if (!fb || st.mode === "google") return;
+  const pick = fb && st.mode !== "google";
   try { if (sessionStorage.getItem(CHOICE_KEY)) return; } catch (e) {}
   const wrap = document.createElement("div"); wrap.className = "acct-land";
-  wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "acct-land-h");
+  wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "acct-perf-h");
   wrap.innerHTML = `<div class="acct-card">
       <div class="acct-desk">
-        <div class="acct-desk-row"><b>DESKTOP STANDALONE</b><span>RECOMMENDED · 60+ FPS</span></div>
-        <p>Browser performance is limited by WebGL (~30 FPS). Download the desktop app for smooth 60+ FPS and responsive controls.</p>
+        <div class="acct-desk-row"><b id="acct-perf-h">THE BROWSER VERSION IS MUCH SLOWER</b></div>
+        <p>Metr0niks in a browser runs with greatly reduced performance: lower frame rate, long loads and less responsive controls. For the real game, download the latest Windows, Mac or Linux build from itch. It is free.</p>
         <div class="acct-desk-actions">
-          <a class="acct-btn acct-dl" href="downloads/Metr0niks-Hardlight-win64.zip" download>DOWNLOAD WINDOWS (.ZIP)</a>
-          <a class="acct-btn" href="downloads/Metr0niks-Hardlight-mac.zip" download>DOWNLOAD MAC (.ZIP)</a>
+          <a class="acct-btn acct-dl" href="${ITCH_URL}" target="_blank" rel="noopener">DOWNLOAD FROM ITCH.IO</a>
         </div>
       </div>
-      <h2 id="acct-land-h">HOW DO YOU WANT TO PLAY IN BROWSER?</h2>
+      ${pick ? `<h2>OR PLAY IN THE BROWSER</h2>
       <p>The web build is loading behind this.</p>
       <div class="acct-opts">
         <button type="button" class="acct-opt" data-k="google"><b>SIGN IN WITH GOOGLE</b><span>Your save is kept in the cloud. Pick it up in any browser.</span></button>
         <button type="button" class="acct-opt" data-k="guest"><b>PLAY AS GUEST</b><span>No account. Your save stays in this browser only.</span></button>
       </div>
-      <small>Signing in shares your Google name and email with Metr0niks, only to keep your save.</small>
+      <small>Signing in shares your Google name and email with Metr0niks, only to keep your save.</small>` : `<p>The web build is loading behind this.</p>
+      <div class="acct-opts"><button type="button" class="acct-opt" data-k="guest"><b>PLAY IN BROWSER ANYWAY</b><span>Expect a lower frame rate than the download.</span></button></div>`}
     </div>`;
   const close = (k) => { try { sessionStorage.setItem(CHOICE_KEY, k); } catch (e) {} wrap.remove(); document.removeEventListener("keydown", esc); };
-  const esc = (e) => { if (e.key === "Escape") close("guest"); };
-  wrap.querySelector('[data-k="guest"]').onclick = () => close("guest");
-  wrap.querySelector('[data-k="google"]').onclick = async () => { if (await signIn()) close("google"); };
+  const esc = (e) => { if (e.key === "Escape") close(st.mode === "google" ? "google" : "guest"); };
+  wrap.querySelector('[data-k="guest"]').onclick = () => close(st.mode === "google" ? "google" : "guest");
+  const g = wrap.querySelector('[data-k="google"]');
+  if (g) g.onclick = async () => { if (await signIn()) close("google"); };
   document.addEventListener("keydown", esc);
   document.body.appendChild(wrap);
-  wrap.querySelector('[data-k="google"]').focus();
+  wrap.querySelector(".acct-dl").focus();
 }
 // Signing out resets the game (kr0, 2026-11-23): the signed-in player's local copy of the save (Unity's IndexedDB files under
 // .../hardlight/) is deleted, so the next player on this browser starts fresh and a different account never inherits it, then

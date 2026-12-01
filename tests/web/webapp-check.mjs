@@ -32,6 +32,11 @@ assert.match(rules, /route == '\/api\/event' && request\.resource\.data\.body\.s
 const acct = fs.readFileSync(path.join(app, "shell/account.js"), "utf8");
 assert.match(acct, /if \(!configured\(\)\) \{ setSink\(\(item\) => item\.done\(false\)\); render\(\); return; \}/, "no config means guest only, no Firebase call, reports fail fast"); ok();
 assert.match(acct, /window\.HlAccount = HlAccount/); ok();
+// kr0 2026-12-01: every web visitor is warned the browser build is much slower and pointed at itch for the download
+assert.match(acct, /const ITCH_URL = "https:\/\/kr0nies\.itch\.io\/metr0niks"/); ok();
+assert.match(acct, /greatly reduced performance/); ok();
+assert.ok(!/if \(!fb \|\| st\.mode === "google"\) return;/.test(acct), "the warning is shown to signed-in and guest-only visitors too"); ok();
+assert.ok(!/href="downloads\//.test(acct), "no links to download files the web app does not host"); ok();
 for (const k of ["state", "loadSave", "writeSave", "signIn", "signOut"]) { assert.match(acct, new RegExp(`\\b${k}\\b`)); ok(); }
 
 const page = "<html><body><header class=\"top\"></header>\n    <script>var a=1;</script></body></html>";
