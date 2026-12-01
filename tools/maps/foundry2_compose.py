@@ -34,9 +34,9 @@ paint('Rail', 347, 4, 1, 94); paint('Rail', 352, 4, 1, 94)        # the rails: f
 paint('PadPaint', 505, 60, 30, 35)                                # the pickup pad
 
 # ---- filler blocks (warehouses, worker blocks, the scrap yard): x0, z0, x1, z1, height
-for (x0, z0, x1, z1, h) in [(105, 100, 230, 125, 16), (10, 140, 90, 165, 14), (20, 350, 90, 405, 20), (100, 350, 150, 405, 20), (20, 420, 150, 465, 24),
+for (x0, z0, x1, z1, h) in [(105, 100, 160, 125, 36), (160, 100, 230, 125, 48), (10, 140, 90, 165, 14), (20, 350, 90, 405, 20), (100, 350, 150, 405, 20), (20, 420, 150, 465, 24),
                             (170, 425, 250, 465, 18), (270, 425, 385, 465, 22), (468, 22, 520, 52, 16), (468, 100, 545, 130, 18), (545, 22, 590, 60, 14),
-                            (105, 22, 340, 52, 16), (468, 150, 530, 180, 18), (160, 130, 225, 180, 20), (180, 200, 225, 275, 24)]:
+                            (105, 22, 170, 52, 34), (170, 22, 250, 52, 46), (250, 22, 340, 52, 38), (468, 150, 530, 180, 18), (160, 130, 225, 180, 20), (180, 200, 225, 275, 24)]:
     B('Slate', x0, 0, z0, x1 - x0, h, z1 - z0)
 
 # ---- rail depot: tank cars on the sidings
@@ -56,6 +56,14 @@ for x in range(100, 372, 40):
     B('Slate', x, 0, 60, 8, 9, 6); B('Slate', x, 0, 86, 8, 9, 6)   # trestles every 40 m, 8 m wide: cover for the lane
 B('Slate', 195, 0, 60, 4, 16, 6); B('Slate', 195, 0, 86, 4, 16, 6); B('Rust', 195, 14, 60, 4, 2, 32)   # the furnace gate's crane frame (hook at 205, 14, 76)
 
+# the slot's overhead: five pipe runs over the lane (z 56..96) at 14, 22 and 32 m on 3 m Slate posts outside it, and a Slate gantry at 26 m
+for (px, py) in ((120, 14), (150, 22), (225, 32), (280, 22), (322, 14)):
+    B('Rust', px, py, 56, 4, 4, 40)
+    for pz in (56, 93): B('Slate', px, 0, pz, 3, py, 3)
+B('Slate', 256, 26, 56, 6, 2, 40)
+for pz in (56, 93):
+    B('Slate', 256, 0, pz, 3, 26, 3); B('Slate', 259, 0, pz, 3, 26, 3)
+
 # ---- blast furnace: the pack's Steel refinery (118 x 174 x 93 m) is one lot, x 232..350, z 100..274 (stoves west); site B stands north of it (see sites)
 LOTS.append({"shape": "iz/Steel_refinery_assembly", "x": 232, "z": 100, "y": 0, "rot": 0})
 B('Rust', 297, 0, 292, 6, 30, 6)                                   # site B's support
@@ -69,6 +77,18 @@ B('Slate', 372, 18, 40, 76, 2, 134)                                            #
 B('Slate', 381, 0, 92, 2, 8, 30); B('Slate', 381, 0, 138, 2, 8, 30)            # the lane's inner walls, a gap at z 122..138 (spawn door)
 B('Slate', 407, 0, 92, 2, 8, 30); B('Slate', 407, 0, 138, 2, 8, 30)
 B('Rust', 376, 13, 100, 68, 2, 4)                                              # the ladle crane's beam
+
+# hall dressing: three ladles and four hooks hang from the roof (none under y 13 over the lane), catwalks at 8 and 13 m along both walls, molten pools in the bays
+for (lx, lz) in ((417, 57), (420, 108), (430, 150)):
+    B('Rust', lx, 13, lz, 6, 4, 6); B('Slate', lx + 2, 17, lz + 2, 1, 1, 1)
+for (hx, hz) in ((386, 55), (402, 115), (392, 128), (400, 160)):
+    B('Slate', hx, 14, hz, 2, 4, 2)
+for (wx, segs) in ((375, ((44, 62), (94, 124), (138, 168))), (441, ((44, 62), (94, 140), (158, 168)))):
+    for (z0, z1) in segs:
+        B('Deck', wx, 8, z0, 4, 1, z1 - z0); B('Deck', wx, 13, z0, 4, 1, z1 - z0)
+        for pz in range(z0 + 1, z1 - 2, 18):
+            B('Slate', wx, 0, pz, 3, 8, 3); B('Slate', wx, 9, pz, 3, 4, 3)
+paint('Ochre', 424, 120, 8, 40); paint('Ochre', 376, 94, 4, 30)
 
 # ---- north lane: low walls with gaps, tower 3 beside checkpoint 2
 B('Slate', 381, 0, 176, 2, 8, 50); B('Slate', 381, 0, 236, 2, 8, 40)
@@ -115,6 +135,27 @@ for (shape, x, z, rot) in [("Barrier_01", 168, 84, 0), ("Barrier_01", 238, 84, 0
                            ("Crates_01", 418, 349, 0), ("Barrier_01", 465, 349, 0), ("Crates_01", 495, 349, 0)]:       # east lane, north side (z 348..352)
     LOTS.append({"shape": "iz/" + shape, "x": x, "z": z, "y": 0, "rot": rot})
 LOTS.append({"shape": "iz/Crane", "x": 460, "z": 318, "y": 0, "rot": 1})                       # a tower crane on the apron's north edge: boom 12 m up over the apron gap, mast on the wall line, x 460..520, z 318..327; outside the 63 m disc
+
+# ---- skyline: thin gunmetal stacks round the inner edge and on the filler blocks, a Rust or Podium band near the top, more of them north and west
+def overlaps(x, y, z, w, h, d):
+    for q in prims:
+        if q['y'] < 0: continue
+        if x < q['x'] + q['w'] and q['x'] < x + w and y < q['y'] + q['h'] and q['y'] < y + h and z < q['z'] + q['d'] and q['z'] < z + d: return True
+    for (lx, lz, lw, ld) in ((6, 225, 152, 105), (232, 100, 118, 174), (395, 420, 133, 51), (538, 392, 57, 76), (538, 215, 62, 80)): # the pack lots
+        if x < lx + lw and lx < x + w and z < lz + ld and lz < z + d: return True
+    cx, cz = max(x, min(475, x + w)), max(z, min(255, z + d))                                  # the Warden's 63 m disc, 4 m margin
+    return (cx - 475) ** 2 + (cz - 255) ** 2 < 67 ** 2
+STACKS = [(6, 110, 4, 80), (6, 190, 5, 66), (6, 340, 4, 88), (6, 410, 6, 72), (7, 455, 4, 90),                    # west edge
+          (30, 470, 5, 84), (95, 470, 4, 70), (160, 470, 6, 90), (258, 470, 4, 76), (388, 470, 5, 82),            # north edge
+          (591, 380, 4, 68), (250, 6, 5, 74),                                                                       # east and south edges
+          (50, 380, 4, 70), (100, 440, 5, 72), (330, 445, 4, 72), (500, 115, 4, 76)]                              # on filler blocks (base = block top)
+base = {(50, 380): 20, (100, 440): 24, (330, 445): 22, (500, 115): 18}
+for i, (sx, sz, sw, sh) in enumerate(STACKS):
+    y0 = base.get((sx, sz), 0); sh = min(sh, H - y0)
+    assert not overlaps(sx, y0, sz, sw, sh, sw), ('stack', sx, sz)
+    B('Slate', sx, y0, sz, sw, sh - 8, sw)
+    B('Rust' if i % 2 else 'Podium', sx, y0 + sh - 8, sz, sw, 4, sw)
+    B('Slate', sx, y0 + sh - 4, sz, sw, 4, sw)
 
 # ---------------------------------------------------------------------------------------------------------------- the ext lists
 def arc(x, z):
