@@ -724,8 +724,11 @@ namespace Hardlight.Sim
         // Wave n's drop list joins the queue (wave 4's later groups, behind the live one, join Held).
         void rosterInto(int n)
         {
-            WaveTable.Counts(Rules, n, LevelNo, Plan, out int drones, out int walkers, out int elites);
-            WaveTable.Roster(Rules, n, LevelNo, out int snipers, out int ticks, out int bulwarks);
+            // GDD-D244: a Liberation wave or a splice response under the Swarm vow doubles its drones and ticks (never the boss stage's adds)
+            bool swarm = Rules.Swarming && (Spec.Kind == RaidKind.Liberation || Responses && n < Rules.Waves.Length);
+            WaveTable.Counts(Rules, n, LevelNo, Plan, swarm, out int drones, out int walkers, out int elites);
+            WaveTable.Roster(Rules, n, LevelNo, swarm, out int snipers, out int ticks, out int bulwarks);
+            byte dc = swarm ? (byte)(0 | SwarmBit) : (byte)0, tc = swarm ? (byte)(4 | SwarmBit) : (byte)4;
             if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
@@ -741,24 +744,24 @@ namespace Hardlight.Sim
                 if (boss) Queue.Add(6);
                 for (int k = 0; k < elites; k++) Queue.Add(2);
                 for (int k = 0; k < walkers; k++) Queue.Add(1);
-                for (int k = 0; k < d1; k++) Queue.Add(0);
+                for (int k = 0; k < d1; k++) Queue.Add(dc);
                 for (int k = 0; k < bulwarks; k++) Held.Add(5);
                 for (int k = 0; k < snipers; k++) Held.Add(3);
-                for (int k = 0; k < drones - d1; k++) Held.Add(0);
-                if (ticks > 0) { Held.Add(255); for (int k = 0; k < ticks; k++) Held.Add(4); }
+                for (int k = 0; k < drones - d1; k++) Held.Add(dc);
+                if (ticks > 0) { Held.Add(255); for (int k = 0; k < ticks; k++) Held.Add(tc); }
                 for (int k = 0; k < extra; k++) Held.Add(extraCode);   // GDD-D158 (3): wave 4's Crackdown extras join its last group
                 return;
             }
             bool ticksFirst = n == WaveTable.FirstTickWave(Rules);   // GDD-D171 (kr0 2026-11-22): the first wave with ticks opens with its pack (the Krew's first dash tip rides on it); GDD-D242: wave 2 on the shared table, wave 3 in a Liberation
-            if (ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
+            if (ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(tc);
             if (boss) Queue.Add(6);
             for (int k = 0; k < elites; k++) Queue.Add(2);
             for (int k = 0; k < bulwarks; k++) Queue.Add(5);
             for (int k = 0; k < walkers; k++) Queue.Add(1);
             for (int k = 0; k < snipers; k++) Queue.Add(3);
-            for (int k = 0; k < drones; k++) Queue.Add(0);
+            for (int k = 0; k < drones; k++) Queue.Add(dc);
             for (int k = 0; k < extra; k++) Queue.Add(extraCode);   // GDD-D158 (3): the Crackdown extras, before the tick pack (it lands together)
-            if (!ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
+            if (!ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(tc);
         }
 
         // The band a wave lands in: wave N in band N. The Wave5Elsewhere twist (the saved id stays) now puts wave 4 on the deck:
@@ -795,7 +798,7 @@ namespace Hardlight.Sim
                 if ((SpawnT -= dt) <= 0)
                 {
                     SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k);
-                    if (k == 4 && Queue.Count > 0 && Queue[0] == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
+                    if (CodeOf(k) == 4 && Queue.Count > 0 && CodeOf(Queue[0]) == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
                 }
             }
             else if (alive == 0 && Held.Count > 0)
@@ -981,8 +984,15 @@ namespace Hardlight.Sim
         }
 
         // Queue codes: 0 riot drone, 1 police walker, 2 Elite walker, 3 rooftop sniper, 4 tick drone, 5 Bulwark, 6 boss.
+        // GDD-D244: a queue code with SwarmBit lands a swarm unit (a drone or a tick of a swarm roster); the bit is set only under the Swarm vow,
+        // so every other raid's queue hashes as before.
+        internal const byte SwarmBit = 0x40;
+        internal static byte CodeOf(byte k) => k == 255 ? k : (byte)(k & ~SwarmBit);
+        bool swarmNext;   // the next dropIn is a swarm unit (Spawn of a SwarmBit code, the stream's swarm drone card)
+
         internal void Spawn(byte k)
         {
+            if (k != 255 && (k & SwarmBit) != 0) { swarmNext = true; Spawn(CodeOf(k)); swarmNext = false; return; }
             if (k == 3) { spawnSniper(); return; }
             if (k == 4) { spawnTick(); return; }
             if (k == 6 && WardenWave) { spawnWarden(); return; }   // GDD-D133 (RaidWarden): the switch is on and this is the Uplink Warden
@@ -1055,6 +1065,7 @@ namespace Hardlight.Sim
                 e.Hp *= HlTune.CrackHpMul(ct);
                 if (ct >= HlTune.CrackScaleFrom) e.DmgMul *= HlTune.CrackDmgMul(ct);
             }
+            if (swarmNext && (kind == EnemyKind.Drone || kind == EnemyKind.Tick)) { e.SwarmUnit = true; e.Hp *= Rules.SwarmHp; }   // GDD-D244: half max health
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
             rollExposed(e);   // GDD-D153 (8): the St0len OEM Plans' weak-point marker (RaidCombat); a Warden's own marker is set in wardenBody
@@ -1217,6 +1228,7 @@ namespace Hardlight.Sim
                 if (e.Burst != 0) { h.U(0xB0257); h.U((ulong)e.Burst); }
                 if (e.Trickle) h.U(0x7C1);
                 if (e.Stream != 0) { h.U(0x57E); h.U(e.Stream); }   // GDD-D229
+                if (e.SwarmUnit) h.U(0x5A7A);   // GDD-D244: a swarm unit (only a raid under the Swarm vow sets it)
                 if (e.Spill) h.U(0x5B11);   // GDD-D171: a wave unit left up after its wave's kill count was met
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
                 if (e.Tut != 0) { h.U(0x7E7C); h.U(e.Tut); }   // GDD-D213: a First Light training unit

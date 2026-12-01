@@ -126,6 +126,17 @@ namespace Metr0niks.Core
         /// <summary>GDD-D233 (3), GDD-D240: the Night Bazaar's flat price for a Relink spike, every alert ("keep it cheap"; was 200 in GDD-D162).</summary>
         public int RelinkPrice = 50;
         public int CrackStart;                   // GDD-D158: the op's (or the climb's) Crackdown meter at the start of the raid (Campaign.CrackNow); its tier is set silently on the first tick
+        // GDD-D244 (Accepted kr0 2026-12-01; numbers architect defaults, the pay and Bandwidth halves are build defaults kr0 settles in play): the Swarm
+        // vow, Risk of Rain 2's Artifact of Swarms. SwarmMul 1 is off; the vow sets 2: every drone and tick count of a Liberation wave, a splice
+        // response and the Uplink director's stream is multiplied by it (the riot-drone card lands SwarmMul drones for its one cost, the opener
+        // SwarmMul x its two), and each such unit (Enemy.SwarmUnit) lands at SwarmHp of its max health and counts 1 / SwarmMul toward every alive and
+        // roster cap on drones and ticks (the wave caps, the director's alive cap, the Stolen plans small cap); the hunter cap counts bodies. A swarm
+        // unit pays SwarmBandwidth of its kill Bandwidth, and one from the Uplink stream SwarmStreamScrap of its scrap; wave and response units pay
+        // full scrap. Not doubled: the boss stage's adds, the enraged tick call, Alert Level patrols, vault squads, relay guards and the tier-6 extras.
+        // Default 1 changes nothing and hashes nothing.
+        public int SwarmMul = 1;
+        public float SwarmHp = 0.5f, SwarmStreamScrap = 0.5f, SwarmBandwidth = 0.5f;
+        public bool Swarming => SwarmMul > 1;
         public int OpTicksStart;                 // GDD-D234 (kr0 2026-12-01): the op time banked before this mission (OpProgress.OpTicks, sim ticks): a view input only, so the
                                                  // Alert Level panel's timer runs across the whole op (AlertWords.OpClock). Never read by a rule, never hashed; a co-op raid takes it from RaidSetup.OpTicks
 

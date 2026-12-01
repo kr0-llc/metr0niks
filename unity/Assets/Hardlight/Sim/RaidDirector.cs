@@ -9,6 +9,9 @@ namespace Hardlight.Sim
         /// <summary>GDD-D229: a stream unit of the Uplink director (1), or one of the alert-1 opener's two drones (2). Also Trickle (never marked,
         /// half scrap, no pod, catch-up past 40 m, inside the hunter cap). Hashed only when set.</summary>
         public byte Stream;
+        /// <summary>GDD-D244: a swarm unit (the Swarm vow, RulesProfile.SwarmMul above 1): a drone or tick of a Liberation wave, a splice response or
+        /// the stream, landed at RulesProfile.SwarmHp of its max health; it counts 1 / SwarmMul toward the drone and tick caps. Hashed only when set.</summary>
+        public bool SwarmUnit;
     }
 
     // GDD-D229 (Accepted, kr0 2026-11-30 17:06Z): the Uplink director, Risk of Rain 2's Combat Director adapted. From the drop until the hack one
@@ -108,20 +111,35 @@ namespace Hardlight.Sim
             }
         }
 
-        /// <summary>Stream units hunting pilot m now (an Elite counts 2).</summary>
-        public int StreamLoad(Mech m)
+        /// <summary>GDD-D244 (build default, exploit-hunter EX-1): a swarm unit of the Uplink stream pays SwarmStreamScrap (half) of its scrap; a
+        /// Liberation wave's or a splice response's pays full; any other unit 1.</summary>
+        public static float SwarmScrapMul(Enemy b, RulesProfile rules) => b.SwarmUnit && b.Stream != 0 ? rules.SwarmStreamScrap : 1f;
+        /// <summary>GDD-D244 (build default, EX-5): a swarm unit pays SwarmBandwidth (half) of its kill Bandwidth.</summary>
+        public static float SwarmBandwidthMul(Enemy b, RulesProfile rules) => b.SwarmUnit ? rules.SwarmBandwidth : 1f;
+
+        /// <summary>GDD-D244: the Swarm vow's multiplier on the stream's drones (1 without it).</summary>
+        int swarmMul => Math.Max(1, Rules.SwarmMul);
+
+        /// <summary>Stream units hunting pilot m now, in parts of 1 / SwarmMul (an Elite counts 2 units, a swarm unit 1 part, any other unit
+        /// SwarmMul parts; without the vow a part is a unit).</summary>
+        int streamLoadParts(Mech m)
         {
             if (m == null || m.Dead) return 0;
-            int n = 0;
-            foreach (var e in Enemies) if (e.Alive && e.Stream != 0 && HuntedAt(e.X, e.Z) == m) n += e.Elite ? 2 : 1;
+            int n = 0, s = swarmMul;
+            foreach (var e in Enemies) if (e.Alive && e.Stream != 0 && HuntedAt(e.X, e.Z) == m) n += e.SwarmUnit ? 1 : e.Elite ? 2 * s : s;
             return n;
         }
 
-        /// <summary>Room for stream units on pilot m: its alive cap less its load, inside its hunter cap. 0 for a dead or held pilot.</summary>
+        /// <summary>Stream units hunting pilot m now (an Elite counts 2; GDD-D244: a swarm unit counts 1 / SwarmMul, rounded up).</summary>
+        public int StreamLoad(Mech m) { int s = swarmMul; return (streamLoadParts(m) + s - 1) / s; }
+
+        /// <summary>Room for stream units on pilot m: its alive cap less its load, inside its hunter cap (which counts bodies, GDD-D244's build
+        /// default). 0 for a dead or held pilot.</summary>
         public int StreamRoom(Mech m)
         {
             if (m == null || m.Dead || StreamHeld(m.Idx)) return 0;
-            int room = StreamAliveCap - StreamLoad(m);
+            int s = swarmMul;
+            int room = (StreamAliveCap * s - streamLoadParts(m)) / s;
             int hr = HunterRoom(m);
             return Math.Max(0, Math.Min(room, hr));
         }
@@ -229,7 +247,7 @@ namespace Hardlight.Sim
             dirOpened = true;
             int spot = drawSpot();
             float sx = Nav.NX[spot] + 0.5f, sy = Nav.NY[spot], sz = Nav.NZ[spot] + 0.5f;
-            int k = landRing(0, DirTune.OpenerDrones, sx, sy, sz, m, 2);
+            int k = landRing(0, DirTune.OpenerDrones * swarmMul, sx, sy, sz, m, 2);   // GDD-D244: the Swarm vow's opener lands 4
             long pay = Math.Min(dirCredits, DirTune.OpenerCost * Micro);
             dirCredits -= pay; dirSpent += pay;
             dirGroups++;
@@ -262,9 +280,13 @@ namespace Hardlight.Sim
             if (card >= 2) max = 1;
             int units = 0;
             while (units < max && dirCredits - units * cost >= cost && room - (units + 1) * cardRoom(card) >= 0) units++;
-            int landed = landRing(card, units, sx, sy, sz, m, 1);
+            // GDD-D244: under the Swarm vow a drone card lands SwarmMul drones for its one cost (the group cap counts cards); the hunter cap still
+            // counts bodies, so a pair may land one short of it
+            int per = card == 0 ? swarmMul : 1;
+            int bodies = per > 1 ? Math.Min(units * per, HunterRoom(m)) : units;
+            int landed = landRing(card, bodies, sx, sy, sz, m, 1);
             if (landed == 0) return false;   // review: nothing landed: a failed attempt (no event, the failure wait)
-            long pay = landed * cost;
+            long pay = (landed + per - 1) / per * cost;
             dirCredits -= pay; dirSpent += pay;
             dirGroups++;
             Emit(HlEv.StreamGroup, card == 0 ? (int)EnemyKind.Drone : card == 2 ? (int)EnemyKind.Sniper : (int)EnemyKind.Walker, landed, sx, sy, sz, StreamCreditsExactF, Grade.None, m.Idx, card == 3 ? 1 : 0, 0);
@@ -344,9 +366,9 @@ namespace Hardlight.Sim
                     int node = Nav.NodeAt(px, sy + 1, pz);
                     if (node >= 0 && Nav.Alive[node] && Math.Abs(Nav.NY[node] - sy) <= HlTune.AroundFloor && !Blocked(px, pz, Nav.NY[node], r, h)) py = Nav.NY[node];
                     else { px = sx; pz = sz; }
-                    dirNoCrate = true;
+                    dirNoCrate = true; swarmNext = c == 0 && Rules.Swarming;   // GDD-D244: a stream drone under the Swarm vow is a swarm unit
                     e = dropIn(kind, c == 3, px, pz, py);
-                    dirNoCrate = false;
+                    dirNoCrate = false; swarmNext = false;
                 }
                 if (e == null) continue;
                 e.Trickle = true; e.Stream = tag; chargeHunter(e);

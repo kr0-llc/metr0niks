@@ -609,7 +609,7 @@ namespace Hardlight.Sim
                     SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0);
                     if (sendHomeIn == 0) { sendHomeIn = -1; sendHome(); } else if (sendHomeIn > 0) sendHomeIn--;   // GDD-D226 (3): as the response's first unit lands
                     Spawn(k);
-                    if (k == 4 && Queue.Count > 0 && Queue[0] == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
+                    if (CodeOf(k) == 4 && Queue.Count > 0 && CodeOf(Queue[0]) == 4) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
                 }
             }
             else if (alive == 0 && Held.Count > 0)

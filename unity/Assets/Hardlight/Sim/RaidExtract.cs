@@ -387,7 +387,7 @@ namespace Hardlight.Sim
             }
             if ((SpawnT -= dt) > 0) return;
             SpawnT = Rules.WaveStagger; byte k = Queue[0]; Queue.RemoveAt(0); Spawn(k); w5Left--;
-            if (k == 4 && Queue.Count > 0 && Queue[0] == 4 && w5Left > 0) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
+            if (CodeOf(k) == 4 && Queue.Count > 0 && CodeOf(Queue[0]) == 4 && w5Left > 0) SpawnT = HlRoster.TickPackGap;   // a tick pack lands together
             if (Queue.Count == 0) w5Left = 0;
         }
 

@@ -6,25 +6,33 @@ namespace Metr0niks.Core
     // one more drone, the Wave4Elite twist one more Elite. There is no wave after the last (GDD-D102: Overtime removed).
     public static class WaveTable
     {
-        public static void Counts(RulesProfile rules, int wave, int level, LevelPlan plan, out int drones, out int walkers, out int elites)
+        // GDD-D244: swarm (a Liberation wave or a splice response under the Swarm vow) multiplies the drone and tick counts by rules.SwarmMul after
+        // their caps, so a swarm unit counts 1 / SwarmMul toward DroneCap and TickCap. The boss stage passes false.
+        public static void Counts(RulesProfile rules, int wave, int level, LevelPlan plan, out int drones, out int walkers, out int elites) =>
+            Counts(rules, wave, level, plan, false, out drones, out walkers, out elites);
+
+        public static void Counts(RulesProfile rules, int wave, int level, LevelPlan plan, bool swarm, out int drones, out int walkers, out int elites)
         {
             var w = rules.Waves[wave - 1];
             walkers = (int)Math.Round(w[1] * LevelScale.WalkerCount(rules, level));
             if (wave == 1 && level > rules.Wave1WalkerMaxLevel) walkers = 0;   // GDD-D138: the wave-1 walker is a level 1 and 2 opener only
             drones = (int)Math.Round(w[0] * LevelScale.DroneCount(rules, level)) + (plan != null && plan.Condition == Condition.ScrapStorm ? 1 : 0);
-            drones = Math.Min(rules.DroneCap, drones);
+            drones = Math.Min(rules.DroneCap, drones) * (swarm ? Math.Max(1, rules.SwarmMul) : 1);
             elites = w[2] + (plan != null && plan.Twist == Twist.Wave4Elite && wave == 4 ? 1 : 0);
         }
 
         // The roster beyond Counts (GDD-D66): rooftop snipers, tick drones and Bulwarks of a wave at a level. 
         // Snipers and Bulwarks follow the walker count, ticks the drone count up to TickCap. A missing row counts as empty.
-        public static void Roster(RulesProfile rules, int wave, int level, out int snipers, out int ticks, out int bulwarks)
+        public static void Roster(RulesProfile rules, int wave, int level, out int snipers, out int ticks, out int bulwarks) =>
+            Roster(rules, wave, level, false, out snipers, out ticks, out bulwarks);
+
+        public static void Roster(RulesProfile rules, int wave, int level, bool swarm, out int snipers, out int ticks, out int bulwarks)
         {
             int i = wave - 1;
             var r = i >= 0 && i < rules.Roster.Length ? rules.Roster[i] : new[] { 0, 0, 0 };
             snipers = (int)Math.Round(r[0] * LevelScale.WalkerCount(rules, level));
             bulwarks = (int)Math.Round(r[2] * LevelScale.WalkerCount(rules, level));
-            ticks = Math.Min(rules.TickCap, (int)Math.Round(r[1] * LevelScale.DroneCount(rules, level)));
+            ticks = Math.Min(rules.TickCap, (int)Math.Round(r[1] * LevelScale.DroneCount(rules, level))) * (swarm ? Math.Max(1, rules.SwarmMul) : 1);
         }
 
         /// <summary>GDD-D242: the first wave whose roster holds ticks (2 on the shared table, 3 in a Liberation); it opens with its tick pack, so
