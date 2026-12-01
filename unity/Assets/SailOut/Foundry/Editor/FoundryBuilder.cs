@@ -40,6 +40,25 @@ namespace SailOut.Foundry
         };
         static Color Hex(string h) => new Color(Convert.ToInt32(h.Substring(0, 2), 16) / 255f, Convert.ToInt32(h.Substring(2, 2), 16) / 255f, Convert.ToInt32(h.Substring(4, 2), 16) / 255f);
 
+        // ---- V4 night look (plan 3.0 / 3.9): all tuning is here. Intensities are URP's inverse-square units: a pole light 11 m up reaches the lane at about I / 120.
+        const int MaxLights = 40;                         // realtime point lights, the moon not counted; all of them shadowless
+        static readonly Color SodiumColour = Hex("ffa23a"), MoltenColour = Hex("ff6a14"), MoonColour = Hex("8fa0d0");
+        const float PoleSpacing = 40f, PoleHeight = 11f, PoleSide = 11f, PoleRange = 45f, PoleIntensity = 70f;   // Convoy-route lamps, one side of the lane
+        const float HallRange = 50f, HallIntensity = 90f, HallHeight = 12f;                                     // casting hall, apron, terminal, dock
+        const float MoltenRange = 55f, MoltenIntensity = 160f, MoltenHeight = 6f;                               // stove columns, furnace base, cooling tower base
+        const float MoonIntensity = 0.5f, MoonShadowStrength = 0.75f;
+        static readonly Color AmbientSky = Hex("2a2622"), AmbientEquator = Hex("1d1a17"), AmbientGround = Hex("0d0c0b");   // dark warm grey, no purple
+        static readonly Color FogColour = Hex("2a1a0e"), SkyHorizon = Hex("2a1a0e"), SkyZenith = Hex("08090b");
+        const float FogDensity = 0.005f;                  // 0.004 to 0.006; at 0.005 the far end of the 600 m map is ~95% haze
+        const float InkGlow = 0.35f;                      // Rust and Ochre boxes glow this fraction of their colour (HDR emission)
+        const int Plumes = 8; const float PlumeMinHeight = 40f, PlumeSpacing = 45f;   // smoke from the tallest box prims, at least this far apart
+        // Convoy route (plan section 2): depot, canyon, casting hall, north lane, dock
+        static readonly Vector2[] Route = { new Vector2(60, 80), new Vector2(400, 80), new Vector2(400, 340), new Vector2(578, 340), new Vector2(578, 305) };
+        static readonly Vector2[] HallLights = { new Vector2(400, 140), new Vector2(400, 200), new Vector2(400, 260) };
+        static readonly Vector2[] StoveColumns = { new Vector2(250, 150), new Vector2(250, 185), new Vector2(250, 220) };
+        static readonly Vector2 FurnaceBase = new Vector2(300, 200), CoolingTowerBase = new Vector2(540, 395), Terminal = new Vector2(475, 255), Dock = new Vector2(578, 305);
+        static readonly Vector2[] ApronCorners = { new Vector2(556, 150), new Vector2(596, 150), new Vector2(556, 330), new Vector2(596, 330) };   // the Warden's apron
+
         [Serializable] class Piece { public string piece; public string file; }
         [Serializable] class Pieces { public Piece[] items; }
         [Serializable] class Dims { public int w; public int d; public int h; }
@@ -95,10 +114,11 @@ namespace SailOut.Foundry
 
             var spawn = new GameObject("SailOut Spawn");   // Bell-E drops here and heads east along the Convoy road
             spawn.transform.SetPositionAndRotation(new Vector3(map.Insert.X, 1f, map.Insert.Z), Quaternion.Euler(0f, 90f, 0f));
+            var lit = Lighting(root.transform, map);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works from the Industrial Zone pack: {placed} pack pieces, {boxes} grey boxes, {paint} floor paints" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works from the Industrial Zone pack: {placed} pack pieces, {boxes} grey boxes, {paint} floor paints; {lit}" };
             Register(level);
             var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
@@ -178,6 +198,180 @@ namespace SailOut.Foundry
                 bc.center = holder.transform.InverseTransformPoint(b.center); bc.size = b.size / pct;
             }
             return holder;
+        }
+
+        // V4: night, haze, sodium light, smoke. Everything it makes is a child of root (or a RenderSettings value the saved scene carries), so a rebuild replaces it.
+        static string Lighting(Transform root, MapSpec map)
+        {
+            var lightsRoot = new GameObject("Night lights").transform; lightsRoot.SetParent(root);
+            // (1) night: warm dark ambient, exponential haze, a dark gradient sky
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = AmbientSky; RenderSettings.ambientEquatorColor = AmbientEquator; RenderSettings.ambientGroundColor = AmbientGround;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = FogColour; RenderSettings.fogDensity = FogDensity;
+            RenderSettings.reflectionIntensity = 0.3f;
+            var skyShader = Shader.Find("FlatKit/GradientSkybox");
+            if (skyShader)
+            {
+                var sky = new Material(skyShader);
+                sky.SetColor("_Color1", SkyHorizon); sky.SetColor("_Color2", SkyZenith); sky.SetFloat("_Exponent", 0.6f);
+                AssetDatabase.CreateAsset(sky, MatDir + "/Fv2_Sky.mat");   // recreated each build (CreateAsset replaces)
+                RenderSettings.skybox = sky;
+            }
+            else RenderSettings.skybox = null;
+
+            // (2) a dim cool moon with soft shadows: SoSceneBuilder.Stage made one, so retune it (or make one)
+            var moon = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
+            if (!moon) { moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; }
+            moon.transform.SetParent(lightsRoot, true);
+            moon.color = MoonColour; moon.intensity = MoonIntensity; moon.shadows = LightShadows.Soft; moon.shadowStrength = MoonShadowStrength;
+            moon.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+
+            // (3) sodium lights
+            int lights = 0;
+            Light Lamp(string name, float x, float y, float z, Color c, float range, float intensity)
+            {
+                if (lights >= MaxLights) return null;
+                var go = new GameObject(name); go.transform.SetParent(lightsRoot); go.transform.position = new Vector3(x, y, z);
+                var l = go.AddComponent<Light>();
+                l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
+                lights++; return l;
+            }
+            var poleMat = InkMat("Pole", Hex("1e2024"));
+            var lampMat = EmissiveMat("Lamp", SodiumColour, 4f);
+            var moltenMat = EmissiveMat("Molten", MoltenColour, 3f);
+            // Convoy lamps every PoleSpacing along the route, on a pole beside the lane
+            float next = 0f; int poles = 0;
+            for (int i = 0; i + 1 < Route.Length; i++)
+            {
+                var a = Route[i]; var b = Route[i + 1]; float len = Vector2.Distance(a, b); var dir = (b - a) / len; var perp = new Vector2(-dir.y, dir.x);
+                float along = next;
+                for (; along < len; along += PoleSpacing)
+                {
+                    var pt = a + dir * along + perp * PoleSide;
+                    var pole = GameObject.CreatePrimitive(PrimitiveType.Cube); pole.name = "pole " + (++poles); pole.transform.SetParent(lightsRoot);
+                    pole.transform.position = new Vector3(pt.x, PoleHeight * 0.5f, pt.y); pole.transform.localScale = new Vector3(0.5f, PoleHeight, 0.5f);
+                    Object.DestroyImmediate(pole.GetComponent<Collider>()); pole.GetComponent<Renderer>().sharedMaterial = poleMat;
+                    var head = GameObject.CreatePrimitive(PrimitiveType.Cube); head.name = "lamp head"; head.transform.SetParent(lightsRoot); 
+                    head.transform.position = new Vector3(pt.x - perp.x * 0.9f, PoleHeight + 0.1f, pt.y - perp.y * 0.9f); head.transform.localScale = new Vector3(2.4f, 0.5f, 1.2f);
+                    head.transform.rotation = Quaternion.LookRotation(new Vector3(perp.x, 0f, perp.y));
+                    Object.DestroyImmediate(head.GetComponent<Collider>()); head.GetComponent<Renderer>().sharedMaterial = lampMat;
+                    Lamp("lane light " + poles, pt.x - perp.x * 3f, PoleHeight - 0.5f, pt.y - perp.y * 3f, SodiumColour, PoleRange, PoleIntensity);
+                }
+                next = along - len;   // how far into the next leg its first pole sits
+            }
+            foreach (var h in HallLights) Lamp("casting hall", h.x, HallHeight, h.y, SodiumColour, HallRange, HallIntensity);
+            foreach (var d in StoveColumns) Lamp("stove column", d.x, MoltenHeight, d.y, MoltenColour, MoltenRange, MoltenIntensity);
+            Lamp("furnace base", FurnaceBase.x, MoltenHeight, FurnaceBase.y, MoltenColour, MoltenRange, MoltenIntensity * 1.3f);
+            Lamp("cooling tower base", CoolingTowerBase.x, MoltenHeight, CoolingTowerBase.y, MoltenColour, MoltenRange, MoltenIntensity);
+            foreach (var c in ApronCorners) Lamp("warden apron", c.x, HallHeight, c.y, SodiumColour, HallRange, HallIntensity);
+            Lamp("terminal", Terminal.x, HallHeight, Terminal.y, SodiumColour, HallRange, HallIntensity);
+            Lamp("dock", Dock.x, HallHeight, Dock.y, SodiumColour, HallRange, HallIntensity);
+            // small molten glow blocks at the furnace lights so they have a visible source
+            foreach (var l in lightsRoot.GetComponentsInChildren<Light>())
+                if (l.color == MoltenColour)
+                {
+                    var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = "molten glow"; g.transform.SetParent(lightsRoot);
+                    g.transform.position = new Vector3(l.transform.position.x, 1f, l.transform.position.z); g.transform.localScale = new Vector3(5f, 2f, 5f);
+                    Object.DestroyImmediate(g.GetComponent<Collider>()); g.GetComponent<Renderer>().sharedMaterial = moltenMat;
+                }
+
+            // (4) Rust and Ochre boxes give off a faint sodium glow
+            int glowing = 0;
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                var m = r.sharedMaterial; if (!m) continue;
+                if (m.name != "Fv2_Rust" && m.name != "Fv2_Ochre") continue;
+                m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", m.GetColor("_BaseColor") * InkGlow);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; EditorUtility.SetDirty(m); glowing++;
+            }
+
+            // (5) smoke from the tallest stacks along the map edge
+            var smokeMat = SmokeMat();
+            var stacks = map.Prims.Where(p => p.Kind == "box" && p.Y >= 0 && p.H >= PlumeMinHeight).OrderByDescending(p => p.Y + p.H).ToList();
+            int plumes = 0; var used = new List<Vector2>();
+            foreach (var p in stacks)
+            {
+                if (plumes >= Plumes) break;
+                var c = new Vector2(p.X + p.W * 0.5f, p.Z + p.D * 0.5f);
+                if (used.Any(u => Vector2.Distance(u, c) < PlumeSpacing)) continue;
+                used.Add(c); plumes++;
+                var go = new GameObject("smoke " + plumes); go.transform.SetParent(lightsRoot);
+                go.transform.position = new Vector3(c.x, p.Y + p.H, c.y); go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+                var ps = go.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main; main.loop = true; main.prewarm = true; main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(12f, 18f); main.startSpeed = new ParticleSystem.MinMaxCurve(2.5f, 4f);
+                main.startSize = new ParticleSystem.MinMaxCurve(5f, 9f); main.startColor = new Color(0.30f, 0.26f, 0.22f, 0.45f); main.maxParticles = 120;
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+                var em = ps.emission; em.rateOverTime = 6f;
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 8f; sh.radius = Mathf.Max(p.W, p.D) * 0.4f;
+                var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(1f, 2.6f)));
+                var col = ps.colorOverLifetime; col.enabled = true;
+                var grad = new Gradient();
+                grad.SetKeys(new[] { new GradientColorKey(new Color(0.45f, 0.35f, 0.25f), 0f), new GradientColorKey(new Color(0.22f, 0.20f, 0.19f), 1f) },
+                             new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.9f, 0.15f), new GradientAlphaKey(0f, 1f) });
+                col.color = grad;
+                var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = smokeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
+                ps.Play();
+            }
+
+            // (6) pack materials must show their textures: anything not URP Lit (error, Standard, Unlit, Legacy) gets a URP Lit twin carrying its maps
+            int fixedMats = 0; var twins = new Dictionary<Material, Material>();
+            var urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials; bool dirty = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (!m || !m.shader || m.shader == urpLit) continue;
+                    if (!twins.TryGetValue(m, out var t))
+                    {
+                        t = new Material(urpLit) { name = "Fv2_pack_" + m.name };
+                        Texture tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+                        if (!tex && m.HasProperty("_MainTex")) tex = m.GetTexture("_MainTex");
+                        if (tex) t.SetTexture("_BaseMap", tex);
+                        Color bc = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
+                        t.SetColor("_BaseColor", tex ? Color.white : bc);
+                        if (m.HasProperty("_BumpMap") && m.GetTexture("_BumpMap")) { t.SetTexture("_BumpMap", m.GetTexture("_BumpMap")); t.EnableKeyword("_NORMALMAP"); }
+                        t.SetFloat("_Smoothness", 0.3f);
+                        AssetDatabase.CreateAsset(t, MatDir + "/Fv2_pack_" + (twins.Count) + ".mat");
+                        twins[m] = t;
+                    }
+                    mats[i] = t; dirty = true; fixedMats++;
+                }
+                if (dirty) r.sharedMaterials = mats;
+            }
+            return $"night: {lights} lights ({poles} lane poles), {plumes} smoke plumes, {glowing} glowing boxes, {fixedMats} non-URP pack materials swapped";
+        }
+
+        static Material EmissiveMat(string name, Color col, float hdr)
+        {
+            var m = InkMat(name, col * 0.4f);
+            m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", col * hdr); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(m); return m;
+        }
+
+        // grey-brown soft smoke: URP's particle shader with the built-in soft blob; falls back to the default particle material
+        static Material SmokeMat()
+        {
+            string path = MatDir + "/Fv2_Smoke.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            Material m;
+            if (shader)
+            {
+                m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+                var tex = AssetDatabase.GetBuiltinExtraResource<Texture2D>("Default-Particle.psd");
+                if (tex) m.SetTexture("_BaseMap", tex);
+                m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_ZWrite", 0f);
+                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.SetColor("_BaseColor", Color.white);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+            return AssetDatabase.GetBuiltinExtraResource<Material>("Default-Particle.mat");
         }
 
         static Material InkMat(string name, Color col)
