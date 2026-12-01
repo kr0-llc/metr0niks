@@ -106,6 +106,7 @@ Not planned: Krew tagging of propaganda boards and the tag editor (kr0, Review D
 
 | Item | Designed rule, in short |
 | --- | --- |
+| Room browser | A list of open co-op rooms in the lobby: the host ticks a public-room toggle (rooms are private today, join by code only), and the list shows rooms on the player's own build, one click to join. Asked by kr0 2026-12-01 and put on the backlog, no rank yet. Unity Multiplayer Services can list public sessions; builds rooms already tag with the build id. Touches `Net/` and the lobby, so full crew |
 | Three and four pilots | Colours are designed (pilot 3 all pink, pilot 4 all cyan); the room holds 2 today |
 | Saving to disk | Not wanted for now: kr0 chose the resume code as the only save (2026-11-18, [TDD-D40](../decisions/tdd-decisions.md)). A local save file is built but switched off (`PersistCampaign` false) |
 | Match stats in full | About 15 stats per pilot per wave and a per-wave chart in the raid report (kills by source, damage taken by source, pods stolen, Bandwidth spent, and so on) |
