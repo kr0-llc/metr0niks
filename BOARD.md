@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-11-21 is verbatim in [archive/board-2026-11-21.md](archive/board-2026-11-21.md) (older: [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done (trimmed 2026-11-29 into [archive/board-2026-11-29.md](archive/board-2026-11-29.md)).
 
-Refreshed 2026-11-29 (trimmed; main 06d42a18, protocol 108).
+Refreshed 2026-12-01 (main adbeca64, protocol 122). Plans from 2026-11-23 on are still inline and over a page: the weekly housekeeping run trims finished ones into the archive (last trim [archive/board-2026-11-29.md](archive/board-2026-11-29.md)).
 
 ## Goal
 
