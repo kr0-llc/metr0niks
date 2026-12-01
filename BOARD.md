@@ -82,6 +82,14 @@ Detail and the audit: [design/handoffs/2026-11-30-hardlight-thread-coordination.
 
 **Order:** (1) Uplink director and its juice (co-op fixes already on main `c41bddbc3`); (2) desk marks rebase and land; (3) Ops Orbit A on main (717c822c6); then B, C, D (D after qa-fixes-1's `Net/`). **Every push:** push your branch at each step, rebase on origin/main, `npm test`, and `npm run simtest` for `Sim/`, `Core/` or `Net/`. Next new decision row: GDD-D249 (D247 hazard trips, D248 drone bullet falloff, thread "Fix top feedback bugs from desk"). **kr0 tuning answers (branch `kr0-tuning-1201`, GDD-D241 to D244)** edits Desk marks' `Core/Campaign/{Stops,Vows}.cs` and `krew-comms.json` (allowed, Desk marks landed), asks the integration owner for `Sim/{RaidDirector,RaidLiberation,HlTune}.cs`, the spawn site, `Runtime/Ui/Comms.cs` hint lines and the `HlBuild.cs` protocol line (next free), and builds its Alert strip in `AlertLevelPanel.cs` only after op-timer lands (its plan under Plans). **Alert Level (branch `alert-level`, GDD-D234)** asks the integration owner for one-line edits in `HlHud.cs`, `Ui/{Comms,ReportScreen}.cs` and `Feel/Tests/HardlightStopFeelTests.cs`, and Desk marks for `krew-comms.json` and `SafehouseScreen.cs` lines (its plan under Plans).
 
+## Main-tip gate
+
+One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
+
+<!-- maintip:start -->
+- 2026-12-01 23:02 UTC `33c98ef53` (3 commits since `440b6a1b3`): Unity NONE; sim PASS (0 min)
+<!-- maintip:end -->
+
 ## In flight
 
 **Unskippable onboarding (kr0 2026-12-01, thread "Make the tutorial unskippable", quick-fix track, on main):** [GDD-D249](decisions/gdd-decisions.md): no Tab skip of the garage intro, no SKIP TRAINING (pause row and HUD hint gone), Trained only when the HOLD E beat ends (a lost or abandoned training retrains), CO-OP and a web `?join=` link open only after the opening and the training, CONTINUE or a loaded code replays Dz33's contact if it never closed, the title reads CONTINUE mid-onboarding. Review `feedback/synthetic/2026-12-01-unskippable-onboarding-review.md`. **Reveal (GDD-D250, views only, `Ui/TrainingReveal.cs`, `HlHud`):** the training HUD shows armour first, then heat, scrap, the heavy line, and Bandwidth/powers/TAB when the beats end. **Control-hint icons (GDD-D245, `Ui/ControlHint.cs`, `HlHud.TickHintIcons`):** key caps and one word mid-screen for move, jets and dash, fire, heavy: the training beat after a 6 s stall, elsewhere the tip clocks. Views only. Claims released.
