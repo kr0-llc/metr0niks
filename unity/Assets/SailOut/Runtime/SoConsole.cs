@@ -24,6 +24,8 @@ namespace SailOut
         List<string> cycle; int cycleIdx, cycleTokenStart; string cycleLine;
         bool caretToEnd, focus;
         Vector2 logScroll;
+        int back;   // lines scrolled back from the newest (wheel, PageUp/PageDown, Home/End)
+        bool hostGone;
 
         // fps overlay
         public bool ShowFps;
@@ -53,6 +55,7 @@ namespace SailOut
             foreach (var line in s.Split('\n')) c.log.Add(line);
             if (c.log.Count > 300) c.log.RemoveRange(0, c.log.Count - 300);
             c.logScroll.y = float.MaxValue;
+            if (c.back > 0) c.back = Mathf.Min(c.back + s.Split('\n').Length, Mathf.Max(0, c.log.Count - 1));   // keep the lines you are reading in place
         }
         public static void Clear() { if (Instance) Instance.log.Clear(); }
 
@@ -61,9 +64,24 @@ namespace SailOut
             var k = Keyboard.current;
             float dt = Time.unscaledDeltaTime;
             msSmooth = Mathf.Lerp(msSmooth <= 0 ? dt * 1000f : msSmooth, dt * 1000f, 0.1f);
+            // Hardlight's own dev console host spawns in every scene; SailOut has just this console
+            if (!hostGone) { var hh = GameObject.Find("HlDevHost"); if (hh) { Destroy(hh); hostGone = true; } else if (Time.frameCount > 30) hostGone = true; }
             if (k == null) return;
+            if (Open) ScrollLog(k);
             if (k.backquoteKey.wasPressedThisFrame && !SoInput.Menu && !SoInput.Feedback) SetOpen(!Open);
             else if (Open && SoInput.EscPressed()) { SoInput.UseEsc(); SetOpen(false); }
+        }
+
+        void ScrollLog(Keyboard k)
+        {
+            int max = Mathf.Max(0, log.Count - 16);
+            var m = Mouse.current;
+            if (m != null) { float wy = m.scroll.ReadValue().y; if (Mathf.Abs(wy) > 0.01f) back += wy > 0 ? 3 : -3; }
+            if (k.pageUpKey.wasPressedThisFrame) back += 12;
+            if (k.pageDownKey.wasPressedThisFrame) back -= 12;
+            if (k.homeKey.wasPressedThisFrame) back = max;
+            if (k.endKey.wasPressedThisFrame) back = 0;
+            back = Mathf.Clamp(back, 0, max);
         }
 
         public void SetOpen(bool on)
@@ -166,7 +184,7 @@ namespace SailOut
                 else if (e.keyCode == KeyCode.Tab) { TabComplete(e.shift); e.Use(); }
                 else if (e.keyCode == KeyCode.UpArrow) { Hist(-1); e.Use(); }
                 else if (e.keyCode == KeyCode.DownArrow) { Hist(+1); e.Use(); }
-                else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { string l = input; input = ""; histPos = -1; cycle = null; Run(l); e.Use(); logScroll.y = float.MaxValue; focus = true; }
+                else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { string l = input; input = ""; histPos = -1; cycle = null; Run(l); e.Use(); back = 0; logScroll.y = float.MaxValue; focus = true; }
                 else if (e.keyCode == KeyCode.Escape) e.Use();
             }
             float w = sz.x - 40, x = 20, y = 16;
@@ -182,9 +200,12 @@ namespace SailOut
 
             // the log: last `shown` lines
             var mono = new GUIStyle(SoUi.Mono) { fontSize = 18, richText = true };
-            int start = Mathf.Max(0, log.Count - shown);
-            for (int i = start; i < log.Count; i++)
+            int start = Mathf.Max(0, log.Count - shown - back);
+            int end = Mathf.Min(log.Count, start + shown);
+            for (int i = start; i < end; i++)
                 GUI.Label(new Rect(x + 8, y + 6 + (i - start) * line, w - 16, line), "<color=#d8e0f2>" + log[i] + "</color>", mono);
+
+            if (back > 0) GUI.Label(new Rect(x + w - 330, y + logH - 26, 320, 24), "<color=#e8c15c>^ scrolled back " + back + "  (End = latest)</color>", new GUIStyle(mono) { fontSize = 16, alignment = TextAnchor.MiddleRight });
 
             // the input
             var ir = new Rect(x, y + logH + 4, w, 44);
