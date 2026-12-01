@@ -25,6 +25,14 @@ namespace Hardlight.Tests
         static SplashSequence Seq(string scene) => SplashScene.Get(scene).Seq;
 
         [Test]
+        public void LoadHold_LiftsWhenDressed_OrAfterTheCap()
+        {
+            Assert.IsFalse(HlGame.LoadHoldDone(false, 1), "still building: the splash stays");
+            Assert.IsTrue(HlGame.LoadHoldDone(true, 1), "dressing built: lift");
+            Assert.IsTrue(HlGame.LoadHoldDone(false, HlGame.MaxHoldFrames), "never stuck on a build that does not come");
+        }
+
+        [Test]
         public void EveryScene_LoadsItsLayersThroughItsRefsAsset_FromArtNotResources()
         {
             foreach (var name in Scenes)
