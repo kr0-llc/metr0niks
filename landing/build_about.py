@@ -15,8 +15,9 @@ def split(raw):
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 def figs(items): return '<div class="gal g3">'+''.join(f'<figure><button type="button" class="zoom" data-src="{IMG}{f}.webp" aria-label="Enlarge: {c}"><img src="{IMG}{f}.webp" loading="lazy" alt="{c}"></button><figcaption>{c}</figcaption></figure>' for f,c in items)+'</div>'
 ART=[]
-def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None):
-    ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js))
+STAMPS={'early-prototypes':'Before Oct 31 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Nov 2026','propaganda':'The world','sailout':'Nov 29 to now'}
+def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None,stamp=''):
+    ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js,stamp=STAMPS.get(id,'')))
 # 01 game
 def card(n,t,d): return f'<div class="lcard"><span class="ln">{n}</span><h3>{t}</h3><p>{d}</p></div>'
 LOOP=''.join([card('1','Build','In the Krew garage you bolt a mech together from salvaged parts. Every part is a tradeoff between power, armour, speed and heat, so a bigger gun makes you slower and hotter.'),
@@ -31,8 +32,10 @@ FUN=''.join([card('◆','The heavy hit','Your heavy weapon charges on its own an
  card('◆','Better together','Everything works solo. In co-op you add Tandem Perfects and a shield partner while the other flanks.')])
 WORLD='<p class="lede">Metr0niks is a city that covers the planet, with almost no wilderness left. It is run by <b>The State</b> and its open cronies, the megacorps, whose riot drones, police walkers and rooftop snipers keep every district in line. Their Uplinks, lit comms towers on the skyline, tie it all to one grid.</p><p class="lede">You are <b>the Krew</b>: libertarians from the favelas and the underbelly who scrap mechs together out of what the city throws away. Dao runs the garage, Dz33 hacks, Spooky J turns the wrenches, and you pilot. Take the city one district at a time, from the Undercity to the Foundry Belt and beyond.</p>'
 TLDR='<div class="tldr"><b>TL;DR</b><p>A fast, arcade co-op mech brawler. Build a scrap mech, drop into a State district, tear it down with your guns and the city itself, hack the Uplink, beat the boss and get out with the scrap. Lose, and you keep the garage.</p><p><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a> <a class="btn ghost" href="https://metr0niks.web.app/">Try the browser version</a></p></div>'
+WHATIS='<p class="slug">Tear down the State one district at a time in a scrap-built mech, with a friend or on your own.</p><p class="lede">Drop into a megacity that covers the whole world in Metr0niks, a fast co-op mech extraction brawler. Bolt your mech together from salvaged parts, each one a tradeoff between power, armour, speed and heat, then drive it through a State district in real time. Land your heavy weapon on the beat, hack the city\'s grid with Netsight to turn its own defences against it, and bring pillars and overpasses crashing down on the security forces hunting you. Take down the Juggernaut guarding the district\'s Uplink and fight your way to extraction, because scrap only counts if you get out. Lose the run and the alarm resets, but your garage stays, so every climb starts stronger.</p>'
 art('game','The game','What Metr0niks is, in a minute.','c1','A fast co-op mech brawler where the city itself is your weapon.',[
  ('The look','',figs([('c1','Hardlight Raid'),('c4','Netsight turns the city into a grid'),('c5','Red-line transit')])),
+ ('What it is','',WHATIS+figs([('mc-garage','The Krew garage at night')])),
  ('How a run plays','','<div class="loop">'+LOOP+'</div>'+figs([('c2','Twin seat'),('c3','Skyline cut')])),
  ("What's fun",'','<div class="loop fun">'+FUN+'</div>'),
  ('A taste of the world','',WORLD+figs([('c6','Cold boot')])),
@@ -41,7 +44,7 @@ art('game','The game','What Metr0niks is, in a minute.','c1','A fast co-op mech 
 secs=[]
 for k in ['old','ideas','voxel','ink','labs']:
     st,h2,pre,subs=split(frag(k));secs.append((h2,st,pre+''.join(f'<h3>{a}</h3>{b}' for a,b in subs)))
-art('early-prototypes','Early Prototypes','From a night of pitch boards to a co-op mech game.','proto-world','Every look we tried and every prototype we threw away, in the order it happened: a 2.5D cartoon, a voxel city, an ink proof of concept and a handful of labs.',secs,stat=[('~100','pieces of art, from the first pitch boards to today'),('4','looks tried before the ink one stuck')])
+art('early-prototypes','Early Prototypes','From a night of pitch boards to a co-op mech game.','proto-world','From a night of pitch boards to a co-op mech game: every look we tried and every prototype we threw away, in the order it happened.',secs,stat=[('~100','pieces of art, from the first pitch boards to today'),('4','looks tried before the ink one stuck')])
 # 03 hardlight
 st,h2,pre,subs=split(frag('hardlight'))
 art('hardlight','Prototype: Hardlight','The main game at the moment: concepts, the city, the ? stops.','c1',re.sub('<.*?>','',pre) or 'Hardlight Raid started as one more prototype and became the game on Nov 15.',[(a.replace(': the ? stops',' stops') if 0 else a,'',b) for a,b in subs],stat=[('3','kinds of ? stop on every route')],extra_js=True)
@@ -121,7 +124,7 @@ for i,a in enumerate(ART):
     stat=''.join(f'<div class="fact"><b>{x}</b><span>{y}</span></div>' for x,y in (a['stat'] or []))
     secs=''.join(f'<section class="sec reveal" id="sec-{slug(h)}">'+(f'<span class="stamp">{s}</span>' if s else '')+f'<h2>{h}</h2>{b}</section>' for h,s,b in a['secs'])
     body=f'''<nav class="crumbs" aria-label="Breadcrumb"><a href="/metr0niks/about/">Readme</a> / {a["t"]}</nav>
-<div class="ahero"><div class="eyebrow">{a["n"]} · ARTICLE</div><h1>{a["t"]}</h1><p>{a["lede"]}</p>{f'<div class="stats">{stat}</div>' if stat else ''}</div>
+<div class="ahero"><div class="eyebrow">{a["n"]} · ARTICLE{(" · "+a["stamp"].upper()) if a["stamp"] else ""}</div><h1>{a["t"]}</h1><p>{a["lede"]}</p>{f'<div class="stats">{stat}</div>' if stat else ''}</div>
 <div class="layout"><aside class="toc" aria-label="On this page"><div class="h">On this page</div>{toc}</aside><div><div class="mtoc">{toc}</div>{secs}</div></div>
 <div class="pn"><a href="{p["url"]}"><img src="{IMG}{p["img"]}.webp" alt=""><div class="t"><small>← Previous</small><b>{p["t"]}</b></div></a><a class="next" href="{n["url"]}"><img src="{IMG}{n["img"]}.webp" alt=""><div class="t"><small>Next →</small><b>{n["t"]}</b></div></a></div>'''
     open(f'{A}/{a["id"]}.html','w',encoding='utf8').write(page(f'{a["t"]} · Metr0niks',a['d'],body,a['id'],a['js']))
