@@ -31,6 +31,7 @@ namespace SailOut.EditorTools
             var m = levels.gameObject.AddComponent<SoUplinkMission>();
             m.Levels = levels;
             m.Mech = Object.FindAnyObjectByType<SoMech>();
+            if (m.Mech) SoSpawnCatalogBuilder.Wire(m.Mech.transform.root.gameObject);   // D-1: the F4 enemy picker and `spawn`
             if (rebuild != null)
             {
                 // relays across the districts built so far (beacons drop onto the street or roof under them); the terminal in the

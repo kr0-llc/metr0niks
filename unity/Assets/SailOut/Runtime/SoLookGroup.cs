@@ -60,6 +60,7 @@ namespace SailOut
             list.Clear();
             foreach (var d in SoDrone.All) if (d) { d.GetComponentsInChildren(true, buf); list.AddRange(buf); }
             foreach (var d in FindObjectsByType<SoMaintDroid>(FindObjectsSortMode.None)) { d.GetComponentsInChildren(true, buf); list.AddRange(buf); }
+            foreach (var t in SoSpawnTarget.All) if (t) { t.GetComponentsInChildren(true, buf); list.AddRange(buf); }   // D-1: placed enemies are mobs too
             entries.Clear();
             Do(mobs, Profile.Mobs, list, false);
         }

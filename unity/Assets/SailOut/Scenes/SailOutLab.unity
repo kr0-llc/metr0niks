@@ -192,7 +192,7 @@ MonoBehaviour:
     Note: every FRAME and Protofactor mech and robot, 72 prefabs in rows by family
   - Name: Foundry v2
     Scene: Assets/SailOut/Levels/FoundryV2.unity
-    Note: 'The Works from the Industrial Zone pack: 15 pack pieces, 279 grey boxes, 9 floor paints'
+    Note: 'The Works from the Industrial Zone pack: 15 pack pieces, 279 textured boxes (16 swapped to pack parts, 14 pipe runs to Mega_pipes, 2 swap targets kept as boxes), 46 props, 9 floor paints, 532 static objects; night: 46 lights (21 lane poles, 21 of them pack Lights_C_03), 8 smoke plumes, 64 glowing boxes, 5 fire groups, 6 canyon lights, 13 non-URP pack materials swapped; 46 props (Barrier_03 x5, Barrier_04 x6, Crates_01 x3, Pipe_support_01 x6, Barrels_B_01 x3, Pipe_support_02 x2, Barrier_05 x5, Barrels_B_02 x5, Barrier_01 x2, Pipe_support_03 x5, Barrels_A_02 x2, Barrier_02 x2), 19 spots rejected (blocked, or no part); parts Cooling_tower_02@1.20 Cooling_tower_02@1.05 Generator_B_03@1.15 Steel_refinery_06@0.95 Generator_B_03@1.05 Steel_refinery_06@0.85 Steel_refinery_09@1.00 Grain_terminal_01@1.20 Grain_terminal_01@1.05 Greeble_large@1.25 Steel_refinery_07@1.20 Steel_refinery_08@1.15 Generator_A_01@1.25 Warehouse_04@1.10 Steel_refinery_08@1.15 Generator_A_03@1.25; 0 part lookups missing; kept targets: Slate 468,100 77x30x18; Slate 445,40 3x134x18; 0 pipe runs kept, 8 short pipes (under 30 m) textured only'
   - Name: Neon Undercity
     Scene: Assets/SailOut/Levels/NeonUndercity.unity
     Note: 'Hardlight''s Undercity map: 309 buildings, 245 ads, 192 lamps, 132 cars, 57 sky pieces'

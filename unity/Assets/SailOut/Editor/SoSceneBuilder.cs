@@ -59,6 +59,7 @@ namespace SailOut.EditorTools
             rig.AddComponent<SoMenu>().Director = dir;   // Esc: pause menu (levels, look, settings, controls, feedback, quit)
             rig.AddComponent<SoFeedback>();              // F2: the shared feedback modal (unity/Assets/Feedback) tagged "sailout"
             rig.AddComponent<SoConsole>();               // `: dev console with autocomplete
+            SoSpawnCatalogBuilder.Wire(rig);             // F4: the enemy picker, `spawn` in the console
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             var uplink = SoUplinkScene.Build();
