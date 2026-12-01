@@ -33,6 +33,7 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Lobby");
+            Backdrop = AddBackdrop(root);
             HlUi.Img(root, "Shade", null, new Color(0.06f, 0.05f, 0.13f, 0.7f), Vector2.zero, new Vector2(4000, 3000), Mid);
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 10), new Vector2(1500, 900), Mid).rectTransform;
             HlUi.Label(card, "CO-OP MISSION", 90, PInk.Pink, new Vector2(0, 380), new Vector2(1400, 100), TextAnchor.MiddleCenter, true, 3f);
@@ -87,6 +88,23 @@ namespace Hardlight.Runtime.Ui
             start = HlUi.Button(r, "START", new Vector2(215, -310), new Vector2(340, 92), PInk.Pink, StartClicked, 46);
             leave = HlUi.Button(r, "LEAVE", new Vector2(535, -310), new Vector2(240, 92), HlUi.Dark, () => game.LeaveLobby(), 40);
             hint = HlUi.Label(r, "", 28, HlUi.Ink0, new Vector2(0, -385), new Vector2(1400, 40));
+        }
+
+        /// kr0 2026-12-01: the lobby shows the title's poster full-bleed from its first frame (no black screen, no 3D district built behind it
+        /// while the room opens). The 3D camera is off under it (HlGame.CameraFor, WorldShown).
+        public RawImage Backdrop { get; private set; }
+        public bool CoversScreen => Backdrop != null && Backdrop.texture != null;   // read in Phase.Lobby only, where the lobby is up (the Phase setter asks before Show runs)
+        static RawImage AddBackdrop(RectTransform root)
+        {
+            var go = new GameObject("Backdrop", typeof(RectTransform), typeof(RawImage));
+            go.transform.SetParent(root, false); go.transform.SetAsFirstSibling();
+            var rt = (RectTransform)go.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var img = go.GetComponent<RawImage>(); img.raycastTarget = false;
+            img.texture = Resources.Load<Texture2D>(TitleBackdrop.PosterPath(TitleScreen.SavedClip)) ?? Resources.Load<Texture2D>(TitleBackdrop.GaragePoster);
+            if (img.texture == null) img.color = new Color(0.06f, 0.05f, 0.13f, 1f);   // no poster: a solid ink night, never the black of an off camera
+            var fit = go.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            if (img.texture != null) fit.aspectRatio = (float)img.texture.width / img.texture.height;
+            return img;
         }
 
         static InputField Field(Transform parent, string placeholder, Vector2 pos, Vector2 size) => HlUi.Field(parent, placeholder, pos, size);

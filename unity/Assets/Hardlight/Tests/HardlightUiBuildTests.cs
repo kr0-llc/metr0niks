@@ -1123,6 +1123,21 @@ namespace Hardlight.Tests
             Assert.IsTrue(b.CoversScreen, "the 3D camera can be off");
         }
 
+        // kr0 2026-12-01: the co-op lobby shows a poster from its first frame, under its shade and card, so it never opens on black
+        [Test]
+        public void Lobby_ShowsThePosterBehindTheCard_FromItsFirstFrame()
+        {
+            var lobby = LobbyScreen.Create(g, null);
+            try
+            {
+                Assert.IsNotNull(lobby.Backdrop.texture, "a poster, not the off 3D camera");
+                Assert.IsTrue(lobby.CoversScreen, "the 3D district is not built or drawn behind the lobby");
+                Assert.AreEqual(0, lobby.Backdrop.transform.GetSiblingIndex(), "behind the shade and the card");
+                Assert.IsFalse(lobby.Backdrop.raycastTarget);
+            }
+            finally { Object.DestroyImmediate(lobby.gameObject); }
+        }
+
         [Test]
         public void Title_PosterFallback_ErrorTimeoutBatchReduced()
         {

@@ -66,7 +66,7 @@ namespace Hardlight.Runtime
         public int CameraIndex;                           // Settings: the camera view (CameraView), saved as hl.camera
         public bool RaidEnded => ended;
         /// True when the 3D district world is actually shown on screen (skip dressing builds at the 2D title backdrop / garage screens).
-        public bool WorldShown => Phase == Phase.Raid || Phase == Phase.Report || Phase == Phase.Lobby || (Phase == Phase.Title && title != null && title.Backdrop != null && title.Backdrop.NeedsWorld);
+        public bool WorldShown => Phase == Phase.Raid || Phase == Phase.Report || (Phase == Phase.Lobby && !(lobby != null && lobby.CoversScreen)) || (Phase == Phase.Title && title != null && title.Backdrop != null && title.Backdrop.NeedsWorld);
         static readonly Vector3 GaragePos = new Vector3(96f, 140f, -160f);
 
         void Awake() { Instance = this; }
@@ -607,7 +607,7 @@ namespace Hardlight.Runtime
         {
             var cam = run.Cam;
             orbit += Time.unscaledDeltaTime * 4f;
-            bool covered = (ph == Phase.Title && title.Backdrop.CoversScreen) || (ph == Phase.CityMap && cityMap.CoversScreen);   // UI S4: the 3D camera is off while the title loop (or its poster) or the city map (GDD-D230, its own camera) fills the screen
+            bool covered = (ph == Phase.Title && title.Backdrop.CoversScreen) || (ph == Phase.CityMap && cityMap.CoversScreen) || (ph == Phase.Lobby && lobby != null && lobby.CoversScreen);   // UI S4: the 3D camera is off while the title loop (or its poster) or the city map (GDD-D230, its own camera) fills the screen
             if (cam.enabled == covered) cam.enabled = !covered;
             if (ph == Phase.Title) { title.Backdrop.Place(cam, GaragePos, orbit); if (GarageMech != null) GarageMech.Turntable.rotation = Quaternion.Euler(0, 160f, 0); return; }
             if (ph == Phase.Garage || ph == Phase.Splash || ph == Phase.CityMap || ph == Phase.RestStop || ph == Phase.Collection)
