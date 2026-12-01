@@ -31,7 +31,7 @@ namespace Hardlight.Tests
                 var m = Raid.Mechs[0]; go.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); go.transform.LookAt(new Vector3(m.X, m.Y, m.Z));
             }
             public void Tick() => Hud.Tick(Raid, 0, Cam, Vector3.zero, false);
-            public Transform Piece(string name) { var t = Hud.transform.Find("Combat/" + name); Assert.IsNotNull(t, name); return t; }
+            public Transform Piece(string name) { var t = Hud.transform.Find("Combat/" + name) ?? Hud.transform.Find("Combat/CastList/" + name);   // GDD-D250: the cast rows sit under one group Assert.IsNotNull(t, name); return t; }
             public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); }
         }
 
