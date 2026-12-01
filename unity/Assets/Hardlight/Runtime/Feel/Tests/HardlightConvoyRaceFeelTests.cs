@@ -208,7 +208,7 @@ namespace Hardlight.Tests
                 Assert.GreaterOrEqual(s.Split(' ').Length, 5, s + ": a full line, not a fragment"); Assert.IsTrue(s.EndsWith(".") || s.EndsWith("!"), s);   // kr0's own words, desk 2026-12-01
                 StringAssert.DoesNotContain("BOSS", s.ToUpperInvariant(), "never BOSS in player text");
             }
-            Assert.IsTrue(w.Proposed, "the lines stay proposed until kr0 accepts them");
+            Assert.IsFalse(w.Proposed, "kr0 accepted the lines on the Review Desk 2026-12-01");
             Assert.IsEmpty(w.Unknown);
         }
 

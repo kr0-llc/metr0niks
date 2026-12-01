@@ -1,3 +1,4 @@
+# Canon: kr0 accepted the whole file on the Review Desk 2026-12-01 (sub-20261201072947-878).
 # Convoy race radio. Review Desk 2026-12-01 (sub-20261201042928-233): clampbolted accepted as written, the other four rewritten in kr0's own words.
 # Earlier: revised 2026-11-30 after kr0's Review Desk note: "they are so short they don't really read well. make sure they are clear.
 # reduce number. we don't want to spam either." Six slots, ONE line each, each a full sentence saying what happened and what to do.
@@ -9,8 +10,8 @@
   speaker: "Dz33"
   context: "Convoy race radio, comms card: the FIREWALL clock starts (truck leaves the depot; Dz33 holds the hacked truck's firewall, at 0:00 the State fires its kill switch)"
   text: "...Ok i'm patched into the truck. This firewall won't hold long. Watch the timer before the state pulls the kill sw1tch."
-  grounded_in: [char.dz33, faction.government]
-  status: "proposed"
+  grounded_in: [char.dz33]
+  status: "canon"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
 
 - id: "bark.convoy-radio-left30.1"
@@ -19,8 +20,8 @@
   speaker: "Dz33"
   context: "Convoy race radio, comms card: 0:30 left on the clock"
   text: "I'll lose my hack in 30s. Buy me time or we're co0ked."
-  grounded_in: [char.dz33, faction.government]
-  status: "proposed"
+  grounded_in: [char.dz33]
+  status: "canon"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
 
 - id: "bark.convoy-radio-clampbolted.1"
@@ -29,8 +30,8 @@
   speaker: "Dz33"
   context: "Convoy race radio, comms card: a State clamper bolts a clamp to the truck"
   text: "A State clamp is bolted to the truck. Shoot the clamp off to free it."
-  grounded_in: [char.dz33, faction.government]
-  status: "proposed"
+  grounded_in: [char.dz33]
+  status: "canon"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
 
 - id: "bark.convoy-radio-stopclear.1"
@@ -40,7 +41,7 @@
   context: "Convoy race radio, comms card: a stop is cleared and adds time"
   text: "Stop cleared, we've got time on the clock!"
   grounded_in: [char.dz33]
-  status: "proposed"
+  status: "canon"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
 
 - id: "bark.convoy-radio-delivered.1"
@@ -49,6 +50,6 @@
   speaker: "Dao Mandela"
   context: "Convoy race radio, comms card: the truck is delivered"
   text: "Good job out there. Spooky was right about you."
-  grounded_in: [char.dao-mandela, term.scrap]
-  status: "proposed"
+  grounded_in: [char.dao-mandela, char.spooky-j]
+  status: "canon"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"

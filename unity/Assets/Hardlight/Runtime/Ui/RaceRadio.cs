@@ -29,7 +29,7 @@ namespace Hardlight.Runtime.Ui
 
     public static class RaceLines
     {
-        // The lore-writer's revision (content/text/_proposed/2026-11-23-convoy-radio.yaml, 2026-11-30, status proposed until kr0 accepts it):
+        // The radio lines (content/text/bark/2026-11-23-convoy-radio.yaml, canon: kr0 accepted them 2026-12-01):
         // one clear sentence per kept slot, saying what happened and what to do. Apostrophes are fine (the HUD letter font has them).
         /// <summary>The beat a fired hazard's kind calls: a pour's floor, a sweep's arm (a drop waits for its kills: HazardCrush on its end; burst and live have no record).
         /// Those beats are silent since 2026-11-30 (no words); the mapping stays for the picker.</summary>

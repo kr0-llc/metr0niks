@@ -99,7 +99,7 @@ namespace Hardlight.Runtime.Ui
         public const string ConvoyStart = "Stay close. The truck only rolls with you.";
         public const string TruckStalled = "Truck is stalled. Get back to it.";
         public const string ForkAhead = "Checkpoint 2. Hold the ring.";   // GDD-D183: the fork is gone; the beat now opens checkpoint 2
-        public const string ConvoyDelivered = "Good job out there. Spooky was right about you.";   // the Delivered slot in kr0's words (content/text/_proposed/2026-11-23-convoy-radio.yaml, desk 2026-12-01)
+        public const string ConvoyDelivered = "Good job out there. Spooky was right about you.";   // the Delivered slot in kr0's words (content/text/bark/2026-11-23-convoy-radio.yaml, desk 2026-12-01)
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
         public const string PickupLit = "Pickup is lit. Get there and hold E.";
