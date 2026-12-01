@@ -17,10 +17,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheUndercity_HasSpansAndABandThreeDeck()
+        public void TheUndercity_HasABandThreeDeck()
         {
             var f = OpFlow.Facts(DistrictId.Undercity, StepKind.Uplink, 1);
-            Assert.GreaterOrEqual(f.Spans, P.ContractSpans); Assert.IsTrue(f.Deck); Assert.IsFalse(f.FurnaceDraft);
+            Assert.IsTrue(f.Deck); Assert.IsFalse(f.FurnaceDraft);
         }
 
         [Test]
@@ -41,7 +41,6 @@ namespace Hardlight.Tests
                     var k = op.Route[step]; if (!Ops.IsRaid(k)) continue;
                     var f = OpFlow.Facts(op.District, k, op.Alert);
                     var p = MissionMods.ForStep(seed * 31, 1, 0, op, step, OpFlow.Facts, P);
-                    Assert.IsTrue(MissionMods.Fits(p.Contract, k, f, P), $"seed {seed} step {step} {p.Contract}");
                     Assert.IsTrue(MissionMods.Fits(p.Condition, k, f), $"seed {seed} step {step} {p.Condition}");
                     if (k != StepKind.Convoy) Assert.AreNotEqual(Condition.HeatWave, p.Condition, "Heat wave only on the Foundry's Convoy");
                     Assert.AreEqual(Twist.None, p.Twist, $"seed {seed} step {step} twist (GDD-D215)");

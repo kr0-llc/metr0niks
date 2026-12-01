@@ -423,7 +423,7 @@ namespace Hardlight.Runtime
                 bannerRoot.gameObject.SetActive(false);
             }
             toast = Label(combatRoot, "", letter, 46, paper, Vector2.zero, 3f);
-            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -ToastY(false)));   // between the contract strip (to -164) and the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
+            Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -ToastY(false)));   // above the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
             // the scrap count top right (UI S4, canon hud-v1): a gear (the shout font has no ⚙) and the number, outlined, no panel
             var sp = Img(combatRoot, "Scrap", null, Ui.CrackdownStrip.Plate, new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
             scrapRoot = sp.rectTransform;
@@ -714,7 +714,7 @@ namespace Hardlight.Runtime
         public struct HudUp { public bool Vitals, Scrap, Tip, Extract, Comms, Partner, Strip, Coop; public int Effects; public Vector2 TipAt; }   // Strip: the objective strip (GDD-D211)
 
         /// The canvas rects (bottom-left origin) of the HUD pieces that are up, from the same numbers Build lays them out with. The toast and
-        /// the contract strip are left out: they come and go in seconds and the bar must not dance round them.
+        /// the Convoy clock's sub line are left out: they come and go in seconds and the bar must not dance round them.
         public static void BusyFor(Vector2 canvas, in HudUp up, List<Rect> into)
         {
             into.Clear();
@@ -907,7 +907,7 @@ namespace Hardlight.Runtime
             }
         }
 
-        /// The toast's centre, down from the canvas top: under the contract strip, or (a Convoy clock is up) under the clock, its OVERTIME sub line (op 2 playtest: OVERHEATED sat on the clock).
+        /// The toast's centre, down from the canvas top: its home, or (a Convoy clock is up) under the clock, its OVERTIME sub line (op 2 playtest: OVERHEATED sat on the clock).
         public const float ToastH = 56f;
         public static float ToastY(bool convoyClock) => convoyClock ? Mission.MissionHudText.RaceTop + 70f + 26f + 10f + ToastH * 0.5f : 192f;
         /// GF-7: a raid's start clears the last raid's toast ("Left on the floor: n" must not greet the next drop).
@@ -1072,6 +1072,8 @@ namespace Hardlight.Runtime
             return parts.Count == 0 ? null : "Host: " + string.Join(", ", parts);
         }
 
+        /// The runner sets it each frame: true draws the crosshair on Tick's aim point instead of the screen centre (HlInput.AimOffCentre).
+        public bool CrosshairAtAim;
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {
             localIdx = idx;
@@ -1151,7 +1153,10 @@ namespace Hardlight.Runtime
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
             var canvasRt = (RectTransform)transform;
-            if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), null, out var centre))
+            // centre, or on the aim point where the aim ray is not the camera's (Top-down, a lifted lens: CrosshairAtAim, set by the runner)
+            var at = CrosshairAtAim ? (Vector2)cam.WorldToScreenPoint(aim) : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (CrosshairAtAim && cam.WorldToScreenPoint(aim).z <= 0) at = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, at, null, out var centre))
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
             TickSniperPaint(r, m, cam);

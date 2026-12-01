@@ -667,7 +667,8 @@ function submitPage() {
     const s = subs.find(x => x.id === lastSent.id) || lastSent;
     box.append(el('div', { class: 'sent-box', role: 'status' }, el('b', {}, `Sent ${s.count || (s.ids || []).length} marks · ${String(s.at || '').slice(0, 16).replace('T', ' ')}`),
       el('span', {}, SUBSTATE(s)),
-      el('span', { class: 'how' }, [...new Set((s.items || []).map(x => x.owner || 'Project coordinator'))].map(t => 'Goes to ' + t).join(' · '))));
+      el('span', { class: 'how' }, [...new Set((s.items || []).map(x => x.owner || 'Project coordinator'))].map(t => 'Goes to ' + t).join(' · ')),
+      D.runUrl && s.status !== 'received' && s.notified !== 'sent' ? el('a', { class: 'btn small', href: D.runUrl, target: '_blank', rel: 'noopener' }, 'Wake Claude: open the routine, tap Run now') : null));
   }
   if (!ids.length) box.append(el('div', { class: 'empty' }, lastSent ? 'Nothing else staged.' : 'Nothing staged. Mark anything on the desk and it waits here.'));
   else {

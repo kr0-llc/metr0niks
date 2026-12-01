@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.Mission
     /// Pure: it reads the raid and writes nothing (TDD-D16); the EditMode tests call it directly.
     public static class ConvoyRaceText
     {
-        public const string Subtitle = "THE STATE IMPOUNDS THE TRUCK AT 0:00 · CLEAR STOPS FOR TIME";
+        public const string Subtitle = "AT 0:00 THE STATE FIRES ITS KILL SWITCH · CLEAR STOPS FOR TIME";
         public const string Standby = "STANDBY", Delivered = "DELIVERED";
         public const string CheckpointChip = "HOLD THE CHECKPOINT · 2 OF 3";   // GDD-D183: the furnace gate, checkpoint 2, the dock
         public const float PopLife = 1.8f, PopRise = 22f;                    // a pop by the clock: seconds up, canvas units it rises
@@ -267,7 +267,7 @@ namespace Hardlight.Runtime.Mission
             var m = ConvoyRaceText.MaxPop(lost); if (m != null) { maxPop.text = m; maxAge = 0f; maxPop.gameObject.SetActive(true); }
         }
 
-        /// One frame. `sub` places the subtitle (the IMPOUND line under the clock hides while it shows).
+        /// One frame. `sub` places the subtitle (the FIREWALL line under the clock hides while it shows).
         public void Tick(float dt, Raid r, Mech lm, Camera cam, Vector2 canvas, bool reduced)
         {
             canvasSize = canvas;

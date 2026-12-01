@@ -188,7 +188,7 @@ namespace Hardlight.Tests.QA
                 var t = r.Stats.Total(p);
                 total.Perfect += t.Perfect; total.Good += t.Good; total.Miss += t.Miss; total.Chunks += t.Chunks; total.Spans += t.Spans;
                 total.KillsLight += t.KillsLight; total.KillsHeavy += t.KillsHeavy; total.KillsCollapse += t.KillsCollapse; total.KillsKnock += t.KillsKnock;
-                total.ScrapKills += t.ScrapKills; total.ScrapCollapse += t.ScrapCollapse; total.ScrapContract += t.ScrapContract;
+                total.ScrapKills += t.ScrapKills; total.ScrapCollapse += t.ScrapCollapse; total.ScrapPay += t.ScrapPay;
             }
             if (waveStartTick >= 0) waves.Add(new JObj().Put("wave", curWave).Put("startSec", waveStartTick * Dt).Put("durationSec", (r.Tick - waveStartTick) * Dt).Put("cleared", false));
             int graded = total.Perfect + total.Good + total.Miss;
@@ -220,7 +220,7 @@ namespace Hardlight.Tests.QA
                 .Put("ring", new JObj().Put("perfect", total.Perfect).Put("good", total.Good).Put("miss", total.Miss)
                     .Put("perfectRate", graded > 0 ? (object)((double)total.Perfect / graded) : null).Put("heavyDenied", heavyDenied).Put("peakCombo", peakCombo))
                 .Put("scrap", new JObj().Put("dropped", scrapDropped).Put("fromKills", scrapFromKills).Put("held", held).Put("banked", r.Banked)
-                    .Put("perMinute", held / mins).Put("fromKillsCredited", total.ScrapKills).Put("fromCollapse", total.ScrapCollapse).Put("fromContract", total.ScrapContract))
+                    .Put("perMinute", held / mins).Put("fromKillsCredited", total.ScrapKills).Put("fromCollapse", total.ScrapCollapse).Put("fromPay", total.ScrapPay))
                 .Put("pods", new JObj().Put("spawned", podMarkers).Put("taken", podsTaken).Put("stolenByEnemies", podsStolen).Put("despawnedUntaken", podsGone))
                 .Put("bandwidth", new JObj().Put("earned", bwEarned).Put("spent", bwSpent).Put("secondsAtCap", ticksAtCap * Dt).Put("creditsWhileAtCap", wasteEvents).Put("final", TeamBw(r)))
                 .Put("powers", new JObj()

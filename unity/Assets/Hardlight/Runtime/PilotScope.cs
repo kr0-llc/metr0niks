@@ -17,6 +17,7 @@ namespace Hardlight.Runtime
                 case HlEv.Shot:
                 case HlEv.MechHit:
                 case HlEv.MechDead:
+                case HlEv.Relinked:   // GDD-D240
                 case HlEv.Heavy:
                 case HlEv.RingStart:
                 case HlEv.HeavyDenied:

@@ -41,9 +41,9 @@ namespace Hardlight.Tests
             Assert.That(HlInput.ClampPan(new Vector2(30, -20), mech, r), Is.EqualTo(new Vector2(30, -20)));
         }
 
-        // UX-4: a pod tag next to the contract card is moved off it, and two tags never share a spot.
+        // UX-4: a pod tag next to the top-left card slot is moved off it, and two tags never share a spot.
         [Test]
-        public void PodTags_StayOffTheContractCard_AndOffEachOther()
+        public void PodTags_StayOffTheTopLeftCard_AndOffEachOther()
         {
             var canvas = new Vector2(1920, 1080); var card = PodTagLayout.Card(canvas); float floor = -canvas.y * 0.5f + 330f;
             var tag = card.center + new Vector2(0, 10);

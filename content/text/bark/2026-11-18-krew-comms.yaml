@@ -17,7 +17,7 @@
   kind: bark
   speaker: "Dao Mandela"
   context: "Raid comms card, CommsBeat.GetToUplink (wave 4 cleared, the Uplink lights)"
-  text: "Contract is the Upl1nk. Go earn it."
+  text: "The job is the Upl1nk. Go earn it."
   grounded_in: [char.dao-mandela, place.extraction-point, term.scrap]
   status: proposed
   source: "lore-writer, 2026-11-18, 2026-11-18-krew-comms; kr0 accepted on the Review Desk 2026-11-20"

@@ -22,7 +22,7 @@ export function parseBacklog(text, file = 'design/backlog.md') {
     if (c.every((x) => /^-+$/.test(x))) return;
     const [title, rule] = c;
     if (!title || lab) return;
-    // The Contracts and Settings rows hold several features in one cell: split them so each can be scored alone.
+    // The Settings row holds several features in one cell: split them so each can be scored alone.
     const parts = splitCompound(title, rule);
     for (const p of parts) {
       out.push({ id: slug(`${area}-${p.title}`), title: p.title, rule: p.rule, area, source: 'backlog', expect: 'missing', docRef: `${file}:${i + 1}` });

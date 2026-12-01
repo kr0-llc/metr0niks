@@ -173,7 +173,7 @@ namespace Hardlight.Tests.QA
                     ulong live = raid.StateHash(), again = log.Replay().StateHash();
                     body.Put("replayHashMatch", live == again);
                 }
-                head.Put("plan", new JObj().Put("contract", plan.Contract.ToString()).Put("condition", plan.Condition.ToString()).Put("twist", plan.Twist.ToString()));
+                head.Put("plan", new JObj().Put("condition", plan.Condition.ToString()).Put("twist", plan.Twist.ToString()));
                 head.Put("garage", garage);
             }
             catch (Exception e) { error = e.GetType().Name + ": " + e.Message + " | " + FirstLines(e.StackTrace, 4); }

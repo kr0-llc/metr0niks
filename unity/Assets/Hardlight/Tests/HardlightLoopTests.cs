@@ -18,7 +18,7 @@ namespace Hardlight.Tests
         static void Run(Raid r, int ticks, byte b = 0) { for (int t = 0; t < ticks; t++) r.Step(new[] { Idle(r.Mechs[0], b) }); }
         static int Count(Raid r, HlEv type) { int n = 0; foreach (var e in r.Events) if (e.Type == type) n++; return n; }
         static Loadout With(params string[] ids) { var l = Loadout.Starter(); foreach (var id in ids) l.Fitted[(int)Parts.Get(id).Slot] = id; return l; }
-        static LevelPlan PlanOf(Contract c, Condition k, Twist t, int level = 1) => new LevelPlan { Level = level, Contract = c, Condition = k, Twist = t };
+        static LevelPlan PlanOf(Condition k, Twist t, int level = 1) => new LevelPlan { Level = level, Condition = k, Twist = t };
         static Campaign Fresh(int bank = 0) { var s = CampaignSave.NewCampaign(7); s.Bank = bank; return new Campaign(s); }
 
         // ---- parts and stats
@@ -143,14 +143,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThePlan_IsDeterministic_AndNeverRepeatsAContract()   // GDD-D215: the climb draws no condition for now
+        public void ThePlan_IsDeterministic()   // GDD-D215: the climb draws no condition for now
         {
             for (int seed = 1; seed < 40; seed++)
                 for (int lv = 2; lv <= 5; lv++)
                 {
-                    var a = LevelPlan.For(seed, lv); var b = LevelPlan.For(seed, lv); var p = LevelPlan.For(seed, lv - 1);
-                    Assert.AreEqual(a.Contract, b.Contract); Assert.AreEqual(a.Twist, b.Twist);
-                    Assert.AreNotEqual(p.Contract, a.Contract);
+                    var a = LevelPlan.For(seed, lv); var b = LevelPlan.For(seed, lv);
+                    Assert.AreEqual(a.Level, b.Level); Assert.AreEqual(a.Condition, b.Condition); Assert.AreEqual(a.Twist, b.Twist);
                 }
         }
 
@@ -229,28 +228,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(p.Id, d.PodId);
         }
 
-        // ---- contracts and conditions
-
-        [Test]
-        public void AContract_PaysItsScaledScrapToEveryLivingMech()
-        {
-            var r = Quiet(null, 3, PlanOf(Contract.WreckingCrew, Condition.HeatWave, Twist.Wave4Elite, 3));
-            int W = r.District.Grid.W, D = r.District.Grid.D;
-            foreach (var c in new System.Collections.Generic.List<Chunk>(r.District.Chunks))
-            {
-                if (c.Kind != ChunkKind.Block || c.State != ChunkState.Standing || c.Cells.Count == 0 || r.Stats.Total(0).Blocks >= RulesProfile.Default.ContractBlocks) continue;
-                int i = c.Cells[0]; r.District.Damage(i % W, i / (W * D), (i / W) % D, c.Hp + 1f, 0);      // shot out by the mech
-            }
-            r.Step(new[] { Idle(r.Mechs[0]) });
-            Assert.IsTrue(r.ContractDone);
-            Assert.AreEqual(18, LevelPlan.Pay(RulesProfile.Default, 3));
-            Assert.AreEqual(LevelPlan.Pay(RulesProfile.Default, 3), r.Mechs[0].Scrap);
-        }
+        // ---- conditions
 
         [Test]
         public void Reinforced_PillarsX115_OtherChunksX15()
         {
-            var plain = Quiet(); var hard = Quiet(null, 1, PlanOf(Contract.FullCombo, Condition.Reinforced, Twist.Wave4Elite));
+            var plain = Quiet(); var hard = Quiet(null, 1, PlanOf(Condition.Reinforced, Twist.Wave4Elite));
             for (int i = 2; i < 60; i++)
             {
                 var a = plain.District.Chunks[i]; var b = hard.District.Chunks[i];
@@ -262,7 +245,7 @@ namespace Hardlight.Tests
         [Test]
         public void HeatWave_DrainsHeat30PercentSlower()
         {
-            var r = Quiet(null, 1, PlanOf(Contract.FullCombo, Condition.HeatWave, Twist.Wave4Elite)); var m = r.Mechs[0];
+            var r = Quiet(null, 1, PlanOf(Condition.HeatWave, Twist.Wave4Elite)); var m = r.Mechs[0];
             m.Heat = 50; Run(r, 60);
             Assert.AreEqual(50 - RulesProfile.Default.HeatDrain * RulesProfile.Default.HeatWaveDrain, m.Heat, 0.2f);
         }
@@ -271,7 +254,7 @@ namespace Hardlight.Tests
         public void ScrapStorm_AddsADroneAWave()
         {
             WaveTable.Counts(RulesProfile.Default, 1, 1, null, out int d0, out _, out _);
-            WaveTable.Counts(RulesProfile.Default, 1, 1, PlanOf(Contract.FullCombo, Condition.ScrapStorm, Twist.Wave4Elite), out int d1, out _, out _);
+            WaveTable.Counts(RulesProfile.Default, 1, 1, PlanOf(Condition.ScrapStorm, Twist.Wave4Elite), out int d1, out _, out _);
             Assert.AreEqual(d0 + 1, d1);
         }
 
@@ -448,7 +431,7 @@ namespace Hardlight.Tests
         [Test]
         public void AReplayWithAPartLoadoutAndACondition_GivesTheSameHash()
         {
-            var lo = With("shotgun", "strider", "fusion"); var plan = PlanOf(Contract.WreckingCrew, Condition.HeatWave, Twist.DeeperInsertion, 2);
+            var lo = With("shotgun", "strider", "fusion"); var plan = PlanOf(Condition.HeatWave, Twist.DeeperInsertion, 2);
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { lo }, 2, plan);
             var log = new InputLog(HlTune.Seed, 1, new[] { lo }, 2, plan); var ap = new HlAutopilot(0); var inp = new PilotInput[1];
             for (int t = 0; t < 60 * 25; t++) { inp[0] = ap.Next(r); log.Record(inp); r.Step(inp); r.Events.Clear(); }

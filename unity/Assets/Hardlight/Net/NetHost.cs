@@ -104,6 +104,8 @@ namespace Hardlight.Netplay
         // and alert. OpId 0: no op, the room plays the climb level. Sent at the end of the Lobby message, so every guest knows which op
         // step its result names.
         public int OpId, OpStep, OpAlert; public byte OpKind;
+        /// <summary>GDD-D234: the host's op time banked for the room's op (Campaign.OpTicksFor; HlGame.PushRoomOp sets it), sent in the Setup.</summary>
+        public int OpTicks;
         public Action BeforeRaid;                 // asked first thing when the raid is set up: the game pushes its current op (SetOp) and seed
         public void SetOp(int id, int step, byte kind, int alert)
         {
@@ -156,6 +158,7 @@ namespace Hardlight.Netplay
             setup = new RaidSetup { Seed = Seed, DistrictSeed = HlTune.Seed, Level = lvl, Players = Players, Plan = PlanSource?.Invoke() ?? LevelPlan.For(Seed, lvl), Loadouts = loadouts, Move = TuneSource?.Invoke(), Rules = RaidSetup.WireRules(RulesSource?.Invoke()), Spec = SpecSource?.Invoke() };
             setup.DevRoom = DevRoomNow || DevSetup(setup);   // TDD-D50 (c): Setup bit 16; round 2 (EX-1): the host's dev tune or rules switch too
             setup.CrackStart = RoomCrack();   // GDD-D158: the room's meter
+            setup.OpTicks = OpId > 0 ? Math.Max(0, Math.Min(OpProgress.MaxOpTicks, OpTicks)) : 0;   // GDD-D234: the host's op timer for the room's op
             int maxRtt = 0; foreach (var p in PilotList) if (p.Slot != 0) maxRtt = Math.Max(maxRtt, p.PingMs);
             DelayTicks = DelayFor(maxRtt);
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;

@@ -247,7 +247,7 @@ namespace Hardlight.Tests
             PressAndRelease(keyboard.escapeKey);
             for (int i = 0; i < 3; i++) yield return null;
             Assert.AreEqual(Phase.Garage, game.Phase);
-            Assert.AreEqual(seed, game.ChosenSeed, "DROP IN, Esc gives the same contract and condition back");
+            Assert.AreEqual(seed, game.ChosenSeed, "DROP IN, Esc gives the same seed and condition back");
         }
 
         [UnityTest]

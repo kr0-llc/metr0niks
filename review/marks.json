@@ -6240,24 +6240,85 @@
       "done_note": "Retired to content/text/_retired/."
     },
     "text-2026-11-23-chapel-vows": {
-      "mark": "change",
-      "note": "i like the slay the spire approach where you just get the lore text. so \"Hang one armour plate on the token wall. You'll dash sooner without it.\" becomes \"Hang an armour plate on the chapel wall...\" then under it is info like \"dash cooldown 1.0 s (was 1.3), max armour x0.9\" but formatted well and icon heavy.",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261130183352-641",
-      "rev": "a6a8c670",
-      "at": "2026-11-30T18:06:58.066Z",
-      "done": true,
-      "done_note": "Revised: lore line plus icon stat rows; vow cards in game render them (VowCardFace)."
+      "submission": "sub-20261201021618-140",
+      "rev": "bb9eb6c8",
+      "at": "2026-12-01T02:08:22.662Z",
+      "done": false
     },
     "text-2026-11-23-convoy-radio": {
       "mark": "change",
-      "note": "they are so short they don't really read well. make sure they are clear. reduce number. we don't want to spam either.",
+      "note": "change impound to something cooler like kill switch. like the state can kill the vehicle. the krew has hacked it temporarily. so maybe the timer is a countdown to the krew 'losing the firewall' or 'if we lose the firewall, the state can activate their kill switch and we'll be cooked for n0thing!\"",
       "keep": [],
-      "submission": "sub-20261130183352-641",
-      "rev": "f1bdb136",
-      "at": "2026-11-30T18:25:02.374Z",
-      "done": true,
-      "done_note": "Revised: five one-sentence beats, one line per 6 s at most; other beats silent."
+      "submission": "sub-20261201021618-140",
+      "rev": "afc68bdc",
+      "at": "2026-12-01T02:10:03.299Z",
+      "done": false
+    },
+    "art-asset-113": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261201021618-140",
+      "rev": "a445e4de",
+      "at": "2026-12-01T02:10:31.549Z",
+      "done": false
+    },
+    "text-2026-11-30-alert-level-names": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261201021618-140",
+      "rev": "08bbb166",
+      "at": "2026-12-01T02:10:51.866Z",
+      "done": false
+    },
+    "dec-gdd-d239": {
+      "mark": "accept",
+      "note": "keep it simple for the sake of visuals. we don't want to show explosions. so maybe we can use different wordings. its up to you.",
+      "keep": [],
+      "submission": "sub-20261201021618-140",
+      "rev": "d798425b",
+      "at": "2026-12-01T02:12:17.827Z",
+      "done": false
+    },
+    "dec-tdd-d58": {
+      "mark": "accept",
+      "note": "as part of the foundrylab so i can switch between foundry v1 (hardlight) and foundry v2 (sailout)\n",
+      "keep": [],
+      "submission": "sub-20261201025902-453",
+      "rev": "ffb13f8c",
+      "at": "2026-12-01T02:58:44.327Z",
+      "done": false
+    },
+    "dec-tdd-d57": {
+      "mark": "change",
+      "note": "this new pack is only for foundry v2 that uses the imported unity asset pack. the original foundry will still use the orginal kit bash we made. we want to keep support for playing foundry in the hardlight game.",
+      "keep": [],
+      "submission": "sub-20261201021618-140",
+      "rev": "873d4289",
+      "at": "2026-12-01T02:13:43.620Z",
+      "done": false
+    },
+    "dec-gdd-d238": {
+      "mark": "accept",
+      "note": "a new Foundry 2 drawn for the pack and the three missions",
+      "keep": [],
+      "submission": "sub-20261201025902-453",
+      "rev": "74f412fa",
+      "at": "2026-12-01T02:58:05.606Z",
+      "done": false
+    },
+    "dec-tdd-d56": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261201025902-453",
+      "rev": "33c53335",
+      "at": "2026-12-01T02:58:58.764Z",
+      "done": false
     }
   }
 }

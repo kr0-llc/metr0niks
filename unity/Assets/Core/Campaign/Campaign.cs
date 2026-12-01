@@ -11,7 +11,7 @@ namespace Metr0niks.Core
     {
         public CampaignSave Save;
         public readonly RulesProfile Rules;
-        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask; }   // GDD-D224, GDD-D233: a cut vow is lost at load
+        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask | CampaignSave.RelinkSpikeBit; }   // GDD-D224, GDD-D233: a cut vow is lost at load (a carried Relink spike stays)
 
         // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
         // armour, the Chapel repair price) and the solo raid read this; Rules stays the base the vows apply to.
@@ -293,6 +293,29 @@ namespace Metr0niks.Core
             if (opId > 0) { if (p == null || !p.InOp || p.Op != opId) return false; p.Crack = reset ? 0 : Math.Max(p.Crack, end); return true; }   // EX-3: never lowers this op's meter, but a Liberation's extract resets it
             if (opId < 0) { Save.ClimbCrack = end; return true; }
             return false;
+        }
+
+        // ---- the whole-op timer (GDD-D234, kr0 2026-12-01: "whole op timer"): the Alert Level panel's clock runs from the first mission's drop to
+        // the op's end, like Risk of Rain 2's run timer. Mission time only: each finished mission's Raid.Tick is banked here; the ? stop's screen
+        // and the city map do not count. It starts over with every new run of the op (StartOp, a lost op, a won op: OpProgress.Clear, LoseOp).
+
+        /// <summary>The op time banked before the next mission of this op (opId > 0), in sim ticks: this pilot's own when its op in progress is
+        /// that op, else 0 (a climb raid, another pilot's op).</summary>
+        public int OpTicksFor(int opId)
+        {
+            var p = Save.OpState;
+            return opId > 0 && p != null && p.InOp && p.Op == opId ? Math.Max(0, Math.Min(OpProgress.MaxOpTicks, p.OpTicks)) : 0;
+        }
+
+        /// <summary>A mission's end (extract, death or quit; called with EndCrack, before the extract or the loss is applied): the raid's own
+        /// mission time (Raid.Tick) is added to this op's timer. Only this pilot's own op takes it. True when it banked. A lost op then starts the
+        /// timer over (LoseOp), and the op's last extract clears it with the op.</summary>
+        public bool EndOpTime(int opId, int ticks)
+        {
+            var p = Save.OpState;
+            if (opId <= 0 || p == null || !p.InOp || p.Op != opId) return false;
+            p.OpTicks = (int)Math.Min(OpProgress.MaxOpTicks, (long)Math.Max(0, p.OpTicks) + Math.Max(0, ticks));
+            return true;
         }
 
         // An extract: the player banks its wallet, its fitted non-starter parts wear by WearShare x damage taken / max armour,
@@ -697,15 +720,42 @@ namespace Metr0niks.Core
         }
 
         // The rules a solo raid plays under, over r (the vowed rules, or a dev profile): the types this op's Stolen plans exposed and the
-        // meter it starts at (GDD-D158: the op's, or the climb's outside an op; CrackNow). r itself when neither is set, so a raid with nothing
+        // meter it starts at (GDD-D158: the op's, or the climb's outside an op; CrackNow) and the op time banked (GDD-D234). r itself when none is set, so a raid with nothing
         // exposed and a meter at 0 is the same raid as before.
         public RulesProfile StopRules(RulesProfile r)
         {
             var p = Save.OpState; if (r == null) r = Rules;
             int exposed = p != null && p.InOp ? p.Exposed & Stops.ExposedMaskAll : 0;
-            int start = CrackNow;
-            if (exposed == 0 && start == 0) return r;
-            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; });
+            int start = CrackNow, relinks = CarriesRelink ? 1 : 0;   // GDD-D240: a carried Relink spike arms the solo raid
+            int opTicks = p != null && p.InOp ? OpTicksFor(p.Op) : 0;   // GDD-D234: the op timer banked so far (a view input, never hashed)
+            if (exposed == 0 && start == 0 && relinks == 0 && opTicks == 0) return r;
+            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; q.Relinks = relinks; q.OpTicksStart = opTicks; });
+        }
+
+        // ---- the Relink spike (GDD-D162, GDD-D240, kr0 2026-12-01: "Bazaar only"): a fixed card beside the stall's weapon, a flat cheap price,
+        // one carried, kept across missions, ops and a lost op until it fires; never in a Chapel. Solo only for now (the co-op jack is backlog).
+
+        public bool CarriesRelink => Save != null && (Save.Vows & CampaignSave.RelinkSpikeBit) != 0;
+        public int RelinkPrice => Math.Max(0, Rules.RelinkPrice);
+        /// <summary>True while the stall shows the Relink card: the stall is open this visit (a solo Bazaar, not walked on).</summary>
+        public bool RelinkOnSale => StallOpen;
+
+        /// <summary>Buys a Relink spike at the stall: pays RelinkPrice and carries it. It takes no goods slot and never closes the stall. Null or why not.</summary>
+        public string BuyRelink()
+        {
+            if (!StallOpen) return "the stall is closed";
+            if (CarriesRelink) return "you already carry one";
+            if (Save.Bank < RelinkPrice) return "not enough scrap";
+            Save.Bank -= RelinkPrice; Save.Vows |= CampaignSave.RelinkSpikeBit;
+            return null;
+        }
+
+        /// <summary>The carried spike fired in a solo raid (Mech.RelinkUsed): it is spent at once, whatever happens after (a lost mission, a quit, a
+        /// crash), GDD-D162 (6). True when one was dropped (save the file).</summary>
+        public bool SpendRelink()
+        {
+            if (!CarriesRelink) return false;
+            Save.Vows &= ~CampaignSave.RelinkSpikeBit; return true;
         }
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank
@@ -824,7 +874,7 @@ namespace Metr0niks.Core
             if (!ownStep || p == null || !p.InOp) return;
             p.Step = 0; p.Checkpoint = 0;
             p.Run = p.Run < int.MaxValue ? p.Run + 1 : 1;
-            p.StopDone = 0; p.StallBought = 0; p.Exposed = 0; p.Crack = 0;
+            p.StopDone = 0; p.StallBought = 0; p.Exposed = 0; p.Crack = 0; p.OpTicks = 0;   // GDD-D234: the op timer starts over with the new run
             p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();
         }
     }

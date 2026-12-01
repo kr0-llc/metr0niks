@@ -341,6 +341,7 @@ try {
     ok(sres.status === 200 && JSON.parse(sres.body).commit === 'abc1234', 'api: POST /api/submit/<id> runs Submit');
     ok((await get(api, '/api/submit/sub-1', { method: 'POST' })).status === 403, 'api: Submit needs X-Desk too');
     ok(/"readonly":false/.test((await get(api, '/')).body.toString()), 'with a store the page is not read only');
+    ok(!/"runUrl":"/.test((await get(api, '/')).body.toString()), 'no DESK_RUN_URL, no run link');
   } finally { api.close(); }
 }
 

@@ -41,10 +41,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AnUplinkRaid_ReadsNoConvoyRecords()
+        public void AnUplinkRaid_ReadsNoConvoyRecords()   // GDD-D206 slice C: the Undercity's own crew hazards U1 to U6 arm in its Uplink, never foundry.json's
         {
             var r = new Raid(RaidSpec.Uplink(), 4, 1, true, 4);
-            Assert.AreEqual(0, r.Doors.Count); Assert.AreEqual(0, r.Hazards.Count);
+            Assert.AreEqual(0, r.Doors.Count);
+            Assert.IsTrue(r.Hazards.All(h => h.Rec.Name.StartsWith("U")), string.Join(",", r.Hazards.Select(h => h.Rec.Name)));
         }
     }
 }

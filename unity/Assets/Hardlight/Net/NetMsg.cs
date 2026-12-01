@@ -29,13 +29,17 @@ namespace Hardlight.Netplay
         /// op, or the host's climb clock). One int32 after the flag byte, always sent; applied over the wire rules by Build and NewLog (RulesFor),
         /// never part of Rules itself, so a room with a meter is not a dev room (NetHost.DevSetup).</summary>
         public int CrackStart;
-        /// <summary>The rules every machine builds the raid from: the wire rules with CrackStart over them (the wire rules themselves at 0, so such
-        /// a raid is the raid as before).</summary>
+        /// <summary>GDD-D234 (protocol 117, kr0 2026-12-01 "whole op timer"): the op time the room banked before this mission (the host's
+        /// OpProgress.OpTicks for the room's op; 0 for a climb room), so every machine's Alert Level panel shows the same op timer. One int32 after
+        /// CrackStart. A view input: RulesFor puts it in RulesProfile.OpTicksStart, which no rule reads and no hash takes.</summary>
+        public int OpTicks;
+        /// <summary>The rules every machine builds the raid from: the wire rules with CrackStart and OpTicks over them (the wire rules themselves at 0,
+        /// so such a raid is the raid as before).</summary>
         public RulesProfile RulesFor()
         {
-            int start = Math.Max(0, CrackStart);
-            if (start == 0) return Rules;
-            return (Rules ?? RulesProfile.Default).With(q => q.CrackStart = start);
+            int start = Math.Max(0, CrackStart), op = Math.Max(0, OpTicks);
+            if (start == 0 && op == 0) return Rules;
+            return (Rules ?? RulesProfile.Default).With(q => { q.CrackStart = start; q.OpTicksStart = op; });
         }
         /// <summary>The spec a machine builds from: Spec with its Alert set to Level, or null for the plain one.</summary>
         public RaidSpec BuildSpec => Spec == null ? null : Spec.Alert == Level ? Spec : Spec.With(x => x.Alert = Level);
@@ -101,11 +105,12 @@ namespace Hardlight.Netplay
             bool warden = s.Rules != null && WaveTable.WardenSwitch(s.Rules);
             B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0) | (s.DevRoom ? RaidSetup.DevRoomBit : 0)));   // flag byte: see RaidSetup's bits
             I(s.CrackStart);   // protocol 32 (GDD-D158): the room's start meter
+            I(s.OpTicks);      // protocol 117 (GDD-D234): the room's op timer banked so far
             if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
             if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 11 (TDD-D37)
             if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 11 (TDD-D41)
             Bool(s.Plan != null);
-            if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
+            if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
             b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());
             return this;
         }
@@ -151,6 +156,8 @@ namespace Hardlight.Netplay
             int flags = b.ReadByte();
             s.CrackStart = I();   // protocol 32 (GDD-D158)
             if (s.CrackStart < 0 || s.CrackStart > CampaignSave.MaxCrack) throw new InvalidDataException("Crackdown start " + s.CrackStart + " out of range");
+            s.OpTicks = I();   // protocol 117 (GDD-D234)
+            if (s.OpTicks < 0 || s.OpTicks > OpProgress.MaxOpTicks) throw new InvalidDataException("op timer " + s.OpTicks + " out of range");
             if ((flags & 1) != 0)
             {
                 uint wh = b.ReadUInt32();
@@ -176,7 +183,7 @@ namespace Hardlight.Netplay
             }
             if ((flags & RaidSetup.WardenBit) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
             s.DevRoom = (flags & RaidSetup.DevRoomBit) != 0;                               // TDD-D50 (c): a dev pilot in the room
-            if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
+            if (Bool()) s.Plan = new LevelPlan { Level = I(), Condition = (Condition)I(), Twist = (Twist)I() };
             int n = b.ReadByte(); s.Loadouts = new Loadout[n];
             for (int i = 0; i < n; i++) s.Loadouts[i] = Loadout();
             return s;

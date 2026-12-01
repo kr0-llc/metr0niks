@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace Hardlight.Runtime
 {
-    // Where a drop-pod tag (the ring and its label under it) may sit on the HUD without printing over the contract card or over another tag
-    // (QA run 3, UX-4: "REPAIR 0.2" on the CONTRACT card, "REPAIRPAIR" from two labels). Pure numbers, so an EditMode test reads them.
+    // Where a drop-pod tag (the ring and its label under it) may sit on the HUD without printing over the top-left card slot or over another tag
+    // (QA run 3, UX-4: "REPAIR 0.2" on the card there, "REPAIRPAIR" from two labels). Pure numbers, so an EditMode test reads them.
     // Positions are canvas-centre coordinates in canvas pixels.
     public static class PodTagLayout
     {
         public const float HalfW = 100f, Above = 27f, Below = 62f, Gap = 8f;   // the label box: 200 wide, from 27 above the ring centre to 62 below
-        public static readonly Vector2 CardPos = new Vector2(40, 448), CardSize = new Vector2(470, 104);   // the contract card: top-left offset (x right, y down)
+        public static readonly Vector2 CardPos = new Vector2(40, 448), CardSize = new Vector2(470, 104);   // the top-left card slot: top-left offset (x right, y down)
 
         public static Rect Card(Vector2 canvas) => new Rect(CardPos.x - canvas.x * 0.5f, canvas.y * 0.5f - CardPos.y - CardSize.y, CardSize.x, CardSize.y);
         static Rect Box(Vector2 p) => new Rect(p.x - HalfW, p.y - Below, HalfW * 2, Above + Below);

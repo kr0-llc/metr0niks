@@ -63,9 +63,12 @@ namespace Hardlight.Runtime.Ui
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
 
         // GDD-D224, GDD-D222: the stall is not Dao's (Dao does not sell); the screen names it the Night Bazaar stall. LORE-WRITER may reword.
-        public const string BazaarPrompt = "A Night Bazaar stall under the El. One weapon on the rack, twice the garage price.\nWhat you buy is fitted now. Or walk on.";
+        public const string BazaarPrompt = "A Night Bazaar stall under the El. One weapon on the rack, twice the garage price, and a Relink spike under the counter.\nWhat you buy is yours now. Or walk on.";
         public const string StallShut = "The shutter's down: no more sales this visit.";
         public const string StallEmpty = "The stall has nothing you lack. Repair's still open.";   // GF-9: every weapon owned
+        /// GDD-D240: the Relink spike's card (LORE-D9: a fixer's chip that forces one cold reboot through the kill-code, then burns out). LORE-WRITER may reword.
+        public static string RelinkCard(int price, bool carried) =>
+            $"<size=24><b>RELINK SPIKE</b></size>   <b>{(carried ? "CARRIED" : price + " scrap")}</b>\nOnce, solo: when you go down, reboot 1.5 s and stand up with half armour. Burns out when it fires. One carried.";
         /// One stall card (GDD-D224: weapons only): the weapon's name, its price (or SOLD), and what it does once fitted. fitted: the pilot's fitted
         /// parts (CampaignSave.Fitted), so the card names its slot and the part it replaces (GF-4); null leaves that out.
         public static string GoodCard(int good, int price, bool sold, string[] fitted = null) =>
@@ -531,9 +534,10 @@ namespace Hardlight.Runtime.Ui
                 open = c.StallOpen;
                 stock = c.StallStock();
                 if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted), !sold && c.Progress.StallBought == 0 && c.Save.Bank >= c.StallPrice(stock[i])); }
+                if (open && c.RelinkOnSale) SetCard(cards++, StopText.RelinkCard(c.RelinkPrice, c.CarriesRelink), !c.CarriesRelink && c.Save.Bank >= c.RelinkPrice);   // GDD-D240: the fixed Relink card beside the weapon
                 Prompt.text = StopText.BazaarPrompt;
                 VowsLine.text = stock.Length == 0 ? StopText.StallEmpty : BoughtText(c, stock);   // GF-9: nothing left to sell says so plainly
-                if (stock.Length == 0) open = false;   // no cards, no buy prompt, no WALK ON: repair only
+                if (cards == 0) open = false;   // no cards, no buy prompt, no WALK ON: repair only
             }
             else if (stop == StopType.Defector)   // GDD-D153 (8), GDD-D154, GDD-D233: Expunge records, and Stolen plans while a type is left to expose
             {
@@ -661,7 +665,7 @@ namespace Hardlight.Runtime.Ui
             int bankBefore = game != null && game.Campaign != null ? game.Campaign.Save.Bank : 0;
             if (stopNow == StopType.Bazaar)
             {
-                err = game.BuyAtStall(card, out _);   // GDD-D224: weapons only, so nothing malfunctions
+                err = card >= stock.Length ? game.BuyRelink() : game.BuyAtStall(card, out _);   // GDD-D224: weapons only, so nothing malfunctions; GDD-D240: the card after them is the Relink spike
                 msg = err ?? "";
                 if (err == null) Bought(bankBefore, StopFeel.Sold, CardY(card));
                 Refresh(); return err;

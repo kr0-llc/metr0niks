@@ -232,6 +232,30 @@ namespace Hardlight.Tests
             Assert.Less(MechLensHide.HidePad, MechLensHide.ShowPad);
         }
 
+        // kr0 2026-11-30 ("i can't move the cross hair. its stuck to the character"): the P3 lift tipped the lens down over a big body and the aim
+        // rode the camera's centre ray onto the mech. The aim now comes from the unlifted lens, and the HUD draws the crosshair on that aim point.
+        [Test] public void ALiftedLens_AimsFromTheUnliftedLens_SoTheMousePitchStillMovesTheAim()
+        {
+            var go = new GameObject("lift aim test"); var camGo = new GameObject("lift aim cam");
+            bool lift = Hardlight.Runtime.Dressing.LookProfile.BossLift; Hardlight.Runtime.Dressing.LookProfile.BossLift = true;
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>();
+                cc.Distance = 19f; cc.Height = 4f; cc.Shoulder = 0f; cc.Yaw = 0f; cc.Pitch = 0f;
+                var feet = Vector3.zero;
+                cc.Blockers.Add(new CamBlocker { Base = feet + new Vector3(0, 0, -4f), R = 1.5f, H = 10f });   // a big body right behind the mech
+                cc.SnapLens(); cc.Follow(feet, null, 1f);
+                Assert.IsTrue(cc.Lifted, "the body behind lifts the lens");
+                Assert.Greater(Vector3.Angle(cc.Cam.transform.forward, Vector3.forward), 20f, "the lifted lens looks down");
+                Assert.Less(Vector3.Angle(cc.AimRot * Vector3.forward, Vector3.forward), 1f, "the aim keeps the mouse's level look");
+                var input = new HlInput { Chase = cc };
+                Assert.IsTrue(input.AimOffCentre, "the crosshair leaves the screen centre while lifted");
+                cc.Pitch = 20f; cc.Follow(feet, null, 1f);
+                Assert.Less(Vector3.Angle(cc.AimRot * Vector3.forward, Quaternion.Euler(20f, 0f, 0f) * Vector3.forward), 1f, "the mouse pitch still moves the aim");
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); Hardlight.Runtime.Dressing.LookProfile.BossLift = lift; }
+        }
+
         [Test] public void AChaseLensPulledInByABodyBehindTheMech_HidesTheMech_AndTheOpenChaseShowsIt()
         {
             var go = new GameObject("lens hide test"); var camGo = new GameObject("lens hide cam"); var mech = GameObject.CreatePrimitive(PrimitiveType.Cube);

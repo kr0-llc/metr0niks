@@ -93,11 +93,8 @@ namespace Metr0niks.Core
         public float OverclockMul = 1.5f, OverclockDmg = 1.25f, OverclockEndLockMul = 1f, OverclockTime = 15f;
         public float EnemyOverclockMul = 2f;
 
-        // ---- contracts and conditions
-        // GDD Contracts: 15 scrap x (1 + 0.10 x (level - 1)), rounded half up (was 35 x the scrap scale, an M2 tuning choice; garage rework 3a);
-        // Wrecking crew counts blocks (voxels) of chunks a mech broke, not chunks of any cause.
-        public int ContractSpans = 2, ContractBlocks = 400;
-        public float ContractPay = 15f, ContractPayStep = 0.10f, HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
+        // ---- conditions
+        public float HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
 
         // ---- garage and economy
         public float PriceScale = 1.75f, UpgradeDmg = 0.1f, WearShare = 0.1f;
@@ -120,7 +117,17 @@ namespace Metr0niks.Core
         // ---- the solo raid's campaign inputs, built by Campaign.StopRules (a co-op raid takes CrackStart from RaidSetup instead).
         // The defaults change nothing and hash nothing (Raid.HashCrackdown hashes them only when set), so every golden and replay stays as it was.
         public int WeakPoints;                   // GDD-D153 (8): State unit types the Stolen plans exposed (Stops.Unit bits): about 1 in Stops.PlansOneIn mobs of one carry a marker (Enemy.Exposed) and take x Stops.PlansDamage, after Trace
+        /// <summary>GDD-D162, GDD-D240 (kr0 2026-12-01): the Relink spike's charges for a solo raid (Campaign.StopRules sets 1 while the pilot carries one):
+        /// when the mech would go down it reboots for RelinkReboot s instead, then stands up where it fell with RelinkArmorFrac of max armour and
+        /// RelinkGuard s of no damage (GDD-D162's solo numbers). 0 (the default) changes nothing and hashes nothing. A co-op raid never reads it
+        /// (Raid gives charges to a lone mech only; the partner jack is backlog).</summary>
+        public int Relinks;
+        public float RelinkReboot = 1.5f, RelinkArmorFrac = 0.5f, RelinkGuard = 3f;
+        /// <summary>GDD-D233 (3), GDD-D240: the Night Bazaar's flat price for a Relink spike, every alert ("keep it cheap"; was 200 in GDD-D162).</summary>
+        public int RelinkPrice = 50;
         public int CrackStart;                   // GDD-D158: the op's (or the climb's) Crackdown meter at the start of the raid (Campaign.CrackNow); its tier is set silently on the first tick
+        public int OpTicksStart;                 // GDD-D234 (kr0 2026-12-01): the op time banked before this mission (OpProgress.OpTicks, sim ticks): a view input only, so the
+                                                 // Alert Level panel's timer runs across the whole op (AlertWords.OpClock). Never read by a rule, never hashed; a co-op raid takes it from RaidSetup.OpTicks
 
         public bool Has(Features f) => (Features & f) == f;
 

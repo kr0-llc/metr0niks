@@ -70,7 +70,9 @@ namespace Hardlight.Tests
 
         [Test] public void NoView_WithoutRecords_OrInAConvoy()
         {
-            Assert.IsFalse(CrewHazardView.Active(Uplink()), "no records");
+            Assert.IsTrue(CrewHazardView.Active(Uplink()), "the Undercity arms U1 to U6 (GDD-D206 slice C)");
+            var bare = Uplink(); bare.SetConvoyMap(new ConvoyMap { Hazards = new ConvoyHazardRec[0] });
+            Assert.IsFalse(CrewHazardView.Active(bare), "no records");
             var c = new Raid(RaidSpec.Convoy(2), 4, 1, true, 4); c.SetConvoyMap(new ConvoyMap { Hazards = new[] { Rec(c, HazardKind.Drop) } });
             Assert.IsFalse(CrewHazardView.Active(c), "the Convoy's hazards are ConvoyView's");
         }

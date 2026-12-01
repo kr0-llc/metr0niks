@@ -7,13 +7,13 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The Krew's race radio (GDD-D169 (6), Convoy fun rounds 1 and 1b): the IMPOUND race said, not only shown. Its own beats, said-mask and lines file
+    // The Krew's race radio (GDD-D169 (6), Convoy fun rounds 1 and 1b): the FIREWALL race said, not only shown. Its own beats, said-mask and lines file
     // (Resources/Text/krew-race-comms.json), shown through the Krew comms card's one outside entry point (CommsCard.Say), so CommsBeat's byte enum
     // and 32-bit said-mask stay as they are. The queue: one line every RaceQueue.Gap s at most and only on a card that has been clear for
     // RaceQueue.Quiet s, Dao's lines first, any other line waiting more than RaceQueue.MaxWait s dropped.
     // kr0 2026-11-30 (Review Desk, convoy radio: "they are so short they don't really read well. make sure they are clear. reduce number. we
     // don't want to spam either."): five race slots speak, one full-sentence line each (no variant pool): ClockStart, Left30, ClampBolted,
-    // and StopClear (the loss screen says the truck was impounded); Delivered is CommsBeat.ConvoyDelivered's line (Comms.cs). Every other beat stays in the enum (its byte and
+    // and StopClear (the loss screen says the kill switch fired); Delivered is CommsBeat.ConvoyDelivered's line (Comms.cs). Every other beat stays in the enum (its byte and
     // said-mask bit never move) but has no words, so it never reaches the card (RaceLines.Speaks).
     // View only: it reads sim events and polls the raid, and never writes a rule (TDD-D16).
     public enum RaceBeat : byte
@@ -44,10 +44,10 @@ namespace Hardlight.Runtime.Ui
         {
             switch (b)
             {
-                case RaceBeat.ClockStart: return new[] { "The impound clock is running: three minutes to get the truck to the dock." };   // MissionTune.RaceStart is 180 s (test-pinned)
-                case RaceBeat.Left30: return new[] { "Thirty seconds left. Clear a stop to add time, or the State takes the truck." };
+                case RaceBeat.ClockStart: return new[] { "I'm in the truck, but the State's firewall is fighting me. Three minutes to the dock before they fire the kill switch." };   // MissionTune.RaceStart is 180 s (test-pinned)
+                case RaceBeat.Left30: return new[] { "Thirty seconds of firewall left. Clear a stop to buy me time, or we're cooked for n0thing." };
                 case RaceBeat.ClampBolted: return new[] { "A State clamp is bolted to the truck. Shoot the clamp off to free it." };
-                case RaceBeat.StopClear: return new[] { "Stop cleared and time added to the clock. Get the truck moving to the next one." };
+                case RaceBeat.StopClear: return new[] { "Stop cleared, firewall patched, time on the clock. Get the truck moving to the next one." };
                 default: return null;
             }
         }

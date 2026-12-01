@@ -6,8 +6,8 @@
   slot: "ClockStart"
   kind: "bark"
   speaker: "Dz33"
-  context: "Convoy race radio, comms card: the IMPOUND clock starts (truck leaves the depot)"
-  text: "The impound clock is running: three minutes to get the truck to the dock."
+  context: "Convoy race radio, comms card: the FIREWALL clock starts (truck leaves the depot; Dz33 holds the hacked truck's firewall, at 0:00 the State fires its kill switch)"
+  text: "I'm in the truck, but the State's firewall is fighting me. Three minutes to the dock before they fire the kill switch."
   grounded_in: [char.dz33, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
@@ -17,7 +17,7 @@
   kind: "bark"
   speaker: "Dz33"
   context: "Convoy race radio, comms card: 0:30 left on the clock"
-  text: "Thirty seconds left. Clear a stop to add time, or the State takes the truck."
+  text: "Thirty seconds of firewall left. Clear a stop to buy me time, or we're cooked for n0thing."
   grounded_in: [char.dz33, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
@@ -37,7 +37,7 @@
   kind: "bark"
   speaker: "Dz33"
   context: "Convoy race radio, comms card: a stop is cleared and adds time"
-  text: "Stop cleared and time added to the clock. Get the truck moving to the next one."
+  text: "Stop cleared, firewall patched, time on the clock. Get the truck moving to the next one."
   grounded_in: [char.dz33]
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"

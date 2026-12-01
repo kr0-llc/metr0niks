@@ -1,0 +1,84 @@
+{
+  "id": "sub-20261201021618-140",
+  "at": "2026-12-01T02:16:18.140Z",
+  "status": "received",
+  "via": "desk",
+  "count": 7,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "text-2026-11-23-chapel-vows",
+      "title": "2026-11-23-chapel-vows",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: move the lines out of content/text/_proposed/"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio",
+      "title": "2026-11-23-convoy-radio",
+      "mark": "change",
+      "note": "change impound to something cooler like kill switch. like the state can kill the vehicle. the krew has hacked it temporarily. so maybe the timer is a countdown to the krew 'losing the firewall' or 'if we lose the firewall, the state can activate their kill switch and we'll be cooked for n0thing!\"",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: revise the named lines"
+    },
+    {
+      "id": "art-asset-113",
+      "title": "ASSET-113 Bell-E concept art: hero, four-view sheet, weapons callout",
+      "mark": "keep",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "art-director: move the starred images to canon (art/README.md section 5), status canon, npm run index:build"
+    },
+    {
+      "id": "text-2026-11-30-alert-level-names",
+      "title": "2026-11-30-alert-level-names",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: move the lines out of content/text/_proposed/"
+    },
+    {
+      "id": "dec-gdd-d239",
+      "title": "GDD-D239 (2026-12-01)",
+      "mark": "accept",
+      "note": "keep it simple for the sake of visuals. we don't want to show explosions. so maybe we can use different wordings. its up to you.",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    },
+    {
+      "id": "dec-tdd-d58",
+      "title": "TDD-D58 (2026-12-01)",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    },
+    {
+      "id": "dec-tdd-d57",
+      "title": "TDD-D57 (2026-12-01)",
+      "mark": "change",
+      "note": "this new pack is only for foundry v2 that uses the imported unity asset pack. the original foundry will still use the orginal kit bash we made. we want to keep support for playing foundry in the hardlight game.",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: revise the row with the note"
+    }
+  ],
+  "received_at": "2026-12-01T02:30:00Z",
+  "routed": [
+    "coordinator (message sent by the Run the Review Desk thread; it passes the Build Hardlight master plan items on)"
+  ]
+}

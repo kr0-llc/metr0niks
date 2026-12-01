@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.CityMap
 
         /// The caption over a kind's loop. The Uplink line never says "wave" (GDD-D228: the Uplink has a steady stream, not waves).
         public static string CaptionFor(StepKind k) =>
-            k == StepKind.Convoy ? "ESCORT THE TRUCK · BEAT THE IMPOUND CLOCK" : k == StepKind.Strike ? "PLANT A CHARGE AT EVERY GUARDED SITE"
+            k == StepKind.Convoy ? "ESCORT THE TRUCK · HOLD THE FIREWALL" : k == StepKind.Strike ? "PLANT A CHARGE AT EVERY GUARDED SITE"
             : k == StepKind.Uplink ? "SPLICE THE RELAYS · HACK IT · BEAT WHAT COMES" : k == StepKind.Liberation ? "HOLD THE ZONE THROUGH FIVE WAVES"
             : k == StepKind.Unknown ? "A STOP YOU ONLY SEE ON ARRIVAL" : "HOLD THE GROUND";
 

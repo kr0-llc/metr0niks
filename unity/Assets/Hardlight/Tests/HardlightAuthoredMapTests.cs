@@ -109,12 +109,14 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(lanes, 3, "lanes walled both sides for 60 m or more:" + report);
         }
 
-        // Streets west of the avenue's kerb: nothing at street level and 12 m of headroom over every cell.
+        // Streets west of the avenue's kerb: nothing at street level and 12 m of headroom over every cell, but the crew hazards' props
+        // (GDD-D206 slice C): U1's gas cage stands on the kerb by design, in its trigger's 3 m box (UndercityMapHazardLintTests).
         [Test]
         public void SlumStreetsStayClear()
         {
             var s = Spec; var lv = AuthoredMap.Build(s, UcKitShapes.Provider, 1); var g = lv.Grid;
             int kerb = lv.AvA - 4;
+            var props = FoundryMapMissions.Hazards(s);
             foreach (var r in s.Streets)
             {
                 if (r.Kind != "street" && r.Kind != "plaza") continue;
@@ -122,6 +124,7 @@ namespace Hardlight.Tests
                     for (int x = r.X; x < System.Math.Min(r.X + r.W, kerb); x++)
                     {
                         if (x >= lv.AvA - 4 && x < lv.AvA + 14 && lv.WestRampZ >= 0) continue;
+                        if (props.Exists(h => System.Math.Abs(x - h.Trigger[0]) <= 1 && System.Math.Abs(z - h.Trigger[2]) <= 1)) continue;
                         for (int y = 1; y <= 12; y++) Assert.AreEqual(0, g.Get(x, y, z), $"{r.Kind} at {x},{z} is built over at y {y}");
                     }
             }

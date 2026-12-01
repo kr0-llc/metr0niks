@@ -23,13 +23,13 @@ namespace Hardlight.Tests
         [TearDown] public void Drop() { Object.DestroyImmediate(g.gameObject); }
 
         static Raid MakeRaid(int players = 1, int level = 2) =>
-            new Raid(HlTune.Seed, players, false, HlTune.Seed, HlTune.MechSpeed, null, level, new LevelPlan { Level = level, Contract = Contract.BringItDown, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite });
+            new Raid(HlTune.Seed, players, false, HlTune.Seed, HlTune.MechSpeed, null, level, new LevelPlan { Level = level, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite });
 
-        static ReportScreen.Snap Snap(int kills = 24, int scrapKills = 31, int spans = 0, int scrapSpans = 0, bool done = false, int pay = 0, int revives = 0, int spent = 0)
+        static ReportScreen.Snap Snap(int kills = 24, int scrapKills = 31, int spans = 0, int scrapSpans = 0, int pay = 0, int revives = 0, int spent = 0)
             => new ReportScreen.Snap
             {
-                Total = new WaveStats { KillsWalker = kills, ScrapKills = scrapKills, Spans = spans, ScrapCollapse = scrapSpans, ScrapContract = pay, Revives = revives, ReviveSpent = spent },
-                ContractDone = done, ContractName = "Bring it down", Wave = 4, Carried = scrapKills + scrapSpans + pay - spent,
+                Total = new WaveStats { KillsWalker = kills, ScrapKills = scrapKills, Spans = spans, ScrapCollapse = scrapSpans, ScrapPay = pay, Revives = revives, ReviveSpent = spent },
+                Wave = 4, Carried = scrapKills + scrapSpans + pay - spent,
             };
 
         static void SetSnap(HlGame g, ReportScreen.Snap s) => typeof(HlGame).GetProperty("LastReport").SetValue(g, s);
@@ -44,12 +44,12 @@ namespace Hardlight.Tests
 
         static IEnumerable<Text> Texts(Component c) => c.GetComponentsInChildren<Text>(true);
 
-        // Review M2: the rule end to end, through the Sim's own scrap paths (the cube pickup, the contract pay, the revive), for both co-op slots;
+        // Review M2: the rule end to end, through the Sim's own scrap paths (the cube pickup, the revive), for both co-op slots;
         // then the bank (Campaign.Advance) and what BANKED prints on screen.
         [Test]
         public void Receipt_LinesSumToBanked()
         {
-            var plan = new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite };
+            var plan = new LevelPlan { Level = 2, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite };
             var r = new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, null, 2, plan, RaidFixtures.ReviveOn);   // GDD-D152: the revive rule path, on
             r.Enemies.Clear();
             var a = r.Mechs[0]; var b = r.Mechs[1];
@@ -61,8 +61,6 @@ namespace Hardlight.Tests
             r.Scraps.Add(new ScrapCube { X = b.X, Y = b.Y + 0.5f, Z = b.Z, Worth = 3, Settled = true, Source = RaidStats.SrcCollapse });
             Step(90);
             Assert.AreEqual(0, r.Scraps.Count, "every cube picked up");
-            r.Stats.At(0, 1).BestCombo = LevelPlan.Goal(r.Rules, Contract.FullCombo); Step(1);
-            Assert.IsTrue(r.ContractDone, "the contract paid");
             a.Dead = true; a.Armor = 0; a.Ring = -1; r.reviveCheck();
             Assert.IsFalse(a.Dead, "revived"); Assert.Greater(r.Stats.Total(1).ReviveSpent, 0, "the partner paid");
             for (int slot = 0; slot < 2; slot++)
@@ -85,7 +83,7 @@ namespace Hardlight.Tests
         [Test]
         public void Banked_ShowsTheTake_NotTheBank()
         {
-            var rep = Open(Snap(kills: 24, scrapKills: 31, spans: 2, scrapSpans: 6, done: true, pay: 2), bankBefore: 100, bankAfter: 139);
+            var rep = Open(Snap(kills: 24, scrapKills: 31, spans: 2, scrapSpans: 6, pay: 2), bankBefore: 100, bankAfter: 139);
             Assert.AreEqual("0", rep.BankText.text, "the count starts at 0");
             rep.Skip();
             Assert.AreEqual("39", rep.BankText.text);
@@ -111,18 +109,18 @@ namespace Hardlight.Tests
             Assert.IsTrue(normal.StampBox.gameObject.activeInHierarchy); Assert.IsFalse(normal.Shown.Any(l => l.label == PlayerWords.NotBanked));
         }
 
-        // ---- P2 (DP-12): the bounty, the untouched contract, the Liberation's floor line, the sub line
+        // ---- P2 (DP-12): the bounty, the Liberation's floor line, the sub line; GDD-D236: no contract line
 
         [Test]
-        public void Receipt_ContractNeverTouched_PrintsNoFailedLine()
+        public void Receipt_HasNoContractLine()   // GDD-D236
         {
-            Assert.IsFalse(ReportScreen.Receipt(Snap(done: false), 31, 0, 0).Lines.Any(l => l.Label.StartsWith("Contract")));
+            Assert.IsFalse(ReportScreen.Receipt(Snap(pay: 18), 49, 0, 0).Lines.Any(l => l.Label.ToUpperInvariant().Contains("CONTRACT")));
         }
 
         [Test]
         public void Receipt_LiberationBounty_HasItsOwnLine_AndTheSumHolds()
         {
-            var s = Snap(done: false, pay: 30); s.Bounty = 30; s.Liberation = true;
+            var s = Snap(pay: 30); s.Bounty = 30; s.Liberation = true;
             var r = ReportScreen.Receipt(s, 61, 0, 0);
             var line = r.Lines.Single(l => l.Label == ReportScreen.BountyLine);
             Assert.AreEqual("+30", line.Value);
@@ -130,10 +128,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Receipt_ContractPay_LeavesTheBountyOut()
+        public void Receipt_PayBesideTheBounty_IsTheMissionPayLine()   // a Convoy's pay rides in ScrapPay with no bounty line of its own
         {
-            var s = Snap(done: true, pay: 48); s.Bounty = 30; s.ContractProgress = 1;
-            Assert.AreEqual("+18", ReportScreen.Receipt(s, 79, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract")).Value);
+            var s = Snap(pay: 48); s.Bounty = 30;
+            var r = ReportScreen.Receipt(s, 79, 0, 0);
+            Assert.AreEqual("+30", r.Lines.Single(l => l.Label == ReportScreen.BountyLine).Value);
+            Assert.AreEqual("+18", r.Lines.Single(l => l.Label == PlayerWords.MissionPayLine).Value);
+            Assert.AreEqual(79, ReportScreen.Sum(r));
         }
 
         [Test]
@@ -147,18 +148,6 @@ namespace Hardlight.Tests
         public void Receipt_SubLine_OnlyBackToTheGarage()
         {
             Assert.IsTrue(ReportScreen.SubLineShown(false)); Assert.IsFalse(ReportScreen.SubLineShown(true));
-        }
-
-        [Test]
-        public void Receipt_ContractLine_PaidOrFailed()
-        {
-            Assert.AreEqual("+18", ReportScreen.Receipt(Snap(done: true, pay: 18), 49, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract")).Value);
-            var met = Snap(done: false); met.ContractProgress = 1;   // P2 (DP-12): a contract the pilot made a step on
-            var failed = ReportScreen.Receipt(met, 31, 0, 0).Lines.Single(l => l.Label.StartsWith("Contract"));
-            Assert.AreEqual(PlayerWords.Failed, failed.Value); Assert.AreEqual(0, failed.Signed);
-            Assert.AreEqual("Contract: Bring it down", failed.Label);
-            var none = Snap(); none.ContractName = null;
-            Assert.IsFalse(ReportScreen.Receipt(none, 31, 0, 0).Lines.Any(l => l.Label.StartsWith("Contract")), "no contract, no line");
         }
 
         [Test]
@@ -191,9 +180,9 @@ namespace Hardlight.Tests
         [Test]
         public void Receipt_AtMostSixLines_OneTotal()
         {
-            var all = ReportScreen.Receipt(Snap(spans: 1, scrapSpans: 3, done: true, pay: 18, revives: 1, spent: 8), 44, 5, SalvageRules.PartItem("rail"));
+            var all = ReportScreen.Receipt(Snap(spans: 1, scrapSpans: 3, pay: 18, revives: 1, spent: 8), 44, 5, SalvageRules.PartItem("rail"));
             Assert.LessOrEqual(all.Lines.Count, ReportScreen.MaxLines); Assert.AreEqual(6, ReportScreen.MaxLines);
-            var rep = Open(Snap(spans: 1, scrapSpans: 3, done: true, pay: 18, revives: 1, spent: 8));
+            var rep = Open(Snap(spans: 1, scrapSpans: 3, pay: 18, revives: 1, spent: 8));
             Assert.LessOrEqual(rep.Shown.Count, 6);
             Assert.AreEqual(1, Texts(rep).Count(t => t.text == PlayerWords.Banked && t != rep.Stamp && t.gameObject.activeInHierarchy), "one total (the stamp says BANKED too)");
             Assert.AreEqual(1, rep.GetComponentsInChildren<Button>(true).Count(b => b.gameObject.activeInHierarchy && b.name == PlayerWords.BackToGarage), "one way on");
@@ -213,7 +202,7 @@ namespace Hardlight.Tests
         [Test]
         public void ShortReceipt_BankedFollowsTheLastLine()
         {
-            var full = Open(Snap(spans: 1, scrapSpans: 3, done: true, pay: 18, revives: 1, spent: 8));
+            var full = Open(Snap(spans: 1, scrapSpans: 3, pay: 18, revives: 1, spent: 8));
             float gap = Gap(full); float h = full.ReceiptCard.sizeDelta.y;
             var rep = Open(Snap(kills: 3, scrapKills: 5));
             Assert.Less(rep.Shown.Count, full.Shown.Count, "self-test: fewer lines");
@@ -362,7 +351,7 @@ namespace Hardlight.Tests
         {
             foreach (bool died in new[] { false, true })
             {
-                var rep = Open(Snap(spans: 1, scrapSpans: 3, done: true, pay: 18), died);
+                var rep = Open(Snap(spans: 1, scrapSpans: 3, pay: 18), died);
                 foreach (var t in Texts(rep)) Assert.GreaterOrEqual(t.fontSize, 22, $"{t.transform.parent.name}/{t.name} '{t.text}'");
             }
         }

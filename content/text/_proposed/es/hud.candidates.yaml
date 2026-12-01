@@ -22,8 +22,8 @@
   status: proposed
 - id: "words.TruckImpounded"
   src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
-  en: "TRUCK IMPOUNDED"
-  es: "CAMIÓN INCAUTADO"
+  en: "KILL SWITCH FIRED"
+  es: "APAGADO REMOTO"
   status: proposed
 - id: "words.Delivered"
   src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
@@ -94,11 +94,6 @@
   src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
   en: "Spans dropped ×{n}"
   es: "Tramos derribados ×{n}"
-  status: proposed
-- id: "words.Contract"
-  src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
-  en: "Contract: {name}"
-  es: "Contrato: {name}"
   status: proposed
 - id: "words.Revive"
   src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
@@ -534,16 +529,6 @@
   src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
   en: "OVERCLOCK"
   es: "OVERCLOCK"
-  status: proposed
-- id: "hud.Contract.strip"
-  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
-  en: "CONTRACT · "
-  es: "CONTRATO · "
-  status: proposed
-- id: "hud.Contract.done"
-  src: "unity/Assets/Hardlight/Runtime/HlHud.cs"
-  en: "CONTRACT DONE · {name}: +{n} scrap"
-  es: "CONTRATO CUMPLIDO · {name}: +{n} de chatarra"
   status: proposed
 - id: "hud.Wave.cleared"
   src: "unity/Assets/Hardlight/Runtime/HlHud.cs"

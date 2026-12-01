@@ -8,34 +8,44 @@ namespace Hardlight.Runtime.Ui
     /// <summary>GDD-D234 (1), (4): the player's words for the State's per-op clock (once Crackdown). It counts in levels: "ALERT LEVEL 3".
     /// The level names are the State's voice, at most 3 words, the last held past the list (no top level, GDD-D158).
     /// Slots (review 2026-11-30 must-fix 1): the code names levels 0 to 7 and holds 7 past the end; the lore drafts
-    /// (content/text/_proposed/2026-11-30-alert-level-names.yaml) are slots L1 to L8, and slot L(n+1) names level n: L1 is level 0
-    /// (every op starts there), L8 is level 7 and every level past it. kr0's pick for slot Lk goes in Names[k - 1].</summary>
+    /// (content/text/bark/2026-11-30-alert-level-names.yaml, kr0's picks) are slots L1 to L8, and slot L(n+1) names level n: L1 is level 0
+    /// (every op starts there), L8 is level 7 and every level past it. Slot Lk is Names[k - 1]; the Spanish lines are Lang keys alert.level.0 to 7 (es.json).</summary>
     public static class AlertWords
     {
         public const string Title = "ALERT LEVEL";
         /// <summary>"ALERT LEVEL n".</summary>
         public static string Label(int level) => Title + " " + level;
 
-        // [Draft] placeholders (implementer 2026-11-30): the lore-writer drafts the real names (content/text/_proposed/2026-11-30-alert-level-names.yaml),
-        // the critic keeps 3 of 5, kr0 picks. Until then every name here is a draft, not canon.
-        public const bool NamesAreDraft = true;
+        // kr0's picks (2026-12-01 00:05Z, "sure"; GDD-D234), from the lore-writer's drafts (content/text/bark/2026-11-30-alert-level-names.yaml). Final, not drafts.
+        public const bool NamesAreDraft = false;
         static readonly string[] Names =
         {
-            "ROUTINE WATCH",        // level 0, slot L1  [Draft]
-            "NOTICE FILED",         // level 1, slot L2  [Draft]
-            "PATROLS ADVISED",      // level 2, slot L3  [Draft]
-            "SECTOR SWEEP",         // level 3, slot L4  [Draft]
-            "RAPID RESPONSE",       // level 4, slot L5  [Draft]
-            "HEAVY UNITS CLEARED",  // level 5, slot L6  [Draft] from level 5 every enemy lands tougher (HlTune.CrackScaleFrom)
-            "LOCKDOWN ORDER",       // level 6, slot L7  [Draft]
-            "ERASURE ORDER",        // level 7, slot L8  [Draft] held past 7
+            "SMILE, YOU'RE SAFE",   // level 0, slot L1
+            "STAMP PENDING",        // level 1, slot L2
+            "FILE FLAGGED",         // level 2, slot L3
+            "UNITS DISPATCHED",     // level 3, slot L4
+            "CURFEW IN FORCE",      // level 4, slot L5
+            "NO APPEALS",           // level 5, slot L6: from level 5 every enemy lands tougher (HlTune.CrackScaleFrom)
+            "NAMES STRUCK",         // level 6, slot L7
+            "KEEP SMILING",         // level 7, slot L8: held past 7
         };
         public static int NameCount => Names.Length;
-        /// <summary>Level n's name; below 0 reads as 0, past the list the last name holds.</summary>
-        public static string LevelName(int level) => Names[Index(level)];
+        static readonly string[] keys = { "alert.level.0", "alert.level.1", "alert.level.2", "alert.level.3", "alert.level.4", "alert.level.5", "alert.level.6", "alert.level.7" };
+        /// <summary>Level n's Loc key (Resources/Text/lang: en.json holds Names, es.json the Spanish); below 0 reads as 0, past the list the last holds.</summary>
+        public static string Key(int level) => keys[Index(level)];
+        /// <summary>Level n's name in English (the source, kr0's picks); below 0 reads as 0, past the list the last name holds.</summary>
+        public static string EnglishName(int level) => Names[Index(level)];
+        /// <summary>Level n's name in the current language (Loc.T; English when a table lacks it); below 0 reads as 0, past the list the last holds.</summary>
+        public static string LevelName(int level) => Loc.T(Key(level));
         static int Index(int level) => level < 0 ? 0 : level >= Names.Length ? Names.Length - 1 : level;
         /// <summary>The lore draft slot that names this level: "L1" for level 0 ... "L8" for level 7 and past it.</summary>
         public static string SlotOf(int level) => "L" + (Index(level) + 1);
+
+        /// <summary>GDD-D234 (kr0 2026-12-01, "whole op timer"): the panel's clock in seconds: the op time banked before this mission
+        /// (RulesProfile.OpTicksStart: OpProgress.OpTicks solo, RaidSetup.OpTicks in co-op, so host and guest show the same number) plus the
+        /// mission's own Raid.Clock. A climb raid banks nothing: the raid's own clock. Mission time only; the ? stop's screen does not count.</summary>
+        public static float OpClock(int bankedTicks, int raidTick) => (float)(((long)System.Math.Max(0, bankedTicks) + System.Math.Max(0, raidTick)) / (double)FixedClock.Hz);
+        public static float OpClock(Raid r) => r == null ? 0f : OpClock(r.Rules != null ? r.Rules.OpTicksStart : 0, r.Tick);
 
         /// <summary>Whole hundredths of a second in t (a hair of slack so 754.79 is not read as 754.78 in float).</summary>
         public static long Hundredths(float seconds) => seconds <= 0f ? 0 : (long)System.Math.Floor(seconds * 100.0 + 1e-2);
@@ -54,8 +64,8 @@ namespace Hardlight.Runtime.Ui
     /// <summary>
     /// GDD-D234 (3): the Alert Level panel, top right over the scrap count (the old CrackdownMeter's slot, CrackdownStrip.W wide), a Risk of
     /// Rain 2 style panel in the FLAT look: a gunmetal plate, the State's red. Left: ALERT LEVEL over the big level number, the x2 tag beside it
-    /// while the clock counts double (GDD-D229, Liberation's late waves). Right: the mission timer mm:ss with small hundredths on a darker inset
-    /// (Raid.Clock from the drop, frozen when the raid ends; the view adds the time since the last sim tick, capped at one tick, so the
+    /// while the clock counts double (GDD-D229, Liberation's late waves). Right: the op timer mm:ss with small hundredths on a darker inset
+    /// (GDD-D234 "whole op timer": the op's banked mission time plus Raid.Clock from the drop, frozen when the raid ends; the view adds the time since the last sim tick, capped at one tick, so the
     /// hundredths run smooth; never fed back). Under them a striped bar filling to the next level (Raid.CrackdownTierShare), and a strip of
     /// level names behind a fixed pointer: the current level's name under it, the next one waiting on the right in red.
     /// Plain view: reads the raid, writes nothing; text is rebuilt only when it changes (the hundredths' Text from a cached table).
@@ -75,7 +85,7 @@ namespace Hardlight.Runtime.Ui
         readonly RectTransform root, fillRt, reel, pointer;
         readonly Image plate, fill;
         readonly Text title, number, timer, hundredths, late, prevName, curName, nextName;
-        int shownLevel = -1, lastTick = -1; long shownSecond = -1; float sub, shownShare = -1f; bool lateShown; object raidFor;
+        int shownLevel = -1, lastTick = -1; long shownSecond = -1; float sub, shownShare = -1f; bool lateShown; object raidFor; Lang langShown;
 
         public RectTransform Root => root;
         public bool Visible => root.gameObject.activeSelf;
@@ -196,9 +206,9 @@ namespace Hardlight.Runtime.Ui
             if (!on) return;
             if (!ReferenceEquals(r, raidFor)) { raidFor = r; shownLevel = -1; shownSecond = -1; shownShare = -1f; lastTick = -1; lateShown = !CrackdownStrip.LateShown(r); }
             int level = LevelOf(r);
-            if (level != shownLevel)
+            if (level != shownLevel || langShown != Loc.Current)   // a language switch (Settings) re-reads the names
             {
-                shownLevel = level;
+                shownLevel = level; langShown = Loc.Current;
                 number.text = level.ToString();
                 title.color = TitleColour(level);   // level 5+: Bone on the dark-red plate (State red there was under 4.5:1)
                 prevName.text = level > 0 ? AlertWords.LevelName(level - 1) : "";
@@ -208,9 +218,10 @@ namespace Hardlight.Runtime.Ui
             }
             bool lateNow = CrackdownStrip.LateShown(r);
             if (lateNow != lateShown) { lateShown = lateNow; late.gameObject.SetActive(lateNow); }
-            // the timer: the sim's mission clock, plus the time since its last tick (at most one tick) so the hundredths run smooth
+            // the timer: the whole op's clock (banked missions + this mission's Raid.Clock, GDD-D234), plus the time since the last sim tick
+            // (at most one tick) so the hundredths run smooth
             if (r.Tick != lastTick) { lastTick = r.Tick; sub = 0f; } else sub = Mathf.Min(sub + Mathf.Max(0f, dt), FixedClock.Dt);
-            float t = r.Clock + sub;
+            float t = AlertWords.OpClock(r) + sub;
             long sec = AlertWords.Hundredths(t) / 100;
             if (sec != shownSecond) { shownSecond = sec; timer.text = AlertWords.Timer(t); }
             string hh = AlertWords.TimerHundredths(t);

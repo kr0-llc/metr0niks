@@ -148,6 +148,7 @@ namespace Hardlight.Runtime
             LastCrackReset = false;
             if (Campaign == null || raid == null) return 0;
             bool set = Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts, raid.CrackdownResets);   // GDD-D208 (EX-5/GF-5): a LIBERATED extract resets the op's meter
+            if (RaidOp.IsOp) Campaign.EndOpTime(RaidOp.OpId, raid.Tick);   // GDD-D234: the mission's time joins the op timer (this pilot's own op only)
             LastCrackReset = set && raid.CrackdownResets && RaidOp.IsOp;
             return set ? raid.CrackdownGained : 0;
         }
@@ -284,7 +285,7 @@ namespace Hardlight.Runtime
             DevClimb = false;
             Save(Campaign.Save);
             if (Campaign.AtRestStop) ShowRestStop();
-            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (contract, condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
+            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
             else DropIn();
             return null;
         }
@@ -374,6 +375,8 @@ namespace Hardlight.Runtime
             return err;
         }
         /// The Night Bazaar: walk on; the stall closes for this visit, repair stays open.
+        /// GDD-D240: the Night Bazaar's Relink spike card: pay and carry one (solo only).
+        public string BuyRelink() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.BuyRelink(); if (err == null) Save(Campaign.Save); return err; }
         public string WalkOnFromStall() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.WalkOnFromStall(); if (err == null) Save(Campaign.Save); return err; }
 
         // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the
@@ -423,6 +426,7 @@ namespace Hardlight.Runtime
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
             h.SetLocalCrack(s.IsOp ? s.OpId : -1, Math.Max(0, Campaign.CrackFor(s.IsOp ? s.OpId : -1)));   // GDD-D158: the host's meter for the room's op, or its climb clock
+            h.OpTicks = s.IsOp ? Campaign.OpTicksFor(s.OpId) : 0;   // GDD-D234: the host's op timer rides the Setup (protocol 117)
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }
 

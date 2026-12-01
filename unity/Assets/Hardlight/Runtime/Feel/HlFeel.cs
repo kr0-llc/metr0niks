@@ -213,6 +213,10 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.MechHit: Hud.Hurt(cue.Flash); break;
                 case HlEv.DroneTell: Bursts.Emit(Burst.RedCharge, new Vector3(e.X, e.Y, e.Z), 1, Vector3.zero, Mathf.Max(0.15f, e.V)); break;
                 case HlEv.Repaired: Hud.Repaired(cue.Flash, Mathf.RoundToInt(e.V)); break;
+                case HlEv.Relinked:   // GDD-D240: the Relink spike caught the fall: RELINKING over the reboot, RELINKED at the stand-up
+                    if (e.B == 0) { Hud.Hurt(1f); Hud.Banner("RELINKING", Hardlight.InkKit.Ink.Cyan, 1.5f); }
+                    else { Hud.Tint(Hardlight.InkKit.Ink.Cyan, 0.6f); Hud.Banner("RELINKED", Hardlight.InkKit.Ink.Cyan, 1f); }
+                    break;
                 case HlEv.MechDead:
                     Hud.Hurt(cue.Flash);
                     Bursts.Emit(Burst.Kill, at + Vector3.up * 5f, cue.Count, Vector3.zero, 2.4f, Hardlight.InkKit.Ink.MechPink);

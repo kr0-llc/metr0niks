@@ -162,11 +162,10 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.EnemyOn: return new Cue { Sound = Sfx.Reboot, Volume = 0.3f, Pitch = 1f, World = true, Gap = 0.08f };
                 case HlEv.DroneDown: return new Cue { Sound = Sfx.Land, Volume = 0.85f, Pitch = 0.7f, Trauma = 0.22f, World = true, Gap = 0.05f };
                 case HlEv.BlackoutEnd: return new Cue { Sound = Sfx.Whoosh, Volume = 0.3f, Pitch = 1.5f };
-                // M2: a pod taken, a contract paid
+                // M2: a pod taken
                 // taken by a mech (V >= 0): a pop of sparks and a nudge so the pickup lands; by an enemy (V < 0): the lower, flatter sound only
                 case HlEv.PodTaken: return new Cue { Sound = Sfx.PodTake, Volume = 0.7f, Pitch = e.V >= 0 ? 1f : 0.7f, Burst = e.V >= 0 ? Burst.Sparks : Burst.None, Count = 16, Trauma = e.V >= 0 ? 0.05f : 0f, Punch = e.V >= 0 ? -1.5f : 0f };
                 case HlEv.PodGone: return new Cue { Sound = Sfx.PodLost, Volume = 0.4f, Pitch = 1f, Gap = 0.12f };
-                case HlEv.ContractDone: return new Cue { Sound = Sfx.WaveClear, Volume = 0.5f, Pitch = 1.2f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
                 // the extraction point (GDD-D101): proportional. The beacon lighting is a team call, not a hit (no shake); a hold tick is tiny and
                 // climbs with the hold; the activation is the second loudest thing in the raid after a dead mech; the 100% chord lands like the extract
@@ -470,7 +469,7 @@ namespace Hardlight.Runtime.Feel
         /// The bank count: the scrap chime rising with the count (0..1), at most one per Gap.
         public static Cue CountTick(float progress) => new Cue { Sound = Sfx.Scrap, Volume = 0.22f, Pitch = 0.9f + 0.4f * Clamp01(progress), Gap = 0.11f };   // ~30 chimes over the 3.5 s count, not 50 (review fun risk)
         public static Cue CountDone => new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f };
-        /// The contract stamp landing: a thud, then a confirm for DONE or a refusal for FAILED (After, 80 ms later).
+        /// The report stamp landing: a thud, then a confirm for done or a refusal (After, 80 ms later).
         public static Cue Stamp(bool done) => new Cue { Sound = Sfx.Land, Volume = 0.8f, Pitch = done ? 1.05f : 0.85f };
         public static Cue StampAfter(bool done) => done ? new Cue { Sound = Sfx.UiConfirm, Volume = 0.5f, Pitch = 1f } : new Cue { Sound = Sfx.Denied, Volume = 0.45f, Pitch = 1f };
         public static Cue PauseIn => new Cue { Sound = Sfx.UiClick, Volume = 0.4f, Pitch = 0.75f };          // the paper page drops in

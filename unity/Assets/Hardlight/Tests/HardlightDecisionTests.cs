@@ -47,10 +47,7 @@ namespace Hardlight.Tests
         public void TheSeed_DrivesThePlan_AndTheRaid_AndIsSavedAtDropIn()
         {
             var c = Fresh();
-            Assert.AreEqual(c.PlanFor(1234).Contract, c.PlanFor(1234).Contract);
-            bool differs = false;
-            for (int s = 2; s < 40 && !differs; s++) differs = c.PlanFor(s).Contract != c.PlanFor(1).Contract || c.PlanFor(s).Condition != c.PlanFor(1).Condition;
-            Assert.IsTrue(differs, "other seeds give other contracts and conditions");
+            Assert.AreEqual(c.PlanFor(1234).Condition, c.PlanFor(1234).Condition);
             c.BeginRaid(31337);
             Assert.AreEqual(31337, c.Save.ClimbSeed); Assert.IsNull(c.Save.Validate(RulesProfile.Default), "the saved seed fits Validate");
             ulong H(int seed) { var r = new Raid(seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1]; for (int t = 0; t < 600; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); } return r.StateHash(); }
@@ -108,7 +105,7 @@ namespace Hardlight.Tests
                 var r = new Raid(c.Save.ClimbSeed, 1, true, HlTune.Seed, HlTune.MechSpeed, null, c.Save.Level, plan);
                 var ap = new HlAutopilot(0); var inp = new PilotInput[1];
                 for (int t = 0; t < 900; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); }
-                return r.StateHash() ^ (ulong)((int)plan.Contract * 31 + (int)plan.Condition * 7 + (int)plan.Twist);
+                return r.StateHash() ^ (ulong)((int)plan.Condition * 7 + (int)plan.Twist);
             }
             Assert.AreEqual(Play(1), Play(5), "the report's code replays the raid whatever level the climb is at now");
             var d = Fresh(); Assert.IsFalse(d.ApplyCode("", 4321)); Assert.AreEqual(4321, d.Save.ClimbSeed); Assert.AreEqual(1, d.Save.Level, "blank text keeps the rolled seed and the level");

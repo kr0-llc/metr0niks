@@ -600,7 +600,7 @@ namespace Hardlight.Tests
         }
 
         // the plan LevelPlan.For(5, 3) drew before the garage rework's contract draw, pinned so this tests the weapons, not the draw
-        static Raid Level3(Loadout l) => new Raid(5, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { l }, 3, new LevelPlan { Level = 3, Contract = Contract.WreckingCrew, Condition = Condition.HeatWave, Twist = Twist.DeeperInsertion });
+        static Raid Level3(Loadout l) => new Raid(5, 1, true, HlTune.Seed, HlTune.MechSpeed, new[] { l }, 3, new LevelPlan { Level = 3, Condition = Condition.HeatWave, Twist = Twist.DeeperInsertion });
 
         [Test]
         public void ARaidWithEveryNewPart_ReplaysToTheSameHash()

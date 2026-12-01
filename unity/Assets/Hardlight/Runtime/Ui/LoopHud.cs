@@ -7,8 +7,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The M2 additions to the raid HUD: a contract strip that shows
-    // for 3 s at each step (GDD-D86: the full contract card lives in the pause; level and seed moved there too), pod markers with their
+    // The M2 additions to the raid HUD: pod markers with their
     // countdown (on screen only: off screen the pod is HlPodFx's edge arrow alone, quiet beacons rec 2) and the breather strip naming the next wave. The Extract prompt at 100%
     // (GDD-D102) is HlHud's UPLINK READY strip now; the ZONE CHARGED card is gone.
     public sealed class LoopHud : MonoBehaviour
@@ -17,10 +16,6 @@ namespace Hardlight.Runtime.Ui
         public const int PodLabelSize = 32;
         HlGame game; HlRunner run;
         Text strip;
-        public Text ContractStrip { get; private set; }          // top centre, shown for StripTime after a contract step (the juicer pops it)
-        public float StripLeft { get; private set; }
-        public const float StripTime = 3f;
-        Image stripBack;
         RectTransform markers;
         readonly List<(Image img, Text t)> pods = new List<(Image, Text)>();
         // What each text shows now, as a key: a string is built and set only when its key changes (as HlHud does), not every frame.
@@ -30,7 +25,7 @@ namespace Hardlight.Runtime.Ui
         public static LoopHud Create(HlGame g, HlRunner r)
         {
             var c = HlUi.Canvas("HlLoopHud", 12); if (g != null) c.transform.SetParent(g.transform, false);
-            var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); if (s.isActiveAndEnabled) s.Listen(true); return s;   // OnEnable ran before run was set
+            var s = c.gameObject.AddComponent<LoopHud>(); s.game = g; s.run = r; s.Build(); return s;
         }
 
         /// The in-raid Settings modal is open: this canvas (the strip, the pod tags) hides with the HUD (U2).
@@ -42,62 +37,12 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Loop");
-            // the contract strip: top centre, only when the contract moves
-            stripBack = HlUi.Img(root, "ContractStrip", HlUi.Panel, HlUi.Paper, new Vector2(0, -100), new Vector2(900, 64), new Vector2(0.5f, 1));   // under the WAVE counter (top centre, to y -91), not over it (QA UX-3)
-            ContractStrip = HlUi.Label(stripBack.transform, "", 32, HlUi.Ink0, Vector2.zero, new Vector2(860, 60), TextAnchor.MiddleCenter);
-            stripBack.gameObject.SetActive(false);
             strip = HlUi.Label(root, "", 36, HlUi.Paper, new Vector2(0, 360), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             markers = HlUi.Node(root, "Pods");
         }
 
         /// How many pods get an on-screen tag: the nearest one (kr0 2026-11-23, 1fd59c3a: "a lot of noise").
         public const int TaggedPods = 1;
-
-        bool listening;
-        public bool Listening => listening;
-        void Listen(bool on)
-        {
-            if (run == null || on == listening) return;
-            if (on) run.SimEvent += OnSim; else run.SimEvent -= OnSim;
-            listening = on;
-        }
-        void OnEnable() { Listen(true); }
-        /// The CONTRACT strip in canvas units from the bottom left (built at top centre, 100 px down, 900 x 64).
-        public static Rect ContractStripRect(Vector2 canvas) => new Rect(canvas.x * 0.5f - 450f, canvas.y - 100f - 64f, 900f, 64f);
-        /// The rect pod tags keep out of while the strip is up: the strip, merged with the beat band when there is one.
-        public static Rect KeepWithStrip(Rect beatBand, Vector2 canvas)
-        {
-            var st = ContractStripRect(canvas);
-            if (beatBand.width <= 0f) return st;
-            return Rect.MinMaxRect(Mathf.Min(st.xMin, beatBand.xMin), Mathf.Min(st.yMin, beatBand.yMin), Mathf.Max(st.xMax, beatBand.xMax), Mathf.Max(st.yMax, beatBand.yMax));
-        }
-
-        void OnDisable() { Listen(false); StripLeft = 0; if (stripBack != null) stripBack.gameObject.SetActive(false); }
-
-        /// kr0 2026-11-23 (web feedback 6697a057): the contract is out of the raid HUD; its progress lives in the Esc menu (PauseScreen). The strip code stays, off.
-        public const bool ShowContractStrip = false;
-
-        // A contract step, done or failed would put the strip up for StripTime seconds (off: ShowContractStrip).
-        public void OnSim(HlEvent e)
-        {
-            if (!ShowContractStrip) return;
-            var r = run != null ? run.Raid : null;
-            string s = StripText(e, r != null ? r.Plan : null, r != null ? r.Rules : RulesProfile.Default);
-            if (s == null) return;
-            ContractStrip.text = s; StripLeft = StripTime; stripBack.gameObject.SetActive(true);
-        }
-
-        public static string StripText(HlEvent e, LevelPlan plan, RulesProfile rules)
-        {
-            if (plan == null) return null;
-            string name = LevelPlan.Name(plan.Contract);
-            switch (e.Type)
-            {
-                case HlEv.ContractStep: return e.A >= e.B ? null : "CONTRACT · " + LevelPlan.Progress(plan.Contract, e.A, e.B);   // the last step is the Done strip
-                case HlEv.ContractDone: return $"CONTRACT DONE · {name}: +{e.A} scrap";
-                default: return null;
-            }
-        }
 
         /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the WAVE n CLEARED toast is down (any other toast leaves it up): N7 (verifier pass 2: "WAVE 2 IN 1"
         /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
@@ -115,7 +60,6 @@ namespace Hardlight.Runtime.Ui
             var r = run.Raid; if (r == null || game.Campaign == null) return;
             var m = r.Mechs[Mathf.Clamp(run.LocalIdx, 0, r.Mechs.Count - 1)];   // my own mech (review 2026-11-07)
             bool street = run.Hud != null ? run.Hud.StreetShown : HlHud.StreetVisible(m);   // the HUD's own map view, not the sim's later InMap (review S2 S4)
-            if (StripLeft > 0 && (StripLeft -= Time.unscaledDeltaTime) <= 0) stripBack.gameObject.SetActive(false);
 
             // breather strip: what the next wave brings
             if (BreatherShows(r, run.Hud != null && run.Hud.ClearedToastUp))
@@ -152,7 +96,6 @@ namespace Hardlight.Runtime.Ui
             }
             Feel.PodWatch.Group(tagAt, Screen.height, tagGroup);
             Rect keep = run.Hud != null ? run.Hud.BeatBand : default;
-            if (stripBack.gameObject.activeSelf) keep = KeepWithStrip(keep, size);   // release pass (run 2, finding 9): the CONTRACT strip hid REPAIR 0.9
             for (int ti = 0; ti < tn; ti++)
             {
                 if (tagGroup[ti] != ti) continue;
@@ -172,7 +115,7 @@ namespace Hardlight.Runtime.Ui
                 var at = tagAt[ti];
                 Vector2 pos = new Vector2((at.x / Mathf.Max(1, Screen.width) - 0.5f) * size.x, (at.y / Mathf.Max(1, Screen.height) - 0.5f) * size.y);
                 pos.y = Mathf.Max(pos.y, -size.y * 0.5f + 330f);   // the tag and its label stay above the hand cards and the Bandwidth line (QA 2026-11-03)
-                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags, keep); placedTags.Add(pos);   // off the beat band, the contract card and the other tag (QA run 3, UX-4)
+                pos = PodTagLayout.Resolve(pos, size, -size.y * 0.5f + 330f, placedTags, keep); placedTags.Add(pos);   // off the beat band and the other tag (QA run 3, UX-4)
                 im.rectTransform.anchoredPosition = pos;
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
                 if (pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);

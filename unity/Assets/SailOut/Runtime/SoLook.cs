@@ -56,9 +56,24 @@ namespace SailOut
         // The toon profile turns either pass off (SoToonProfile.Outline / Fog); they still only run in the toon look.
         public static void ToonPasses(bool outline, bool fog) { wantOutline = outline; wantFog = fog; Features(toonOn); }
 
+        // Neon needs a lower bloom threshold under toon than under the packs' lit look (SoToonProfile.BloomThreshold, Intensity).
+        // Works on the scene volume's runtime copy (Volume.profile), so the shared post asset never changes.
+        static float toonThr = 1.1f, toonInt = 1.6f, packThr = -1, packInt;
+        public static void ToonBloom(float threshold, float intensity) { toonThr = threshold; toonInt = intensity; Bloom(toonOn); }
+        static void Bloom(bool toon)
+        {
+            if (!Application.isPlaying) return;
+            var v = FindAnyObjectByType<UnityEngine.Rendering.Volume>();
+            if (!v || !v.sharedProfile || !v.profile.TryGet<UnityEngine.Rendering.Universal.Bloom>(out var b)) return;
+            if (packThr < 0) { packThr = b.threshold.value; packInt = b.intensity.value; }
+            b.threshold.value = toon ? toonThr : packThr;
+            b.intensity.value = toon ? toonInt : packInt;
+        }
+
         static void Features(bool on)
         {
             toonOn = on;
+            Bloom(on);
             var rp = QualitySettings.renderPipeline ?? UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
             if (!rp) return;
             var f = rp.GetType().GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -77,9 +92,10 @@ namespace SailOut
         void Start()
         {
             // the toon profile (Assets/SailOut/Rendering/SoToonProfile.asset, set by the scene builder) and its in-game sliders, K
+            if (Profile) Profile.Revert();   // every run starts from the saved look
             if (Profile && !GetComponent<SoLookLab>()) gameObject.AddComponent<SoLookLab>().Profile = Profile;
             Set(Toon);
         }
-        void OnDisable() { bool keep = Toon; if (!Toon) Set(true); Toon = keep; Features(false); }   // the field keeps the scene's choice   // the assets stay toon in the Editor (the builder's state)
+        void OnDisable() { bool keep = Toon; if (!Toon) Set(true); Toon = keep; Features(false); packThr = -1; }   // the field keeps the scene's choice   // the assets stay toon in the Editor (the builder's state)
     }
 }

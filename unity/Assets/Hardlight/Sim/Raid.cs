@@ -44,6 +44,7 @@ namespace Hardlight.Sim
         public float[] HistX, HistZ; public int HistAt;   // GDD-D97: positions sampled every StillSample over the StillWindow (a ring; HistAt the newest)
         public float SlamDmg; public int SlamBy;          // GDD-D142: a spear shove's pending wall slam (0 none) and the Elite that threw it; hashed only when set
         public float SpearImmT;                           // GDD-D142 (review): seconds a spear does not shove this mech (after a wall slam); hashed only when set
+        public int RelinkLeft; public float RelinkT, RelinkGuardT; public bool RelinkUsed;   // GDD-D240: Relink charges left (solo, from Rules.Relinks), reboot and no-damage seconds left, and whether one fired this raid; hashed only when set
         // GDD-D168 (RaidItems, the mag-winch reel): WinchOn 0 none / 1 a light enemy (drone, tick, sniper) / 2 a wall anchor / 3 a heavy enemy;
         // WinchId the latched enemy; WinchAx..Az the wall anchor; WinchT seconds left on the latch; WinchLeft pulses left; WinchYankT the running
         // yank's seconds; WinchQueued one release buffered behind it; WinchHeld a press began after the latch (the clutch, what a release needs);
@@ -204,10 +205,9 @@ namespace Hardlight.Sim
         public readonly HlMoveTune Move;                  // movement and combat numbers (defaults = HlTune); hashed when changed
         public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
         public readonly int LevelNo;                      // 1..5 (M2)
-        public readonly LevelPlan Plan;                   // contract, condition, twist; null in M1-style raids
+        public readonly LevelPlan Plan;                   // condition, twist; null in M1-style raids
         public bool Choosing;                             // the Extract prompt at 100% (GDD-D102: no Overtime)
         public float ChooseT;
-        public int ContractProgress, ContractGoal; public bool ContractDone;
         public readonly RaidStats Stats;
         int supplyCasts;                                  // Supply casts so far: seeds the Supply type roll's own stream (EX-7), hashed once above 0
         public readonly List<Blackout> Blackouts = new List<Blackout>();
@@ -249,6 +249,7 @@ namespace Hardlight.Sim
                 var m = new Mech { Idx = i, X = ix, Z = iz + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
                 m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f;
+                m.RelinkLeft = players <= 1 ? Math.Max(0, Rules.Relinks) : 0;   // GDD-D240: the Relink spike is solo only for now (the co-op jack is backlog)
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
                 m.HistX = new float[hist]; m.HistZ = new float[hist];
@@ -307,7 +308,6 @@ namespace Hardlight.Sim
             updateScrap(dt);
             updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
             Enemies.RemoveAll(e => !e.Alive);
-            contractTick();          // last, as sim.js: a mech killed this tick is not paid
             if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
             lossCheck();
         }
@@ -317,6 +317,7 @@ namespace Hardlight.Sim
         void updatePlayer(Mech p, float dt, PilotInput inp)
         {
             if (p.Dead) return;
+            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; return; }   // GDD-D240: rebooting
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0)
@@ -455,12 +456,41 @@ namespace Hardlight.Sim
         {
             if (q == TruckMech) { hitTruck(dmg, by, x, y, z); return; }   // the Convoy truck as a hunt target; `by` the attacker's id (TruckHit's A, stats only)
             if (q.Dead || dmg <= 0 || Dev.God) return;
+            if (q.RelinkT > 0 || q.RelinkGuardT > 0) return;   // GDD-D240: rebooting, then the stand-up's no-damage window
             q.UnhitT = 0;
             if (q.Braced) dmg *= HlTune.BraceDamage;
             float took = Math.Min(dmg, q.Armor);
             q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Row).Taken += took;
             Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);
+            if (q.Armor <= 0 && q.RelinkLeft > 0) { relinkFire(q); return; }   // GDD-D240: a carried Relink spike catches the fall
             if (q.Armor <= 0) { q.Armor = 0; q.Dead = true; q.Ring = -1; winchDrop(q, 4); Emit(HlEv.MechDead, q.Idx, 0, q.X, q.Y, q.Z); }   // GDD-D168 (EX-3): the cable lets go
+        }
+
+        // GDD-D162, GDD-D240 (the Relink spike, solo): instead of going down the mech reboots where it stands for RelinkReboot s (no input,
+        // no damage), then stands up with RelinkArmorFrac of max armour and RelinkGuard s of no damage. Relinked fires now: B 0 the reboot starts, V the
+        // armour it will stand with; B 1 at the stand-up. Not down at any time, so the loss check never sees it.
+        void relinkFire(Mech q)
+        {
+            q.RelinkLeft--; q.RelinkUsed = true;
+            q.Armor = 0; q.Ring = -1; q.Firing = false; q.Vx = q.Vz = 0; q.DashT = 0; q.Overclock = 0; q.Heat = 0; q.Over = 0;
+            winchDrop(q, 4);
+            q.RelinkT = Math.Max(0.01f, Rules.RelinkReboot);
+            Emit(HlEv.Relinked, q.Idx, 0, q.X, q.Y, q.Z, q.MaxArmor * Rules.RelinkArmorFrac);
+        }
+
+        // One tick of a reboot or the no-damage window after it; true while rebooting (the mech takes no input this tick).
+        bool relinkTick(Mech p, float dt)
+        {
+            if (p.RelinkT > 0)
+            {
+                p.RelinkT -= dt;
+                if (p.RelinkT > 0) return true;
+                p.RelinkT = 0; p.Armor = Math.Max(1f, p.MaxArmor * Rules.RelinkArmorFrac); p.RelinkGuardT = Rules.RelinkGuard;
+                Emit(HlEv.Relinked, p.Idx, 1, p.X, p.Y, p.Z, p.Armor);
+                return false;
+            }
+            if (p.RelinkGuardT > 0) p.RelinkGuardT = Math.Max(0, p.RelinkGuardT - dt);
+            return false;
         }
 
         // ---- M3 powers: a press spends the shared meter, else PowerDenied; Blackout shuts a circle of enemies off
@@ -1138,8 +1168,8 @@ namespace Hardlight.Sim
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); if (UplinkStage != 0) { h.U(0x57A6); h.U((ulong)UplinkStage); } h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
-            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
-            if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
+            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.F(ChooseT);
+            if (Plan != null) { h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
             HashExtract(ref h);
             HashGarrisons(ref h);
@@ -1169,6 +1199,7 @@ namespace Hardlight.Sim
                 h.B(p.Still); h.U((ulong)p.HistAt); for (int k = 0; k < p.HistX.Length; k++) { h.F(p.HistX[k]); h.F(p.HistZ[k]); }
                 if (p.ActivateT > 0) { h.U(0xAC7); h.F(p.ActivateT); }
                 if (p.SlamDmg > 0) { h.U(0x51A3); h.F(p.SlamDmg); h.U((ulong)p.SlamBy); } if (p.SpearImmT > 0) { h.U(0x5B1); h.F(p.SpearImmT); }   // GDD-D142
+                if (p.RelinkLeft > 0 || p.RelinkT > 0 || p.RelinkGuardT > 0 || p.RelinkUsed) { h.U(0x9E11); h.U((ulong)p.RelinkLeft); h.F(p.RelinkT); h.F(p.RelinkGuardT); h.U(p.RelinkUsed ? 1UL : 0UL); }   // GDD-D240
                 if (p.WinchOn != 0) { h.U(0x3C4); h.U((ulong)p.WinchOn); h.U((ulong)p.WinchId); h.U((ulong)p.WinchLeft); h.F(p.WinchAx); h.F(p.WinchAy); h.F(p.WinchAz); h.F(p.WinchT); h.F(p.WinchYankT); h.B(p.WinchQueued); h.B(p.WinchHeld); h.U((ulong)p.WinchNo); h.U((ulong)p.WinchCx); h.U((ulong)p.WinchCy); h.U((ulong)p.WinchCz); }   // GDD-D168
                 if (p.WinchGrace > 0) { h.U(0x3C5); h.F(p.WinchGrace); }
                 HashSquadMech(ref h, p);   // GDD-D145: the camping window and the fire turn

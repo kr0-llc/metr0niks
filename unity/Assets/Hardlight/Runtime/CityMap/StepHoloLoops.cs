@@ -392,7 +392,7 @@ namespace Hardlight.Runtime.CityMap
         }
     }
 
-    // ---- Convoy: the truck rolls to the dock, the IMPOUND clock running; it stops at two checkpoints, the mech clears each (+2:00),
+    // ---- Convoy: the truck rolls to the dock, the FIREWALL clock running; it stops at two checkpoints, the mech clears each (+2:00),
     // the clock goes red under 0:30 and is saved by the next one; DELIVERED.
     public sealed class ConvoyLoop : HoloLoop
     {
@@ -408,7 +408,7 @@ namespace Hardlight.Runtime.CityMap
             for (int i = 1; i < Keys.Length; i++) if (t < Keys[i]) return Mathf.Lerp(TruckX[i - 1], TruckX[i], Ease(Seg(t, Keys[i - 1], Keys[i])));
             return TruckX[TruckX.Length - 1];
         }
-        /// The diagram's IMPOUND clock in seconds at loop time t: 3:00 at the start, running fast, + 2:00 a cleared checkpoint, frozen at the dock.
+        /// The diagram's FIREWALL clock in seconds at loop time t: 3:00 at the start, running fast, + 2:00 a cleared checkpoint, frozen at the dock.
         public static float ClockAt(float t)
         {
             float run = Mathf.Clamp(t, RollAt, DockAt) - RollAt, v = Start - Rate * run;
@@ -430,12 +430,12 @@ namespace Hardlight.Runtime.CityMap
             cab = P("Cab", NetsightMesh.Cream, Vector2.zero, new Vector2(12, 18));
             for (int i = 0; i < 3; i++) units[i] = Unit("State");
             mech = Mech();
-            clock = L("IMPOUND 3:00", 16, NetsightMesh.Cream, new Vector2(110, 68), new Vector2(170, 24), TextAnchor.MiddleRight);
+            clock = L("FIREWALL 3:00", 16, NetsightMesh.Cream, new Vector2(110, 68), new Vector2(170, 24), TextAnchor.MiddleRight);
             plus = L("+2:00", 15, NetsightMesh.Pink, new Vector2(150, 48), new Vector2(90, 22), TextAnchor.MiddleRight);
         }
 
         static readonly Dictionary<int, string> Words = new Dictionary<int, string>();
-        public static string ClockWord(int s) { if (!Words.TryGetValue(s, out var w)) Words[s] = w = $"IMPOUND {s / 60}:{s % 60:00}"; return w; }
+        public static string ClockWord(int s) { if (!Words.TryGetValue(s, out var w)) Words[s] = w = $"FIREWALL {s / 60}:{s % 60:00}"; return w; }
 
         protected override void PoseParts(float t, bool reduced)
         {

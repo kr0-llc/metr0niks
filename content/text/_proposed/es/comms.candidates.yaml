@@ -7,8 +7,8 @@
   status: proposed
 - id: "comms.GetToUplink.2"
   src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"
-  en: "Contract is the Upl1nk. Go earn it."
-  es: "El contrato es el Upl1nk. Ve a ganártelo."
+  en: "The job is the Upl1nk. Go earn it."
+  es: "El trabajo es el Upl1nk. Ve a ganártelo."
   status: proposed
 - id: "comms.GetToUplink.3"
   src: "unity/Assets/Hardlight/Resources/Text/krew-comms.json"

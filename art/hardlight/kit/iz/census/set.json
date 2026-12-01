@@ -1,0 +1,910 @@
+{
+ "file": "Set_dressing.blend",
+ "unit_scale": 1.0,
+ "unit_system": "METRIC",
+ "scenes": [
+  "Scene"
+ ],
+ "collections": {
+  "name": "Scene Collection",
+  "objects": 0,
+  "children": [
+   {
+    "name": "Collection",
+    "objects": 0,
+    "children": [
+     {
+      "name": "Barrier",
+      "objects": 5,
+      "children": []
+     },
+     {
+      "name": "Lights_A",
+      "objects": 3,
+      "children": []
+     },
+     {
+      "name": "Lights_B",
+      "objects": 2,
+      "children": []
+     },
+     {
+      "name": "Lights_C",
+      "objects": 3,
+      "children": []
+     },
+     {
+      "name": "Electric_utility",
+      "objects": 2,
+      "children": []
+     },
+     {
+      "name": "Crane",
+      "objects": 1,
+      "children": []
+     },
+     {
+      "name": "Crates",
+      "objects": 3,
+      "children": []
+     },
+     {
+      "name": "Elevator",
+      "objects": 3,
+      "children": []
+     },
+     {
+      "name": "Barrels_A",
+      "objects": 2,
+      "children": []
+     },
+     {
+      "name": "Barrels_B",
+      "objects": 2,
+      "children": []
+     },
+     {
+      "name": "Vents",
+      "objects": 4,
+      "children": []
+     },
+     {
+      "name": "Pipe_support",
+      "objects": 3,
+      "children": []
+     },
+     {
+      "name": "Greeble_A",
+      "objects": 2,
+      "children": []
+     },
+     {
+      "name": "Greeble_B",
+      "objects": 3,
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ "objects": 38,
+ "tris": 677176,
+ "unique_meshes": 38,
+ "materials": [
+  "Barrel_A",
+  "Barrel_B",
+  "Barrier",
+  "Crane",
+  "Crates",
+  "Electric_utility",
+  "Elevator",
+  "Greeble_A",
+  "Greeble_B",
+  "Lights_A",
+  "Lights_B",
+  "Lights_C",
+  "Pipe_support",
+  "Vents"
+ ],
+ "assets": [],
+ "rows": [
+  {
+   "name": "Crane",
+   "collection": "Crane",
+   "parent": "",
+   "size": [
+    28.25,
+    5.51,
+    10.38
+   ],
+   "min": [
+    -13.78,
+    -2.74,
+    -0.16
+   ],
+   "tris": 71704,
+   "mesh": "Crane",
+   "materials": [
+    "Crane"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_C_02",
+   "collection": "Lights_C",
+   "parent": "",
+   "size": [
+    4.59,
+    5.23,
+    30.0
+   ],
+   "min": [
+    -36.49,
+    -2.62,
+    0.0
+   ],
+   "tris": 10796,
+   "mesh": "Lights_C_02",
+   "materials": [
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Greeble_B_02",
+   "collection": "Greeble_B",
+   "parent": "",
+   "size": [
+    11.64,
+    6.3,
+    6.77
+   ],
+   "min": [
+    159.0,
+    -3.77,
+    -0.06
+   ],
+   "tris": 13220,
+   "mesh": "Greeble_B_02",
+   "materials": [
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Greeble_A_02",
+   "collection": "Greeble_A",
+   "parent": "",
+   "size": [
+    11.43,
+    2.51,
+    7.44
+   ],
+   "min": [
+    129.09,
+    -0.66,
+    0.01
+   ],
+   "tris": 21616,
+   "mesh": "Greeble_A_02",
+   "materials": [
+    "Greeble_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrels_A_02",
+   "collection": "Barrels_A",
+   "parent": "",
+   "size": [
+    10.47,
+    4.45,
+    3.98
+   ],
+   "min": [
+    65.32,
+    -2.23,
+    0.01
+   ],
+   "tris": 128768,
+   "mesh": "Barrels_A_02",
+   "materials": [
+    "Barrel_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrels_B_01",
+   "collection": "Barrels_B",
+   "parent": "",
+   "size": [
+    10.47,
+    4.45,
+    3.98
+   ],
+   "min": [
+    52.78,
+    -2.23,
+    0.01
+   ],
+   "tris": 30944,
+   "mesh": "Barrels_B_01",
+   "materials": [
+    "Barrel_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrier_01",
+   "collection": "Barrier",
+   "parent": "",
+   "size": [
+    13.59,
+    0.96,
+    9.14
+   ],
+   "min": [
+    -76.64,
+    -0.49,
+    0.02
+   ],
+   "tris": 6336,
+   "mesh": "Barrier_01",
+   "materials": [
+    "Barrier"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrels_B_02",
+   "collection": "Barrels_B",
+   "parent": "",
+   "size": [
+    8.47,
+    3.19,
+    3.35
+   ],
+   "min": [
+    53.6,
+    -9.01,
+    -0.01
+   ],
+   "tris": 18400,
+   "mesh": "Barrels_B_02",
+   "materials": [
+    "Barrel_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Greeble_A_01",
+   "collection": "Greeble_A",
+   "parent": "",
+   "size": [
+    5.97,
+    1.2,
+    11.43
+   ],
+   "min": [
+    143.39,
+    -0.18,
+    -0.01
+   ],
+   "tris": 32966,
+   "mesh": "Greeble_A_01",
+   "materials": [
+    "Greeble_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrier_02",
+   "collection": "Barrier",
+   "parent": "",
+   "size": [
+    12.73,
+    0.96,
+    6.62
+   ],
+   "min": [
+    -92.09,
+    -0.47,
+    -0.02
+   ],
+   "tris": 10164,
+   "mesh": "Barrier_02",
+   "materials": [
+    "Barrier"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Elevator_01",
+   "collection": "Elevator",
+   "parent": "",
+   "size": [
+    2.55,
+    3.97,
+    6.09
+   ],
+   "min": [
+    36.62,
+    -3.79,
+    -0.5
+   ],
+   "tris": 26380,
+   "mesh": "Elevator_01",
+   "materials": [
+    "Elevator"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Greeble_B_03",
+   "collection": "Greeble_B",
+   "parent": "",
+   "size": [
+    5.13,
+    1.94,
+    4.84
+   ],
+   "min": [
+    172.65,
+    -0.66,
+    -0.09
+   ],
+   "tris": 9220,
+   "mesh": "Greeble_B_03",
+   "materials": [
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Greeble_B_01",
+   "collection": "Greeble_B",
+   "parent": "",
+   "size": [
+    2.43,
+    2.43,
+    8.11
+   ],
+   "min": [
+    167.72,
+    -1.21,
+    0.12
+   ],
+   "tris": 9648,
+   "mesh": "Greeble_B_01",
+   "materials": [
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Vents_04",
+   "collection": "Vents",
+   "parent": "",
+   "size": [
+    3.69,
+    2.54,
+    4.72
+   ],
+   "min": [
+    90.22,
+    -1.75,
+    0.02
+   ],
+   "tris": 6368,
+   "mesh": "Vents_04",
+   "materials": [
+    "Vents"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Pipe_support_03",
+   "collection": "Pipe_support",
+   "parent": "",
+   "size": [
+    1.33,
+    3.06,
+    5.09
+   ],
+   "min": [
+    105.57,
+    -1.51,
+    0.01
+   ],
+   "tris": 10508,
+   "mesh": "Pipe_support_03",
+   "materials": [
+    "Pipe_support"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_B_01",
+   "collection": "Lights_B",
+   "parent": "",
+   "size": [
+    2.52,
+    2.13,
+    3.01
+   ],
+   "min": [
+    -41.47,
+    -0.7,
+    -0.0
+   ],
+   "tris": 35474,
+   "mesh": "Lights_B_01",
+   "materials": [
+    "Lights_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Pipe_support_02",
+   "collection": "Pipe_support",
+   "parent": "",
+   "size": [
+    1.9,
+    1.38,
+    5.21
+   ],
+   "min": [
+    108.33,
+    -0.94,
+    0.01
+   ],
+   "tris": 3976,
+   "mesh": "Pipe_support_02",
+   "materials": [
+    "Pipe_support"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Vents_03",
+   "collection": "Vents",
+   "parent": "",
+   "size": [
+    2.22,
+    1.48,
+    3.42
+   ],
+   "min": [
+    82.39,
+    -1.06,
+    0.0
+   ],
+   "tris": 16588,
+   "mesh": "Vents_03",
+   "materials": [
+    "Vents"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Vents_01",
+   "collection": "Vents",
+   "parent": "",
+   "size": [
+    2.22,
+    1.45,
+    3.42
+   ],
+   "min": [
+    87.09,
+    -1.04,
+    -0.0
+   ],
+   "tris": 8144,
+   "mesh": "Vents_01",
+   "materials": [
+    "Vents"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Vents_02",
+   "collection": "Vents",
+   "parent": "",
+   "size": [
+    2.22,
+    1.45,
+    3.42
+   ],
+   "min": [
+    84.74,
+    -1.04,
+    0.0
+   ],
+   "tris": 7880,
+   "mesh": "Vents_02",
+   "materials": [
+    "Vents"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_C_03",
+   "collection": "Lights_C",
+   "parent": "",
+   "size": [
+    0.27,
+    2.77,
+    8.91
+   ],
+   "min": [
+    -31.45,
+    -2.5,
+    -0.0
+   ],
+   "tris": 4408,
+   "mesh": "Lights_C_03",
+   "materials": [
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Pipe_support_01",
+   "collection": "Pipe_support",
+   "parent": "",
+   "size": [
+    0.81,
+    1.81,
+    4.38
+   ],
+   "min": [
+    113.14,
+    -0.77,
+    0.02
+   ],
+   "tris": 9052,
+   "mesh": "Pipe_support_01",
+   "materials": [
+    "Pipe_support"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Crates_01",
+   "collection": "Crates",
+   "parent": "",
+   "size": [
+    2.0,
+    2.01,
+    1.4
+   ],
+   "min": [
+    19.45,
+    -1.05,
+    0.01
+   ],
+   "tris": 134438,
+   "mesh": "Crates_01",
+   "materials": [
+    "Crates"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Electric_utility_02",
+   "collection": "Electric_utility",
+   "parent": "",
+   "size": [
+    2.14,
+    0.69,
+    2.11
+   ],
+   "min": [
+    -25.73,
+    -0.32,
+    -0.01
+   ],
+   "tris": 4454,
+   "mesh": "Electric_utility_02",
+   "materials": [
+    "Electric_utility"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Electric_utility_01",
+   "collection": "Electric_utility",
+   "parent": "",
+   "size": [
+    1.6,
+    0.65,
+    2.39
+   ],
+   "min": [
+    -22.55,
+    -0.27,
+    0.0
+   ],
+   "tris": 4404,
+   "mesh": "Electric_utility_01",
+   "materials": [
+    "Electric_utility"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_C_01",
+   "collection": "Lights_C",
+   "parent": "",
+   "size": [
+    0.27,
+    1.86,
+    4.62
+   ],
+   "min": [
+    -29.58,
+    -1.59,
+    -0.0
+   ],
+   "tris": 4800,
+   "mesh": "Lights_C_01",
+   "materials": [
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Elevator_03",
+   "collection": "Elevator",
+   "parent": "",
+   "size": [
+    2.82,
+    0.22,
+    3.0
+   ],
+   "min": [
+    31.01,
+    -0.07,
+    0.02
+   ],
+   "tris": 2524,
+   "mesh": "Elevator_03",
+   "materials": [
+    "Elevator"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Elevator_02",
+   "collection": "Elevator",
+   "parent": "",
+   "size": [
+    1.34,
+    0.52,
+    2.48
+   ],
+   "min": [
+    34.47,
+    -0.38,
+    0.04
+   ],
+   "tris": 5050,
+   "mesh": "Elevator_02",
+   "materials": [
+    "Elevator"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrels_A_01",
+   "collection": "Barrels_A",
+   "parent": "",
+   "size": [
+    4.4,
+    0.6,
+    0.6
+   ],
+   "min": [
+    70.87,
+    -8.02,
+    0.09
+   ],
+   "tris": 1940,
+   "mesh": "Barrels_A_01",
+   "materials": [
+    "Barrel_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrier_04",
+   "collection": "Barrier",
+   "parent": "",
+   "size": [
+    2.4,
+    0.44,
+    1.17
+   ],
+   "min": [
+    -54.14,
+    -0.26,
+    -0.02
+   ],
+   "tris": 3224,
+   "mesh": "Barrier_04",
+   "materials": [
+    "Barrier"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrier_05",
+   "collection": "Barrier",
+   "parent": "",
+   "size": [
+    2.96,
+    0.32,
+    1.27
+   ],
+   "min": [
+    -61.06,
+    -0.2,
+    0.02
+   ],
+   "tris": 1144,
+   "mesh": "Barrier_05",
+   "materials": [
+    "Barrier"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Barrier_03",
+   "collection": "Barrier",
+   "parent": "",
+   "size": [
+    2.57,
+    0.32,
+    1.27
+   ],
+   "min": [
+    -57.05,
+    -0.2,
+    0.02
+   ],
+   "tris": 952,
+   "mesh": "Barrier_03",
+   "materials": [
+    "Barrier"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_A_02",
+   "collection": "Lights_A",
+   "parent": "",
+   "size": [
+    0.68,
+    0.49,
+    1.74
+   ],
+   "min": [
+    -47.18,
+    -0.42,
+    -0.0
+   ],
+   "tris": 5682,
+   "mesh": "Lights_A_02",
+   "materials": [
+    "Lights_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Crates_03",
+   "collection": "Crates",
+   "parent": "",
+   "size": [
+    2.08,
+    1.95,
+    0.09
+   ],
+   "min": [
+    22.46,
+    -1.03,
+    0.01
+   ],
+   "tris": 176,
+   "mesh": "Crates_03",
+   "materials": [
+    "Crates"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_A_01",
+   "collection": "Lights_A",
+   "parent": "",
+   "size": [
+    0.27,
+    0.47,
+    2.77
+   ],
+   "min": [
+    -46.13,
+    -0.41,
+    0.0
+   ],
+   "tris": 4128,
+   "mesh": "Lights_A_01",
+   "materials": [
+    "Lights_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_A_03",
+   "collection": "Lights_A",
+   "parent": "",
+   "size": [
+    0.27,
+    0.55,
+    1.46
+   ],
+   "min": [
+    -45.44,
+    -0.49,
+    0.0
+   ],
+   "tris": 4068,
+   "mesh": "Lights_A_03",
+   "materials": [
+    "Lights_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Crates_02",
+   "collection": "Crates",
+   "parent": "",
+   "size": [
+    0.55,
+    0.97,
+    0.25
+   ],
+   "min": [
+    24.89,
+    -0.45,
+    0.0
+   ],
+   "tris": 4072,
+   "mesh": "Crates_02",
+   "materials": [
+    "Crates"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Lights_B_02",
+   "collection": "Lights_B",
+   "parent": "",
+   "size": [
+    0.28,
+    0.23,
+    0.54
+   ],
+   "min": [
+    -38.43,
+    -0.09,
+    0.0
+   ],
+   "tris": 3560,
+   "mesh": "Lights_B_02",
+   "materials": [
+    "Lights_B"
+   ],
+   "in_scene": true
+  }
+ ]
+}

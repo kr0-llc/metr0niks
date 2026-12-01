@@ -39,7 +39,7 @@ namespace Metr0niks.Core
     [Serializable]
     public sealed class CampaignSave
     {
-        public const int CurrentVersion = 14;   // 14: the Undercity's op is Liberation, ?, the Uplink raid (GDD-D210): an op in progress is cleared, op 1's paid steps go unless it is taken; 13: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
+        public const int CurrentVersion = 15;   // 15: the whole-op timer, OpProgress.OpTicks (GDD-D234, kr0 2026-12-01; a version 14 save reads 0); 14: the Undercity's op is Liberation, ?, the Uplink raid (GDD-D210): an op in progress is cleared, op 1's paid steps go unless it is taken; 13: the op Crackdown (GDD-D158): OpProgress.Crack, ClimbCrack and Records.PlansLore; OpProgress.Wipe and Heat gone, Exposed cleared outside an op; 12: the parts sold to Dao (Sold, GDD-D184); 11: the new campaign's opening beats (Opening, GDD-D181); 10: four ops in story order, not six (GDD-D172); 9: OpProgress.Heat (the Plans' Crackdown cost) and Exposed uses all 8 bits (drone, tick, Warden; GDD-D153 (8) reworked); 8: the Defector and the Night Bazaar built (GDD-D153 slices 2, 3: StallBought is a bit per good, not per slot); 7: Unknown stops (GDD-D153): OpProgress.Run, StopDone (replaces VowAsked), Wipe, Exposed, StallBought; 6: the vows and chapel arts seen (GDD-D144 collection); 5: Safehouse vows (TDD-D49); 2: Netsight levels, unlocks and open hand slots (GDD-D79); 3: blueprints gone, NewIds (GDD-D88); 4: op progress (TDD-D40)
         public int Version = CurrentVersion;
         public int Bank;
         public int Opening = Metr0niks.Core.Opening.All;   // GDD-D181: the opening's beats done (Opening bits); HlGame.NewCampaign starts a player's campaign at 0
@@ -76,7 +76,10 @@ namespace Metr0niks.Core
         // The campaign's ops (TDD-D40): done and unlocked ops, and the place in the op being played. The op table is code data (Ops.All).
         public OpProgress OpState = OpProgress.Fresh();
         // GDD-D144, TDD-D49 (Proposed): the Chapel vows held, a bit per Vows.All id; lasts the whole campaign, a new campaign clears it.
+        // Bit 30 (RelinkSpikeBit) is not a vow: it is the Relink spike the pilot carries (GDD-D162, GDD-D240), kept here so the save and the
+        // code need no new field (as I3's owed bonuses ride the poster int); it also lasts until it fires or a new campaign.
         public int Vows;
+        public const int RelinkSpikeBit = 1 << 30;
         // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a dev console command edited this campaign. A dev campaign banks nothing
         // from a raid (HlGame.EndDevRaid) and the resume code carries the mark (op flag bit 2). Set by Campaign.MarkDev; only a new
         // campaign starts clean. A JSON save without the field reads false, so no version bump.
@@ -105,7 +108,7 @@ namespace Metr0niks.Core
             if ((Opening & ~Metr0niks.Core.Opening.All) != 0) return "an unknown opening beat is marked";
             var opBad = OpState.Validate(rules);
             if (opBad != null) return opBad;
-            if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
+            if ((Vows & ~(Metr0niks.Core.Vows.AllMask | RelinkSpikeBit)) != 0) return "a vow is held that does not exist";
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (ClimbCrack < 0 || ClimbCrack > MaxCrack) return $"climb Crackdown {ClimbCrack} is out of range";
             if (Records != null && (Records.PlansLore & ~Stops.ExposedMaskAll) != 0) return "the Stolen plans lore holds an unknown unit type";
@@ -204,6 +207,7 @@ namespace Metr0niks.Core
                 if (OpState.InOp) OpState.Clear();
                 if (!OpState.IsDone(Ops.FirstLight) && OpState.Paid != null && OpState.Paid.Length > 0) OpState.Paid[0] = 0;
             }
+            if (Version < 15) OpState.OpTicks = 0;   // GDD-D234: a version 14 save has no op timer: an op in progress starts it at 0 (its missions so far are not counted)
             OpState.DropLostRetry();   // kr0 2026-11-30: a lost op 1 Uplink raid waiting for its retry (the old GF-3 default) is a lost op
             if (Version < CurrentVersion) Version = CurrentVersion;
             if (NetMk == null) NetMk = new byte[] { 1, 1, 1, 1, 1, 1 };
