@@ -113,36 +113,31 @@ namespace SailOut
             else GUILayout.Label("<color=#d8e0f2>H: show controls</color>", body);
             EndPanel(0);
             GUILayout.EndArea();
-            LookBadge(look, s);
-            Picker(s);
+            Picker(s, look);
         }
 
-        // Which look is on, top centre, always shown (kr0 2026-11-30): both names, the active one lit up, and a flash on a swap.
+        // Which look is on, one line in the top-right column (kr0 2026-11-30): the active one lit, and a flash on a swap.
         bool lastToon; float flash;
-        void LookBadge(SoLook look, float s)
+        void LookLine(SoLook look)
         {
             if (!look) return;
             if (look.Toon != lastToon) { lastToon = look.Toon; flash = 1f; }
             flash = Mathf.Max(0f, flash - Time.unscaledDeltaTime * 1.5f);
-            float sw = Screen.width / s, w = 420;
-            GUILayout.BeginArea(new Rect((sw - w) / 2, 20, w, 80));
-            Panel(2);
             string on = flash > 0 ? "#ffffff" : "#ff4f9a";
-            string lit = look.Toon ? "<color=#5d6478>LIT  pack's own</color>" : $"<color={on}><b>LIT  pack's own</b></color>";
-            string toon = look.Toon ? $"<color={on}><b>TOON  Flat Kit</b></color>" : "<color=#5d6478>TOON  Flat Kit</color>";
-            GUILayout.Label($"<color=#5cf2ff>LOOK</color>   {lit}   <color=#5d6478>|</color>   {toon}   <color=#9aa3b8>L</color>", body);
-            EndPanel(2);
-            GUILayout.EndArea();
+            string lit = look.Toon ? "<color=#5d6478>LIT</color>" : $"<color={on}><b>LIT</b></color>";
+            string toon = look.Toon ? $"<color={on}><b>TOON</b></color>" : "<color=#5d6478>TOON</color>";
+            GUILayout.Label($"<color=#5cf2ff>LOOK</color>  {lit} <color=#5d6478>|</color> {toon}  <color=#9aa3b8>L</color>", body);
         }
 
         // The level list, top right: number, name, and a note; the current one in pink.
-        void Picker(float s)
+        void Picker(float s, SoLook look)
         {
             var lv = Director ? Director.Levels : null;
-            if (lv == null || lv.Levels.Count == 0) return;
+            bool none = lv == null || lv.Levels.Count == 0;
             float w = 400f, sw = Screen.width / s;
             GUILayout.BeginArea(new Rect(sw - w - 20, 20, w, 900));
             Panel(1);
+            if (none) { LookLine(look); EndPanel(1); GUILayout.EndArea(); return; }
             GUILayout.Label("<color=#5cf2ff>LEVELS</color>" + (lv.Loading ? "  <color=#ff4f9a>loading...</color>" : ""), key);
             if (Director.ShowHelp || lv.Loading)
                 for (int i = 0; i < lv.Levels.Count; i++)
@@ -154,6 +149,7 @@ namespace SailOut
                         + (string.IsNullOrEmpty(l.Note) ? "" : $"\n     <size=12><color=#8a84a0>{l.Note}</color></size>"), body);
                 }
             else if (lv.Current >= 0) GUILayout.Label($"<color=#ff4f9a>{lv.Levels[lv.Current].Name}</color>", body);
+            LookLine(look);
             EndPanel(1);
             GUILayout.EndArea();
         }

@@ -114,7 +114,7 @@ namespace Hardlight.Runtime.Feel
             for (; lazyNext < clips.Length; lazyNext++) if (clips[lazyNext] == null) { clips[lazyNext] = HlSynth.BuildLazy((Sfx)lazyNext); lazyNext++; break; }   // one lazy clip a frame
             breath = PowerFx.Ease(breath, breathTarget, Time.unscaledDeltaTime);
             float pk = PowerFx.BreathPitch(breath);
-            for (int i = 0; i < Voices; i++) if (pool[i].isPlaying) pool[i].pitch = basePitch[i] * pk;
+            if (pool != null) for (int i = 0; i < Voices; i++) if (pool[i] != null && pool[i].isPlaying) pool[i].pitch = basePitch[i] * pk;   // the pool is built in Init: a scene that ticks before it (FoundryLab) must not throw
             if (lowPass != null) lowPass.cutoffFrequency = PowerFx.BreathCutoff(breath);
         }
 

@@ -20,13 +20,18 @@ export function parseTriage(text) {
   const t = String(text || ''), a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('the triage answer had no JSON object');
   const j = JSON.parse(t.slice(a, b + 1));
-  if (typeof j.md !== 'string' || !j.md.trim()) throw new Error('the triage answer had no "md"');
   const groups = Array.isArray(j.groups) ? j.groups.filter(g => g && typeof g.id === 'string' && Array.isArray(g.reports)).map(g => ({
     id: String(g.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60), title: String(g.title || g.id).slice(0, 120),
     kind: ['feature', 'bug', 'ux', 'blocker', 'rule', 'performance', 'content', 'other'].includes(g.kind) ? g.kind : 'other',
     game: String(g.game || '').slice(0, 40), scene: String(g.scene || '').slice(0, 80),
     reports: g.reports.map(String).filter(x => /^[0-9A-Za-z_-]{6,80}$/.test(x)), summary: String(g.summary || '').slice(0, 400) })) : [];
-  return { summary: String(j.summary || ''), md: j.md, groups };
+  let md = typeof j.md === 'string' ? j.md.trim() : '';
+  if (!md) {   // Claude left the Markdown out: the groups carry the same information, so write the tables from them
+    if (!groups.length) throw new Error('the triage answer had no "md" and no groups');
+    const row = g => `| ${g.title} | ${g.kind} | ${g.game || ''}${g.scene ? ' · ' + g.scene : ''} | ${g.reports.map(r => r.slice(-8)).join(', ')} | ${g.summary} |`;
+    md = ['## Groups (written from the request groups: the answer carried no Markdown)', '', "| Item | Kind | Game | Id | Notes |", '| --- | --- | --- | --- | --- |', ...groups.map(row)].join('\n');
+  }
+  return { summary: String(j.summary || ''), md, groups };
 }
 
 export function triagePrompt(reports) {
@@ -43,8 +48,15 @@ export function createTriage({ root, run = (p, o) => runClaude(p, { ...o, tools:
     if (!fresh.length) return { ok: true, count: 0, message: 'Nothing new to triage.' };
     busy = true;
     try {
-      const answer = await run(triagePrompt(fresh), { cwd: root });
-      const out = parseTriage(answer.text);
+      let out = null, lastErr = null;
+      for (let attempt = 1; attempt <= 2 && !out; attempt++) {   // one retry: a malformed answer is usually a one-off
+        const answer = await run(triagePrompt(fresh) + (attempt > 1 ? '\n\nYour last answer could not be read. Answer with the ONE JSON object only (keys summary, md, groups), no other text.' : ''), { cwd: root });
+        try { out = parseTriage(answer.text); } catch (e) {
+          lastErr = e; log(`desk: triage answer unreadable (try ${attempt}): ${e.message}`);
+          try { fs.mkdirSync(path.join(root, '.cache/desk'), { recursive: true }); fs.writeFileSync(path.join(root, '.cache/desk/last-triage-answer.txt'), String(answer.text || '')); } catch (x) {}
+        }
+      }
+      if (!out) throw lastErr;
       const day = now().toISOString().slice(0, 10), base = path.join(root, 'feedback/human/web'), name = `${day}-triage-desk`;
       const known = new Set(fresh.map(r => r.id));
       const groups = out.groups.map(g => ({ ...g, reports: g.reports.filter(id => known.has(id)) })).filter(g => g.reports.length);

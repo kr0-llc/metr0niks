@@ -1,3 +1,4 @@
+using Metr0niks.Feedback;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -54,11 +55,18 @@ namespace Hardlight.Lab
             Ui.RebuildAssets(Entries);
             Select(0);
             if (!string.IsNullOrEmpty(Draft)) { NoteOpen = true; Status = "Your unsaved note draft is back."; }
+            // kr0 2026-12-01: F2 and the Note button open the shared feedback modal (unity/Assets/Feedback), game "hardlight-showroom"; the local note box stays for a kept draft only
+            FeedbackSource.Register("hardlight-showroom", build: () => Hardlight.Netplay.HlBuild.Id, level: () => Entries != null && Selected >= 0 && Selected < Entries.Count ? Entries[Selected].Name : "",
+                context: () => new FeedbackJson().Obj().Prop("asset", Entries[Selected].Name).Prop("anim", AnimText()).Prop("camera", CameraText()).EndObj().ToString(),
+                cameraFor: () => Cam != null ? Cam.GetComponent<Camera>() : Camera.main, systemText: Hardlight.Runtime.Diag.BugReport.SystemText);
+            FeedbackSource.Uid = () => Hardlight.Web.HlWeb.Uid;
+            FeedbackModal.Ensure();
         }
 
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if (FeedbackSource.Game == "hardlight-showroom") FeedbackSource.Reset();
             RenderPipelineManager.beginCameraRendering -= Enqueue;
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
             Anim.Despawn();
@@ -260,7 +268,7 @@ namespace Hardlight.Lab
             if (Entries[Selected].Animated && Anim.Root != null) Stats = ShowroomCatalogue.Measure(Anim.Root);
         }
 
-        public void ToggleNote() { NoteOpen = !NoteOpen; }
+        public void ToggleNote() { if (NoteOpen) NoteOpen = false; else FeedbackModal.Begin(); }   // the Note button: the shared card (F2 opens it too)
 
         // ---- per frame
         void Update()
@@ -274,14 +282,14 @@ namespace Hardlight.Lab
                 if (down || !held) uiOwnsPointer = Ui.OverUi(pos);        // a drag belongs to whoever it started on
             }
             bool typing = Ui.Typing;
-            Cam.PointerOverUi = uiOwnsPointer; Cam.KeysBlocked = typing || NoteOpen;
+            if (!Busy) { var want = FeedbackModal.Capturing ? DisplayStyle.None : DisplayStyle.Flex; if (Ui.Root.style.display != want) Ui.Root.style.display = want; }   // the shared card's screenshot is of the asset, not the menu
+            Cam.PointerOverUi = uiOwnsPointer; Cam.KeysBlocked = typing || NoteOpen || FeedbackModal.OwnsKeys;
             if (k != null)
             {
-                if (k.f2Key.wasPressedThisFrame) ToggleNote();
                 if (k.f12Key.wasPressedThisFrame) RequestShot();
                 if (k.f10Key.wasPressedThisFrame) OpenSandbox();
-                if (NoteOpen && k.escapeKey.wasPressedThisFrame) NoteOpen = false;
-                if (!typing && !NoteOpen)
+                if (NoteOpen && k.escapeKey.wasPressedThisFrame && !FeedbackModal.OwnsKeys) NoteOpen = false;
+                if (!typing && !NoteOpen && !FeedbackModal.OwnsKeys)
                 {
                     if (k.upArrowKey.wasPressedThisFrame) Select(Selected - 1);
                     if (k.downArrowKey.wasPressedThisFrame) Select(Selected + 1);

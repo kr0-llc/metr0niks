@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Metr0niks.MetroLab.Levels
 {
     // The procedural city, kept and maintained (kr0, 2026-11-07: "just one of the different levels"). It wraps MetroLabRunner,
-    // which keeps everything it did: streaming, the F2 knobs and presets, its overlays, its ink look. The runner's objects sit
+    // which keeps everything it did: streaming, the F3 knobs and presets, its overlays, its ink look. The runner's objects sit
     // under the level root, so a swap is one destroy. Settings and seed live on this object, so they survive a swap away and back.
     public sealed class CityLevel : IMetroLevel
     {
@@ -22,7 +22,7 @@ namespace Metr0niks.MetroLab.Levels
         public bool HasSeed => true;
         public int Seed => runner != null ? runner.Seed : SeedValue;
         public string Keys => "1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street";
-        public bool OwnsPanelKey => true;     // MetroControlsPanel answers F2
+        public bool OwnsPanelKey => true;     // MetroControlsPanel answers F3
         public bool OwnsOverlays => true;     // MetroOverlays
         public bool Ready => runner != null && runner.Plan != null;
         public Camera Cam => host.SceneCamera;
@@ -43,7 +43,7 @@ namespace Metr0niks.MetroLab.Levels
             go.SetActive(true);                        // Start plans the city on the next frame; Ready says when
         }
 
-        // Reads back what the player changed (F2, the seed keys) so the next Build starts from it.
+        // Reads back what the player changed (F3, the seed keys) so the next Build starts from it.
         public void Teardown()
         {
             Remember(runner);
@@ -80,6 +80,6 @@ namespace Metr0niks.MetroLab.Levels
         }
 
         public void Frame() { }
-        public void Panel() { }   // the runner's own MetroControlsPanel is the panel (F2)
+        public void Panel() { }   // the runner's own MetroControlsPanel is the panel (F3)
     }
 }

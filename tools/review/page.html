@@ -1134,6 +1134,9 @@ async function startPulse(pull) {
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
   PULSE = j; setStatus(j.already ? 'An analysis is already running' : 'Analyzing: ' + (pull ? 'pull, ' : '') + 'triage, presort, summary'); render(true);
 }
+// The open feedback view refreshes itself once a minute when something new has arrived (reports, groups, sends).
+setInterval(() => { if (view !== 'feedback' || !FB || FB.error || document.hidden || typingNow() || fbLoading) return;
+  fetch('/api/feedback').then(r => r.json()).then(j => { if (j.counts && (JSON.stringify(j.counts) !== JSON.stringify(FB.counts) || j.lastReport !== FB.lastReport || (j.sends[0] || {}).status !== ((FB.sends || [])[0] || {}).status)) { FB = j; render(true); } }).catch(() => {}); }, 60e3);
 // Send priorities: kr0's tiers go to the crew as a commit on main (tools/desk/priorities.mjs). The easy path: approve Sonnet's plan and send in one click.
 const unsentGroups = () => (FB.groups || []).filter(g => tierOf(g) && !(PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tierOf(g)));
 async function sendPriorities() {

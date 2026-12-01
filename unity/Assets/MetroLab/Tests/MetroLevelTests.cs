@@ -46,7 +46,7 @@ namespace Metr0niks.MetroLab.Tests
         [Test] public void City_AnswersItsOwnPanelAndOverlays()
         {
             var c = new CityLevel(null);
-            Assert.IsTrue(c.OwnsPanelKey, "F2 is MetroControlsPanel");
+            Assert.IsTrue(c.OwnsPanelKey, "F3 is MetroControlsPanel");
             Assert.IsTrue(c.OwnsOverlays, "MetroOverlays stays the city's");
             Assert.IsFalse(new FrameSandboxLevel(null).OwnsPanelKey);
         }

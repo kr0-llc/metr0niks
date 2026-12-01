@@ -16,11 +16,11 @@ MonoBehaviour:
   thickness: 1
   resolutionInvariant: 1
   fadeWithDistance: 1
-  fadeRangeStart: 40
-  fadeRangeEnd: 160
+  fadeRangeStart: 15
+  fadeRangeEnd: 90
   useDepth: 1
-  minDepthThreshold: 0.02
-  maxDepthThreshold: 0.2
+  minDepthThreshold: 0.04
+  maxDepthThreshold: 0.22
   useNormals: 1
   minNormalsThreshold: 0.25
   maxNormalsThreshold: 0.6
@@ -74,10 +74,10 @@ Material:
     m_Floats:
     - _ColorThresholdMax: 0.25
     - _ColorThresholdMin: 0.1
-    - _DepthThresholdMax: 0.2
-    - _DepthThresholdMin: 0.02
-    - _FadeRangeEnd: 160
-    - _FadeRangeStart: 40
+    - _DepthThresholdMax: 0.22
+    - _DepthThresholdMin: 0.04
+    - _FadeRangeEnd: 90
+    - _FadeRangeStart: 15
     - _NormalThresholdMax: 0.6
     - _NormalThresholdMin: 0.25
     - _Thickness: 1

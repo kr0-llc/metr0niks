@@ -375,14 +375,12 @@ namespace SailOut
         {
             if (cur == null) return;
             var m = cur.Value;
-            float sc = Mathf.Max(1f, Screen.height / 1080f);
             var keep = GUI.matrix; var keepC = GUI.color;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
-            float w = Screen.width / sc;
+            float w = SoUi.Begin().x;
             float tin = Mathf.Clamp01(bT / BIn), tout = Mathf.Clamp01((BannerSecs - bT) / BOut);
             float back = 1f + 1.2f * Mathf.Pow(tin - 1f, 3f) + 0.6f * Mathf.Pow(tin - 1f, 2f);   // ease out with a small overshoot
             float a = Mathf.Min(EaseOut(tin), tout * tout);
-            float y = 176f + (1f - Mathf.Min(back, 1.08f)) * -36f - (1f - tout) * 14f;
+            float y = 168f + (1f - Mathf.Min(back, 1.08f)) * -36f - (1f - tout) * 14f;
             var r = new Rect(w * 0.5f - m.W * 0.5f, y, m.W, 84f);
             GUI.color = new Color(1f, 1f, 1f, a);
             SoUi.Card(r);

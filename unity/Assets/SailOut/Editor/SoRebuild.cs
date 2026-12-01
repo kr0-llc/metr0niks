@@ -370,6 +370,7 @@ namespace SailOut.EditorTools
             var probe = root.Find("Reflections");
             if (probe) { probe.position = new Vector3(160f, 20f, 10f); probe.GetComponent<ReflectionProbe>().size = new Vector3(640f, 160f, 260f); }
             AddSeams(root);
+            AddEdges(root);
             StripTopDown(root);
             Lean(root);
             LightAds();
@@ -395,6 +396,121 @@ namespace SailOut.EditorTools
             var level = AddM4();
             SoUplinkScene.Build();
             return level;
+        }
+
+        // M5 (task M-5), the whole map from scratch: M1 (inside M2), M2, the megablock row, the podium, then every add-on that has its own
+        // menu item (overpass, seams, cable colliders, TopDown strip, edges with the ad tone and the water, glow pin) once more in the
+        // order that leaves the final level, then the Uplink scene. AddM4 sets a smaller city floor than AddEdges, so the edges go last.
+        [MenuItem("Metr0niks/SailOut/Rebuild M5 Whole Map")]
+        public static SoLevel M5()
+        {
+            M2();
+            AddM3();
+            var level = AddM4();
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            AddOverpass(root);
+            AddSeams(root);
+            NoCableColliders(root);
+            StripTopDown(root);
+            AddEdges(root);   // far ring, ToneHoloAds, TameWater (PinGlow), the wide city floor
+            LightAds();       // PinGlow for every Advert* poster
+            Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
+            AddVaults(root);  // V-1: four State vaults with their cameras
+            AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
+            EditorSceneManager.SaveScene(scene, M1Path);
+            Debug.Log("[SailOut] M5: whole map rebuilt; " + SoUplinkScene.Build());
+            return level;
+        }
+
+        // Slim (task M-5, performance): the level cost is draws, not triangles. Measured at the route poses (1600 x 900, Editor): switching off
+        // the 3,000 renderers of 40 triangles or fewer in view took the slums pose from 26 ms to 15; switching off every renderer over
+        // 3,000 triangles (6 of the 8.7 million) took 2 ms. The sections' 80 m cells left 7,000 merged parts, most of them a few quads of
+        // one material, and about 1,500 kit ground, road and seam tiles were separate renderers. Slim merges every still renderer of the
+        // built level again, per material per `cell` metres (one mesh per cell, no flips or back faces: the inputs are already right),
+        // keeps what moves (an Animator or a script on the part or its parent), what is mirrored, and the far ring (its own 450 m cells,
+        // shadows off). Colliders are untouched. A LODGroup keeps its first LOD only, as Merge does.
+        [MenuItem("Metr0niks/SailOut/Slim Level Draws (needs M4 scene)")]
+        static void SlimMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            Slim(scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform);
+            EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        public static int Slim(Transform root, float cell = 220f)
+        {
+            string bagPath = $"{SectionDir}/M5_Slim_meshes.asset";
+            if (root.Find("Slim")) { Debug.Log("[SailOut] Slim: the level is already slim (rebuild it with M5 to change the cell)"); return 0; }
+            var ring = root.Find("Far ring");
+            bool Skip(Transform t) => ring && t.IsChildOf(ring);
+            var dropLod = new HashSet<Renderer>(); var keepLod = new HashSet<Renderer>();
+            foreach (var lg in root.GetComponentsInChildren<LODGroup>(true))
+            {
+                if (Skip(lg.transform) || Live(lg.transform, root)) continue;
+                var lods = lg.GetLODs();
+                int first = System.Array.FindIndex(lods, l => l.renderers.Any(r => r));
+                if (first < 0) continue;
+                foreach (var r in lods[first].renderers) if (r) keepLod.Add(r);
+                for (int i = 0; i < lods.Length; i++) if (i != first) foreach (var r in lods[i].renderers) if (r) dropLod.Add(r);
+            }
+            dropLod.ExceptWith(keepLod);
+            var groups = new Dictionary<(int, int, int, Material, ShadowCastingMode, bool, int), List<CombineInstance>>();
+            var done = new List<MeshRenderer>(); int unreadable = 0, mirrored = 0, live = 0;
+            var rootInv = root.worldToLocalMatrix;
+            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                if (!mr.enabled || Skip(mr.transform) || dropLod.Contains(mr)) continue;
+                var mf = mr.GetComponent<MeshFilter>();
+                if (!mf || !mf.sharedMesh) continue;
+                if (Live(mr.transform, root)) { live++; continue; }
+                if (!mf.sharedMesh.isReadable) { unreadable++; continue; }
+                var xf = rootInv * mr.transform.localToWorldMatrix;
+                if (xf.determinant < 0) { mirrored++; continue; }
+                var c = mr.bounds.center;
+                var mats = mr.sharedMaterials;
+                for (int sm = 0; sm < mf.sharedMesh.subMeshCount && sm < mats.Length; sm++)
+                {
+                    if (!mats[sm]) continue;
+                    var key = (Mathf.FloorToInt(c.x / cell), Mathf.FloorToInt(c.y / cell), Mathf.FloorToInt(c.z / cell), mats[sm], mr.shadowCastingMode, mr.receiveShadows, mr.gameObject.layer);
+                    if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<CombineInstance>();
+                    list.Add(new CombineInstance { mesh = mf.sharedMesh, subMeshIndex = sm, transform = xf });
+                }
+                done.Add(mr);
+            }
+            if (groups.Count == 0) return 0;
+            AssetDatabase.DeleteAsset(bagPath);
+            var bag = ScriptableObject.CreateInstance<SoMeshBag>();
+            AssetDatabase.CreateAsset(bag, bagPath);
+            var holder = new GameObject("Slim").transform; holder.SetParent(root, false);
+            int n = 0;
+            foreach (var kv in groups)
+            {
+                var m = new Mesh { name = $"M5_Slim_{n}", indexFormat = IndexFormat.UInt32 };
+                m.CombineMeshes(kv.Value.ToArray(), true, true);
+                m.RecalculateBounds();
+                AssetDatabase.AddObjectToAsset(m, bag);
+                var part = new GameObject(kv.Key.Item4.name); part.transform.SetParent(holder, false);
+                part.layer = kv.Key.Item7;
+                part.AddComponent<MeshFilter>().sharedMesh = m;
+                var r = part.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key.Item4;
+                r.shadowCastingMode = kv.Key.Item5; r.receiveShadows = kv.Key.Item6;
+                part.isStatic = true;
+                n++;
+            }
+            // the renderer goes, and its MeshFilter with it (a filter left behind would still load the old mesh with the scene)
+            foreach (var mr in done)
+            {
+                if (!mr) continue;
+                var mf = mr.GetComponent<MeshFilter>();
+                try { Object.DestroyImmediate(mr); } catch { mr.enabled = false; continue; }
+                if (mf) { try { Object.DestroyImmediate(mf); } catch { } }
+            }
+            foreach (var r in dropLod) if (r) { try { Object.DestroyImmediate(r); } catch { r.enabled = false; } }
+            foreach (var lg in root.GetComponentsInChildren<LODGroup>(true)) if (!Skip(lg.transform) && !Live(lg.transform, root)) { try { Object.DestroyImmediate(lg); } catch { lg.enabled = false; } }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SailOut] Slim: {done.Count} renderers into {n} meshes (cell {cell} m); left alone: {live} live, {mirrored} mirrored, {unreadable} unreadable");
+            return n;
         }
 
         // M4 on top of the saved M3 scene (replaces an earlier M4 in it).
@@ -471,7 +587,7 @@ namespace SailOut.EditorTools
 
         // Black ad screens (2026-12-01): the ADS folder's Advert* materials are plain posters with no emission (the demos lit them with a
         // bake). At night, in real time, they read as black panels. Each gets its own texture as the emission map; the mask overlays stay.
-        static int LightAds()
+        public static int LightAds()
         {
             int n = 0;
             foreach (var g in AssetDatabase.FindAssets("t:Material Advert", new[] { "Assets/_DLNK/Neon City/Source/Materials/Manmade/Decals/ADS" }))
@@ -480,12 +596,12 @@ namespace SailOut.EditorTools
                 if (!m || !m.HasProperty("_BaseMap") || !m.HasProperty("_EmissionMap")) continue;
                 var tex = m.GetTexture("_BaseMap");
                 if (!tex || tex.name.StartsWith("AdMask") || tex.name.StartsWith("Noise")) continue;
-                // the toon profile scales each glowing material against the colour it first saw; a run of this in Play ratcheted one to 54,
-                // so the entry is forgotten and the colour reset every time (the profile re-registers it at this value)
-                var prof = SoMaterials.Profile();
-                int gi = prof.GlowMats.IndexOf(m);
-                if (gi >= 0) { prof.GlowMats.RemoveAt(gi); prof.GlowBase.RemoveAt(gi); EditorUtility.SetDirty(prof); }
-                m.SetTexture("_EmissionMap", tex); m.SetColor("_EmissionColor", Color.white * 0.8f);
+                // the toon profile scales each glowing material against the colour it first saw (see PinGlow)
+                // Advert07 (VerticalAd15) is 48% mean luminance with 45% of its pixels bright, the others 10 to 27% (a measure of each
+                // texture): at 0.8 it is the one that burns out into a white and mint slab (M-4), so it glows at a quarter
+                var glow = Color.white * (m.name == "Advert07" ? 0.2f : 0.8f);
+                m.SetTexture("_EmissionMap", tex); m.SetColor("_EmissionColor", glow);
+                PinGlow(m, glow);   // an entry with this value (forgetting it let each Play multiply the colour again)
                 m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 EditorUtility.SetDirty(m); n++;
             }
@@ -724,6 +840,156 @@ namespace SailOut.EditorTools
             return n;
         }
 
+        // M-4 edges (2026-12-01). From any route pose the city must read endless: the demos' own far buildings (the simple "BuildingDeco"
+        // modules FarFakeBuildings and FarDeco use, and NeonBuilding_Decorative17/18) stand round the playable map, each
+        // a little taller and further out than the one before (scaled 1.6 to 9, as the demos scale theirs, up to about 1,000 m); three rings, the third 430 m out, on the
+        // city floor, which now reaches past the farthest ring. A candidate is dropped where a raycast finds an existing tower, so the
+        // ring never doubles a tower of the skyline or of the slums. All towers merge into a few meshes per 450 m cell (no colliders, no
+        // shadows) and the level gets a linear fog that closes the far edge into the sky's haze. Idempotent.
+        const string DecoSimple = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/1_Premade/Essential/Decorative/Modules/Simple/";
+        const string DecoBig = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/1_Premade/Neon Buildings/Decorative/Buildings/";
+        [MenuItem("Metr0niks/SailOut/Add Edges and Ad Tone (needs M4 scene)")]
+        static void AddEdgesMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            AddEdges(root); LightAds();
+            EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        public static void AddEdges(Transform root)
+        {
+            var old = root.Find("Far ring"); if (old) Object.DestroyImmediate(old.gameObject);
+            Physics.SyncTransforms();
+            var holder = new GameObject("Far ring").transform; holder.SetParent(root);
+            var ps = root.gameObject.scene.GetPhysicsScene();
+            // (distance beyond the map's rect, step along the ring, scale range, prefabs)
+            var mid = new[] { "BuildingDeco003c", "BuildingDeco003b", "BuildingDeco003e", "BuildingDeco002b", "BuildingDeco004b", "BuildingDeco003f", "BuildingDeco01b", "BuildingDeco003g" };
+            var tall = new[] { "BuildingDeco00", "BuildingDeco00b", "BuildingDeco003c", "BuildingDeco01b", "BuildingDeco003f" };
+            var rings = new (float d, float step, float s0, float s1, string[] pf, bool big)[]
+            {
+                (110f, 52f, 1.6f, 3.2f, mid, false),
+                (250f, 80f, 3.0f, 5.5f, tall.Concat(mid.Take(3)).ToArray(), true),
+                (430f, 125f, 5.0f, 9.0f, new[] { "BuildingDeco00", "BuildingDeco00b", "BuildingDeco003c" }, false),
+            };
+            var map = new Rect(-80, -65, 650, 210);   // x -80..570, z -65..145: the ground the mech can reach
+            var rnd = new System.Random(2026);
+            int placed = 0, skipped = 0;
+            foreach (var ring in rings)
+            {
+                var r = new Rect(map.xMin - ring.d, map.yMin - ring.d, map.width + 2 * ring.d, map.height + 2 * ring.d);
+                float perim = 2 * (r.width + r.height);
+                for (float s = 0; s < perim; s += ring.step * (0.8f + 0.4f * (float)rnd.NextDouble()))
+                {
+                    Vector2 p;   // a point at arc length s along the rect's edge, then pushed out or in by a quarter step
+                    if (s < r.width) p = new Vector2(r.xMin + s, r.yMin);
+                    else if (s < r.width + r.height) p = new Vector2(r.xMax, r.yMin + s - r.width);
+                    else if (s < 2 * r.width + r.height) p = new Vector2(r.xMax - (s - r.width - r.height), r.yMax);
+                    else p = new Vector2(r.xMin, r.yMax - (s - 2 * r.width - r.height));
+                    var toC = (map.center - p).normalized;
+                    p -= toC * ring.step * 0.5f * ((float)rnd.NextDouble() - 0.5f);
+                    string name = ring.big && rnd.NextDouble() < 0.25 ? (rnd.NextDouble() < 0.5 ? "NeonBuilding_Decorative17" : "NeonBuilding_Decorative18") : ring.pf[rnd.Next(ring.pf.Length)];
+                    float sc = name.StartsWith("NeonBuilding") ? 0.9f + 0.8f * (float)rnd.NextDouble() : ring.s0 + (ring.s1 - ring.s0) * (float)rnd.NextDouble();
+                    var pf = AssetDatabase.LoadAssetAtPath<GameObject>((name.StartsWith("NeonBuilding") ? DecoBig : DecoSimple) + name + ".prefab");
+                    if (!pf) continue;
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, holder);
+                    PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (var lg in go.GetComponentsInChildren<LODGroup>(true)) Object.DestroyImmediate(lg);
+                    foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                    go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 90 * rnd.Next(4), 0));
+                    go.transform.localScale = Vector3.one * sc;
+                    var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) { Object.DestroyImmediate(go); continue; }
+                    var b = rs[0].bounds; foreach (var q in rs) b.Encapsulate(q.bounds);
+                    go.transform.position = new Vector3(p.x - b.center.x, -1.6f - b.min.y, p.y - b.center.z);
+                    b.center += go.transform.position;
+                    // taken? nine rays down over the footprint: a hit on anything but the floor and the kit ground is a tower already there
+                    bool taken = false;
+                    for (int ix = -1; ix <= 1 && !taken; ix++) for (int iz = -1; iz <= 1 && !taken; iz++)
+                    {
+                        var o = new Vector3(b.center.x + ix * b.extents.x * 0.9f, 3000f, b.center.z + iz * b.extents.z * 0.9f);
+                        foreach (var h in ps.Raycast(o, Vector3.down, out var hit, 4000f, ~0, QueryTriggerInteraction.Ignore) ? new[] { hit } : new RaycastHit[0])
+                            if (h.point.y > 4f) taken = true;
+                    }
+                    if (taken) { Object.DestroyImmediate(go); skipped++; continue; }
+                    // a stand-in box so the next candidate sees this one
+                    var bc = go.AddComponent<BoxCollider>(); bc.center = go.transform.InverseTransformPoint(b.center); bc.size = new Vector3(b.size.x / sc, b.size.y / sc, b.size.z / sc);
+                    Physics.SyncTransforms();
+                    placed++;
+                }
+            }
+            foreach (var c in holder.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            StripTopDown(holder);
+            int merged = Merge(holder.gameObject, "M4_FarRing", 450f);
+            foreach (var r in holder.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+            // the floor reaches past the farthest ring; the level's fog closes what is left of the far edge
+            var floor = root.Find("City floor");
+            if (floor) { floor.position = new Vector3(250f, -1.2f, 40f); floor.localScale = new Vector3(250f, 1f, 180f); }
+            ToneHoloAds(root);
+            TameWater();
+            Debug.Log($"[SailOut] AddEdges: {placed} far towers placed ({skipped} dropped, a tower stood there), {merged} renderers merged");
+        }
+
+        // The far edge's blend into the haze is the toon look's own distance pass (Flat Kit: starts 25 m, full at 420 m) and the sky's
+        // gradient: the pack's FlatKit/Stylized Surface has no scene-fog support, so a RenderSettings fog would change nothing on the towers.
+
+        // The overexposed hologram ad on the megablock plaza (kr0's "NUEVA CIUDAD NEON" slab, Ad_Holo02 Variant beside the path to the
+        // podium, 22 m up): its HoloAds02/03 materials glow at 10 and the quads are 7.5 by 12 m, so close up the white stripes burn out.
+        // Only the holograms on the plaza (x 380 to 470) get their own copies at 25% (the avenue's two Ad_Holo02 keep the pack's value).
+        static void ToneHoloAds(Transform root)
+        {
+            var copies = new Dictionary<string, Material>(); int n = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true).Where(x => x.name == "Ad_Holo02 Variant" && x.position.x > 380f && x.position.x < 470f))
+                foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+                {
+                    var ms = r.sharedMaterials; bool ch = false;
+                    for (int i = 0; i < ms.Length; i++)
+                    {
+                        var m = ms[i];
+                        // (a slot whose copy was replaced earlier in this pass reads null: the hologram's first two quads are HoloAds02, the last two HoloAds03)
+                        string src = m ? (m.name.StartsWith("M4_Holo_") ? m.name.Substring(8) : m.name) : (r.name == "Quad" || r.name == "Quad (1)" ? "HoloAds02" : "HoloAds03");
+                        var orig = AssetDatabase.FindAssets("t:Material " + src, new[] { "Assets/_DLNK/Neon City/Source/Materials" })
+                            .Select(g => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g))).FirstOrDefault(x => x && x.name == src);
+                        if (!orig || !orig.HasProperty("_EmissionColor")) continue;
+                        if (!copies.TryGetValue(src, out var c))
+                        {
+                            string path = $"{SectionDir}/M4_Holo_{src}.mat";
+                            c = AssetDatabase.LoadAssetAtPath<Material>(path);
+                            bool fresh = !c;
+                            if (fresh) c = new Material(orig) { name = "M4_Holo_" + src };
+                            var e = orig.GetColor("_EmissionColor");
+                            c.SetColor("_EmissionColor", new Color(Mathf.Min(e.r, 10f), Mathf.Min(e.g, 10f), Mathf.Min(e.b, 10f), 1f) * 0.25f);
+                            if (fresh) AssetDatabase.CreateAsset(c, path); else EditorUtility.SetDirty(c);
+                            copies[src] = c;
+                        }
+                        ms[i] = c; ch = true; n++;
+                    }
+                    if (ch) r.sharedMaterials = ms;
+                }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SailOut] ToneHoloAds: {n} plaza hologram slots on {copies.Count} material copies at 25%");
+        }
+
+        // The toon profile scales every glowing material by GlowBoost against the value it first saw, and that value is whatever the
+        // material holds then. A material whose entry is missing is read again at its already boosted value in the next Play, so each Play
+        // ratcheted it by 2.5 (2026-12-01: 25 Plays left the Advert* posters at 7e9 and the seam water, M-3's "dark teal", pale cyan).
+        // Entries are therefore written with the intended value, which a Play only multiplies once.
+        static void PinGlow(Material m, Color baseGlow)
+        {
+            var prof = SoMaterials.Profile(); if (!prof) return;
+            int gi = prof.GlowMats.IndexOf(m);
+            if (gi >= 0) prof.GlowBase[gi] = baseGlow; else { prof.GlowMats.Add(m); prof.GlowBase.Add(baseGlow); }
+            EditorUtility.SetDirty(prof);
+        }
+
+        static void TameWater()
+        {
+            var w = AssetDatabase.LoadAssetAtPath<Material>(WaterMat); if (!w) return;
+            var e = new Color(0.004f, 0.012f, 0.02f);
+            if (w.HasProperty("_EmissionColor")) { w.SetColor("_EmissionColor", e); w.EnableKeyword("_EMISSION"); }
+            PinGlow(w, e);
+            EditorUtility.SetDirty(w); AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Metr0niks/SailOut/Add Overpass and Seams (needs M4 scene)")]
         static void AddSeamsMenu()
         {
@@ -731,6 +997,183 @@ namespace SailOut.EditorTools
             var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
             AddOverpass(root); AddSeams(root); StripTopDown(root);
             EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        // ---- V-1 (plan 2026-12-01 round 2): the four State vaults and the start shop ----
+        // Each vault is a kit gate (Neon City GateLarge00: two metal leaves, 6.5 x 3.8 m at scale 1.3, its own scripts and trigger stripped)
+        // set flush in a real wall with a concrete frame, an empty "Vault" marker at the door's floor (forward pointing out) and two camera
+        // spots 12 to 24 m from the door and 8 to 12 m up with a clear line to the door (a wall bracket where a wall is at hand, else a pole).
+        // The packs have no camera prop, so a camera is a small dark box with a red lens. The spots below were found with a physics scan
+        // (flat 6 m wall, 10 m clear approach on flat ground, 20 to 60 m off the route) and the cameras by a line-of-sight search; the podium
+        // has no wall at street level (its deck floats), so its vault is a free-standing concrete block on the open ground east of it.
+        const string GatePath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/3_Active/Doors/GateLarge00/GateLarge00 Variant.prefab";
+        const string DoorPath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/3_Active/Doors/Door 01/Door01 Variant 0.prefab";
+        const string HoloPath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/2_Deco/Street Deco/Street Ads/Hologram/Ad_Holo00.prefab";
+        const float GateScale = 1.3f;
+
+        public static (string name, Vector3 door, Vector3 forward, Vector3 camera1, Vector3 camera2)[] VaultSpots() => new[]
+        {
+            ("Vault slums", new Vector3(10f, 0.1f, 30.9f), Vector3.forward, new Vector3(-2.7f, 10.1f, 44.7f), new Vector3(20f, 10.1f, 45f)),
+            ("Vault avenue", new Vector3(189f, -1f, 13.9f), Vector3.forward, new Vector3(184.7f, 9f, 29.8f), new Vector3(195.3f, 9f, 29.1f)),
+            ("Vault megablock row", new Vector3(383.7f, -1f, 11f), Vector3.right, new Vector3(388f, 9f, 28.2f), new Vector3(399f, 9f, 2.9f)),
+            ("Vault podium", new Vector3(519.8f, -1.1f, 62f), Vector3.left, new Vector3(503.7f, 8.9f, 57.7f), new Vector3(503.7f, 8.9f, 66.3f)),
+        };
+
+        static Material VMat(string name, Color c, bool unlit = false)
+        {
+            string path = $"{SectionDir}/V1_{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) { m = new Material(Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit")) { name = "V1_" + name }; AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", c); if (!unlit && m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.25f);
+            EditorUtility.SetDirty(m); return m;
+        }
+
+        static GameObject VProp(Transform parent, PrimitiveType t, string name, Vector3 localPos, Vector3 scale, Material mat, bool collider = true)
+        {
+            var g = GameObject.CreatePrimitive(t); g.name = name; g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos; g.transform.localScale = scale; g.isStatic = true;
+            if (mat) g.GetComponent<Renderer>().sharedMaterial = mat;
+            if (!collider) Object.DestroyImmediate(g.GetComponent<Collider>());
+            return g;
+        }
+
+        // A camera: a dark box with a red lens looking at `target`, on a wall bracket when a wall is within 1.6 m, else on a pole from the ground.
+        static void VCam(Transform parent, string name, Vector3 at, Vector3 target, PhysicsScene ps, Material steel, Material led)
+        {
+            var cam = new GameObject(name).transform; cam.SetParent(parent, true); cam.position = at;
+            cam.rotation = Quaternion.LookRotation((target - at).normalized, Vector3.up);
+            VProp(cam, PrimitiveType.Cube, "Body", Vector3.zero, new Vector3(0.5f, 0.45f, 1.0f), steel);
+            VProp(cam, PrimitiveType.Sphere, "Lens", new Vector3(0, 0, 0.5f), Vector3.one * 0.3f, led, false);
+            bool wall = false;
+            foreach (var d in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                if (ps.Raycast(at, d, out var h, 1.6f, ~0, QueryTriggerInteraction.Ignore) && Mathf.Abs(h.normal.y) < 0.2f)
+                {
+                    var arm = VProp(parent, PrimitiveType.Cube, name + " bracket", Vector3.zero, new Vector3(0.25f, 0.25f, h.distance + 0.3f), steel);
+                    arm.transform.SetPositionAndRotation((at + h.point) / 2f, Quaternion.LookRotation(d, Vector3.up)); wall = true; break;
+                }
+            if (!wall && ps.Raycast(at + Vector3.down * 0.3f, Vector3.down, out var gh, 40f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                float len = at.y - 0.3f - gh.point.y;
+                var pole = VProp(parent, PrimitiveType.Cylinder, name + " pole", Vector3.zero, new Vector3(0.35f, len / 2f, 0.35f), steel);
+                pole.transform.position = new Vector3(at.x, gh.point.y + len / 2f, at.z);
+            }
+        }
+
+        public static void AddVaults(Transform root)
+        {
+            var old = root.Find("Vaults"); if (old) Object.DestroyImmediate(old.gameObject);
+            Physics.SyncTransforms();
+            var ps = root.gameObject.scene.GetPhysicsScene();
+            var group = new GameObject("Vaults").transform; group.SetParent(root);
+            var gate = AssetDatabase.LoadAssetAtPath<GameObject>(GatePath);
+            var tile = AssetDatabase.LoadAssetAtPath<GameObject>(Terrain + "CityTerrain_Base_10x10.prefab");
+            var concrete = tile ? tile.GetComponentInChildren<Renderer>().sharedMaterial : null;
+            var steel = VMat("Steel", new Color(0.12f, 0.13f, 0.16f)); var led = VMat("Lens", new Color(1f, 0.1f, 0.1f), true);
+            foreach (var v in VaultSpots())
+            {
+                var fwd = v.forward; var door = v.door;
+                // the floor in front of the wall
+                if (ps.Raycast(door + Vector3.up * 3f + fwd * 3f, Vector3.down, out var fh, 8f, ~0, QueryTriggerInteraction.Ignore)) door.y = fh.point.y;
+                var vt = new GameObject(v.name).transform; vt.SetParent(group); vt.SetPositionAndRotation(door, Quaternion.LookRotation(fwd, Vector3.up));
+                if (v.name.EndsWith("podium"))   // the free-standing block: 16 m wide, 10 deep, 7 tall, its face on the door plane
+                {
+                    VProp(vt, PrimitiveType.Cube, "Block", new Vector3(0, 3.5f, -5f), new Vector3(16f, 7f, 10f), concrete);
+                    VProp(vt, PrimitiveType.Cube, "Block cap", new Vector3(0, 7.2f, -5f), new Vector3(16.6f, 0.5f, 10.6f), steel);
+                }
+                if (gate)
+                {
+                    var g = (GameObject)PrefabUtility.InstantiatePrefab(gate, vt);
+                    PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (var mb in g.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
+                    foreach (var t in g.GetComponentsInChildren<Transform>(true).Where(t => t && t.name.StartsWith("[ColliderActive]")).ToArray()) Object.DestroyImmediate(t.gameObject);
+                    g.name = "Gate"; g.transform.localPosition = new Vector3(0, 0, 0.2f); g.transform.localRotation = Quaternion.identity; g.transform.localScale = Vector3.one * GateScale;
+                    foreach (var t in g.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+                }
+                float hw = 2.5f * GateScale, hh = 2.91f * GateScale;   // half width and height of the leaves
+                VProp(vt, PrimitiveType.Cube, "Jamb L", new Vector3(-hw - 0.3f, (hh + 0.5f) / 2f, 0.35f), new Vector3(0.6f, hh + 0.5f, 0.7f), concrete);
+                VProp(vt, PrimitiveType.Cube, "Jamb R", new Vector3(hw + 0.3f, (hh + 0.5f) / 2f, 0.35f), new Vector3(0.6f, hh + 0.5f, 0.7f), concrete);
+                VProp(vt, PrimitiveType.Cube, "Header", new Vector3(0, hh + 0.25f, 0.35f), new Vector3(2 * hw + 1.2f, 0.5f, 0.7f), concrete);
+                var marker = new GameObject("Vault").transform; marker.SetParent(vt, false);   // the marker the run reads: at the door's floor, forward out
+                var c = door + Vector3.up * 1.8f;
+                VCam(vt, "Camera 1", v.camera1, c, ps, steel, led);
+                VCam(vt, "Camera 2", v.camera2, c, ps, steel, led);
+            }
+            AssetDatabase.SaveAssets();
+            Physics.SyncTransforms();
+            Debug.Log("[SailOut] AddVaults: " + VaultSpots().Length + " vaults");
+        }
+
+        // The start shop (kr0, 2026-12-01: "one of these holograms in the starting area but much smaller, outside a cyberbr0 xxx shop"):
+        // the west face of the slum block beside the insertion street (a flat wall at (-25, -17), 21 m from the insertion, on the route
+        // to the first relay) gets a kit door, a lit "CYBERBR0" sign (the 0 in brand pink) and, beside it, one copy of the demo's pink
+        // girl hologram (Ad_Holo00, 42 m tall in the High City demo) at a fifth of its size: 9 m, about 2.25 mechs.
+        static readonly Vector3 ShopWall = new Vector3(-25f, 0f, -17f);   // on the wall face, at the floor
+        static readonly Vector3 ShopNormal = Vector3.left;
+        public static readonly Vector3 HoloAt = new Vector3(-30.5f, 0f, -12f);
+
+        public static void AddStartShop(Transform root)
+        {
+            var old = root.Find("Start shop"); if (old) Object.DestroyImmediate(old.gameObject);
+            Physics.SyncTransforms();
+            var ps = root.gameObject.scene.GetPhysicsScene();
+            var g0 = new GameObject("Start shop").transform; g0.SetParent(root);
+            var wall = ShopWall;
+            if (ps.Raycast(wall + Vector3.up * 1.5f + ShopNormal * 3f, -ShopNormal, out var wh, 6f, ~0, QueryTriggerInteraction.Ignore)) { wall.x = wh.point.x; }
+            if (ps.Raycast(wall + ShopNormal * 3f + Vector3.up * 3f, Vector3.down, out var fh, 8f, ~0, QueryTriggerInteraction.Ignore)) wall.y = fh.point.y;
+            g0.SetPositionAndRotation(wall, Quaternion.LookRotation(ShopNormal, Vector3.up));
+            var steel = VMat("Steel", new Color(0.12f, 0.13f, 0.16f));
+            var pink = VMat("NeonPink", new Color(1f, 0.31f, 0.6f), true); var cyan = VMat("NeonCyan", new Color(0.25f, 0.95f, 1f), true);
+            var tile = AssetDatabase.LoadAssetAtPath<GameObject>(Terrain + "CityTerrain_Base_10x10.prefab");
+            var concrete = tile ? tile.GetComponentInChildren<Renderer>().sharedMaterial : null;
+            // shop door, a metre proud of nothing: flush on the wall with a frame
+            var door = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
+            if (door)
+            {
+                var d = (GameObject)PrefabUtility.InstantiatePrefab(door, g0);
+                PrefabUtility.UnpackPrefabInstance(d, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                foreach (var mb in d.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
+                d.name = "Shop door"; d.transform.localPosition = new Vector3(0, 0, 0.1f); d.transform.localScale = Vector3.one * 1.3f;
+                foreach (var t in d.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            }
+            // sign: backing board, neon border, the text
+            float sy = 5.3f;
+            VProp(g0, PrimitiveType.Cube, "Sign board", new Vector3(0, sy, 0.2f), new Vector3(6.6f, 1.7f, 0.3f), steel);
+            foreach (var s in new[] { -1f, 1f })
+            {
+                VProp(g0, PrimitiveType.Cube, "Sign edge h", new Vector3(0, sy + s * 0.78f, 0.4f), new Vector3(6.4f, 0.07f, 0.06f), pink, false);
+                VProp(g0, PrimitiveType.Cube, "Sign edge v", new Vector3(s * 3.1f, sy, 0.4f), new Vector3(0.07f, 1.5f, 0.06f), pink, false);
+            }
+            var tgo = new GameObject("Sign text"); tgo.transform.SetParent(g0, false);
+            tgo.transform.localPosition = new Vector3(0, sy, 0.45f); tgo.transform.localRotation = Quaternion.Euler(0, 180, 0);   // text faces -z, out along the normal
+            var tm = tgo.AddComponent<TextMesh>(); var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.font = font; tm.text = "CYBERBR<color=#ff4f9a>0</color>"; tm.richText = true; tm.fontStyle = FontStyle.Bold; tm.fontSize = 64; tm.characterSize = SignChar;
+            tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = new Color(0.25f, 0.95f, 1f);
+            tgo.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            var lt = new GameObject("Sign light").AddComponent<Light>(); lt.transform.SetParent(g0, false); lt.transform.localPosition = new Vector3(0, sy, 3f);
+            lt.type = LightType.Point; lt.color = new Color(1f, 0.31f, 0.6f); lt.range = 16f; lt.intensity = 6f; lt.shadows = LightShadows.None;
+            // the hologram
+            var holo = AssetDatabase.LoadAssetAtPath<GameObject>(HoloPath);
+            if (holo)
+            {
+                var h = (GameObject)PrefabUtility.InstantiatePrefab(holo, g0);
+                h.name = "Start hologram"; h.transform.SetParent(g0, true);
+                float hy = HoloAt.y; if (ps.Raycast(HoloAt + Vector3.up * 3f, Vector3.down, out var hh, 8f, ~0, QueryTriggerInteraction.Ignore)) hy = hh.point.y;
+                h.transform.position = new Vector3(HoloAt.x, hy + 4.5f, HoloAt.z);
+                h.transform.rotation = Quaternion.Euler(0, HoloYaw, 0); h.transform.localScale = new Vector3(1.41f, 1.41f, 0.4f);
+            }
+            Physics.SyncTransforms();
+            Debug.Log("[SailOut] AddStartShop: shop at " + wall + ", hologram at " + HoloAt);
+        }
+        const float SignChar = 0.12f, HoloYaw = 280f;
+
+        [MenuItem("Metr0niks/SailOut/Add Vaults and Start Shop (needs M5 scene)")]
+        static void AddVaultsMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            AddVaults(root); AddStartShop(root);
+            EditorSceneManager.SaveScene(scene, M1Path);
+            Debug.Log("[SailOut] vaults and shop added; " + SoUplinkScene.Build());
         }
 
         // Maintenance droid spots (plan 2026-12-01, workstream B): kind "repair" (TintBlue) or "overdrive" (Army), broken (slumped, to be
@@ -793,9 +1236,9 @@ namespace SailOut.EditorTools
             return false;
         }
 
-        static int Merge(GameObject go, string name)
+        static int Merge(GameObject go, string name, float cell = 80f)
         {
-            const float Cell = 80f;   // 40 m cells left 6,000 draws with the avenue in; 80 m halves that and culling still works per block
+            float Cell = cell;   // 40 m cells left 6,000 draws with the avenue in; 80 m halves that and culling still works per block
             // Keep each group's first LOD that has renderers and drop the rest. A renderer listed in LOD 0 and in LOD 1+ (the kit's
             // walls and windows are: 2,133 in Low Town) is the same wall and stays (visual critic 2026-11-30: dropping them left
             // colliders with no wall, posters hanging in the air).

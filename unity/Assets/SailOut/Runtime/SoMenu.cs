@@ -81,8 +81,8 @@ namespace SailOut
                 y += 96 + gap;
                 if (SoUi.Button(new Rect(bx, y, bw, bh), "LEVELS", SoUi.Dark, 38)) page = Page.Levels;
                 y += bh + gap;
-                string lk = look ? (look.Toon ? "LOOK: TOON" : "LOOK: LIT") : "LOOK";
-                if (SoUi.Button(new Rect(bx, y, bw, bh), lk, SoUi.Dark, 38) && look) look.Set(!look.Toon);
+                string lk = look ? "LOOK: " + look.Label : "LOOK";   // lit, then each named look (SoLook.Cycle)
+                if (SoUi.Button(new Rect(bx, y, bw, bh), lk, SoUi.Dark, look != null && look.Label.Length > 10 ? 30 : 38) && look) look.Cycle();
                 y += bh + gap;
                 if (SoUi.Button(new Rect(bx, y, bw, bh), "SETTINGS", SoUi.Dark, 38)) page = Page.Settings;
                 y += bh + gap;

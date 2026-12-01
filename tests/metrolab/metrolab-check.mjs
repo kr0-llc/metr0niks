@@ -1,5 +1,5 @@
 // Metro Lab layering (TDD-D32, design/prototypes/metrolab-tdd.md section 10): the lab is gated by METR0NIKS_LABS (TDD-D34; it compiled by default under D32), stands alone
-// (references only itself and Unity packages; nothing references it), keeps nothing in Resources, has no auto-start hook,
+// (references only itself, Unity packages and the shared feedback modal Metr0niks.Feedback (kr0 2026-12-01); nothing references it), keeps nothing in Resources, has no auto-start hook,
 // is not in Build Settings, and its Gen is free of UnityEngine. TDD-D33 (Slice 2): one exception, the Levels assembly (and
 // its PlayMode test assembly) may reference Hardlight and Core; Gen, Rendering and Runtime stay Hardlight-free.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -20,7 +20,7 @@ if (existsSync(join(root, 'Legacy', 'Scenes', 'MetroLab.unity'))) fail('the Metr
 const files = walk(lab).map(norm);
 const asmdefs = files.filter((f) => f.endsWith('.asmdef')).map((f) => [f, json(f)]);
 const ownNames = new Set(asmdefs.map(([, a]) => a.name));
-const allowedRefs = /^(Unity\.InputSystem|Unity\.RenderPipelines\.(Core|Universal)\.Runtime|UnityEngine\.TestRunner|UnityEditor\.TestRunner)$/;
+const allowedRefs = /^(Metr0niks\.Feedback|Unity\.InputSystem|Unity\.RenderPipelines\.(Core|Universal)\.Runtime|UnityEngine\.TestRunner|UnityEditor\.TestRunner)$/;
 // TDD-D33: only these may reference Hardlight and Core (the Levels assembly, and the PlayMode tests that look inside the Hardlight runner).
 const hardlightRefs = /^(Hardlight\.(Runtime|Sim|Gen|Net|Ink)|Metr0niks\.Core|UnityEngine\.UI)$/;
 const mayRefHardlight = new Set(['Metr0niks.MetroLab.Levels', 'Metr0niks.MetroLab.Levels.PlayTests']);

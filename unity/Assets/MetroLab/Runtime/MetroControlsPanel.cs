@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Metr0niks.MetroLab
 {
-    // Metro Lab's live controls (F2): every plan knob of MetroSettings as a slider or toggle, grouped as in
+    // Metro Lab's live controls (F3): every plan knob of MetroSettings as a slider or toggle, grouped as in
     // design/city-planning.md section 8. Plan knobs regenerate the plan and flush the chunks (debounced);
     // view knobs (layers, overlays) only redraw. Presets and a settings string to copy and paste.
     [RequireComponent(typeof(MetroLabRunner))]
@@ -35,7 +35,7 @@ namespace Metr0niks.MetroLab
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f2Key.wasPressedThisFrame) { Open = !Open; text = runner.Settings.ToString(); }
+            if (kb != null && kb.f3Key.wasPressedThisFrame) { Open = !Open; text = runner.Settings.ToString(); }
             if (dirtyAt >= 0 && Time.unscaledTime - dirtyAt >= Debounce) { dirtyAt = -1; runner.Regenerate(); text = runner.Settings.ToString(); }
         }
 
@@ -53,7 +53,7 @@ namespace Metr0niks.MetroLab
             GUI.matrix = Matrix4x4.Scale(Vector3.one * k);
             float w = 340, h = Screen.height / k - 20;
             GUILayout.BeginArea(new Rect(Screen.width / k - w - 10, 10, w, h), GUI.skin.box);
-            GUILayout.Label(dirtyAt >= 0 ? "Metro Lab controls (regenerating...)" : "Metro Lab controls  (F2 hide)");
+            GUILayout.Label(dirtyAt >= 0 ? "Metro Lab controls (regenerating...)" : "Metro Lab controls  (F3 hide)");
 
             GUILayout.BeginHorizontal();
             for (int i = 0; i < MetroSettings.PresetNames.Length; i++)

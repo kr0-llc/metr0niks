@@ -20,11 +20,19 @@ namespace SailOut
         /// <summary>Hit-stop without touching Time.timeScale: the lens and the mech's animation freeze for this long (a menu that pauses stays paused).</summary>
         public void Hold(float seconds) { holdT = Mathf.Max(holdT, Mathf.Min(seconds, 0.12f)); }
         /// <summary>A pitch/yaw kick in degrees; positive pitch kicks the view up. It springs back in about 0.25 s.</summary>
-        public void Punch(float pitch, float yaw) { punchP += pitch; punchY += yaw; }
+        public void Punch(float pitch, float yaw) { if (capFrame == Time.frameCount) return; punchP += pitch; punchY += yaw; }
         /// <summary>A positional shake (0 to 1 strength) for this long.</summary>
-        public void Shake(float amount, float seconds) { if (amount >= shakeAmt * Mathf.Clamp01(shakeT / shakeLen)) { shakeAmt = amount; shakeT = shakeLen = Mathf.Max(0.01f, seconds); } }
+        public void Shake(float amount, float seconds) { if (capFrame == Time.frameCount) amount = Mathf.Min(amount, capShake); if (amount >= shakeAmt * Mathf.Clamp01(shakeT / shakeLen)) { shakeAmt = amount; shakeT = shakeLen = Mathf.Max(0.01f, seconds); } }
         /// <summary>Widens the field of view by this many degrees, easing back over about this long.</summary>
-        public void Fov(float add, float seconds) { fovP = Mathf.Clamp(fovP + add * 0.5f, -9f, 12f); }
+        public void Fov(float add, float seconds) { if (capFrame == Time.frameCount) add = Mathf.Min(add, capFov * 2f); fovP = Mathf.Clamp(fovP + add * 0.5f, -9f, 12f); }
+
+        // Breaker-style camera feel (HlCameraFx): a trauma shake (amount = trauma squared, drains 1.6 per second, offset and roll noise) and a
+        // direct FOV punch in degrees on the same spring. Soften caps the older Shake/Fov/Punch calls SoMech makes in this same frame to the
+        // Breaker's numbers (a dash is a 3 or 4.5 degree punch and a whisper of trauma, no pitch kick), so the mech's rules code is untouched.
+        float trauma, capFov, capShake; int capFrame = -1;
+        public void Trauma(float t, float scale = 1f) { trauma = Mathf.Min(1f, trauma + t * scale); }
+        public void FovKick(float degrees) { fovP = Mathf.Clamp(fovP + degrees, -9f, 12f); }
+        public void Soften(float maxFovDegrees, float maxShake) { capFrame = Time.frameCount; capFov = maxFovDegrees; capShake = maxShake; }
 
         void OnDisable() { if (cam && fovApplied != 0f) { cam.fieldOfView -= fovApplied; fovApplied = 0f; } }
 
@@ -60,6 +68,13 @@ namespace SailOut
                 shakeRoll = (Mathf.PerlinNoise(seed * 22f, 9.7f) * 2f - 1f) * a * 6f;
             }
             else shakeRoll = 0f;
+            if (trauma > 0f)
+            {
+                trauma = Mathf.Max(0f, trauma - 1.6f * dt);
+                float a = trauma * trauma, n = seed * 38f;
+                pivot += new Vector3(Mathf.PerlinNoise(n, 1.3f) - 0.5f, Mathf.PerlinNoise(n, 5.1f) - 0.5f, Mathf.PerlinNoise(n, 9.9f) - 0.5f) * (2f * 0.8f * a);
+                shakeRoll += (Mathf.PerlinNoise(n, 13.7f) - 0.5f) * 2f * 1.4f * a;
+            }
             var rot = Quaternion.Euler(Pitch, Yaw, 0f);
             float dist = Distance;
             if (Physics.SphereCast(pivot, 0.5f, rot * Vector3.back, out var hit, Distance, Blockers, QueryTriggerInteraction.Ignore)

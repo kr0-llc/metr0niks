@@ -48,6 +48,8 @@ namespace SailOut
         [Range(1, 6)] public int OutlineThickness = 1;
         [Range(0, 1)] public float OutlineDepth = 0.02f;
         [Range(0, 1)] public float OutlineNormals = 0.25f;
+        [Tooltip("Flat Kit only fades the ink with distance when this is on; off, far buildings turn to a black mass of lines (the dark corridors)")]
+        public bool OutlineFade = false;
         public float OutlineFadeStart = 40f, OutlineFadeEnd = 160f;
 
         [Header("Fog (Flat Kit screen pass)")]
@@ -59,12 +61,40 @@ namespace SailOut
         public Color GroundMist = new Color(0.08f, 0.14f, 0.26f, 0.4f);
         [Range(0, 1)] public float GroundMistAmount = 0.35f;
 
+        [Header("Cartoon (textures)")]
+        [Tooltip("Flat Kit's texture impact: lower pulls every texture toward its flat base colour (brighter, less grit, more cartoon)")]
+        [Range(0, 1)] public float TextureImpact = 1f;
+
+        [Header("Time of day (applies only when on; the Current look leaves the scene's own light alone)")]
+        public bool TimeOfDay = false;
+        [ColorUsage(false, true)] public Color SunColor = new Color(0.62f, 0.66f, 1f);
+        [Range(0, 4)] public float SunIntensity = 1.2f;
+        [Range(0, 360)] public float SunYaw = 200f;
+        [Range(-10, 90)] public float SunPitch = 35f;
+        public Color AmbientSky = new Color(0.34f, 0.34f, 0.62f);
+        public Color AmbientEquator = new Color(0.26f, 0.24f, 0.46f);
+        public Color AmbientGround = new Color(0.14f, 0.1f, 0.22f);
+        [Range(0, 3)] public float AmbientIntensity = 1f;
+        public Color SkyTop = new Color(0.03f, 0.02f, 0.12f);
+        public Color SkyHorizon = new Color(0.25f, 0.1f, 0.4f);
+        [Range(0.1f, 3)] public float SkyExponent = 0.7f;
+        [Range(-2, 3)] public float PostExposure = 0.5f;
+        [Range(-50, 50)] public float PostSaturation = 10f;
+        [Range(-50, 50)] public float PostContrast = 0f;
+
+        [Header("Mobs (drones and droids): their own shader and sliders")]
+        public SoLookGroup Mobs = new SoLookGroup();
+        [Header("Player (Bell-E)")]
+        public SoLookGroup Player = new SoLookGroup();
+
         [HideInInspector] public string SavedLook;   // the tuning fields as JSON, written only by Save()
 
         [Header("Wiring (filled by the material converter)")]
         public List<Material> Materials = new List<Material>();
         public ScriptableObject OutlineSettings, FogSettings;
         public Material[] Presets;   // Flat Kit's shared presets, for the Look Lab
+        [Tooltip("The named looks (Rendering/SoLook-*.asset); the first is the one the profile started as")] public SoLookPreset[] Looks;
+        [HideInInspector] public int ActiveLook;
         [HideInInspector] public List<Material> GlowMats = new List<Material>();   // each sign's own glow, before GlowBoost
         [HideInInspector] public List<Color> GlowBase = new List<Color>();
 
@@ -73,7 +103,7 @@ namespace SailOut
         void OnValidate() { if (Materials != null && Materials.Count > 0) Apply(); }
 
         // ---- save, revert, reset (the wiring below Materials is never part of a look) ----
-        static readonly string[] wiring = { "Materials", "OutlineSettings", "FogSettings", "Presets", "GlowMats", "GlowBase", "SavedLook" };
+        static readonly string[] wiring = { "Materials", "OutlineSettings", "FogSettings", "Presets", "GlowMats", "GlowBase", "SavedLook", "Looks", "ActiveLook" };
 
         static IEnumerable<FieldInfo> Tuning() { foreach (var f in typeof(SoToonProfile).GetFields(BindingFlags.Public | BindingFlags.Instance)) if (System.Array.IndexOf(wiring, f.Name) < 0) yield return f; }
 
@@ -82,11 +112,14 @@ namespace SailOut
         {
             var t = CreateInstance<SoToonProfile>();
             foreach (var f in Tuning()) f.SetValue(t, f.GetValue(this));
-            t.Materials = null; t.GlowMats = null; t.GlowBase = null; t.Presets = null;
+            t.Materials = null; t.GlowMats = null; t.GlowBase = null; t.Presets = null; t.Looks = null;
             var j = Strip(JsonUtility.ToJson(t)); DestroyImmediate(t); return j;
         }
 
-        void Load(SoToonProfile from) { foreach (var f in Tuning()) f.SetValue(this, f.GetValue(from)); }
+        void Load(SoToonProfile from)
+        {
+            foreach (var f in Tuning()) { var v = f.GetValue(from); f.SetValue(this, v is SoLookGroup g ? g.Clone() : v); }
+        }
 
         public bool Unsaved => Json() != SavedLook;
         static string Strip(string j) { int i = j.IndexOf(",\"Materials\""); return i < 0 ? j : j.Substring(0, i) + "}"; }
@@ -94,7 +127,9 @@ namespace SailOut
         public void Save()
         {
             SavedLook = Json();
+            var a = Active; if (a) { a.Saved = SavedLook; }
 #if UNITY_EDITOR
+            if (a) { UnityEditor.EditorUtility.SetDirty(a); UnityEditor.AssetDatabase.SaveAssetIfDirty(a); }
             UnityEditor.EditorUtility.SetDirty(this);
             UnityEditor.AssetDatabase.SaveAssetIfDirty(this);
 #endif
@@ -102,18 +137,48 @@ namespace SailOut
 
         public void Revert()
         {
-            if (string.IsNullOrEmpty(SavedLook)) { ResetToDefault(); return; }
+            var a = Active;
+            if (a) SavedLook = a.Saved;   // the active look's own saved copy
+            if (string.IsNullOrEmpty(SavedLook)) { ResetToDefault(); SavedLook = Json(); return; }
             var t = CreateInstance<SoToonProfile>();
             JsonUtility.FromJsonOverwrite(SavedLook, t);
             Load(t); DestroyImmediate(t);
             Apply();
         }
 
+        // the active look's factory values (the code in SoLookPresets); with no looks wired, the field defaults
         public void ResetToDefault()
         {
             var t = CreateInstance<SoToonProfile>();
+            var a = Active;
+            if (a) SoLookPresets.Fill(t, a.Title);
             Load(t); DestroyImmediate(t);
             Apply();
+        }
+
+        public SoLookPreset Active => Looks != null && ActiveLook >= 0 && ActiveLook < Looks.Length ? Looks[ActiveLook] : null;
+        public string ActiveTitle => Active ? Active.Title : "Current";
+
+        /// <summary>Switches the whole profile to another named look (its saved copy, or its factory values) and remembers the choice.</summary>
+        public void SelectLook(int i, bool remember = true)
+        {
+            if (Looks == null || Looks.Length == 0) return;
+            ActiveLook = Mathf.Clamp(i, 0, Looks.Length - 1);
+            var a = Active; SavedLook = a ? a.Saved : "";
+            if (remember && a) PlayerPrefs.SetString(PrefKey, a.Title);
+            Revert();
+        }
+
+        public const string PrefKey = "SailOut.Look";
+        public int IndexOf(string title) { if (Looks != null) for (int i = 0; i < Looks.Length; i++) if (Looks[i] && string.Equals(Looks[i].Title, title, System.StringComparison.OrdinalIgnoreCase)) return i; return -1; }
+
+        /// <summary>The look a Play starts with: the one kr0 last picked (PlayerPrefs), else the profile's default look.</summary>
+        public void SelectStartLook()
+        {
+            if (Looks == null || Looks.Length == 0) { Revert(); return; }
+            int i = IndexOf(PlayerPrefs.GetString(PrefKey, ""));
+            if (i < 0) i = IndexOf(SoLookPresets.Default);
+            SelectLook(Mathf.Max(0, i), false);
         }
 
         public void Apply()
@@ -123,8 +188,11 @@ namespace SailOut
         }
 
         // The whole recipe, so a Flat Kit preset tried in the Look Lab is undone by the next Apply (Revert, Reset).
-        public void Tone(Material m)
+        public void Tone(Material m, SoLookGroup g = null)
         {
+            bool own = g != null;   // a Mobs or Player material: its own shade, rim, outline and glow
+            float darken = own ? g.Shade : ShadowDarken, tintAmt = own ? g.ShadeTint : ShadowTintAmount;
+            bool rim = own ? g.Rim > 0.001f : Rim;
             var col = m.GetColor("_BaseColor");
             m.SetFloat("_CelPrimaryMode", 1);
             m.EnableKeyword("_CELPRIMARYMODE_SINGLE"); m.DisableKeyword("_CELPRIMARYMODE_STEPS"); m.DisableKeyword("_CELPRIMARYMODE_CURVE");
@@ -135,7 +203,7 @@ namespace SailOut
             m.SetFloat("_FlatSpecularEdgeSmoothness", 0.05f);
             m.SetFloat("_UnityShadowMode", 1); m.EnableKeyword("_UNITYSHADOWMODE_MULTIPLY"); m.DisableKeyword("_UNITYSHADOWMODE_NONE"); m.DisableKeyword("_UNITYSHADOWMODE_COLOR");
             m.SetFloat("_OutlineEnabled", 0); m.DisableKeyword("DR_OUTLINE_ON");   // the screen pass draws the outline
-            m.SetColor("_ColorDim", Color.Lerp(col * ShadowDarken, ShadowTint, ShadowTintAmount));
+            m.SetColor("_ColorDim", Color.Lerp(col * darken, ShadowTint, tintAmt));
             m.SetFloat("_SelfShadingSize", ShadowSize);
             m.SetFloat("_ShadowEdgeSize", ShadowEdge);
             m.SetFloat("_Flatness", Flatness);
@@ -145,14 +213,21 @@ namespace SailOut
             m.SetFloat("_LightContribution", LightContribution);
             m.SetFloat("_LightFalloffSize", LightFalloff);
             m.SetFloat("_UnityShadowPower", ShadowsFromLights);
-            Key(m, "_RimEnabled", "DR_RIM_ON", Rim); m.SetFloat("_FlatRimEnabled", Rim ? 1 : 0);
-            m.SetColor("_FlatRimColor", RimColor);
-            m.SetFloat("_FlatRimSize", RimSize);
+            Key(m, "_RimEnabled", "DR_RIM_ON", rim); m.SetFloat("_FlatRimEnabled", rim ? 1 : 0);
+            m.SetColor("_FlatRimColor", own ? g.RimColor : RimColor);
+            m.SetFloat("_FlatRimSize", own ? g.Rim : RimSize);
+            m.SetFloat("_TextureImpact", TextureImpact);
             m.SetFloat("_FlatRimLightAlign", RimLightAlign);
             Key(m, "_SpecularEnabled", "DR_SPECULAR_ON", Shine); m.SetFloat("_FlatSpecularEnabled", Shine ? 1 : 0);
             m.SetColor("_FlatSpecularColor", ShineColor);
             m.SetFloat("_FlatSpecularSize", ShineSize);
-            if (m.IsKeywordEnabled("_EMISSION"))
+            if (own)
+            {
+                bool ol = g.Outline > 0.001f;   // the pack's per-material ink hull, on top of the screen pass
+                Key(m, "_OutlineEnabled", "DR_OUTLINE_ON", ol);
+                m.SetFloat("_OutlineWidth", g.Outline); m.SetColor("_OutlineColor", g.OutlineColor);
+            }
+            else if (m.IsKeywordEnabled("_EMISSION"))
             {
                 // the sign's own glow, kept from the pack, scaled by GlowBoost against the value it came with
                 int gi = GlowMats.IndexOf(m);
@@ -179,6 +254,7 @@ namespace SailOut
                 Set(OutlineSettings, "maxDepthThreshold", OutlineDepth + 0.18f);
                 Set(OutlineSettings, "minNormalsThreshold", OutlineNormals);
                 Set(OutlineSettings, "maxNormalsThreshold", OutlineNormals + 0.35f);
+                Set(OutlineSettings, "fadeWithDistance", OutlineFade);
                 Set(OutlineSettings, "fadeRangeStart", OutlineFadeStart);
                 Set(OutlineSettings, "fadeRangeEnd", OutlineFadeEnd);
                 Changed(OutlineSettings);
@@ -199,7 +275,12 @@ namespace SailOut
             }
             SoLook.ToonPasses(Outline, Fog);
             SoLook.ToonBloom(BloomThreshold, BloomIntensity);
+            SoLookWorld.Apply(this, SoLook.IsToon);
+            SoLookActors.Dirty = true;
         }
+
+        /// <summary>Time of day only (a level change swapped the scene's light): no material is re-toned.</summary>
+        public void Retime() { SoLookWorld.Apply(this, SoLook.IsToon); }
 
         static void Set(object o, string field, object v) => o.GetType().GetField(field, BindingFlags.Public | BindingFlags.Instance)?.SetValue(o, v);
 

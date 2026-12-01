@@ -19,7 +19,7 @@ namespace Metr0niks.MetroLab.Levels
         string Name { get; }
         bool HasSeed { get; }
         int Seed { get; }
-        bool OwnsPanelKey { get; }       // true: the level answers F2 itself (the city's controls)
+        bool OwnsPanelKey { get; }       // true: the level answers F3 itself (the city's controls)
         bool OwnsOverlays { get; }       // true: the level draws its own overlays (the city's MetroOverlays)
         bool Ready { get; }              // built and showing (the city plans on its first frame)
         Camera Cam { get; }              // the camera the fly camera drives
@@ -33,6 +33,6 @@ namespace Metr0niks.MetroLab.Levels
         bool Ground(Ray ray, out Vector3 at);
         string Keys { get; }             // the names of shots 1 to 5, for the status line
         void Frame();                    // called by the host every frame while Ready: a level keeps its own state true (Hardlight's hold)
-        void Panel();                    // IMGUI inside the F2 area, for a level that does not own its panel
+        void Panel();                    // IMGUI inside the F3 area, for a level that does not own its panel
     }
 }

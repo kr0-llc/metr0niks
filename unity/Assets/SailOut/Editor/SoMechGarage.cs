@@ -62,7 +62,7 @@ namespace SailOut.EditorTools
             foreach (var g in rows)
             {
                 var row = new GameObject(g.Key); row.transform.SetParent(root.transform);
-                Label(row.transform, font, g.Key, new Vector3(-4f, 0.05f, z + 2f), 1.2f);
+                Label(row.transform, font, g.Key, new Vector3(-3f, 2.2f, z + 2f), 0.9f, TextAnchor.MiddleRight);
                 float x = 0f, depth = 0f;
                 foreach (var path in g.OrderBy(p => p))
                 {
@@ -79,7 +79,7 @@ namespace SailOut.EditorTools
                     var p = GameObject.CreatePrimitive(PrimitiveType.Cylinder); p.name = "pad"; p.transform.SetParent(row.transform);
                     p.transform.position = at + Vector3.down * 0.04f; p.transform.localScale = new Vector3(w * 0.9f, 0.05f, d * 0.9f);
                     Object.DestroyImmediate(p.GetComponent<Collider>()); if (pad) p.GetComponent<Renderer>().sharedMaterial = pad;
-                    Label(row.transform, font, Path.GetFileNameWithoutExtension(path) + $"  {b.size.y:0.0} m", at + new Vector3(0f, 0.06f, -d * 0.5f - 0.6f), 0.35f);
+                    Label(row.transform, font, Path.GetFileNameWithoutExtension(path) + $"  {b.size.y:0.0} m", at + new Vector3(0f, 0.55f, -d * 0.5f - 0.5f), 0.22f);
                     x += w + gap; depth = Mathf.Max(depth, d);
                     count++;
                 }
@@ -88,13 +88,21 @@ namespace SailOut.EditorTools
             // Bell-E's height: a 4 m post at the front
             var post = GameObject.CreatePrimitive(PrimitiveType.Cube); post.name = "Bell-E height 4 m"; post.transform.SetParent(root.transform);
             post.transform.position = new Vector3(-8f, 2f, -6f); post.transform.localScale = new Vector3(0.3f, 4f, 0.3f);
-            Label(root.transform, font, "Bell-E: 4 m", new Vector3(-8f, 0.06f, -7f), 0.5f);
-            // light the hall: a few soft point lights over the rows, no shadows
+            Label(root.transform, font, "Bell-E: 4 m", new Vector3(-8f, 4.6f, -6f), 0.4f);
+            // light the hall: the garage is loaded into the lab at night, so it carries its own light. A key from the front (the mechs
+            // face -z, the walkway), a cool fill from behind, and a few soft point lights over the rows; no shadows (task M-5: the
+            // first build read as dark silhouettes and the labels were flat on the floor).
+            var key = new GameObject("key light").AddComponent<Light>(); key.transform.SetParent(root.transform);
+            key.type = LightType.Directional; key.intensity = 1.6f; key.color = new Color(1f, 0.96f, 0.9f); key.shadows = LightShadows.None;
+            key.transform.rotation = Quaternion.Euler(38f, 15f, 0f);
+            var fill = new GameObject("fill light").AddComponent<Light>(); fill.transform.SetParent(root.transform);
+            fill.type = LightType.Directional; fill.intensity = 0.7f; fill.color = new Color(0.6f, 0.75f, 1f); fill.shadows = LightShadows.None;
+            fill.transform.rotation = Quaternion.Euler(30f, 200f, 0f);
             for (float lz = 0f; lz <= z; lz += 30f)
                 for (float lx = 0f; lx <= wrap; lx += 40f)
                 {
                     var l = new GameObject("hall light").AddComponent<Light>(); l.transform.SetParent(root.transform);
-                    l.type = LightType.Point; l.range = 45f; l.intensity = 6f; l.color = new Color(0.85f, 0.9f, 1f); l.shadows = LightShadows.None;
+                    l.type = LightType.Point; l.range = 45f; l.intensity = 40f; l.color = new Color(0.85f, 0.9f, 1f); l.shadows = LightShadows.None;
                     l.transform.position = new Vector3(lx, 14f, lz);
                 }
             var spawn = new GameObject("SailOut Spawn");
@@ -122,12 +130,12 @@ namespace SailOut.EditorTools
             return b;
         }
 
-        static void Label(Transform parent, Font font, string text, Vector3 at, float size)
+        static void Label(Transform parent, Font font, string text, Vector3 at, float size, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
             var go = new GameObject("label " + text); go.transform.SetParent(parent);
-            go.transform.position = at; go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.font = font; tm.fontSize = 64; tm.characterSize = size * 0.1f;
-            tm.anchor = TextAnchor.MiddleCenter; tm.color = new Color(0.36f, 0.95f, 1f);
+            go.transform.position = at; go.transform.rotation = Quaternion.identity;   // upright, readable from the walkway at -z
+            var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.font = font; tm.fontSize = 64; tm.characterSize = size * 0.25f;
+            tm.anchor = anchor; tm.color = new Color(0.36f, 0.95f, 1f);
             go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
         }
     }

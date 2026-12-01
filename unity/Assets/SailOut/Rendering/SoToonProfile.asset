@@ -15,11 +15,11 @@ MonoBehaviour:
   ShadowSize: 0.55
   ShadowEdge: 0.04
   Flatness: 0.75
-  ShadowTint: {r: 0.07, g: 0.05, b: 0.16, a: 1}
-  ShadowTintAmount: 0.45
-  ShadowDarken: 0.5
+  ShadowTint: {r: 0.1, g: 0.07, b: 0.24, a: 1}
+  ShadowTintAmount: 0.4
+  ShadowDarken: 0.68
   SecondBand: 1
-  SecondBandColor: {r: 0.03, g: 0.02, b: 0.08, a: 1}
+  SecondBandColor: {r: 0.2, g: 0.17, b: 0.4, a: 1}
   SecondBandSize: 0.8
   LightContribution: 1
   LightFalloff: 0.15
@@ -32,24 +32,59 @@ MonoBehaviour:
   ShineColor: {r: 0.8, g: 0.44, b: 0.68, a: 1}
   ShineSize: 0.06
   GlowBoost: 2.5
-  BloomThreshold: 1.1
-  BloomIntensity: 1.6
+  BloomThreshold: 0.9
+  BloomIntensity: 2
   Outline: 1
   OutlineColor: {r: 0.02, g: 0.01, b: 0.05, a: 1}
   OutlineThickness: 1
-  OutlineDepth: 0.02
+  OutlineDepth: 0.04
   OutlineNormals: 0.25
-  OutlineFadeStart: 40
-  OutlineFadeEnd: 160
+  OutlineFade: 1
+  OutlineFadeStart: 15
+  OutlineFadeEnd: 90
   Fog: 1
-  FogNear: {r: 0.05, g: 0.03, b: 0.12, a: 0}
-  FogMid: {r: 0.16, g: 0.05, b: 0.26, a: 0.45}
-  FogFar: {r: 0.2, g: 0.06, b: 0.26, a: 0.5}
-  FogStart: 25
+  FogNear: {r: 0.12, g: 0.08, b: 0.24, a: 0}
+  FogMid: {r: 0.3, g: 0.2, b: 0.55, a: 0.4}
+  FogFar: {r: 0.45, g: 0.26, b: 0.72, a: 0.65}
+  FogStart: 30
   FogEnd: 420
-  GroundMist: {r: 0.08, g: 0.14, b: 0.26, a: 0.4}
-  GroundMistAmount: 0.35
-  SavedLook: '{"ShadowSize":0.550000011920929,"ShadowEdge":0.03999999910593033,"Flatness":0.75,"ShadowTint":{"r":0.07000000029802322,"g":0.05000000074505806,"b":0.1599999964237213,"a":1.0},"ShadowTintAmount":0.44999998807907104,"ShadowDarken":0.5,"SecondBand":true,"SecondBandColor":{"r":0.029999999329447746,"g":0.019999999552965164,"b":0.07999999821186066,"a":1.0},"SecondBandSize":0.800000011920929,"LightContribution":1.0,"LightFalloff":0.15000000596046448,"ShadowsFromLights":0.3499999940395355,"Rim":true,"RimColor":{"r":0.18000000715255737,"g":0.7699999809265137,"b":0.8999999761581421,"a":1.0},"RimSize":0.25,"RimLightAlign":0.4000000059604645,"Shine":true,"ShineColor":{"r":0.800000011920929,"g":0.4399999976158142,"b":0.6800000071525574,"a":1.0},"ShineSize":0.05999999865889549,"GlowBoost":2.5,"BloomThreshold":1.100000023841858,"BloomIntensity":1.600000023841858,"Outline":true,"OutlineColor":{"r":0.019999999552965164,"g":0.009999999776482582,"b":0.05000000074505806,"a":1.0},"OutlineThickness":1,"OutlineDepth":0.019999999552965164,"OutlineNormals":0.25,"OutlineFadeStart":40.0,"OutlineFadeEnd":160.0,"Fog":true,"FogNear":{"r":0.05000000074505806,"g":0.029999999329447746,"b":0.11999999731779099,"a":0.0},"FogMid":{"r":0.1599999964237213,"g":0.05000000074505806,"b":0.25999999046325684,"a":0.44999998807907104},"FogFar":{"r":0.20000000298023224,"g":0.05999999865889549,"b":0.25999999046325684,"a":0.5},"FogStart":25.0,"FogEnd":420.0,"GroundMist":{"r":0.07999999821186066,"g":0.14000000059604645,"b":0.25999999046325684,"a":0.4000000059604645},"GroundMistAmount":0.3499999940395355,"SavedLook":""}'
+  GroundMist: {r: 0.12, g: 0.2, b: 0.36, a: 0.4}
+  GroundMistAmount: 0.3
+  TextureImpact: 0.75
+  TimeOfDay: 1
+  SunColor: {r: 0.6, g: 0.7, b: 1.2, a: 1}
+  SunIntensity: 1
+  SunYaw: 150
+  SunPitch: 52
+  AmbientSky: {r: 0.38, g: 0.4, b: 0.72, a: 1}
+  AmbientEquator: {r: 0.3, g: 0.28, b: 0.52, a: 1}
+  AmbientGround: {r: 0.16, g: 0.12, b: 0.26, a: 1}
+  AmbientIntensity: 1.2
+  SkyTop: {r: 0.04, g: 0.03, b: 0.16, a: 1}
+  SkyHorizon: {r: 0.3, g: 0.12, b: 0.46, a: 1}
+  SkyExponent: 0.6
+  PostExposure: 0.95
+  PostSaturation: 18
+  PostContrast: 4
+  Mobs:
+    Mode: 1
+    Shade: 0.6
+    ShadeTint: 0.45
+    Rim: 0.4
+    RimColor: {r: 1.6, g: 0.25, b: 0.3, a: 1}
+    Outline: 1
+    OutlineColor: {r: 0.03, g: 0.01, b: 0.04, a: 1}
+    Glow: 2.5
+  Player:
+    Mode: 1
+    Shade: 0.6
+    ShadeTint: 0.45
+    Rim: 0.4
+    RimColor: {r: 0.2, g: 1.1, b: 1.3, a: 1}
+    Outline: 0.8
+    OutlineColor: {r: 0.02, g: 0.01, b: 0.05, a: 1}
+    Glow: 2.5
+  SavedLook: '{"ShadowSize":0.550000011920929,"ShadowEdge":0.03999999910593033,"Flatness":0.75,"ShadowTint":{"r":0.10000000149011612,"g":0.07000000029802322,"b":0.23999999463558197,"a":1.0},"ShadowTintAmount":0.4000000059604645,"ShadowDarken":0.6800000071525574,"SecondBand":true,"SecondBandColor":{"r":0.20000000298023224,"g":0.17000000178813934,"b":0.4000000059604645,"a":1.0},"SecondBandSize":0.800000011920929,"LightContribution":1.0,"LightFalloff":0.15000000596046448,"ShadowsFromLights":0.3499999940395355,"Rim":true,"RimColor":{"r":0.18000000715255737,"g":0.7699999809265137,"b":0.8999999761581421,"a":1.0},"RimSize":0.25,"RimLightAlign":0.4000000059604645,"Shine":true,"ShineColor":{"r":0.800000011920929,"g":0.4399999976158142,"b":0.6800000071525574,"a":1.0},"ShineSize":0.05999999865889549,"GlowBoost":2.5,"BloomThreshold":0.8999999761581421,"BloomIntensity":2.0,"Outline":true,"OutlineColor":{"r":0.019999999552965164,"g":0.009999999776482582,"b":0.05000000074505806,"a":1.0},"OutlineThickness":1,"OutlineDepth":0.03999999910593033,"OutlineNormals":0.25,"OutlineFade":true,"OutlineFadeStart":15.0,"OutlineFadeEnd":90.0,"Fog":true,"FogNear":{"r":0.11999999731779099,"g":0.07999999821186066,"b":0.23999999463558197,"a":0.0},"FogMid":{"r":0.30000001192092896,"g":0.20000000298023224,"b":0.550000011920929,"a":0.4000000059604645},"FogFar":{"r":0.44999998807907104,"g":0.25999999046325684,"b":0.7200000286102295,"a":0.6499999761581421},"FogStart":30.0,"FogEnd":420.0,"GroundMist":{"r":0.11999999731779099,"g":0.20000000298023224,"b":0.36000001430511475,"a":0.4000000059604645},"GroundMistAmount":0.30000001192092896,"TextureImpact":0.75,"TimeOfDay":true,"SunColor":{"r":0.6000000238418579,"g":0.699999988079071,"b":1.2000000476837158,"a":1.0},"SunIntensity":1.0,"SunYaw":150.0,"SunPitch":52.0,"AmbientSky":{"r":0.3799999952316284,"g":0.4000000059604645,"b":0.7200000286102295,"a":1.0},"AmbientEquator":{"r":0.30000001192092896,"g":0.2800000011920929,"b":0.5199999809265137,"a":1.0},"AmbientGround":{"r":0.1599999964237213,"g":0.11999999731779099,"b":0.25999999046325684,"a":1.0},"AmbientIntensity":1.2000000476837158,"SkyTop":{"r":0.03999999910593033,"g":0.029999999329447746,"b":0.1599999964237213,"a":1.0},"SkyHorizon":{"r":0.30000001192092896,"g":0.11999999731779099,"b":0.46000000834465027,"a":1.0},"SkyExponent":0.6000000238418579,"PostExposure":0.949999988079071,"PostSaturation":18.0,"PostContrast":4.0,"Mobs":{"Mode":1,"Shade":0.6000000238418579,"ShadeTint":0.44999998807907104,"Rim":0.4000000059604645,"RimColor":{"r":1.600000023841858,"g":0.25,"b":0.30000001192092896,"a":1.0},"Outline":1.0,"OutlineColor":{"r":0.029999999329447746,"g":0.009999999776482582,"b":0.03999999910593033,"a":1.0},"Glow":2.5},"Player":{"Mode":1,"Shade":0.6000000238418579,"ShadeTint":0.44999998807907104,"Rim":0.4000000059604645,"RimColor":{"r":0.20000000298023224,"g":1.100000023841858,"b":1.2999999523162842,"a":1.0},"Outline":0.800000011920929,"OutlineColor":{"r":0.019999999552965164,"g":0.009999999776482582,"b":0.05000000074505806,"a":1.0},"Glow":2.5},"SavedLook":""}'
   Materials:
   - {fileID: 2100000, guid: 8eea51be4b640524abd592d6014bba07, type: 2}
   - {fileID: 2100000, guid: 74d6850604be5114e839cd1b50a60ab8, type: 2}
@@ -901,6 +936,13 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 5dfbe33f51e50465fbeb21a29f3b679e, type: 2}
   - {fileID: 2100000, guid: 09315d48a2a714a7bbd32c9e72d111b5, type: 2}
   - {fileID: 2100000, guid: fb551bbeb60294300b736f60a9f30137, type: 2}
+  Looks:
+  - {fileID: 11400000, guid: 8a5702d91247acc63a643ecf482f6a0e, type: 2}
+  - {fileID: 11400000, guid: 6a6b578240ff7a8c38370b6ffa6971f1, type: 2}
+  - {fileID: 11400000, guid: 69e6443e2666caacf875790b5930de71, type: 2}
+  - {fileID: 11400000, guid: 0a4f4a0f3677d7179a0993decc70cb9c, type: 2}
+  - {fileID: 11400000, guid: 12297dfbe522f782ba0db14a775413f5, type: 2}
+  ActiveLook: 2
   GlowMats:
   - {fileID: 2100000, guid: 8eea51be4b640524abd592d6014bba07, type: 2}
   - {fileID: 2100000, guid: 88ca6c9aceb08b245a0e436775de610d, type: 2}
@@ -1228,6 +1270,16 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 3094c568f25daf84a8a97f075835c3d1, type: 2}
   - {fileID: 2100000, guid: bde0c67c26f7d5e4fb72dab69c76bea8, type: 2}
   - {fileID: 2100000, guid: ac437de3645517543a4281e9a5d71a1f, type: 2}
+  - {fileID: 2100000, guid: 4ecf2afd3bfe843479c0cf90b4948d2c, type: 2}
+  - {fileID: 2100000, guid: b43ec368ea3916e42bf5fe05605fab7b, type: 2}
+  - {fileID: 2100000, guid: 312db99ba767ae64e8dfbe5e032184eb, type: 2}
+  - {fileID: 2100000, guid: 21a9e3aa5dd51904fb33aa781262c427, type: 2}
+  - {fileID: 2100000, guid: 7ae795e96cdb4c740a76b76e94af3b64, type: 2}
+  - {fileID: 2100000, guid: a985f1b4de57424439c7ec5df5ee12d1, type: 2}
+  - {fileID: 2100000, guid: 01fb51577c341204e81e6c3254aa6f9a, type: 2}
+  - {fileID: 2100000, guid: 7c82e6f82db67614392fb87a9746cc4d, type: 2}
+  - {fileID: 2100000, guid: 534b8e927bc45944ba8de513527720ba, type: 2}
+  - {fileID: 2100000, guid: c175c4b53f8fec04e9ec40b26136ef15, type: 2}
   GlowBase:
   - {r: 1.7411765, g: 1.8745098, b: 1.3490196, a: 1}
   - {r: 0.376157, g: 0.5810474, b: 0.745283, a: 1}
@@ -1555,3 +1607,13 @@ MonoBehaviour:
   - {r: 2, g: 2, b: 2, a: 1}
   - {r: 2, g: 2, b: 2, a: 1}
   - {r: 1.553, g: 1.553, b: 1.553, a: 1}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.2, g: 0.2, b: 0.2, a: 0.2}
+  - {r: 0.8, g: 0.8, b: 0.8, a: 0.8}
+  - {r: 0.004, g: 0.012, b: 0.02, a: 1}

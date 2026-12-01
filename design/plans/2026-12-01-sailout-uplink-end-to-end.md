@@ -41,6 +41,22 @@ Each task is one agent run, a few files, its own check. Claude reviews, commits 
 
 **Then**: Claude plays it end to end and tunes (T-1); kr0 plays; vaults (V-1 placement, V-2 doors and loot) after kr0 says it plays well.
 
+## Round 2: vaults and kr0's playtest notes (2026-12-01)
+
+kr0's F2 notes from the first playtest, as small tasks next to the vaults.
+
+| Task | Files | What |
+| --- | --- | --- |
+| V-1 vault spots + start hologram | `Editor/SoRebuild.cs` | Four State vaults per the GDD (one each in the slums, avenue and megablock row 20 to 60 m off the route, one beside the Uplink area), each a kit door in a wall with two camera spots 12 to 24 m from the door and 8 to 12 m up with a clear line; `SoRebuild.VaultSpots()`. kr0: one of the demo's pink holograms, much smaller, at the start, outside a "cyberbr0" shop front |
+| V-2 vault rules | new `Runtime/SoVault.cs`, a hook in `SoUplinkMission.cs` | Breach (10 m, 7 m up, clear line, hold E 2.5 s, progress kept), door glow within 40 m, cameras break in one hit, the price (a response squad: 2 riot drones per the GDD, walkers left out), the payout (a spray of scrap cubes as a visual, one pod: repair 70% or overdrive 30%), doors seal at activation |
+| L-1 looks | `Runtime/SoToonProfile.cs`, `SoLookLab.cs`, `SoLook.cs`, new look files | kr0: too dark, textures not cartoony enough. 3 or 4 candidate looks with a time of day (night, neon dusk, golden hour, day: sun, ambient, sky tint, fog, post exposure), switchable in the Look Lab and the pause menu, and separate shader control for mobs and the player (their own profile groups). The skybox from Scenario waits on kr0 signing the Scenario connector in |
+| J-3 Breaker juice | `Runtime/SoMoveFx.cs` (and its wiring) | kr0: jump and dash juice should match Hardlight's Breaker: port its jump, land, dash and air-dash feel (read only on Hardlight's view code) |
+| D-1 enemy placer | new `Runtime/SoSpawner.cs`, console | kr0: place other enemies (Hardlight units or the asset packs' robots) where the camera looks; drones get their AI, others stand as targets for now |
+| P-1 frame switcher | the mech rig | kr0: switch between FRAME's two frames and Hardlight's Breaker |
+| P-2 pilot start | the mech rig, level | kr0: start as a simple humanoid mannequin walking out of a garage building to the open mech, hop in, the mech closes |
+
+V-1, L-1 and J-3 run first (no shared files); then V-2 and D-1; then P-1 and P-2.
+
 ## Shared Editor
 
 Same rules as `design/plans/2026-12-01-sailout-droids-drones-m3.md`: one Editor (this worktree's `unity/`); never Play, build scenes or Refresh while `isPlaying` (kr0 playtests); hold `flock /tmp/claude-1000/so-editor.lock` for every Play, scene build or Refresh sequence; leave `SailOutUplink.unity` open afterwards; audio off; no commits by agents.

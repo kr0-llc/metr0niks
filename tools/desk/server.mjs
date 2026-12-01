@@ -361,7 +361,7 @@ async function main() {
   const pulse = triage && presort ? createPulse({ root: repo, store, steps: { pull: async () => { await pullFeedbackNow(); await gitIn(repo)(['pull', '--ff-only', '-q', 'origin', 'main']); }, triage, presort }, log }) : null;
   const boardRuns = env.DESK_TRIAGE === '0' ? null : createBoardRuns({ root: repo, store, log });
   const busyElsewhere = () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy();
-  const autoMs = Math.max(5, +(env.DESK_AUTO_MIN || 20)) * 60e3;
+  const autoMs = Math.max(2, +(env.DESK_AUTO_MIN || 5)) * 60e3;
   const autoRef = env.DESK_AUTO === '0' || !pulse ? null : createAuto({ root: repo, store, pulse, everyMs: autoMs, log,
     pull: () => pullFeedbackNow(), gitPull: () => gitIn(repo)(['pull', '--ff-only', '-q', 'origin', 'main']), busy: () => submitter.busy() || triage?.busy?.() || sendPriorities.busy() || boardRuns?.busy?.() });
   if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy() || boardRuns?.busy?.());

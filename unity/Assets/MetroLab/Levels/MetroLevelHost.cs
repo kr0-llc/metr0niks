@@ -57,6 +57,7 @@ namespace Metr0niks.MetroLab.Levels
             Levels = new IMetroLevel[] { new HardlightLevel(this), new FrameSandboxLevel(this), new CityLevel(this), new ShowcaseLevel(this) };
             Marker = LevelMarker.Build(); Marker.transform.SetParent(transform, false); Marker.SetActive(false);
             Overlays = gameObject.AddComponent<LevelOverlays>();
+            MetroLabFeedback.Ensure(gameObject, null, () => Index >= 0 && Index < Names.Length ? Names[Index] : "");   // F2: the shared feedback modal (the panel is F3)
             savedVolume = AudioListener.volume;
         }
 
@@ -164,7 +165,7 @@ namespace Metr0niks.MetroLab.Levels
                     if (kb.leftBracketKey.wasPressedThisFrame) lv.SetSeed(lv.Seed - 1);
                     if (kb.rightBracketKey.wasPressedThisFrame) lv.SetSeed(lv.Seed + 1);
                 }
-                if (!lv.OwnsPanelKey && kb.f2Key.wasPressedThisFrame) PanelOpen = !PanelOpen;
+                if (!lv.OwnsPanelKey && kb.f3Key.wasPressedThisFrame) PanelOpen = !PanelOpen;
             }
         }
 
@@ -241,7 +242,7 @@ namespace Metr0niks.MetroLab.Levels
             if (PanelOpen && lv != null && lv.Ready && !lv.OwnsPanelKey)
             {
                 GUILayout.BeginArea(new Rect(W - 330, 10, 320, 300), GUI.skin.box);
-                GUILayout.Label(Names[Index] + "  (F2 hide)");
+                GUILayout.Label(Names[Index] + "  (F3 hide)");
                 lv.Panel();
                 Overlays.Panel();
                 GUILayout.EndArea();

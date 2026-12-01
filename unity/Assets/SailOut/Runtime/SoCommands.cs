@@ -109,7 +109,14 @@ namespace SailOut
         {
             var look = Dir ? Dir.GetComponent<SoLook>() : null; if (!look) return "no SoLook";
             if (a.Length == 0) { look.Set(!look.Toon); return "look: " + (look.Toon ? "toon" : "lit"); }
-            if (a[0] == "toon") look.Set(true); else if (a[0] == "lit") look.Set(false); else return "lit or toon";
+            if (a[0] == "profile")
+            {
+                var pr = look.Profile; if (!pr || pr.Looks == null) return "no look profiles";
+                int pi = a.Length > 1 ? pr.IndexOf(string.Join(" ", a, 1, a.Length - 1)) : -1;
+                if (pi < 0) return "look profile <" + string.Join("|", System.Array.ConvertAll(pr.Looks, l => l ? l.Title : "?")) + ">";
+                pr.SelectLook(pi); look.Set(true); return "look profile: " + pr.ActiveTitle;
+            }
+            if (a[0] == "toon") look.Set(true); else if (a[0] == "lit") look.Set(false); else return "lit, toon or profile <name>";
             return "look: " + a[0];
         }
 

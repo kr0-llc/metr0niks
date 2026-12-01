@@ -16,14 +16,14 @@ namespace SailOut
         public float Gain = 0.5f;
 
         ParticleSystem dust, plume, sparks;
-        TrailRenderer trailA, trailB;
+        SoDashFlare flare;
         Material mat;
         SoChaseCam chase;
         Transform body;
         AudioSource src;
         AudioClip thud, step, whoosh, jet;
-        float squash, trailT, speedLines, lastPhase;
-        bool airDash;
+        float squash, stretch = 1f, lastPhase;
+        bool jetting;
         static readonly Color Hot = new Color(1f, 0.55f, 0.78f), Cool = new Color(0.27f, 0.88f, 1f);
 
         void Start()
@@ -36,7 +36,7 @@ namespace SailOut
             plume = MakePs("plume", 0.25f, 0.5f, new Color(1f, 0.7f, 0.4f, 0.9f), -0.1f, true);
             sparks = MakePs("sparks", 0.2f, 0.5f, new Color(1f, 0.85f, 0.5f, 1f), 1.2f, true);
             var sm = sparks.main; sm.startSize = 0.12f;
-            trailA = MakeTrail("dash trail a", Hot, Cool); trailB = MakeTrail("dash trail b", Hot, Cool);
+            flare = new GameObject("Bell-E dash flare").AddComponent<SoDashFlare>(); flare.Init(Mech.transform, Mech.DashTime, 1.7f, 0.45f);
             src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0f; src.playOnAwake = false;
             thud = Synth(0.22f, 70f, 0.15f, 6f); step = Synth(0.09f, 95f, 0.2f, 14f); whoosh = Synth(0.4f, 0f, 1f, 3.5f, true); jet = Synth(0.45f, 0f, 1f, 4f, true);
             Mech.OnDash += OnDash; Mech.OnJump += OnJump; Mech.OnLand += OnLand; Mech.OnTurn += OnTurn;
@@ -46,7 +46,7 @@ namespace SailOut
         {
             if (Mech) { Mech.OnDash -= OnDash; Mech.OnJump -= OnJump; Mech.OnLand -= OnLand; Mech.OnTurn -= OnTurn; }
             if (dust) Destroy(dust.gameObject); if (plume) Destroy(plume.gameObject); if (sparks) Destroy(sparks.gameObject);
-            if (trailA) Destroy(trailA.gameObject); if (trailB) Destroy(trailB.gameObject);
+            if (flare) Destroy(flare.gameObject);
         }
 
         ParticleSystem MakePs(string name, float lifeMin, float lifeMax, Color c, float gravity, bool additive)
@@ -69,19 +69,6 @@ namespace SailOut
             if (name == "sparks") { r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.05f; r.lengthScale = 2f; }
             ps.Play();
             return ps;
-        }
-
-        TrailRenderer MakeTrail(string name, Color hot, Color cool)
-        {
-            var go = new GameObject("Bell-E " + name);
-            var tr = go.AddComponent<TrailRenderer>();
-            var m = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoBellE.SoftDot(), color = new Color(3f, 3f, 3f, 1f) };   // HDR tint so the streaks bloom
-            tr.sharedMaterial = m; tr.time = 0.5f; tr.widthMultiplier = 0.45f; tr.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
-            tr.numCapVertices = 3; tr.emitting = false; tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(hot, 0f), new GradientColorKey(cool, 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
-            tr.colorGradient = g;
-            return tr;
         }
 
         // ---- procedural sounds (a thump, a footfall, a hiss): no assets needed
@@ -139,52 +126,64 @@ namespace SailOut
         Vector3 Feet => Mech.transform.position + Vector3.up * 0.15f;
         Vector3 Back(Vector3 dir) => Mech.transform.position + Vector3.up * 1.7f - dir * 0.9f;
 
-        // ---- mech events
+        // Breaker's Burst.Jet (HlBursts): pink or cyan HDR puffs thrown down, life 0.35 to 0.65 s, size 1.4 to 2.8 (scaled to Bell-E), speed 10 to 16.
+        void JetBurst(Vector3 at, int n)
+        {
+            if (SoDroneFx.Reduced) n = (n + 1) / 2;
+            for (int i = 0; i < n; i++)
+                plume.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * 0.6f * S, velocity = Vector3.down * (10f + Random.value * 6f) * 0.6f + Random.insideUnitSphere * 2f * 0.6f, startSize = (1.4f + Random.value * 1.4f) * S, startColor = (Random.value < 0.5f ? Hot : Cool) * 1.6f, startLifetime = 0.35f + Random.value * 0.3f }, 1);
+        }
+        const float S = 0.45f;   // Bell-E against the 8 m Breaker, for sizes
+
+        // ---- mech events (Breaker cues: ground dash = dust x10 + 3 degree FOV punch; air dash = jet x18 + 14 plume + 10 hot sparks + 4.5 degree punch + 0.06 trauma;
+        //      jet = jet x12 + 0.05 trauma + a 1.07 stretch; landing = dust ring 10..24, 0.3 trauma and a 0.12 squash by fall speed, no hit-stop)
         void OnDash(Vector3 dir, bool air)
         {
-            airDash = air; trailT = 0.9f; speedLines = 1f;
+            float rm = SoDroneFx.Reduced ? 0.5f : 1f;
+            if (chase) chase.Soften(0f, 0f);
             if (air)
             {
-                Jet(Back(dir), 18, -dir, 7f, Hot);
-                Spark(Back(dir), 12, -dir, 12f);
+                JetBurst(Mech.transform.position + Vector3.up * 1.7f, 18);
+                JetBurst(Back(dir) - dir * 0.6f, 14);
+                if (!SoDroneFx.Reduced) Spark(Back(dir) - dir * 0.9f, 10, -dir, 8f);
+                if (flare) flare.Fire(dir);
+                if (chase) { chase.FovKick(4.5f * rm); chase.Trauma(0.06f, rm); }
                 Play(whoosh, 0.7f, 1.25f);
             }
             else
             {
-                Puff(Feet - dir * 0.6f, 16, -dir * 3f, 1.7f, 1.6f);
-                Ring(Feet, 8, 3f, 1.2f);
-                Spark(Feet, 6, -dir + Vector3.up * 0.3f, 8f);
+                Puff(Feet - dir * 0.6f, 10, -dir * 3f, 1.7f, 1.6f);
+                if (chase) chase.FovKick(3f * rm);
                 Play(whoosh, 0.6f, 0.9f); Play(thud, 0.35f, 1.3f);
             }
-            trailA.Clear(); trailB.Clear(); trailA.emitting = trailB.emitting = true;
         }
 
         void OnJump(bool jetBurst)
         {
+            if (chase) chase.Soften(0f, 0f);
             if (jetBurst)
             {
-                Jet(Mech.transform.position + Vector3.up * 1.3f, 24, Vector3.down, 9f, new Color(1f, 0.65f, 0.3f, 1f));
-                Spark(Mech.transform.position + Vector3.up * 1.2f, 12, Vector3.down, 10f);
-                Ring(Mech.transform.position, 8, 3f, 1.1f);   // the blast scuffs whatever is below
+                JetBurst(Mech.transform.position + Vector3.up * 1.3f, 12);
+                if (chase) chase.Trauma(0.05f, SoDroneFx.Reduced ? 0.5f : 1f);
+                jetting = true;
                 Play(jet, 0.6f, 1f);
-                squash = -0.1f;
             }
             else
             {
-                Ring(Feet, 10, 3.2f, 1.2f);
-                Play(thud, 0.4f, 1.4f);
-                squash = 0.12f;   // the crouch; the stretch follows as the spring rebounds
+                Ring(Feet, 6, 3.2f, 1.1f);   // the Breaker has no jump cue; a small scuff only
+                Play(thud, 0.3f, 1.4f);
             }
         }
 
         void OnLand(float impact)
         {
             float k = Mathf.Clamp01(impact / 25f);
-            Ring(Feet, 10 + (int)(k * 16f), 3f + k * 4f, 1.2f + k * 1.2f);
-            if (k > 0.3f) Spark(Feet, 6, Vector3.up, 6f);
-            squash = 0.05f + k * 0.2f;
-            if (chase) { chase.Shake(0.1f + k * 0.45f, 0.12f + k * 0.15f); chase.Punch(-0.6f - k * 2f, 0f); chase.Fov(-2f * k, 0.2f); if (k > 0.65f) chase.Hold(0.05f); }
-            Play(thud, 0.35f + k * 0.6f, 1f - k * 0.2f);
+            jetting = false;
+            Ring(Feet, 10 + (int)(k * 14f), 3f + k * 4f, 1.2f + k * 1.2f);
+            if (k > 0.3f && !SoDroneFx.Reduced) Spark(Feet, 6, Vector3.up, 6f);
+            squash = 1f;   // TripoRig: squash 1 on touchdown, linear down at 4 per second, sy = stretch - 0.12 squash
+            if (chase) chase.Trauma(k * 0.3f, SoDroneFx.Reduced ? 0.3f : 1f);
+            Play(thud, 0.35f + k * 0.5f, 1f - k * 0.2f);
         }
 
         void OnTurn(bool right) { Puff(Feet, 3, Vector3.zero, 1f, 0.6f); }
@@ -193,21 +192,12 @@ namespace SailOut
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            // squash and stretch of the whole body, springing back
-            squash = Mathf.Lerp(squash, 0f, 1f - Mathf.Exp(-11f * dt));
-            if (body) body.localScale = new Vector3(1f + squash * 0.45f, 1f - squash, 1f + squash * 0.45f);
-
-            // dash trails ride the mech's back for the dash and a fade after
-            if (trailT > 0f)
-            {
-                trailT -= dt;
-                var back = -transform.forward;
-                var up = Vector3.up * 1.7f; var side = transform.right * 0.55f;
-                trailA.transform.position = transform.position + up + side; trailB.transform.position = transform.position + up - side;
-                if (trailT <= 0.5f) trailA.emitting = trailB.emitting = false;
-                trailA.widthMultiplier = trailB.widthMultiplier = airDash ? 0.5f : 0.3f;
-            }
-            speedLines = Mathf.MoveTowards(speedLines, 0f, dt * 2.8f);
+            // TripoRig's squash and stretch: sy = stretch - 0.12 squash, xz = 1/sqrt(sy); the 1.07 jet stretch eases in at 0.6 per second
+            squash = Mathf.MoveTowards(squash, 0f, dt * 4f);
+            if (jetting && Mech.Velocity.y <= 0f) jetting = false;
+            stretch = Mathf.MoveTowards(stretch, jetting && !SoDroneFx.Reduced ? 1.07f : 1f, dt * 0.6f);
+            float sy = stretch - (SoDroneFx.Reduced ? 0f : squash * 0.12f), sxz = 1f / Mathf.Sqrt(sy);
+            if (body) body.localScale = new Vector3(sxz, sy, sxz);
 
             // footfalls from the stride clip's own phase: two feet per loop
             if (Mech.Move == SoMove.Ground && !Mech.Dashing && Mech.SpeedNow > 1.5f && Mech.Anim)
@@ -229,25 +219,6 @@ namespace SailOut
                 }
                 else lastPhase = 0f;
             }
-        }
-
-        // dash streaks at the edges of the screen
-        void OnGUI()
-        {
-            if (speedLines <= 0.01f || Event.current.type != EventType.Repaint) return;
-            var old = GUI.color; var matrix = GUI.matrix;
-            var c = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-            float r0 = Screen.height * 0.34f, r1 = Screen.height * 0.62f;
-            var rng = new System.Random(7);
-            System.Func<float> rnd = () => (float)rng.NextDouble();
-            for (int i = 0; i < 26; i++)
-            {
-                float a = rnd() * 360f, len = (0.25f + 0.75f * rnd()) * (r1 - r0) * 0.7f, off = r0 + rnd() * (r1 - r0);
-                GUI.matrix = matrix; GUIUtility.RotateAroundPivot(a, c);
-                GUI.color = Color.Lerp(Cool, Hot, rnd()) * new Color(1f, 1f, 1f, speedLines * 0.55f);
-                GUI.DrawTexture(new Rect(c.x + off, c.y - 1f, len, 2f), Texture2D.whiteTexture);
-            }
-            GUI.matrix = matrix; GUI.color = old;
         }
     }
 }

@@ -391,6 +391,7 @@ try {
   const pj = parseTriage('Here it is:\n```json\n{"summary":"two","md":"## Blocker\\nNone.","groups":[{"id":"Hud Clutter!","title":"HUD clutter","kind":"ux","reports":["aaaa1111x","zzz-not-here"],"summary":"s"},{"id":"bad","reports":"no"}]}\n```');
   ok(pj.md.startsWith('## Blocker') && pj.groups.length === 1 && pj.groups[0].id === 'hud-clutter' && pj.groups[0].reports[0] === 'aaaa1111x' && pj.groups[0].kind === 'ux', 'triage: JSON is read out of a code fence, ids slugged, bad groups dropped');
   ok(parseTriage('{"md":"x","groups":[{"id":"a","game":"sailout","scene":"S.unity","reports":["aaaaaaaa"]}]}').groups[0].scene === 'S.unity', 'triage: group game and scene are parsed');
+  ok(/## Groups/.test(parseTriage('{"groups":[{"id":"a","title":"A","reports":["aaaaaaaa"]}]}').md), 'triage: an answer without md still gets tables, written from the groups');
   assert.throws(() => parseTriage('no json here'), /no JSON/); assert.throws(() => parseTriage('{"groups":[]}'), /no "md"/); n += 2;
   const tr = fs.mkdtempSync(path.join(os.tmpdir(), 'triage-'));
   const torigin = path.join(tr, 'origin.git'), tclone = path.join(tr, 'clone'), tother = path.join(tr, 'other');
@@ -424,6 +425,8 @@ try {
   wr2('feedback/human/web/20261201020000-cccc3333z/report.md', rr('c', 'more'));
   await assert.rejects(bad(), /no JSON/); n++;
   ok(fs.readFileSync(path.join(tclone, 'feedback/human/web/routed.json'), 'utf8').indexOf('cccc3333z') < 0, 'a failed triage marks nothing routed');
+  let tries = 0; const flaky = createTriage({ root: tclone, now: () => new Date('2026-12-01T07:50:00Z'), run: async p => { tries++; return { text: tries === 1 ? 'Sorry, here you go' : JSON.stringify({ summary: 's', md: '## Blocker\nNone.', groups: [{ id: 'more', title: 'More', kind: 'other', reports: ['20261201020000-cccc3333z'], summary: 'x' }] }) }; } });
+  const fr1 = await flaky(); ok(fr1.ok && fr1.count >= 1 && tries === 2, 'triage: an unreadable first answer gets one retry');
   // Sonnet presort: suggestions are stored beside kr0's own tier
   assert.throws(() => parseSuggestions('nothing', ['a']), /no JSON/); n++;
   const sg = parseSuggestions('```json\n{"suggestions":[{"id":"hud-and-map","tier":"now","rank":1,"why":"blocks"},{"id":"ghost","tier":"now","rank":2,"why":"x"},{"id":"other","tier":"weird","rank":3}]}\n```', ['hud-and-map', 'other']);
