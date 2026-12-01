@@ -33,6 +33,12 @@ namespace Hardlight.Runtime.Ui
         /// GDD-D215: the condition card and row show only when the plan drew one (no plan, or Condition.None: no card, no row).
         public static bool ConditionShown(LevelPlan p) => p != null && p.Condition != Condition.None;
 
+        /// The MISSION card (kr0 2026-12-01, where the contract card was): the mission type, or First Light's own name, and a line of what it
+        /// asks beyond the job line: how it runs and how it ends.
+        public static string MissionName(OpStamp s) => OpFlow.MissionTitle(s) ?? OpFlow.Name(s.IsOp ? s.Kind : StepKind.Uplink);
+        public static string MissionInfo(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Loc.T("sp.info.convoy") : k == StepKind.Strike ? Loc.T("sp.info.sabotage")
+            : k == StepKind.Liberation ? Loc.T("sp.info.liberation") : Loc.T("sp.info.uplink", boss == BossKind.Warden ? "Warden" : "Juggernaut");   // never the word "boss" on screen (kr0)
+
         /// The card lines: what each modifier does, in the words the garage used to show (LevelPlan.Desc).
         public static string ConditionLine(LevelPlan p, StepKind k = StepKind.Uplink) => p == null ? "" : LevelPlan.Desc(p.Condition, MissionMods.HasWaves(k));   // GDD-D185 (2): Scrap storm on a Convoy or a Sabotage is only its scrap
         public static string TwistLine(LevelPlan p) => p == null ? "" : LevelPlan.Desc(p.Twist);
