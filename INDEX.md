@@ -224,6 +224,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/sailout-neon-levels.md](design/sailout-neon-levels.md) | SailOut: three Undercity-style level plans from the Neon packs (proposed), with the kit-scale call |
 | [design/prototypes/sailout-tdd.md](design/prototypes/sailout-tdd.md) | SailOut technical design: assemblies, render swap, pack conversion |
 | [tools/sailout-feedback/README.md](tools/sailout-feedback/README.md) | SailOut feedback reader: `npm run sailout:feedback` lists F2 screenshots and notes from the game, `--mark <id> done` |
+| [tools/foundrylab-feedback/README.md](tools/foundrylab-feedback/README.md) | FoundryLab feedback reader: `npm run foundrylab:feedback` lists F2 screenshots and notes from the FoundryLab scene, `--mark <id> done` |
 | [design/prototypes/hardlight.md](design/prototypes/hardlight.md) | Hardlight prototype spec: stack, scale, controls, dev tools |
 | [design/prototypes/hardlight-tdd.md](design/prototypes/hardlight-tdd.md) | Hardlight prototype TDD: assemblies, rules core, netcode, saves, tests |
 | [design/prototypes/metrolab.md](design/prototypes/metrolab.md) | Metro Lab prototype spec: the level picker (Hardlight's level, FrameMech sandbox, procedural city, Showcase Street), scale, keys, F2 knobs, presets |
