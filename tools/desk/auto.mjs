@@ -5,7 +5,7 @@
 // committing to or adjusting priorities. State lives in the desk store (collection pulse, doc auto).
 import { feedbackIndex } from './feedback.mjs';
 
-export function createAuto({ root, store, pull, gitPull, pulse, busy = () => false, everyMs = 20 * 60e3, firstMs = 2 * 60e3, retryFailedMs = 3600e3, now = () => new Date(), log = () => {}, setT = setTimeout, clearT = clearTimeout }) {
+export function createAuto({ root, store, pull, gitPull, pulse, busy = () => false, everyMs = 5 * 60e3, firstMs = 60e3, retryFailedMs = 15 * 60e3, now = () => new Date(), log = () => {}, setT = setTimeout, clearT = clearTimeout }) {
   let timer = null, stopped = false;
   const read = () => store.get('pulse', 'auto') || { enabled: true };
   const save = patch => store.set('pulse', 'auto', { ...read(), ...patch });
@@ -20,7 +20,7 @@ export function createAuto({ root, store, pull, gitPull, pulse, busy = () => fal
         const n = feedbackIndex(root).counts.unrouted;
         const last = pulse.state();
         if (!n) result = 'nothing new';
-        else if (last.state === 'failed' && now().getTime() - Date.parse(last.finishedAt || 0) < retryFailedMs) result = `${n} new reports waiting; the last analysis failed (${String(last.error || '').slice(0, 80)}), retrying in under an hour`;
+        else if (last.state === 'failed' && now().getTime() - Date.parse(last.finishedAt || 0) < retryFailedMs) result = `${n} new reports waiting; the last analysis failed (${String(last.error || '').slice(0, 80)}), retrying in under 15 minutes`;
         else { const r = pulse.start({ pull: false }); result = r.already ? 'an analysis is already running' : `analyzing ${n} new reports`; }
         failures = 0;
       } catch (e) { failures++; error = String(e.message).slice(0, 200); result = 'check failed'; }
