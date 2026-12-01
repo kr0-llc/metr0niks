@@ -1,14 +1,13 @@
-// SailOut Foundry v2 (design/plans/2026-12-01-foundry-overhaul.md section 3.9, tasks V2 to V3).
-// Builds Assets/SailOut/Levels/FoundryV2.unity from Hardlight's grey-box map foundry2.json: every "iz/<piece>" lot becomes an instance of the
-// Industrial Zone pack's FBX of that piece (Assets/_IndustrialZone, gitignored; art/hardlight/kit/iz/iz_pieces.json maps piece names to objects),
-// every box prim a flat-colour cube, plus a 600 x 480 ground and Bell-E's start at the insertion. Menu: SailOut/Build Foundry v2; batch entry: Build().
-// Read only: the map, the shape jsons (for each lot's footprint) and the pieces list. Writes only Levels/FoundryV2.unity and Levels/FoundryV2Mats/ (both gitignored)
-// and the "Foundry v2" entry in SailOutLab's level list.
+// SailOut Foundry v2 (design/plans/2026-12-01-foundry-overhaul.md sections 3.9 and 3.10, tasks F2 to F4).
+// Builds Assets/SailOut/Levels/FoundryV2.unity from FoundryV2Layout.json (written only by tools/maps/foundry_v2_compose.py): the ground and the sunken slag pit,
+// every deck at its height (with columns), every ramp and stair (steps for the eye, one sloped collider for Bell-E), and every piece by its asset `path`
+// (Industrial Zone pack FBX, turned PieceYaw; ProtoFactor prefabs, scaled to the footprint). FoundryWarWorks.cs (F3) dresses the war works. Menu: SailOut/Build Foundry v2;
+// batch entry: Build(). Writes only Levels/FoundryV2.unity and Levels/FoundryV2Mats/ (both gitignored) and the "Foundry v2" entry in SailOutLab's level list.
+// The pack's listing forbids AI use: nothing here sends a pack model, texture or render anywhere.
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Hardlight.Gen.Maps;
 using SailOut.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,12 +16,11 @@ using Object = UnityEngine.Object;
 
 namespace SailOut.Foundry
 {
-    public static class FoundryBuilder
+    public static partial class FoundryBuilder
     {
         public const string LevelName = "Foundry v2";
         public const string ScenePath = SoSceneBuilder.LevelDir + "/FoundryV2.unity";
         const string MatDir = SoSceneBuilder.LevelDir + "/FoundryV2Mats";
-        const string MapFile = "Assets/Hardlight/Resources/Maps/foundry2.json";
         const string PackRoot = "Assets/_IndustrialZone/Meshes";
 
         // Axis fix, in one place. The voxelizer reads Blender x as map x and Blender y as map z; the FBX is Y-up, forward -Z. Measured on
@@ -58,328 +56,329 @@ namespace SailOut.Foundry
         const int Plumes = 8; const float PlumeMinHeight = 40f, PlumeSpacing = 45f;   // smoke from the tallest box prims, at least this far apart
         const float PlumeSizeMin = 8f, PlumeSizeMax = 14f, PlumeLifetime = 12f, PlumeSpeedMin = 3f, PlumeSpeedMax = 5f;
         const float FlameHeightMin = 4f, FlameHeightMax = 8f;
-        // Convoy route (plan section 2): depot, canyon, casting hall, north lane, dock
-        static readonly Vector2[] Route = { new Vector2(60, 80), new Vector2(400, 80), new Vector2(400, 340), new Vector2(578, 340), new Vector2(578, 305) };
-        static readonly Vector2[] HallLights = { new Vector2(400, 140), new Vector2(400, 200), new Vector2(400, 260) };
-        static readonly Vector2[] StoveColumns = { new Vector2(250, 150), new Vector2(250, 185), new Vector2(250, 220) };
-        static readonly Vector2 FurnaceBase = new Vector2(300, 200), CoolingTowerBase = new Vector2(540, 395), Terminal = new Vector2(475, 255), Dock = new Vector2(578, 305);
-        static readonly Vector2[] ApronCorners = { new Vector2(556, 150), new Vector2(596, 150), new Vector2(556, 330), new Vector2(596, 330) };   // the Warden's apron
-
         [Serializable] class Piece { public string piece; public string file; }
         [Serializable] class Pieces { public Piece[] items; }
-        [Serializable] class Dims { public int w; public int d; public int h; }
+
+
+        // ---- the layout file (written only by tools/maps/foundry_v2_compose.py); the route is its convoy.route (nested arrays, which JsonUtility cannot read)
+        const string LayoutFile = "Assets/SailOut/Foundry/FoundryV2Layout.json";
+        static readonly Vector2[] Route = { new Vector2(90, 145), new Vector2(520, 145), new Vector2(520, 470), new Vector2(1000, 470) };
+        const float DeckThick = 1.2f, StepRise = 0.4f, GroundThick = 2f;
+
+        [Serializable] class LBounds { public float W, D; }
+        [Serializable] class LDeck { public string id, zone; public float[] rect; public float y, ang; }
+        [Serializable] class LRamp { public string id, kind, zone; public float[] from, to; public float w; }
+        [Serializable] class LPiece { public string piece, path, zone, role, tint; public float x, z, y, rot; public float[] fp; }
+        [Serializable] class LXZ { public float x, z; }
+        [Serializable] class LStation { public string station, prefab, note; public float x, z, w; }
+        [Serializable] class LHall { public float[] rect; }
+        [Serializable] class LWarWorks { public LHall hall; public LStation[] stations; }
+        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; }
 
         static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        static Dictionary<string, string> _pieces;
+        static Transform _polesRoot;
+        static readonly List<(string piece, Vector3 top)> Tops = new List<(string, Vector3)>();
+        static readonly List<(LPiece p, GameObject go)> Placed = new List<(LPiece, GameObject)>();   // every placed piece, for the war works dressing
+        static readonly Dictionary<string, float> PfScale = new Dictionary<string, float>();       // the scale each ProtoFactor prefab was given   // the roof centre of every placed pack piece, for smoke
 
+        // ---- F2: decks, ramps and stairs, pieces, ground and pit from the layout; F3 (FoundryWarWorks.cs) dresses the war works; V4 night look below
         [MenuItem("SailOut/Build Foundry v2")]
         public static string Build()
         {
-            var map = AuthoredMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "..", MapFile)));
-            var pieces = LoadPieces();
+            var lay = JsonUtility.FromJson<LLayout>(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SoSceneBuilder.Stage(false);
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", MatDir));
+            _pieces = LoadPieces(); PartCache.Clear(); _lampBaseDone = false; Tops.Clear(); Placed.Clear(); PfScale.Clear();
             var root = new GameObject("Foundry v2");
+            Transform Sub(string n) { var g = new GameObject(n); g.transform.SetParent(root.transform); return g.transform; }
+            var groundRoot = Sub("Ground"); var deckRoot = Sub("Decks"); var rampRoot = Sub("Ramps and stairs"); var pieceRoot = Sub("Pieces"); var warRoot = Sub("War works");
 
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground 600 x 480"; ground.transform.SetParent(root.transform);
-            ground.transform.position = new Vector3(map.L * 0.5f, 0f, map.D * 0.5f);
-            ground.transform.localScale = new Vector3(map.L / 10f, 1f, map.D / 10f);
-            ground.GetComponent<Renderer>().sharedMaterial = GroundMat(map);
-
-            _pieces = pieces; PartCache.Clear(); _lampBaseDone = false;
-            var lotsRoot = new GameObject("Lots").transform; lotsRoot.SetParent(root.transform);
-            int placed = 0; var missing = new List<string>();
-            foreach (var lot in map.Lots)
+            var holeNote = BuildGround(lay, groundRoot);
+            int decks = BuildDecks(lay, deckRoot, out int columns);
+            int ramps = 0, stairs = 0;
+            foreach (var r in lay.ramps) { BuildRamp(r, rampRoot); if (r.kind == "stairs") stairs++; else ramps++; }
+            var blockers = DeckRects(lay);
+            int placed = 0, solid = 0; var missing = new List<string>();
+            foreach (var p in lay.pieces)
             {
-                var go = PlaceLot(lot, pieces, lotsRoot, out string why);
-                if (go) placed++; else missing.Add(lot.Shape + " (" + why + ")");
+                var go = PlacePiece(p, pieceRoot, blockers, out bool hasCol, out string why);
+                if (go) { placed++; if (hasCol) solid++; } else missing.Add(p.piece + " (" + why + ")");
             }
+            var warNote = BuildWarWorks(lay, warRoot);
 
-            var primRoot = new GameObject("Prims").transform; primRoot.SetParent(root.transform);
-            int boxes = 0, paint = 0; var recs = new List<BoxRec>();
-            foreach (var p in map.Prims)
-            {
-                if (p.Kind != "box") continue;
-                var col = Inks.TryGetValue(p.Ink, out var c) ? c : Hex("808080");
-                if (p.Y < 0)
-                {   // floor paint (y = -1): a flat quad just over the ground, no collider
-                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = "paint " + p.Ink; q.transform.SetParent(primRoot);
-                    q.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                    q.transform.position = new Vector3(p.X + p.W * 0.5f, 0.02f, p.Z + p.D * 0.5f);
-                    q.transform.localScale = new Vector3(p.W, p.D, 1f);
-                    Object.DestroyImmediate(q.GetComponent<Collider>());
-                    q.GetComponent<Renderer>().sharedMaterial = InkMat(p.Ink, col);
-                    paint++; continue;
-                }
-                recs.Add(new BoxRec { P = p, Go = BuildBox(p, primRoot) });
-                boxes++;
-            }
-
-            // V5: visual swap of the building boxes for pack parts, the canyon pipes for Mega_pipes, props along the lane (colliders and layout stay as the map says)
-            var visRoot = new GameObject("Visuals").transform; visRoot.SetParent(root.transform);
-            var propsRoot = new GameObject("Props").transform; propsRoot.SetParent(root.transform);
-            var swapNote = BoxSwap(recs, map, visRoot, out int swapped, out int pipes, out int keptTargets);
-            int props = PlaceProps(recs, map, propsRoot, out string propNote);
-
-            var spawn = new GameObject("SailOut Spawn");   // Bell-E drops here and heads east along the Convoy road
-            spawn.transform.SetPositionAndRotation(new Vector3(map.Insert.X, 1f, map.Insert.Z), Quaternion.Euler(0f, 90f, 0f));
-            var lit = Lighting(root.transform, map);
-            var statics = new List<Transform> { primRoot, visRoot, propsRoot, lotsRoot, ground.transform };
-            if (_polesRoot) statics.Add(_polesRoot);
+            var spawn = new GameObject("SailOut Spawn");   // Bell-E drops at the insertion and heads east along the Convoy road
+            spawn.transform.SetPositionAndRotation(new Vector3(lay.insert.x, 1f, lay.insert.z), Quaternion.Euler(0f, 90f, 0f));
+            var lit = Lighting(root.transform, lay);
+            int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
-            foreach (var t in statics) foreach (var tr in t.GetComponentsInChildren<Transform>(true)) { GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticFlags); staticCount++; }
+            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
+                foreach (var tr in t.GetComponentsInChildren<Transform>(true))
+                {
+                    if (tr.GetComponentInChildren<Animator>(true) || tr.GetComponentInChildren<SkinnedMeshRenderer>(true)) continue;
+                    GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticFlags); staticCount++;
+                }
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works from the Industrial Zone pack: {placed} pack pieces, {boxes} textured boxes ({swapped} swapped to pack parts, {pipes} pipe runs to Mega_pipes, {keptTargets} swap targets kept as boxes), {props} props, {paint} floor paints, {staticCount} static objects; {lit}; {propNote}; {swapNote}" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
             return note;
         }
 
-        // Adds or refreshes the level in SailOutLab's list at index 2 (after the Uplink and the garage), then leaves the Lab scene saved.
-        static void Register(SoLevel level)
+        // ---- small geometry helpers
+        static Rect R4(float[] r) => new Rect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+
+        static List<Rect> Subtract(List<Rect> src, Rect cut)
         {
-            var scene = EditorSceneManager.OpenScene(SoSceneBuilder.ScenePath, OpenSceneMode.Single);
-            var lv = Object.FindAnyObjectByType<SoLevels>();
-            lv.Levels.RemoveAll(l => l.Name == LevelName);
-            int garage = lv.Levels.FindIndex(l => l.Name == "Mech garage");   // right after the garage (key 3) once it exists, else index 1 (key 2)
-            lv.Levels.Insert(Mathf.Min(garage >= 0 ? garage + 1 : 1, lv.Levels.Count), level);
-            EditorUtility.SetDirty(lv);
-            EditorSceneManager.SaveScene(scene);
+            var o = new List<Rect>();
+            foreach (var r in src)
+            {
+                if (!r.Overlaps(cut)) { o.Add(r); continue; }
+                float x0 = Mathf.Max(r.xMin, cut.xMin), x1 = Mathf.Min(r.xMax, cut.xMax), z0 = Mathf.Max(r.yMin, cut.yMin), z1 = Mathf.Min(r.yMax, cut.yMax);
+                if (cut.xMin > r.xMin) o.Add(Rect.MinMaxRect(r.xMin, r.yMin, x0, r.yMax));
+                if (cut.xMax < r.xMax) o.Add(Rect.MinMaxRect(x1, r.yMin, r.xMax, r.yMax));
+                if (cut.yMin > r.yMin) o.Add(Rect.MinMaxRect(x0, r.yMin, x1, z0));
+                if (cut.yMax < r.yMax) o.Add(Rect.MinMaxRect(x0, z1, x1, r.yMax));
+            }
+            return o.Where(q => q.width > 0.01f && q.height > 0.01f).ToList();
         }
 
-        static Dictionary<string, string> LoadPieces()
+        // a solid slab: map rect, top at y, thick below it, a collider and a tiled ink
+        static GameObject Slab(string name, Rect r, float top, float thick, string ink, Transform parent, float yawDeg = 0f, bool collider = true, bool visible = true)
         {
-            var json = File.ReadAllText(Path.Combine(Repo, "art/hardlight/kit/iz/iz_pieces.json"));
-            var list = JsonUtility.FromJson<Pieces>("{\"items\":" + json + "}").items;
-            var d = new Dictionary<string, string>();
-            foreach (var p in list) if (!d.ContainsKey(p.piece)) d[p.piece] = p.file;   // first entry wins ("Crane" is listed twice: the building one)
-            return d;
+            var size = new Vector3(r.width, thick, r.height); var centre = new Vector3(r.center.x, top - thick * 0.5f, r.center.y);
+            var go = new GameObject(name); go.transform.SetParent(parent);
+            go.transform.SetPositionAndRotation(centre, Quaternion.Euler(0f, yawDeg, 0f));
+            if (visible)
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = BoxMesh(centre, size, InkTextures.TryGetValue(ink, out var it) ? it.Tile : 10f);
+                go.AddComponent<MeshRenderer>().sharedMaterial = BoxMat(ink);
+            }
+            if (collider) go.AddComponent<BoxCollider>().size = size;
+            return go;
         }
 
-        static string FindFbx(string piece, Dictionary<string, string> pieces)
+        // the ground (1200 x 900 slabs) with the slag pit cut out, its floor at the lowest deck, walls round it and the ramp mouths left open
+        static string BuildGround(LLayout lay, Transform parent)
         {
-            var hits = AssetDatabase.FindAssets(piece + " t:Model", new[] { PackRoot }).Select(AssetDatabase.GUIDToAssetPath)
-                .Where(p => Path.GetFileNameWithoutExtension(p) == piece).ToList();
-            if (hits.Count == 0) return null;
-            if (hits.Count == 1) return hits[0];
-            // two objects of one name: buildings come from the HERO folders, props from their set folders
-            bool building = pieces.TryGetValue(piece, out var f) && f == "buildings";
-            return hits.OrderBy(h => h.Contains("/HERO_") == building ? 0 : 1).First();
+            float W = lay.bounds.W, D = lay.bounds.D;
+            var hole = Rect.zero; var gp = lay.pieces.FirstOrDefault(p => p.piece == "Ground_04_a");
+            if (gp != null) hole = new Rect(gp.x - gp.fp[0] * 0.5f, gp.z - gp.fp[1] * 0.5f, gp.fp[0], gp.fp[1]);
+            var pitRamps = lay.ramps.Where(r => r.to[2] < -1f || r.from[2] < -1f).ToList();
+            var cuts = new List<Rect>();
+            foreach (var r in pitRamps)
+            {   // the ramp lane, from its start to the pit, kept free of ground and wall
+                float x0 = Mathf.Min(r.from[0], r.to[0]), x1 = Mathf.Max(r.from[0], r.to[0]);
+                float xa = Mathf.Min(x0, hole.xMin), xb = Mathf.Max(x1, hole.xMax);
+                cuts.Add(Rect.MinMaxRect(x0 - 0.3f, r.from[1] - r.w * 0.5f - 0.5f, x1 + 0.3f, r.from[1] + r.w * 0.5f + 0.5f));
+            }
+            var rects = new List<Rect> { new Rect(0f, 0f, W, D) };
+            if (hole.width > 0f) rects = Subtract(rects, hole);
+            foreach (var c in cuts) rects = Subtract(rects, c);
+            int n = 0;
+            foreach (var r in rects) Slab("ground " + (++n), r, 0f, GroundThick, "Lane", parent);
+            if (hole.width <= 0f) return "no slag pit";
+            // pit: floor (visible under the pack's relief mesh) and four walls, ramp lanes left open
+            float floorY = pitRamps.Count > 0 ? Mathf.Min(pitRamps.Min(r => r.to[2]), pitRamps.Min(r => r.from[2])) : -15f;
+            Slab("pit floor", hole, floorY, GroundThick, "Stone", parent, 0f, true, false);   // collider only: the pack relief mesh is the floor you see
+            var walls = new List<Rect>
+            {
+                Rect.MinMaxRect(hole.xMin - 1f, hole.yMin - 1f, hole.xMax + 1f, hole.yMin), Rect.MinMaxRect(hole.xMin - 1f, hole.yMax, hole.xMax + 1f, hole.yMax + 1f),
+                Rect.MinMaxRect(hole.xMin - 1f, hole.yMin, hole.xMin, hole.yMax), Rect.MinMaxRect(hole.xMax, hole.yMin, hole.xMax + 1f, hole.yMax),
+            };
+            foreach (var c in cuts) walls = Subtract(walls, c);
+            foreach (var w in walls) Slab("pit wall", w, 0f, -floorY, "Stone", parent);
+            return $"ground {rects.Count} slabs, slag pit {hole.width:0} x {hole.height:0} m at {floorY:0} m with {pitRamps.Count} ramps ({walls.Count} wall slabs)";
         }
 
-        static Dims LoadDims(string piece) =>
-            JsonUtility.FromJson<Dims>(File.ReadAllText(Path.Combine(Repo, "art/hardlight/kit/iz/shapes", piece + ".json")));
+        static bool In(Rect r, float[] p) => p[0] >= r.xMin - 0.01f && p[0] <= r.xMax + 0.01f && p[1] >= r.yMin - 0.01f && p[1] <= r.yMax + 0.01f;   // inclusive of the far edges, unlike Rect.Contains
 
-        static GameObject PlaceLot(MapLot lot, Dictionary<string, string> pieces, Transform parent, out string why)
+        // where a flight's top end lies inside a (not turned) deck at the deck's own height, the flight climbs up through the deck: the slab gets a hole there
+        // (the flight's oriented footprint, as its AABB, clipped to the deck) so a mech coming up the steps is not under the slab
+        static List<Rect> DeckHoles(LLayout lay, LDeck d)
         {
-            why = null;
-            string piece = lot.Shape.StartsWith("iz/") ? lot.Shape.Substring(3) : lot.Shape;
-            string path = FindFbx(piece, pieces);
-            if (path == null) { why = "no FBX"; return null; }
-            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (!fbx) { why = "not imported"; return null; }
-            Dims dims;
-            try { dims = LoadDims(piece); } catch (Exception e) { why = "no shape json: " + e.Message; return null; }
-            float pct = (lot.ScalePct == 0 ? 100 : lot.ScalePct) / 100f;
-            bool odd = (lot.Rot & 1) == 1;
-            float fw = (odd ? dims.d : dims.w) * pct, fd = (odd ? dims.w : dims.d) * pct;   // the footprint as it lies on the map, after the lot's turn
-            var holder = new GameObject("lot " + piece);
-            holder.transform.SetParent(parent);
-            holder.transform.position = new Vector3(lot.X + fw * 0.5f, lot.Y, lot.Z + fd * 0.5f);
-            holder.transform.rotation = Quaternion.Euler(0f, 90f * lot.Rot, 0f);
-            holder.transform.localScale = Vector3.one * pct;
+            var holes = new List<Rect>(); if (Mathf.Abs(d.ang) > 0.01f) return holes; var dr = R4(d.rect);
+            foreach (var q in lay.ramps)
+            {
+                if (q.kind != "stairs") continue;
+                var hi = q.to[2] >= q.from[2] ? q.to : q.from; var lo = q.to[2] >= q.from[2] ? q.from : q.to;
+                if (Mathf.Abs(hi[2] - d.y) > 0.1f || !In(dr, hi) || In(dr, lo)) continue;
+                var dir = new Vector2(hi[0] - lo[0], hi[1] - lo[1]).normalized; var perp = new Vector2(-dir.y, dir.x) * (q.w * 0.5f);
+                var pts = new[] { new Vector2(lo[0], lo[1]) + perp, new Vector2(lo[0], lo[1]) - perp, new Vector2(hi[0], hi[1]) + perp, new Vector2(hi[0], hi[1]) - perp };
+                var box = Rect.MinMaxRect(pts.Min(p => p.x), pts.Min(p => p.y), pts.Max(p => p.x), pts.Max(p => p.y));
+                float x0 = Mathf.Max(box.xMin, dr.xMin), x1 = Mathf.Min(box.xMax, dr.xMax), z0 = Mathf.Max(box.yMin, dr.yMin), z1 = Mathf.Min(box.yMax, dr.yMax);
+                if (x1 - x0 > 0.01f && z1 - z0 > 0.01f) holes.Add(Rect.MinMaxRect(x0, z0, x1, z1));
+            }
+            return holes;
+        }
+
+        // every deck: a slab at its height (turned about its centre by ang; holes where a flight climbs through it), columns under it down to the ground every 30 m along both long edges
+        static int BuildDecks(LLayout lay, Transform parent, out int columns)
+        {
+            columns = 0; int n = 0;
+            foreach (var d in lay.decks)
+            {
+                if (d.y < -1f) continue;   // the pit floor is built with the ground
+                var r = R4(d.rect); float yaw = -d.ang; n++;
+                var holes = DeckHoles(lay, d);
+                GameObject go;
+                if (holes.Count == 0) go = Slab("deck " + d.id, r, d.y, DeckThick, "Deck", parent, yaw);
+                else
+                {
+                    var parts = new List<Rect> { r }; foreach (var h in holes) parts = Subtract(parts, h);
+                    go = new GameObject("deck " + d.id + " (holed)"); go.transform.SetParent(parent); int k = 0;
+                    foreach (var pr in parts) Slab("part " + (++k), pr, d.y, DeckThick, "Deck", go.transform);
+                }
+                bool alongX = r.width >= r.height; float len = alongX ? r.width : r.height, wid = alongX ? r.height : r.width;
+                int cols = Mathf.Max(2, Mathf.CeilToInt((len - 8f) / 30f) + 1);
+                var centre = new Vector3(r.center.x, 0f, r.center.y); var rot = Quaternion.Euler(0f, yaw, 0f);
+                for (int i = 0; i < cols; i++)
+                {
+                    float t = -len * 0.5f + 4f + (len - 8f) * i / (cols - 1);
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        float s = side * (wid * 0.5f - 0.7f); var local = alongX ? new Vector3(t, 0f, s) : new Vector3(s, 0f, t);
+                        var c = centre + rot * local; float h = d.y - DeckThick;
+                        if (h < 1f || holes.Any(ho => ho.Contains(new Vector2(c.x, c.z)))) continue;
+                        var cg = new GameObject("column"); cg.transform.SetParent(parent); cg.transform.position = new Vector3(c.x, h * 0.5f, c.z);
+                        var size = new Vector3(1.2f, h, 1.2f);
+                        cg.AddComponent<MeshFilter>().sharedMesh = BoxMesh(cg.transform.position, size, 6f); cg.AddComponent<MeshRenderer>().sharedMaterial = BoxMat("Rail");
+                        cg.AddComponent<BoxCollider>().size = size; columns++;
+                    }
+                }
+            }
+            return n;
+        }
+
+        // the map-plane AABB of every deck (inflated 1 m) and ramp: a piece standing in one is not given a solid box
+        static List<Rect> DeckRects(LLayout lay)
+        {
+            var o = new List<Rect>();
+            foreach (var d in lay.decks)
+            {
+                var r = R4(d.rect); float a = d.ang * Mathf.Deg2Rad; float hw = (Mathf.Abs(Mathf.Cos(a)) * r.width + Mathf.Abs(Mathf.Sin(a)) * r.height) * 0.5f, hh = (Mathf.Abs(Mathf.Sin(a)) * r.width + Mathf.Abs(Mathf.Cos(a)) * r.height) * 0.5f;
+                o.Add(new Rect(r.center.x - hw - 1f, r.center.y - hh - 1f, hw * 2f + 2f, hh * 2f + 2f));
+            }
+            foreach (var q in lay.ramps)
+            {
+                float hw = q.w * 0.5f + 1f;
+                o.Add(Rect.MinMaxRect(Mathf.Min(q.from[0], q.to[0]) - hw, Mathf.Min(q.from[1], q.to[1]) - hw, Mathf.Max(q.from[0], q.to[0]) + hw, Mathf.Max(q.from[1], q.to[1]) + hw));
+            }
+            return o;
+        }
+
+        // stairs: solid steps (StepRise m each) for the eye and ONE sloped box through the step noses for the mech; ramps: a sloped slab. Both end flush with the decks.
+        static void BuildRamp(LRamp q, Transform parent)
+        {
+            var a = new Vector3(q.from[0], q.from[2], q.from[1]); var b = new Vector3(q.to[0], q.to[2], q.to[1]);
+            var hd = new Vector3(b.x - a.x, 0f, b.z - a.z); float run = hd.magnitude; var dir = hd / run; float dy = b.y - a.y;
+            float yaw = Mathf.Atan2(-dir.z, dir.x) * Mathf.Rad2Deg; float pitch = Mathf.Atan2(dy, run) * Mathf.Rad2Deg; float len = Mathf.Sqrt(run * run + dy * dy);
+            var mid = (a + b) * 0.5f;
+            var go = new GameObject(q.kind + " " + q.id); go.transform.SetParent(parent);
+            go.transform.SetPositionAndRotation(new Vector3(mid.x, 0f, mid.z), Quaternion.Euler(0f, yaw, 0f));
+            float baseY = Mathf.Min(a.y, b.y);
+            if (q.kind == "stairs")
+            {
+                int steps = Mathf.Max(2, Mathf.CeilToInt(Mathf.Abs(dy) / StepRise));
+                var v = new List<Vector3>(); var nrm = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+                for (int i = 0; i < steps; i++)
+                {
+                    float x0 = -run * 0.5f + run * i / steps, x1 = -run * 0.5f + run * (i + 1) / steps;
+                    float top = a.y + dy * (i + 1) / steps; float bot = baseY - 0.3f;
+                    AppendBox(v, nrm, uv, tri, new Vector3((x0 + x1) * 0.5f, (top + bot) * 0.5f, 0f), new Vector3(x1 - x0, top - bot, q.w), new Vector3(mid.x, 0f, mid.z), 4f);
+                }
+                var m = new Mesh { name = "steps" }; m.SetVertices(v); m.SetNormals(nrm); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
+                go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterial = BoxMat("Rail");
+                var ramp = new GameObject("slope"); ramp.transform.SetParent(go.transform, false);
+                ramp.transform.localPosition = new Vector3(0f, mid.y, 0f); ramp.transform.localRotation = Quaternion.Euler(0f, 0f, pitch);
+                var bc = ramp.AddComponent<BoxCollider>(); bc.size = new Vector3(len + 0.4f, 0.6f, q.w); bc.center = new Vector3(0f, -0.3f, 0f);
+            }
+            else
+            {
+                var size = new Vector3(len + 0.4f, DeckThick, q.w);
+                var slab = new GameObject("slab"); slab.transform.SetParent(go.transform, false);
+                slab.transform.localPosition = new Vector3(0f, mid.y - DeckThick * 0.5f, 0f); slab.transform.localRotation = Quaternion.Euler(0f, 0f, pitch);
+                slab.AddComponent<MeshFilter>().sharedMesh = BoxMesh(mid, size, 6f); slab.AddComponent<MeshRenderer>().sharedMaterial = BoxMat("Deck");
+                slab.AddComponent<BoxCollider>().size = size;
+            }
+        }
+
+        // appends one box (local centre and size) to a mesh under construction; UVs run in world metres from `origin`, Tile m per repeat
+        static void AppendBox(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t, Vector3 centre, Vector3 size, Vector3 origin, float tile)
+        {
+            Vector3[] ax = { Vector3.right, Vector3.up, Vector3.forward }; var h = size * 0.5f;
+            for (int i = 0; i < 6; i++)
+            {
+                int k = i / 2; var nrm = ax[k] * (i % 2 == 0 ? 1f : -1f); var a = ax[(k + 1) % 3]; var b = ax[(k + 2) % 3];
+                Vector3 C(float sa, float sb) => centre + Vector3.Scale(nrm + a * sa + b * sb, h);
+                Vector3[] q = { C(-1, -1), C(1, -1), C(1, 1), C(-1, 1) };
+                int o = v.Count;
+                foreach (var pt in q) { v.Add(pt); n.Add(nrm); var w = pt + origin; uv.Add(new Vector2(Vector3.Dot(w, a), Vector3.Dot(w, b)) / tile); }
+                if (Vector3.Dot(Vector3.Cross(q[1] - q[0], q[2] - q[0]), nrm) >= 0f) t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+                else t.AddRange(new[] { o, o + 2, o + 1, o, o + 3, o + 2 });
+            }
+        }
+
+        // one layout piece: a pack FBX (turned PieceYaw) or a ProtoFactor prefab (scaled so its longer side is the footprint's), centred on x,z with its bottom at y,
+        // turned `rot` degrees counter-clockwise on the map. A solid box only when it stands on the ground and no deck or ramp runs through it.
+        const float PitReliefY = 0.3f;   // Ground_04_a is 31 m tall relief: squashed to 9 m so it stays inside the 15 m pit
+        static readonly HashSet<string> NoSolid = new HashSet<string> { "Mega_factory_assembly_02", "Grain_terminal_assembly", "Ground_04_a" };
+        static GameObject PlacePiece(LPiece p, Transform parent, List<Rect> blockers, out bool solid, out string why)
+        {
+            solid = false; why = null;
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/" + p.path);
+            if (!fbx) { why = "not found: " + p.path; return null; }
+            bool pf = p.path.StartsWith("Protofactor/") || p.path.StartsWith("Protofactor ");
+            var holder = new GameObject("piece " + p.piece + (string.IsNullOrEmpty(p.role) ? "" : " - " + p.role)); holder.transform.SetParent(parent);
+            holder.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.identity);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, holder.transform);
-            inst.transform.localPosition = Vector3.zero;
-            inst.transform.localRotation = Quaternion.Euler(0f, PieceYaw, 0f);
-            inst.transform.localScale = new Vector3(PieceMirrorX ? -1f : 1f, 1f, 1f);
-            // the voxel footprint is the mesh's bounding box, so centre the box on the lot's centre whatever the FBX origin (some props sit off-centre)
-            var all = inst.GetComponentsInChildren<Renderer>();
-            if (all.Length > 0)
+            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.Euler(0f, pf ? 0f : PieceYaw, 0f); inst.transform.localScale = p.piece == "Ground_04_a" ? new Vector3(1f, PitReliefY, 1f) : Vector3.one;
+            var rs = inst.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
+            if (rs.Length == 0) { why = "no renderers"; Object.DestroyImmediate(holder); return null; }
+            Bounds B() { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); return bb; }
+            var b0 = B();
+            if (pf && p.fp != null && p.fp.Length >= 2)
             {
-                var bb = all[0].bounds; foreach (var r in all) bb.Encapsulate(r.bounds);
-                inst.transform.position += new Vector3(holder.transform.position.x - bb.center.x, 0f, holder.transform.position.z - bb.center.z);
+                float s = Mathf.Max(p.fp[0], p.fp[1]) / Mathf.Max(b0.size.x, b0.size.z, 0.01f); inst.transform.localScale = Vector3.one * s; b0 = B(); PfScale[p.piece] = s;
             }
-            // a solid box around the piece so Bell-E does not walk through it (the real mesh is a 3M triangle sight, not a collider)
-            var rs = inst.GetComponentsInChildren<Renderer>();
-            if (rs.Length > 0)
+            inst.transform.position += new Vector3(p.x - b0.center.x, p.y - b0.min.y, p.z - b0.center.z);
+            var bb2 = B(); var pos = holder.transform.position;
+            Tops.Add((p.piece, new Vector3(bb2.center.x, bb2.max.y, bb2.center.z)));
+            bool free = p.y <= 0.5f && !NoSolid.Contains(p.piece);
+            if (free)
+            {   // the box as turned on the map (rect from the axis-aligned bounds turned by rot): test against every deck and ramp
+                float a = p.rot * Mathf.Deg2Rad; float hw = (Mathf.Abs(Mathf.Cos(a)) * bb2.size.x + Mathf.Abs(Mathf.Sin(a)) * bb2.size.z) * 0.45f, hh = (Mathf.Abs(Mathf.Sin(a)) * bb2.size.x + Mathf.Abs(Mathf.Cos(a)) * bb2.size.z) * 0.45f;
+                var foot = new Rect(p.x - hw, p.z - hh, hw * 2f, hh * 2f);
+                if (blockers.Any(r => r.Overlaps(foot))) free = false;
+            }
+            if (free)
             {
-                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
-                var bc = holder.AddComponent<BoxCollider>();
-                bc.center = holder.transform.InverseTransformPoint(b.center); bc.size = b.size / pct;
+                var bc = holder.AddComponent<BoxCollider>(); bc.center = bb2.center - pos; bc.size = bb2.size; solid = true;
             }
+            Placed.Add((p, holder));
+            holder.transform.rotation = Quaternion.Euler(0f, -p.rot, 0f);   // turn the whole holder about its (x, z) after the box was taken, so the box turns with it
             return holder;
         }
 
-        // V4: night, haze, sodium light, smoke. Everything it makes is a child of root (or a RenderSettings value the saved scene carries), so a rebuild replaces it.
-        static string Lighting(Transform root, MapSpec map)
+        // pack materials must show their textures: anything not URP Lit (error, Standard, Unlit, Legacy) gets a URP Lit twin carrying its maps
+        static int FixPackMaterials(Transform root)
         {
-            var lightsRoot = new GameObject("Night lights").transform; lightsRoot.SetParent(root);
-            // (1) night: warm dark ambient, exponential haze, a dark gradient sky
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = AmbientSky; RenderSettings.ambientEquatorColor = AmbientEquator; RenderSettings.ambientGroundColor = AmbientGround;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = FogColour; RenderSettings.fogDensity = FogDensity;
-            RenderSettings.reflectionIntensity = 0.3f;
-            var skyShader = Shader.Find("FlatKit/GradientSkybox");
-            if (skyShader)
-            {
-                var sky = new Material(skyShader);
-                sky.SetColor("_Color1", SkyHorizon); sky.SetColor("_Color2", SkyZenith); sky.SetFloat("_Exponent", 0.6f);
-                AssetDatabase.CreateAsset(sky, MatDir + "/Fv2_Sky.mat");   // recreated each build (CreateAsset replaces)
-                RenderSettings.skybox = sky;
-            }
-            else RenderSettings.skybox = null;
-
-            // (2) a dim cool moon with soft shadows: SoSceneBuilder.Stage made one, so retune it (or make one)
-            var moon = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
-            if (!moon) { moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; }
-            moon.transform.SetParent(lightsRoot, true);
-            moon.color = MoonColour; moon.intensity = MoonIntensity; moon.shadows = LightShadows.Soft; moon.shadowStrength = MoonShadowStrength;
-            moon.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
-
-            // (3) sodium lights
-            int lights = 0;
-            Light Lamp(string name, float x, float y, float z, Color c, float range, float intensity)
-            {
-                if (lights >= MaxLights) return null;
-                var go = new GameObject(name); go.transform.SetParent(lightsRoot); go.transform.position = new Vector3(x, y, z);
-                var l = go.AddComponent<Light>();
-                l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
-                lights++; return l;
-            }
-            var poleMat = InkMat("Pole", Hex("1e2024"));
-            var lampMat = EmissiveMat("Lamp", SodiumColour, 4f);
-            // Convoy lamps every PoleSpacing along the route, on a pole beside the lane
-            float next = 0f; int poles = 0, packPoles = 0;
-            _polesRoot = new GameObject("Lamp poles").transform; _polesRoot.SetParent(root);
-            for (int i = 0; i + 1 < Route.Length; i++)
-            {
-                var a = Route[i]; var b = Route[i + 1]; float len = Vector2.Distance(a, b); var dir = (b - a) / len; var perp = new Vector2(-dir.y, dir.x);
-                float along = next;
-                for (; along < len; along += PoleSpacing)
-                {
-                    var pt = a + dir * along + perp * PoleSide;
-                    ++poles;
-                    if (PackLamp("pole " + poles, new Vector3(pt.x, 0f, pt.y), new Vector2(-perp.x, -perp.y), PoleHeight, _polesRoot)) packPoles++;
-                    else
-                    {   // no pack lamp: the plain pole and lamp head
-                        var pole = GameObject.CreatePrimitive(PrimitiveType.Cube); pole.name = "pole " + poles; pole.transform.SetParent(_polesRoot);
-                        pole.transform.position = new Vector3(pt.x, PoleHeight * 0.5f, pt.y); pole.transform.localScale = new Vector3(0.5f, PoleHeight, 0.5f);
-                        Object.DestroyImmediate(pole.GetComponent<Collider>()); pole.GetComponent<Renderer>().sharedMaterial = poleMat;
-                        var head = GameObject.CreatePrimitive(PrimitiveType.Cube); head.name = "lamp head"; head.transform.SetParent(_polesRoot);
-                        head.transform.position = new Vector3(pt.x - perp.x * 0.9f, PoleHeight + 0.1f, pt.y - perp.y * 0.9f); head.transform.localScale = new Vector3(2.4f, 0.5f, 1.2f);
-                        head.transform.rotation = Quaternion.LookRotation(new Vector3(perp.x, 0f, perp.y));
-                        Object.DestroyImmediate(head.GetComponent<Collider>()); head.GetComponent<Renderer>().sharedMaterial = lampMat;
-                    }
-                    Lamp("lane light " + poles, pt.x - perp.x * 3f, PoleHeight - 0.5f, pt.y - perp.y * 3f, SodiumColour, PoleRange, PoleIntensity);
-                    if (poles % PoleFillEvery == 1) Lamp("lane fill " + poles, pt.x - perp.x * 0.9f, PoleHeight + 1.2f, pt.y - perp.y * 0.9f, SodiumColour, PoleFillRange, PoleFillIntensity);
-                }
-                next = along - len;   // how far into the next leg its first pole sits
-            }
-            foreach (var h in HallLights) Lamp("casting hall", h.x, HallHeight, h.y, SodiumColour, HallRange, HallIntensity);
-            foreach (var c in ApronCorners.Where((_, i) => i == 0 || i == 3)) Lamp("warden apron", c.x, HallHeight, c.y, SodiumColour, HallRange, HallIntensity);
-            Lamp("terminal", Terminal.x, HallHeight, Terminal.y, SodiumColour, HallRange, HallIntensity);
-            Lamp("dock", Dock.x, HallHeight, Dock.y, SodiumColour, HallRange, HallIntensity);
-            // molten fire groups: flame column, a pool of three flattened emissive discs, a flickering shadowless point light
-            var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f);
-            int fires = 0;
-            void Fire(string name, Vector2 at, float boost)
-            {
-                var g = new GameObject("molten " + name); g.transform.SetParent(lightsRoot); g.transform.position = new Vector3(at.x, 0f, at.y);
-                var l = Lamp("molten light " + name, at.x, MoltenHeight, at.y, MoltenColour, MoltenRange, MoltenIntensity * boost);
-                if (l) { l.transform.SetParent(g.transform, true); var f = l.gameObject.AddComponent<FoundryFlicker>(); f.Amount = MoltenFlickerAmount; f.Speed = MoltenFlickerSpeed; }
-                float[] dia = { 6.5f, 4.6f, 3f }; Vector2[] off = { Vector2.zero, new Vector2(0.9f, -0.6f), new Vector2(-0.7f, 0.8f) };
-                for (int i = 0; i < 3; i++)
-                {
-                    var d = GameObject.CreatePrimitive(PrimitiveType.Cylinder); d.name = "pool disc " + (i + 1); d.transform.SetParent(g.transform);
-                    d.transform.localPosition = new Vector3(off[i].x, 0.08f + 0.06f * i, off[i].y); d.transform.localScale = new Vector3(dia[i], 0.03f, dia[i]);
-                    Object.DestroyImmediate(d.GetComponent<Collider>()); d.GetComponent<Renderer>().sharedMaterial = discMat;
-                    d.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                }
-                var fl = new GameObject("flame"); fl.transform.SetParent(g.transform, false); fl.transform.localPosition = new Vector3(0f, 0.3f, 0f); fl.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-                var ps = fl.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                var m = ps.main; m.loop = true; m.prewarm = true; m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 80;
-                m.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.6f);
-                m.startSpeed = new ParticleSystem.MinMaxCurve(FlameHeightMin / 1.3f, FlameHeightMax / 1.3f);   // speed x lifetime reaches 4 to 8 m
-                m.startSize = new ParticleSystem.MinMaxCurve(1.8f, 3.2f); m.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-                m.startColor = new Color(1f, 0.55f, 0.15f, 0.9f);
-                var e = ps.emission; e.rateOverTime = 30f;
-                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 6f; sh.radius = 1.6f;
-                var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.35f, 1f), new Keyframe(1f, 0.15f)));
-                var cl = ps.colorOverLifetime; cl.enabled = true; var gr = new Gradient();
-                gr.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.75f, 0.3f), 0f), new GradientColorKey(new Color(1f, 0.4f, 0.08f), 0.4f), new GradientColorKey(new Color(0.7f, 0.1f, 0.03f), 1f) },
-                           new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
-                cl.color = gr;
-                var pr = fl.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = flameMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
-                ps.Play(); fires++;
-            }
-            foreach (var d in StoveColumns) Fire("stove", d, 1f);
-            Fire("furnace", FurnaceBase, 1.3f);
-            Fire("cooling tower", CoolingTowerBase, 1f);
-
-            // faint orange point on top of the canyon's raised blocks (the first Route leg), every CanyonSpacing m
-            var canyonUsed = new List<Vector2>(); int canyon = 0;
-            foreach (var p in map.Prims.Where(p => p.Kind == "box" && p.Y >= 0 && p.H >= 6f && p.X + p.W * 0.5f >= Route[0].x && p.X + p.W * 0.5f <= Route[1].x
-                                                   && Mathf.Abs(p.Z + p.D * 0.5f - Route[0].y) < 70f).OrderBy(p => p.X))
-            {
-                if (canyon >= CanyonMax) break;
-                var c = new Vector2(p.X + p.W * 0.5f, p.Z + p.D * 0.5f);
-                if (canyonUsed.Any(u => Vector2.Distance(u, c) < CanyonSpacing)) continue;
-                if (Lamp("canyon top " + (canyon + 1), c.x, p.Y + p.H + 3f, c.y, CanyonColour, CanyonRange, CanyonIntensity)) { canyonUsed.Add(c); canyon++; }
-            }
-
-            // (4) Rust and Ochre boxes give off a faint sodium glow
-            int glowing = 0;
-            foreach (var r in root.GetComponentsInChildren<Renderer>())
-            {
-                var m = r.sharedMaterial; if (!m) continue;
-                if (m.name != "Fv2_Rust" && m.name != "Fv2_Ochre") continue;
-                m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Inks[m.name.Substring(4)] * InkGlow);   // the flat ink colour, so the texture tint does not wash it out
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; EditorUtility.SetDirty(m); glowing++;
-            }
-
-            // (5) smoke from the tallest stacks along the map edge
-            var smokeMat = ParticleMat("Smoke", false);
-            var stacks = map.Prims.Where(p => p.Kind == "box" && p.Y >= 0 && p.H >= PlumeMinHeight).OrderByDescending(p => p.Y + p.H).ToList();
-            int plumes = 0; var used = new List<Vector2>();
-            foreach (var p in stacks)
-            {
-                if (plumes >= Plumes) break;
-                var c = new Vector2(p.X + p.W * 0.5f, p.Z + p.D * 0.5f);
-                if (used.Any(u => Vector2.Distance(u, c) < PlumeSpacing)) continue;
-                used.Add(c); plumes++;
-                var go = new GameObject("smoke " + plumes); go.transform.SetParent(lightsRoot);
-                go.transform.position = new Vector3(c.x, p.Y + p.H, c.y); go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
-                var ps = go.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                var main = ps.main; main.loop = true; main.prewarm = true; main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.startLifetime = PlumeLifetime; main.startSpeed = new ParticleSystem.MinMaxCurve(PlumeSpeedMin, PlumeSpeedMax);
-                main.startSize = new ParticleSystem.MinMaxCurve(PlumeSizeMin, PlumeSizeMax); main.startColor = new Color(0.55f, 0.47f, 0.40f, 0.6f); main.maxParticles = 160;
-                main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
-                var em = ps.emission; em.rateOverTime = 10f;
-                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 8f; sh.radius = Mathf.Max(p.W, p.D) * 0.4f;
-                var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(1f, 2.6f)));
-                var col = ps.colorOverLifetime; col.enabled = true;
-                var grad = new Gradient();
-                grad.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.55f, 0.25f), 0f), new GradientColorKey(new Color(0.62f, 0.50f, 0.42f), 0.25f), new GradientColorKey(new Color(0.42f, 0.38f, 0.36f), 1f) },
-                             new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.15f), new GradientAlphaKey(0f, 1f) });
-                col.color = grad;
-                var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = smokeMat; pr.sortingFudge = 10f; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
-                ps.Play();
-            }
-
-            // (6) pack materials must show their textures: anything not URP Lit (error, Standard, Unlit, Legacy) gets a URP Lit twin carrying its maps
             int fixedMats = 0; var twins = new Dictionary<Material, Material>();
             var urpLit = Shader.Find("Universal Render Pipeline/Lit");
-            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
+                if (r is ParticleSystemRenderer) continue;
                 var mats = r.sharedMaterials; bool dirty = false;
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var m = mats[i];
                     if (!m || !m.shader || m.shader == urpLit) continue;
+                    string sn = m.shader.name;
+                    if (!(sn.StartsWith("Standard") || sn.StartsWith("Legacy") || sn.Contains("InternalError") || sn.StartsWith("Autodesk"))) continue;   // URP and custom (neon, toon) shaders stay
                     if (!twins.TryGetValue(m, out var t))
                     {
                         t = new Material(urpLit) { name = "Fv2_pack_" + m.name };
@@ -389,43 +388,144 @@ namespace SailOut.Foundry
                         Color bc = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
                         t.SetColor("_BaseColor", tex ? Color.white : bc);
                         if (m.HasProperty("_BumpMap") && m.GetTexture("_BumpMap")) { t.SetTexture("_BumpMap", m.GetTexture("_BumpMap")); t.EnableKeyword("_NORMALMAP"); }
+                        if (m.HasProperty("_EmissionMap") && m.GetTexture("_EmissionMap")) { t.SetTexture("_EmissionMap", m.GetTexture("_EmissionMap")); t.EnableKeyword("_EMISSION"); t.SetColor("_EmissionColor", m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : Color.white); }
                         t.SetFloat("_Smoothness", 0.3f);
-                        AssetDatabase.CreateAsset(t, MatDir + "/Fv2_pack_" + (twins.Count) + ".mat");
+                        AssetDatabase.CreateAsset(t, MatDir + "/Fv2_pack_" + twins.Count + ".mat");
                         twins[m] = t;
                     }
                     mats[i] = t; dirty = true; fixedMats++;
                 }
                 if (dirty) r.sharedMaterials = mats;
             }
-            return $"night: {lights} lights ({poles} lane poles, {packPoles} of them pack Lights_C_03), {plumes} smoke plumes, {glowing} glowing boxes, {fires} fire groups, {canyon} canyon lights, {fixedMats} non-URP pack materials swapped";
+            return fixedMats;
         }
 
-        // ---- V5 box swap (plan 3.9): every box keeps its collider; the building boxes lose their renderer to a pack part, the rest get a tiled pack texture.
-        // The pack's listing forbids AI use: nothing here sends a pack model, texture or render anywhere.
-        const string TexDir = "Assets/_IndustrialZone/Textures/";
-        const float SwapMinArea = 400f, SwapMinH = 12f, SwapMaxH = 50f, SwapScaleMin = 0.8f, SwapScaleMax = 1.25f;   // swap targets: Slate or Stone, more than 400 m2, 12 to 50 m tall
-        const float SwapOverhang = 1.1f, SwapCoverage = 0.55f, SwapHeightMin = 0.55f, SwapHeightMax = 1.4f;        // a part may overhang its box 10 %, must cover 55 % of it, and be 0.55 to 1.4 of its height
-        const int PartUseMax = 2;
-        const float PipeMinLen = 30f, PipeScaleMin = 0.4f, PipeScaleMax = 1.3f;                                    // pipe runs: Rust, 9 to 32 m up, at least 30 m long, tiled along the run
-        const float PropSpacing = 25f, PropOffset = 14f, PropRouteClear = 12.5f; const int PropMax = 60;           // props: every 25 m along the Convoy route, 14 m off its centre line (the lane band is 20 m)
-        const StaticEditorFlags StaticFlags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;
-        // whole sub-buildings of HERO_Buildings_Parts_2K (the Ground slabs and the *_assembly pieces are never used)
-        static readonly string[] SwapParts =
+        // ---- V4 night look (plan 3.0): warm dark ambient, haze, a dim moon, sodium lamps along the Convoy route, red work lights, molten fires, smoke
+        static Transform _lightsRoot; static int _lights;
+        static Light Lamp(string name, float x, float y, float z, Color c, float range, float intensity)
         {
-            "Warehouse_03", "Warehouse_04", "Warehouse_05", "Warehouse_06", "Generator_A_01", "Generator_A_02", "Generator_A_03", "Generator_A_04",
-            "Generator_B_01", "Generator_B_03", "Generator_B_04", "Generator_B_05", "Steel_refinery_03", "Steel_refinery_04", "Steel_refinery_06", "Steel_refinery_07",
-            "Steel_refinery_08", "Steel_refinery_09", "Clarifier_01", "Clarifier_02", "Clarifier_03", "Mega_factory_01", "Mega_factory_02", "Mega_factory_03",
-            "Mega_factory_04", "Mega_factory_05", "Mega_factory_06", "Mega_factory_07", "Grain_terminal_01", "Grain_terminal_02", "Evaporator_01", "Evaporator_02",
-            "Pipe_warehouse", "Greeble_large", "Cooling_tower_01", "Cooling_tower_02",
-        };
-        static readonly string[] PipeParts = { "Mega_pipes_07", "Mega_pipes_09" };
-        // props: (piece, most instances); the heavy ones (130k triangles each) are capped. Main props alternate sides along the lane, the small ones fill the other side.
-        static readonly (string piece, int max)[] MainProps = { ("Barrier_03", 5), ("Crates_01", 5), ("Barrels_B_01", 6), ("Pipe_support_02", 6), ("Barrier_05", 5), ("Barrels_B_02", 6), ("Barrier_01", 3), ("Pipe_support_01", 6), ("Barrels_A_02", 3), ("Barrier_04", 5), ("Pipe_support_03", 6), ("Barrier_02", 3) };
-        static readonly (string piece, int max)[] SmallProps = { ("Barrier_04", 8), ("Pipe_support_01", 8), ("Barrels_B_02", 8), ("Barrier_05", 8), ("Pipe_support_03", 8), ("Barrier_03", 8) };
-        static Dictionary<string, string> _pieces;
-        static Transform _polesRoot;
+            if (_lights >= MaxLights) return null;
+            var go = new GameObject(name); go.transform.SetParent(_lightsRoot); go.transform.position = new Vector3(x, y, z);
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
+            _lights++; return l;
+        }
 
-        class BoxRec { public MapPrim P; public GameObject Go; public bool Swapped; }
+        static void Fire(string name, Vector3 at, float boost, Material flameMat, Material discMat)
+        {
+            var g = new GameObject("molten " + name); g.transform.SetParent(_lightsRoot); g.transform.position = at;
+            var l = Lamp("molten light " + name, at.x, at.y + MoltenHeight, at.z, MoltenColour, MoltenRange, MoltenIntensity * boost);
+            if (l) { l.transform.SetParent(g.transform, true); var f = l.gameObject.AddComponent<FoundryFlicker>(); f.Amount = MoltenFlickerAmount; f.Speed = MoltenFlickerSpeed; }
+            float[] dia = { 6.5f, 4.6f, 3f }; Vector2[] off = { Vector2.zero, new Vector2(0.9f, -0.6f), new Vector2(-0.7f, 0.8f) };
+            for (int i = 0; i < 3; i++)
+            {
+                var d = GameObject.CreatePrimitive(PrimitiveType.Cylinder); d.name = "pool disc " + (i + 1); d.transform.SetParent(g.transform);
+                d.transform.localPosition = new Vector3(off[i].x, 0.08f + 0.06f * i, off[i].y); d.transform.localScale = new Vector3(dia[i], 0.03f, dia[i]);
+                Object.DestroyImmediate(d.GetComponent<Collider>()); d.GetComponent<Renderer>().sharedMaterial = discMat;
+                d.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var fl = new GameObject("flame"); fl.transform.SetParent(g.transform, false); fl.transform.localPosition = new Vector3(0f, 0.3f, 0f); fl.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            var ps = fl.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = ps.main; m.loop = true; m.prewarm = true; m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 80;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.6f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(FlameHeightMin / 1.3f, FlameHeightMax / 1.3f);
+            m.startSize = new ParticleSystem.MinMaxCurve(1.8f, 3.2f); m.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+            m.startColor = new Color(1f, 0.55f, 0.15f, 0.9f);
+            var e = ps.emission; e.rateOverTime = 30f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 6f; sh.radius = 1.6f;
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.35f, 1f), new Keyframe(1f, 0.15f)));
+            var cl = ps.colorOverLifetime; cl.enabled = true; var gr = new Gradient();
+            gr.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.75f, 0.3f), 0f), new GradientColorKey(new Color(1f, 0.4f, 0.08f), 0.4f), new GradientColorKey(new Color(0.7f, 0.1f, 0.03f), 1f) },
+                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
+            cl.color = gr;
+            var pr = fl.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = flameMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
+            ps.Play();
+        }
+
+        static string Lighting(Transform root, LLayout lay)
+        {
+            _lightsRoot = new GameObject("Night lights").transform; _lightsRoot.SetParent(root); _lights = 0;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = AmbientSky; RenderSettings.ambientEquatorColor = AmbientEquator; RenderSettings.ambientGroundColor = AmbientGround;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = FogColour; RenderSettings.fogDensity = FogDensity * 0.6f;   // the map is twice the old one
+            RenderSettings.reflectionIntensity = 0.3f;
+            var skyShader = Shader.Find("FlatKit/GradientSkybox");
+            if (skyShader)
+            {
+                var sky = new Material(skyShader);
+                sky.SetColor("_Color1", SkyHorizon); sky.SetColor("_Color2", SkyZenith); sky.SetFloat("_Exponent", 0.6f);
+                AssetDatabase.CreateAsset(sky, MatDir + "/Fv2_Sky.mat");
+                RenderSettings.skybox = sky;
+            }
+            else RenderSettings.skybox = null;
+            var moon = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
+            if (!moon) { moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; }
+            moon.transform.SetParent(_lightsRoot, true);
+            moon.color = MoonColour; moon.intensity = MoonIntensity; moon.shadows = LightShadows.Soft; moon.shadowStrength = MoonShadowStrength;
+            moon.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
+
+            // Convoy-route lamps every 60 m, a pole 11 m beside the lane
+            var poleMat = InkMat("Pole", Hex("1e2024")); var lampMat = EmissiveMat("Lamp", SodiumColour, 4f);
+            _polesRoot = new GameObject("Lamp poles").transform; _polesRoot.SetParent(root);
+            float next = 0f; int poles = 0, packPoles = 0; const float spacing = 60f;
+            for (int i = 0; i + 1 < Route.Length; i++)
+            {
+                var a = Route[i]; var b = Route[i + 1]; float len = Vector2.Distance(a, b); var dir = (b - a) / len; var perp = new Vector2(-dir.y, dir.x);
+                float along = next;
+                for (; along < len; along += spacing)
+                {
+                    var pt = a + dir * along + perp * PoleSide; ++poles;
+                    if (PackLamp("pole " + poles, new Vector3(pt.x, 0f, pt.y), new Vector2(-perp.x, -perp.y), PoleHeight, _polesRoot)) packPoles++;
+                    else
+                    {
+                        var pole = GameObject.CreatePrimitive(PrimitiveType.Cube); pole.name = "pole " + poles; pole.transform.SetParent(_polesRoot);
+                        pole.transform.position = new Vector3(pt.x, PoleHeight * 0.5f, pt.y); pole.transform.localScale = new Vector3(0.5f, PoleHeight, 0.5f);
+                        Object.DestroyImmediate(pole.GetComponent<Collider>()); pole.GetComponent<Renderer>().sharedMaterial = poleMat;
+                    }
+                    Lamp("lane light " + poles, pt.x - perp.x * 3f, PoleHeight - 0.5f, pt.y - perp.y * 3f, SodiumColour, PoleRange, PoleIntensity);
+                }
+                next = along - len;
+            }
+            // the war works (hall interior, sodium above the line, red at paint and the test bay), the Warden's floor, the high decks
+            var red = Hex("ff2a1a");
+            for (int i = 0; i < 6; i++) Lamp("hall sodium " + (i + 1), 595f + 50f * i, 26f, 355f, SodiumColour, 90f, 700f);
+            foreach (var x in new[] { 745f, 795f }) Lamp("hall red " + x, x, 14f, 372f, red, 50f, 450f);
+            foreach (var d in new[] { new Vector2(660, 470), new Vector2(780, 470), new Vector2(660, 570), new Vector2(780, 570) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
+            foreach (var d in new[] { new Vector2(120, 643), new Vector2(570, 565), new Vector2(1040, 780) }) Lamp("deck lamp " + d, d.x, 14f, d.y, SodiumColour, 60f, 350f);
+            // molten fire groups: stove platform, furnace, both cooling towers, the slag pit
+            var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f);
+            Fire("stove", new Vector3(320f, 8f, 280f), 1f, flameMat, discMat); Fire("furnace", new Vector3(360f, 16f, 354f), 1.3f, flameMat, discMat);
+            Fire("cooling tower a", new Vector3(960f, 0f, 660f), 1f, flameMat, discMat); Fire("cooling tower b", new Vector3(1120f, 0f, 660f), 1f, flameMat, discMat);
+            Fire("slag pit", new Vector3(807f, -15f, 115f), 1.6f, flameMat, discMat);
+
+            // smoke from the tallest pack pieces (stacks, cooling towers), at least 45 m apart
+            var smokeMat = ParticleMat("Smoke", false); int plumes = 0; var used = new List<Vector3>();
+            foreach (var t in Tops.Where(t => t.top.y >= PlumeMinHeight).OrderByDescending(t => t.top.y))
+            {
+                if (plumes >= Plumes) break;
+                if (used.Any(u => Vector2.Distance(new Vector2(u.x, u.z), new Vector2(t.top.x, t.top.z)) < PlumeSpacing)) continue;
+                used.Add(t.top); plumes++;
+                var go = new GameObject("smoke " + plumes); go.transform.SetParent(_lightsRoot); go.transform.position = t.top; go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+                var ps = go.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main; main.loop = true; main.prewarm = true; main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.startLifetime = PlumeLifetime; main.startSpeed = new ParticleSystem.MinMaxCurve(PlumeSpeedMin, PlumeSpeedMax);
+                main.startSize = new ParticleSystem.MinMaxCurve(PlumeSizeMin * 1.5f, PlumeSizeMax * 1.5f); main.startColor = new Color(0.55f, 0.47f, 0.40f, 0.6f); main.maxParticles = 160;
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
+                var em = ps.emission; em.rateOverTime = 10f;
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 8f; sh.radius = 4f;
+                var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(1f, 2.6f)));
+                var col = ps.colorOverLifetime; col.enabled = true; var grad = new Gradient();
+                grad.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.55f, 0.25f), 0f), new GradientColorKey(new Color(0.62f, 0.50f, 0.42f), 0.25f), new GradientColorKey(new Color(0.42f, 0.38f, 0.36f), 1f) },
+                             new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.15f), new GradientAlphaKey(0f, 1f) });
+                col.color = grad;
+                var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = smokeMat; pr.sortingFudge = 10f; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false;
+                ps.Play();
+            }
+            return $"night: {_lights} lights ({poles} lane poles, {packPoles} pack Lights_C_03), {plumes} smoke plumes, 5 fire groups";
+        }
+
+        const string TexDir = "Assets/_IndustrialZone/Textures/";
+        const StaticEditorFlags StaticFlags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;
         class Part { public string Name; public GameObject Fbx; public Vector3 Size, Centre; public float MinY; public int Used; }
         struct InkTex { public string Tex; public float Tile; public Color Tint; }
         static InkTex T(string tex, float tile, string tint) => new InkTex { Tex = tex, Tile = tile, Tint = Hex(tint) };
@@ -452,26 +552,6 @@ namespace SailOut.Foundry
             EditorUtility.SetDirty(m); return m;
         }
 
-        static Material GroundMat(MapSpec map)
-        {
-            var m = InkMat("Ground", Hex("2b2e33"));
-            var tex = PackTex("Concrete_ground_color");
-            m.SetTexture("_BaseMap", tex);
-            if (tex) { m.SetColor("_BaseColor", Hex("a8aab0")); m.SetTextureScale("_BaseMap", new Vector2(map.L / 12f, map.D / 12f)); }
-            EditorUtility.SetDirty(m); return m;
-        }
-
-        // a box with its collider and a mesh of its true size whose UVs run in world metres (Tile m per repeat), so the texture tiles evenly on every face
-        static GameObject BuildBox(MapPrim p, Transform parent)
-        {
-            var b = new GameObject("box " + p.Ink); b.transform.SetParent(parent);
-            var centre = new Vector3(p.X + p.W * 0.5f, p.Y + p.H * 0.5f, p.Z + p.D * 0.5f); var size = new Vector3(p.W, p.H, p.D);
-            b.transform.position = centre;
-            b.AddComponent<MeshFilter>().sharedMesh = BoxMesh(centre, size, InkTextures.TryGetValue(p.Ink, out var it) ? it.Tile : 10f);
-            b.AddComponent<MeshRenderer>().sharedMaterial = BoxMat(p.Ink);
-            b.AddComponent<BoxCollider>().size = size;
-            return b;
-        }
 
         static Mesh BoxMesh(Vector3 centre, Vector3 size, float tile)
         {
@@ -526,136 +606,41 @@ namespace SailOut.Foundry
             return holder;
         }
 
-        static List<Rect> LotRects(MapSpec map)
+        // Adds or refreshes the level in SailOutLab's list at index 2 (after the Uplink and the garage), then leaves the Lab scene saved.
+        static void Register(SoLevel level)
         {
-            var rects = new List<Rect>();
-            foreach (var lot in map.Lots)
-            {
-                try
-                {
-                    var dims = LoadDims(lot.Shape.StartsWith("iz/") ? lot.Shape.Substring(3) : lot.Shape);
-                    float pct = (lot.ScalePct == 0 ? 100 : lot.ScalePct) / 100f; bool odd = (lot.Rot & 1) == 1;
-                    rects.Add(new Rect(lot.X, lot.Z, (odd ? dims.d : dims.w) * pct, (odd ? dims.w : dims.d) * pct));
-                }
-                catch (Exception) { }
-            }
-            return rects;
+            var scene = EditorSceneManager.OpenScene(SoSceneBuilder.ScenePath, OpenSceneMode.Single);
+            var lv = Object.FindAnyObjectByType<SoLevels>();
+            lv.Levels.RemoveAll(l => l.Name == LevelName);
+            int garage = lv.Levels.FindIndex(l => l.Name == "Mech garage");   // right after the garage (key 3) once it exists, else index 1 (key 2)
+            lv.Levels.Insert(Mathf.Min(garage >= 0 ? garage + 1 : 1, lv.Levels.Count), level);
+            EditorUtility.SetDirty(lv);
+            EditorSceneManager.SaveScene(scene);
         }
 
-        // (1) building boxes -> pack parts, (2) pipe runs -> Mega_pipes. Part choice rule: for every target box (largest first), every part not yet used twice, in both
-        // quarter-turn orientations (longer side along the box's longer side) and uniform scales 0.8 to 1.25: the footprint may overhang 10 %, must cover 55 % of the box
-        // and the part's height must be 0.55 to 1.4 of the box's; best score = coverage minus a height-mismatch penalty plus a small bonus for big parts. No fit keeps the box.
-        static string BoxSwap(List<BoxRec> recs, MapSpec map, Transform visRoot, out int swapped, out int pipes, out int keptTargets)
+        static Dictionary<string, string> LoadPieces()
         {
-            swapped = 0; pipes = 0; keptTargets = 0;
-            var lots = LotRects(map); var keptList = new List<string>(); var used = new List<string>(); int missing = 0, idx = 0;
-            foreach (var r in recs.Where(r => (r.P.Ink == "Slate" || r.P.Ink == "Stone") && r.P.Y >= 0 && r.P.W * r.P.D > SwapMinArea && r.P.H >= SwapMinH && r.P.H <= SwapMaxH).OrderByDescending(r => r.P.W * r.P.D))
+            var d = new Dictionary<string, string>();
+            try
             {
-                var p = r.P;
-                bool perimeter = p.Y == 0 && (p.W >= map.L * 0.9f || p.D >= map.D * 0.9f);
-                bool stack = p.H >= 20 && Mathf.Max(p.W, p.D) <= 12;
-                var centre = new Vector2(p.X + p.W * 0.5f, p.Z + p.D * 0.5f);
-                if (perimeter || stack || lots.Any(l => l.Contains(centre))) continue;
-                float W = p.W, D = p.D; float bestScore = float.MinValue; Part bestPart = null; int bestO = 0; float bestS = 1f;
-                foreach (var name in SwapParts)
-                {
-                    var part = GetPart(name); if (part == null) { missing++; continue; }
-                    if (part.Used >= PartUseMax) continue;
-                    for (int o = 0; o < 2; o++)
-                    {
-                        float pa = o == 0 ? part.Size.x : part.Size.z, pb = o == 0 ? part.Size.z : part.Size.x;   // footprint along map x and map z
-                        if ((pa > pb) != (W > D) && Mathf.Abs(pa - pb) > 0.15f * Mathf.Max(pa, pb) && Mathf.Abs(W - D) > 0.15f * Mathf.Max(W, D)) continue;   // longer side along longer side
-                        for (int k = 0; k <= 9; k++)
-                        {
-                            float s = SwapScaleMin + 0.05f * k;
-                            if (s > SwapScaleMax + 1e-4f || pa * s > W * SwapOverhang || pb * s > D * SwapOverhang) continue;
-                            float cov = pa * pb * s * s / (W * D); if (cov < SwapCoverage) continue;
-                            float hr = part.Size.y * s / p.H; if (hr < SwapHeightMin || hr > SwapHeightMax) continue;
-                            float score = cov - 0.6f * Mathf.Abs(Mathf.Log(hr)) + 0.02f * Mathf.Log(pa * pb * s * s);
-                            if (score > bestScore) { bestScore = score; bestPart = part; bestO = o; bestS = s; }
-                        }
-                    }
-                }
-                if (bestPart == null) { keptTargets++; keptList.Add($"{p.Ink} {p.X},{p.Z} {p.W}x{p.D}x{p.H}"); continue; }
-                bestPart.Used++; idx++;
-                float yaw = (bestO == 0 ? 0f : 90f) + (idx % 2) * 180f;
-                PlacePart(bestPart, new Vector3(centre.x, p.Y, centre.y), yaw, bestS, visRoot, "vis " + bestPart.Name + " (box " + p.X + "," + p.Z + ")");
-                r.Go.GetComponent<MeshRenderer>().enabled = false; r.Swapped = true; swapped++;
-                used.Add(bestPart.Name + "@" + bestS.ToString("0.00"));
+                var json = File.ReadAllText(Path.Combine(Repo, "art/hardlight/kit/iz/iz_pieces.json"));
+                foreach (var p in JsonUtility.FromJson<Pieces>("{\"items\":" + json + "}").items) if (!d.ContainsKey(p.piece)) d[p.piece] = p.file;
             }
-            // pipe runs: tile the 78 m Mega_pipes along the box (uniform scale = run length / (tiles x part length), 0.4 to 1.3), centred on the box's height
-            int pipeKept = 0; int pi = 0;
-            foreach (var r in recs.Where(r => r.P.Ink == "Rust" && r.P.Y >= 9 && r.P.Y <= 32 && Mathf.Max(r.P.W, r.P.D) >= PipeMinLen && Mathf.Min(r.P.W, r.P.D) <= 8 && r.P.H <= 6))
-            {
-                var p = r.P; var part = GetPart(PipeParts[pi % PipeParts.Length]); pi++;
-                if (part == null) { pipeKept++; continue; }
-                bool boxLongX = p.W >= p.D, partLongX = part.Size.x >= part.Size.z; float L = Mathf.Max(p.W, p.D), len = Mathf.Max(part.Size.x, part.Size.z);
-                int n = Mathf.Max(1, Mathf.RoundToInt(L / len)); float s = L / (n * len);
-                if (s < PipeScaleMin || s > PipeScaleMax) { pipeKept++; continue; }
-                float yaw = partLongX == boxLongX ? 0f : 90f; float y0 = p.Y + p.H * 0.5f - part.Size.y * s * 0.5f;
-                for (int i = 0; i < n; i++)
-                {
-                    float along = (boxLongX ? p.X : p.Z) + (i + 0.5f) * L / n;
-                    var at = boxLongX ? new Vector3(along, y0, p.Z + p.D * 0.5f) : new Vector3(p.X + p.W * 0.5f, y0, along);
-                    PlacePart(part, at, yaw, s, visRoot, "vis " + part.Name + " pipe " + p.X + "," + p.Y + "," + p.Z + " #" + (i + 1));
-                }
-                r.Go.GetComponent<MeshRenderer>().enabled = false; r.Swapped = true; pipes++;
-            }
-            int shortPipes = recs.Count(r => r.P.Ink == "Rust" && r.P.Y >= 9 && r.P.Y <= 32 && Mathf.Max(r.P.W, r.P.D) < PipeMinLen && Mathf.Min(r.P.W, r.P.D) <= 8 && r.P.H <= 6);
-            return $"parts {string.Join(" ", used)}; {missing} part lookups missing; kept targets: {(keptList.Count == 0 ? "none" : string.Join("; ", keptList))}; {pipeKept} pipe runs kept, {shortPipes} short pipes (under {PipeMinLen} m) textured only";
+            catch (Exception) { }   // the list only breaks ties between two objects of one name   // first entry wins ("Crane" is listed twice: the building one)
+            return d;
         }
 
-        static float DistToRoute(Vector2 pt)
+        static string FindFbx(string piece, Dictionary<string, string> pieces)
         {
-            float best = float.MaxValue;
-            for (int i = 0; i + 1 < Route.Length; i++)
-            {
-                var a = Route[i]; var ab = Route[i + 1] - a; float t = Mathf.Clamp01(Vector2.Dot(pt - a, ab) / ab.sqrMagnitude);
-                best = Mathf.Min(best, Vector2.Distance(pt, a + ab * t));
-            }
-            return best;
+            var hits = AssetDatabase.FindAssets(piece + " t:Model", new[] { PackRoot }).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => Path.GetFileNameWithoutExtension(p) == piece).ToList();
+            if (hits.Count == 0) return null;
+            if (hits.Count == 1) return hits[0];
+            // two objects of one name: buildings come from the HERO folders, props from their set folders
+            bool building = pieces.TryGetValue(piece, out var f) && f == "buildings";
+            return hits.OrderBy(h => h.Contains("/HERO_") == building ? 0 : 1).First();
         }
 
-        // (4) props as cover along the Convoy route: a main prop every PropSpacing m on alternating sides, a small one opposite, all PropOffset m off the centre line; no colliders (layout stays)
-        static int PlaceProps(List<BoxRec> recs, MapSpec map, Transform propsRoot, out string note)
-        {
-            var lots = LotRects(map); var counts = new Dictionary<string, int>(); int placed = 0, rejected = 0, mi = 0, si = 0, stop = 0;
-            var blockers = recs.Where(r => r.P.Y < 6 && r.P.H >= 1.5f && r.P.Ink != "Lane" && r.P.Ink != "Pave" && r.P.Ink != "Rail")
-                .Select(r => new Rect(r.P.X - 2f, r.P.Z - 2f, r.P.W + 4f, r.P.D + 4f)).ToList();
-            bool Free(Vector2 pt) => pt.x > 8f && pt.y > 8f && pt.x < map.L - 8f && pt.y < map.D - 8f && DistToRoute(pt) >= PropRouteClear
-                                     && !blockers.Any(b => b.Contains(pt)) && !lots.Any(l => new Rect(l.x - 2f, l.y - 2f, l.width + 4f, l.height + 4f).Contains(pt));
-            bool Put((string piece, int max)[] set, ref int cursor, Vector2 pt, float yaw)
-            {
-                for (int tries = 0; tries < set.Length; tries++)
-                {
-                    var (piece, max) = set[(cursor + tries) % set.Length];
-                    counts.TryGetValue(piece, out int have); if (have >= max) continue;
-                    var part = GetPart(piece); if (part == null) continue;
-                    cursor = (cursor + tries + 1) % set.Length; counts[piece] = have + 1;
-                    PlacePart(part, new Vector3(pt.x, 0f, pt.y), yaw, 1f, propsRoot, "prop " + piece + " " + (placed + 1));
-                    return true;
-                }
-                return false;
-            }
-            float carried = 0f; int side = 1;
-            for (int i = 0; i + 1 < Route.Length && placed < PropMax; i++)
-            {
-                var a = Route[i]; var b = Route[i + 1]; float len = Vector2.Distance(a, b); var dir = (b - a) / len; var perp = new Vector2(-dir.y, dir.x);
-                float yaw = Mathf.Atan2(-dir.y, dir.x) * Mathf.Rad2Deg;   // the prop's long x axis along the lane
-                float along = carried;
-                for (; along < len && placed < PropMax; along += PropSpacing)
-                {
-                    stop++; side = -side;
-                    var main = a + dir * along + perp * (PropOffset * side);
-                    if (Free(main) && Put(MainProps, ref mi, main, yaw)) placed++; else rejected++;
-                    var small = a + dir * (along + PropSpacing * 0.5f) - perp * (PropOffset * side); if (along + PropSpacing * 0.5f > len) continue;
-                    if (placed < PropMax && Free(small) && Put(SmallProps, ref si, small, yaw)) placed++; else rejected++;
-                }
-                carried = along - len;
-            }
-            note = $"{placed} props ({string.Join(", ", counts.Select(kv => kv.Key + " x" + kv.Value))}), {rejected} spots rejected (blocked, or no part)";
-            return placed;
-        }
 
         // a pack lamp pole (Lights_C_03: a post with an arm) standing at basePt, its arm turned toward the lane; false when the part is missing
         static bool PackLamp(string name, Vector3 basePt, Vector2 towardLane, float height, Transform parent)
