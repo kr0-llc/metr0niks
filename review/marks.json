@@ -6474,6 +6474,24 @@
       "rev": "dd41a31e",
       "at": "2026-12-01T20:56:46.424Z",
       "done": false
+    },
+    "dec-gdd-d252": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261201210436-459",
+      "rev": "825980b0",
+      "at": "2026-12-01T21:03:38.280Z",
+      "done": false
+    },
+    "dec-gdd-d251": {
+      "mark": "accept",
+      "note": "keep this but make it just 3 waves. the elite is full strength.",
+      "keep": [],
+      "submission": "sub-20261201210436-459",
+      "rev": "a1a8b7a0",
+      "at": "2026-12-01T21:04:26.013Z",
+      "done": false
     }
   }
 }

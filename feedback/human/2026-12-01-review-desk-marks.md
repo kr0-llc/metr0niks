@@ -39,3 +39,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1 | 2026-11-23-convoy-radio · bark.convoy-radio-delivered.1 |  |  |  | 2026-12-01T07:28:40.142Z |
 | q-undercity-visual-plan | Undercity visual plan: go for wave 1, and pick the edge concept | Go wave 1 and the recommended edge |  |  | 2026-12-01T16:26:43.647Z |
 | art-asset-114 | ASSET-114 Undercity edge kit (State shutter gate, checkpoint gantry 24 and 32 m, jersey barrier, mesh fence, podium parapet and corner, rubble plug, podium freight door) | keep |  |  | 2026-12-01T20:56:46.424Z |
+| dec-gdd-d252 | GDD-D252 (2026-12-01) | accept |  |  | 2026-12-01T21:03:38.280Z |
+| dec-gdd-d251 | GDD-D251 (2026-12-01) | accept |  | keep this but make it just 3 waves. the elite is full strength. | 2026-12-01T21:04:26.013Z |

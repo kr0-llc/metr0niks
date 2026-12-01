@@ -1,0 +1,30 @@
+{
+  "id": "sub-20261201210436-459",
+  "at": "2026-12-01T21:04:36.459Z",
+  "status": "new",
+  "via": "desk",
+  "count": 2,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "dec-gdd-d252",
+      "title": "GDD-D252 (2026-12-01)",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    },
+    {
+      "id": "dec-gdd-d251",
+      "title": "GDD-D251 (2026-12-01)",
+      "mark": "accept",
+      "note": "keep this but make it just 3 waves. the elite is full strength.",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    }
+  ]
+}
