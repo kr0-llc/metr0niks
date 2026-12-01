@@ -40,6 +40,11 @@ namespace SailOut
         public float ZoneRadiusNow => zoneR;
         public void Fail(string why) { if (!Running) return; phase = Phase.Failed; hold = 0f; Say(why + ". R: run it again.", 999f); }
         string msg;
+        // Test hooks (Editor/SoUplinkCheck): E held as if from the keyboard, and read-outs for the timeline.
+        [System.NonSerialized] public bool TestE;
+        public string PhaseName => phase.ToString();
+        public float RunTime => runT;
+        public string Summary => summary;
 
         // R-4's hooks (SoDrones): the splice event (count so far, the splicing pilot's spot), the next goal, the relay spots, and which relay a pilot is holding.
         public event System.Action<int, Vector3> OnSpliced;
@@ -75,7 +80,7 @@ namespace SailOut
             if (k != null && !SoInput.Blocked && k.rKey.wasPressedThisFrame) { Restart(); return; }
             msgT -= Time.deltaTime;
             if (Running) runT += Time.deltaTime;
-            bool e = k != null && k.eKey.isPressed && Mech && Mech.Controlled;
+            bool e = (TestE || (k != null && k.eKey.isPressed)) && Mech && Mech.Controlled;
             Holding = -1;
 
             switch (phase)

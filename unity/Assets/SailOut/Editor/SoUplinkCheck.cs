@@ -1,0 +1,313 @@
+// SailOut: the end-to-end check of the Uplink run (plan 2026-12-01 task R-6). Enters Play in SailOutUplink and drives the mission by state
+// steps, not by autopilot play: Bell-E is Warp-stepped along A* route legs (SoRoute.Walk) at run speed so the stream and the splice
+// responses land as for a moving player; E is held through SoUplinkMission.TestE (the same path as the key); the activation, the zone
+// charge and the extract follow. Bell-E takes damage normally on a test-only armour boost; awake drones near her are killed every few
+// seconds so they do not pile up. A timeline goes to /tmp/claude-1000/uplink-check.log. Fails on a stuck step, a console error or
+// exception, a missing route, or a run that does not finish within 8 minutes of game time.
+// Menu: Metr0niks/SailOut/Check Uplink Run. From eval: SailOut.EditorTools.SoUplinkCheck.Start(). Read the result with Status().
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace SailOut.EditorTools
+{
+    [InitializeOnLoad]
+    public static class SoUplinkCheck
+    {
+        public const string LogPath = "/tmp/claude-1000/uplink-check.log";
+        public static float TimeScale = 2f;            // game seconds per real second while it runs
+        public const float RunLimit = 480f;            // 8 minutes of game time
+        const string On = "SoUplinkCheck.On";
+
+        static Run run;
+
+        static SoUplinkCheck()
+        {
+            EditorApplication.update -= Tick; EditorApplication.update += Tick;
+        }
+
+        [MenuItem("Metr0niks/SailOut/Check Uplink Run")]
+        public static void Start()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("Check Uplink Run: the Editor is already in Play."); return; }
+            Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
+            File.WriteAllText(LogPath, $"UPLINK CHECK started {DateTime.Now:HH:mm:ss}\n");
+            SessionState.SetBool(On, true);
+            run = null;
+            EditorApplication.EnterPlaymode();
+        }
+
+        public static string Status() => File.Exists(LogPath) ? File.ReadAllText(LogPath) : "no log";
+
+        static void Tick()
+        {
+            if (!SessionState.GetBool(On, false)) return;
+            if (!EditorApplication.isPlaying)
+            {
+                if (run != null) { run.Abort("play ended before the check finished"); run = null; }
+                return;
+            }
+            if (EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isPlaying) return;
+            if (run == null)
+            {
+                var m = UnityEngine.Object.FindFirstObjectByType<SoUplinkMission>();
+                if (!m || !m.Mech) return;
+                run = new Run(m);
+            }
+            if (run.Step()) { run = null; }
+        }
+
+        sealed class Run
+        {
+            readonly SoUplinkMission m;
+            readonly Stack<IEnumerator> stack = new Stack<IEnumerator>();
+            readonly List<string> errors = new List<string>();
+            readonly float t0;
+            int lastFrame = -1; bool finished;
+            string lastPhase = ""; int lastCharge; bool zoneFull, opener;
+            float nextKill, nextStatus, hpStart, dmgTaken; int kills;
+            readonly Dictionary<SoDrone, bool> seen = new Dictionary<SoDrone, bool>();   // drone -> was asleep
+            int noise; string noiseFirst;
+
+            public Run(SoUplinkMission mission)
+            {
+                m = mission; t0 = Time.time;
+                AudioListener.volume = 0f;
+                Application.logMessageReceived += OnLog;
+                var h = SoHealth.Player;
+                if (h) { h.Max = 3000f; h.Hp = 3000f; }   // test-only armour boost (damage still lands)
+                hpStart = h ? h.Hp : 0f;
+                m.OnSpliced += (n, at) => Log($"SPLICE {n}/{m.RelayCount} done at {Fmt(at)}  [responses {Dr()?.ResponseCount}, guards {Dr()?.GuardCount}]");
+                stack.Push(Main());
+                Log($"check armed: timeScale {TimeScale}, armour boosted to 3000, {m.RelayCount} relays");
+            }
+
+            SoDrones Dr() => SoDrones.Instance;
+            static string Fmt(Vector3 v) => $"({v.x:0},{v.y:0.0},{v.z:0})";
+
+            void OnLog(string msg, string stack, LogType type)
+            {
+                if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return;
+                // known asset noise, reported once and not a failure: the Neon City pack's TDZoneTrigger finds no TdLevelManager in this map and throws when Bell-E enters one
+                if (stack != null && stack.Contains("TDZoneTrigger")) { if (noise++ == 0) noiseFirst = msg; return; }
+                errors.Add($"{type}: {msg}\n{stack}");
+            }
+
+            void Log(string s)
+            {
+                string line = $"[g {Time.time - t0,6:0.0} run {(m ? m.RunTime : 0f),6:0.0}] {s}";
+                try { File.AppendAllText(LogPath, line + "\n"); } catch { }
+                Debug.Log("UPLINK CHECK " + line);
+            }
+
+            public void Abort(string why) { if (finished) return; Finish(false, why); }
+
+            void Finish(bool ok, string why)
+            {
+                if (finished) return; finished = true;
+                Application.logMessageReceived -= OnLog;
+                if (noise > 0) Log($"NOTE: {noise} TDZoneTrigger NullReferenceExceptions (pack script, no TdLevelManager in the map), ignored");
+                Log((ok ? "PASS" : "FAIL") + ": " + why);
+                try { File.AppendAllText(LogPath, (ok ? "RESULT PASS\n" : "RESULT FAIL: " + why + "\n")); } catch { }
+                SessionState.SetBool(On, false);
+                Time.timeScale = 1f; AudioListener.volume = 1f;
+                if (EditorApplication.isPlaying) EditorApplication.ExitPlaymode();
+            }
+
+            // One editor tick; true when the check is over.
+            public bool Step()
+            {
+                if (finished) return true;
+                if (Time.frameCount == lastFrame) return false;
+                lastFrame = Time.frameCount;
+                if (!m) { Finish(false, "the mission object vanished"); return true; }
+                try
+                {
+                    Observe();
+                    if (errors.Count > 0) { Finish(false, "console " + errors[0]); return true; }
+                    if (Time.time - t0 > RunLimit + 20f) { Finish(false, $"the run did not finish within {RunLimit:0} s of game time (phase {m.PhaseName})"); return true; }
+                    while (stack.Count > 0)
+                    {
+                        var top = stack.Peek();
+                        if (!top.MoveNext()) { stack.Pop(); continue; }
+                        if (top.Current is IEnumerator sub) { stack.Push(sub); continue; }
+                        break;
+                    }
+                    if (stack.Count == 0 && !finished) Finish(false, "script ended without a verdict");
+                }
+                catch (Exception e) { Finish(false, "check exception " + e); }
+                return finished;
+            }
+
+            // ------------------------------------------------------------ the timeline
+
+            void Observe()
+            {
+                var dr = Dr(); var hp = SoHealth.Player;
+                if (hp) dmgTaken = Mathf.Max(dmgTaken, hpStart - hp.Hp);
+                string ph = m.PhaseName;
+                if (ph != lastPhase)
+                {
+                    Log($"PHASE {lastPhase} -> {ph}   {Status()}");
+                    lastPhase = ph;
+                }
+                if (dr)
+                {
+                    int ns = 0, nr = 0, ng = 0;
+                    foreach (var d in SoDrone.All)
+                    {
+                        if (!d) continue;
+                        if (!seen.TryGetValue(d, out bool wasAsleep))
+                        {
+                            seen[d] = d.Asleep;
+                            if (d.Guard) ng++; else if (d.Response) nr++; else ns++;
+                        }
+                        else if (wasAsleep && !d.Asleep) { seen[d] = false; Log($"GUARD WOKEN at {Fmt(d.transform.position)}  [{Status()}]"); }
+                    }
+                    if (ns > 0) { Log($"STREAM {(opener ? "group" : "OPENER")} x{ns}   {Status()}"); opener = true; }
+                    if (nr > 0) Log($"RESPONSE units x{nr}   {Status()}");
+                    if (ng > 0) Log($"GUARDS present x{ng}");
+                    if (Time.time >= nextKill)
+                    {
+                        nextKill = Time.time + 4f;
+                        foreach (var d in SoDrone.All.ToArray())
+                            if (d && !d.Asleep && !d.Dead && Flat(d.transform.position, m.Mech.transform.position) < 50f) { d.Die(); kills++; }
+                    }
+                }
+                if (m.PhaseName == "Charging" && !zoneFull && m.ZoneRadiusNow >= m.ZoneMax - 0.05f) { zoneFull = true; Log("ZONE FULL " + Status()); }
+                int c = Mathf.FloorToInt(m.Charge * 4f) * 25;
+                if (m.PhaseName == "Charging" || m.PhaseName == "Extract") { if (c > lastCharge && c <= 100) { lastCharge = c; Log($"CHARGE {c}%   {Status()}"); } }
+                if (Time.time >= nextStatus) { nextStatus = Time.time + 10f; Log("status " + Status()); }
+            }
+
+            static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+            string Status()
+            {
+                var dr = Dr(); var hp = SoHealth.Player;
+                return $"[phase {m.PhaseName}, alive stream {SoDrones.StreamAlive}/{(dr ? dr.Cap : 0)} total {SoDrones.Alive}, credits {(dr ? dr.Credits : 0):0.0}, next try {(dr ? dr.NextTry : 0):0.0}, hp {(hp ? hp.Hp : 0):0}/{(hp ? hp.Max : 0):0}, charge {m.Charge * 100f:0}%, pos {Fmt(m.Mech.transform.position)}]";
+            }
+
+            // ------------------------------------------------------------ the script
+
+            IEnumerator Until(Func<bool> cond, float limit, string what)
+            {
+                float s = Time.time;
+                while (!cond())
+                {
+                    if (Time.time - s > limit) { Finish(false, $"STUCK: {what} not reached within {limit:0} s of game time  {Status()}"); yield break; }
+                    yield return null;
+                    if (finished) yield break;
+                }
+            }
+
+            IEnumerator Main()
+            {
+                yield return Until(() => m.RunId > 0 && m.Running, 30f, "the run to start (drop)");
+                if (finished) yield break;
+                var mech = m.Mech;
+                Log($"DROP at {Fmt(mech.transform.position)}  {Status()}");
+                // plan the legs while the clock is frozen (the walks are synchronous): relays west to east as the rebuild places them, then the terminal.
+                // The slum roof is the one jump: the proven route (SoRoute.JumpTest, M-2) walks to the jump base, jumps with the jet at 0.4 s and
+                // lands on the roof 5.5 m from the beacon; here that jump is a state step (a Warp to the landing) and the way back is a drop to the base.
+                var legs = new List<Leg>();
+                var from = mech.transform.position;
+                var start = from;
+                Physics.IgnoreLayerCollision(0, SoDrone.Layer, true);
+                mech.Warp(new Vector3(0f, 3000f, 0f), 0f, true);   // out of the walker's way
+                Physics.SyncTransforms();
+                for (int i = 0; i < m.RelayCount; i++)
+                {
+                    bool roof = m.RelayBase(i).y > 5f && i == 0;
+                    var to = roof ? JumpBase : m.RelayBase(i);
+                    var p = SoRoute.Walk(from, to, roof ? 1.5f : 3f, 200000, out int ex);
+                    if (p.Count == 0) { Physics.IgnoreLayerCollision(0, SoDrone.Layer, false); Finish(false, $"NO ROUTE to relay {i + 1} {(roof ? "jump base " : "")}{Fmt(to)} from {Fmt(from)} ({ex} expansions)"); yield break; }
+                    legs.Add(new Leg { Name = "relay " + (i + 1), Relay = i, Path = p, Jump = roof });
+                    from = p[p.Count - 1];
+                    Log($"leg planned to relay {i + 1}{(roof ? " (jump base, then the jump)" : "")}: {p.Count} nodes, {PathLen(p):0} m ({ex} expansions)");
+                }
+                {
+                    var p = SoRoute.Walk(from, m.TerminalBase, 3f, 200000, out int ex);
+                    if (p.Count == 0) { Physics.IgnoreLayerCollision(0, SoDrone.Layer, false); Finish(false, $"NO ROUTE to the terminal from {Fmt(from)} ({ex} expansions)"); yield break; }
+                    legs.Add(new Leg { Name = "terminal", Relay = -1, Path = p });
+                    Log($"leg planned to the terminal: {p.Count} nodes, {PathLen(p):0} m ({ex} expansions)");
+                }
+                Physics.IgnoreLayerCollision(0, SoDrone.Layer, false);
+                mech.Warp(start, mech.transform.eulerAngles.y, false);
+                Time.timeScale = TimeScale;
+                Log($"route planned, {legs.Count} legs, clock running x{TimeScale}");
+
+                foreach (var leg in legs)
+                {
+                    yield return WalkPath(leg.Path, leg.Name);
+                    if (finished) yield break;
+                    if (leg.Relay >= 0)
+                    {
+                        Log($"ARRIVED at {leg.Name}, holding E   {Status()}");
+                        int idx = leg.Relay;
+                        if (leg.Jump) { mech.Warp(RoofLanding, 270f, false); Log($"JUMP (state step) to the roof at {Fmt(RoofLanding)}  [{Fmt(mech.transform.position)}]"); yield return null; }
+                        m.TestE = true;
+                        yield return Until(() => m.RelayDone(idx), 20f, $"{leg.Name} splice");
+                        m.TestE = false;
+                        if (finished) yield break;
+                        if (leg.Jump) { mech.Warp(JumpBase + Vector3.up * 0.05f, 90f, false); Log("DROP from the roof to the jump base"); yield return null; }
+                        // keep walking regardless of the response, as a player would
+                    }
+                    else
+                    {
+                        Log($"ARRIVED at the terminal   {Status()}");
+                        yield return Until(() => m.PhaseName == "Ready", 5f, "terminal ready after the last splice");
+                        if (finished) yield break;
+                        m.TestE = true;
+                        yield return Until(() => m.PhaseName == "Charging", 15f, "activation (hold E 2 s at the terminal)");
+                        m.TestE = false;
+                        if (finished) yield break;
+                    }
+                }
+                Log("ACTIVATED, standing in the zone");
+                yield return Until(() => m.ZoneRadiusNow >= m.ZoneMax - 0.05f, 15f, "the zone to grow");
+                if (finished) yield break;
+                yield return Until(() => m.PhaseName == "Extract", m.ChargeSeconds + 30f, "the charge to reach 100%");
+                if (finished) yield break;
+                Log("EXTRACT prompt up, waiting out the timer");
+                yield return Until(() => m.PhaseName == "Taken", m.ExtractSeconds + 10f, "the extract to finish");
+                if (finished) yield break;
+                var dr = Dr(); var hp = SoHealth.Player;
+                Log($"SUMMARY \"{m.Summary}\"  our kills {kills}, drones downed {(dr ? dr.Kills : 0)}, damage taken {dmgTaken:0}, run time {m.RunTime:0.0} s");
+                if (m.Spliced != m.RelayCount) { Finish(false, $"only {m.Spliced} of {m.RelayCount} spliced at the end"); yield break; }
+                Finish(true, $"run complete in {m.RunTime:0.0} s of game time, {m.Spliced} splices, armour {hp.Hp:0}/{hp.Max:0}");
+            }
+
+            static readonly Vector3 JumpBase = new Vector3(-37f, -0.5f, -6f), RoofLanding = new Vector3(-33.3f, 7.9f, -6f);
+            sealed class Leg { public string Name; public int Relay; public List<Vector3> Path; public bool Jump; }
+
+            static float PathLen(List<Vector3> p) { float l = 0; for (int i = 1; i < p.Count; i++) l += Vector3.Distance(p[i - 1], p[i]); return l; }
+
+            // Short Warp steps at run speed (8 m/s of game time), one per frame.
+            IEnumerator WalkPath(List<Vector3> path, string name)
+            {
+                var mech = m.Mech; float total = PathLen(path), d = 0f, limit = total / 8f * 1.5f + 30f, s = Time.time;
+                Log($"WALK to {name}: {total:0} m");
+                int seg = 1; float segStart = 0f;
+                while (d < total)
+                {
+                    if (Time.time - s > limit) { Finish(false, $"STUCK: walk to {name} took over {limit:0} s  {Status()}"); yield break; }
+                    d += 8f * Time.deltaTime;
+                    while (seg < path.Count - 1 && d > segStart + Vector3.Distance(path[seg - 1], path[seg])) { segStart += Vector3.Distance(path[seg - 1], path[seg]); seg++; }
+                    float L = Vector3.Distance(path[seg - 1], path[seg]);
+                    var pos = Vector3.Lerp(path[seg - 1], path[seg], L > 0.001f ? Mathf.Clamp01((d - segStart) / L) : 1f);
+                    var dir = path[seg] - path[seg - 1]; dir.y = 0f;
+                    float yaw = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir).eulerAngles.y : mech.transform.eulerAngles.y;
+                    mech.Warp(pos + Vector3.up * 0.05f, yaw, false);
+                    yield return null;
+                    if (finished) yield break;
+                }
+                var end = path[path.Count - 1];
+                mech.Warp(end + Vector3.up * 0.05f, mech.transform.eulerAngles.y, false);
+            }
+        }
+    }
+}
