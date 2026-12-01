@@ -174,7 +174,7 @@ namespace Hardlight.Tests
         }
 
         // GDD-D152: no revive at wave clears. The guest goes down in wave 1 with the host holding the price; at the clear it stays down on
-        // both machines, nobody pays, and the hashes stay equal. (The revive rule path itself is covered in EditMode: NetCoreTests, with the rule on.)
+        // both machines, nobody pays, and the hashes stay equal. (The revive rule path itself is covered in EditMode: NetCoreSyncTests, with the rule on.)
         [UnityTest]
         public IEnumerator Host_GuestDownInWave1_StaysDownAtTheClearOnBothMachines()
         {

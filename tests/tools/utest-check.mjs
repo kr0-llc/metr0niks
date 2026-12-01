@@ -30,7 +30,7 @@ ok('platform from asmdef', () => {
 const files = [
   { path: 'unity/Assets/Hardlight/Tests/FooTests.cs', text: 'namespace Hardlight.Tests { class FooTests { [Test] void A(){ var x = new WidgetMaker(); } } }' },
   { path: 'unity/Assets/Hardlight/Tests/BarTests.cs', text: 'namespace Hardlight.Tests { class BarTests { [Test] void A(){ int Tests = 1; } } }' },
-  { path: 'unity/Assets/Hardlight/Tests/NetCoreTests.cs', text: 'namespace Hardlight.Tests { class NetCoreTests { [Test] void A(){} } }' },
+  { path: 'unity/Assets/Hardlight/Tests/NetCoreLobbyTests.cs', text: 'namespace Hardlight.Tests { class NetCoreLobbyTests { [Test] void A(){} } }' },
   { path: 'unity/Assets/Hardlight/Tests/HardlightGoldenHashTests.cs', text: 'namespace Hardlight.Tests { class HardlightGoldenHashTests { [Test] void A(){} } }' },
   { path: 'unity/Assets/Hardlight/Tests/HardlightCoopReplayTests.cs', text: 'namespace Hardlight.Tests { class HardlightCoopReplayTests { [Test] void A(){} } }' },
 ];
@@ -42,7 +42,7 @@ ok('picker: test file, type reference, ignores common and short names, sim guard
   p = pickChanged([{ path: 'unity/Assets/Hardlight/Tests/BarTests.cs', text: files[1].text }], tests);
   assert.deepEqual([...p.keys()], ['Hardlight.Tests.BarTests']);
   p = pickChanged([{ path: 'unity/Assets/Hardlight/Sim/Rules.cs', text: 'class Rules {}' }], tests);
-  assert.deepEqual([...p.keys()].sort(), ['Hardlight.Tests.HardlightCoopReplayTests', 'Hardlight.Tests.HardlightGoldenHashTests', 'Hardlight.Tests.NetCoreTests']);
+  assert.deepEqual([...p.keys()].sort(), ['Hardlight.Tests.HardlightCoopReplayTests', 'Hardlight.Tests.HardlightGoldenHashTests', 'Hardlight.Tests.NetCoreLobbyTests']);
   p = pickChanged([{ path: 'unity/Assets/Core/Det.cs', text: null }], tests);
   assert.equal(p.size, 3);
 });
