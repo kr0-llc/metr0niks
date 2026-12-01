@@ -45,6 +45,7 @@ namespace Hardlight.Tests
             ("r4-west-ramp", Lens.Shoulder, new Vector3(313f, 1f, 400f), 180f, default, 0f, 0f),
             ("r5-deck-top", Lens.Shoulder, new Vector3(347f, 15f, 330f), 0f, default, 0f, 0f),
             ("r6-podium-approach", Lens.Shoulder, new Vector3(480f, 1f, 262f), 90f, default, 0f, 0f),
+            ("r8-podium-door-301", Lens.Shoulder, new Vector3(480f, 1f, 311f), 90f, default, 0f, 0f),   // wave 2 (E5): the z 301 street meets the podium wall
             ("r7-slum-lane", Lens.Shoulder, new Vector3(140f, 1f, 280f), 0f, default, 0f, 0f),
             // clearances: eye level (4.55 m, the mech's torso), the mech standing under the structure for scale
             ("c1-under-deck-relay", Lens.Eye, new Vector3(330f, 1f, 470f), 0f, new Vector3(330f, 4.55f, 440f), 4f, 70f),

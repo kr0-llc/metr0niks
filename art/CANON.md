@@ -119,6 +119,7 @@ Not canon yet. Do not use as reference.
 | ASSET-101 | [Undercity sign words (r2 real English and traditional Chinese shop words; r1 was 24 rule-built glyphs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
 | ASSET-105 | [Foundry megafactory critique and kit gap list (megahall interior, exterior megastructures, changes to the existing kits)](specs/ASSET-105-foundry-megafactory-gaps.md) | spec | `place.the-city` `faction.government` |
 | ASSET-113 | [Bell-E concept art: hero, four-view sheet, weapons callout](specs/ASSET-113-bell-e-concept.md) | review | `faction.crew` |
+| ASSET-114 | [Undercity edge kit (State shutter gate, checkpoint gantry 24 and 32 m, jersey barrier, mesh fence, podium parapet and corner, rubble plug, podium freight door)](specs/ASSET-114-undercity-edge-kit.md) | review | `place.the-city` `faction.government` |
 
 ## Retired
 

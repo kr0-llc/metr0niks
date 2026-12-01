@@ -1,0 +1,522 @@
+{
+ "uc_edge_barrier": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -2,
+    0,
+    -0.8
+   ],
+   [
+    2,
+    2,
+    0.8
+   ]
+  ],
+  "bounds1": [
+   [
+    -2,
+    0,
+    -0.8
+   ],
+   [
+    2,
+    2,
+    0.8
+   ]
+  ],
+  "box": [
+   [
+    -2,
+    0,
+    -0.8
+   ],
+   [
+    2,
+    2.0,
+    0.8
+   ]
+  ],
+  "budget0": 80,
+  "budget1": 16,
+  "depth": 1.6,
+  "h": 2.0,
+  "kind": "edge",
+  "notes": "Jersey barrier 4 x 2 x 1.6 m (the real 0.8 m scaled up so a mech reads it as cover), faces both ways, bottom open.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey concrete, State red top band",
+  "tri0": 26,
+  "tri1": 10,
+  "use": "Checkpoint lanes (rows of them across the road), alley mouths, gaps between gantry and fence",
+  "w": 4
+ },
+ "uc_edge_fence": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -2,
+    0,
+    -0.4
+   ],
+   [
+    2,
+    6,
+    0.4
+   ]
+  ],
+  "bounds1": [
+   [
+    -2,
+    0,
+    -0.2
+   ],
+   [
+    2,
+    6,
+    0.2
+   ]
+  ],
+  "box": [
+   [
+    -2,
+    0,
+    -0.4
+   ],
+   [
+    2,
+    6,
+    0.4
+   ]
+  ],
+  "budget0": 80,
+  "budget1": 16,
+  "depth": 0.8,
+  "h": 6,
+  "kind": "edge",
+  "notes": "Mesh fence 4 x 6 x 0.8 m on a 0.5 m kerb; half posts (0.2 m) at each end so two panels make one 0.4 m post; the mesh is a double-sided glass-role face on the glazing strip (a dark grid). Not a collider: a 6 m wall of mesh for a mech to read as a hard stop.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: gunmetal posts, rails and mesh, grey kerb, one red State plate",
+  "tri0": 52,
+  "tri1": 8,
+  "use": "The five short alleys at the north and south edges; flanks of a gantry",
+  "w": 4
+ },
+ "uc_edge_gantry_24": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -12.3,
+    0,
+    -2.3
+   ],
+   [
+    12.3,
+    15,
+    4.1
+   ]
+  ],
+  "bounds1": [
+   [
+    -12,
+    0,
+    -2
+   ],
+   [
+    12,
+    15,
+    3.5
+   ]
+  ],
+  "box": [
+   [
+    -12.3,
+    0,
+    -2.3
+   ],
+   [
+    12.3,
+    15,
+    4.1
+   ]
+  ],
+  "budget0": 420,
+  "budget1": 110,
+  "depth": 6.4,
+  "h": 15,
+  "kind": "edge",
+  "notes": "24 m outer width, legs 3 m wide x 4 m deep, clear height 12 m, clear span 18 m (a 3 x 3 m booth narrows the lane on its right, +x, side to 15 m); beam y 12..15 with 3 m haunch gussets; 4 sodium heads under the beam (glow, face down); a closed boom barrier across the opening at z +3.2 (red and white segments, y 2.2..2.8) on the +z (street) side. Needs 2 m of z in front of the legs.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey legs and beam, gunmetal lamp housings and rest post, State red bands and boom stripes, sodium lamps",
+  "tri0": 248,
+  "tri1": 48,
+  "use": "North and south edge: one per street mouth just past the edge, 24 m wide leg to leg",
+  "w": 24.6
+ },
+ "uc_edge_gantry_32": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -16.3,
+    0,
+    -2.3
+   ],
+   [
+    16.3,
+    15,
+    4.1
+   ]
+  ],
+  "bounds1": [
+   [
+    -16,
+    0,
+    -2
+   ],
+   [
+    16,
+    15,
+    3.5
+   ]
+  ],
+  "box": [
+   [
+    -16.3,
+    0,
+    -2.3
+   ],
+   [
+    16.3,
+    15,
+    4.1
+   ]
+  ],
+  "budget0": 480,
+  "budget1": 130,
+  "depth": 6.4,
+  "h": 15,
+  "kind": "edge",
+  "notes": "32 m outer width, legs 3 m wide x 4 m deep, clear height 12 m, clear span 26 m (a 3 x 3 m booth narrows the lane on its right, +x, side to 23 m); beam y 12..15 with 3 m haunch gussets; 6 sodium heads under the beam (glow, face down); a closed boom barrier across the opening at z +3.2 (red and white segments, y 2.2..2.8) on the +z (street) side. Needs 2 m of z in front of the legs.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey legs and beam, gunmetal lamp housings and rest post, State red bands and boom stripes, sodium lamps",
+  "tri0": 296,
+  "tri1": 48,
+  "use": "North and south edge: one per street mouth just past the edge, 32 m wide leg to leg",
+  "w": 32.6
+ },
+ "uc_edge_parapet": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -4,
+    0,
+    -0.65
+   ],
+   [
+    4,
+    2.85,
+    0.65
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0,
+    -0.65
+   ],
+   [
+    4,
+    2.9,
+    0.65
+   ]
+  ],
+  "box": [
+   [
+    -4,
+    0,
+    -0.65
+   ],
+   [
+    4,
+    2.9,
+    0.65
+   ]
+  ],
+  "budget0": 120,
+  "budget1": 24,
+  "depth": 1.3,
+  "h": 2.9,
+  "kind": "edge",
+  "notes": "8 m long, concrete body 1.4 m high x 0.9 m, coping to 1.7 m (1.3 m deep), handrail posts and two rails to 2.9 m; the red band is on the +z face only. Joins end to end; the corner piece follows.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey concrete, gunmetal posts and rails, State red band",
+  "tri0": 62,
+  "tri1": 22,
+  "use": "East edge: along the podium rim at x 768 over the canyon drop; the drop is on +z",
+  "w": 8
+ },
+ "uc_edge_parapet_corner": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    0.65,
+    2.85,
+    0.65
+   ]
+  ],
+  "bounds1": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    0.65,
+    2.9,
+    0.65
+   ]
+  ],
+  "box": [
+   [
+    -4,
+    0,
+    -4
+   ],
+   [
+    0.65,
+    2.9,
+    0.65
+   ]
+  ],
+  "budget0": 120,
+  "budget1": 40,
+  "depth": 4.65,
+  "h": 2.9,
+  "kind": "edge",
+  "notes": "Pivot is the corner post centre (the outer corner). Arms run 4 m toward -x and 4 m toward -z; the drop is on +z of the x arm and +x of the z arm. The straight piece at the end of the x arm sits at x -8..-4 with its pivot at x -8 (z 0); on the z arm rotate it 90 degrees (pivot at z -8, x 0).",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "As uc_edge_parapet",
+  "tri0": 98,
+  "tri1": 38,
+  "use": "East edge: where the podium rim turns (a 90 degree outside corner)",
+  "w": 4.65
+ },
+ "uc_edge_podium_door": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -10,
+    0,
+    -1
+   ],
+   [
+    10,
+    16,
+    1.12
+   ]
+  ],
+  "bounds1": [
+   [
+    -10,
+    0,
+    -1
+   ],
+   [
+    10,
+    16,
+    1
+   ]
+  ],
+  "box": [
+   [
+    -10,
+    0,
+    -1
+   ],
+   [
+    10,
+    16,
+    1.15
+   ]
+  ],
+  "budget0": 220,
+  "budget1": 48,
+  "depth": 2.15,
+  "h": 16,
+  "kind": "edge",
+  "notes": "20 m wall frame, 16 x 14 m closed leaf in two halves (seam at x 0), piers 2 m x 14 m, header y 14..16; the leaves sit 0.8 m behind the front face (reveal). +Z faces the street (west); rotate -90 degrees about Y for the east face. Lamps and a signal strip are glow role. Two leaves can be hidden or shifted for an open lift.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey piers, header and leaves, gunmetal seam, State red bands and hazard, sodium signal lamps",
+  "tri0": 80,
+  "tri1": 32,
+  "use": "East edge: where each E-W street (20 to 30 m wide) meets the 20 m podium wall at x 515; the wall continues either side of the 20 m frame",
+  "w": 20
+ },
+ "uc_edge_rubble": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -7.9,
+    0,
+    -3.9
+   ],
+   [
+    8,
+    5.857,
+    3.956
+   ]
+  ],
+  "bounds1": [
+   [
+    -7.9,
+    0,
+    -3.9
+   ],
+   [
+    7.8,
+    3.436,
+    3.9
+   ]
+  ],
+  "box": [
+   [
+    -8,
+    0,
+    -4
+   ],
+   [
+    8,
+    6,
+    4
+   ]
+  ],
+  "budget0": 320,
+  "budget1": 72,
+  "depth": 8,
+  "h": 6,
+  "kind": "edge",
+  "notes": "16 x 8 x 6 m heap: a 1.6 m mound with seven tilted slabs and six rebar spikes, and a leaning State plate on the +z face (the street side). Solid silhouette, no gaps a mech could walk through.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey broken concrete, gunmetal rebar, one State red plate",
+  "tri0": 255,
+  "tri1": 67,
+  "use": "West edge: a blocked street mouth (instead of a shutter row); possible dressing where a street dead-ends",
+  "w": 16
+ },
+ "uc_edge_shutter_bay": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -2,
+    0,
+    -0.8
+   ],
+   [
+    2,
+    14,
+    0.8
+   ]
+  ],
+  "bounds1": [
+   [
+    -2,
+    0,
+    -0.6
+   ],
+   [
+    2,
+    14,
+    0.7
+   ]
+  ],
+  "box": [
+   [
+    -2,
+    0,
+    -0.8
+   ],
+   [
+    2,
+    14,
+    0.8
+   ]
+  ],
+  "budget0": 80,
+  "budget1": 16,
+  "depth": 1.6,
+  "h": 14,
+  "kind": "edge",
+  "notes": "4 x 14 x 1.2 m. Curtain y 0.6..12 on the roller strip (V stretched: three fat slats), 1 m guide column per seam, roller box 12..13.6 and coping to 14. Place with +Z toward the street.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey (curtain slats, lintel box), gunmetal (guides, foot rail, coping), State red band",
+  "tri0": 58,
+  "tri1": 10,
+  "use": "West edge: 4 to 7 bays side by side plus a jamb at each end close a 20 to 30 m street mouth (4 bays + 2 jambs = 20 m, 7 + 2 = 32 m)",
+  "w": 4
+ },
+ "uc_edge_shutter_jamb": {
+  "asset": "ASSET-114",
+  "bounds0": [
+   [
+    -1.2,
+    0,
+    -1
+   ],
+   [
+    1.2,
+    14,
+    1
+   ]
+  ],
+  "bounds1": [
+   [
+    -1,
+    0,
+    -0.8
+   ],
+   [
+    1,
+    14,
+    0.9
+   ]
+  ],
+  "box": [
+   [
+    -1.2,
+    0,
+    -1.0
+   ],
+   [
+    1.2,
+    14,
+    1.0
+   ]
+  ],
+  "budget0": 120,
+  "budget1": 24,
+  "depth": 2.0,
+  "h": 14,
+  "kind": "edge",
+  "notes": "2 x 14 x 1.6 m pier (plinth 2.4 x 2.0), State plate on both faces at y 8..10. The bay seam column makes it a 3 m pier next to the bay guides.",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0 (corner post centre for the parapet corner)",
+  "recipe": "State: mass grey pier, gunmetal coping, State red plate",
+  "tri0": 56,
+  "tri1": 12,
+  "use": "West edge: one at each end of a run of shutter bays; may be buried in the megablock wall",
+  "w": 2.4
+ }
+}
