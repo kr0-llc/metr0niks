@@ -15,6 +15,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'unity', 'Assets', 'Ha
 L, D, H = 600, 480, 96
 
 prims = []
+LOTS = []                                                          # pack lots (shape, x, z, y, rot), appended zone by zone
 def B(ink, x, y, z, w, h, d):
     assert w > 0 and h > 0 and d > 0, (ink, x, y, z, w, h, d)
     assert 0 <= x and x + w <= L and 0 <= z and z + d <= D and y + h <= H, ('out of bounds', ink, x, y, z, w, h, d)
@@ -35,18 +36,16 @@ paint('PadPaint', 505, 60, 30, 35)                                # the pickup p
 # ---- filler blocks (warehouses, worker blocks, the scrap yard): x0, z0, x1, z1, height
 for (x0, z0, x1, z1, h) in [(105, 100, 230, 125, 16), (10, 140, 90, 165, 14), (20, 350, 90, 405, 20), (100, 350, 150, 405, 20), (20, 420, 150, 465, 24),
                             (170, 425, 250, 465, 18), (270, 425, 385, 465, 22), (468, 22, 520, 52, 16), (468, 100, 545, 130, 18), (545, 22, 590, 60, 14),
-                            (105, 22, 340, 52, 16), (468, 150, 530, 180, 18), (160, 130, 225, 180, 20), (160, 200, 225, 275, 24)]:
+                            (105, 22, 340, 52, 16), (468, 150, 530, 180, 18), (160, 130, 225, 180, 20), (180, 200, 225, 275, 24)]:
     B('Slate', x0, 0, z0, x1 - x0, h, z1 - z0)
 
 # ---- rail depot: tank cars on the sidings
 for x in (18, 40, 62): B('Rust', x, 0, 108, 17, 4, 8)
 B('Stone', 10, 0, 130, 85, 3, 2)                                   # the depot's north kerb wall
 
-# ---- tank farm: two basins (plus-shaped, 54 m), a catwalk deck 9 m up, relay R1 on it
-for cx in (55, 120):                                                # a 3 m bund ring (a 6 m gate in the south wall) round an 8 m tank
-    B('Stone', cx - 27, 0, 214, 24, 3, 2); B('Stone', cx + 3, 0, 214, 24, 3, 2); B('Stone', cx - 27, 0, 266, 54, 3, 2)
-    B('Stone', cx - 27, 0, 216, 2, 3, 50); B('Stone', cx + 25, 0, 216, 2, 3, 50); B('Stone', cx - 10, 0, 231, 20, 8, 20)
-B('Deck', 55, 8, 238, 65, 1, 6)                                    # the catwalk bridges the two tank tops
+# ---- tank farm: the pack's Clarifier (two tanks), a deck 9 m up in its south strip with relay R1 on it
+LOTS.append({"shape": "iz/Clarifier_assembly", "x": 6, "z": 225, "y": 0, "rot": 0})           # 152 x 105 m, x 6..158, z 225..330: two 60 m tanks (tops 9 to 14 m) with a 38 m open strip south of them (z 225..263) for site A
+B('Deck', 77, 8, 236, 10, 1, 10); B('Slate', 77, 0, 236, 2, 8, 2); B('Slate', 85, 0, 244, 2, 8, 2)   # relay R1's deck at 9 m, in the strip
 B('Rust', 58, 0, 198, 8, 14, 8)                                    # site A's support (the pump house)
 B('Rust', 84, 0, 205, 4, 42, 4); B('Ochre', 84, 42, 205, 4, 3, 4)   # the flare stack, tip in sodium orange (the west half's marker)
 
@@ -58,7 +57,7 @@ for x in range(100, 372, 40):
 B('Slate', 195, 0, 60, 4, 16, 6); B('Slate', 195, 0, 86, 4, 16, 6); B('Rust', 195, 14, 60, 4, 2, 32)   # the furnace gate's crane frame (hook at 205, 14, 76)
 
 # ---- blast furnace: the pack's Steel refinery (118 x 174 x 93 m) is one lot, x 232..350, z 100..274 (stoves west); site B stands north of it (see sites)
-LOTS = [{"shape": "iz/Steel_refinery_assembly", "x": 232, "z": 100, "y": 0, "rot": 0}]
+LOTS.append({"shape": "iz/Steel_refinery_assembly", "x": 232, "z": 100, "y": 0, "rot": 0})
 B('Rust', 297, 0, 292, 6, 30, 6)                                   # site B's support
 B('Deck', 275, 8, 295, 8, 1, 8); B('Slate', 275, 0, 295, 2, 8, 2); B('Slate', 281, 0, 301, 2, 8, 2)
 
@@ -86,15 +85,14 @@ for (tx, tz) in ((290, 365), (335, 345), (372, 312)):
 B('Deck', 266, 8, 355, 10, 1, 10); B('Slate', 266, 0, 355, 2, 8, 2); B('Slate', 274, 0, 363, 2, 8, 2)
 
 # ---- generator hall (132 x 50 m) and the cooling tower (55 x 76 m, 74 m tall); site C's support in the yard between
-B('Slate', 395, 0, 420, 132, 30, 50)
+LOTS.append({"shape": "iz/Generator_B_assembly", "x": 395, "z": 420, "y": 0, "rot": 0})        # 133 x 51 x 77 m, x 395..528, z 420..471
 B('Deck', 428, 8, 408, 12, 1, 6); B('Slate', 428, 0, 408, 2, 8, 2); B('Slate', 438, 0, 412, 2, 8, 2)
-B('Stone', 538, 0, 392, 55, 40, 76); B('Stone', 543, 40, 397, 45, 34, 66)
+LOTS.append({"shape": "iz/Cooling_tower_assembly", "x": 538, "z": 392, "y": 0, "rot": 0})      # 57 x 76 x 75 m, x 538..595, z 392..468
 B('Rust', 457, 0, 383, 6, 28, 6)
 for x in range(410, 520, 14): B('Rust', x, 0, 408, 7, 5, 5)                    # transformer cabinets along the hall front
 
 # ---- assembly bay (mega factory at 70%: 62 x 80 x 95 m) beside the apron; the dock yard north of it
-B('Slate', 568, 0, 215, 32, 95, 80); B('Slate', 538, 40, 215, 30, 55, 80)    # the bay's door recess: a 60 x 40 m mouth, 30 m deep
-B('Slate', 538, 0, 215, 30, 40, 10); B('Slate', 538, 0, 285, 30, 40, 10)
+LOTS.append({"shape": "iz/Mega_factory_assembly", "x": 538, "z": 215, "y": 0, "rot": 0})      # 62 x 80 x 95 m, x 538..600, z 215..295; its west face is the apron's east wall (63 m from the terminal)
 B('Rust', 409, 26, 184, 129, 3, 6); B('Rust', 409, 0, 182, 3, 26, 10); B('Rust', 535, 0, 182, 3, 26, 10)   # the bridge crane at 26 m, kept south of the Warden's disc
 B('Slate', 520, 0, 318, 60, 12, 2); B('Slate', 520, 0, 350, 60, 12, 2)         # dock walls, north and south
 B('Slate', 578, 0, 318, 2, 12, 12); B('Slate', 578, 0, 344, 2, 12, 8)          # east wall, a gate z 330..344
@@ -110,6 +108,13 @@ for (x, z) in ((422, 202), (528, 202), (422, 308), (528, 308)):   # 66 m from th
     B('Deck', x - 6, 9, z - 6, 12, 1, 12)
     for (dx, dz) in ((-6, -6), (4, -6), (-6, 4), (4, 4)): B('Slate', x + dx, 0, z + dz, 2, 9, 2)
 for x in (470, 493, 516): B('Rust', x, 0, 181, 18, 4, 8)
+
+# ---- props: cover along the Convoy lanes every 60 to 80 m, outside the truck's 8 m band (strip 8 to 14 m off the lane's line), clear of plazas, doors and hazards
+for (shape, x, z, rot) in [("Barrier_01", 168, 84, 0), ("Barrier_01", 238, 84, 0), ("Barrier_01", 298, 84, 0),          # canyon lane, north side (z 84..86, under the pipe's 9 m)
+                           ("Barrier_01", 405, 190, 1), ("Barrels_B_01", 403, 202, 1), ("Lights_C_02", 403, 258, 0),   # north lane, east side (x 403..409)
+                           ("Crates_01", 418, 349, 0), ("Barrier_01", 465, 349, 0), ("Crates_01", 495, 349, 0)]:       # east lane, north side (z 348..352)
+    LOTS.append({"shape": "iz/" + shape, "x": x, "z": z, "y": 0, "rot": rot})
+LOTS.append({"shape": "iz/Crane", "x": 460, "z": 318, "y": 0, "rot": 1})                       # a tower crane on the apron's north edge: boom 12 m up over the apron gap, mast on the wall line, x 460..520, z 318..327; outside the 63 m disc
 
 # ---------------------------------------------------------------------------------------------------------------- the ext lists
 def arc(x, z):
@@ -143,7 +148,7 @@ for leg, pts in enumerate([[(160, 70), (160, 82), (270, 70), (270, 82)], [(386, 
     for i, (x, z) in enumerate(pts):
         ambush.append({"leg": leg, "side": 1 if i % 2 else -1, "x": x, "y": 0, "z": z, "cover": 1})
 sites = [
-    {"x": 45, "z": 200, "w": 60, "d": 60, "support": [62, 0, 201], "supportMarks": [62, 0, 201], "posts": [50, 0, 205, 100, 0, 210, 75, 0, 255], "entry": [30, 0, 195], "altEntry": [85, 9, 241], "anchored": 0},
+    {"x": 45, "z": 200, "w": 60, "d": 60, "support": [62, 0, 201], "supportMarks": [62, 0, 201], "posts": [50, 0, 205, 100, 0, 210, 75, 0, 252], "entry": [30, 0, 195], "altEntry": [85, 9, 241], "anchored": 0},
     {"x": 270, "z": 265, "w": 60, "d": 60, "support": [300, 0, 295], "supportMarks": [300, 0, 295], "posts": [280, 0, 275, 325, 0, 280, 285, 0, 315], "entry": [262, 0, 260], "altEntry": [279, 9, 299], "anchored": 0},
     {"x": 430, "z": 355, "w": 60, "d": 60, "support": [460, 0, 385], "supportMarks": [460, 0, 385], "posts": [440, 0, 360, 480, 0, 362, 470, 0, 405], "entry": [425, 0, 375], "altEntry": [434, 9, 411], "anchored": 0},
 ]
