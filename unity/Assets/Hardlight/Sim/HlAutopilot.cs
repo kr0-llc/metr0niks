@@ -9,10 +9,18 @@ namespace Hardlight.Sim
     {
         public readonly int Idx;
         public const float ApproachPull = 25f;   // GDD-D103: this close to the terminal after wave 4, walk to it whatever is shooting
-        int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ; int strafeSign = 1; float strafeT; float escapeT; int escapeSign = 1;
+        int routeAt = 1; float stuckT, lastX, lastZ, progressT, progX, progZ;
+        // a settled scrap it walked at for 4 s without getting closer (behind a wall the nav reads as open): left alone for the rest of the raid
+        readonly System.Collections.Generic.List<(float x, float z)> skipScrap = new System.Collections.Generic.List<(float, float)>(); bool onScrap; float scrapX, scrapZ; int strafeSign = 1; float strafeT; float escapeT; int escapeSign = 1;
         readonly Nav.Field walk = new Nav.Field(); readonly int[] goal1 = new int[1]; int walkGoal = -1, walkTick = -1000; bool walkAuto;
 
         public HlAutopilot(int idx) { Idx = idx; }
+
+        bool Skipped(float x, float z)
+        {
+            foreach (var k in skipScrap) if (Math.Abs(k.x - x) < 0.5f && Math.Abs(k.z - z) < 0.5f) return true;
+            return false;
+        }
 
         public PilotInput Next(Raid r)
         {
@@ -84,16 +92,18 @@ namespace Hardlight.Sim
                 bool holding = r.Phase == ExtractPhase.Charge;   // GDD-D101: in the charge the zone comes first; only scrap and pods inside it
                 if (r.Phase >= ExtractPhase.Approach && r.Phase <= ExtractPhase.Charge) { gx = r.ExtractX; gy = r.ExtractY + 1; gz = r.ExtractZ; }   // after wave 4: the point
                 if (rg != null) RelaySpot(rg, out gx, out gy, out gz);   // ... or the next relay while the terminal is locked
+                onScrap = false;
                 foreach (var s in r.Scraps)   // pick up scrap within reach first
                 {
+                    if (Skipped(s.X, s.Z)) continue;
                     float d2 = (s.X - p.X) * (s.X - p.X) + (s.Z - p.Z) * (s.Z - p.Z);
                     if (holding && (s.X - r.ExtractX) * (s.X - r.ExtractX) + (s.Z - r.ExtractZ) * (s.Z - r.ExtractZ) > r.ZoneFull * r.ZoneFull * 0.5f) continue;
-                    if (s.Settled && d2 < sd && Math.Abs(s.Y - p.Y) < 4) { sd = d2; gx = s.X; gy = s.Y; gz = s.Z; }
+                    if (s.Settled && d2 < sd && Math.Abs(s.Y - p.Y) < 4) { sd = d2; gx = s.X; gy = s.Y; gz = s.Z; onScrap = true; scrapX = s.X; scrapZ = s.Z; }
                 }
                 foreach (var c in r.Crates)   // and the Elite's salvage crate, before anything else (only a pilot that lacks an item can take it)
                 {
                     float d2 = (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
-                    if (SalvageRules.HasItems(p.Loadout.CratePool) && d2 < 100 * 100 && Math.Abs(c.Y - p.Y) < 6) { sd = 0; gx = c.X; gy = c.Y; gz = c.Z; }
+                    if (SalvageRules.HasItems(p.Loadout.CratePool) && d2 < 100 * 100 && Math.Abs(c.Y - p.Y) < 6) { sd = 0; gx = c.X; gy = c.Y; gz = c.Z; onScrap = false; }
                 }
                 Steer(r, p, gx, gy, gz, out mx, out mz);
                 ax = p.X + mx * 40; ay = p.Y + r.Move.EyeHeight; az = p.Z + mz * 40;
@@ -219,6 +229,7 @@ namespace Hardlight.Sim
                 if ((p.X - progX) * (p.X - progX) + (p.Z - progZ) * (p.Z - progZ) < 9f && tgt == null)
                 {
                     routeAt = Math.Min(routeAt + 1, r.Level.Route.Length - 1); if (!underRelay) b |= PilotInput.Jet;
+                    if (onScrap) skipScrap.Add((scrapX, scrapZ));   // QA1 seed 5: a scrap past a snag held the pilot 39 s in the Uplink approach
                     // after wave 4 the goal is the point, not the Route, so skipping a route point changes nothing: side-step out of the snag instead
                     if (r.Phase == ExtractPhase.Approach && !r.InReach(p)) { escapeT = 1.5f; escapeSign = -escapeSign; }
                 }
