@@ -56,7 +56,7 @@ namespace Hardlight.Lab
             Select(0);
             if (!string.IsNullOrEmpty(Draft)) { NoteOpen = true; Status = "Your unsaved note draft is back."; }
             // kr0 2026-12-01: F2 and the Note button open the shared feedback modal (unity/Assets/Feedback), game "hardlight-showroom"; the local note box stays for a kept draft only
-            FeedbackSource.Register("hardlight-showroom", build: () => Hardlight.Netplay.HlBuild.Id, level: () => Entries != null && Selected >= 0 && Selected < Entries.Length ? Entries[Selected].Name : "",
+            FeedbackSource.Register("hardlight-showroom", build: () => Hardlight.Netplay.HlBuild.Id, level: () => Entries != null && Selected >= 0 && Selected < Entries.Count ? Entries[Selected].Name : "",
                 context: () => new FeedbackJson().Obj().Prop("asset", Entries[Selected].Name).Prop("anim", AnimText()).Prop("camera", CameraText()).EndObj().ToString(),
                 cameraFor: () => Cam != null ? Cam.GetComponent<Camera>() : Camera.main, systemText: Hardlight.Runtime.Diag.BugReport.SystemText);
             FeedbackSource.Uid = () => Hardlight.Web.HlWeb.Uid;
