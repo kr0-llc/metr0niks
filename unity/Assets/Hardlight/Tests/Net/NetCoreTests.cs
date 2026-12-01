@@ -141,7 +141,7 @@ namespace Hardlight.Tests
             var lo = Loadout.Starter(); lo.Fitted[(int)Parts.Get("cryo").Slot] = "cryo"; lo.Wear["cryo"] = 0.25f; lo.Mk["cryo"] = 2;
             var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 3, Players = 2, Plan = LevelPlan.For(4242, 3), Loadouts = new[] { Loadout.Starter(), lo } };
             var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
-            Assert.AreEqual(3, s2.Level); Assert.AreEqual(s.Plan.Contract, s2.Plan.Contract); Assert.AreEqual(s.Plan.Twist, s2.Plan.Twist);
+            Assert.AreEqual(3, s2.Level); Assert.AreEqual(s.Plan.Condition, s2.Plan.Condition); Assert.AreEqual(s.Plan.Twist, s2.Plan.Twist);
             Assert.AreEqual(lo.Hash(), s2.Loadouts[1].Hash(), "loadout survives the wire");
         }
 
@@ -263,7 +263,7 @@ namespace Hardlight.Tests
             var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 3, Players = 2, Plan = LevelPlan.For(4242, 3), Loadouts = new[] { Loadout.Starter(), Loadout.Starter() }, Rules = RulesProfile.WardenUplink, DevRoom = true };
             var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
             Assert.IsTrue(back.DevRoom); Assert.AreSame(RulesProfile.WardenUplink, back.Rules, "the Warden bit still reads");
-            Assert.AreEqual(3, back.Level); Assert.AreEqual(s.Plan.Contract, back.Plan.Contract);
+            Assert.AreEqual(3, back.Level); Assert.AreEqual(s.Plan.Condition, back.Plan.Condition);
             s.DevRoom = false; back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
             Assert.IsFalse(back.DevRoom); Assert.AreSame(RulesProfile.WardenUplink, back.Rules);
             s.Rules = null; s.DevRoom = true; back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
@@ -539,10 +539,10 @@ namespace Hardlight.Tests
         [Test]
         public void Setup_CarriesTheHostsMissionRoll_ToTheGuest()
         {
-            var plan = new LevelPlan { Level = 1, Contract = Contract.WreckingCrew, Condition = Condition.ScrapStorm, Twist = Twist.None };
+            var plan = new LevelPlan { Level = 1, Condition = Condition.ScrapStorm, Twist = Twist.None };
             var rig = new Rig(); rig.Host.PlanSource = () => plan; var c = rig.Add(); rig.StartRaid(); rig.Run(2);
             var g = rig.Raids[c].Plan;
-            Assert.AreEqual(Contract.WreckingCrew, g.Contract); Assert.AreEqual(Condition.ScrapStorm, g.Condition); Assert.AreEqual(Twist.None, g.Twist);
+            Assert.AreEqual(Condition.ScrapStorm, g.Condition); Assert.AreEqual(Twist.None, g.Twist);
             Assert.AreEqual(Twist.None, rig.Raids[rig.Host].Plan.Twist, "the host plays its own roll");
             AssertSameHashes(rig, rig.Host, c, 2); Assert.AreEqual(0, rig.Desyncs);
         }
@@ -552,7 +552,7 @@ namespace Hardlight.Tests
         {
             var rig = new Rig(); rig.Host.PlanSource = () => null; rig.Add(); rig.StartRaid();
             var want = LevelPlan.For(rig.Host.Seed, rig.SetupOf[rig.Host].Level);
-            Assert.AreEqual(want.Contract, rig.SetupOf[rig.Cl[0]].Plan.Contract); Assert.AreEqual(want.Twist, rig.SetupOf[rig.Cl[0]].Plan.Twist);
+            Assert.AreEqual(want.Condition, rig.SetupOf[rig.Cl[0]].Plan.Condition); Assert.AreEqual(want.Twist, rig.SetupOf[rig.Cl[0]].Plan.Twist);
         }
 
         [Test]

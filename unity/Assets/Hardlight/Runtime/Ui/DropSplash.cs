@@ -11,8 +11,8 @@ namespace Hardlight.Runtime.Ui
     // The drop splash (ASSET-055, kr0 2026-11-21 10:04Z "build the splash"): DROP IN plays the district's animated drop for Hold seconds
     // (unscaled): the empty plate in the dark with its lamps lit, the Breaker falls in (stretch, afterimages, shadow), the impact (squash
     // spring, the painted dust bursting from the feet, puffs and chips, plate shake, white and lens flash, the darkness cut away), the canon
-    // painting back under it after the landing, then the cream frame, the op line, the district's name, the contract, condition and twist
-    // cards, the one-line job for the mission type and DROP IN · <MISSION> with its skip bar. Every beat comes from the scene's sequence.json
+    // painting back under it after the landing, then the cream frame, the op line, the district's name, the condition and twist
+    // cards (contracts are gone, GDD-D236), the one-line job for the mission type and DROP IN · <MISSION> with its skip bar. Every beat comes from the scene's sequence.json
     // (Art/Splash/<scene>, through Resources/Ui/Splash/Scenes/<scene>.asset): Undercity r10 underpass, Foundry Belt r12 smelter-row (Convoy,
     // Uplink raid) and freight-yard (Sabotage). Reduced effects: no shake, flash or afterimages; the layers just fade. Any key after SkipAfter
     // shows the end state and drops in (HlGame.DropIn writes the in-raid mark, as before; nothing is written here); Esc goes back to the garage
@@ -30,12 +30,9 @@ namespace Hardlight.Runtime.Ui
         HlGame game; RectTransform ui; Image barFill; string loaded;
         public Text Level { get; private set; }                     // the op line (OP 1 · FIRST LIGHT · LIBERATION)
         public Text District { get; private set; }                  // the district's name, huge
-        public Text Contract { get; private set; }
         public Text Condition { get; private set; }
         public Text Twist { get; private set; }
-        /// The cards' header and line texts (GDD-D185 (6)): each card shows its modifier's name and what it does; the contract's header also its pay.
-        public Text ContractHead { get; private set; }
-        public Text ContractLine { get; private set; }
+        /// The cards' header and line texts (GDD-D185 (6)): each card shows its modifier's name and what it does.
         public Text ConditionLine { get; private set; }
         public Text TwistLine { get; private set; }
         /// The twist card is hidden on a Convoy or a Sabotage (SplashWords.TwistShown).
@@ -100,7 +97,7 @@ namespace Hardlight.Runtime.Ui
             District = Words(nm, "", 196, Color.white, 0, 0, 1700, 190, TextAnchor.UpperLeft, true, 3f);
             District.lineSpacing = 0.92f;
             var sh = District.gameObject.AddComponent<Shadow>(); sh.effectColor = HlUi.Ink0; sh.effectDistance = new Vector2(5f, -5f);
-            Contract = Card(3, 84, 560, CardW, 120, false, "CONTRACT", PInk.Pink, out var chd, out var cln); ContractHead = chd; ContractLine = cln;
+            Layer(3, 84, 560, CardW, 120, new Vector2(0.5f, 0.5f)).gameObject.SetActive(false);   // card1 was the contract (GDD-D236): the slot stays, empty
             Condition = Card(4, 96, 694, CardW, 130, true, "CONDITION", Amber, out _, out var dln); ConditionLine = dln;
             Twist = Card(5, 84, 830, CardW, 130, false, "TWIST", Teal, out _, out var tln); TwistLine = tln;
             var job = Layer(6, 90, 990, 1400, 50, new Vector2(0.5f, 0.5f));
@@ -188,11 +185,8 @@ namespace Hardlight.Runtime.Ui
             Load(PanelName(s, seed));
             Level.text = OpLine(s);
             District.text = Title(s);
-            Contract.text = p != null ? LevelPlan.Name(p.Contract) : "None";
             Condition.text = p != null ? LevelPlan.Name(p.Condition) : "None";
             Twist.text = p != null ? SplashWords.TwistName(p.Twist) : "None";
-            ContractHead.text = SplashWords.ContractHead(rules, p);
-            ContractLine.text = SplashWords.ContractLine(rules, p);
             ConditionLine.text = SplashWords.ConditionLine(p, s.IsOp ? s.Kind : StepKind.Uplink);
             TwistLine.text = SplashWords.TwistLine(p);
             LayerNodes[4].gameObject.SetActive(SplashWords.ConditionShown(p));   // GDD-D215: no condition, no card

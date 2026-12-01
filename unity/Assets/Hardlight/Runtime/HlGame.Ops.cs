@@ -284,7 +284,7 @@ namespace Hardlight.Runtime
             DevClimb = false;
             Save(Campaign.Save);
             if (Campaign.AtRestStop) ShowRestStop();
-            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (contract, condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
+            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
             else DropIn();
             return null;
         }

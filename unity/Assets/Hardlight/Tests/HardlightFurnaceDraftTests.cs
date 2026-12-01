@@ -67,7 +67,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheHeatWaveConditionStillWorksAndDoesNotStack()
         {
-            var plan = new LevelPlan { Level = 1, Contract = Contract.BringItDown, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite };
+            var plan = new LevelPlan { Level = 1, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite };
             var both = new Raid(RaidSpec.Uplink(1).With(s => s.Rule = RaidRule.FurnaceDraft), 77, 1, false, HlTune.Seed, null, null, plan);
             var wave = new Raid(77, 1, false, HlTune.Seed, null, null, 1, plan);
             Run(both, out float d1, out float a1); Run(wave, out float d2, out float a2);

@@ -51,7 +51,7 @@ namespace Hardlight.Sim
         public readonly List<int[]> NavDirty = new List<int[]>();       // x0, z0, x1, z1 boxes the nav must rebake
         public readonly List<HlEvent> Events;
         public int Broken, Fallen, SpansFallen;
-        public Action<Chunk> OnBreak, OnFall;                  // the raid's stats and contract hooks
+        public Action<Chunk> OnBreak, OnFall;                  // the raid's stats hooks
         public Action<int, int> OnBlocks;                      // (mech, blocks) a mech's damage shot out of a chunk (Wrecking crew)
         public int SpanCount { get { int n = 0; foreach (var c in Chunks) if (c.Kind == ChunkKind.Span) n++; return n; } }
 
@@ -524,8 +524,8 @@ namespace Hardlight.Sim
         }
 
         // GDD-D134: the Juggernaut's road smash breaks a standing span loose. It creaks as a span whose end went (SpanCreakTime), then falls as one
-        // piece and lands by the usual rules (Step, LetGo, TryLand); its end caps and its neighbours stand. Nobody's credit (LastBy -1), so no contract
-        // or stats count it. False when c is not a standing span.
+        // piece and lands by the usual rules (Step, LetGo, TryLand); its end caps and its neighbours stand. Nobody's credit (LastBy -1), so no
+        // stats count it. False when c is not a standing span.
         public bool Drop(Chunk c)
         {
             if (c == null || c.Kind != ChunkKind.Span || c.State != ChunkState.Standing || (Shell.Count > 0 && Shell.Contains(c.Id))) return false;

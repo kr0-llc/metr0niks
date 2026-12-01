@@ -126,13 +126,10 @@ namespace Metr0niks.Core.Tests
         }
 
         [Test]
-        public void SamePlanForTheSameSeedAndLevel_NeverTheSameContractTwiceRunning()
+        public void SamePlanForTheSameSeedAndLevel()
         {
             var a = LevelPlan.For(99, 3); var b = LevelPlan.For(99, 3);
-            Assert.AreEqual(a.Contract, b.Contract); Assert.AreEqual(a.Condition, b.Condition); Assert.AreEqual(a.Twist, b.Twist);
-            for (int s = 1; s < 30; s++) Assert.AreNotEqual(LevelPlan.For(s, 1).Contract, LevelPlan.For(s, 2).Contract);
-            Assert.AreEqual(P.ContractSpans, LevelPlan.Goal(P, Contract.BringItDown));
-            Assert.AreEqual(P.ComboMax, LevelPlan.Goal(P, Contract.FullCombo));
+            Assert.AreEqual(a.Level, b.Level); Assert.AreEqual(a.Condition, b.Condition); Assert.AreEqual(a.Twist, b.Twist);
         }
 
         // ---- selling to Dao (GDD-D184 (3), Proposed): one rule per test

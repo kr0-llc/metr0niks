@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The report (UI S4, kr0's 11-16 canon ASSET-061 report-receipt-v1 and report-destroyed-v1). Extracted and CLIMB COMPLETE are one
     // receipt over the dimmed street: the title, KREW GARAGE, the raid's scrap line by line from its sources (GDD
-    // Economy: kills, spans dropped, the contract, revives paid), what was left on the floor and the salvage crate, a dashed rule, BANKED
+    // Economy: kills, spans dropped, the mission's pay, revives paid), what was left on the floor and the salvage crate, a dashed rule, BANKED
     // with a gear and the count-up, and a cyan BANKED stamp; a torn zigzag foot. BACK TO THE GARAGE (Enter) and SAVE CODE under it. A death is
     // the destroyed card: an ink black MECH DESTROYED stamp, what was lost, what was kept, how far the climb got, and NEW CLIMB; no count-up
     // and no code. Co-op: my receipt (LocalSlot, from the end snapshot) and one line per partner under it. Every word is in PlayerWords.
@@ -130,7 +130,6 @@ namespace Hardlight.Runtime.Ui
             var g = game; var s = g.Campaign.Save;
             bool died = g.LastWasDeath;
             var snap = g.LastReport ?? Snapshot(r, g.LocalSlot);   // taken when the raid ended (round 2): my numbers in co-op, never P1's after a teardown
-            if (snap.ContractName == null && g.LastPlan != null) snap.ContractName = LevelPlan.Name(g.LastPlan.Contract);
             receipt.gameObject.SetActive(!died); destroyed.gameObject.SetActive(died);
             subLine.gameObject.SetActive(SubLineShown(g.RaidOp.IsOp));
             cont.gameObject.SetActive(!died); SaveCode.gameObject.SetActive(!died); codeText.gameObject.SetActive(!died);
@@ -305,7 +304,7 @@ namespace Hardlight.Runtime.Ui
         public sealed class ReceiptData { public List<Line> Lines = new List<Line>(); public int Total; public bool NotBanked; }
 
         /// The receipt from the end snapshot (GDD Economy, scrap sources): Kills ×n (+ScrapKills, the Uplink trail's cubes too), Spans dropped ×n
-        /// (+ScrapCollapse, only when a span fell), Contract: name +N or FAILED (only with a contract), Revives −N (co-op, only when this pilot
+        /// (+ScrapCollapse, only when a span fell), the Liberation bounty, Revives −N (co-op, only when this pilot
         /// paid), Left on the floor N LOST (only when cubes stayed; never subtracted: they were never carried, GDD-D101), Salvage crate: item
         /// KEPT (only with a crate), NEW IN BESTIARY · n (GDD-D141, kr0's note on GDD-D140: only when this extract banked a monster first
         /// seen; not scrap, so it sits under the scrap lines and above the floor and crate lines). At most six lines; Total is what the bank moved (bankDelta), which the summed lines add up to.
@@ -315,10 +314,8 @@ namespace Hardlight.Runtime.Ui
             var w = s.Total ?? new WaveStats();
             r.Lines.Add(new Line { Label = PlayerWords.KillsLine(w.Kills), Value = w.ScrapKills.ToString(), Signed = w.ScrapKills, Summed = true });
             if (w.Spans > 0 || w.ScrapCollapse > 0) r.Lines.Add(new Line { Label = PlayerWords.SpansLine(w.Spans), Value = w.ScrapCollapse.ToString(), Signed = w.ScrapCollapse, Summed = true });
-            int bounty = Mathf.Clamp(s.Bounty, 0, Mathf.Max(0, w.ScrapContract)), contract = w.ScrapContract - bounty;   // the bounty rides in ScrapContract (RaidLiberation.liberate)
+            int bounty = Mathf.Clamp(s.Bounty, 0, Mathf.Max(0, w.ScrapPay));   // the bounty rides in ScrapPay (RaidLiberation.liberate); the rest of it (a Convoy's pay) is the mission pay line below
             if (bounty > 0) r.Lines.Add(new Line { Label = BountyLine, Value = "+" + bounty, Signed = bounty, Summed = true });
-            if (ContractShown(s))
-                r.Lines.Add(new Line { Label = PlayerWords.ContractLine(s.ContractName), Value = s.ContractDone ? "+" + contract : PlayerWords.Failed, Signed = contract, Summed = true });
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
             if (w.Propaganda > 0)   // Dao pays for propaganda (GDD-D135): one row, this pilot's own boards and the scrap they paid (every board counts; the pay stops at the cap)
                 r.Lines.Add(new Line { Label = DaoLine(w.Propaganda), Value = "+" + w.ScrapPropaganda, Signed = w.ScrapPropaganda, Summed = true });
@@ -476,19 +473,15 @@ namespace Hardlight.Runtime.Ui
         public sealed class Snap
         {
             public int Slot; public WaveStats Total; public List<WaveRow> Rows; public List<PartnerRow> Partners = new List<PartnerRow>();
-            public bool ContractDone; public int ContractProgress, ContractGoal;
             public bool Impounded, Delivered;   // a Convoy's clock ran out (GDD-D161), the truck got out
             public bool TruckLost;   // a Convoy's truck was destroyed (the raid is lost with the mech alive)
-            public int Wave, Carried, CrateItem, Level; public string ContractName;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card), the contract's name (the receipt)
+            public int Wave, Carried, CrateItem, Level;   // UI S4: the wave reached, the scrap this pilot carried and its crate item (the destroyed card)
             public bool Uplink; public int Stage, Relays; public string Boss;   // GDD-D228: an Uplink raid with splice responses, its stage reached (Raid.UplinkStage) and its relays
-            public int Bounty; public bool Liberation;   // P2 (DP-12): a Liberation's bounty this pilot got (it rides in ScrapContract), and the mission was a Liberation
+            public int Bounty; public bool Liberation;   // P2 (DP-12): a Liberation's bounty this pilot got (it rides in ScrapPay), and the mission was a Liberation
         }
 
         /// P2 (DP-12): the receipt's bounty line ("LIBERATION BOUNTY +30").
         public const string BountyLine = "LIBERATION BOUNTY";
-        /// P2 (DP-12): the contract line shows only for a contract the pilot met in the raid: done, or with a step made. A contract never
-        /// touched (First Light's, unread on a skipped splash) does not print FAILED.
-        public static bool ContractShown(Snap s) => s.ContractName != null && (s.ContractDone || s.ContractProgress > 0);
         /// P2 (DP-12): the receipt's sub line, KREW GARAGE, only when the report goes back to the garage (an op's report goes to the map or a stop).
         public static bool SubLineShown(bool opRaid) => !opRaid;
 
@@ -497,12 +490,11 @@ namespace Hardlight.Runtime.Ui
         {
             var s = Snapshot(r != null ? r.Stats : null, slot);
             if (r == null) return s;
-            s.ContractDone = r.ContractDone; s.ContractProgress = r.ContractProgress; s.ContractGoal = r.ContractGoal;
             s.TruckLost = r.Truck != null && !r.Truck.Alive && r.State == RaidState.Lost;
             bool lost = r.State == RaidState.Lost, anyAlive = false; foreach (var m in r.Mechs) if (!m.Dead) anyAlive = true;
             s.Impounded = r.Truck != null && r.Truck.Alive && lost && r.RaceOn && !r.Delivered && anyAlive;   // the fuse or budget ran out: the truck lives, the mission is lost
             s.Delivered = r.Truck != null && r.Delivered && r.State == RaidState.Extracted;
-            s.Wave = r.Wave; s.Uplink = r.Responses; s.Stage = r.UplinkStage; s.Relays = r.RelaysPlaced; s.Boss = ExtractHud.BossKindOf(r) == BossKind.Warden ? "WARDEN" : "JUGGERNAUT"; s.Level = r.LevelNo; s.ContractName = r.Plan != null ? LevelPlan.Name(r.Plan.Contract) : null;
+            s.Wave = r.Wave; s.Uplink = r.Responses; s.Stage = r.UplinkStage; s.Relays = r.RelaysPlaced; s.Boss = ExtractHud.BossKindOf(r) == BossKind.Warden ? "WARDEN" : "JUGGERNAUT"; s.Level = r.LevelNo;
             s.Liberation = r.Spec != null && r.Spec.Kind == RaidKind.Liberation;
             s.Bounty = r.Liberated && s.Slot < r.Mechs.Count && !r.Mechs[s.Slot].Dead ? r.LibBounty : 0;
             if (s.Slot < r.Mechs.Count) { s.Carried = r.Mechs[s.Slot].Scrap; s.CrateItem = r.Mechs[s.Slot].CrateItem; }
@@ -531,7 +523,7 @@ namespace Hardlight.Runtime.Ui
                 var w = i < mine.Count ? mine[i] : null;
                 float time = i < clock.Count ? clock[i].Time : 0f;
                 var row = new WaveRow { Wave = i + 1, Time = time };
-                if (w != null) { row.Kills = w.Kills; row.Dealt = w.Dealt; row.Taken = w.Taken; row.Perfect = w.Perfect; row.Scrap = w.ScrapKills + w.ScrapCollapse + w.ScrapContract; }
+                if (w != null) { row.Kills = w.Kills; row.Dealt = w.Dealt; row.Taken = w.Taken; row.Perfect = w.Perfect; row.Scrap = w.ScrapKills + w.ScrapCollapse + w.ScrapPay; }
                 bool ran = time > 0f || row.Kills > 0 || row.Dealt > 0f || row.Taken > 0f || row.Scrap > 0;
                 if (ran) rows.Add(row);
             }

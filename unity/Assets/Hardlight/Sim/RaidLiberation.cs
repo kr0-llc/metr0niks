@@ -259,7 +259,7 @@ namespace Hardlight.Sim
             Queue.Clear(); Held.Clear(); LullT = 0;
             int pay = (int)Math.Floor(LibTune.Bounty * LevelScale.Scrap(Rules, LevelNo) + 0.5f), n = 0;
             LibBounty = pay;
-            foreach (var q in Mechs) { if (q.Dead) continue; q.Scrap += pay; Stats.At(q.Idx, Row).ScrapContract += pay; n++; }
+            foreach (var q in Mechs) { if (q.Dead) continue; q.Scrap += pay; Stats.At(q.Idx, Row).ScrapPay += pay; n++; }
             Emit(HlEv.Liberated, pay, n, LibX, LibY, LibZ);
             beginChoose();
         }

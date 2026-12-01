@@ -22,7 +22,7 @@ kr0's goal: playable online with the Breaker looking nice, the Foundry good enou
 | 8 | Garage loadout presets, Loadout tree screen (Players and interface) | New garage | kr0: "not yet" / "leave this for later" |
 | 9 | Music: the Warden's theme; Pirate radio (Players and interface) | Release polish | Accepted direction, not on the goal list |
 | 10 | Relay spacing review fixes; Enemy drop edges (Paused branches) | none directly | Test hardening and a sim proposal that may not be needed |
-| 11 | Everything else (bosses, parts, pods, contracts, three and four pilots, Metro Lab) | after release | Content past the first release |
+| 11 | Everything else (bosses, parts, pods, three and four pilots, Metro Lab) | after release | Content past the first release |
 
 ## Bosses and enemies
 
@@ -56,18 +56,17 @@ kr0's goal: playable online with the Breaker looking nice, the Foundry good enou
 | Netsight Mk III effects | Mk III also strengthens each ability: Blackout 30 m, Decoy 12 s, Supply lands faster, Trace 12 s. The build's upgrades only cut cost | Netsight (Upgrades) |
 | Elite pod drop | An Elite drops a Field repair or Overclock pod where it dies | Enemies and AI (Elite) |
 
-## Contracts and sector conditions
+## Sector conditions
 
 | Item | Designed rule, in short |
 | --- | --- |
-| Contracts | Crush (3 kills with one collapse), Eviction (knock the sniper off its perch twice), Clean sweep (take every pod, at least 5), Untouchable (clear wave 3 losing under 20% armour), Close shave (extract under 15% armour), Blitz (waves 1 and 2 within 75 s), Repo man (kill 2 enemies that took a pod). A visible "failed" state on the pause screen |
 | Sector conditions | Brittle city, Loose pillars, Cold front, Night, Pod rain, Sniper's nest |
 
-All under Raid rules (Contracts, Sector conditions) in the archive.
+All under Raid rules (Sector conditions) in the archive. Contracts were removed from the game ([GDD-D236](../decisions/gdd-decisions.md)); their designs stay in the archive only.
 
 ### Sector conditions and twists (built, switched off)
 
-kr0 switched conditions and twists off everywhere for now ([GDD-D215](../decisions/gdd-decisions.md)); the code keeps them so they can return. While off, no mission rolls one and nothing for them shows on the drop splash, the Esc screen or the city map. When they return, each mission draws one condition and one twist at random beside its contract, from pools that fit the mission, shown on the drop splash and in the Esc menu; in one run of an op a mission never draws the condition the mission before it drew, when the pool leaves another.
+kr0 switched conditions and twists off everywhere for now ([GDD-D215](../decisions/gdd-decisions.md)); the code keeps them so they can return. While off, no mission rolls one and nothing for them shows on the drop splash, the Esc screen or the city map. When they return, each mission draws one condition and one twist at random, from pools that fit the mission, shown on the drop splash and in the Esc menu; in one run of an op a mission never draws the condition the mission before it drew, when the pool leaves another.
 
 | Sector condition | Effect for the whole mission | Pool |
 | --- | --- | --- |

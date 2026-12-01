@@ -133,8 +133,8 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        /// Who says a beat when the lines file names no speaker (kr0 2026-11-18): Dz33 the Netsight and Uplink hack beats, Dao the contract
-        /// and extract beats, Spooky J parts, repair and the frame.
+        /// Who says a beat when the lines file names no speaker (kr0 2026-11-18): Dz33 the Netsight and Uplink hack beats, Dao the
+        /// extract beats, Spooky J parts, repair and the frame.
         public static KrewSpeaker SpeakerFor(CommsBeat b)
         {
             switch (b)

@@ -52,8 +52,8 @@ namespace Hardlight.Sim
         PodLanded,       // A pod id, B type; X..Z
         PodTaken,        // A pod id, B type; V taker (mech index, or -1 - enemy id); X..Z
         PodGone,         // A pod id (despawned at the prompt)
-        ContractStep,    // A progress, B goal
-        ContractDone,    // A scrap paid to each living mech
+        Retired2,        // was the contract's step (GDD-D236: contracts removed); kept so the ids after it do not renumber
+        Retired3,        // was the contract's pay, as Retired2
         Overclock,       // A mech, V seconds (an Overclock pod: attack speed, damage and heat up, GDD-D107; OverclockEnd when it runs out)
         BusterBlast,     // A mech, G grade; X..Z the shell's hit point; V blast radius
         PodsCleared,     // the floor's pods despawned

@@ -33,11 +33,7 @@ namespace Hardlight.Runtime.Ui
         /// GDD-D215: the condition card and row show only when the plan drew one (no plan, or Condition.None: no card, no row).
         public static bool ConditionShown(LevelPlan p) => p != null && p.Condition != Condition.None;
 
-        /// The contract card's header: "CONTRACT · +15 SCRAP" (the pay at the plan's alert, shared by every living mech).
-        public static string ContractHead(RulesProfile rules, LevelPlan p) => p == null ? Loc.T("sp.contractnone") : Loc.T("sp.contracthead", LevelPlan.Pay(rules ?? RulesProfile.Default, p.Level));
-
         /// The card lines: what each modifier does, in the words the garage used to show (LevelPlan.Desc).
-        public static string ContractLine(RulesProfile rules, LevelPlan p) => p == null ? "" : LevelPlan.Desc(rules ?? RulesProfile.Default, p.Contract);
         public static string ConditionLine(LevelPlan p, StepKind k = StepKind.Uplink) => p == null ? "" : LevelPlan.Desc(p.Condition, MissionMods.HasWaves(k));   // GDD-D185 (2): Scrap storm on a Convoy or a Sabotage is only its scrap
         public static string TwistLine(LevelPlan p) => p == null ? "" : LevelPlan.Desc(p.Twist);
     }

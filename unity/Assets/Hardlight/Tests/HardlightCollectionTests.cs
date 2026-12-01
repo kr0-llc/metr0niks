@@ -451,7 +451,7 @@ namespace Hardlight.Tests
 
         [Test] public void AFullReceipt_DropsTheFloorAndCrateLinesBeforeTheBestiaryLine_AndNeverAScrapLine()
         {
-            var s = new Hardlight.Runtime.Ui.ReportScreen.Snap { ContractName = "Test", ContractDone = true, Total = new WaveStats { KillsDrone = 3, ScrapKills = 10, Spans = 1, ScrapCollapse = 4, ScrapContract = 5, Propaganda = 1, ScrapPropaganda = 1 } };
+            var s = new Hardlight.Runtime.Ui.ReportScreen.Snap { Total = new WaveStats { KillsDrone = 3, ScrapKills = 10, Spans = 1, ScrapCollapse = 4, ScrapPay = 5, Propaganda = 1, ScrapPropaganda = 1 } };
             int bank = 10 + 4 + 5 + 1 + Collection.NewPosterBonus;   // five scrap lines
             var r = Hardlight.Runtime.Ui.ReportScreen.Receipt(s, bank, 7, 0, 1, 1);
             Assert.AreEqual(Hardlight.Runtime.Ui.ReportScreen.MaxLines, r.Lines.Count);

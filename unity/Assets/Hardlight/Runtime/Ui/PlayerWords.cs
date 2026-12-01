@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Ui
         public static string Extracted => Loc.T("pw.extracted"); public static string ClimbComplete => Loc.T("pw.climbcomplete"); public static string MechDestroyed => Loc.T("pw.mechdestroyed"); public static string TruckLost => Loc.T("pw.trucklost"); public static string TruckImpounded => Loc.T("pw.truckimpounded"); public static string Delivered => Loc.T("pw.delivered"); public static string BailedOut => Loc.T("pw.bailedout");
         /// The receipt's sub line (LORE-D7: never "Chop Shop"; place.garage). kr0 2026-11-17: KREW GARAGE alone.
         public const string ReceiptFrom = "KREW GARAGE";
-        public static string Banked => Loc.T("pw.banked"); public static string Failed => Loc.T("pw.failed"); public static string Lost => Loc.T("pw.lost"); public static string Kept => Loc.T("pw.kept");
+        public static string Banked => Loc.T("pw.banked"); public static string Lost => Loc.T("pw.lost"); public static string Kept => Loc.T("pw.kept");
         /// The receipt's stamp (kr0 2026-11-17: BANKED, not PAID).
         public static string ReceiptStamp => Banked;
         public static string BackToGarage => Loc.T("pw.backtogarage"); public static string ToCityMap => Loc.T("pw.tocitymap"); public static string ToStop => Loc.T("pw.tostop"); public static string NewClimb => Loc.T("pw.newclimb");
@@ -62,7 +62,6 @@ namespace Hardlight.Runtime.Ui
         public static string SpansLine(int n) => n > 0 ? Loc.T("pw.spans", n) : Rubble;
         /// The receipt's collapse line when no span fell, only blocks (release pass: it read "Spans dropped ×0 ... 6").
         public static string Rubble => Loc.T("pw.rubble");
-        public static string ContractLine(string name) => Loc.T("pw.contractline", name);
         public static string RevivesLine(int n) => n == 1 ? Loc.T("pw.revive") : Loc.T("pw.revives", n);
         public static string FloorLine => Loc.T("pw.floor");
         /// Review S3: a raid whose scrap the bank did not take (a dev raid).
@@ -123,7 +122,7 @@ namespace Hardlight.Runtime.Ui
         public static string FrameHead => Loc.T("pw.frame"); public static string YourFrame => Loc.T("pw.yourframe"); public static string ComingSoon => Loc.T("pw.comingsoon");   // kr0 2026-11-20: match ASSET-082 r2 P2
         public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
         public static string CollectionCaps => Loc.T("pw.collection");
-        /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so instead of a climb contract.
+        /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so.
         public static string CityMapCaps => Loc.T("pw.citymap"); public static string UnknownStopCaps => Loc.T("pw.unknownstop");   // q-d1-polish-calls (kr0 2026-11-30): REST STOP was a retired word
         public static string PickAnOp => Loc.T("pw.pickanop"); public static string PickAnOpLine => Loc.T("pw.pickanopline"); public static string UnknownStopNext => Loc.T("pw.unknownstopnext");
         /// A card's rarity mark (the GDD sells the parts in three rarities).

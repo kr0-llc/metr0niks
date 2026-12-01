@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Feel
         public const float FadeTime = 0.15f;                       // every reduced-effects fade, and the alpha of a slam's first frames
         // the ink wipe from the splash into the street
         public const float WipeTime = 0.35f, WipeFadeTime = 0.3f;
-        // the report: the contract stamp slams at StampAt, its second sound StampAfter later; the bank pops when the count lands
+        // the report: the stamp slams at StampAt, its second sound StampAfter later; the bank pops when the count lands
         public const float StampAt = 0.6f, StampSlam = 0.1f, StampFrom = 1.8f, StampAfter = 0.08f;
         public const float ShakePx = 6f, ShakeTime = 0.15f;
         public const float CountPopFrom = 1.12f, CountPop = 0.15f;

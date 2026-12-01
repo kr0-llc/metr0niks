@@ -158,7 +158,7 @@ namespace Hardlight.Runtime.Garage
             fg.Head.localRotation = Quaternion.Euler(Mathf.Lerp(-6f, 4f, env), Mathf.Lerp(Mathf.Sin(s * 0.5f) * 22f, 0f, env), 0f);
         }
 
-        // Dao: sorts parts from the crate to the counter, nodding over them. Their beat: they lean in with a hand up (the contract); a buy
+        // Dao: sorts parts from the crate to the counter, nodding over them. Their beat: they lean in with a hand up (the offer); a buy
         // brings their hand down on the register as the drawer slides out.
         void Counter(Worker k, float s, float env, float dt)
         {

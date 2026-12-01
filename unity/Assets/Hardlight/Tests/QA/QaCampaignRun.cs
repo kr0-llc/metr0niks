@@ -41,8 +41,8 @@ namespace Hardlight.Tests.QA
             var spec = id > 0 ? SpecFor(new Stamp { OpId = id, Kind = k, Alert = alert }) : null;
             var profile = spec != null ? spec.Profile : ProfileId.Undercity;
             int level = Math.Max(1, Math.Min(RulesProfile.Default.MaxLevel, alert));
-            CampaignExtensions.DistrictFacts(profile, level, out int spans, out bool deck);
-            return new MissionFacts { Spans = spans, Deck = deck, FurnaceDraft = spec != null && spec.FurnaceDraftOn };
+            CampaignExtensions.DistrictFacts(profile, level, out bool deck);
+            return new MissionFacts { Deck = deck, FurnaceDraft = spec != null && spec.FurnaceDraftOn };
         }
 
         public static LevelPlan PlanFor(Campaign c, Stamp s, int rolledSeed) => MissionMods.ForOp(c.Save, s.OpId, s.Step, rolledSeed, Facts, c.Rules);

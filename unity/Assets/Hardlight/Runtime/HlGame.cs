@@ -622,7 +622,7 @@ namespace Hardlight.Runtime
             GarageMech.Show(Loadout.Starter(), Slot.ArmR, false);
         }
 
-        // ---- pause (ink PauseScreen, with the contract and the save code) and Settings (SettingsScreen)
+        // ---- pause (ink PauseScreen, with the mission note and the save code) and Settings (SettingsScreen)
 
         public PauseScreen Pause => pause;
         public int LocalSlot => run != null ? run.LocalIdx : 0;   // the report reads this pilot's waves (U1)

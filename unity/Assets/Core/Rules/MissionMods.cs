@@ -3,17 +3,15 @@ using System.Collections.Generic;
 
 namespace Metr0niks.Core
 {
-    /// What a mission's district gives its modifiers to work with (GDD-D185 (2)): the overpass spans it can drop, whether an overpass deck
-    /// stands in band 3 for Wave 4 elsewhere, and whether the Foundry Belt's furnace draft already runs (Heat wave would add nothing). Core
+    /// What a mission's district gives its modifiers to work with (GDD-D185 (2)): whether an overpass deck stands in band 3 for Wave 4 elsewhere, and whether the Foundry Belt's furnace draft already runs (Heat wave would add nothing). Core
     /// cannot build a district: Hardlight measures it (OpFlow.Facts); MissionMods.DefaultFacts reads the op table alone.
     public struct MissionFacts
     {
-        public int Spans;
         public bool Deck;
         public bool FurnaceDraft;
     }
 
-    /// The next mission of an op as the city map reads it (GDD-D185 (6)): its op, route step, kind, alert and three modifiers.
+    /// The next mission of an op as the city map reads it (GDD-D185 (6)): its op, route step, kind, alert and its condition and twist.
     public struct MissionPreview
     {
         public int OpId, Step, Alert;
@@ -21,25 +19,24 @@ namespace Metr0niks.Core
         public LevelPlan Plan;
     }
 
-    // GDD-D185 (Proposed, kr0 2026-11-23: "determined at random not by dao"): each op mission draws a contract, a sector condition and a twist
+    // GDD-D185 (Proposed, kr0 2026-11-23: "determined at random not by dao"): each op mission draws a sector condition and a twist
     // on its own stream, from pools filtered by the mission's kind and district so nothing drawn does nothing; a mission never repeats the
-    // contract or the condition of the mission before it in the same run; a new run draws anew. Engine-free and deterministic. The stream is
+    // condition of the mission before it in the same run; a new run draws anew. Engine-free and deterministic. The stream is
     // keyed by the op seed, the run, the attempt and the step (never the raid seed's Rng), so the raid seed, enemy and pod placement, stops and
     // every golden pin stay put. LevelPlan.For stays the climb's draw (dev only, GDD-D185 (7)).
     public static class MissionMods
     {
         // The built modifiers (the plan's Pool table); design-only rows join once built (slice F). Order is the draw's: never reorder.
-        public static readonly Contract[] Contracts = { Contract.BringItDown, Contract.FullCombo, Contract.WreckingCrew };
         public static readonly Condition[] Conditions = { Condition.Reinforced, Condition.HeatWave, Condition.ScrapStorm };
         public static readonly Twist[] Twists = { Twist.DeeperInsertion, Twist.Wave5Elsewhere, Twist.Wave4Elite };
 
         const ulong Salt = 0x4D4F4453UL;   // "MODS"
 
         /// GDD-D215 (kr0 2026-11-30): "lets just get rid of twists and conditions everywhere for now". Every mission (op, Sweep, climb, dev, co-op room)
-        /// carries Condition.None and Twist.None; the draws still run underneath, so every contract stays the one it was. Flip to bring them back.
+        /// carries Condition.None and Twist.None; the draws still run underneath. Flip to bring them back.
         public static readonly bool ConditionsOn = false, TwistsOn = false;
 
-        /// The switches applied to a drawn plan (the contract is never touched).
+        /// The switches applied to a drawn plan.
         public static LevelPlan Off(LevelPlan p)
         {
             if (p == null) return null;
@@ -49,10 +46,6 @@ namespace Metr0niks.Core
         }
 
         // ---- the pools (GDD-D185 (2))
-
-        /// Bring it down only where the district has enough overpass spans to finish it; Full combo and Wrecking crew on every kind.
-        public static bool Fits(Contract c, StepKind kind, MissionFacts f, RulesProfile rules = null) =>
-            c != Contract.BringItDown || f.Spans >= Math.Max(2, (rules ?? RulesProfile.Default).ContractSpans);
 
         /// Reinforced and Scrap storm on every kind; Heat wave never where the furnace draft already gives the same.
         public static bool Fits(Condition c, StepKind kind, MissionFacts f) => c != Condition.HeatWave || !f.FurnaceDraft;
@@ -64,18 +57,18 @@ namespace Metr0niks.Core
         /// A Convoy or a Sabotage has no waves: Scrap storm there is only its scrap (GDD-D185 (2)). The splash and the Esc menu read this.
         public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink || kind == StepKind.Liberation;   // GDD-D208: a Liberation is five waves
 
-        /// The facts the op table alone gives (no district built): spans and a deck as the Undercity has them, the furnace draft where the op's
+        /// The facts the op table alone gives (no district built): a deck as the Undercity has it, the furnace draft where the op's
         /// rule is the draft and the mission is not a Convoy (RaidSpec.FurnaceDraftOn). Hardlight passes measured facts instead (OpFlow.Facts).
         public static MissionFacts DefaultFacts(DistrictId d, StepKind kind, int alert)
         {
             OpDef op = null; foreach (var o in Ops.All) if (o.District == d) { op = o; break; }
-            return new MissionFacts { Spans = 99, Deck = true, FurnaceDraft = op != null && op.Rule == DistrictRule.FurnaceDraft && kind != StepKind.Convoy };
+            return new MissionFacts { Deck = true, FurnaceDraft = op != null && op.Rule == DistrictRule.FurnaceDraft && kind != StepKind.Convoy };
         }
 
         // ---- the roll
 
         /// One mission's draw on its own stream: (op seed, run, attempt, step). prev is the mission before it in this run (null for the first):
-        /// its contract and condition are left out when the pool leaves another. alert sets the plan's level (the contract's pay). The switches
+        /// its condition is left out when the pool leaves another. alert sets the plan's level. The switches
         /// (ConditionsOn, TwistsOn) apply to what it returns.
         public static LevelPlan Roll(int opSeed, int run, int attempt, int step, StepKind kind, int alert, MissionFacts f, LevelPlan prev, RulesProfile rules = null) =>
             Off(Draw(opSeed, run, attempt, step, kind, alert, f, prev, rules));
@@ -86,10 +79,6 @@ namespace Metr0niks.Core
             rules = rules ?? RulesProfile.Default;
             var rng = Stream(opSeed, run, attempt, step);
             var p = new LevelPlan { Level = Math.Max(1, Math.Min(rules.MaxLevel, alert)) };
-            var cs = new List<Contract>(Contracts.Length);
-            foreach (var c in Contracts) if (Fits(c, kind, f, rules) && (prev == null || c != prev.Contract)) cs.Add(c);
-            if (cs.Count == 0) foreach (var c in Contracts) if (Fits(c, kind, f, rules)) cs.Add(c);
-            p.Contract = cs.Count > 0 ? cs[rng.Range(0, cs.Count)] : Contract.FullCombo;
             var ds = new List<Condition>(Conditions.Length);
             foreach (var d in Conditions) if (Fits(d, kind, f) && (prev == null || d != prev.Condition)) ds.Add(d);
             if (ds.Count == 0) foreach (var d in Conditions) if (Fits(d, kind, f)) ds.Add(d);
