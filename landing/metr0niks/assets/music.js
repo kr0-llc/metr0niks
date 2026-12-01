@@ -78,8 +78,8 @@ function announce(){if(announced||!wready||!want)return;announced=true;if(get('m
  tx.classList.remove('on');void tx.offsetWidth;tx.classList.add('on');setTimeout(function(){tx.classList.remove('on')},6200)}
 /* on the landing the title glitches first, so the music button waits a few seconds */
 var LAND=!!document.querySelector('[data-m0land]');
-function annSoon(){setTimeout(announce,Math.max(300,(LAND?3000:2000)-performance.now()))}
-setTimeout(function(){w.classList.add('show');wready=true;if(playing||waiting)annSoon()},LAND?2200:1000);
+function annSoon(){setTimeout(announce,Math.max(300,(LAND?7000:2000)-performance.now()))}
+setTimeout(function(){w.classList.add('show');wready=true;if(playing||waiting)annSoon()},LAND?3000:1000);
 window.M0Music={audio:a,state:function(){return{playing:playing,want:want,vol:vol,t:a.currentTime}}};
 ui();
 if(want){a.load();start()}
