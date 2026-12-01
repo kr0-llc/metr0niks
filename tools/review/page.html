@@ -261,6 +261,7 @@ const NAV = [
   { id: 'todo', label: 'To do' },
   { id: 'staged', label: 'Staged marks' },
   { id: 'search', label: 'Search and tags' },
+  { id: 'board', label: 'Board' },
   { id: 'backlog', label: 'Backlog' },
   { id: 'feedback', label: 'Player feedback' },
   { id: 'ask', label: 'Ask the lore agent' },
@@ -376,7 +377,7 @@ function setStatus(s) { document.getElementById('status').textContent = s; }
 
 const todoItems = () => D.items.filter(it => !it.parent && isActionable(it) && isOpen(it));
 const todoShown = () => D.items.filter(it => !it.parent && isActionable(it) && (isOpen(it) || sticky.has(it.id)));
-const count = v => ['home', 'library', 'project', 'ask', 'search', 'feedback', 'backlog'].includes(v.id) ? null : v.id === 'staged' ? Object.keys(drafts).length : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
+const count = v => ['home', 'library', 'project', 'ask', 'search', 'feedback', 'backlog', 'board'].includes(v.id) ? null : v.id === 'staged' ? Object.keys(drafts).length : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
 function tabs() {   // keeps the old name: redraws the sidebar, counts and header
   const side = document.getElementById('side'); side.replaceChildren();
   const link = (v, cls, label) => { const n = count(v); return el('a', { class: cls, href: '#' + v.id, 'aria-current': view === v.id ? 'page' : null, onclick: e => { e.preventDefault(); go(v.id); } }, el('span', { class: 'lbl' }, label), n == null ? null : typeof n === 'object' ? el('span', { class: 'n dim' }, String(n.dim)) : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))); };
@@ -1004,7 +1005,7 @@ async function askAgent(q, out) {
   return { text: st.text, tags: st.tags, sources: [...used.keys()].slice(0, 8), model: res.modelApplied ? 'Sonnet' : '' };
 }
 // ---------- Player feedback (server mode): every kind of feedback in the repo, read only (tools/desk/feedback.mjs) ----------
-let PULSE = null, AUTO = null;
+let PULSE = null, AUTO = null, BRUN = null;
 let fbGroupBy = 'priority';
 let FB = null, fbLoading = false, fbTab = 'pulse', fbQ = '', fbOnlyNew = false, fbSurface = '', PRI = {}, fbBusy = '';
 const TIERS = [['now', 'Now', 'var(--drop)'], ['next', 'Next', 'var(--fix)'], ['later', 'Later', 'var(--cyan)'], ['none', 'Not planned', 'var(--muted)'], ['', 'Unsorted', 'var(--line)']];
@@ -1027,6 +1028,50 @@ function fbFileRow(f, extra) {
     el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, f.title || f.name), extra ? el('span', { class: 'chip' }, extra) : null, el('span', { class: 'how' }, f.date),
       el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; open.replaceChildren(shown ? fbDoc(f.path) : ''); e.currentTarget.textContent = shown ? 'Hide' : 'Read'; } }, 'Read')),
     el('span', { class: 'how' }, f.path), open);
+}
+// ---------- Board (BOARD.md as a picture, with Triage and Clean up like the weekly housekeeping routine) ----------
+let BDJ = null, bdLoading = false, bdAll = false;
+async function loadBoard() { if (bdLoading || BDJ) return; bdLoading = true; try { const r = await fetch('/api/board'); if (!r.ok) throw new Error('HTTP ' + r.status); BDJ = await r.json(); } catch (e) { BDJ = { error: e.message }; } bdLoading = false; if (view === 'board') render(true); }
+async function startBoardRun(kind) {
+  const r = await fetch('/api/board/run', { method: 'POST', headers: { 'X-Desk': 'triage', 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  BRUN = j; setStatus(j.already ? 'A board run is already going' : kind === 'triage' ? 'Triaging the board…' : 'Cleaning up the board (a few minutes)…'); render(true);
+}
+const BD_STEP = { facts: 'Facts', analyze: 'Analyze', board: 'Board', docs: 'Docs (gdd-keeper)', verify: 'Tests', push: 'Push' };
+function boardPage() {
+  const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
+  box.append(el('h2', { class: 'vh' }, 'Board'));
+  if (!SERVER) { box.append(el('div', { class: 'empty' }, 'The Board view is on the desk service (kr0-linux).')); return box; }
+  loadBoard();
+  if (!BDJ) { box.append(el('div', { class: 'empty' }, 'Loading BOARD.md…')); return box; }
+  if (BDJ.error) { box.append(el('div', { class: 'banner' }, 'Could not load the board: ' + BDJ.error)); return box; }
+  const R = BRUN || { state: 'idle' }, running = R.state === 'running';
+  box.append(el('p', { class: 'how', style: 'margin:0' }, (BDJ.refreshed || 'BOARD.md').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').slice(0, 420)));
+  const btn = (label, kind, title) => el('button', { type: 'button', class: 'btn' + (kind === 'cleanup' ? ' primary' : ''), disabled: running, title, onclick: async e => { e.currentTarget.disabled = true; try { await startBoardRun(kind); } catch (err) { setStatus('Could not start: ' + err.message); render(true); } } }, label);
+  box.append(el('div', { class: 'bar' }, btn('Triage the board', 'triage', 'Read only: what is finished, stale, waiting on you, duplicated or over a page'),
+    btn('Clean up the board', 'cleanup', 'The weekly housekeeping steps: refresh BOARD.md, archive overflow, gdd-keeper trim and lint, npm test, push to main'),
+    el('button', { type: 'button', class: 'btn small', onclick: () => { BDJ = null; loadBoard(); render(true); } }, 'Reload'),
+    el('span', { class: 'how' }, 'Clean-up edits only BOARD.md, archive/, INDEX.md and the decision docs, and pushes after npm test passes. It never deploys or uploads.')));
+  if (R.state !== 'idle') {
+    box.append(el('div', { class: 'bar' }, el('span', { class: 'chip k' }, R.kind === 'triage' ? 'Triage' : 'Clean-up'), (R.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--drop)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${BD_STEP[s.name] || s.name}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
+      el('span', { class: 'how' }, running ? 'running since ' + fbAgo(R.startedAt) : R.state === 'failed' ? 'failed: ' + (R.error || '') : 'finished ' + fbAgo(R.finishedAt))));
+    if (R.summary) box.append(el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, fbAgo(R.finishedAt))), mdIn('body', R.summary)));
+    if ((R.findings || []).length) {
+      const types = [...new Set(R.findings.map(f => f.type))];
+      box.append(el('h3', { class: 'sh' }, `Triage findings (${R.findings.length})`));
+      for (const t of types) box.append(el('div', { class: 'panel' }, el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, t + ' (' + R.findings.filter(f => f.type === t).length + ')')), R.findings.filter(f => f.type === t).map(f => el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, f.where), el('span', {}, f.what), f.action ? el('span', { class: 'how' }, 'Clean-up: ' + f.action) : null))));
+    }
+    if (R.branches && R.branches.stale && R.branches.stale.length) box.append(el('div', { class: 'panel' }, el('div', { class: 'row', style: 'cursor:default' }, el('div', { class: 'top' }, el('b', { style: 'flex:1' }, `${R.branches.stale.length} stale remote branches (merged, or idle 14 days and not on the board)`), el('button', { type: 'button', class: 'btn small', onclick: async e => { try { await navigator.clipboard.writeText(R.branches.delete); e.currentTarget.textContent = 'Copied'; } catch (err) { e.currentTarget.textContent = 'Could not copy'; } } }, 'Copy delete command')), el('span', { class: 'how' }, 'The desk never deletes branches: run the command yourself.'), el('span', { style: 'font:12px var(--mono);word-break:break-all' }, R.branches.stale.map(b => b.name).join(' ')))));
+  }
+  const tile = (n, label, sub) => el('div', { class: 'tile' }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
+  const built = BDJ.plans.filter(p => p.built);
+  box.append(el('div', { class: 'tiles' }, tile(BDJ.lines, 'Lines', `${BDJ.kb} KB; the board should be one page`), tile(BDJ.plans.length, 'Plans', `${built.length} built (archive candidates)`), tile(BDJ.openForKr0.length, 'Open for kr0'), tile(BDJ.inFlight.length, 'In flight rows'), tile(BDJ.issues, 'Known issues')));
+  const bars = (title, rows, colorOf) => { const mx = Math.max(...rows.map(r => r.n), 1); return el('div', {}, el('h3', { class: 'sh' }, title), rows.map(r => el('div', { style: 'display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0' }, el('span', { style: 'width:42%;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: r.label }, r.label), el('div', { style: `height:10px;border-radius:3px;background:${colorOf(r)};width:${Math.max(2, Math.round(55 * r.n / mx))}%` }), el('span', { class: 'how' }, r.n + (r.note ? ' · ' + r.note : ''))))); };
+  box.append(bars('Where the lines are', BDJ.sections.map(s => ({ label: s.title, n: s.lines })), r => /^Plans/.test(r.label) ? 'var(--fix)' : 'var(--cyan)'));
+  box.append(bars('Plans by size (built ones can go to the archive)', [...BDJ.plans].sort((a, b) => b.lines - a.lines).slice(0, 24).map(p => ({ label: p.title.replace(/\s*\(.*$/, ''), n: p.lines, note: p.built ? 'built' : '' })), r => r.note ? 'var(--keep)' : 'var(--muted)'));
+  const list = (title, rows, n) => { if (!rows.length) return; const shown = bdAll ? rows : rows.slice(0, n); box.append(el('h3', { class: 'sh' }, `${title} (${rows.length})`), el('div', { class: 'panel' }, shown.map(r => el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, r.item), r.who || r.notes ? el('span', {}, [r.who ? 'Who: ' + r.who : '', r.notes].filter(Boolean).join(' · ')) : null))), rows.length > n ? el('button', { type: 'button', class: 'btn small', onclick: () => { bdAll = !bdAll; render(true); } }, bdAll ? 'Show fewer' : `Show all ${rows.length}`) : null); };
+  list('Next for the crew', BDJ.next, 8); list('Open for kr0', BDJ.openForKr0, 8); list('In flight', BDJ.inFlight, 8);
+  return box;
 }
 // ---------- Backlog (design/backlog.md as a picture): the ranked list, the goals, the sections ----------
 let BL = null, blLoading = false, blTab = 'ranked'; const blOpen = new Set();   // sections left open survive a redraw after a mark
@@ -1288,6 +1333,7 @@ function render(keepScroll) {
   if (V.id === 'ask') { page(askPage); return; }
   if (V.id === 'feedback') { page(feedbackPage); return; }
   if (V.id === 'backlog') { page(backlogPage); return; }
+  if (V.id === 'board') { page(boardPage); return; }
   if (V.id === 'listen') main.append(radioBar());
   const t = q.toLowerCase();
   if (V.id === 'search' && !t) { page(tagCloud); return; }
@@ -1391,6 +1437,8 @@ hh(); render(); trayButton(); hh();
   db.collection('pulse').onSnapshot(snap => {
     const prev = PULSE; const d = snap.docs.find(x => x.id === 'latest'); PULSE = d ? d.data() : null;
     const au = snap.docs.find(x => x.id === 'auto'); AUTO = au ? au.data() : null;
+    const bd = snap.docs.find(x => x.id === 'board'), pb = BRUN; BRUN = bd ? bd.data() : null;
+    if (pb && BRUN && pb.state === 'running' && BRUN.state !== 'running') { BDJ = null; if (view === 'board') loadBoard(); }   // a finished run changes the board
     if (prev && PULSE && prev.state === 'running' && PULSE.state !== 'running') { FB = null; loadFeedback(true); }   // a finished pulse changes the reports and groups
     if (view === 'feedback' && !typingNow()) render(true);
   }, () => {});

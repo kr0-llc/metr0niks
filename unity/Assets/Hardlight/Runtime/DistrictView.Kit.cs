@@ -124,7 +124,7 @@ namespace Hardlight.Runtime
             if (inkMats == null) return;
             var on = new bool[Bands];
             fkHallRects.Clear();
-            if (fkRoot != null && fkPlan != null && LookProfile.Facade)
+            if (fkRoot != null && fkPlan != null && LookProfile.Facade && !LookProfile.Foundry2)
                 foreach (var b in fkPlan.Buildings)
                     if (b.Kind == KitBuilding.Hall) { fkHallRects.Add(b.Rect); for (int x = b.Rect.X0; x < b.Rect.X1; x++) on[(int)BandAt(x)] = true; }
             Feel.HlFacadeHalls.Feed(fkHallRects);

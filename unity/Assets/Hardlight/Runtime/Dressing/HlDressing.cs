@@ -1004,7 +1004,7 @@ namespace Hardlight.Runtime.Dressing
             // on. The switches choose the palette, never the colour space.
             public void Clear() { V.Clear(); N.Clear(); C.Clear(); U.Clear(); U1.Clear(); T.Clear(); }
             public void Trim() { Clear(); V.TrimExcess(); N.TrimExcess(); C.TrimExcess(); U.TrimExcess(); U1.TrimExcess(); T.TrimExcess(); }
-            static Color Lin(Color c) { float a = c.a; c = c.linear; c.a = a; return c; }
+            static Color Lin(Color c) { float a = c.a; if (LookProfile.Foundry2) c = BoardPalette.Foundry2Warm(c); c = c.linear; c.a = a; return c; }
             void Pad() { while (U1.Count < V.Count) U1.Add(Vector3.zero); }
 
             public void Box(Vector3 centre, Quaternion rot, Vector3 size, Color c)

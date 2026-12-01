@@ -68,7 +68,11 @@ namespace Hardlight.Runtime
             // the Undercity's colour override (BoardPalette.UndercityRole) follows the level; materials built for another level are re-read
             bool ucLevel = d.Level != null && d.Level.Profile == ProfileId.Undercity, ucChanged = Dressing.BoardPalette.UndercityLevel != ucLevel;
             Dressing.BoardPalette.UndercityLevel = ucLevel;
-            if (inkMats == null) BuildMaterials(); else if (ucChanged) Recolour();
+            // Foundry 2's table, facades and window cells follow the map (FoundryLabApp's panel flips it between raids; the materials outlive a raid)
+            bool f2 = Dressing.LookProfile.Foundry2, f2Changed = f2 != foundry2Built;
+            foundry2Built = f2;
+            Shader.SetGlobalFloat(NoWindowsId, f2 ? 1f : 0f);   // HlInkLit: no old day window cells on Foundry 2's plain walls
+            if (inkMats == null) BuildMaterials(); else if (ucChanged || f2Changed) Recolour();
             foreach (var c in columns.Values) { Destroy(c.mesh); Destroy(c.go); }
             columns.Clear();
             foreach (var p in pieces.Values) if (p) Destroy(p.gameObject);
@@ -84,6 +88,12 @@ namespace Hardlight.Runtime
             MountFoundryKit();                     // the Foundry Belt kit skins (DistrictView.Kit.cs), after the columns: `look kit`, off by default
         }
 
+        bool foundry2Built;
+        static readonly int NoWindowsId = Shader.PropertyToID("_HlNoWin");
+
+        /// The colour an ink draws in a band: BoardPalette.District over the raw ink (BuildMaterials, Recolour and the tests read it).
+        public static Color InkColour(byte i, Dressing.Band band) => Dressing.BoardPalette.District(i, Raw(RInk.Rgb[i]), band);
+
         void BuildMaterials()
         {
             // juicer hook: the Hardlight ink shader (see-through stipple, grime) and the board palette (Runtime/Feel)
@@ -95,7 +105,7 @@ namespace Hardlight.Runtime
                 for (byte i = 1; i < RInk.Rgb.Length; i++)
                 {
                     uint k = RInk.Rgb[i];
-                    var col = Dressing.BoardPalette.District(i, Raw(k), (Dressing.Band)b);
+                    var col = InkColour(i, (Dressing.Band)b);
                     var m = new Material(inkLit) { name = "hardlight ink " + i + " " + (Dressing.Band)b, enableInstancing = true };
                     m.SetColor("_BaseColor", col);
                     m.SetFloat("_Grime", 7f);
@@ -115,7 +125,7 @@ namespace Hardlight.Runtime
 
         /// The facade a material draws (buildings pass, LookProfile.Facade): its building kind, one per (band, wall byte) like the colour
         /// block, so the kinds cost no new material and no new draw call; 0 is the old cell. Pure: tests read it.
-        public static int FacadeKindOf(Dressing.Band band, byte wall) => Dressing.LookProfile.Facade ? (int)Dressing.BuildingKinds.Of(band, wall) : 0;
+        public static int FacadeKindOf(Dressing.Band band, byte wall) => Dressing.LookProfile.Facade && !Dressing.LookProfile.Foundry2 ? (int)Dressing.BuildingKinds.Of(band, wall) : 0;
 
         static void Facade(Material m, Dressing.Band band, byte i)
         {
@@ -135,7 +145,7 @@ namespace Hardlight.Runtime
             for (int b = 0; b < Bands; b++)
                 for (byte i = 1; i < RInk.Rgb.Length; i++)
                 {
-                    var col = Dressing.BoardPalette.District(i, Raw(RInk.Rgb[i]), (Dressing.Band)b);
+                    var col = InkColour(i, (Dressing.Band)b);
                     inkMats[b][i].SetColor("_BaseColor", col);
                     if (RInk.Glows(i)) inkMats[b][i].SetColor("_EmissionColor", col * Dressing.BoardPalette.Glow(i));
                     Facade(inkMats[b][i], (Dressing.Band)b, i);

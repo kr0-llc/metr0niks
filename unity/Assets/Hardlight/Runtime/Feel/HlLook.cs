@@ -201,7 +201,7 @@ namespace Hardlight.Runtime.Feel
             bool menu = raid == null;
             var g = runner != null ? runner.Game : null;
             if (g != null && (g.Phase == Phase.Title || g.Phase == Phase.Garage || g.Phase == Phase.Splash || g.Phase == Phase.Lobby || g.Phase == Phase.CityMap || g.Phase == Phase.RestStop || g.Phase == Phase.Collection)) menu = true;
-            return HlDayNight.TargetFor(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu, HlFogRules.UndercityLook(raid));
+            return HlDayNight.TargetFor(LookProfile.NightSwitch, LookProfile.FixedBlend, raid != null ? raid.NightBlend : 0f, menu, HlFogRules.UndercityLook(raid) || (LookProfile.Foundry2 && HlFogRules.IsFoundry(raid)));   // Foundry 2 plays at night like the Undercity
         }
 
         /// Writes the whole look at the driver's blend over whatever InkGrade and Init left: sky, fog, ambient, background, key light, _HlSky

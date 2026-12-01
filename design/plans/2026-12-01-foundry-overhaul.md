@@ -35,6 +35,10 @@ The Blender set is on kr0-linux (`~/Downloads/industrial-zone/`, `buildings`, `s
 - **Pilot result (2026-12-01): mesh decimation fails, voxelizing works.** The steel refinery (2.9M triangles) cut to 58k by planar dissolve, collapse and loose-part removal comes out shredded (flying panels, missing walls; the cooling tower, 650k to 31k, is fine). So a pack piece's game look is its **1 m voxel massing** in the palette inks, drawn by the greedy mesher like every other voxel in the district: `iz_voxelize.py` samples every triangle, fills vertical gaps up to 6 m, and writes per-column runs (the `UcKitShapes.g.cs` format). The refinery voxelizes in 18 s to 129k voxels (319 KB of runs) and reads clearly: stove columns, furnace tower, casting hall, pipes; the cooling tower is 35k voxels (92 KB). Both are committed under `art/hardlight/kit/iz/shapes/` (derived runs only). GLB skins are optional, from the pack's small hand-picked parts, later.
 - **Layout v2 (this plan, section 3 and the page) is redrawn to these sizes:** pipe canyon 283 m (the pack's own run), furnace zone 117 x 172 m, cooling tower 55 m, bay a 70% mega factory, hall the warehouse assembly (76 x 134 m), tank farm two 54 m clarifier basins. Convoy about 770 m.
 
+### 2.2 Critique pass (Fable, 2026-12-01) and what was taken
+
+Report: [feedback/synthetic/level-design/2026-12-01-foundry2-critique.md](../../feedback/synthetic/level-design/2026-12-01-foundry2-critique.md), 12 findings, judged from the script and the top-down (not played). Taken into **layout pass 1** (Sonnet, compose script only): the Warden's four perches moved out of the 63 m disc and lowered to 9 m (a jet's reach); Convoy door D8 moved and a dock door D10 added so the held checkpoint and the finale have doors ahead; walls on the canyon's north side and the north lane's east side so the Convoy stays a corridor; every hazard moved to the mouth of a spawn door; a 20 m street south past the casting hall; tank-farm bunds and tanks instead of plateaus; a door recess in the bay, the bridge crane at 26 m over the apron and a flare stack in the west; rails cleaned up; and the steel refinery placed as a real pack lot (`iz/Steel_refinery_assembly`) at its true 118 x 174 m footprint, with site B slid to open floor if needed. Taken into a **voxel cleanup** (Sonnet, Blender only): drop thin loose parts, remove 1-voxel teeth, fill pinholes. Not taken: the Sabotage site move (site A to the conveyor yard) because the plan's west-to-east spread across the whole map is kept; the palette finding was already fixed (gunmetal leads, orange on pipes only).
+
 ## 3. The layout ("The Works")
 
 Numbers below are the first sketch; where section 2.1 and the page (v2) differ, they win.
@@ -54,6 +58,17 @@ One map, seven zones, three missions that each own a spine and share the landmar
 | Assembly bay | 556, 150, 596, 330 | The war-machine hall, its 60 m door open onto the apron; the Convoy dock in its north end | hero hall, modular walls |
 
 Filler between zones (warehouses west of the furnace, worker blocks in the south-east, the scrap yard in the north-west) keeps every street 20 m and every lane the width its mission asks for.
+
+### 3.0 Look targets (kr0's references, 2026-12-01)
+
+kr0's picks, links only (no image is copied into the repo or sent to any image model): Daniel Sklar's [foundry hall](https://cdnb.artstation.com/p/assets/images/images/003/634/643/large/daniel-sklar-foundry.jpg?1475846635) and [projects](https://danielskl.artstation.com/projects) ([The Core Must Fall](https://danielskl.artstation.com/projects/JrLg1D), [Corridor A113](https://danielskl.artstation.com/projects/rlnyyL)), Oleg Zherebin's [refinery depths](https://cdna.artstation.com/p/assets/images/images/050/052/482/large/oleg-zherebin-frame10.jpg?1653956054) and [casting floor](https://cdnb.artstation.com/p/assets/images/images/050/053/089/large/oleg-zherebin-highres3.jpg?1653957911), the [pack's own key art](https://blenderartists.org/uploads/default/original/4X/d/3/5/d35badfa7a8cc22b0b778db13e536692ed9237e1.jpeg), an [industrial canyon](https://media.fab.com/image_previews/gallery_images/cc94a0e8-8b2c-4503-a569-0f855c59c30e/756c0819-dae2-4e2b-9273-ba508afd62ab.jpg), a [stack skyline](https://media.craiyon.com/2025-07-21/WyJhhME7QeObhyy4b20T8A.webp) and a [Pinterest pin](https://www.pinterest.com/pin/88453580157363868/). Mining reads right; space-station gleam does not ("too spacey").
+
+What that means for Foundry 2, in our flat palette and 1 m voxels:
+- **Skyline:** a forest of tall thin stacks and chimneys receding into haze on every horizon, smoke columns from some; nothing cleaner than gunmetal and grey. Build: 60 to 90 m stack prims along the map's inner edge and in the filler blocks, the existing smog and fog for depth.
+- **Pipe canyon:** a deep slot, not an open lane: walls 30 to 50 m on both sides, pipes crossing overhead at several heights (14, 22, 32 m), cold grey light with warm sodium points. Build: raise the canyon fillers, add crossing pipe prims above the 12 m headroom.
+- **Casting hall and furnace:** a dark gunmetal interior lit by molten sodium orange from below: hanging ladles and crane hooks, catwalks at two levels, light shafts from a clerestory, vehicles and props at mech scale. Build: ladle and hook prims under the hall roof, two catwalk decks, the slag pours as the hall's light.
+- **Refinery depths:** dense layered decks round round vessels, warm light down in the gaps, dark tops. The voxelized refinery already has the decks; the look pass adds the warm glow.
+- **Avoid:** teal or neon light strips, clean white panels, sci-fi gloss, open empty plazas outside the Warden's floor.
 
 ### 3.1 Convoy: "The Slag Run", about 820 m (today 1,248 m)
 

@@ -130,7 +130,7 @@ namespace Hardlight.Runtime.Feel
         /// 1 - smoothstep(0.05, 0.5, t) as ever; with the smog on it is 0 (no clouds, no sun at any blend).
         public static float DaySkyWeight(float t, bool smog) => smog ? 0f : 1f - Smooth(0.05f, 0.5f, t);
         /// The smog look shows: a Foundry raid (not the Undercity) with `look smog` on.
-        public static bool SmogFor(bool foundry, bool undercity) => foundry && !undercity && Hardlight.Runtime.Dressing.LookProfile.Smog;
+        public static bool SmogFor(bool foundry, bool undercity) => foundry && !undercity && Hardlight.Runtime.Dressing.LookProfile.SmogOn;
         /// The built-in fog share the flat look mixes into a surface (HlInkLit: 0.35 + this): +0.25 under the smog, 0 otherwise.
         public const float SmogFlatFog = 0.25f;
         /// The smog sky's gradient curve (HlInkOutline: h = pow(h, this); 0 = the plain gradient): the ochre horizon fills the lower third of the sky and the teal comes in high.

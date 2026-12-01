@@ -118,7 +118,7 @@ namespace Hardlight.Gen.Maps
                 // pieces and prims, then the facts, the mission and the vault and relay spots from the file. The seed only names the level's dressing.
                 var fs = shapes as FoundryKitShapes ?? new FoundryKitShapes();
                 var flv = FoundryMapLevel.Ground(spec, seed);
-                foreach (var lot in spec.Lots) FoundryKitShapes.Stamp(flv.Grid, lot, fs.TryGet(lot.Shape, out var k) ? k : throw new FormatException("foundry lot '" + lot.Shape + "': unknown piece"));
+                foreach (var lot in spec.Lots) FoundryKitShapes.Stamp(flv.Grid, lot, fs.TryGet(lot.Shape, out var k) || IzKitShapes.Provider.TryGet(lot.Shape, out k) ? k : throw new FormatException("foundry lot '" + lot.Shape + "': unknown piece"));
                 FoundryMapLevel.StampSolids(spec, flv.Grid);
                 var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
                 FoundryMapLevel.Finish(spec, flv, f);
