@@ -1,4 +1,6 @@
-# Hardlight 2026-12-01: release draft (not pushed)
+# Hardlight 2026-12-01: released
+
+**Pushed 2026-12-01 on kr0's go:** build `2026-12-01.487332a95` (main 487332a95, Shoulder default camera and kr0's 2026-12-01 feedback fixes) to `kr0nies/metr0niks` `windows-hardlight` and `linux-hardlight`, version `20261201-0130-487332a95`. Checks: Linux preflight (100 s) frames avg 6.4 ms, p99 13.8 ms, 0 errors, 0 exceptions, 0 broken shaders, hash pin re-recorded (b5dbc7fdb); NO-GO on load time only (drop-in 22.4 s of 20, raid build 7.4 s of 5), accepted for this release. QA: LAN co-op equal StateHash to tick 4200, 120 s solo autopilot to tick 5400, 0 exceptions. The dry run below was at 78a994f91.
 
 Draft for the next itch push. Windows and Linux only (web is low priority, kr0 2026-12-01). Since the live itch build `20261129-2128-e183c8b37` (both channels, checked with `butler status kr0nies/metr0niks` on 2026-12-01). The final build id and sizes go in when the QA and red-test threads report green and kr0 says "cut release".
 
