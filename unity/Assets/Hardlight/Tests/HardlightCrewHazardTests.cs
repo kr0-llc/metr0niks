@@ -157,30 +157,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TripDamage_OlderThanTheWindow_FallsOut()   // GF-5
+        public void TripHits_OlderThanTheWindow_FallOut()   // GF-5
         {
             var r = UplinkWith();
-            Rounds(r, 0, 9);   // 36
-            Idle(r, 90);       // 1.5 s
-            Rounds(r, 0, 9);
-            Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "36 then 36 a window apart never trips");
-            Assert.AreEqual(36f, r.Hazards[0].Hit);
+            Rounds(r, 0, 3);   // 3 of 4
+            Idle(r, 120);      // 2 s
+            Rounds(r, 0, 3);
+            Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "3 then 3 a window apart never trips");
+            Assert.AreEqual(3f, r.Hazards[0].Hit);
         }
 
         [Test]
-        public void TripDamage_InsideTheWindow_AddsUp()   // GF-5
+        public void TripHits_InsideTheWindow_AddUp()   // GF-5
         {
             var r = UplinkWith();
-            Rounds(r, 0, 9); Idle(r, 60); Rounds(r, 0, 1);
-            Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "36 then 4 a second apart trips");
+            Rounds(r, 0, 3); Idle(r, 60); Rounds(r, 0, 1);
+            Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "3 then 1 a second apart trips");
         }
 
         [Test]
         public void TheTripsCredit_IsThePilotWithTheMostTriggerDamage()   // EX-5
         {
             var r = UplinkWith(players: 2);
-            Rounds(r, 0, 8);   // 32 from pilot 0
-            Rounds(r, 1, 2);   // pilot 1 crosses 40 with 8
+            Rounds(r, 0, 3);   // 3 from pilot 0
+            Rounds(r, 1, 1);   // pilot 1 crosses 4 with 1
             Assert.AreEqual(HazardState.Tell, r.Hazards[0].State);
             Assert.AreEqual(0, r.Hazards[0].By, "the bigger share, not the last round");
         }
@@ -189,7 +189,7 @@ namespace Hardlight.Tests
         public void ATiedTrip_GoesToTheLowerPilot()   // EX-5
         {
             var r = UplinkWith(players: 2);
-            Rounds(r, 1, 5); Rounds(r, 0, 5);
+            Rounds(r, 1, 2); Rounds(r, 0, 2);
             Assert.AreEqual(0, r.Hazards[0].By);
         }
 

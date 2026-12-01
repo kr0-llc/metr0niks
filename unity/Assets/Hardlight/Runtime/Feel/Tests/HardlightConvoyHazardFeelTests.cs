@@ -70,11 +70,18 @@ namespace Hardlight.Tests
             Assert.Greater(ConvoyHazardFeel.DropShake(10f), ConvoyHazardFeel.PourShake(10f));
         }
 
-        [Test] public void Footprint_ShowsArmedWithin60m_AndAlwaysInTheTell()
+        [Test] public void Footprint_ShowsOnlyInTheTell()   // kr0 2026-12-01 (09508d2a): no zone on the floor until it is tripped
         {
-            Assert.IsTrue(ConvoyHazardFeel.FootDue(HazardState.Armed, 59f));
-            Assert.IsFalse(ConvoyHazardFeel.FootDue(HazardState.Armed, 61f));
+            Assert.IsFalse(ConvoyHazardFeel.FootDue(HazardState.Armed, 5f));
             Assert.IsTrue(ConvoyHazardFeel.FootDue(HazardState.Tell, 500f));
+        }
+
+        [Test] public void AnArmedProp_PopsOnAHit_AndGrowsAsItBreaks()   // kr0 2026-12-01: easy to see it is destroyable
+        {
+            Assert.AreEqual(1f, ConvoyHazardFeel.HitScale(-1f, 0f, false), 1e-5f);
+            Assert.Greater(ConvoyHazardFeel.HitScale(0f, 0.25f, false), ConvoyHazardFeel.HitScale(-1f, 0.25f, false), "the pop");
+            Assert.Greater(ConvoyHazardFeel.HitScale(-1f, 0.75f, false), ConvoyHazardFeel.HitScale(-1f, 0.25f, false), "grows with the hits");
+            Assert.AreEqual(ConvoyHazardFeel.HitScale(-1f, 0.5f, true), ConvoyHazardFeel.HitScale(0f, 0.5f, true), 1e-5f, "no pop with reduced effects");
         }
 
         [Test] public void Cues_AreProportional_ADropIsLouderThanAHatch()

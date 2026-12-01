@@ -32,6 +32,7 @@ namespace Hardlight.Runtime.Ui
         ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
         LibCamsNudge,                                                            // side beat (kr0 2026-12-01, aef55fec): a Liberation's wave 2 (First Light: wave 3) is called and no State camera is down yet: go break them; fallback words
         LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
+        VaultRemind,                                                             // side beat (kr0 2026-12-01, 4cb4305d): a breachable vault is still shut and the local mech is hurt (under VaultHurtShare) or has gone VaultQuietSecs without a vault; at most VaultRemindMax a raid, VaultRemindGap apart; fallback words
         LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
         LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
@@ -108,6 +109,7 @@ namespace Hardlight.Runtime.Ui
         // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
         public const string TicksInbound = "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.";
         public const string LibCamsNudge = "Three State cameras watch this block. Look up, find them on the map, shoot them out.";
+        public const string VaultRemind = "Find a vault with Netsight. They have repair pods.";
         public const string TicksAgain = "They keep grabbing you. Dash the second a tick lands.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
         public const string OverclockFirst = "Careful overclocking you will end up overheated!";   // GDD-D189: kr0's line; the lines file carries it verbatim
@@ -135,6 +137,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.TicksInbound: return TicksInbound;
                 case CommsBeat.TickLatched: return TickLatched;
                 case CommsBeat.TicksAgain: return TicksAgain;
+                case CommsBeat.VaultRemind: return VaultRemind;
                 case CommsBeat.LibCamsNudge: return LibCamsNudge;
                 default: return null;
             }
@@ -153,7 +156,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: case CommsBeat.TicksAgain: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
-                case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
+                case CommsBeat.VaultRemind: case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
                 case CommsBeat.LibCamsNudge: case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
@@ -400,6 +403,7 @@ namespace Hardlight.Runtime.Ui
             if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
             if (Hardlight.Runtime.LowArmour.Low(r, m) && !r.TutActive) return Once(CommsBeat.LowArmour);   // P2 (DP-2): the frame is about to go
+            if (VaultRemindDue(r, m)) { vaultReminds++; vaultRemindTick = r.Tick; return CommsBeat.VaultRemind; }
             if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);
             return CommsBeat.None;
         }
@@ -412,7 +416,31 @@ namespace Hardlight.Runtime.Ui
 
         const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
-        public void Clear() { said = 0; ticksSince = 0; }
+        public void Clear() { said = 0; ticksSince = 0; vaultReminds = 0; vaultRemindTick = -1; }
+
+        /// kr0 2026-12-01 (4cb4305d): "remind users to get vaults if they haven't in a while or are hurt". Due while a vault can still be breached,
+        /// the raid is live and not the training, and the local mech is under VaultHurtShare of its armour or nothing opened a vault for
+        /// VaultQuietSecs (counted from the drop or the last vault cracked); VaultRemindGap apart and VaultRemindMax a raid.
+        public const float VaultHurtShare = 0.5f, VaultQuietSecs = 180f, VaultRemindGap = 90f;
+        public const int VaultRemindMax = 3;
+        int vaultReminds, vaultRemindTick = -1;
+        bool VaultRemindDue(Raid r, Mech m)
+        {
+            if (r.State != RaidState.Playing || m.Dead || r.TutActive || vaultReminds >= VaultRemindMax) return false;
+            int hz = FixedClock.Hz;
+            if (vaultRemindTick >= 0 && r.Tick - vaultRemindTick < VaultRemindGap * hz) return false;
+            bool any = false; int lastCrack = 0;
+            for (int i = 0; i < r.Vaults.Count; i++)
+            {
+                var v = r.Vaults[i];
+                if (v.Cracked) { if (v.CrackedTick > lastCrack) lastCrack = v.CrackedTick; continue; }
+                if (!r.VaultShut(i)) any = true;
+            }
+            if (!any) return false;
+            bool hurt = m.MaxArmor > 0f && m.Armor < VaultHurtShare * m.MaxArmor;
+            bool quiet = r.Tick - lastCrack >= VaultQuietSecs * hz;
+            return hurt || quiet;
+        }
 
         /// kr0 2026-12-01 (44dfcb32): ticks latched on the local hull since the last tick line; every TicksAgainEvery-th one is a reminder.
         int ticksSince;

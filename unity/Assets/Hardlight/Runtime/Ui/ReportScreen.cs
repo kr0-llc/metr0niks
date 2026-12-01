@@ -108,6 +108,7 @@ namespace Hardlight.Runtime.Ui
             reached = HlUi.Label(destroyed, "", 46, HlUi.Ink0, new Vector2(0, -108), new Vector2(LineW, 60), TextAnchor.MiddleCenter, true);
             newClimb = HlUi.Button(destroyed, PlayerWords.NewClimb, new Vector2(0, -262), new Vector2(600, 100), PInk.Pink, Continue, 56);
             BuildNewStrip(root);
+            BuildNewDetail(root);   // kr0 2026-12-01 (239269dd): click a new poster for a large view, on this screen (built last: on top)
             BuildCrack(root);
         }
 
@@ -127,6 +128,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Open(Raid r)
         {
+            CloseDetail();
             var g = game; var s = g.Campaign.Save;
             bool died = g.LastWasDeath;
             var snap = g.LastReport ?? Snapshot(r, g.LocalSlot);   // taken when the raid ended (round 2): my numbers in co-op, never P1's after a teardown
@@ -378,6 +380,41 @@ namespace Hardlight.Runtime.Ui
         /// Tests: the thumbnails on the strip now.
         public int StripShown => stripN;
 
+        // kr0 2026-12-01 (239269dd): "click on new art and get an enlarged preview without leaving this screen". The collection's large view, here.
+        readonly int[] stripCut = new int[StripMax];
+        RectTransform newDetail; RawImage newDetailPic; Text newDetailName;
+        public bool NewDetailOpen => newDetail != null && newDetail.gameObject.activeSelf;
+        void BuildNewDetail(RectTransform root)
+        {
+            var back = HlUi.Img(root, "NewDetail", null, new Color(0.02f, 0.015f, 0.05f, 0.92f), Vector2.zero, new Vector2(4000, 3000), Mid);
+            newDetail = back.rectTransform; back.raycastTarget = true;
+            var b = back.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => CloseDetail());
+            var pic = new GameObject("NewDetailPicture", typeof(RectTransform), typeof(RawImage)); pic.transform.SetParent(newDetail, false);
+            var rt = (RectTransform)pic.transform; rt.anchorMin = rt.anchorMax = rt.pivot = Mid; rt.anchoredPosition = new Vector2(0, 30);
+            newDetailPic = pic.GetComponent<RawImage>(); newDetailPic.raycastTarget = false;
+            newDetailName = HlUi.Label(newDetail, "", 44, Color.white, new Vector2(0, -490), new Vector2(900, 60), TextAnchor.MiddleCenter, true, 2f);
+            HlUi.Label(newDetail, "CLICK OR ESC TO CLOSE", 22, PInk.Hex("cfc8e0"), new Vector2(0, -535), new Vector2(900, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            newDetail.gameObject.SetActive(false);
+        }
+
+        /// Opens the strip's thumbnail j large; false when there is none.
+        public bool OpenNew(int j)
+        {
+            if (j < 0 || j >= stripN || newDetail == null) return false;
+            int i = stripCut[j]; var refs = Dressing.BoardRefs.Load();
+            int cut = System.Array.FindIndex(Dressing.BoardRefs.Cuts, c => c.Id == Collection.PosterIds[i]);
+            float aspect = cut >= 0 ? Dressing.BoardRefs.Cuts[cut].PicAspect : (StripW - 16) / (StripH - 16);
+            newDetailPic.texture = strip[j].texture; newDetailPic.uvRect = CollectionScreen.PictureUv(refs, i, aspect); newDetailPic.color = Color.white;
+            float w = Mathf.Min(1300f, 880f * aspect), h = w / aspect;
+            newDetailPic.rectTransform.sizeDelta = new Vector2(w, h);
+            newDetailName.text = $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)}";   // numbered as the collection numbers it
+            newDetail.gameObject.SetActive(true);
+            return true;
+        }
+
+        /// Closes the large view; true if one was open (HlGame's Esc closes it before leaving the report).
+        public bool CloseDetail() { bool was = NewDetailOpen; if (was) newDetail.gameObject.SetActive(false); return was; }
+
         void BuildNewStrip(RectTransform root)
         {
             stripHead = HlUi.Label(root, "NEW", 40, PInk.Pink, new Vector2(477, 405), new Vector2(240, 50), TextAnchor.MiddleCenter, true, 2.5f);
@@ -389,6 +426,7 @@ namespace Hardlight.Runtime.Ui
                 var go = new GameObject("Picture", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(card.rectTransform, false);
                 var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = rt.pivot = Mid; rt.sizeDelta = new Vector2(StripW - 16, StripH - 16);
                 strip[j] = go.GetComponent<RawImage>(); strip[j].raycastTarget = false;
+                { int jj = j; var b = card.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => OpenNew(jj)); }   // 239269dd
                 card.gameObject.SetActive(false);
             }
             stripHead.gameObject.SetActive(false);
@@ -401,6 +439,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Collection.PosterCuts && stripN < StripMax; i++)
             {
                 if (!Collection.Has(mask, i)) continue;
+                stripCut[stripN] = i;
                 var img = strip[stripN];
                 img.texture = CollectionScreen.AtlasOf(refs, i); img.color = refs != null ? Color.white : CollectionScreen.Shadow;   // an ad's thumbnail from the Commerce atlas
                 img.uvRect = CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16));

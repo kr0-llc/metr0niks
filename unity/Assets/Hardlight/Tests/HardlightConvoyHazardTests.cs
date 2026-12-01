@@ -69,12 +69,21 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TenMinigunRounds_DoNotTrip_EleventhDoes()
+        public void ThreeMinigunRounds_DoNotTrip_TheFourthDoes()   // kr0 2026-12-01 (09508d2a): a few hits, easy but deliberate
         {
             var r = With(HazardKind.Pour);
-            for (int i = 0; i < 9; i++) ShotThrough(r, 0);
-            r.updateConvoyHazards(); Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "36 of 40");
-            ShotThrough(r, 0); r.updateConvoyHazards(); Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "40");
+            for (int i = 0; i < 3; i++) ShotThrough(r, 0);
+            r.updateConvoyHazards(); Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "3 of 4");
+            r.Events.Clear();   // the hazards read this tick's events: the next round is a new one
+            ShotThrough(r, 0); r.updateConvoyHazards(); Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "4");
+        }
+
+        [Test]
+        public void TwoShotgunBlasts_TripIt()   // a shotgun shot counts 2
+        {
+            var r = With(HazardKind.Pour);
+            ShotThrough(r, 0, 1); r.updateConvoyHazards(); Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "one blast is not enough");
+            r.Events.Clear(); ShotThrough(r, 0, 1); r.updateConvoyHazards(); Assert.AreEqual(HazardState.Tell, r.Hazards[0].State);
         }
 
         [Test]

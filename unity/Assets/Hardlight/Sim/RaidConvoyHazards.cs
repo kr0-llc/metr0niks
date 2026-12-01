@@ -69,7 +69,7 @@ namespace Hardlight.Sim
     // r in 3D takes HazBurstCentre down to HazBurstEdge by squared distance, a mech (its feet + 2 m) HazBurstMech down to half; no shove, no block.
     // Live: the rects are live HazLiveTime (or the record's seconds): each PoolPulse a ground enemy on the floor takes HazLiveEnemyDps (EnemyHit B
     // LiveHitB), a grounded mech HazLiveMechDps (MechHit B 10) and HazLiveHeat; drones and jetting mechs are untouched.
-    // GDD-D195 (2), Proposed: the Convoy's one-shot hazards. A pilot's hits on the trigger (primary, heavy or splash) reach HazTripHp: HazardTell of tell,
+    // GDD-D195 (2), Proposed: the Convoy's one-shot hazards. A pilot's hits on the trigger (primary, heavy or splash) reach MissionTune.HazTripHits (weighted hits, kr0 2026-12-01): HazardTell of tell,
     // then it fires once and is spent. Pour: one slag pool per rect (RaidHazards.PourAt), D165's numbers, HazPourTime (or the record's Life). Drop: HazDropEnemy
     // to every ground enemy in a rect, drones under HazDropDroneY over it killed, HazDropMech to a mech and a shove HazDropShove out; its door stays shut.
     // A hazard never hurts the truck or a clamp (it walks Enemies and Mechs only, never TruckMech). Enemy fire and other hazards never count: the trigger reads
@@ -149,16 +149,16 @@ namespace Hardlight.Sim
                 {
                     case HlEv.Shot:
                         {
-                            float dmg = ev.V == 1 ? HlTune.ShotgunDmg : ev.V == 2 ? HlTune.PlasmaDmg : ev.V == 3 ? HlTune.RailDmg : Move.GunDmg;
+                            float dmg = ev.V == 1 || ev.V == 3 ? HazHitBig : HazHitOne;   // kr0 2026-12-01: hits, not damage (a shotgun or rail shot counts 2)
                             foreach (var hz in Hazards) if (hz.State == HazardState.Armed && segBox(hz.Rec, ev.X, ev.Y, ev.Z, ev.X2, ev.Y2, ev.Z2)) addTrip(hz, dmg, ev.A);
                             break;
                         }
                     case HlEv.Heavy:
                         if (ev.G == Grade.Miss && ev.X == Mechs[ev.A].X && ev.Z == Mechs[ev.A].Z) break;   // a whiff in place (RaidCombat's no-ATB heavy)
-                        foreach (var hz in Hazards) if (hz.State == HazardState.Armed && ballBox(hz.Rec, ev.X, ev.Y, ev.Z, 1.5f)) addTrip(hz, Move.PileDmg, ev.A);
+                        foreach (var hz in Hazards) if (hz.State == HazardState.Armed && ballBox(hz.Rec, ev.X, ev.Y, ev.Z, 1.5f)) addTrip(hz, HazHitBig, ev.A);
                         break;
                     case HlEv.BusterBlast:
-                        foreach (var hz in Hazards) if (hz.State == HazardState.Armed && ballBox(hz.Rec, ev.X, ev.Y, ev.Z, ev.V)) addTrip(hz, HlTune.BusterDmg, ev.A);
+                        foreach (var hz in Hazards) if (hz.State == HazardState.Armed && ballBox(hz.Rec, ev.X, ev.Y, ev.Z, ev.V)) addTrip(hz, HazHitBlast, ev.A);
                         break;
                 }
             }
@@ -166,9 +166,13 @@ namespace Hardlight.Sim
             foreach (var s in Shells)   // a mortar shell landing this tick (updateShells resolves it later in the tick)
             {
                 if (s.T > dt || s.By < 0 || s.By >= n) continue;
-                foreach (var hz in Hazards) if (hz.State == HazardState.Armed && ballBox(hz.Rec, s.X, s.Y, s.Z, Move.MortarSplash)) addTrip(hz, HlTune.MortarCentre, s.By);
+                foreach (var hz in Hazards) if (hz.State == HazardState.Armed && ballBox(hz.Rec, s.X, s.Y, s.Z, Move.MortarSplash)) addTrip(hz, HazHitBig, s.By);
             }
         }
+
+        /// <summary>kr0 2026-12-01 (09508d2a): what one pilot hit on a trigger counts toward MissionTune.HazTripHits: a minigun or plasma round 1, a
+        /// shotgun or rail shot, a heavy or a mortar shell 2, a bunker-buster blast 4. A few deliberate hits trip it; a stray round never does.</summary>
+        public const float HazHitOne = 1f, HazHitBig = 2f, HazHitBlast = 4f;
 
         void addTrip(ConvoyHazard hz, float dmg, int by)
         {
@@ -182,7 +186,7 @@ namespace Hardlight.Sim
             hz.HitTicks.Add(Tick); hz.HitDmg.Add(dmg); hz.HitBy.Add(by);
             float sum = 0f; foreach (float d in hz.HitDmg) sum += d;
             hz.Hit = sum;
-            if (hz.Hit < Tune.HazTripHp) return;
+            if (hz.Hit < Tune.HazTripHits - 1e-4f) return;
             by = topHitter(hz, by);   // EX-5: the credit is the pilot with the most damage in the window, not whoever crossed the line
             hz.By = by; hz.State = HazardState.Tell; hz.T = 0; hazTripped = true; hz.HitTicks.Clear(); hz.HitDmg.Clear(); hz.HitBy.Clear();
             hz.TellTicks = Math.Max(1, DetMath.ToInt(Tune.HazTell * FixedClock.Hz + 0.5f));
@@ -442,7 +446,7 @@ namespace Hardlight.Sim
         public bool DevTripHazard(int i, int by = 0)
         {
             if (i < 0 || i >= Hazards.Count || Hazards[i].State != HazardState.Armed) return false;
-            addTrip(Hazards[i], Math.Max(0f, Tune.HazTripHp - Hazards[i].Hit), by);
+            addTrip(Hazards[i], Math.Max(0f, Tune.HazTripHits - Hazards[i].Hit), by);
             return true;
         }
 

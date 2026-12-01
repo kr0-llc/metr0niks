@@ -645,6 +645,22 @@
       ]
     },
     {
+      "event": "VaultRemind",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.vault-remind",
+      "note": "kr0 2026-12-01 (4cb4305d): hurt, or a long time without a vault; first variant is kr0's own words",
+      "variants": [
+        "Find a vault with Netsight. They have repair pods.",
+        "You're running hot and thin. TAB, find a vault, take its pod.",
+        "State vaults still shut out there. Netsight shows them. Repairs inside."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
       "event": "LowArmour",
       "speaker": "spooky-j",
       "proposed": true,

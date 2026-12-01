@@ -445,7 +445,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Lobby) LeaveLobby();
                 else if (Phase == Phase.Garage) SettingsOpen = true;   // kr0 2026-11-23 (994d1d2f): Esc in the garage opens Settings; BACK leaves
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
-                else if (Phase == Phase.Report) ShowGarage();
+                else if (Phase == Phase.Report) { if (!report.CloseDetail()) ShowGarage(); }   // 239269dd: Esc closes a large new poster first
                 else if (Phase == Phase.CityMap) { if (!cityMap.Back()) MapToGarage(); }   // GDD-D230 (8): a camera move finishes, the district backs up to orbit, orbit to the garage
                 else if (Phase == Phase.Collection) { if (!collection.CloseDetail()) CloseCollection(); }   // a6026d0a: Esc closes the large poster first
                 else if (Phase == Phase.RestStop) { if (!safehouse.CancelDeal()) SettingsOpen = true; }   // GDD-D153 (8): Esc backs out of a selected Defector deal; with none selected it opens Settings like the garage (kr0 2026-12-01, d954c83d: Esc never drops you to the title)

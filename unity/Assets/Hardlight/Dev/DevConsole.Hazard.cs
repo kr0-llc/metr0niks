@@ -52,7 +52,7 @@ namespace Hardlight.Dev
                 var hz = r.Hazards[i];
                 sb.Append("\n ").Append(i).Append(' ').Append(hz.Rec.Name.Length > 0 ? hz.Rec.Name : "#" + hz.Rec.Id).Append(' ').Append(hz.Rec.Kind.ToString().ToLowerInvariant())
                   .Append(" (").Append(F(hz.Rec.CX)).Append(", ").Append(F(hz.Rec.CY)).Append(", ").Append(F(hz.Rec.CZ)).Append(") ").Append(hz.State.ToString().ToLowerInvariant());
-                if (hz.State == HazardState.Armed && hz.Hit > 0f) sb.Append(' ').Append(F(hz.Hit)).Append('/').Append(F(r.Tune.HazTripHp));
+                if (hz.State == HazardState.Armed && hz.Hit > 0f) sb.Append(' ').Append(F(hz.Hit)).Append('/').Append(F(r.Tune.HazTripHits));
                 if (hz.Kills > 0) sb.Append(" x").Append(hz.Kills);
             }
             return sb.ToString();

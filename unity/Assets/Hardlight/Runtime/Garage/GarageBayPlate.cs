@@ -30,7 +30,8 @@ namespace Hardlight.Runtime.Garage
         /// beside the shutter (with the Krew's gear and triangle), its 0 brand pink with the slash behind it. It replaces the tag on the pad's front lip (2026-11-21). The decal's centre
         /// on the plate (u from the left, v from the foot), its width as a share of the plate's width, and how much of its paint shows.
         public const string GraffitiPath = "Ui/Garage/graffiti-kr0";
-        public const float GraffitiU = 0.385f, GraffitiV = 0.605f, GraffitiW = 0.08f, GraffitiAlpha = 0.8f;
+        /// kr0 2026-12-01 (68c5cafd, "kr0 can [be] smaller and hidden. it's an easter egg"): less than half the size, faded, lower on the same wall (was 0.385, 0.605, 0.08, 0.8).
+        public const float GraffitiU = 0.372f, GraffitiV = 0.55f, GraffitiW = 0.034f, GraffitiAlpha = 0.5f;
         Transform graffiti;
         public Transform Graffiti => graffiti;
         Camera cam; GarageMech mech; GarageStage stage; Transform quad, rain; Material rainMat; Texture2D plate; float plateAspect = 2752f / 1536f; bool up;

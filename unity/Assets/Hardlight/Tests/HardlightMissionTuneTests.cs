@@ -60,7 +60,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(10f, t.HazLiveHeat);
             Assert.AreEqual(0.5f, t.HazLiveReachY);
             Assert.AreEqual(0.25f, t.HazBossMul, "EX-1");
-            Assert.AreEqual(1.5f, t.HazTripWindow, "GF-5");
+            Assert.AreEqual(2f, t.HazTripWindow, "GF-5");
+            Assert.AreEqual(4f, t.HazTripHits, "kr0 2026-12-01: a few hits");
         }
 
         [Test]
