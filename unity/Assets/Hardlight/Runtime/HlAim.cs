@@ -33,18 +33,28 @@ namespace Hardlight.Runtime
         public static Vector3 Point(Vector3 o, Vector3 d, Vector3 pivot, Vector3 feet, Raid raid, out bool onEnemy) => Point(o, d, pivot, feet, raid, out onEnemy, out _);
 
         /// The same, with the id of the enemy the ray stops on (0 when it stops on the district or the floor): the crew Flag reads it.
-        public static Vector3 Point(Vector3 o, Vector3 d, Vector3 pivot, Vector3 feet, Raid raid, out bool onEnemy, out int enemyId)
+        public static Vector3 Point(Vector3 o, Vector3 d, Vector3 pivot, Vector3 feet, Raid raid, out bool onEnemy, out int enemyId) => Point(o, d, pivot, feet, raid, false, out onEnemy, out enemyId);
+
+        public const float TopSkipH = 12f;
+
+        /// enemiesFromLens: enemies count from the lens on (the Top-down cursor: an enemy drawn between the lens and the mech is under it on
+        /// screen); the district is still skipped to the pivot's depth (walls by the lens are faded out of the way).
+        public static Vector3 Point(Vector3 o, Vector3 d, Vector3 pivot, Vector3 feet, Raid raid, bool enemiesFromLens, out bool onEnemy, out int enemyId)
         {
             enemyId = 0;
             float skip = Mathf.Max(0f, Vector3.Dot(pivot - o, d));   // at the pivot's depth the ray is at the pivot's height (the shoulder offset is level), so it never starts below the feet
+            float eskip = enemiesFromLens ? 0f : skip;
+            // the Top-down lens looks down past the mech, so ground nearer the lens than the mech is in view too: the district counts once the
+            // ray is TopSkipH over the feet (a faded wall up by the lens never takes the shot, the street under the cursor does)
+            if (enemiesFromLens) skip = d.y < -1e-3f ? Mathf.Max(0f, (o.y - (feet.y + TopSkipH)) / -d.y) : skip;
             float best = Reach; onEnemy = false;
             foreach (var e in raid.Enemies)
             {
                 if (!e.Alive) continue;
-                if (Raid.RaySphere(o.x, o.y, o.z, d.x, d.y, d.z, e.X, e.CentreY, e.Z, Raid.HitRadius(e), out float t) && t > skip && t < best) { best = t; onEnemy = true; enemyId = e.Id; }
+                if (Raid.RaySphere(o.x, o.y, o.z, d.x, d.y, d.z, e.X, e.CentreY, e.Z, Raid.HitRadius(e), out float t) && t > eskip && t < best) { best = t; onEnemy = true; enemyId = e.Id; }
             }
             var s = o + d * skip;
-            if (raid.District.Ray(s.x, s.y, s.z, d.x, d.y, d.z, best - skip, out _, out _, out _, out float wd) && skip + wd < best) { best = skip + wd; onEnemy = false; enemyId = 0; }
+            if (best > skip && raid.District.Ray(s.x, s.y, s.z, d.x, d.y, d.z, best - skip, out _, out _, out _, out float wd) && skip + wd < best) { best = skip + wd; onEnemy = false; enemyId = 0; }
             else if (!onEnemy && d.y < -1e-3f)
             {
                 // the grid has no cell there (off its edge or below its floor row): meet the floor plane under where the ray comes down

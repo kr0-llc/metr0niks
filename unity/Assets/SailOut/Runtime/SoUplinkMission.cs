@@ -18,11 +18,18 @@ namespace SailOut
         public float ZoneRadius = 220f, HackSeconds = 60f, HoldSeconds = 1.5f, Reach = 12f;
         public Material[] KrewScreens, KrewHolos;
 
-        enum Phase { Waiting, Relays, Ready, Hacking, Taken }
+        enum Phase { Waiting, Relays, Ready, Hacking, Taken, Failed }
         Phase phase = Phase.Waiting;
         readonly List<Beacon> beacons = new List<Beacon>();
         Beacon terminal;
         float hold, hackT, msgT;
+
+        // The drones' hooks (SoDrones): a run counter that grows at every (re)start, the splice count, whether the run is on, and Fail.
+        public int RunId { get; private set; }
+        public int Spliced => beacons.FindAll(b => b.Done).Count;
+        public bool Running => phase == Phase.Relays || phase == Phase.Ready || phase == Phase.Hacking;
+        public bool Over => phase == Phase.Taken || phase == Phase.Failed;
+        public void Fail(string why) { if (!Running) return; phase = Phase.Failed; hold = 0f; Say(why + ". R: run it again.", 999f); }
         string msg;
 
         sealed class Beacon { public Transform Root; public Vector3 Base; public Renderer Beam; public Light Light; public bool Done; public string Name; }
@@ -75,7 +82,7 @@ namespace SailOut
                 beacons.Add(MakeBeacon(Relays[i], RelayNames != null && i < RelayNames.Length ? RelayNames[i] : "relay " + (i + 1), Cyan));
             terminal = MakeBeacon(Terminal, "Uplink terminal", Pink);
             terminal.Root.gameObject.SetActive(false);
-            phase = Phase.Relays;
+            phase = Phase.Relays; RunId++;
             Say($"Splice the {Relays.Length} relays: fly or climb to each cyan beam and hold E.");
         }
 
@@ -238,6 +245,7 @@ namespace SailOut
                 case Phase.Hacking:
                     float left = Mathf.Max(0f, HackSeconds - hackT);
                     title = $"<color=#ff4f9a>UPLINK HACK  {(int)left / 60}:{(int)left % 60:00}</color>"; line = $"Krew signal {hackT / HackSeconds * 100f:0}%"; break;
+                case Phase.Failed: title = "<color=#ff4f9a>RUN FAILED</color>"; line = "Bell-E is down. R: run it again"; break;
                 default: title = "<color=#ff4f9a>UPL1NK TAKEN</color>"; line = "Mission complete. R: run it again"; break;
             }
             GUI.Label(new Rect(box.x, box.y + 8, box.width, 40), title, big);

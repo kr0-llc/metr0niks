@@ -207,6 +207,7 @@ namespace Hardlight.Runtime.Ui
             s.world = OrbitWorld.Create(g != null ? g.transform : null);
             s.Build();
             CityMapFx.Attach(s);   // the feel layer (juicer): pulses, drift, flashes, card pops, sounds; reads the map, never changes it
+            s.Cursors = CoopCursors.Attach(s, s.rootRt, () => g != null && g.Link != null ? g.Link.Peer : null);   // co-op: the partners' hands (slice D)
             c.gameObject.SetActive(false); s.world.gameObject.SetActive(false);
             return s;
         }
@@ -232,7 +233,7 @@ namespace Hardlight.Runtime.Ui
             var bk = HlUi.Img(rootRt, "Bank", HlUi.Panel, Ink, BankAt, new Vector2(230, 52), new Vector2(0.5f, 0.5f));
             BankText = HlUi.Label(bk.rectTransform, "", 28, Cream, Vector2.zero, new Vector2(210, 48), TextAnchor.MiddleCenter, true);
             BuildCrack(rootRt);   // GDD-D158: the op meter
-            DaoFeed.Build(rootRt, () => game != null && game.Campaign != null && !game.InCoop, () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left
+            DaoFeed.Build(rootRt, () => DaoFeedShows(game), () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left; in co-op too (slice D2: briefings play only for the clicker)
 
             BuildOrbitCard();
             BuildDistrictUi();
@@ -248,6 +249,8 @@ namespace Hardlight.Runtime.Ui
                 HlUi.Img(rootRt, "Bracket", null, Pink, p + new Vector2(0, -s.y * 16), new Vector2(6, 36), new Vector2(0.5f, 0.5f));
             }
             black = HlUi.Img(rootRt, "Black", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            DropText = HlUi.Label(black.transform, "", 44, Cream, Vector2.zero, new Vector2(1400, 200), TextAnchor.MiddleCenter, true, 2f); DropText.raycastTarget = false;   // co-op: the room's countdown on the black (slice D2)
+            PilotStrip = HlUi.Label(rootRt, "", 20, Cream, StripAt, new Vector2(900, 30), TextAnchor.MiddleLeft, true, 1.5f); PilotStrip.raycastTarget = false; PilotStrip.supportRichText = true;
         }
 
         static RectTransform Card(Transform parent, Vector2 pos, Vector2 size)
@@ -351,7 +354,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on)
         {
-            if (on) { Sync(); state.Open(); msg = ""; blackOn = false; started = false; world.ShowOrbit(true); }
+            if (on) { Sync(); if (!Shared || !sharedOpened) state.Open(); sharedOpened = Shared; msg = ""; blackOn = false; started = false; PlaceForPhase(); }
             gameObject.SetActive(on);
             if (world.gameObject.activeSelf != on) world.gameObject.SetActive(on);
             if (on) Refresh();
@@ -364,8 +367,8 @@ namespace Hardlight.Runtime.Ui
         public void Refresh()
         {
             Sync();
-            if (state.District != Garage && (Ops.Get(state.District) == null || (state.State(state.District) == DistrictState.Locked && !(Progress != null && Progress.InOp && Progress.Op == state.District))))
-            { state.District = CityMapState.DefaultDistrict(Progress, Opening); if (state.Phase != MapPhase.Orbit) { state.Phase = MapPhase.Orbit; world.ShowOrbit(true); } }
+            if (!Following && state.District != Garage && (Ops.Get(state.District) == null || (state.State(state.District) == DistrictState.Locked && !(Progress != null && Progress.InOp && Progress.Op == state.District))))
+            { state.District = CityMapState.DefaultDistrict(Progress, Opening); state.Seq++; if (state.Phase != MapPhase.Orbit) { state.Phase = MapPhase.Orbit; world.ShowOrbit(true); } }   // a guest shows the host's pick (slice D)
             var p = Progress;
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
             FillCrack(p);
@@ -438,8 +441,9 @@ namespace Hardlight.Runtime.Ui
             DistrictTitle.text = OpFlow.Name(op.District).ToUpperInvariant();
             DistrictTag.text = Tags[id].ToUpperInvariant();
             bool inOp = p != null && p.InOp && p.Op == id;
+            if (Shared) inOp = inOp && !Following && state.RoomOp == id;   // fix pass M2: a guest's own op is not the room's; no LEAVE OP or SAVE CODE on its shared map
             LeaveButton.gameObject.SetActive(inOp); if (inOp) HlUi.SetText(LeaveButton, LeaveLabel(id));
-            { var code = game != null ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
+            { var code = game != null && !Following ? game.ResumeCode() : null; codeButton.gameObject.SetActive(code != null); if (code != null) HlUi.SetText(codeButton, "COPY " + PlayerWords.SaveCodeCaps + " · " + HlGame.ShortCode(code)); }
 
             var rows = state.Rows(id);
             int v = Mathf.Clamp(state.Viewed, 0, rows.Length - 1);
@@ -454,15 +458,16 @@ namespace Hardlight.Runtime.Ui
                 nodeTags[i].Back.color = i == v ? Cream : ChipBack;
             }
             var row = rows[v];
-            StepHead.text = $"STEP {v + 1} OF {rows.Length} · {(row.Mark == StepMark.Done ? "DONE" : row.Mark == StepMark.Current ? "NEXT" : "AHEAD")}";
+            StepHead.text = $"STEP {v + 1} OF {rows.Length} · {(state.Skipped(id, v) ? SkippedWord : row.Mark == StepMark.Done ? "DONE" : row.Mark == StepMark.Current ? "NEXT" : "AHEAD")}";   // fix pass S3: the room plays past a ?
             StepName.text = StepTitle(row.Kind);
             StepJob.text = JobLine(row.Kind, op.Boss);
             StepWaits.text = WaitsLine(row.Kind, op.Boss);
             Holo.Show(row.Kind);
-            StepNote.text = NoteFor(game != null ? game.Campaign : null, id);
+            StepNote.text = Shared ? CoopNote(game != null ? game.Campaign : null, id, state.DeployStep(id), state.Skipped(id, state.RoomStep)) : NoteFor(game != null ? game.Campaign : null, id);
             StepMsg.text = state.Phase != MapPhase.Orbit ? msg : "";
-            HlUi.SetText(DeployButton, state.DeployLabel(id));
-            bool on = DeployEnabled;
+            bool room = Shared && (RoomCanDeploy || state.IsReady(CoopSlot));   // a district the host cannot play shows why on every map (OP n IN PROGRESS, LOCKED; fix pass M2)
+            HlUi.SetText(DeployButton, room ? state.CoopDeployLabel(CoopConnected, CoopSlot, Who) : state.DeployLabel(id));   // GDD-D232 (4): the vote's words in a room
+            bool on = room || (!Shared && DeployEnabled);
             DeployButton.interactable = on; DeployButton.image.color = on ? Pink : SoonGunmetal;
             deployText.fontSize = on ? 38 : 24; deployText.color = on ? Color.white : LockGlyph;
             deployLock.gameObject.SetActive(!on);
@@ -491,6 +496,8 @@ namespace Hardlight.Runtime.Ui
             bool busy = Busy, orbit = state.Phase == MapPhase.Orbit, dist = state.Phase != MapPhase.Orbit;
             Set(orbitUi, orbit && !busy); Set(districtUi, state.Phase == MapPhase.District && !busy);
             world.ShowPart(orbit || busy, dist);
+            string strip = Shared ? StripLine(state, CoopConnected, Who) : "";   // slice D2: who is in the room, where, and who voted
+            if (PilotStrip.text != strip) PilotStrip.text = strip;
             var hr = hint.rectTransform; hr.anchoredPosition = orbit ? HintOrbitAt : HintDistrictAt; hr.sizeDelta = orbit ? HintOrbitSize : HintDistrictSize;
             hint.text = orbit ? (Opening ? "ENTER GARAGE · ESC BACK" : "1-4 PICK A DISTRICT · ENTER " + state.OrbitLabel(state.District) + " · ESC GARAGE") : "CLICK A STEP · 1-6 · ENTER DEPLOY · ESC ORBIT";
         }
@@ -509,6 +516,7 @@ namespace Hardlight.Runtime.Ui
         public bool Select(int id)
         {
             if (state.Phase != MapPhase.Orbit || Busy) return false;
+            if (Following) { if (id == state.District) return false; Remote(MapIntent.Pick, id); return true; }   // co-op guest: the host decides
             Sync();
             if (!state.Apply(MapIntent.Pick, id)) return false;
             msg = ""; Refresh();
@@ -523,7 +531,8 @@ namespace Hardlight.Runtime.Ui
             if (state.Phase != MapPhase.Orbit || Busy) return "not now";
             Acted();
             if (!StartEnabled) return "not available";
-            if (state.District == Garage) { game.ShowGarage(); return null; }   // GDD-D181: GO TO GARAGE
+            if (state.District == Garage) { game.MapToGarage(); return null; }   // GDD-D181: GO TO GARAGE (each pilot to their own, GDD-D232 (5))
+            if (Following) { Remote(MapIntent.Dive, 0); return null; }
             Sync();
             if (!state.Apply(MapIntent.Dive)) return "not available";
             msg = "";
@@ -537,6 +546,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (Busy) return;
             Acted();
+            if (Following) { if (state.Phase != MapPhase.Orbit) Remote(MapIntent.Orbit, 0); return; }
             if (!state.Apply(MapIntent.Orbit)) return;
             msg = ""; world.ShowOrbit(false); Refresh();
         }
@@ -545,6 +555,7 @@ namespace Hardlight.Runtime.Ui
         public bool ViewStep(int i)
         {
             Acted();
+            if (!Busy && Following) { if (state.Phase != MapPhase.District || i == state.Viewed || i >= world.NodeCount) return false; Remote(MapIntent.View, i); return true; }
             if (Busy || !state.Apply(MapIntent.View, i)) return false;
             Feel.UiSfx.Play(Feel.Sfx.UiClick);
             Refresh();
@@ -556,6 +567,13 @@ namespace Hardlight.Runtime.Ui
         {
             if (state.Phase != MapPhase.District || Busy) return "not now";
             Acted(); Sync();
+            if (Shared)   // GDD-D232 (4): in a room DEPLOY is this pilot's vote (press again to take it back); every connected pilot's starts the countdown
+            {
+                bool on = !state.IsReady(CoopSlot);
+                if (Following) { Remote(on ? MapIntent.Deploy : MapIntent.Cancel, state.District); return null; }   // fix pass S1: a vote names its district
+                if (on && !RoomCanDeploy) return "not available";
+                state.Vote(CoopSlot, on); msg = ""; Refresh(); return null;
+            }
             if (!DeployEnabled) return "not available";
             int id = state.District;
             if (state.DeployIsStop(id)) return StartOp(id);
@@ -584,10 +602,14 @@ namespace Hardlight.Runtime.Ui
         /// Esc: a camera move or the black finishes; the district goes back to orbit. False in orbit (HlGame opens the garage).
         public bool Back()
         {
+            if (Shared && state.Phase == MapPhase.Deploying) { WithdrawVote(); return true; }   // slice D2: Esc in the room's countdown takes this pilot's vote back
             if (Busy) { Snap(); return true; }
             if (state.Phase == MapPhase.District) { PressOrbit(); return true; }
             return false;
         }
+
+        /// This pilot's DEPLOY vote off (co-op): the host's countdown stops and every map comes back to the district.
+        public void WithdrawVote() { if (!state.IsReady(CoopSlot)) return; if (Following) Remote(MapIntent.Cancel, 0); else { state.Vote(CoopSlot, false); Refresh(); } }
 
         /// Finishes a camera move (and the black after a rush) now.
         public void Snap()
@@ -596,6 +618,194 @@ namespace Hardlight.Runtime.Ui
             world.Snap();
             if (blackOn) Tick(BlackTime);
             else Refresh();
+        }
+
+        // ---- co-op (slice D, GDD-D232, TDD-D56): the host's machine owns the map's state and the room hears it (NetHost.SetMapState); a guest's
+        // clicks go to the host as intents (Remote) and its view follows the host's MapState (TakeState). Any pilot can navigate: last action wins.
+
+        /// The map is the room's (host or guest): showing it keeps the room's state instead of opening fresh.
+        public bool Shared { get => shared; set { if (shared == value) return; shared = value; sharedOpened = false; state.UseRoom = value; } }   // M2: a shared map reads the room view
+        bool shared, sharedOpened;
+        /// Set while this machine is a guest on the shared map: an intent goes to the host and is not applied here.
+        public Action<MapIntent, int> Remote;
+        public bool Following => Remote != null;
+        public CoopCursors Cursors { get; private set; }
+
+        // ---- the room as this machine sees it (HlGame sets these each frame of a net session): my slot, the connected slots, the names
+        public int CoopSlot;
+        public byte CoopConnected;
+        public Func<int, string> CoopName;
+        public Text PilotStrip { get; private set; }
+        public Text DropText { get; private set; }
+        public static readonly Vector2 StripAt = new Vector2(-250, 392);
+        /// The host can play the selected district as the room's op (its own campaign: open, no other op in progress, built).
+        public bool RoomCanDeploy => Ops.Get(state.District) != null && state.DeployEnabled(state.District);
+        /// Dao's feed shows whenever a campaign is loaded, co-op too; a click briefs only the clicker (GDD-D232, slice D2).
+        public static bool DaoFeedShows(HlGame g) => g != null && g.Campaign != null;
+        string Who(int slot) => CoopName != null ? CoopName(slot) : "PILOT " + (slot + 1);
+
+        /// The room's countdown started on the host: the rush and the black here, the same view the guests follow.
+        public void CoopStart() { var old = state.Phase; int d = state.District; if (state.CoopDeploy() && gameObject.activeInHierarchy) Follow(old, d, false); }
+        /// The room's countdown stopped (an un-ready, a join): back to the district.
+        public void CoopCancel() { var old = state.Phase; int d = state.District; if (state.Apply(MapIntent.Cancel) && gameObject.activeInHierarchy) Follow(old, d, false); }
+        /// A word for the host's step card (the room's op could not be set).
+        public void CoopNote(string line) { msg = line ?? ""; if (gameObject.activeInHierarchy) Refresh(); }
+        /// The countdown on the black: DROPPING IN n and the room's mission line (empty hides it).
+        public void SetCountdown(double secs, string line, bool starting = false)
+        {
+            string t = Shared && blackOn && (secs >= 0 || starting) ? CountdownWord(secs, starting) + (string.IsNullOrEmpty(line) ? "" : "\n<size=26>" + line + "</size>") : "";
+            if (DropText.text != t) DropText.text = t;
+        }
+        /// DROPPING IN n while the room counts down; DEPLOYING from its last quarter second until the raid shows (the host builds the raid
+        /// then; fix pass S2: never a held 1).
+        public static string CountdownWord(double secs, bool starting) => starting || secs < 0.25 ? "DEPLOYING" : $"DROPPING IN {Mathf.CeilToInt((float)secs)}";
+
+        /// The room's pilots: P1 name, MAP or IN THE GARAGE, READY. Empty out of a room.
+        public static string StripLine(CityMapState m, byte connected, Func<int, string> who)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int s = 0; s < CityMapState.MaxSlots; s++)
+            {
+                if ((connected >> s & 1) == 0) continue;
+                if (sb.Length > 0) sb.Append("     ");
+                var col = ColorUtility.ToHtmlStringRGB(CoopCursors.SlotColours[s]);
+                sb.Append("<color=#").Append(col).Append(">P").Append(s + 1).Append(' ').Append(who != null ? who(s) : "PILOT " + (s + 1)).Append("</color> · ")
+                  .Append(m.IsInGarage(s) ? "IN THE GARAGE" : "MAP");
+                if (m.IsReady(s)) sb.Append(" · <color=#").Append(ColorUtility.ToHtmlStringRGB(Amber)).Append(">READY</color>");
+            }
+            return sb.ToString();
+        }
+
+        public const string SkippedWord = "? SKIPPED IN CO-OP", CountsLine = "COUNTS FOR YOUR OP", FreeLine = "FREE RAID · YOUR OP DOES NOT MOVE";
+
+        /// GDD-D232 (3): the room's step moves this pilot's own op (the OpFlow.JoinRoomOp rule: the same op at that step, or its ? just before
+        /// it; or no op and the room starts this one at step 1, open and not taken), or it plays as a free raid.
+        public static bool CountsForMe(Campaign c, int opId, int play)
+        {
+            var p = c != null ? c.Progress : null; var op = Ops.Get(opId); if (p == null || op == null) return false;
+            if (p.InOp) return p.Op == opId && (p.Step == play || (p.Step + 1 == play && Ops.IsRestStop(op.Route[p.Step])));
+            return play == 0 && p.IsUnlocked(opId) && !p.IsDone(opId);
+        }
+        /// The step card's small print in a room: whether the step counts for this pilot, and a skipped ? (fix pass M2, S3).
+        public static string CoopNote(Campaign c, int opId, int play, bool skippedStop) =>
+            (CountsForMe(c, opId, play) ? CountsLine : FreeLine) + (skippedStop ? $". The room plays step {play + 1}: a ? is skipped in co-op." : ".");
+
+        /// The host's own campaign into the room view each frame (roomOp, roomPlay: OpFlow.RoomOp). True when it changed (redrawn).
+        public bool FillRoom(int roomOp, int roomPlay)
+        {
+            Sync(); bool ch = state.FillRoom(roomOp, roomPlay);
+            if (ch && gameObject.activeInHierarchy && !Busy) Refresh();
+            return ch;
+        }
+        /// The room's countdown is on this map's black (the co-op splash shows over it).
+        public bool CoopBlack => Shared && blackOn && state.Phase == MapPhase.Deploying;
+
+        /// The host's state for a room before its map was ever shown: the default district in orbit.
+        public void PrimeShared() { if (sharedOpened) return; Sync(); state.Open(); sharedOpened = true; }
+
+        /// The host's MapState arrived (guest): the view follows it, diving or backing out as the host's map did. Instant on a first look (a
+        /// late join or a rejoin). False when the bytes did not read.
+        public bool TakeState(byte[] encoded, bool instant = false)
+        {
+            var oldPh = state.Phase; int oldD = state.District;
+            Sync();
+            if (state.Decode(encoded) != null) return false;
+            sharedOpened = true;
+            if (gameObject.activeInHierarchy) Follow(oldPh, oldD, instant);
+            return true;
+        }
+
+        /// A guest's intent on the host (slot: who sent it; last action wins). True when the map changed. A guest cannot deploy, cancel or
+        /// leave an op through the room (DEPLOY is a vote, slice D2).
+        public bool ApplyRemote(int slot, MapIntent k, int arg)
+        {
+            if (k == MapIntent.Deploy || k == MapIntent.Cancel)   // slice D2: a guest's DEPLOY is its vote (on, or off again); the host's map holds it
+            {
+                Sync();
+                bool on = k == MapIntent.Deploy;
+                if (on && (state.Phase != MapPhase.District || !RoomCanDeploy || arg != state.District)) return false;   // S1: a stale vote for a district no longer on screen is dropped
+                bool ch = state.Vote(slot, on); if (ch && gameObject.activeInHierarchy) Refresh(); return ch;
+            }
+            if (k != MapIntent.Pick && k != MapIntent.Dive && k != MapIntent.Orbit && k != MapIntent.View) return false;
+            if (blackOn || state.Phase == MapPhase.Deploying) return false;
+            var oldPh = state.Phase; int oldD = state.District;
+            Sync();
+            if (!state.Apply(k, arg)) return false;
+            if (gameObject.activeInHierarchy) Follow(oldPh, oldD, false);
+            return true;
+        }
+
+        // The view after the state moved under it: the dive, the way back to orbit or a plain redraw.
+        void Follow(MapPhase oldPh, int oldD, bool instant)
+        {
+            msg = "";
+            if (state.Phase == MapPhase.Deploying)   // the room's countdown (slice D2): the rush, then the black with its count; the net starts the drop
+            {
+                if (oldPh != MapPhase.Deploying)
+                {
+                    started = true;
+                    if (instant || oldPh == MapPhase.Orbit || oldD != state.District) { world.ShowDistrict(); blackOn = true; blackT = BlackTime; SetBlack(1f); }
+                    else world.Rush(() => { blackOn = true; blackT = 0f; });
+                }
+                Refresh(); return;
+            }
+            if (oldPh == MapPhase.Deploying) { blackOn = false; SetBlack(0f); world.ShowDistrict(); oldPh = MapPhase.District; }   // the countdown stopped
+            var ph = state.Phase == MapPhase.Deploying ? MapPhase.District : state.Phase;
+            var was = oldPh == MapPhase.Deploying ? MapPhase.District : oldPh;
+            if (ph == MapPhase.District && (was == MapPhase.Orbit || oldD != state.District))
+            {
+                if (instant || was != MapPhase.Orbit) { Refresh(); world.ShowDistrict(); }
+                else { world.Dive(state.District, () => Refresh()); Feel.UiSfx.Play(Feel.Sfx.UiClick); }
+            }
+            else if (ph == MapPhase.Orbit && was != MapPhase.Orbit) world.ShowOrbit(instant);
+            Refresh();
+        }
+
+        // Show: the camera where the state is (orbit, or over the district).
+        void PlaceForPhase() { if (state.Phase == MapPhase.Orbit) world.ShowOrbit(true); else { Refresh(); world.ShowDistrict(); } }
+
+        /// This pilot's pointer for the room (TDD-D56): on the planet in orbit, on the district's ground in the district (decimetres from its
+        /// centre or origin), else on the 1920 x 1080 reference canvas. Off when the map is not up.
+        public Hardlight.Netplay.MapCursor PointerCursor(Vector2 screen)
+        {
+            var c = new Hardlight.Netplay.MapCursor();
+            if (!gameObject.activeInHierarchy) return c;
+            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (!overUi && !world.Busy)
+            {
+                if (state.Phase == MapPhase.Orbit && world.RayPlanet(screen, out var hp)) return WorldCursor(Hardlight.Netplay.MapCursor.Planet, hp - world.PlanetCentre);
+                if (state.Phase == MapPhase.District && world.RayGround(screen, out var hg)) return WorldCursor(Hardlight.Netplay.MapCursor.Ground, hg - world.DistrictOrigin);
+            }
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRt, screen, null, out var at)) return c;
+            c.Space = Hardlight.Netplay.MapCursor.Card; c.X = Hardlight.Netplay.MapCursor.Px(at.x); c.Y = Hardlight.Netplay.MapCursor.Px(at.y);
+            return c;
+        }
+        static Hardlight.Netplay.MapCursor WorldCursor(byte space, Vector3 local) => new Hardlight.Netplay.MapCursor
+            { Space = space, X = Hardlight.Netplay.MapCursor.Dm(local.x), Y = Hardlight.Netplay.MapCursor.Dm(local.y), Z = Hardlight.Netplay.MapCursor.Dm(local.z) };
+
+        /// Where a partner's pointer is on this canvas (centre 0, 0), through this machine's own camera. False when it cannot show here: off the
+        /// map, a planet point in the district (or a ground point in orbit), behind the camera, on the far side of the planet, or during a move.
+        public bool CursorPoint(Hardlight.Netplay.MapCursor c, out Vector2 at)
+        {
+            at = default;
+            if (!gameObject.activeInHierarchy || blackOn) return false;   // no hands on the countdown's black
+            switch (c.Space)
+            {
+                case Hardlight.Netplay.MapCursor.Card: at = new Vector2(c.X, c.Y); return true;
+                case Hardlight.Netplay.MapCursor.Planet:
+                    {
+                        if (state.Phase != MapPhase.Orbit || world.Busy) return false;
+                        var w = world.PlanetCentre + new Vector3(c.X, c.Y, c.Z) * 0.1f;
+                        if (!world.FacesCamera(w)) return false;
+                        at = CanvasPoint(w, rootRt.rect.size, out bool front); return front;
+                    }
+                case Hardlight.Netplay.MapCursor.Ground:
+                    {
+                        if (state.Phase == MapPhase.Orbit || world.Busy) return false;
+                        at = CanvasPoint(world.DistrictOrigin + new Vector3(c.X, c.Y, c.Z) * 0.1f, rootRt.rect.size, out bool front); return front;
+                    }
+                default: return false;
+            }
         }
 
         // ---- time (real time: the map is a menu)

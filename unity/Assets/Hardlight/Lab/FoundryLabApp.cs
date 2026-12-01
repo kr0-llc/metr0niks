@@ -6,21 +6,21 @@ using UnityEngine.InputSystem;
 
 namespace Hardlight.Lab
 {
-    // The Foundry 2 scene's one app object (TDD-D58, design/plans/2026-12-01-foundry-overhaul.md, tasks S1 to S3). Open Assets/Scenes/Foundry2.unity
-    // (Hardlight > Play Foundry 2), press Play, and the Foundry Belt loads with the Breaker standing at the insertion, god on and the State asleep.
+    // The FoundryLab scene's one app object (TDD-D58, design/plans/2026-12-01-foundry-overhaul.md, tasks S1 to S3). Open Assets/Scenes/FoundryLab.unity
+    // (Hardlight > Play FoundryLab), press Play, and the Foundry Belt loads with the Breaker standing at the insertion, god on and the State asleep.
     // F3 opens the panel: pick a mission (Convoy, Sabotage, Uplink raid, Warden now), the tuning (1 to 5), walk or free cam, teleport to a named
     // spot. Missions start through RaidSpec and HlRunner.Restart, as the dev console's convoy and strike commands do; nothing here moves a body
     // except Raid.DevTeleport. Editor tool: the scene is not in Build Settings.
     [DefaultExecutionOrder(-100)]
-    public sealed class FoundryLevelApp : MonoBehaviour
+    public sealed class FoundryLabApp : MonoBehaviour
     {
         public enum Mission { Walk, Convoy, Sabotage, Uplink, Warden }
 
         HlRunner runner;
         Mission mission = Mission.Walk;
         int level = 2;
-        bool panel = true, god = true, calm = true, freeCam;
-        string status = "Foundry Belt · F3 panel · F free cam";
+        bool panel = true, god = true, calm = true, freeCam, map2 = true;
+        string status = "Foundry 2 grey box · F3 hides this panel and starts play · F free cam";
         Vector2 scroll;
         float yaw, pitch;
         readonly List<(string name, float x, float z)> spots = new List<(string, float, float)>();
@@ -35,21 +35,37 @@ namespace Hardlight.Lab
             }
         }
 
+        // read by FoundryLabFeedback
+        public string MapName => map2 ? "foundry2" : "foundry";
+        public string MissionName => mission.ToString();
+        public int Tuning => level;
+        public bool God => god;
+        public bool FreeCam => freeCam;
+        FoundryLabFeedback feedback;
+        bool muted;
+        public void SetMuted(bool on) { muted = on; if (runner != null) runner.InputMuted = on; }
+
         void Awake()
         {
+            Hardlight.Sim.District.FoundryMapName = map2 ? "foundry2" : "foundry";   // before the first raid is built
             runner = FindAnyObjectByType<HlRunner>();
             if (runner != null) runner.Spec = SpecFor(mission, level);   // the first raid HlRunner builds is the Foundry, not the Undercity
         }
 
+        void OnDestroy() { Hardlight.Sim.District.FoundryMapName = "foundry"; }   // the shipped map is the default everywhere else
+
         void Start()
         {
-            if (runner == null) { Debug.LogError("FoundryLevelApp needs an HlRunner in the scene"); return; }
+            if (runner == null) { Debug.LogError("FoundryLabApp needs an HlRunner in the scene"); return; }
+            feedback = GetComponent<FoundryLabFeedback>(); if (feedback == null) feedback = gameObject.AddComponent<FoundryLabFeedback>();
+            feedback.App = this;
             Begin(mission);
         }
 
         void Begin(Mission m)
         {
             mission = m;
+            Hardlight.Sim.District.FoundryMapName = map2 ? "foundry2" : "foundry";
             runner.Spec = SpecFor(m, level);
             runner.Restart(null, level, null);
             runner.Paused = false;
@@ -84,7 +100,11 @@ namespace Hardlight.Lab
         void Update()
         {
             if (runner == null || runner.Raid == null) return;
-            var k = Keyboard.current; if (k == null) return;
+            // the panel or the feedback card is up: the mouse is free and the mech holds still (as the Lab's sidebar); hidden: the mouse is locked and you play
+            bool ui = panel || (feedback != null && feedback.Busy);
+            if (!Application.isBatchMode) { Cursor.lockState = ui ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = ui; }
+            runner.InputMuted = ui;
+            var k = Keyboard.current; if (k == null || muted) return;
             if (k.f3Key.wasPressedThisFrame) panel = !panel;
             if (k.fKey.wasPressedThisFrame && !panel) SetFree(!freeCam);
             runner.Raid.Dev.God = god;
@@ -105,11 +125,15 @@ namespace Hardlight.Lab
 
         void OnGUI()
         {
-            if (!panel || runner == null || runner.Raid == null) return;
+            if (!panel || runner == null || runner.Raid == null || (feedback != null && feedback.Busy)) return;
             LabUi.Begin(out float w, out float h);
             GUI.Box(new Rect(8, 8, 330, h - 16), GUIContent.none);
             GUILayout.BeginArea(new Rect(16, 14, 314, h - 28));
-            GUILayout.Label("<b>FOUNDRY 2 SCENE</b>  (map: Foundry 1 until foundry2.json lands)");
+            GUILayout.Label("<b>FOUNDRY LAB</b>");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(!map2, "Foundry 1", "Button") && map2) { map2 = false; Begin(mission); }
+            if (GUILayout.Toggle(map2, "Foundry 2", "Button") && !map2) { map2 = true; Begin(mission); }
+            GUILayout.EndHorizontal();
             GUILayout.Label(status);
             GUILayout.Space(6);
             GUILayout.Label("Start a mission");
@@ -132,7 +156,7 @@ namespace Hardlight.Lab
             foreach (var s in spots)
                 if (GUILayout.Button(s.name)) { runner.Raid.DevTeleport(runner.Raid.Mechs[0], s.x, s.z); status = "At " + s.name; }
             GUILayout.EndScrollView();
-            GUILayout.Label("F3 hides this panel. With it hidden, F toggles free cam.");
+            GUILayout.Label("F3 hides this panel. With it hidden, F toggles free cam. F2 sends feedback with a screenshot.");
             GUILayout.EndArea();
         }
     }

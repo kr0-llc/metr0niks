@@ -42,6 +42,23 @@ namespace Hardlight.Runtime
         Raid raidForCursor;
         Vector2 netScreen;   // the map selector's screen pixel (origin bottom-left)
 
+        // The Top-down view's free cursor (kr0 2026-11-30: "we should be able to move the mouse around and shoot things, it shouldn't be stuck
+        // to the character"): the mouse moves a screen pixel, the camera holds its heading, and the aim is the lens's ray through that pixel,
+        // so whatever the crosshair covers (a hovering drone too) is what the mech shoots. Its height starts TopCursorUp of the screen over the centre.
+        Vector2 topScreen; bool topSet;
+        public const float TopCursorUp = 0.18f, TopEdgeTurn = 120f, TopPitch = 58f;
+        /// The Top-down cursor's pixel (origin bottom-left); tests and the HUD.
+        public Vector2 TopCursor => topScreen;
+        public bool TopDownCursor => Chase != null && Chase.View == CameraView.TopDown && !NetsightOpen && Chase.Netsight <= 0f;
+        /// Puts the Top-down cursor back over the mech's heading (a new raid, the view switched on).
+        public void ResetTopCursor() { topScreen = new Vector2(Screen.width * 0.5f, Screen.height * (0.5f + TopCursorUp)); topSet = true; }
+        /// Moves the Top-down cursor by a pointer delta (pixels, scaled by the mouse setting) and keeps it on screen.
+        public static Vector2 MoveTopCursor(Vector2 px, Vector2 delta, float sensitivity, Vector2 screen)
+        {
+            var d = FilterDelta1To1(delta) * Mathf.Clamp(sensitivity / ChaseCamera.DefaultSensitivity, 0.3f, 3f);
+            px += d; ClampScreen(ref px, screen); return px;
+        }
+
         /// Raw pointer motion for the selector: only NaN, infinities and single-frame warp spikes are dropped (the same guard as the look).
         public static Vector2 FilterDelta1To1(Vector2 d) => ChaseCamera.FilterDelta(d, 0f);
 
@@ -150,9 +167,24 @@ namespace Hardlight.Runtime
                         // the selector is a screen pixel moved 1:1 by the raw pointer (no sensitivity, no smoothing), mapped to the ground below
                         netScreen += FilterDelta1To1(m.delta.ReadValue());
                     }
+                    else if (TopDownCursor)
+                    {
+                        if (!topSet) ResetTopCursor();
+                        topScreen = MoveTopCursor(topScreen, m.delta.ReadValue(), Chase.Sensitivity, new Vector2(Screen.width, Screen.height));
+                    }
                     else Chase.Look(delta);
                 }
                 wasLocked = locked;
+                if (TopDownCursor && locked)
+                {   // Top-down: the cursor held against the left or right edge turns the view (TopEdgeTurn degrees a second at the edge)
+                    var edge = topScreen; var push = ClampScreen(ref edge, new Vector2(Screen.width, Screen.height));
+                    if (push.x != 0) Chase.Yaw += push.x * TopEdgeTurn * Time.unscaledDeltaTime;
+                }
+                if (TopDownCursor)
+                {   // Top-down: the wheel tilts the view (the mouse no longer orbits it): up steeper, down flatter
+                    float wheel = m.scroll.ReadValue().y;
+                    if (wheel != 0) { var vp = Chase.Params(); Chase.Pitch = Mathf.Clamp(Chase.Pitch + (wheel > 0 ? 3f : -3f), vp.PitchMin, vp.PitchMax); }
+                }
                 if (NetsightOpen && Net != null && Chase != null) UpdateNetCursor(m, locked);
             }
             if (k != null)
@@ -190,7 +222,7 @@ namespace Hardlight.Runtime
             {
                 var mech = raid.Mechs[idx]; var feet = new Vector3(mech.X, mech.Y, mech.Z);
                 AimRay(feet, out var o, out var d);
-                var p = HlAim.Point(o, d, Chase.Pivot, feet, raid, out _, out int enemyId);
+                var p = HlAim.Point(o, d, Chase.Pivot, feet, raid, TopDownCursor, out _, out int enemyId);
                 f = FlagBoard.Stamp(PilotInput.Make(0, 0, p.x, p.y, p.z, 0), raid, p.x, p.y, p.z, enemyId, false, count);
             }
             flag = f; echoReady = true;
@@ -238,7 +270,7 @@ namespace Hardlight.Runtime
         {
             var feet = new Vector3(mech.X, mech.Y, mech.Z);
             AimRay(feet, out var o, out var d);
-            var p = HlAim.Point(o, d, Chase.Pivot, feet, raid, out bool onEnemy);
+            var p = HlAim.Point(o, d, Chase.Pivot, feet, raid, TopDownCursor, out bool onEnemy, out _);
             AimOnEnemy = onEnemy;
             return p;
         }
@@ -246,10 +278,12 @@ namespace Hardlight.Runtime
         // The camera's own ray, except in the top-down street view, whose centre ray lands on the mech (HlAim.TopDownRay; kr0 playtest 2026-11-22).
         void AimRay(Vector3 feet, out Vector3 o, out Vector3 d)
         {
-            if (Chase.View == CameraView.TopDown && Chase.Netsight <= 0f)
+            if (Chase.View == CameraView.TopDown && Chase.Netsight <= 0f && Chase.Cam != null)
             {
-                var vp = Chase.Params();
-                HlAim.TopDownRay(Chase.Pivot, feet, Chase.Yaw, Chase.Pitch, vp.PitchMin, vp.PitchMax, out o, out d);
+                // the free cursor: the lens's own ray through the cursor's pixel (what you see is what you shoot)
+                if (!topSet) ResetTopCursor();
+                var px = topScreen; ClampScreen(ref px, new Vector2(Screen.width, Screen.height));
+                var ray = Chase.Cam.ScreenPointToRay(new Vector3(px.x, px.y, 0f)); o = ray.origin; d = ray.direction;
                 return;
             }
             if (Chase.Lifted && Chase.Netsight <= 0f) { o = Chase.AimPos; d = Chase.AimRot * Vector3.forward; return; }   // the lens lifted over a big body: aim from the unlifted lens
@@ -265,7 +299,7 @@ namespace Hardlight.Runtime
             if (raid == null || idx < 0 || idx >= raid.Mechs.Count) return AimPoint;
             var mech = raid.Mechs[idx]; var feet = new Vector3(mech.X, mech.Y, mech.Z);
             AimRay(feet, out var o, out var d);
-            return HlAim.Point(o, d, Chase.Pivot, feet, raid, out _);
+            return HlAim.Point(o, d, Chase.Pivot, feet, raid, TopDownCursor, out _, out _);
         }
     }
 }

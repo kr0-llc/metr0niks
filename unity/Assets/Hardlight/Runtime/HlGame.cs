@@ -112,8 +112,10 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped && !keepSeed) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one, or came back from the splash
             keepSeed = false;
+            bool afterNetRaid = netAfterRaid;
             coopGarage = CoopGarageNow();                      // after a co-op raid: the co-op garage while the room has a partner (HlGame.Coop)
-            if (coopGarage) NextAfterReport = OpAfter.Garage; else if (RouteAfterReport()) return;   // after an op raid: the city map or the rest stop (HlGame.Ops)
+            if (coopGarage) { NextAfterReport = OpAfter.Garage; if (afterNetRaid) { OpenCoopMap(); return; } }   // GDD-D232: after a co-op raid, the room's shared map
+            else if (RouteAfterReport()) return;   // after an op raid: the city map or the rest stop (HlGame.Ops)
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;
@@ -442,7 +444,7 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Garage) SettingsOpen = true;   // kr0 2026-11-23 (994d1d2f): Esc in the garage opens Settings; BACK leaves
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll
                 else if (Phase == Phase.Report) ShowGarage();
-                else if (Phase == Phase.CityMap) { if (!cityMap.Back()) ShowGarage(); }   // GDD-D230 (8): a camera move finishes, the district backs up to orbit, orbit to the garage
+                else if (Phase == Phase.CityMap) { if (!cityMap.Back()) MapToGarage(); }   // GDD-D230 (8): a camera move finishes, the district backs up to orbit, orbit to the garage
                 else if (Phase == Phase.Collection) { if (!collection.CloseDetail()) CloseCollection(); }   // a6026d0a: Esc closes the large poster first
                 else if (Phase == Phase.RestStop) { if (!safehouse.CancelDeal()) ShowTitle(); }   // GDD-D153 (8): Esc backs out of a selected Defector deal; with none selected it abandons to the title (the op waits at this stop, kr0 2026-11-30)
             }

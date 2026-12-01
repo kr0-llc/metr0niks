@@ -243,6 +243,8 @@ namespace Hardlight.Runtime
         public void ShowCityMap()
         {
             if (Campaign == null) NewCampaign();
+            if (CoopMapLive) { OpenCoopMap(); return; }    // in a room the map is the room's (slice D, GDD-D232)
+            coopMap = false;
             ShowOpPhase(Phase.CityMap);
         }
 

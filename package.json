@@ -4,6 +4,7 @@
   "scripts": {
     "feedback:pull": "node tools/web/feedback-pull.mjs",
     "sailout:feedback": "node tools/sailout-feedback/feedback.mjs",
+    "foundrylab:feedback": "node tools/foundrylab-feedback/feedback.mjs",
     "release:parallel": "bash tools/playtest/build.sh --parallel --with-web --push kr0nies/metr0niks",
     "release:dry": "bash tools/playtest/build.sh --dry-run --parallel --with-web --push kr0nies/metr0niks",
     "firebase:pull": "node tools/web/firebase-pull.mjs",

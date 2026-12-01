@@ -11,7 +11,7 @@ namespace SailOut
         static readonly string[,] MechKeys =
         {
             { "W A S D", "walk" }, { "Shift", "hold to run; in the air: air dash" }, { "Mouse", "aim, look around" }, { "Wheel", "zoom" },
-            { "Space", "jump; again in air: jet" }, { "Q / Ctrl", "ground dash" }, { "L / R mouse", "saw gun / heavy weapon (X: switch)" }, { "F", "fly on / off" }, { "V", "melee swing" },
+            { "Space", "jump; again in air: jet" }, { "Q / Ctrl", "ground dash" }, { "L / R mouse", "saw gun / heavy weapon (X: switch)" }, { "F", "fly on / off" }, { "V", "melee swing" }, { "G", "back gun: shell barrage" },
             { "T", "free cam" }, { "1 - 0, [ ]", "switch level" }, { "L", "toon / lit look" }, { "H", "hide controls" }, { "Esc", "menu" }, { "F2 · `", "feedback · console" }, { "K", "look lab" },
         };
         static readonly string[,] FreeKeys =
@@ -60,6 +60,29 @@ namespace SailOut
         }
         string Perf() => perfText;
 
+        // ARMOUR (GDD Mission HUD): an outlined bar, pink when low; OVERDRIVE with its seconds while on; shown where drones are.
+        void Armour()
+        {
+            var hp = SoHealth.Player;
+            if (SoOverdrive.On && (!hp || !SoDrones.Instance)) GUILayout.Label($"<color=#ffd640>OVERDRIVE  {SoOverdrive.Left:0.0} s</color>", body);
+            if (!hp || !SoDrones.Instance) return;
+            GUILayout.Space(4);
+            GUILayout.Label($"<color=#5cf2ff>ARMOUR</color>  <color=#d8e0f2>{Mathf.CeilToInt(hp.Hp)} / {hp.Max:0}</color>   <color=#9aa3b8>drones {SoDrones.Alive}</color>", body);
+            var r = GUILayoutUtility.GetRect(340f, 16f);
+            float f = Mathf.Clamp01(hp.Hp / Mathf.Max(1f, hp.Max));
+            var line = f > 0.3f ? new Color(0.36f, 0.95f, 1f) : new Color(1f, 0.31f, 0.6f);
+            if (Event.current.type == EventType.Repaint)
+            {
+                var o = GUI.color;
+                GUI.color = new Color(0f, 0f, 0f, 0.5f); GUI.DrawTexture(r, Texture2D.whiteTexture);
+                GUI.color = line; GUI.DrawTexture(new Rect(r.x + 3f, r.y + 3f, (r.width - 6f) * f, r.height - 6f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(r.x, r.y, r.width, 2f), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(r.x, r.yMax - 2f, r.width, 2f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(r.x, r.y, 2f, r.height), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(r.xMax - 2f, r.y, 2f, r.height), Texture2D.whiteTexture);
+                GUI.color = o;
+            }
+            if (SoOverdrive.On) GUILayout.Label($"<color=#ffd640>OVERDRIVE  {SoOverdrive.Left:0.0} s</color>", body);
+        }
+
         void OnGUI()
         {
             Styles();
@@ -74,6 +97,7 @@ namespace SailOut
             GUILayout.Label("<color=#ffffff>Metr</color><color=#ff4f9a>0</color><color=#ffffff>niks</color>  <size=15><color=#9aa3b8>SailOut</color></size>", title);
             GUILayout.Label("<color=#ff4f9a>" + mode + "</color>" + (mech && !free ? $"   <color=#d8e0f2>{mech.SpeedNow:0.0} m/s</color>" : ""), body);
             GUILayout.Label(Perf(), body);
+            Armour();
             if (Director == null || Director.ShowHelp)
             {
                 GUILayout.Space(8);

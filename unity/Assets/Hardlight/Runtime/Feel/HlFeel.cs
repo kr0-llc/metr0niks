@@ -378,7 +378,7 @@ namespace Hardlight.Runtime.Feel
                 // (the graded-material sets are reset by ActorViews.Init, which also rebuilds the shared enemy materials and the pool: one owner)
                 Dressing.Build(runner.Raid.District, runner.Seed);
                 Hardlight.Runtime.Dressing.UndercityLandmark.Mount(Dressing.transform, runner.Raid.District);   // the Undercity's State hologram and ad screens (S9, view only)
-                if (runner.Chase != null) runner.Chase.Pitch = HlLook.StartPitch;
+                if (runner.Chase != null) runner.Chase.Pitch = runner.Chase.View == CameraView.TopDown ? HlInput.TopPitch : HlLook.StartPitch;   // Top-down: the free cursor's fixed tilt (the wheel changes it)
             }
         }
 

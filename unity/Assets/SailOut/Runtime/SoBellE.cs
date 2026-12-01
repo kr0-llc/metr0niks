@@ -18,14 +18,16 @@ namespace SailOut
         public float SawRate = 12f, SawSpeed = 150f, SawSpread = 0.6f, SawDamage = 6f;
         public float RocketCooldown = 2.4f, RocketSalvo = 4, RocketGap = 0.09f, RocketStart = 28f, RocketTop = 85f, RocketAccel = 90f, RocketRadius = 5.5f, RocketDamage = 35f;
         public float ArtyCooldown = 3.2f, ArtyRadius = 10f, ArtyDamage = 90f, ArtyGravity = 30f;
+        // The back gun (G, kr0 F2 2026-11-30): the FRAME's shoulder artillery as its own ability, a barrage of 3 lobs scattered round the aim point.
+        public float BackCooldown = 9f, BackShells = 3, BackGap = 0.4f, BackScatter = 5f, BackRadius = 7f, BackDamage = 70f;
         public bool ShowPanel = true;
-        [System.NonSerialized] public bool TestSaw, TestHeavy, TestSwitch, TestTargets;   // test seam, see SoMech
+        [System.NonSerialized] public bool TestSaw, TestHeavy, TestSwitch, TestTargets, TestBack;   // test seam, see SoMech
 
         enum Kind { Bullet, Rocket, Shell }
         class Shot
         {
             public GameObject Go; public TrailRenderer Trail; public Kind Kind;
-            public Vector3 Pos, Dir; public float Speed, Life, Radius; public Vector3 Vel; public bool Live;
+            public Vector3 Pos, Dir; public float Speed, Life, Radius, BlastR, BlastD; public Vector3 Vel; public bool Live;
         }
         class Fx
         {
@@ -47,7 +49,8 @@ namespace SailOut
         readonly Renderer[] pods = new Renderer[16];
         readonly float[] podBack = new float[16];
         int podIdx;
-        float sawCd, sawAnim, rocketCd, artyCd, salvoLeft, salvoT, hitMark;
+        float sawCd, sawAnim, rocketCd, artyCd, salvoLeft, salvoT, hitMark, backCd, backT, reloadAt = -1f;
+        int backLeft;
         bool arty, wasLocked;
         Vector3 lastPos; float rebuildAt = -1f;
         Material fxMat; Material targetMat;
@@ -57,6 +60,8 @@ namespace SailOut
         public bool UsingArty => arty;
         public float RocketLeft => Mathf.Max(0f, rocketCd);
         public float ArtyLeft => Mathf.Max(0f, artyCd);
+        public float BackLeft => Mathf.Max(0f, backCd);
+        public int BackShellsLeft => backLeft;
         public int ShotsLive { get { int n = 0; foreach (var s in shots) if (s.Live) n++; return n; } }
         public int TargetsDown { get { int n = 0; foreach (var t in targets) if (t && t.Down) n++; return n; } }
         public int TargetCount => targets.Count;
@@ -101,9 +106,10 @@ namespace SailOut
             float dt = Time.deltaTime;
             var k = Keyboard.current; var m = Mouse.current;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
-            bool can = Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy);
+            bool down = SoHealth.Player && SoHealth.Player.Down;
+            bool can = !down && Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy);
             wasLocked = locked;
-            sawCd -= dt; sawAnim -= dt; rocketCd -= dt; artyCd -= dt; hitMark -= dt;
+            sawCd -= dt; sawAnim -= dt; rocketCd -= dt; artyCd -= dt; hitMark -= dt; backCd -= dt; backT -= dt;
             for (int i = 0; i < 16; i++) if (pods[i] && !pods[i].enabled && Time.time >= podBack[i]) pods[i].enabled = true;
 
             if (Mech && Mech.Controlled)
@@ -117,9 +123,17 @@ namespace SailOut
                 if (TestHeavy || m != null && (m.rightButton.wasPressedThisFrame || m.rightButton.isPressed))
                 {
                     if (arty) { if (artyCd <= 0f) FireArty(); }
-                    else if (rocketCd <= 0f && salvoLeft <= 0f) { salvoLeft = RocketSalvo; salvoT = 0f; rocketCd = RocketCooldown; PlayPose("Arty_Shot_U"); }
+                    else if (rocketCd <= 0f && salvoLeft <= 0f) { salvoLeft = RocketSalvo; salvoT = 0f; rocketCd = RocketCooldown / SoOverdrive.FireRate; PlayPose("Arty_Shot_U"); }
                 }
             }
+            if (!down && Mech && Mech.Controlled && backCd <= 0f && backLeft <= 0 && (TestBack || (locked && wasLocked && k != null && !SoInput.Blocked && k.gKey.wasPressedThisFrame)))
+            {
+                TestBack = false;
+                backLeft = Mathf.RoundToInt(BackShells); backT = 0f; backCd = BackCooldown / SoOverdrive.FireRate; reloadAt = Time.time + 1.4f;
+                PlayPose("Arty_Shot_F");
+            }
+            if (backLeft > 0 && backT <= 0f) { FireBack(backLeft == Mathf.RoundToInt(BackShells)); backLeft--; backT = BackGap; }
+            if (reloadAt > 0f && Time.time >= reloadAt) { reloadAt = -1f; if (Mech.Standing) Mech.Drive.Once("Arty_Reload", "Idle_1", 0.15f, true); }
             if (salvoLeft > 0f)
             {
                 salvoT -= dt;
@@ -157,7 +171,7 @@ namespace SailOut
 
         void FireSaw()
         {
-            sawCd = 1f / SawRate;
+            sawCd = 1f / (SawRate * SoOverdrive.FireRate);
             Mech.FaceUntil = Time.time + 0.5f;
             if (sawAnim <= 0f) { sawAnim = 1.4f; PlayPose("SAW_Shot"); }
             var from = sawBarrel ? sawBarrel.position : transform.position + Vector3.up * 2f;
@@ -187,7 +201,7 @@ namespace SailOut
 
         void FireArty()
         {
-            artyCd = ArtyCooldown;
+            artyCd = ArtyCooldown / SoOverdrive.FireRate;
             Mech.FaceUntil = Time.time + 0.9f;
             PlayPose("Arty_Shot_F");
             var from = artyBarrel ? artyBarrel.position : transform.position + Vector3.up * 3f;
@@ -203,13 +217,31 @@ namespace SailOut
             if (ch) { ch.Punch(3.2f, 0f); ch.Shake(0.55f, 0.35f); ch.Fov(7f, 0.4f); }
         }
 
+        // One shell of the back gun's barrage: the first lands on the aim point, the rest scatter round it.
+        void FireBack(bool first)
+        {
+            Mech.FaceUntil = Time.time + 1.2f;
+            var from = artyBarrel ? artyBarrel.position : transform.position + Vector3.up * 3f;
+            var aim = AimPoint();
+            if (!first) { var r = Random.insideUnitCircle * BackScatter; aim += new Vector3(r.x, 0f, r.y); }
+            var to = aim - from;
+            float flat = new Vector3(to.x, 0f, to.z).magnitude;
+            float t = Mathf.Clamp(flat / 70f, 0.5f, 2.4f);
+            var v = new Vector3(to.x / t, to.y / t + 0.5f * ArtyGravity * t, to.z / t);
+            var s = Launch(Kind.Shell, from + v.normalized * 1.5f, v.normalized, v.magnitude, 6f);
+            if (s != null) { s.BlastR = BackRadius; s.BlastD = BackDamage; }
+            Flash(from + v.normalized * 1.5f, new Color(1f, 0.7f, 0.3f), 1.6f, 8f, 0.2f);
+            var ch = View ? View.GetComponent<SoChaseCam>() : null;
+            if (ch) { ch.Punch(2.2f, 0f); ch.Shake(0.4f, 0.3f); }
+        }
+
         // ------------------------------------------------------------------ projectiles
 
         Shot Launch(Kind kind, Vector3 pos, Vector3 dir, float speed, float life)
         {
             var s = free[(int)kind].Count > 0 ? free[(int)kind].Pop() : MakeShot(kind);
             if (s == null) return null;
-            s.Pos = pos; s.Dir = dir.normalized; s.Speed = speed; s.Vel = s.Dir * speed; s.Life = life; s.Live = true;
+            s.BlastR = s.BlastD = 0f; s.Pos = pos; s.Dir = dir.normalized; s.Speed = speed; s.Vel = s.Dir * speed; s.Life = life; s.Live = true;
             s.Go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(s.Dir));
             s.Go.SetActive(true);
             if (s.Trail) s.Trail.Clear();
@@ -282,10 +314,10 @@ namespace SailOut
                 case Kind.Bullet:
                     if (col == null) return;   // timed out in the air
                     Spark(at + n * 0.1f, 0.5f);
-                    Hurt(col, SawDamage, at, s.Vel.normalized * 4f);
+                    Hurt(col, SawDamage * SoOverdrive.Damage, at, s.Vel.normalized * 4f);
                     break;
-                case Kind.Rocket: Explode(at + n * 0.3f, RocketRadius, RocketDamage, 0.35f); break;
-                case Kind.Shell: Explode(at + n * 0.3f, ArtyRadius, ArtyDamage, 0.9f); break;
+                case Kind.Rocket: Explode(at + n * 0.3f, RocketRadius, RocketDamage * SoOverdrive.Damage, 0.35f); break;
+                case Kind.Shell: Explode(at + n * 0.3f, s.BlastR > 0f ? s.BlastR : ArtyRadius, (s.BlastD > 0f ? s.BlastD : ArtyDamage) * SoOverdrive.Damage, 0.9f); break;
             }
         }
 
@@ -293,6 +325,14 @@ namespace SailOut
 
         void Hurt(Collider col, float dmg, Vector3 at, Vector3 push)
         {
+            var dr = col.GetComponentInParent<SoDrone>();
+            if (dr)
+            {
+                dr.Hit(dmg, at, push);
+                hitMark = 0.18f;
+                nums[numAt++ % nums.Length] = new Num { At = at, T = Time.time, Amount = dmg };
+                return;
+            }
             var t = col.GetComponentInParent<SoTarget>();
             if (t)
             {
@@ -305,16 +345,28 @@ namespace SailOut
 
         readonly Collider[] overlap = new Collider[64];
         readonly HashSet<SoTarget> hitOnce = new HashSet<SoTarget>();
+        readonly HashSet<SoDrone> hitDrones = new HashSet<SoDrone>();
 
         void Explode(Vector3 at, float radius, float dmg, float shake)
         {
             LastExplosions++;
             Flash(at, new Color(1f, 0.55f, 0.15f), radius, radius * 3f, 0.45f, true);
-            hitOnce.Clear();
+            hitOnce.Clear(); hitDrones.Clear();
             int n = Physics.OverlapSphereNonAlloc(at, radius, overlap, Mask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var c = overlap[i];
+                var dr = c.GetComponentInParent<SoDrone>();
+                if (dr)
+                {
+                    if (hitDrones.Add(dr))
+                    {
+                        float fd = 1f - Mathf.Clamp01(Vector3.Distance(c.ClosestPoint(at), at) / radius) * 0.6f;
+                        dr.Hit(dmg * fd, c.ClosestPoint(at), (c.bounds.center - at).normalized * 14f * fd + Vector3.up * 5f * fd);
+                        hitMark = 0.25f; nums[numAt++ % nums.Length] = new Num { At = dr.transform.position + Vector3.up * 1.5f, T = Time.time, Amount = dmg * fd };
+                    }
+                    continue;
+                }
                 var t = c.GetComponentInParent<SoTarget>();
                 var p = c.ClosestPoint(at);
                 float f = 1f - Mathf.Clamp01(Vector3.Distance(p, at) / radius) * 0.6f;
@@ -489,7 +541,7 @@ namespace SailOut
             if (ShowPanel && (!Mech || Mech.Controlled))
             {
                 const float w = 330f;
-                float h = 312f;
+                float h = 352f;
                 var r = new Rect(sw - w - 20f, sh - h - 20f, w, h);
                 GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Back, 0, 0);
                 GUILayout.BeginArea(new Rect(r.x + 12f, r.y + 8f, w - 24f, h - 16f));
@@ -500,11 +552,13 @@ namespace SailOut
                 Line("Q / Ctrl", "Ground dash");
                 Line("Space", "Jump; again: jet");
                 Line("Shift", "Run; in air: air dash");
+                Line("G", "Back gun: shell barrage");
                 Line("V / B", "Melee / new targets");
                 GUILayout.Space(4);
                 Meter("DASH", Mech.DashLeft, Mech.DashCooldown);
                 Meter("JET", Mech.JetLeft, Mech.JetCooldown);
                 Meter(arty ? "ARTY" : "RKTS", arty ? ArtyLeft : RocketLeft, arty ? ArtyCooldown : RocketCooldown);
+                Meter("BACK", BackLeft, BackCooldown);
                 GUILayout.EndArea();
             }
             GUI.matrix = saved;

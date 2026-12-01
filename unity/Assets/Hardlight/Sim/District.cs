@@ -72,7 +72,7 @@ namespace Hardlight.Sim
         public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2)
         {
             Events = events ?? new List<HlEvent>();
-            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? (Gen.Maps.AuthoredMap.Has("foundry") ? FoundryFromFile(alert) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level) : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
+            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? (Gen.Maps.AuthoredMap.Has(FoundryMapName) ? FoundryFromFile(alert) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level) : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
                 : RaidGen.Generate(seed, 1);
             Grid = Level.Grid;
             ChunkOf = new ushort[Grid.Cells.Length];
@@ -95,13 +95,17 @@ namespace Hardlight.Sim
         // through the shared AuthoredMap.Build; the raid seed moves nothing in it. The alert only sets how many Strike sites the op asks for.
         static RaidLevel FoundryFromFile(int alert)
         {
-            var lv = Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("foundry"), new Gen.Maps.FoundryKitShapes(), DistrictProfile.FoundrySeed);
+            var lv = Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached(FoundryMapName), new Gen.Maps.FoundryKitShapes(), DistrictProfile.FoundrySeed);
             lv.Mission.SitesWanted = DistrictProfile.Foundry.StrikeSitesAt(alert);
             return lv;
         }
 
         /// <summary>Every authored map the build ships, by name (Resources/Maps/&lt;name&gt;.json): the co-op handshake hashes them all (AuthoredMap.HashAll).</summary>
         public static readonly string[] MapNames = { "foundry", "undercity" };
+
+        /// <summary>Which authored Foundry map the Foundry Belt profile builds: "foundry" (the shipped map) or "foundry2" (the Industrial Zone rebuild, design/plans/2026-12-01-foundry-overhaul.md).
+        /// Only the FoundryLab scene switches it, before a raid is built; it is never hashed or sent, so co-op and every golden stay on "foundry". foundry2 is not in MapNames until it replaces op 2.</summary>
+        public static string FoundryMapName = "foundry";
 
         /// <summary>The handshake's map hash: two peers whose map files differ in any byte refuse to play together.</summary>
         public static ulong MapsHash() => Gen.Maps.AuthoredMap.HashAll(MapNames);
