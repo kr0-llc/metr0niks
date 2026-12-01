@@ -730,6 +730,8 @@ namespace Hardlight.Sim
             WaveTable.Roster(Rules, n, LevelNo, swarm, out int snipers, out int ticks, out int bulwarks);
             byte dc = swarm ? (byte)(0 | SwarmBit) : (byte)0, tc = swarm ? (byte)(4 | SwarmBit) : (byte)4;
             if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
+            if (Spec.Kind == RaidKind.Liberation && n >= HlTune.LibCountFromWave)   // kr0 2026-12-01 (879b0221): shorter waves 3 to 5
+            { drones = HlTune.LibCount(drones); walkers = HlTune.LibCount(walkers); snipers = HlTune.LibCount(snipers); ticks = HlTune.LibCount(ticks); bulwarks = HlTune.LibCount(bulwarks); }
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
             // GDD-D158 (3): from tier 6 a wave fields extra mobs, +1 every 2 tiers, at most 3: drones, walkers from tier 8
@@ -1065,6 +1067,7 @@ namespace Hardlight.Sim
                 e.Hp *= HlTune.CrackHpMul(ct);
                 if (ct >= HlTune.CrackScaleFrom) e.DmgMul *= HlTune.CrackDmgMul(ct);
             }
+            if (Spec.Kind == RaidKind.Liberation && kind != EnemyKind.Boss && kind != EnemyKind.Part) e.Hp *= HlTune.LibHpMul;   // kr0 2026-12-01 (879b0221): lighter mobs in a Liberation (First Light is one)
             if (swarmNext && (kind == EnemyKind.Drone || kind == EnemyKind.Tick)) { e.SwarmUnit = true; e.Hp *= Rules.SwarmHp; }   // GDD-D244: half max health
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)

@@ -33,6 +33,8 @@ One row per goal item, in kr0's order. "Parked" means built on a branch and wait
 
 ## Release feedback 2026-12-01 (kr0, 16 reports, `npm run firebase:pull`)
 
+Easier Liberation (kr0 said yes 2026-12-01, report `879b0221`, protocol 124, sim change): every Liberation mob but a boss lands at 75% health (`HlTune.LibHpMul`) and waves 3 to 5 field 75% of their drones, walkers, snipers, ticks and Bulwarks (`HlTune.LibCount`, one at least); waves 1 and 2 and the Elites stay (the First Light hint says "4 drones"). First Light is a Liberation, so it is easier too. Four Liberation goldens re-recorded (sim tier). **GDD fold owed (gdd-keeper):** a decision row for this, kr0 to accept; a tuning pass by the sweep can follow. Not touched: Uplink, Convoy, Sabotage.
+
 Desk priorities 2026-12-01 16:48 (`feedback/human/web/2026-12-01-priorities-1648.md`, QA thread): done: the solo map locked after a co-op room reached an op (`26453d84`, c4e81656f; unconfirmed it is kr0's exact case, the host was down), the host's room code in the pause menu (`25f8d50f`), the F2 hint on the title and pause menu (`93f5bd1f`). Waiting for kr0: easier First Light and shorter, weaker Liberation waves (`879b0221`, a GDD rule change). Parked: Undercity lighting, lag and prop placement (`e7a48c8d`), Dao's first map-to-garage beat (`c486cf57`), a limited public dev console (`0bf967f1`).
 
 Fixed for the release: default camera is Shoulder, every saved choice moved once, T cycles views in a raid (`8b22bd88`); Esc at a stop opens Settings, never the title (`d954c83d`); the splash names the mission (OP 1 · LIBERATION), not First Light (`7c982cdf`, `933941eb`); a power in another slot is greyed and refused ("Already in slot n") (`b811d079`).

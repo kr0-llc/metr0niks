@@ -270,6 +270,12 @@ namespace Hardlight.Sim
         // GDD-D179 (kr0 2026-11-23: "mobs should have less health in lower crackdown levels"): every mob but a boss lands with this share of its
         // health at tiers 0, 1 and 2; full health at tiers 3 and 4; D158's growth from tier 5 (CrackHpMul).
         public static readonly float[] CrackLowHp = { 0.7f, 0.8f, 0.9f };
+        // kr0 2026-12-01 (report 879b0221: "first light ... should be easier. liberation should have shorter waves. mobs less health too"): every
+        // mob but a boss lands in a Liberation with this share of its health, and waves 3 to 5 field this share of their drones, walkers, snipers,
+        // ticks and Bulwarks (rounded up, one at least; Elites and the First Light lessons, waves 1 and 2, stay as they are: the hint says "4 drones").
+        public const float LibHpMul = 0.75f, LibCountMul = 0.75f;
+        public const int LibCountFromWave = 3;
+        public static int LibCount(int n) => n > 0 ? System.Math.Max(1, (int)System.Math.Ceiling(n * LibCountMul - 1e-4f)) : 0;
         /// <summary>The health factor every enemy but the boss lands with at this tier: GDD-D179's share below tier 3 (CrackLowHp), 1 at tiers 3
         /// and 4, and GDD-D158's growth from tier 5. The damage factor: 1 below tier 5, then D158's growth.</summary>
         public static float CrackHpMul(int tier) => tier < 0 ? CrackLowHp[0] : tier < CrackLowHp.Length ? CrackLowHp[tier] : tier < CrackScaleFrom ? 1f : 1f + CrackHpStep * (tier - (CrackScaleFrom - 1));
