@@ -236,9 +236,13 @@ namespace Hardlight.Runtime.Ui
         /// a guest on another op takes no reset; a pilot down at a team extract does).</summary>
         public static bool CrackResetShown(bool banked, bool meterReset) => banked && meterReset;
 
+        /// <summary>The stamp's centre: left of the receipt (QA 2026-11-30: at (560, 250) it sat on the NEW poster cards and lost its first letters).</summary>
+        public static readonly Vector2 CrackPos = new Vector2(-600f, 250f);
+        public static readonly Vector2 CrackSize = new Vector2(420f, 150f);
+
         void BuildCrack(Transform root)
         {
-            crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, new Vector2(560, 250), new Vector2(420, 150), Mid).rectTransform;
+            crackBox = HlUi.Img(root, "CrackdownStamp", HlUi.Border, CrackRed, CrackPos, new Vector2(420, 150), Mid).rectTransform;
             crackBox.localRotation = Quaternion.Euler(0, 0, -4f);
             crackGain = HlUi.Label(crackBox, "", 50, CrackRed, new Vector2(0, 28), new Vector2(400, 66), TextAnchor.MiddleCenter, true);
             crackTier = HlUi.Label(crackBox, "", 36, CrackRed, new Vector2(0, -38), new Vector2(400, 50), TextAnchor.MiddleCenter, true);
@@ -259,13 +263,13 @@ namespace Hardlight.Runtime.Ui
             {
                 crackGain.text = CrackResetWords; crackTier.text = CrackResetTierLine(after); crackTier.gameObject.SetActive(true);
                 crackTier.rectTransform.localScale = Vector3.one; crackTier.color = CrackRed;
-                crackBox.anchoredPosition = new Vector2(560, 250); crackBox.SetAsLastSibling();
+                crackBox.anchoredPosition = CrackPos; crackBox.SetAsLastSibling();
                 crackT = 99f; return;   // no count and no ticks: TickCrack leaves it as set
             }
             crackTo = after; crackFrom = System.Math.Max(0, after - crackGained);
             crackMoved = HlTune.CrackTierOf(crackFrom) != HlTune.CrackTierOf(crackTo);
             crackTier.text = CrackTierLine(crackFrom, crackTo);
-            crackBox.anchoredPosition = new Vector2(560, 250);   // right of the receipt, never over it
+            crackBox.anchoredPosition = CrackPos;   // left of the receipt, clear of the NEW poster strip on its right
             crackBox.SetAsLastSibling();
             crackDelay = CountTime; crackT = 0f; crackTicks = 0;
             PoseCrack();
@@ -447,13 +451,24 @@ namespace Hardlight.Runtime.Ui
             var prog = camp != null ? camp.Progress : null;   // op 2 playthrough: a stop already met is named by its type (Night Bazaar), never UNKNOWN
             if (def != null && def.Route[to] == StepKind.Unknown && prog != null && prog.InOp && prog.Op == op.OpId)
             { var t = Stops.TypeAt(prog.OpSeed, prog.Run, def.Route, to); if (t.HasValue) toName = Stops.Title(t.Value).ToUpperInvariant(); }
-            string crate = s.CrateItem != 0 ? $" and the salvage crate's {ItemInfo.ItemName(s.CrateItem)}" : "";
             string wave = op.Kind == StepKind.Uplink && s.Uplink && s.Stage > 0 ? $" ({PlayerWords.StageWords(s.Stage, s.Relays, s.Boss).ToLowerInvariant()})"   // GDD-D228 (5): how far, by stage
                 : op.Kind == StepKind.Uplink && !s.Uplink && s.Wave > 0 ? $" (wave {s.Wave})" : "";
-            string crack = crackLost > 0 ? $", its Alert Level {HlTune.CrackTierOf(crackLost)}" : "";
-            string lost = $"<b>LOST:</b> {Mathf.Max(0, s.Carried)} mission scrap{crate}, the op's route{wave}{crack}{(plans ? ", its Stolen plans" : "")}";
+            string lost = OpLostLine(Mathf.Max(0, s.Carried), s.CrateItem != 0 ? ItemInfo.ItemName(s.CrateItem) : null, wave, crackLost > 0 ? HlTune.CrackTierOf(crackLost) : 0, plans);
             string reached = $"{PlayerWords.OpLost} · BACK TO STEP {to + 1} {toName}";
             return (lost, OpLostKept(bank), reached);
+        }
+
+        /// <summary>The OP LOST card's LOST line as one clean list (QA 2026-11-30: "...and the salvage crate's the third Netsight slot, the op's route..."):
+        /// "LOST: 102 mission scrap, the salvage crate's item (the third Netsight slot), the op's route (at the hack), its Alert Level 1 and its Stolen plans".</summary>
+        public static string OpLostLine(int scrap, string crateItem, string routeSuffix, int alertLevel, bool plans)
+        {
+            var items = new List<string> { scrap + " mission scrap" };
+            if (crateItem != null) items.Add($"the salvage crate's item ({crateItem})");
+            items.Add("the op's route" + routeSuffix);
+            if (alertLevel > 0) items.Add("its Alert Level " + alertLevel);
+            if (plans) items.Add("its Stolen plans");
+            string list = items.Count == 1 ? items[0] : string.Join(", ", items.GetRange(0, items.Count - 1)) + " and " + items[items.Count - 1];
+            return "<b>LOST:</b> " + list;
         }
 
         /// <summary>What a lost op keeps (GDD-D158 (6)): "KEPT: 340 banked scrap, your parts, vows, stall goods, unlocks and collection".</summary>

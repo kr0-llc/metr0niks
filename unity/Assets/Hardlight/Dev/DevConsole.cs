@@ -198,7 +198,7 @@ namespace Hardlight.Dev
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"), taints: Taint.SoloRaid);
-            Add("crackdown", "N", "set the Crackdown meter to N points (tier 1 at " + HlTune.CrackFirst + ", then one every " + HlTune.CrackStep + ", no top; co-op up to " + short.MaxValue + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(short.MaxValue, Int(a, 1))), "crackdown " + Int(a, 1)), taints: Taint.SoloRaid);
+            Add("crackdown", "N", "set the Alert Level meter to N points (tier 1 at " + HlTune.CrackFirst + ", then one every " + HlTune.CrackStep + ", no top; co-op up to " + short.MaxValue + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(short.MaxValue, Int(a, 1))), "alert " + Int(a, 1)), taints: Taint.SoloRaid);
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("relays", "[splice N|all|tp N]", "the Uplink's relays (GDD-D167): list each with its place, state and distance from you; splice N (or all) splices it as the sim does (host only in co-op); tp N stands you at it (solo)", NetPolicy.Any, a => Relays(a), false);
@@ -804,7 +804,7 @@ namespace Hardlight.Dev
         }
 
         string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
-        string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "crackdown " + r.CrackdownPts + " (tier " + r.CrackdownTier + ")"; }
+        string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "alert " + r.CrackdownPts + " (level " + r.CrackdownTier + ")"; }
 
         string Tp(string[] a)
         {

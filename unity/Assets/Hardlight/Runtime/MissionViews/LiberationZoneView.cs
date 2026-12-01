@@ -26,6 +26,7 @@ namespace Hardlight.Runtime.Mission
         public static readonly Color Broken = new Color(0.54f, 0.58f, 0.64f, 0.55f);   // the slate detail wash (#8a93a3) at 55%
         public const float BrokenWidth = 0.8f, BrokenInset = 1.2f, BrokenDash = 0.35f;
         public const string CamWord = "CAMERA";
+        public const float CamBoxHalfW = 100f, CamBoxHalfH = 50f;   // the marker's box (its word 200 wide, 38 above the arrow), canvas units, kept out of the HUD plates
         public static string CamText(int metres) => CamWord + " · " + metres + " M";
 
         /// <summary>The ring's colour now: pink once LIBERATED, red while a unit holds the fill, cyan while it fills, bone otherwise.</summary>
@@ -267,6 +268,7 @@ namespace Hardlight.Runtime.Mission
                 var sp = cam.WorldToScreenPoint(new Vector3(c.X, c.Y + LiberationLook.CamLift, c.Z));
                 bool edge = PodWatch.EdgeArrow(sp, Screen.width, Screen.height, LiberationLook.CamArrowMargin * Screen.height / 1080f, out var pos, out float ang);
                 if (!edge) pos = new Vector2(sp.x, sp.y);
+                else if (Dressing.LookProfile.HudKeep) pos = PodWatch.KeepOutBox(pos, Screen.width, Screen.height, LiberationLook.CamBoxHalfW, LiberationLook.CamBoxHalfH);   // QA 2026-11-30: off the Alert Level panel and the scrap plate
                 k.Rt.anchoredPosition = new Vector2(pos.x * sx, pos.y * sy);
                 k.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, edge ? ang + 90f : 0f);   // the sprite points down: +90 turns it to 0 = right
                 int m = me != null ? Mathf.RoundToInt(Mathf.Sqrt((me.X - c.X) * (me.X - c.X) + (me.Z - c.Z) * (me.Z - c.Z))) : -1;

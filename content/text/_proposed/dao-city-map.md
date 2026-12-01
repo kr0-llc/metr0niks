@@ -76,7 +76,7 @@ Revised 2026-11-30 after the critic round (`feedback/synthetic/critic/2026-11-30
 ## `convoy`: District: a Convoy step
 
 - Convoy. The truck rolls only with a pilot within 12 metres. Lose the truck, lose the op.
-- Firewall clock. Dz33 holds the truck's firewall; each checkpoint buys time. At zero it's overtime, and overtime is short.
+- Firewall clock. Each checkpoint buys time. At zero it's overtime, and overtime is short.
 - Clampers bolt the truck in place. Kill the clamper first, or shoot the clamp off fast.
 - Truck runners go for the truck, not you. Hit one and it turns on you instead.
 

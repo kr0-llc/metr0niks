@@ -1059,7 +1059,7 @@ namespace Hardlight.Runtime
             {
                 case DevOps.Wave: parts.Add("wave " + host.DevArg); break;
                 case DevOps.KillAll: parts.Add("kill all"); break;
-                case DevOps.Crackdown: parts.Add("crackdown " + host.DevArg); break;
+                case DevOps.Crackdown: parts.Add("alert " + host.DevArg); break;
                 case DevOps.Clear: parts.Add(host.DevArg == 1 ? "clear and empty the wave" : "clear"); break;
                 case DevOps.Spawn:
                     {

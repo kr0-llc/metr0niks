@@ -107,6 +107,9 @@ namespace Hardlight.Runtime.Ui
         public static Color StampColour => Brand.Pink;
 
         /// The bank line during and after the count-down.
-        public static string InfoLine(int bank) => $"Checkpoint saved here.   Bank {bank} scrap";
+        /// <summary>QA 2026-11-30: the stop saves the op for a quit, never against a death (GDD-D158: a lost mission loses the op run).</summary>
+        public const string SavedWords = "Progress saved. A lost mission restarts the op.";
+        public const float InfoW = 1000f;   // the info label's box width (it was 700; the saved words plus the bank need one line)
+        public static string InfoLine(int bank) => $"{SavedWords}   Bank {bank} scrap";
     }
 }

@@ -13,6 +13,18 @@ namespace Hardlight.Tests
     // events and step their clocks; no sound plays (AudioGate mutes automated runs; no music is touched). One rule per test.
     public class HardlightStopFeelTests
     {
+        // QA 2026-11-30: the stop saves the op for a quit; it never promises a checkpoint against death (GDD-D158)
+        [Test]
+        public void TheStopInfoLine_PromisesNoCheckpoint_AndWarnsALostMissionRestartsTheOp()
+        {
+            var t = StopFeel.InfoLine(120);
+            var g = new GameObject("w", typeof(UnityEngine.UI.Text)); var tx = g.GetComponent<UnityEngine.UI.Text>();
+            tx.font = Font.CreateDynamicFontFromOSFont("Arial", 22); tx.fontSize = 22; tx.text = StopFeel.InfoLine(1200);
+            float wide = tx.preferredWidth; Object.DestroyImmediate(g);
+            Assert.Less(wide, StopFeel.InfoW, "one line at a 1200-scrap bank");
+            StringAssert.DoesNotContain("heckpoint", t); StringAssert.Contains("restarts the op", t); StringAssert.Contains("120", t);
+        }
+
         GameObject go;
         [TearDown] public void TearDown() { if (go != null) Object.DestroyImmediate(go); go = null; }
 

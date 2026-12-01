@@ -140,6 +140,18 @@ namespace Hardlight.Runtime.Feel
             return Ui.HudKeepOut.PushPoint(pos / k, canvas, panels, ArrowRoom) * k;
         }
 
+        /// An edge marker's box (screen pixels, half sizes halfW x halfH round pos, canvas units at h / 1080) pushed out of the HUD's panels
+        /// (QA 2026-11-30: CAMERA markers on the Alert Level panel and the scrap plate). Returns the moved centre in screen pixels.
+        public static Vector2 KeepOutBox(Vector2 pos, float w, float h, float halfW, float halfH)
+        {
+            float k = h / 1080f; if (k <= 0f) return pos;
+            var canvas = new Vector2(w / k, 1080f);
+            Ui.HudKeepOut.Rects(canvas, panels);
+            var c = pos / k;
+            var box = Ui.HudKeepOut.Push(new Rect(c.x - halfW, c.y - halfH, halfW * 2f, halfH * 2f), canvas, panels);
+            return box.center * k;
+        }
+
         public static bool EdgeArrow(Vector3 screen, float w, float h, float margin, out Vector2 pos, out float angle) => EdgeArrow(screen, w, h, margin, default, out pos, out angle);
 
         /// keepOut: the HUD's beat band in screen pixels (HlHud.BeatBand: the boss bar and beat, else the Uplink strip card); an arrow in it drops

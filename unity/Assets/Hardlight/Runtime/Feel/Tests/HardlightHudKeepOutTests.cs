@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Hardlight.Runtime;
 using Hardlight.Runtime.Dressing;
+using Hardlight.Runtime.Mission;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using NUnit.Framework;
@@ -46,6 +48,24 @@ namespace Hardlight.Tests
             Assert.LessOrEqual(moved.yMax, crack.yMin);
             var low = HudKeepOut.Push(new Rect(1500f, 20f, 300f, 34f), Canvas, p);
             Assert.GreaterOrEqual(low.yMin, p[3].yMax, "the pod chip sends it up");
+        }
+
+        [Test]
+        public void CameraMarker_OnTheTopRightEdge_KeepsItsBoxOutOfTheAlertAndScrapPlates()   // QA 2026-11-30 (shots 16, 17)
+        {
+            var raw = new Vector2(1860f, 1040f);   // the clamped edge point, top right
+            var pos = PodWatch.KeepOutBox(raw, 1920f, 1080f, LiberationLook.CamBoxHalfW, LiberationLook.CamBoxHalfH);
+            var box = new Rect(pos.x - LiberationLook.CamBoxHalfW, pos.y - LiberationLook.CamBoxHalfH, LiberationLook.CamBoxHalfW * 2f, LiberationLook.CamBoxHalfH * 2f);
+            foreach (var r in Panels()) Assert.IsFalse(box.Overlaps(r), "marker box " + box + " on " + r);
+            Assert.AreEqual(raw.x, pos.x, 1e-3f, "it slides down the edge, not along it");
+        }
+
+        [Test]
+        public void PodsLostLine_SitsUnderTheComboColumn()   // QA 2026-11-30 (shots 25, 58): "1 POD LOST" printed over COMBO X4
+        {
+            float comboFoot = HlHud.ComboY - 162f - 15f;   // the STILL line is the combo's lowest row (px from the canvas top, negative down)
+            Assert.Less(HlPodHud.LostY + 22f, comboFoot, "the 44 pt line's top is below the combo's foot");
+            Assert.Greater(HlPodHud.LostY - 22f, -1080f + 240f, "and still above the pod chip at the bottom");
         }
 
         [Test]
