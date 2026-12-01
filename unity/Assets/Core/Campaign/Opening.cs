@@ -14,7 +14,7 @@ namespace Metr0niks.Core
         public const int PowersMet = 16;      // beat 5: Dz33's line on the first visit to the powers tab
         public const int CalBlackout = 32, CalDecoy = 64, CalTrace = 128;   // beat 5: each power clicked (calibrated)
         public const int DaoMet = 256;        // beat 6: Dao's greeting and the scrap he gives
-        public const int Trained = 512;       // GDD-D213: First Light's training beats done or skipped (or a training run lost): later runs play the plain Liberation
+        public const int Trained = 512;       // GDD-D213, GDD-D249: First Light's training beats done (the HOLD E beat ended): later runs play the plain Liberation
         public const int CalAll = CalBlackout | CalDecoy | CalTrace;
         public const int All = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll | DaoMet | Trained;
         /// Beat 6: Dao gives this much scrap on the first visit to his tab, once a campaign.
@@ -27,7 +27,10 @@ namespace Metr0niks.Core
         public static int CalBit(int i) => i == 0 ? CalBlackout : i == 1 ? CalDecoy : i == 2 ? CalTrace : 0;
         /// GDD-D213 (4): First Light trains: a solo pilot's op 1, step 0 (the Liberation), never on a Sweep, until the Trained bit is set.
         public static bool Trains(int bits, bool solo, int opId, int step, bool sweep) => solo && opId == 1 && step == 0 && !sweep && !Has(bits, Trained);
-        /// Tab at the start (kr0 2026-11-23): skip the first garage visit. The frame is equipped and the powers calibrated; Dao's greeting stays for his first visit.
+        /// GDD-D249: every beat done (the garage beats and First Light's training): CO-OP opens. A NEW CAMPAIGN's pilot reaches it only by playing them.
+        public static bool Done(int bits) => GarageDone(bits) && Has(bits, Trained);
+        /// GDD-D249: no player path skips the opening any more (Tab at the start is gone). Tests and the QA campaign run still jump past the
+        /// garage beats with it: the frame is equipped and the powers calibrated; Dao's greeting stays for his first visit.
         public const int SkipBits = Intro | GarageMet | FrameEquipped | EquipSaid | PowersMet | CalAll;
         /// QA-5 (2026-11-30): the dev console's `freshsave` campaign: the opening's beats done (it goes straight to the garage), but not Trained,
         /// so First Light trains as after the title's NEW CAMPAIGN. CampaignSave.NewCampaign keeps All (tests and co-op stand-ins play the plain Liberation).

@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Ui
         public const string TutMove = "MOVE · WASD", TutJetDash = "JET · SPACE  DASH · SHIFT", TutJet = "JET · SPACE", TutDash = "DASH · SHIFT",
             TutShoot = "SHOOT THE DRONES · LMB", TutHeavy = "HOLD RMB · RELEASE ON RING", TutCut = "HOLD RMB · CUT THE WALKER", TutBox = "SPLICE THE BOX · HOLD E",
             TutMovePlain = "WALK TO THE MARK · WASD", TutShootPlain = "AIM AT A DRONE · HOLD LMB", TutHeavyPlain = "GET CLOSE · LET GO ON RING",
-            TutBoxPlain = "WALK TO THE BOX · HOLD E", SkipTraining = "ESC · SKIP TRAINING";
+            TutBoxPlain = "WALK TO THE BOX · HOLD E";
         // P2 (GF-1, DP-9): HEAVY's line waits for the walker to land; GF-3: the box's line comes BoxDelay after the HEAVY pass (PERFECT's read)
         public const string WalkerIncoming = "WALKER INCOMING";
         public const float BoxDelay = 1.2f;
@@ -150,8 +150,6 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        /// <summary>GF-8: ESC · SKIP TRAINING under the strip for MOVE's first 10 s, else null.</summary>
-        public static string SkipHint(Raid r) => r != null && r.TutStage == TutStep.Move && r.TutT < TutTune.SkipHintFor && r.State == RaidState.Playing ? SkipTraining : null;
 
         /// <summary>The segment in play is full and its kills are left: CLEAR THE WAVE and the lock tick.</summary>
         public static bool LibCapped(Raid r) => r.LibStarted && r.Wave > 0 && r.LibNext == 0 && r.Breather <= 0f && r.LibWavesEnded < r.Wave

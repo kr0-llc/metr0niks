@@ -434,7 +434,7 @@ namespace Hardlight.Runtime
                 if (k != null && k.tKey.wasPressedThisFrame && live && !IsPaused && !SettingsOpen && !run.DevMuted && !KeyMap.Current.Uses(Key.T)) CycleCamera();   // kr0 2026-12-01 (8b22bd88): T changes the camera
                 if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
                 SpendRelinkIfFired();        // GDD-D240: a fired Relink spike is spent at once, whatever happens after
-                TrainedTick();               // GDD-D213: the Trained bit once First Light's beats end, are skipped or the raid ends
+                TrainedTick();               // GDD-D213, D249: the Trained bit once First Light's beats end
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; RoomEdges(); run.InputMuted = IsPaused; }   // net play: the room's pause holds the frames (GDD-D139); my open menu on a running room mutes my mech
                 else { run.Paused = IsPaused || loadHold; lastRoom = PauseState.Running; }
