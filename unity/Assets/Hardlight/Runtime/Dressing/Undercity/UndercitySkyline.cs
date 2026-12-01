@@ -32,6 +32,65 @@ namespace Hardlight.Runtime.Dressing
         /// The ground ring runs this far past the grid on every side (the camera's far plane is 1300 m).
         public const float GroundReach = 1250f, GroundY = 0.97f;
 
+
+        // ---- E3, the moat: low dense block mass in the first 50 m past every edge, under the tower ring (view only, one merged mesh per side)
+        public const float MoatNear = 8f, MoatMouthNear = 16f, MoatFar = 50f, MoatBaseEast = -30f, MoatMaxTris = 30000f;
+        public static readonly float[] MoatOutLo = { 8f, 22f, 36f }, MoatOutHi = { 22f, 36f, 50f };
+        public static readonly float[] MoatHLo = { 10f, 16f, 22f }, MoatHHi = { 18f, 24f, 30f };
+        /// The x spans kept clear north and south: the avenue deck (320-354) and x440 lane with 40 m each side.
+        public const float CorridorLo = 280f, CorridorHi = 490f;
+        /// The west street mouths (the edge builder shuts them 0 to 16 m out); a block that overlaps one by 14 m starts 16 m out.
+        public static readonly float[] WestMouthZ = { 87f, 195f, 301f, 408f };
+        public const float MouthHalf = 14f;
+
+        public struct MoatBlock
+        {
+            public int Side, Row; public float X0, X1, Z0, Z1, BaseY, H, Tank, Band; public Color Ink;   // Tank: 0 none else size; Band: 0 none else height fraction
+            public float Top => BaseY + H;
+            public int Tris => 12 * (1 + (Tank > 0f ? 1 : 0) + (Band > 0f ? 1 : 0));
+        }
+
+        public static List<MoatBlock> MoatPlan(float L, float D)
+        {
+            var list = new List<MoatBlock>(); float tris = 0f;
+            for (int side = 0; side < SidesCount; side++)
+                for (int row = 0; row < 3; row++)
+                {
+                    bool alongX = side < 2, east = side == 3;
+                    float lo = alongX ? -MoatFar : 0f, hi = alongX ? L + MoatFar : D, cur = lo;
+                    for (int n = 0; cur < hi - 4f; n++)
+                    {
+                        float a0 = cur, a1 = Mathf.Min(hi, a0 + 9f + 11f * Hash(side * 5 + row, n, 11));
+                        if (alongX && a1 > CorridorLo && a0 < CorridorHi)
+                        {
+                            if (a0 < CorridorLo - 4f) a1 = CorridorLo; else { cur = Mathf.Max(cur, CorridorHi); continue; }
+                        }
+                        cur = a1 + 0.6f;
+                        if (a1 - a0 < 4f) continue;
+                        float oLo = MoatOutLo[row];
+                        if (side == 2 && row == 0) foreach (float m in WestMouthZ) if (a0 < m + MouthHalf && a1 > m - MouthHalf) oLo = MoatMouthNear;
+                        float oHi = MoatOutHi[row];
+                        var b = new MoatBlock { Side = side, Row = row, BaseY = east ? MoatBaseEast : -1f };
+                        b.H = Mathf.Lerp(MoatHLo[row], MoatHHi[row], Hash(side * 3 + row, n, 12)) + (east ? 0f : 1f);
+                        if (east) b.H = 14f + 12f * Hash(side, n * 3 + row, 12);   // tops at -16 to -4: below the rim, under the canyon fog
+                        switch (side)
+                        {
+                            case 0: b.X0 = a0; b.X1 = a1; b.Z0 = -oHi; b.Z1 = -oLo; break;
+                            case 1: b.X0 = a0; b.X1 = a1; b.Z0 = D + oLo; b.Z1 = D + oHi; break;
+                            case 2: b.X0 = -oHi; b.X1 = -oLo; b.Z0 = a0; b.Z1 = a1; break;
+                            default: b.X0 = L + oLo; b.X1 = L + oHi; b.Z0 = a0; b.Z1 = a1; break;
+                        }
+                        float g = 0.30f + 0.10f * Hash(side, n, 13) + 0.02f * row;
+                        b.Ink = new Color(g * 0.95f, g * 1.04f, g * 1.2f, 1f);
+                        if (Hash(side + 9, n * 5 + row, 14) < 0.22f && Mathf.Min(a1 - a0, oHi - oLo) > 8f) b.Tank = 2.6f + 1.4f * Hash(side, n, 15);
+                        if (Hash(side + 4, n * 7 + row, 16) < 0.4f) b.Band = 0.25f + 0.5f * Hash(side, n, 17);
+                        if (tris + b.Tris > MoatMaxTris) { b.Band = 0f; b.Tank = 0f; }
+                        tris += b.Tris; list.Add(b);
+                    }
+                }
+            return list;
+        }
+
         public static float RowHeight(int row, float u, bool east)
         {
             row = Mathf.Clamp(row, 0, Rows - 1);
@@ -226,8 +285,39 @@ namespace Hardlight.Runtime.Dressing
                     if (b.V.Count > 0) Done(Emit(root, "ring s" + side + " r" + row, b, RingMat(), false), b);
                 }
 
+            BuildMoat(root, L, D, ref tris, ref draws);
             BuildFarLandmarks(root, hw, L, D, ref tris, ref draws);
             SkylineTris = tris; SkylineDraws = draws;
+        }
+
+
+        // the moat's block mass: one merged lit mesh per side (the camera culls the sides it does not face); sparse lit window bands on the face
+        // toward the city, a water tank on some roofs. The gunmetal of the far city, under the ring.
+        static readonly Color MoatBand = HlPalette.Hex("ffb85a"), MoatTank = HlPalette.Hex("2a2d33");
+        public int MoatBlocks { get; private set; }
+
+        void BuildMoat(GameObject root, int L, int D, ref int tris, ref int draws)
+        {
+            MoatBlocks = 0;
+            var plan = UndercityRing.MoatPlan(L, D);
+            var bs = new MeshB[UndercityRing.SidesCount];
+            for (int i = 0; i < bs.Length; i++) bs[i] = new MeshB();
+            foreach (var k in plan)
+            {
+                var b = bs[k.Side]; MoatBlocks++;
+                float w = k.X1 - k.X0, d = k.Z1 - k.Z0, cx = (k.X0 + k.X1) * 0.5f, cz = (k.Z0 + k.Z1) * 0.5f;
+                b.Box(new Vector3(cx, k.BaseY + k.H * 0.5f, cz), Quaternion.identity, new Vector3(w, k.H, d), k.Ink.linear);
+                if (k.Tank > 0f) b.Box(new Vector3(cx, k.Top + k.Tank * 0.6f, cz), Quaternion.identity, new Vector3(k.Tank, k.Tank * 1.2f, k.Tank), MoatTank);
+                if (k.Band > 0f)
+                {
+                    var n = k.Side == 0 ? Vector3.forward : k.Side == 1 ? Vector3.back : k.Side == 2 ? Vector3.right : Vector3.left;
+                    bool alongX = k.Side < 2; float face = alongX ? w : d;
+                    var c = new Vector3(cx, k.BaseY + k.H * k.Band + 1f, cz) + n * ((alongX ? d : w) * 0.5f + 0.1f);
+                    b.Box(c, Quaternion.identity, alongX ? new Vector3(face * 0.8f, 0.9f, 0.3f) : new Vector3(0.3f, 0.9f, face * 0.8f), MoatBand);
+                }
+            }
+            for (int i = 0; i < bs.Length; i++)
+                if (bs[i].V.Count > 0) { var g = Emit(root, "moat s" + i, bs[i], litMat, false); if (g != null) { draws++; tris += bs[i].T.Count / 3; } }
         }
 
         // ---- monoliths and highways: boxes, plus thin strips of light in the neon mesh (HlNeon, solid flag: uv1.z -1)
