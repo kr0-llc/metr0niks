@@ -118,7 +118,7 @@ namespace SailOut
             if (st.normalizedTime >= 0.98f && !anim.IsInTransition(0)) { playing = null; Play(clip, 0.1f); }
         }
 
-        void Update()
+        [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             t += Time.deltaTime;
             float pulse = 0.8f + 0.2f * Mathf.Sin(Time.time * 5f + Home.x);

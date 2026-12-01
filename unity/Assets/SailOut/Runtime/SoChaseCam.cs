@@ -28,7 +28,7 @@ namespace SailOut
 
         void OnDisable() { if (cam && fovApplied != 0f) { cam.fieldOfView -= fovApplied; fovApplied = 0f; } }
 
-        void LateUpdate()
+        [Unity.Pipeline.MethodReload.MethodReload] public void LateUpdate()
         {
             if (!Target) return;
             var m = Mouse.current;

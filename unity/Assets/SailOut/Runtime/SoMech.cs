@@ -57,7 +57,7 @@ namespace SailOut
         public SoDrive Drive => drive;
         public bool Standing => Move == SoMove.Ground && hv.sqrMagnitude < 0.5f && !drive.Busy;
 
-        void Update()
+        [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             if (drive == null || cc == null) return;   // not started yet
             float dt = Time.deltaTime;

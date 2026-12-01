@@ -101,7 +101,7 @@ namespace SailOut
 
         // ------------------------------------------------------------------ input and firing
 
-        void Update()
+        [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             float dt = Time.deltaTime;
             var k = Keyboard.current; var m = Mouse.current;
@@ -449,6 +449,7 @@ namespace SailOut
         // size: radius-ish in metres; reach: light range; life: how long the light holds.
         void Flash(Vector3 at, Color c, float size, float reach, float life, bool big = false)
         {
+            if (fxs.Count == 0) { if (!root) root = new GameObject("Bell-E fx").transform; BuildFx(); }   // fired before Start built the pool (2026-12-01: 1,986 divide-by-zero errors)
             var fx = fxs[fxAt++ % fxs.Count];
             fx.Go.transform.position = at; fx.Go.transform.localScale = Vector3.one * Mathf.Max(0.15f, size * (big ? 0.55f : 0.5f));
             fx.Go.SetActive(true);

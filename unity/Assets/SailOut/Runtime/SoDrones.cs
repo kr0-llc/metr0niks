@@ -87,7 +87,7 @@ namespace SailOut
 
         bool Running => Enabled && Mission && Mission.Running && Mech && SoHealth.Player;
 
-        void Update()
+        [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             if (!Mission) Mission = FindFirstObjectByType<SoUplinkMission>();
             float dt = Time.deltaTime;

@@ -69,7 +69,7 @@ namespace SailOut
             Destroy(gameObject);
         }
 
-        void Update()
+        [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             float dt = Time.deltaTime;
             var d = SoDrones.Instance;
