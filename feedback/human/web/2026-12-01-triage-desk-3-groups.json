@@ -1,0 +1,29 @@
+{
+  "triage": "2026-12-01-triage-desk-3.md",
+  "at": "2026-12-01T20:03:17.165Z",
+  "summary": "Two new hardlight reports: the city map's BACK TO GARAGE button styling/hover ask is already landed per commit b0b17f951, while the first-equip frame render glitch remains open and needs a repro.",
+  "groups": [
+    {
+      "id": "citymap-back-to-garage-button",
+      "title": "Back to garage button should look like other major action buttons",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261201195354-b4ff8918"
+      ],
+      "summary": "Player wanted the BACK TO GARAGE button styled as a major pink action with a hover highlight on the garage map marker; already shipped in commit b0b17f951."
+    },
+    {
+      "id": "first-equip-frame-render-bug",
+      "title": "Frame renders incorrectly right after first equip",
+      "kind": "bug",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261201195354-e30d9050"
+      ],
+      "summary": "Player saw the mech frame render wrong immediately after equipping it in the garage; still open on BOARD.md pending repro."
+    }
+  ]
+}
