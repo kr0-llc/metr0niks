@@ -42,7 +42,7 @@ export const boardIndex = root => { const f = path.join(root, 'BOARD.md'); retur
 
 const runNpmTest = root => new Promise(resolve => { const p = spawn('npm', ['test'], { cwd: root, env: { ...process.env, CI: '1' } }); let out = ''; p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); const t = setTimeout(() => p.kill('SIGTERM'), 15 * 60e3); p.on('close', code => { clearTimeout(t); resolve({ ok: code === 0, tail: out.split('\n').filter(Boolean).slice(-6).join('\n') }); }); p.on('error', e => resolve({ ok: false, tail: e.message })); });
 
-export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) => runClaude(p, o), runTests = () => runNpmTest(root), now = () => new Date(), log = () => {}, model = process.env.DESK_BOARD_MODEL || 'sonnet' }) {
+export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) => runClaude(p, o), runTests = () => runNpmTest(root), now = () => new Date(), log = () => {}, model = process.env.DESK_BOARD_MODEL || 'sonnet', minAgeDays = 2 }) {
   let busy = false;
   const read = () => store.get('pulse', 'board') || { state: 'idle' };
   const save = st => store.set('pulse', 'board', st);
@@ -54,12 +54,12 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
     const sha = await git(['rev-parse', '--short', 'HEAD']);
     let protocol = ''; try { protocol = (fs.readFileSync(path.join(root, 'unity/Assets/Hardlight/Net/HlBuild.cs'), 'utf8').match(/Protocol\s*=\s*(\d+)/) || [])[1] || ''; } catch (e) {}
     const board = fs.readFileSync(path.join(root, 'BOARD.md'), 'utf8');
-    // Stale remote branches: merged into main, or no commit for 14 days and not named on the board. backup/ branches are never listed (kr0's rule).
+    // Stale remote branches: merged into main, or no commit for 14 days and not named on the board; never one with a commit in the last 2 days (a live thread's branch) and never backup/ (kr0's rule).
     let stale = [];
     try {
       const merged = new Set((await git(['branch', '-r', '--merged', 'origin/main'])).split('\n').map(s => s.trim().replace(/^origin\//, '')).filter(Boolean));
       const rows = (await git(['for-each-ref', '--format=%(refname:short) %(committerdate:unix)', 'refs/remotes/origin'])).split('\n').filter(Boolean).map(l => { const [n, t] = l.split(' '); return { name: n.replace(/^origin\//, ''), age: (now().getTime() / 1000 - +t) / 86400 }; });
-      stale = rows.filter(r => !['main', 'HEAD', 'origin'].includes(r.name) && !r.name.startsWith('backup/') && !r.name.includes('->') && (merged.has(r.name) || (r.age > 14 && !board.includes(r.name)))).map(r => ({ name: r.name, why: merged.has(r.name) ? 'merged into main' : `no commits for ${Math.floor(r.age)} days, not on the board` }));
+      stale = rows.filter(r => !['main', 'HEAD', 'origin'].includes(r.name) && !r.name.startsWith('backup/') && !r.name.includes('->') && r.age >= minAgeDays && (merged.has(r.name) || (r.age > 14 && !board.includes(r.name)))).map(r => ({ name: r.name, why: merged.has(r.name) ? 'merged into main' : `no commits for ${Math.floor(r.age)} days, not on the board` }));
     } catch (e) { log('desk: stale branch scan failed:', e.message); }
     return { sha, protocol, date: day(), lines: board.split('\n').length, stale, delete: stale.length ? 'git push origin --delete ' + stale.map(s => s.name).join(' ') : '' };
   }

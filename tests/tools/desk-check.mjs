@@ -522,7 +522,7 @@ try {
   shb(bother, 'checkout', '-q', '-b', 'claude/merged-thing'); shb(bother, 'push', '-q', 'origin', 'claude/merged-thing'); shb(bother, 'checkout', '-q', 'main');
   shb(br, 'clone', '-q', borigin, bclone);
   const bst = createStore(path.join(br, 'b.json')); const prompts2 = [];
-  const mkRuns = o => createBoardRuns({ root: bclone, store: bst, now: () => new Date('2026-12-01T12:30:00Z'), runTests: async () => ({ ok: o.testsOk !== false, tail: 'x' }), run: async (prompt, opts) => {
+  const mkRuns = o => createBoardRuns({ root: bclone, store: bst, minAgeDays: 0, now: () => new Date('2026-12-01T12:30:00Z'), runTests: async () => ({ ok: o.testsOk !== false, tail: 'x' }), run: async (prompt, opts) => {
     prompts2.push(prompt);
     if (/You triage kr0's BOARD/.test(prompt)) return { text: '{"summary":"One plan is built.","findings":[{"type":"overlong","where":"Old plan","what":"built","action":"archive it"}]}' };
     if (/step 1/.test(prompt)) { fs.writeFileSync(path.join(opts.cwd, 'BOARD.md'), '# B\n\nRefreshed 2026-12-01 (main x, protocol 77).\n'); fs.writeFileSync(path.join(opts.cwd, 'archive/board-2026-12-01.md'), 'old plan\n'.repeat(2)); if (o.violate) fs.writeFileSync(path.join(opts.cwd, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'class Hacked {}\n'); return { text: 'Archived the old plan.' }; }
