@@ -8,7 +8,9 @@
       "**/.*",
       "**/node_modules/**",
       "README.md",
-      "OFL-*"
+      "OFL-*",
+      "build_about.py",
+      "src/**"
     ],
     "headers": [
       {
@@ -37,16 +39,6 @@
         "type": 302
       },
       {
-        "source": "/metr0niks/making",
-        "destination": "/metr0niks/about/making",
-        "type": 301
-      },
-      {
-        "source": "/metr0niks/making.html",
-        "destination": "/metr0niks/about/making",
-        "type": 301
-      },
-      {
         "source": "/metr0niks/readme",
         "destination": "/metr0niks/about/",
         "type": 301
@@ -54,6 +46,26 @@
       {
         "source": "/metr0niks/readme.html",
         "destination": "/metr0niks/about/",
+        "type": 301
+      },
+      {
+        "source": "/metr0niks/making",
+        "destination": "/metr0niks/about/early-prototypes",
+        "type": 301
+      },
+      {
+        "source": "/metr0niks/making.html",
+        "destination": "/metr0niks/about/early-prototypes",
+        "type": 301
+      },
+      {
+        "source": "/metr0niks/about/making",
+        "destination": "/metr0niks/about/early-prototypes",
+        "type": 301
+      },
+      {
+        "source": "/metr0niks/about/making.html",
+        "destination": "/metr0niks/about/early-prototypes",
         "type": 301
       }
     ]
