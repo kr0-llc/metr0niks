@@ -1,4 +1,6 @@
-# Foundry Belt overhaul with the Industrial Zone pack: plan (2026-12-01)
+# Foundry 2: the Foundry Belt rebuilt with the Industrial Zone pack: plan (2026-12-01)
+
+**kr0, 2026-12-01: "the point of redoing is using the new pack. consider this foundry 2."** Foundry 2 is a new map, built from the pack's pieces first and nothing else. It sits beside the old Foundry (new `ProfileId.Foundry2`, map `Resources/Maps/foundry2.json`, its own compose source) and replaces it for op 2 only when kr0 says so; the old map, its scripted kit and its goldens stay untouched until then. The old Blender-scripted kit is not reused for Foundry 2's look. Where the sections below say "the map" or `foundry.json`, read Foundry 2 and `foundry2.json`.
 
 kr0, 2026-12-01: overhaul the Foundry level completely with the Big Medium Small "Industrial Zone" pack; a Unity scene to open the level directly and start any mission from a panel; careful level design for Convoy, Sabotage and an Uplink raid that ends at the Warden in an open area; a plan smaller models can execute. Status: **plan, waiting for kr0's review. Nothing is built.** Level design page: linked from the thread and from BOARD.md.
 
@@ -109,7 +111,7 @@ One task is one commit (or one zone). Each names its files, so two tasks never s
 | S2 | Panel and mission start | `Lab/FoundryPanel.cs` | S1 | S | Each of the four buttons starts its mission in under 5 s; restart and tuning work; `utest --class FoundryPanelTests` |
 | S3 | Free cam, teleports, overlays, top-down capture | `Lab/FoundryOverlay.cs`, `Lab/FoundryCam.cs` | S1 | S | Overlays match the map file; capture lands in `art/hardlight/playtest/` |
 | S4 | Reload on map change (Editor) | `Lab/Editor/FoundryMapWatch.cs` | S1 | H | Edit a prim, the scene rebuilds within 2 s |
-| M1 | Compose and top-down tools, archive the old map | `tools/maps/foundry_compose.py`, `foundry_topdown.py`, `design/levels/foundry/` | none | S | Compose of an empty source gives a valid format-1 map; the tool is deterministic (same bytes twice) |
+| M1 | Compose and top-down tools; `ProfileId.Foundry2` and `foundry2.json` beside the old map (District, DistrictProfile, MapNames; the scene's Foundry2 switch) | `tools/maps/foundry2_compose.py`, `foundry2_topdown.py`, `design/levels/foundry2/`, `Sim/District.cs`, `Gen/DistrictProfile.cs`, `Lab/FoundryLevelApp.cs` | none | S | Compose of an empty source gives a valid format-1 map; the tool is deterministic (same bytes twice) |
 | M2 | Blockout: ground, perimeter, the nine zones and filler as prims | `design/levels/foundry/zones/*.json` | M1 | S | Lint green (walk, headroom, widths); top-down matches section 3; protocol + 1. **Gate G1** |
 | M3 | Convoy data: route, stops, doors, ambush pockets, cover, H1 to H8 | `design/levels/foundry/convoy.json` | M2 | S | Route 780 to 860 m; lane and pinch widths; cover spacing; doors ahead only; Convoy suites green |
 | M4 | Sabotage data: sites, supports, posts, entries, pickup | `design/levels/foundry/sabotage.json` | M2 | H | M7 plant lints green on the new sites |
