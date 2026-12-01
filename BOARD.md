@@ -61,6 +61,12 @@ Detail and the audit: [design/handoffs/2026-11-30-hardlight-thread-coordination.
 
 ## In flight
 
+**Undercity polish thread, paused for the app restart (2026-12-01 03:35Z).** On main: Uplink director (ed31477a5), co-op fixes (c41bddbc3), Alert Level (98b7f41b6), whole-op timer and final names (adaa32271, protocol 119). Unpushed to main, on WIP branches:
+- `claude/wip-qa-fixes-2` (ad3b3491c): the 7 op 1 playtest view and text fixes, review fix pass done and main merged; needs its scoped utest run, then land.
+- `claude/wip-kr0-tuning-1201` (a8b77b1b9): three commits, Bazaar 75% (GDD-D241, rows D241..D244 reserved), First Light waves (D242, protocol 120), Swarm vow (D244, protocol 121); scoped tests not confirmed; land one by one after tests and one review round.
+- `claude/wip-alert-strip` (36a050d59): RoR2 scrolling Alert Level strip (D243), unfinished and untested.
+
+
 | Thread | Owns files | Status |
 | --- | --- | --- |
 | Alert Level whole-op timer and level names (2026-12-01, branch `op-timer`, GDD-D234 follow-up, kr0 00:05Z "whole op timer", "sure") | Implementer: `Core/Campaign/{OpProgress,CampaignSave,CampaignCode}.cs`, line edits in `Core/Campaign/Campaign.cs` (EndOpTime, OpTicksFor, StopRules, LoseOp; Desk marks' file), `Core/Profile/RulesProfile.cs` (one field), `Net/{NetMsg,NetHost,HlBuild}.cs` (Setup int32, protocol 117; integration owner's files, asked for by the coordinator), `Runtime/HlGame.Ops.cs` (two lines: BankCrackdown, PushRoomOp), `Runtime/Ui/AlertLevelPanel.cs`, `Resources/Text/lang/{en,es}.json` (8 keys each), `content/text/{bark,_proposed}/2026-11-30-alert-level-names.yaml`, `Core/Tests/OpTimerTests.cs` (new), version and protocol pins | **Built (implementer 2026-12-01, 86cc0a931, pushed to `op-timer`), not on main.** The panel's timer runs across the whole op (banked mission time + the live raid clock; the ? stop does not count), save 15, code 20 (19 still read), protocol 117; kr0's eight level names final, Spanish machine-drafted. Open: **for the gdd-keeper:** `design/gdd.md:150` (Alert Level, On screen) still says "a mission timer", and D234 (3) "per mission": fold kr0's "whole op timer" (mission time only, banked across the op, starts over with each op run); a guest who dropped and takes the room's result later (`OpFlow.RoomEnd`) banks no time for that mission. Sim events for the juicer: none new (the panel reads `Rules.OpTicksStart` + `Raid.Tick`; level ups stay the sim's `CrackdownTier` event). |
