@@ -6456,6 +6456,15 @@
       "rev": "a9a6b204",
       "at": "2026-12-01T04:41:52.812Z",
       "done": false
+    },
+    "q-undercity-visual-plan": {
+      "mark": "Go wave 1 and the recommended edge",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261201162648-909",
+      "rev": "482ca20a",
+      "at": "2026-12-01T16:26:43.647Z",
+      "done": false
     }
   }
 }

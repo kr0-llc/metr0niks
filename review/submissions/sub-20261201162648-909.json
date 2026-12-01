@@ -1,0 +1,20 @@
+{
+  "id": "sub-20261201162648-909",
+  "at": "2026-12-01T16:26:48.909Z",
+  "status": "new",
+  "via": "desk",
+  "count": 1,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "q-undercity-visual-plan",
+      "title": "Undercity visual plan: go for wave 1, and pick the edge concept",
+      "mark": "Go wave 1 and the recommended edge",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    }
+  ]
+}

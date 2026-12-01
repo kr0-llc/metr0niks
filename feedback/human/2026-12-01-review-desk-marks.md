@@ -37,3 +37,4 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-23-convoy-radio--bark-convoy-radio-clampbolted-1 | 2026-11-23-convoy-radio · bark.convoy-radio-clampbolted.1 |  |  |  | 2026-12-01T07:28:39.074Z |
 | text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1 | 2026-11-23-convoy-radio · bark.convoy-radio-stopclear.1 |  |  |  | 2026-12-01T07:28:39.613Z |
 | text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1 | 2026-11-23-convoy-radio · bark.convoy-radio-delivered.1 |  |  |  | 2026-12-01T07:28:40.142Z |
+| q-undercity-visual-plan | Undercity visual plan: go for wave 1, and pick the edge concept | Go wave 1 and the recommended edge |  |  | 2026-12-01T16:26:43.647Z |
