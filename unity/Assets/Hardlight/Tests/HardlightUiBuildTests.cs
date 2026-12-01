@@ -260,7 +260,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheSplash_OpLineNamesOpAndMissionType()
         {
-            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", DropSplash.OpLine(Step(1, 0)), "GDD-D210: First Light is the Liberation");
+            Assert.AreEqual("OP 1 · LIBERATION", DropSplash.OpLine(Step(1, 0)), "kr0 2026-12-01: the splash names the mission, not First Light");
             Assert.AreEqual("OP 1 · UPLINK RAID", DropSplash.OpLine(Step(1, 2)), "the Undercity's Uplink raid has no name of its own");
             Assert.AreEqual("OP 2 · CONVOY", DropSplash.OpLine(Step(2, 0)), "ASSET-055 r7: no step count");
             Assert.AreEqual("OP 2 · SABOTAGE", DropSplash.OpLine(Step(2, 2)), "GDD glossary: Strike is never on screen");
@@ -290,7 +290,7 @@ namespace Hardlight.Tests
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
-            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", s.Level.text, "release pass: a new save drops into First Light, and the splash says so");
+            Assert.AreEqual("OP 1 · LIBERATION", s.Level.text, "kr0 2026-12-01: a new save drops into the Liberation, and the splash says so");
             Assert.AreEqual("UNDERCITY", s.District.text, "First Light plays in the Undercity");
             s.Fill(OpStamp.None, 1, null); Assert.AreEqual("", s.Level.text, "outside an op (the dev climb): no op line");
             Assert.AreEqual(0, s.GetComponentsInChildren<Button>(true).Length, "no DEPLOY: the splash drops in by itself");
@@ -819,8 +819,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[0]);
             Assert.AreEqual("2", s.PowerKey(NetsightRules.Supply)); Assert.AreEqual("", s.PowerKey(NetsightRules.Decoy));
             Assert.AreEqual("SUPPLY", s.PowerSlotName(1), "the slot tile shows what it holds");
-            s.PowerCard(NetsightRules.Blackout).onClick.Invoke();         // a power that sits in another slot swaps places: the hand never repeats
-            Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[0]);
+            s.PowerCard(NetsightRules.Blackout).onClick.Invoke();         // kr0 2026-12-01 (b811d079): a power in another slot is not offered here
+            Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[0]);
+            Assert.AreEqual("Already in slot 1", s.PowersMessage.text);
         }
 
         // kr0 2026-11-23 (3fcfcd51): "left panel with all the power slots 1, 2, 3, R. The right panel has the powers you can select. Include

@@ -43,6 +43,7 @@ namespace Hardlight.Runtime
         public void Reset() { for (int i = 0; i < Count; i++) keys[i] = DefaultKey((Act)i); }
 
         public Key Get(Act a) => keys[(int)a];
+        public bool Uses(Key k) { for (int i = 0; i < Count; i++) if (keys[i] == k) return true; return false; }   // T cycles the camera only while no action is bound to it
 
         /// Keys the game reads elsewhere can't be bound, or one press would do two things: Escape (pause), F1 to F12 (F8 reduced
         /// effects, dev tools), H (hide tips), ` (dev console), the fixed second keys HlInput reads anyway (the arrows, Right Shift,

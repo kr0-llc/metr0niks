@@ -1033,7 +1033,9 @@ namespace Hardlight.Runtime.Ui
             {
                 if (!Loadout.HandValid(save.Hand)) save.Hand = Loadout.MigrateHand(save.Hand);
                 int to = Mathf.Clamp(handSlot, 0, Mathf.Max(0, save.HandOpen - 1));
+                int at = Array.IndexOf(save.Hand, (byte)power);
                 if (!c.NetUnlocked(power)) netMsg.text = $"Locked: {ItemInfo.CrateGives}";
+                else if (at >= 0 && at != to && at < save.HandOpen) netMsg.text = $"Already in slot {at + 1}";   // kr0 2026-12-01 (b811d079): a slotted power is not offered to another slot
                 else
                 {
                     if (to == 2) SeenNew(CampaignSave.NewSlot3);
@@ -1097,8 +1099,9 @@ namespace Hardlight.Runtime.Ui
                 bool isNew = id == NetsightRules.Supply && SalvageRules.IsNew(save, CampaignSave.NewSupply);
                 cardKey[i].text = key; cardCap[i].gameObject.SetActive(false);
                 cardName[i].text = (id == NetsightRules.Ping ? "TRACE" : NetsightView.Name((Power)id).ToUpperInvariant()) + (isNew ? $" {Brand.PinkTag}NEW</color>" : "");
-                cardName[i].color = unlocked ? Color.white : PInk.Hex("8aa6ad");
-                cardSub[i].text = SubFor(id, unlocked, mk, uplink);
+                int at = Array.IndexOf(hand, (byte)id); bool elsewhere = id != NetsightRules.Ping && at >= 0 && at < save.HandOpen && at != slotSel;   // b811d079: in another slot, greyed
+                cardName[i].color = unlocked && !elsewhere ? Color.white : PInk.Hex("8aa6ad");
+                cardSub[i].text = SubFor(id, unlocked, mk, uplink);   // the key cap already says which slot holds it
                 cardRim[i].color = id == netSel ? Color.white : slotted ? PInk.Pink : unlocked ? HoloRim : PInk.Hex("4f7d86");
             }
             for (int k = 0; k < PowerSlotCount; k++)   // the left panel's slot tiles

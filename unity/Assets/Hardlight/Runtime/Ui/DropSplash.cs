@@ -176,8 +176,7 @@ namespace Hardlight.Runtime.Ui
             var op = s.IsOp ? Ops.Get(s.OpId) : null;
             if (op == null) return "";
             string line = $"OP {s.OpId}";
-            string name = OpFlow.MissionTitle(s);
-            if (name != null) line += " · " + name.ToUpperInvariant();   // GDD-D210: only First Light (op 1's Liberation) has a name of its own; the title already says the district
+            // kr0 2026-12-01 (7c982cdf, 933941eb): the splash names the mission that drops (op 1's Liberation), not First Light, the optional onboarding
             return line + " · " + PlayerWords.MissionKindCaps(s.Kind);
         }
 

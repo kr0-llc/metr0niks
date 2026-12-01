@@ -407,6 +407,7 @@ namespace Hardlight.Runtime
                 float nowT = Time.unscaledTime; bool live = !ended && run.Raid.State == RaidState.Playing;
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
+                if (k != null && k.tKey.wasPressedThisFrame && live && !IsPaused && !SettingsOpen && !run.DevMuted && !KeyMap.Current.Uses(Key.T)) CycleCamera();   // kr0 2026-12-01 (8b22bd88): T changes the camera
                 if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
                 SpendRelinkIfFired();        // GDD-D240: a fired Relink spike is spent at once, whatever happens after
                 TrainedTick();               // GDD-D213: the Trained bit once First Light's beats end, are skipped or the raid ends
@@ -446,11 +447,21 @@ namespace Hardlight.Runtime
                 else if (Phase == Phase.Report) ShowGarage();
                 else if (Phase == Phase.CityMap) { if (!cityMap.Back()) MapToGarage(); }   // GDD-D230 (8): a camera move finishes, the district backs up to orbit, orbit to the garage
                 else if (Phase == Phase.Collection) { if (!collection.CloseDetail()) CloseCollection(); }   // a6026d0a: Esc closes the large poster first
-                else if (Phase == Phase.RestStop) { if (!safehouse.CancelDeal()) ShowTitle(); }   // GDD-D153 (8): Esc backs out of a selected Defector deal; with none selected it abandons to the title (the op waits at this stop, kr0 2026-11-30)
+                else if (Phase == Phase.RestStop) { if (!safehouse.CancelDeal()) SettingsOpen = true; }   // GDD-D153 (8): Esc backs out of a selected Defector deal; with none selected it opens Settings like the garage (kr0 2026-12-01, d954c83d: Esc never drops you to the title)
             }
         }
 
         /// The garage's BACK key cap and Esc (UI build S3): to the title with the campaign kept in memory (CONTINUE waits); in co-op back to the lobby.
+        /// T in a raid: the next camera view, saved like the Settings pick; the pitch resets to the new view's rest (as at a drop).
+        public void CycleCamera()
+        {
+            CameraIndex = CameraViews.Next(CameraIndex); CameraViews.Save(CameraIndex); PlayerPrefs.Save();
+            if (run == null || run.Chase == null) return;
+            var v = (CameraView)CameraIndex; run.Chase.View = v;
+            run.Chase.Pitch = v == CameraView.TopDown ? HlInput.TopPitch : ChaseCamera.RestPitch;
+            if (run.Input != null) run.Input.ResetTopCursor();
+        }
+
         public void GarageBack() { if (Phase != Phase.Garage) return; if (InCoop) ReturnToLobby(); else ShowTitle(); }   // the same co-op check as DROP IN
 
         public GameObject DefaultButton() => SettingsOpen ? settings.Default : Phase == Phase.Lobby ? lobby.Default : Phase == Phase.Title ? title.Default : Phase == Phase.Garage ? garage.Default : Phase == Phase.Report ? report.Default : Phase == Phase.CityMap ? cityMap.Default : Phase == Phase.RestStop ? safehouse.Default : Phase == Phase.Collection ? collection.Default : null;

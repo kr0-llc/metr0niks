@@ -129,7 +129,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheOpLine_MatchesTheArtPackagesWords()
         {
-            Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", DropSplash.OpLine(Step(1, 0)), "GDD-D210: the underpass package still letters its Uplink words (OP 1 · FIRST LIGHT · UPLINK RAID) until its art round");
+            Assert.AreEqual("OP 1 · LIBERATION", DropSplash.OpLine(Step(1, 0)), "kr0 2026-12-01: the mission, not First Light");
             Assert.AreEqual(Seq("smelter-row").Op, DropSplash.OpLine(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").Op, DropSplash.OpLine(Step(2, 2)));
         }
@@ -191,7 +191,7 @@ namespace Hardlight.Tests
                     Assert.AreEqual(SplashWords.MissionInfo(kind), s.MissionLine.text); Assert.IsNotEmpty(s.MissionLine.text);
                     StringAssert.DoesNotContain("boss", s.MissionLine.text.ToLowerInvariant(), "kr0: never the word boss on screen");
                 }
-                s.Fill(Step(1, 0), 3, null); Assert.AreEqual(OpFlow.MissionTitle(Step(1, 0)), s.Mission.text, "First Light keeps its own name");
+                s.Fill(Step(1, 0), 3, null); Assert.AreEqual(OpFlow.Name(StepKind.Liberation), s.Mission.text, "kr0 2026-12-01: the mission, not First Light");
                 StringAssert.Contains("Warden", SplashWords.MissionInfo(StepKind.Uplink, BossKind.Warden));
             }
             finally { Object.DestroyImmediate(s.gameObject); }

@@ -35,7 +35,7 @@ namespace Hardlight.Runtime.Ui
 
         /// The MISSION card (kr0 2026-12-01, where the contract card was): the mission type, or First Light's own name, and a line of what it
         /// asks beyond the job line: how it runs and how it ends.
-        public static string MissionName(OpStamp s) => OpFlow.MissionTitle(s) ?? OpFlow.Name(s.IsOp ? s.Kind : StepKind.Uplink);
+        public static string MissionName(OpStamp s) => OpFlow.Name(s.IsOp ? s.Kind : StepKind.Uplink);   // kr0 2026-12-01 (7c982cdf): the mission, never First Light
         public static string MissionInfo(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Loc.T("sp.info.convoy") : k == StepKind.Strike ? Loc.T("sp.info.sabotage")
             : k == StepKind.Liberation ? Loc.T("sp.info.liberation") : Loc.T("sp.info.uplink", boss == BossKind.Warden ? "Warden" : "Juggernaut");   // never the word "boss" on screen (kr0)
 

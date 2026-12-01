@@ -111,6 +111,25 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
 
+        // kr0 2026-12-01 (8b22bd88): Shoulder is the default, once for every saved choice; T steps through the views.
+        [Test]
+        public void TheDefault_IsShoulder_AndTStepsThroughEveryView()
+        {
+            int was = PlayerPrefs.GetInt(CameraViews.Key, -1), ver = PlayerPrefs.GetInt(CameraViews.VersionKey, -1);
+            try
+            {
+                PlayerPrefs.SetInt(CameraViews.Key, (int)CameraView.TopDown); PlayerPrefs.DeleteKey(CameraViews.VersionKey);
+                Assert.AreEqual((int)CameraView.Shoulder, CameraViews.Load(), "an old Top-down choice moves to Shoulder once");
+                CameraViews.Save((int)CameraView.TopDown); Assert.AreEqual((int)CameraView.TopDown, CameraViews.Load(), "then the player's pick sticks");
+                Assert.AreEqual(1, CameraViews.Next(0)); Assert.AreEqual(0, CameraViews.Next(CameraViews.Names.Length - 1));
+            }
+            finally
+            {
+                if (was < 0) PlayerPrefs.DeleteKey(CameraViews.Key); else PlayerPrefs.SetInt(CameraViews.Key, was);
+                if (ver < 0) PlayerPrefs.DeleteKey(CameraViews.VersionKey); else PlayerPrefs.SetInt(CameraViews.VersionKey, ver);
+            }
+        }
+
         [Test]
         public void TheSetting_IsSavedAsHlCamera_AndClamped()
         {

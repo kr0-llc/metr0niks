@@ -32,8 +32,18 @@ namespace Hardlight.Runtime
             return p;
         }
 
-        public static int Load() => Mathf.Clamp(PlayerPrefs.GetInt(Key, 0), 0, Names.Length - 1);
-        public static void Save(int i) { PlayerPrefs.SetInt(Key, Mathf.Clamp(i, 0, Names.Length - 1)); }
+        /// kr0 2026-12-01 (feedback 8b22bd88): the default view is Shoulder, not Top-down. hl.camera.v moves every saved choice to Shoulder
+        /// once (players start there); after that the player's own pick (Settings or T in a raid) sticks.
+        public const int Default = (int)CameraView.Shoulder;
+        public const string VersionKey = "hl.camera.v"; const int Version = 2;
+        public static int Load()
+        {
+            if (PlayerPrefs.GetInt(VersionKey, 0) < Version) { PlayerPrefs.SetInt(VersionKey, Version); PlayerPrefs.SetInt(Key, Default); }
+            return Mathf.Clamp(PlayerPrefs.GetInt(Key, Default), 0, Names.Length - 1);
+        }
+        public static void Save(int i) { PlayerPrefs.SetInt(VersionKey, Version); PlayerPrefs.SetInt(Key, Mathf.Clamp(i, 0, Names.Length - 1)); }
+        /// T in a raid steps to the next view (kr0 2026-12-01, 8b22bd88).
+        public static int Next(int i) => (Mathf.Clamp(i, 0, Names.Length - 1) + 1) % Names.Length;
     }
 
     // The Netsight toggle's blend (kr0, 2026-11-07: "it should open and close fast"; 2026-11-11: "faster and more like an overlay. there's
