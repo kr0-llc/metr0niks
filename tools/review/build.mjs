@@ -2,7 +2,7 @@
 //
 //   npm run review:list            -> prints the open items (what an agent reads)
 //   npm run review:build           -> writes .cache/review/items.json and .cache/review/dashboard.html
-//                                     (the page Claude publishes to the Review Desk artifact)
+//                                     (the page the Review Desk service serves, tools/desk/)
 //   npm run review:check           -> validates review/questions.json and review/marks.json (in npm test)
 //
 // Items are collected from the repo, so an agent adds an item by doing its normal job:

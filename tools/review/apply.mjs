@@ -1,5 +1,5 @@
 // npm run review:apply -- <marks.json | out_dir>
-// Transcribes kr0's marks from the Review Desk artifact into the repo (the logic is in marks-lib.mjs, shared with the Project Desk's Submit).
+// Transcribes marks into the repo from an export of a marks collection (the logic is in marks-lib.mjs). The Review Desk service does this itself on Submit; this CLI is only for an export file.
 // Only submitted marks are in `marks`: kr0 stages marks in the page (collection `drafts`) and Submit moves them
 // to `marks` (with `submission`, the id of a doc in `submissions`). Never read `drafts`: kr0 has not sent them.
 // Input: the docs of the page's db collection `marks`, as read with ArtifactData (action list, collection marks)
