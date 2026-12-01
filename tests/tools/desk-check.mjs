@@ -13,6 +13,7 @@ import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } f
 import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
 import { feedbackIndex } from '../../tools/desk/feedback.mjs';
+import { createTriage, parseTriage } from '../../tools/desk/triage.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
 import { buildData, collect } from '../../tools/review/build.mjs';
@@ -366,6 +367,47 @@ try {
   ok((await get(fsrv, '/api/feedback/pull', { method: 'POST' })).status === 403, 'pull needs X-Desk');
   ok((await get(fsrv, '/api/feedback/pull')).status === 405, 'pull is POST only');
   try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 2 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
+}
+
+// ---------- triage and the priorities store ----------
+{
+  const pj = parseTriage('Here it is:\n```json\n{"summary":"two","md":"## Blocker\\nNone.","groups":[{"id":"Hud Clutter!","title":"HUD clutter","kind":"ux","reports":["aaaa1111x","zzz-not-here"],"summary":"s"},{"id":"bad","reports":"no"}]}\n```');
+  ok(pj.md.startsWith('## Blocker') && pj.groups.length === 1 && pj.groups[0].id === 'hud-clutter' && pj.groups[0].reports[0] === 'aaaa1111x' && pj.groups[0].kind === 'ux', 'triage: JSON is read out of a code fence, ids slugged, bad groups dropped');
+  assert.throws(() => parseTriage('no json here'), /no JSON/); assert.throws(() => parseTriage('{"groups":[]}'), /no "md"/); n += 2;
+  const tr = fs.mkdtempSync(path.join(os.tmpdir(), 'triage-'));
+  const torigin = path.join(tr, 'origin.git'), tclone = path.join(tr, 'clone'), tother = path.join(tr, 'other');
+  const sh2 = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) }).trim();
+  sh2(tr, 'init', '-q', '--bare', '-b', 'main', torigin); sh2(tr, 'clone', '-q', torigin, tother); sh2(tother, 'checkout', '-q', '-b', 'main');
+  const wr = (p, t) => { fs.mkdirSync(path.dirname(path.join(tother, p)), { recursive: true }); fs.writeFileSync(path.join(tother, p), t); };
+  const rr = (id, text) => `# Feedback ${id}\n\n- Surface: web\n- Build: b\n- Level: 1\n- Box: none\n- Received: 2026-12-01T01:00:00Z\n\n## Text\n\n\`\`\`\n${text}\n\`\`\`\n`;
+  wr('feedback/human/web/20261201010000-aaaa1111x/report.md', rr('a', 'the hud covers the map'));
+  wr('feedback/human/web/20261201010000-bbbb2222y/report.md', rr('b', 'please add a map legend'));
+  wr('feedback/human/web/routed.json', '{}\n'); wr('review/marks.json', '{"marks":{}}\n');
+  sh2(tother, 'add', '-A'); sh2(tother, 'commit', '-q', '-m', 'reports'); sh2(tother, 'push', '-q', 'origin', 'main');
+  sh2(tr, 'clone', '-q', torigin, tclone);
+  const seen = [];
+  const run = async prompt => { seen.push(prompt); return { text: JSON.stringify({ summary: 'two new', md: '## Blocker\nNone.\n\n## UX\n| Item | Id | Player\'s words | Notes |\n| --- | --- | --- | --- |\n| HUD | aaaa1111x | "the hud covers the map" | |', groups: [{ id: 'hud-and-map', title: 'HUD over the map', kind: 'ux', reports: ['20261201010000-aaaa1111x', '20261201010000-bbbb2222y'], summary: 'two players' }] }) }; };
+  const tri = createTriage({ root: tclone, run, now: () => new Date('2026-12-01T07:40:00Z') });
+  const r1 = await tri();
+  ok(r1.ok && r1.count === 2 && r1.groups === 1 && seen.length === 1 && /the hud covers the map/.test(seen[0]) && !/--tools/.test(seen[0]), 'triage: the new reports go to Claude, one run');
+  ok(fs.existsSync(path.join(tclone, 'feedback/human/web/2026-12-01-triage-desk.md')) && fs.existsSync(path.join(tclone, 'feedback/human/web/2026-12-01-triage-desk-groups.json')), 'triage: writes the triage and the groups file');
+  const rj = JSON.parse(fs.readFileSync(path.join(tclone, 'feedback/human/web/routed.json'), 'utf8'));
+  ok(rj['20261201010000-aaaa1111x'].triage === '2026-12-01-triage-desk.md' && Object.keys(rj).length === 2, 'triage: every report it read is marked routed');
+  sh2(tother, 'pull', '-q', 'origin', 'main');
+  ok(/triage 2 web report/.test(sh2(tother, 'log', '-1', '--format=%s')) && fs.existsSync(path.join(tother, 'feedback/human/web/2026-12-01-triage-desk.md')), 'triage: committed and pushed to main');
+  const fi = feedbackIndex(tclone);
+  ok(fi.groups.length === 1 && fi.groups[0].title === 'HUD over the map' && fi.groups[0].count === 2 && fi.counts.unrouted === 0, 'the feedback index reads the groups');
+  const r2 = await tri(); ok(r2.count === 0 && seen.length === 1, 'triage: nothing new, no run');
+  const bad = createTriage({ root: tclone, run: async () => ({ text: 'nothing' }) });
+  const wr2 = (p, t) => { fs.mkdirSync(path.dirname(path.join(tclone, p)), { recursive: true }); fs.writeFileSync(path.join(tclone, p), t); };
+  wr2('feedback/human/web/20261201020000-cccc3333z/report.md', rr('c', 'more'));
+  await assert.rejects(bad(), /no JSON/); n++;
+  ok(fs.readFileSync(path.join(tclone, 'feedback/human/web/routed.json'), 'utf8').indexOf('cccc3333z') < 0, 'a failed triage marks nothing routed');
+  // priorities live in the store
+  const pst = createStore(path.join(tr, 'data/p.json'));
+  pst.set('priorities', 'hud-and-map', { tier: 'now', at: 'x' });
+  ok(pst.get('priorities', 'hud-and-map').tier === 'now' && pst.list('priorities').docs['hud-and-map'], 'store: priorities collection');
+  fs.rmSync(tr, { recursive: true, force: true });
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

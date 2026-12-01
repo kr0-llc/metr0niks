@@ -1,0 +1,73 @@
+// Triage on the Project Desk: POST /api/triage/run takes the reports nobody has routed yet, asks Claude (`claude -p`, no
+// tools: the reports are the whole input) for a triage in the shape of the earlier ones plus a JSON list of request groups,
+// then writes feedback/human/web/<date>-triage-desk.md and <date>-groups.json, marks each report routed in routed.json,
+// commits and pushes to main (the same retry as Submit). The coordinator still routes the groups to their threads.
+import fs from 'node:fs';
+import path from 'node:path';
+import { feedbackIndex } from './feedback.mjs';
+import { runClaude } from './ask.mjs';
+import { gitIn } from './submit.mjs';
+
+export const TRIAGE_RULES = `You triage player feedback for the Metr0niks project (a co-op mech game). Input: new reports from the game's feedback button. Each has an id, surface, build, level, and the player's own words. Kr0 owns every decision; you never decide a rule, you flag it.
+Write the triage as ONE JSON object and nothing else, with keys:
+"summary": one sentence on the new reports.
+"md": the triage as Markdown with these sections in this order: "## Blocker" (or "None."), "## Bugs" (a table: Item | Id | Player's words | Notes), "## UX" (same table), "## Rule asks (kr0 decides; flagged, not decided)" (bullets), "## Duplicates" (bullets, which ids are one theme). Quote the player's words exactly. Use the short id (last 8 characters) as Id.
+"groups": a list of request groups for prioritization. Each: {"id": kebab-case slug, "title": a short phrase in the player's terms, "kind": one of "feature", "bug", "ux", "blocker", "rule", "performance", "content", "other", "reports": [the full report ids], "summary": one sentence}. Group the reports that are one theme together; a report can belong to one group only.
+Write kr0 and Metr0niks with a zero.`;
+
+// Pulls the JSON object out of Claude's answer (it may wrap it in a code fence).
+export function parseTriage(text) {
+  const t = String(text || ''), a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('the triage answer had no JSON object');
+  const j = JSON.parse(t.slice(a, b + 1));
+  if (typeof j.md !== 'string' || !j.md.trim()) throw new Error('the triage answer had no "md"');
+  const groups = Array.isArray(j.groups) ? j.groups.filter(g => g && typeof g.id === 'string' && Array.isArray(g.reports)).map(g => ({
+    id: String(g.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60), title: String(g.title || g.id).slice(0, 120),
+    kind: ['feature', 'bug', 'ux', 'blocker', 'rule', 'performance', 'content', 'other'].includes(g.kind) ? g.kind : 'other',
+    reports: g.reports.map(String).filter(x => /^[0-9A-Za-z_-]{6,80}$/.test(x)), summary: String(g.summary || '').slice(0, 400) })) : [];
+  return { summary: String(j.summary || ''), md: j.md, groups };
+}
+
+export function triagePrompt(reports) {
+  const body = reports.map(r => `--- report ${r.id} | surface ${r.surface || '?'} | build ${r.build || '?'} | level ${r.level || '?'} | box ${r.box || 'none'}\n${String(r.text || '').slice(0, 1200)}`).join('\n\n');
+  return `${TRIAGE_RULES}\n\n# New reports (${reports.length})\n\n${body}`;
+}
+
+export function createTriage({ root, run = (p, o) => runClaude(p, { ...o, tools: '' }), git = gitIn(root), now = () => new Date(), log = () => {}, pushRetries = 5 }) {
+  let busy = false;
+  const fn = async function triage() {
+    if (busy) throw Object.assign(new Error('a triage is already running'), { status: 429 });
+    const idx = feedbackIndex(root);
+    const fresh = idx.reports.filter(r => !r.routed);
+    if (!fresh.length) return { ok: true, count: 0, message: 'Nothing new to triage.' };
+    busy = true;
+    try {
+      const answer = await run(triagePrompt(fresh), { cwd: root });
+      const out = parseTriage(answer.text);
+      const day = now().toISOString().slice(0, 10), base = path.join(root, 'feedback/human/web'), name = `${day}-triage-desk`;
+      const known = new Set(fresh.map(r => r.id));
+      const groups = out.groups.map(g => ({ ...g, reports: g.reports.filter(id => known.has(id)) })).filter(g => g.reports.length);
+      let file = `${name}.md`; for (let n = 2; fs.existsSync(path.join(base, file)); n++) file = `${name}-${n}.md`;
+      const gfile = file.replace(/\.md$/, '-groups.json');
+      fs.writeFileSync(path.join(base, file), `# Player feedback triage, ${day} (desk)\n\n${out.summary}\n\nRouting: the coordinator passes each group to its thread (feedback/human/web/${gfile}). Run by the Project Desk; kr0 can ask for a re-run.\n\n${out.md.trim()}\n`);
+      fs.writeFileSync(path.join(base, gfile), JSON.stringify({ triage: file, at: now().toISOString(), summary: out.summary, groups }, null, 2) + '\n');
+      const st = fs.existsSync(path.join(base, 'routed.json')) ? JSON.parse(fs.readFileSync(path.join(base, 'routed.json'), 'utf8')) : {};
+      for (const r of fresh) st[r.id] = { triage: file, at: now().toISOString() };
+      fs.writeFileSync(path.join(base, 'routed.json'), JSON.stringify(Object.fromEntries(Object.keys(st).sort().map(k => [k, st[k]])), null, 2) + '\n');
+      const rel = [`feedback/human/web/${file}`, `feedback/human/web/${gfile}`, 'feedback/human/web/routed.json'];
+      const br = await git(['rev-parse', '--abbrev-ref', 'HEAD']);
+      if (br !== 'main') throw new Error(`the desk clone is on ${br}, not main`);
+      await git(['fetch', '-q', 'origin', 'main']);
+      await git(['merge', '--ff-only', '-q', 'origin/main']);
+      await git(['add', '--', ...rel]);
+      await git(['commit', '-q', '-m', `Feedback: triage ${fresh.length} web report(s) on the Project Desk`]);
+      for (let attempt = 1; ; attempt++) {
+        try { await git(['push', '-q', 'origin', 'HEAD:main']); break; }
+        catch (e) { log(`desk: triage push try ${attempt} failed: ${e.message}`); if (attempt >= pushRetries) throw e; await git(['fetch', '-q', 'origin', 'main']); await git(['rebase', '-q', 'origin/main']); }
+      }
+      return { ok: true, count: fresh.length, groups: groups.length, file: `feedback/human/web/${file}`, commit: await git(['rev-parse', '--short', 'HEAD']) };
+    } finally { busy = false; }
+  };
+  fn.busy = () => busy;
+  return fn;
+}

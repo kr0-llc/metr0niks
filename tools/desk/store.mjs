@@ -5,14 +5,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const COLLECTIONS = ['drafts', 'marks', 'submissions'];
+export const COLLECTIONS = ['drafts', 'marks', 'submissions', 'priorities'];
 export const ID_RE = /^[A-Za-z0-9._:-]{1,160}$/;
 const MAX_DOC = 256e3;
 
 export function createStore(file) {
-  let data = { drafts: {}, marks: {}, submissions: {} };
+  let data = Object.fromEntries(COLLECTIONS.map(c => [c, {}]));
   try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); for (const c of COLLECTIONS) data[c] = j[c] || {}; } catch (e) { if (e.code !== 'ENOENT') throw new Error(`desk store ${file} is unreadable: ${e.message}`); }
-  const ver = { drafts: 1, marks: 1, submissions: 1 };
+  const ver = Object.fromEntries(COLLECTIONS.map(c => [c, 1]));
   let timer = null;
   const flush = () => {
     clearTimeout(timer); timer = null;

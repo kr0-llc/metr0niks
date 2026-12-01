@@ -15,6 +15,7 @@
 //   DESK_DATA         folder for the desk's database (drafts, marks, submissions; default ~/.local/share/metr0niks-desk)
 //   DESK_FIRE_URL, DESK_FIRE_TOKEN  optional HTTP fire of a routine after Submit (tools/desk/submit.mjs)
 //   DESK_RUN_URL      the manual routine's claude.ai page; after Submit the page links to it (tap Run now)
+//   DESK_TRIAGE=0     turn the triage button off (POST /api/triage/run: claude -p reads the new reports, then commits the triage)
 //   DESK_ASK=0        turn the lore agent (POST /api/ask, `claude -p` on this PC) off
 import http from 'node:http';
 import fs from 'node:fs';
@@ -28,6 +29,7 @@ import { accessFromEnv, tokenOf } from './access.mjs';
 import { createAsk } from './ask.mjs';
 import { createStore } from './store.mjs';
 import { createFeedback } from './feedback.mjs';
+import { createTriage } from './triage.mjs';
 
 // The Pull button runs the same user unit as the 15-minute timer (it holds the same lock, so the two never overlap).
 export function pullFeedbackNow(unit = 'metr0niks-feedback-push.service') {
@@ -112,7 +114,7 @@ export function watchTree(root, names, onChange, rearmMs = 30e3) {
   return { close: () => { closed = true; for (const x of live.values()) try { x.close(); } catch (e) {} }, live: () => [...live.keys()], watcherOf: w => live.get(w) };
 }
 
-export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null, runUrl = null } = {}) {
+export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null, runUrl = null, triage = null } = {}) {
   checkExposure(hosts, access, tailscale);
   const boot = Date.now().toString(36);
   const feedback = createFeedback(root);
@@ -199,6 +201,13 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
           }
           return send(405, 'not allowed\n');
         } catch (e) { if (e.status !== 409) log('desk: api error:', req.method, pathname, e.message); return json(e.status || 500, { error: e.message }); }
+      }
+      if (pathname === '/api/triage/run') {
+        if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
+        if (req.headers['x-desk'] !== 'triage') return send(403, 'bad request origin\n');
+        if (!triage) return send(404, JSON.stringify({ error: 'triage is off on this desk (DESK_TRIAGE=0)' }), { 'Content-Type': 'application/json' });
+        try { return send(200, JSON.stringify(await triage()), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); }
+        catch (e) { log('desk: triage failed:', e.message); return send(e.status || 502, JSON.stringify({ error: e.message, code: e.code || null }), { 'Content-Type': 'application/json' }); }
       }
       if (pathname === '/api/feedback/pull') {
         if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
@@ -296,8 +305,9 @@ async function main() {
   const after = () => { try { seedMarks(repo, store); syncSubmissionFiles(repo, store); } catch (e) { log('desk: marks sync failed:', e.message); } server?.desk.markDirty(); };
   after();
   const submitter = createSubmitter({ root: repo, store, fire: fireFromEnv(env), log, onDone: after });
-  if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy());
-  server = createDesk({ root: repo, store, submitter, runUrl: /^https:\/\/claude\.ai\//.test(env.DESK_RUN_URL || '') ? env.DESK_RUN_URL : null, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
+  const triage = env.DESK_TRIAGE === '0' ? null : createTriage({ root: repo, log });
+  if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy() || triage?.busy?.());
+  server = createDesk({ root: repo, store, submitter, triage, runUrl: /^https:\/\/claude\.ai\//.test(env.DESK_RUN_URL || '') ? env.DESK_RUN_URL : null, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
   server.listen(port, host, () => {
     log(`desk: http://${host}:${port}  repo ${repo}  access ${access ? 'Cloudflare' : tailscale ? 'Tailscale (' + tailscale.size + ' login)' : 'off (localhost)'}  pull ${env.DESK_PULL === '1' ? 'every 60 s' : 'off'}`);
     server.desk.getPage().catch(e => log('desk: first build failed:', e.message));

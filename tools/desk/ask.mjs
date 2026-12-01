@@ -11,9 +11,9 @@ Rules: the search results below come first; read more files (Read, Grep, Glob) w
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 
 // Runs `claude -p` and resolves with its JSON result. Tests pass their own runner.
-export function runClaude(prompt, { cwd, timeoutMs = 240e3, bin = process.env.DESK_CLAUDE_BIN || 'claude', model = process.env.DESK_ASK_MODEL || 'sonnet' } = {}) {
+export function runClaude(prompt, { cwd, timeoutMs = 240e3, bin = process.env.DESK_CLAUDE_BIN || 'claude', model = process.env.DESK_ASK_MODEL || 'sonnet', tools = 'Read,Grep,Glob' } = {}) {
   return new Promise((resolve, reject) => {
-    const args = ['-p', '--model', model, '--output-format', 'json', '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read,Grep,Glob', '--no-session-persistence', '--max-turns', '12'];
+    const args = ['-p', '--model', model, '--output-format', 'json', '--tools', tools, '--allowedTools', tools, '--no-session-persistence', '--max-turns', tools ? '12' : '2'];
     const p = spawn(bin, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, CLAUDE_CODE_ENTRYPOINT: 'metr0niks-desk' } });
     let out = '', err = '';
     const t = setTimeout(() => { p.kill('SIGTERM'); reject(new Error('the lore agent took longer than ' + timeoutMs / 1000 + ' s')); }, timeoutMs);

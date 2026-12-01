@@ -52,8 +52,14 @@ export function feedbackIndex(root) {
   ].sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
   const crew = [...listMd(root, 'feedback/agent').map(x => ({ ...x, kind: 'playtest' })), ...listMd(root, 'feedback/synthetic', { deep: true }).map(x => ({ ...x, kind: 'review' }))]
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name)).slice(0, 300);
+  const groups = [];
+  if (fs.existsSync(web)) for (const f of fs.readdirSync(web).filter(x => /-groups\.json$/.test(x)).sort()) {
+    const j = readJson(path.join(web, f), null); if (!j || !Array.isArray(j.groups)) continue;
+    for (const g of j.groups) groups.push({ ...g, file: `feedback/human/web/${f}`, triage: j.triage || null, at: j.at || null, count: (g.reports || []).length });
+  }
   const unrouted = reports.filter(r => !r.routed).length;
-  return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, triage: triage.length, notes: notes.length, crew: crew.length },
+  return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
+    groups,
     lastReport: reports[0]?.received || null, summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
 }
 
