@@ -51,3 +51,5 @@ unity/Assets/Hardlight/Net/MapVoteHost.cs  # does not build outside Unity (2026-
 unity/Assets/Hardlight/Tests/HardlightFeedbackTests.cs  # uses Runtime views and the feedback modal (2026-12-01)
 unity/Assets/Hardlight/Tests/HardlightFirstLightSpecTests.cs  # does not build outside Unity (2026-12-01)
 unity/Assets/Hardlight/Tests/HardlightUndercityMoatTests.cs  # does not build outside Unity (2026-12-01)
+unity/Assets/Hardlight/Runtime/Ui/ControlHint.cs  # does not build outside Unity (2026-12-02)
+unity/Assets/Hardlight/Tests/HardlightUndercityR3PaletteTests.cs  # does not build outside Unity (2026-12-02)

@@ -7,6 +7,7 @@ namespace Hardlight.Gen.Tests
     // the city-planner checks (2026-11-21 review) are the palette, the masts, the stand-out camera and the keep-outs.
     public class VaultSitesTests
     {
+        // Re-recorded 2026-12-01 (Undercity S1, kr0 card 16:32Z): RaidGen.DeckY 14 to 16 (transit deck cap beams 13 m clear, hump 20 m, west ramp 44 m) moves every RaidGen grid with the transit deck from tick 0.
         const int Seeds = 60;
         static readonly byte[] StateFabric = { Ink.Slate, Ink.Indigo, Ink.Stone, Ink.Podium };
 
@@ -171,7 +172,7 @@ namespace Hardlight.Gen.Tests
                 Assert.Greater(first, 10, $"seed {seed}: after RaidGen's own marks");
                 for (int i = first; i < lv.Marks.Count; i++) Assert.IsTrue(lv.Marks[i].Kind == MarkKind.Vault || lv.Marks[i].Kind == MarkKind.Camera || lv.Marks[i].Kind == MarkKind.Relay, $"seed {seed} mark {i}");   // GDD-D167: RelaySites appends its Relay marks after
             }
-            Assert.AreEqual("9060e85332e1fb5d", RaidGen.Generate(1).Grid.Hash().ToString("x16"), "RaidGenTests' pin: no voxel is written");   // re-recorded 2026-11-23 with RaidGenTests (simtest .NET 8, protocol 84), cause: S2 kit voxel re-bake plus the 768 x 512 Undercity (GDD-D196, D197); was 4472b459a52dc815 (main c9be609d, protocol 95, with RaidGenTests). Before: 865bc4e03960f25e; re-recorded 2026-11-23 with RaidGenTests (Undercity pass B)
+            Assert.AreEqual("f6599946de4677dd", RaidGen.Generate(1).Grid.Hash().ToString("x16"), "RaidGenTests' pin: no voxel is written");   // re-recorded 2026-11-23 with RaidGenTests (simtest .NET 8, protocol 84), cause: S2 kit voxel re-bake plus the 768 x 512 Undercity (GDD-D196, D197); was 4472b459a52dc815 (main c9be609d, protocol 95, with RaidGenTests). Before: 865bc4e03960f25e; re-recorded 2026-11-23 with RaidGenTests (Undercity pass B)
         }
 
         [Test]

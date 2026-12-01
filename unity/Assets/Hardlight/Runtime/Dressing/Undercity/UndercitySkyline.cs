@@ -132,7 +132,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // ---- the highways: leave the map where the overpass does
-        public const float DeckX0 = 320f, DeckX1 = 354f, DeckTop = 15f, DeckThick = 2.2f, Span = 36f;
+        public const float DeckX0 = 320f, DeckX1 = 354f, DeckTop = RaidGen.DeckY + 1f, DeckThick = 2.2f, Span = 36f;
         public struct Highway
         {
             public Vector2 From, Dir; public float Len, Y0, Rise, Width;

@@ -45,7 +45,7 @@ namespace Hardlight.Sim
             e.Hp *= HlRoster.DeckEase; e.MaxHp = e.Hp;   // 450, 810, 1071, 1224, 1377 on levels 1 to 5 (BossHp 1500, kr0 2026-11-18)
         }
 
-        /// <summary>GDD-D134: the span the wave-3 Juggernaut lands on: a standing deck span in band 3 whose two end caps stand, with a landing point
+        /// <summary>GDD-D134: the span the wave-3 Juggernaut lands on: a standing deck span in band 3 whose two end caps stand and that can fall (not a relay spot, a shell or an immune span: Undercity S1), with a landing point
         /// (the body fits, it stands on that span) at least DeckMechClear from every living mech, and whose fall keeps the walk from the insertion to
         /// the uplink. The nearest such span to wave 3's anchor (DeckAnchor) on the floor plan, ties by the lower span id. Null: none (the fallback).</summary>
         internal Chunk pickDeckSpan(out float lx, out float lz, out float lf)
@@ -56,6 +56,7 @@ namespace Hardlight.Sim
             foreach (var c in District.Chunks)
             {
                 if (c == null || c.Kind != ChunkKind.Span || c.State != ChunkState.Standing || c.Cells.Count == 0 || c.Holds.Count != 2) continue;
+                if (District.Standing(c.Id) || (District.Immune.Count > 0 && District.Immune.Contains(c.Id))) continue;   // Undercity S1 (2026-12-01): a span over a relay spot (or an immune support) cannot be shot out or smashed down, so it is never the boss's perch
                 bool caps = true;
                 foreach (int h in c.Holds) if (District.Chunks[h].State != ChunkState.Standing) caps = false;
                 if (!caps || !SpanInBand(c, band)) continue;

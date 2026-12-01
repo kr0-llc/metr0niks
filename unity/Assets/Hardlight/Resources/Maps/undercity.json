@@ -149,7 +149,7 @@
     {"kind": "tut-box", "x": 126, "y": 0, "z": 211}
   ],
   "ramps": [
-    {"x": 306, "z": 346, "w": 14, "l": 40, "y0": 0, "y1": 14, "dir": 2}
+    {"x": 306, "z": 346, "w": 14, "l": 44, "y0": 0, "y1": 16, "dir": 2}
   ],
   "lots": [
     {"shape": "uc/pack_11/Kowloon_Hero_Walled_Block", "x": 204, "z": 220, "rot": 2, "tint": 14},

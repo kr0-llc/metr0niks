@@ -93,7 +93,7 @@ namespace Hardlight.Gen
     public static class RaidGen
     {
         public const int L = 768, D = 512, H = 96;   // metres (Undercity pass C, GDD-D196 Proposed, kr0 2026-11-23 "much much bigger": 768 x 512; GDD-D121, kr0 2026-11-16: 480 for the uplink area; 400 from 2026-11-03, 192 x 192 before)
-        public const int DeckY = 14, PodY = 20;      // top of the transit deck and of the podium
+        public const int DeckY = 16, PodY = 20;      // top of the transit deck and of the podium
         public const int St = 20;                    // side street width (was 12): three mech widths, 16 m clear under an awning
         public const int DeckW = 34;                 // the transit deck (was 18): 26 m clear between its pillar rows (4 mech widths)
         public const int RampW = 14;                 // the on-ramp (was 8)
@@ -296,7 +296,7 @@ namespace Hardlight.Gen
                 int rampTopZ = rz + 2 * DeckY + 6; Lv.RampZ = rz;
 
                 // Undercity pass C (city-planning s14): the west on-ramp, in the west lane (x AvA..DeckX), rising along +z inside the row past the
-                // insertion street, so the slum reaches the deck on foot. Its 40 m sit inside one row, so every east-west street still meets the lane.
+                // insertion street, so the slum reaches the deck on foot. Its 2 DeckY + 12 m (44) sit inside one row, so every east-west street still meets the lane.
                 {
                     int si = streets.IndexOf(insertSt), wr = insertSt == streets[0] ? si + 1 : si;   // the row on the district's inner side of the insertion street
                     int rz0 = rows[wr][0] + 4, rz1 = rows[wr][1] - 4;
@@ -334,7 +334,7 @@ namespace Hardlight.Gen
                 {
                     int top = DeckY + (x < podX - 12 ? 0 : Math.Min(PodY - DeckY, ((x - (podX - 12)) >> 1) + 1));
                     if (Map != null)
-                    {   // Undercity look S6: over the band-4 north-south street the span steps up 6 m and stays up 44 m, so the boss (16 m tall) crosses the spine under it (underside 17 m)
+                    {   // Undercity look S6: over the band-4 north-south street the span steps up 6 m and stays up 44 m, so the boss (16 m tall) crosses the spine under it (underside 20 m clear over the street)
                         int hc = ((avB + podX) / 2 - St / 2) & ~3, a0 = hc - 12, a1 = hc + St + 12, hump = 0;
                         if (x >= a0 && x < a0 + 12) hump = Math.Min(6, ((x - a0) >> 1) + 1);
                         else if (x >= a0 + 12 && x < a1) hump = 6;

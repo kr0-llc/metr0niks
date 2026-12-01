@@ -7,7 +7,7 @@ namespace Hardlight.Tests
 {
     // GDD-D196 / UC reds A: boss reachability on the authored Undercity (sim tier). The boss's flow (Nav.FitBoss: a 9 x 9 m clear footprint and 16 m of
     // air over every node) walks only nodes it fits. Findings that shaped these checks (2026-11-23, S6): its footprint spans 9 m, so a ramp or a stair
-    // (a 1 m rise per 2 to 3 m) puts the next rise inside its body: it never climbs one, nor passes under the 14 m deck. So the boss reaches a relay or
+    // (a 1 m rise per 2 to 3 m) puts the next rise inside its body: it never climbs one, nor passes under the 16 m deck. So the boss reaches a relay or
     // the extraction point only on the level it stands on; wave N's boss is dropped in band N, where the mechs are, and is routed to them (BossRouteOk).
     // The rule here: no island. Within a level, every node the boss fits is joined to the node of the map's goal on that level.
     public class HardlightUndercityBossFlowTests

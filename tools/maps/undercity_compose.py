@@ -500,7 +500,7 @@ KERB_LOTS = [(0, 43, 'Stone', 'Slate', 9, 'Slate', 'Slate'), (43, 44, 'Slate', '
              (151, 44, 'Slate', 'Cream', 6, 'Slate', 'Cream'), (321, 43, 'Slate', 'Cream', 9, 'Slate', 'Cream'), (364, 44, 'Stone', 'Slate', 9, 'Slate', 'Slate'),
              (428, 42, 'Stone', 'Cream', 6, 'Slate', 'Cream'), (470, 42, 'Slate', 'Cream', 9, 'Slate', 'Cream')]
 keep = []
-RAMP = [r_ for r_ in M['ramps']][0]    # the west on-ramp (x 306, z 346..386): a kerb lot beside it runs flush to its foot, no 4 m crack
+RAMP = [r_ for r_ in M['ramps']][0]    # the west on-ramp (x 306, z 346..390): a kerb lot beside it runs flush to its foot, no 4 m crack
 for kz, kd, bi, ui, uh, ri_, rm in KERB_LOTS:
     kw = avA - KERB if RAMP['z'] < kz + kd and kz < RAMP['z'] + RAMP['l'] else 16
     keep += [dict(kind='box', ink=bi, x=KERB, y=0, z=kz, w=kw, h=8, d=kd), dict(kind='box', ink=ui, x=KERB, y=8, z=kz, w=kw, h=uh, d=kd),

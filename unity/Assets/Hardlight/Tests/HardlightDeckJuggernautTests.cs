@@ -173,6 +173,19 @@ namespace Hardlight.Tests
             if (b.Span >= 0) Assert.AreEqual(tried[tried.Count - 1], b.Span, "the next span that keeps the walk");
         }
 
+        // Undercity S1 (2026-12-01): a span over a relay spot (GDD-D199) or an immune support cannot be shot or smashed down, so it is never the boss's perch.
+        [Test]
+        public void ASpanThatIsARelaySpotOrImmune_IsNeverThePerch()
+        {
+            var first = Boss(Deck());
+            Assume.That(first.Span, Is.GreaterThanOrEqualTo(0), "this seed lands on a span");
+            int pinned = first.Span;
+            var rr = Deck(1, null, true, HlTune.Seed, x => x.District.RelaySpots.Add(pinned));
+            Assert.AreNotEqual(pinned, Boss(rr).Span, "a relay-spot span is skipped");
+            var ri = Deck(1, null, true, HlTune.Seed, x => x.District.Immune.Add(pinned));
+            Assert.AreNotEqual(pinned, Boss(ri).Span, "an immune span is skipped");
+        }
+
         [Test]
         public void TheWalkCheck_PutsTheGridBackExactly()
         {

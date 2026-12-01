@@ -43,7 +43,7 @@ namespace Hardlight.Tests
             ("r2-avenue-junction", Lens.Shoulder, new Vector3(450f, 1f, 80f), 0f, default, 0f, 0f),
             ("r3-row-street-87", Lens.Shoulder, new Vector3(120f, 1f, 97f), 90f, default, 0f, 0f),
             ("r4-west-ramp", Lens.Shoulder, new Vector3(313f, 1f, 400f), 180f, default, 0f, 0f),
-            ("r5-deck-top", Lens.Shoulder, new Vector3(347f, 15f, 330f), 0f, default, 0f, 0f),
+            ("r5-deck-top", Lens.Shoulder, new Vector3(347f, 17f, 330f), 0f, default, 0f, 0f),
             ("r6-podium-approach", Lens.Shoulder, new Vector3(480f, 1f, 262f), 90f, default, 0f, 0f),
             ("r8-podium-door-301", Lens.Shoulder, new Vector3(480f, 1f, 311f), 90f, default, 0f, 0f),   // wave 2 (E5): the z 301 street meets the podium wall
             ("r7-slum-lane", Lens.Shoulder, new Vector3(140f, 1f, 280f), 0f, default, 0f, 0f),

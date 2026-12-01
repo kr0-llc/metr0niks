@@ -6,6 +6,7 @@ namespace Hardlight.Gen.Tests
     // less dense and physically bigger"); they no longer match the web twin in level-concepts/ink-raid, which stays as the Raid Lab built it.
     public class RaidGenTests
     {
+        // Re-recorded 2026-12-01 (Undercity S1, kr0 card 16:32Z): RaidGen.DeckY 14 to 16 (transit deck cap beams 13 m clear, hump 20 m, west ramp 44 m) moves every RaidGen grid with the transit deck from tick 0.
         static readonly int[] Seeds = { 1, 2, 3, 4, 5, 6, 7, 8, 42, 1234 };
 
         // 2026-11-23 (GDD-D196): the game's district is the one authored Undercity map, which does not move with a seed; the podium and the uplink area on it
@@ -25,10 +26,10 @@ namespace Hardlight.Gen.Tests
         // corner tower), so the Undercity cells and every later layout draw (the deck, tram, ramp, civic strip, podium, Uplink area) moved once.
         // Re-recorded 2026-11-23 (simtest .NET 8, protocol 84), cause: S2 Undercity kit voxel re-bake plus the 768 x 512 Undercity and its 3 relays (GDD-D196, D197): the seeded fallback grid moved. Were 865bc4e03960f25e, 08bbe170e8071394, d0f2221ef2d62f28, df582632c432c04c.
         // Re-recorded again 2026-11-23 (simtest .NET 8, main c9be609d, protocol 95), cause: S6 map rework and the boss drop fit rules (6a914c40, 9d13049e) moved the seeded fallback grid. Were 4472b459a52dc815, a0abc42b48e88d41, 60cc49fd6c6fac02, 33e8c9e733ec708c.
-        [TestCase(1, 1, "9060e85332e1fb5d")]
-        [TestCase(4, 1, "59a307f373189cd1")]
-        [TestCase(42, 1, "cc91cd462a17e4ba")]
-        [TestCase(1, 2, "e89df4d665dc680c")]
+        [TestCase(1, 1, "f6599946de4677dd")]
+        [TestCase(4, 1, "d0dd56f84e12c10d")]
+        [TestCase(42, 1, "d5c3b2425d85b9d6")]
+        [TestCase(1, 2, "0735cfd8022957ac")]
         public void MatchesTheRecordedHash(int seed, int v, string hash) =>
             Assert.AreEqual(hash, RaidGen.Generate(seed, v).Grid.Hash().ToString("x16"));
 
