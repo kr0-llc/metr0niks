@@ -660,6 +660,13 @@ const SUBSTATE = s => s.status === 'transcribed' ? `Saved to the repo${s.commit 
   : s.notified === 'sent' ? 'Sent. Claude was pinged: it copies your marks into the repo and passes each one to its thread.'
   : s.notified ? `Sent and saved. Claude was not pinged (${s.notified}); the next thread that reads the desk picks it up.` : 'Sending…';
 const ownerTitle = it => (it?.owner?.title) || 'Project coordinator (routes it)';
+// The last hop: one tap copies a self-contained routing note (every mark, its note and the thread that owns it) for the coordinator, who has no repo.
+function routingText(s) {
+  const by = new Map(); for (const x of s.items || []) { const k = x.owner || 'Project coordinator'; (by.get(k) || by.set(k, []).get(k)).push(x); }
+  return `kr0 submitted ${s.count || (s.ids || []).length} desk marks${s.commit ? ' (commit ' + s.commit + ', review/submissions/' + s.id + '.json on main)' : ''}. Pass each owner its marks, then set the file's status to received.\n\n` +
+    [...by].map(([o, xs]) => `${o}:\n` + xs.map(x => `- ${x.mark || 'mark'}: ${x.title || x.id} [${x.id}]${x.note ? ' | note: ' + x.note : ''}`).join('\n')).join('\n\n');
+}
+const copyRoutingBtn = s => el('button', { type: 'button', class: 'btn small', title: 'Copy a routing note to paste to the coordinator', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(routingText(s)); b.textContent = 'Copied'; } catch (err) { b.textContent = 'Could not copy'; } setTimeout(() => { b.textContent = 'Copy routing note'; }, 1800); } }, 'Copy routing note');
 function submitPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   const ids = Object.keys(drafts).sort((a, b) => String(drafts[b].at).localeCompare(String(drafts[a].at)));
@@ -673,6 +680,7 @@ function submitPage() {
     box.append(el('div', { class: 'sent-box', role: 'status' }, el('b', {}, `Sent ${s.count || (s.ids || []).length} marks · ${String(s.at || '').slice(0, 16).replace('T', ' ')}`),
       el('span', {}, SUBSTATE(s)),
       el('span', { class: 'how' }, [...new Set((s.items || []).map(x => x.owner || 'Project coordinator'))].map(t => 'Goes to ' + t).join(' · ')),
+      s.status !== 'received' && (s.items || []).length ? copyRoutingBtn(s) : null,
       D.runUrl && s.status !== 'received' && s.notified !== 'sent' ? el('a', { class: 'btn small', href: D.runUrl, target: '_blank', rel: 'noopener' }, 'Wake Claude: open the routine, tap Run now') : null));
   }
   if (!ids.length) box.append(el('div', { class: 'empty' }, lastSent ? 'Nothing else staged.' : 'Nothing staged. Mark anything on the desk and it waits here.'));
@@ -699,6 +707,7 @@ function submitPage() {
     box.append(el('h3', { class: 'sh' }, 'Earlier submissions'));
     box.append(el('div', { class: 'panel' }, recent.map(s => el('div', { class: 'row', style: 'cursor:default' },
       el('div', { class: 'top' }, el('b', { style: 'flex:1' }, `${s.count || (s.ids || []).length} marks · ${String(s.at || '').slice(0, 16).replace('T', ' ')}`),
+        s.status !== 'received' && (s.items || []).length ? copyRoutingBtn(s) : null,
         (SERVER ? s.status === 'new' : s.status !== 'received' && s.notified && s.notified !== 'sent') ? el('button', { type: 'button', class: 'btn small', onclick: async e => { e.currentTarget.disabled = true; const n = await notify(s.id); if (!SERVER) scol.doc(s.id).update({ notified: n }).catch(() => {}); } }, SERVER ? 'Retry saving' : 'Ping Claude') : null),
       el('span', {}, SUBSTATE(s)),
       Array.isArray(s.next) && s.next.length ? el('span', {}, s.next.map(x => x && typeof x === 'object' ? `${x.id || ''}: ${x.next || ''}` : x ? String(x) : '').filter(Boolean).join(' · ')) : typeof s.next === 'string' && s.next ? el('span', {}, s.next) : null))));

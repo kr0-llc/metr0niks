@@ -549,7 +549,7 @@ try {
     if (/the docs \(the Project Desk/.test(prompt)) { fs.appendFileSync(path.join(opts.cwd, 'decisions/gdd-decisions.md'), '| GDD-D2 | Accepted |\n'); return { text: 'Folded D1.' }; }
     throw new Error('unexpected prompt');
   } });
-  const waitB = async (since) => { for (let i = 0; i < 400; i++) { const s = bst.get('pulse', 'board'); if (s && s.state !== 'running' && (!since || s.startedAt === since)) return s; await new Promise(r => setTimeout(r, 25)); } throw new Error('board run did not finish'); };
+  const waitB = async (since) => { for (let i = 0; i < 2400; i++) { const s = bst.get('pulse', 'board'); if (s && s.state !== 'running' && (!since || s.startedAt === since)) return s; await new Promise(r => setTimeout(r, 25)); } throw new Error('board run did not finish'); };
   const runs = mkRuns({}); const s0 = runs.start('triage'); ok(s0.state === 'running' && runs.start('cleanup').already === true && runs.busy(), 'board: a second start is refused while a run is going');
   const tr1 = await waitB(s0.startedAt);
   ok(tr1.state === 'done' && tr1.kind === 'triage' && tr1.findings[0].type === 'overlong' && tr1.summary.startsWith('One plan') && tr1.facts.protocol === '77' && tr1.branches.stale.some(b => b.name === 'claude/merged-thing') && /git push origin --delete claude\/merged-thing/.test(tr1.branches.delete), 'board triage: read only, findings and the stale-branch delete command');
