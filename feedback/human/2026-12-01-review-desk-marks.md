@@ -38,3 +38,4 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1 | 2026-11-23-convoy-radio · bark.convoy-radio-stopclear.1 |  |  |  | 2026-12-01T07:28:39.613Z |
 | text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1 | 2026-11-23-convoy-radio · bark.convoy-radio-delivered.1 |  |  |  | 2026-12-01T07:28:40.142Z |
 | q-undercity-visual-plan | Undercity visual plan: go for wave 1, and pick the edge concept | Go wave 1 and the recommended edge |  |  | 2026-12-01T16:26:43.647Z |
+| art-asset-114 | ASSET-114 Undercity edge kit (State shutter gate, checkpoint gantry 24 and 32 m, jersey barrier, mesh fence, podium parapet and corner, rubble plug, podium freight door) | keep |  |  | 2026-12-01T20:56:46.424Z |

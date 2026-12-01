@@ -1,0 +1,20 @@
+{
+  "id": "sub-20261201205654-355",
+  "at": "2026-12-01T20:56:54.355Z",
+  "status": "new",
+  "via": "desk",
+  "count": 1,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "art-asset-114",
+      "title": "ASSET-114 Undercity edge kit (State shutter gate, checkpoint gantry 24 and 32 m, jersey barrier, mesh fence, podium parapet and corner, rubble plug, podium freight door)",
+      "mark": "keep",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "art-director: move the starred images to canon (art/README.md section 5), status canon, npm run index:build"
+    }
+  ]
+}
