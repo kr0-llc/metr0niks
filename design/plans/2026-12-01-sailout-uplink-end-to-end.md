@@ -57,6 +57,19 @@ kr0's F2 notes from the first playtest, as small tasks next to the vaults.
 
 V-1, L-1 and J-3 run first (no shared files); then V-2 and D-1; then P-1 and P-2.
 
+## Round 3: Bell-E's reticle and the rocket timing ring (kr0, 2026-12-01)
+
+kr0: "a reticle for the Bell-E frame; an RMB rhythmic mechanic: hover a mob, click RMB and hold, a targeting indicator around the hovered mob, the ring closes and the user can release. A perfect release locks the missiles onto the mob as homing missiles; otherwise the salvo fires blindly with no lock. Well juiced."
+
+Source of the rhythm: Hardlight's heavy-weapon timing ring (`design/gdd.md`, Heavy weapons and the timing ring): the ring reaches its target 1.0 s after the press; release grade Perfect 1.0 s ± 0.086, Good 1.0 s ± 0.31 outside Perfect, otherwise Miss (released before 0.69 s, or still held at 1.31 s, which fires on its own as a Miss). SailOut uses the same numbers.
+
+| Task | Files | What |
+| --- | --- | --- |
+| B-1 reticle + lock mechanic | `Runtime/SoBellE.cs` (rocket path), new `Runtime/SoLock.cs`, `Runtime/SoDrone.cs`/`SoBellE.cs` SoTarget (a public Hover/Lock point only) | Bell-E's reticle (a proper one for the frame: centre pip, range ticks, cooldown arc, replacing the plain crosshair). Hover target = the mob (drone, placed enemy, vault camera) nearest the aim ray within a tolerance that grows with distance. Rocket mode RMB: press and hold with a hovered mob starts the lock ring on it (a ring around the mob that closes over 1.0 s); release grades Perfect / Good / Miss. Perfect: the salvo's rockets home onto that mob (turn rate cap, a lock-on tone), each with the Perfect damage bonus (x2 as in Hardlight, once per rocket group, capped). Good: salvo flies toward the mob's position at release without homing (no lock). Miss, or no mob hovered: today's blind salvo (half damage on a Miss grade). X still switches to artillery, which keeps its own behaviour. Cooldowns as now. |
+| J-4 juice | new view files, `SoBellE.cs` OnGUI parts only | Lock ring with a bright target ring and a closing ring that glows as it nears the window, a Perfect flash window cue, the grade stamp (PERFECT / GOOD / MISS) at the release with a hit-stop tick, lock-on brackets that snap and lock on the mob with a rising tone hook (no-op), missile trails that bend to the target, a Perfect impact shockwave and camera punch, reduced-effects respected |
+
+B-1 first, then J-4 (they share SoBellE.cs).
+
 ## Shared Editor
 
 Same rules as `design/plans/2026-12-01-sailout-droids-drones-m3.md`: one Editor (this worktree's `unity/`); never Play, build scenes or Refresh while `isPlaying` (kr0 playtests); hold `flock /tmp/claude-1000/so-editor.lock` for every Play, scene build or Refresh sequence; leave `SailOutUplink.unity` open afterwards; audio off; no commits by agents.
