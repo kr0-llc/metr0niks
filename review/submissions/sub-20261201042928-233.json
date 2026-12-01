@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201042928-233",
   "at": "2026-12-01T04:29:28.233Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 9,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -18,7 +18,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-clockstart.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-clockstart.1",
       "mark": "change",
       "note": "\"...Ok i'm patched into the truck. This firewall won't hold long. Watch the timer before the state pulls the kill sw1tch.",
       "tags": [],
@@ -28,7 +28,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-left30-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-left30.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-left30.1",
       "mark": "change",
       "note": "I'll lose my hack in 30s. Buy me time or we're co0ked.",
       "tags": [],
@@ -38,7 +38,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clampbolted-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-clampbolted.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-clampbolted.1",
       "mark": "accept",
       "note": "",
       "tags": [],
@@ -48,7 +48,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-stopclear.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-stopclear.1",
       "mark": "change",
       "note": "Stop cleared, we've got time on the clock!",
       "tags": [],
@@ -58,7 +58,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-delivered.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-delivered.1",
       "mark": "change",
       "note": "Good job out there. Spooky was right about you.",
       "tags": [],
@@ -96,5 +96,9 @@
       "owner": "Project coordinator (routes it)",
       "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
     }
+  ],
+  "received_at": "2026-12-01T07:05:00Z",
+  "routed": [
+    "coordinator (message sent by the Run the Review Desk thread)"
   ]
 }

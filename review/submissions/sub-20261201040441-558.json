@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201040441-558",
   "at": "2026-12-01T04:04:41.558Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 2,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -26,5 +26,9 @@
       "owner": "Project coordinator (routes it)",
       "next": "lore-writer: move the lines out of content/text/_proposed/"
     }
+  ],
+  "received_at": "2026-12-01T07:05:00Z",
+  "routed": [
+    "coordinator (message sent by the Run the Review Desk thread)"
   ]
 }
