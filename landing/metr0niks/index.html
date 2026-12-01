@@ -103,7 +103,14 @@ html{scroll-behavior:smooth}
 h1.tg{animation:tgl .5s steps(1) 1}
 @keyframes tgl{0%{transform:translate(-6px,1px);text-shadow:7px 0 var(--pink),-7px 0 var(--cyan);clip-path:inset(0 0 60% 0)}14%{transform:translate(8px,-2px);text-shadow:-6px 0 var(--pink),6px 0 var(--cyan);clip-path:inset(35% 0 10% 0)}28%{transform:translate(-3px,0);clip-path:inset(0);filter:hue-rotate(70deg)}42%{transform:translate(5px,1px);text-shadow:4px 2px var(--pink),-4px -2px var(--cyan);filter:none}56%{transform:none;clip-path:inset(0 0 45% 0)}70%{transform:translate(-2px,0);clip-path:inset(0);filter:contrast(1.5)}100%{transform:none;text-shadow:5px 5px 0 #000;clip-path:none;filter:none}}
 @media(prefers-reduced-motion:reduce){h1.tg{animation:none}}
-</style><noscript><style>.in2{opacity:1}.down{opacity:.85}</style></noscript></head><body>
+.in2{opacity:1!important;transition:none!important}
+.in2>*:not(.cta):not(.alt){opacity:0;transition:opacity .5s}
+.in2.vis>*{opacity:1}
+.in2.gl2{animation:none!important}
+.in2.gl2>*:not(.cta):not(.alt){animation:glin3 .9s steps(1) 1}
+.in2.gl2 h2,.in2.gl2 .sub{animation:none}
+@media(prefers-reduced-motion:reduce){.in2>*{opacity:1!important}.in2.gl2>*{animation:none!important}}
+</style><noscript><style>.in2>*{opacity:1!important}.down{opacity:.85}</style></noscript></head><body>
 <main class="hero" data-m0land>
   <div class="scene"></div><div class="neon a"></div><div class="neon b"></div><div class="neon c"></div><div class="fog"></div><canvas id="fx"></canvas><div class="flash"></div><div class="shade"></div>
   <div class="in">
@@ -149,7 +156,7 @@ h1.tg{animation:tgl .5s steps(1) 1}
 <script>(function(){var s=document.getElementById('play'),b=document.getElementById('bg2'),cue=document.getElementById('cue'),by=document.getElementById('by1'),msg=document.querySelector('.in2'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var pill=document.querySelector('.pill.side');var shown=false;function show(){if(shown||!msg)return;shown=true;msg.classList.add('vis');if(!reduce)setTimeout(function(){msg.classList.add('gl2')},1600);setTimeout(function(){if(pill)pill.classList.add('show')},reduce?0:2600)}
 function f(){var y=scrollY,v=innerHeight,fade=Math.max(0,1-y/(v*.18));if(by)by.style.opacity=fade;if(cue){if(y>8){cue.classList.add('gone');cue.classList.remove('show')}}
-var r=s.getBoundingClientRect();if(msg&&r.top<v*.6&&r.bottom>0)show();if(r.bottom<0||r.top>v)return;if(!reduce)b.style.transform='translateY('+((r.top-v*.2)*-.18)+'px)'}
+var r=s.getBoundingClientRect();if(msg&&r.top<v*.85&&r.bottom>0)show();if(r.bottom<0||r.top>v)return;if(!reduce)b.style.transform='translateY('+((r.top-v*.2)*-.18)+'px)'}
 addEventListener('scroll',f,{passive:true});f();
 var t=setTimeout(function(){if(scrollY<8&&cue)cue.classList.add('show')},14000);
 if(msg){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show();io.disconnect()}})},{threshold:.35});io.observe(s)}

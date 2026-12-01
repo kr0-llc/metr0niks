@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const COLLECTIONS = ['drafts', 'marks', 'submissions', 'priorities'];
+export const COLLECTIONS = ['drafts', 'marks', 'submissions', 'priorities', 'pulse'];
 export const ID_RE = /^[A-Za-z0-9._:-]{1,160}$/;
 const MAX_DOC = 256e3;
 

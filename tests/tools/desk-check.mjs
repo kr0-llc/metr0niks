@@ -12,8 +12,10 @@ import { createAccessVerifier, teamOrigin } from '../../tools/desk/access.mjs';
 import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } from '../../tools/desk/server.mjs';
 import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
-import { feedbackIndex } from '../../tools/desk/feedback.mjs';
-import { createTriage, parseTriage } from '../../tools/desk/triage.mjs';
+import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
+import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
+import { createPulse } from '../../tools/desk/pulse.mjs';
+import { parseBacklog, backlogIndex } from '../../tools/desk/backlog.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
 import { buildData, collect } from '../../tools/review/build.mjs';
@@ -361,12 +363,19 @@ try {
   ok(fx.counts.reports === 2 && fx.counts.unrouted === 1 && fx.counts.withShot === 1 && fx.reports[0].id.startsWith('20261201') && fx.reports[0].text === 'new one\nsecond line', 'feedback: reports newest first, text and unrouted count');
   ok(fx.reports[1].routed.triage === '2026-11-30-triage.md' && fx.reports[1].shot === 'feedback/human/web/20261130100000-aaaa1111/shot.png' && fx.reports[1].surface === 'web' && fx.reports[1].level === '2', 'feedback: routed state, screenshot path, fields');
   ok(fx.triage.length === 1 && fx.summary.text === 'two themes' && fx.notes.some(n => n.kind === 'marks') && fx.notes.some(n => n.kind === 'note' && n.title === 'A verdict') && fx.crew.length === 3 && fx.crew.some(c => c.kind === 'playtest'), 'feedback: triage, notes (desk marks apart) and crew reports');
+  wf('feedback/human/web/20261201090000-dddd4444/report.md', rep('d', 'the scene is wrong', '2026-12-01T09:00:00Z').replace('- Surface: web', '- Surface: web\n- Game: sailout\n- Scene: Convoy.unity\n- Kind: bug\n- Marked: yes'));
+  wf('feedback/routes.json', JSON.stringify({ routes: [{ game: 'sailout', thread: 'cmsg_sail', title: 'SailOut owner' }, { game: 'sailout', scene: 'Convoy.unity', thread: 'cmsg_convoy', title: 'Convoy owner' }] }));
+  const fx2 = feedbackIndex(fr);
+  const d = fx2.reports.find(r => r.id.startsWith('20261201090000'));
+  ok(d.game === 'sailout' && d.scene === 'Convoy.unity' && d.kind === 'bug' && d.marked === 'yes' && d.owner.thread === 'cmsg_convoy', 'feedback: Game, Scene, Kind parsed; a scene route wins over the game route');
+  const oldR = fx2.reports.find(r => r.id.startsWith('20261130100000')); ok(oldR.game === 'web' && oldR.owner === null && fx2.routes === 2, 'feedback: old reports fall back to Surface; no route, no owner');
+  ok(loadRoutes(path.join(tmp, 'none')).length === 0 && ownerOf([{ game: 'x', scene: '', thread: 't' }], 'x', 'y').thread === 't', 'feedback: no routes file is fine; a game route catches any scene');
   ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
   const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
   await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
   ok((await get(fsrv, '/api/feedback/pull', { method: 'POST' })).status === 403, 'pull needs X-Desk');
   ok((await get(fsrv, '/api/feedback/pull')).status === 405, 'pull is POST only');
-  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 2 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
+  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 3 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
 }
 
 // ---------- triage and the priorities store ----------
@@ -403,11 +412,49 @@ try {
   wr2('feedback/human/web/20261201020000-cccc3333z/report.md', rr('c', 'more'));
   await assert.rejects(bad(), /no JSON/); n++;
   ok(fs.readFileSync(path.join(tclone, 'feedback/human/web/routed.json'), 'utf8').indexOf('cccc3333z') < 0, 'a failed triage marks nothing routed');
+  // Sonnet presort: suggestions are stored beside kr0's own tier
+  assert.throws(() => parseSuggestions('nothing', ['a']), /no JSON/); n++;
+  const sg = parseSuggestions('```json\n{"suggestions":[{"id":"hud-and-map","tier":"now","rank":1,"why":"blocks"},{"id":"ghost","tier":"now","rank":2,"why":"x"},{"id":"other","tier":"weird","rank":3}]}\n```', ['hud-and-map', 'other']);
+  ok(sg.length === 2 && sg[0].tier === 'now' && sg[1].tier === 'later' && sg.every(x => x.id !== 'ghost'), 'presort: JSON read, unknown ids dropped, bad tiers fall to later');
+  const pst0 = createStore(path.join(tr, 'data/presort.json'));
+  pst0.set('priorities', 'hud-and-map', { tier: 'next', at: 'mine' });
+  const presort = createPresort({ root: tclone, store: pst0, run: async () => ({ text: '{"suggestions":[{"id":"hud-and-map","tier":"now","rank":1,"why":"two players"}]}' }) });
+  const pr = await presort();
+  const hm = pst0.get('priorities', 'hud-and-map');
+  ok(pr.count === 1 && hm.suggested.tier === 'now' && hm.suggested.rank === 1 && hm.tier === 'next', 'presort: stored as a suggestion, kr0 tier untouched');
   // priorities live in the store
   const pst = createStore(path.join(tr, 'data/p.json'));
   pst.set('priorities', 'hud-and-map', { tier: 'now', at: 'x' });
   ok(pst.get('priorities', 'hud-and-map').tier === 'now' && pst.list('priorities').docs['hud-and-map'], 'store: priorities collection');
   fs.rmSync(tr, { recursive: true, force: true });
+}
+
+// ---------- the pulse and the backlog ----------
+{
+  const bl = parseBacklog('# B\n\nUpdated Dec 1, 2026 · @kr0\n\n## Ranked against the goal (2026-11-29)\n\n| Rank | Item (section) | Serves | Why here |\n| --- | --- | --- | --- |\n| 1 | Shootable hazards (Paused branches) | Hazards | Unpause when kr0 lifts the hold, paused |\n| 2 | Loadout views (Players) | New garage, Breaker looks nice | Deprioritized by kr0 |\n| 3 | Everything else | none directly | after release |\n\n## Parts\n\n| Item | Rule |\n| --- | --- |\n| Armor | blocks |\n| Legs | run |\n\n## Foundry (on hold)\n\n| Item | Rule |\n| --- | --- |\n| Hall | big |\n');
+  ok(bl.updated === 'Dec 1, 2026' && bl.ranked.length === 3 && bl.ranked[0].section === 'Paused branches' && bl.ranked[0].status === 'paused' && bl.ranked[1].serves.join() === 'New garage,Breaker looks' && bl.ranked[1].status === 'deprioritized' && bl.ranked[2].serves.length === 0 && bl.ranked[2].status === 'later', 'backlog: ranked rows, sections, goals and statuses');
+  ok(bl.sections.length === 2 && bl.sections[0].rows === 2 && bl.sections[1].status === 'on hold' && bl.goals.join() === 'Hazards,New garage,Breaker looks', 'backlog: sections count rows; a heading can say on hold');
+  const real = backlogIndex(ROOT); ok(real.ranked.length >= 8 && real.sections.length >= 5 && real.goals.length >= 3, 'backlog: the real design/backlog.md parses');
+  const pr = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-'));
+  fs.mkdirSync(path.join(pr, 'feedback/human/web'), { recursive: true });
+  fs.writeFileSync(path.join(pr, 'feedback/human/web/2026-12-01-triage-desk-groups.json'), JSON.stringify({ triage: 't.md', at: 'x', groups: [{ id: 'g1', title: 'G1', kind: 'ux', reports: ['r1'], summary: 's' }] }));
+  const ps = createStore(path.join(pr, 'p.json')); const calls = []; const prompts = [];
+  const mk = o => createPulse({ root: pr, store: ps, steps: { pull: async () => { calls.push('pull'); if (o.pullFails) throw new Error('no login'); }, triage: async () => { calls.push('triage'); if (o.triageFails) throw new Error('boom'); return { count: 3, groups: 1 }; }, presort: async () => { calls.push('presort'); ps.update('priorities', 'g1', { suggested: { tier: 'now', rank: 1, why: 'x', at: 'x' } }); return { count: 1 }; } }, run: async p => { prompts.push(p); return { text: '**What changed**\nthree new.' }; }, now: () => new Date('2026-12-01T08:00:00Z') });
+  const waitDone = async () => { for (let i = 0; i < 100; i++) { const s = ps.get('pulse', 'latest'); if (s && s.state !== 'running') return s; await new Promise(r => setTimeout(r, 20)); } throw new Error('pulse did not finish'); };
+  const p1 = mk({ pullFails: true });
+  const st0 = p1.start({ pull: true }); ok(st0.state === 'running' && p1.busy() && p1.start({ pull: true }).already === true, 'pulse: start returns at once and a second start is refused while running');
+  const done = await waitDone();
+  ok(done.state === 'done' && calls.join() === 'pull,triage,presort' && done.steps.find(s => s.name === 'pull').state === 'failed' && done.steps.find(s => s.name === 'triage').detail === '3 reports into 1 groups' && done.steps.find(s => s.name === 'presort').state === 'done' && /three new/.test(done.summary), 'pulse: pull failure is noted and the run goes on; triage, presort, summary done');
+  ok(prompts.length === 1 && /"groups"/.test(prompts[0]) && /"suggested":\{"tier":"now"/.test(prompts[0]) && !p1.busy(), 'pulse: the summary prompt carries the groups and Sonnet\'s suggestions');
+  calls.length = 0; ps.delete('pulse', 'latest');
+  const p2 = mk({}); p2.start({ pull: false }); const d2 = await waitDone();
+  ok(d2.steps[0].state === 'skipped' && d2.steps.find(s => s.name === 'presort').state === 'done' && !calls.includes('pull'), 'pulse: without pull the pull step is skipped');
+  const p3 = createPulse({ root: pr, store: ps, steps: { pull: async () => {}, triage: async () => ({ count: 0 }), presort: async () => { calls.push('NOPE'); return { count: 0 }; } }, run: async () => ({ text: 'ok' }) });
+  p3.start({ pull: false }); const d3 = await waitDone();
+  ok(d3.steps.find(s => s.name === 'triage').state === 'skipped' && d3.steps.find(s => s.name === 'presort').state === 'skipped' && !calls.includes('NOPE') && d3.state === 'done', 'pulse: nothing new and suggestions current means triage and presort are skipped');
+  const p4 = mk({ triageFails: true }); p4.start({ pull: false }); const d4 = await waitDone();
+  ok(d4.state === 'failed' && /boom/.test(d4.error) && d4.steps.find(s => s.name === 'triage').state === 'failed' && !p4.busy(), 'pulse: a failing step fails the run and frees it');
+  fs.rmSync(pr, { recursive: true, force: true });
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

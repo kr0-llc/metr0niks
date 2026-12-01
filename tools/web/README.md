@@ -21,7 +21,7 @@ kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the loc
 
 The hosted game at https://metr0niks.web.app has its own release, separate from itch and the auto deploy (kr0 2026-12-01), and never runs from a timer or a systemd unit. Web is low priority: release it only when kr0 asks.
 
-1. `npm run web:deploy` (`tools/web/deploy-firebase.sh`): checks out origin/main detached in `~/Developer/Metr0niks-webdeploy` (its own worktree, keeps `unity/Library`), waits for 16 GB free and an Editor slot, builds WebGL (about 15 min), stages it into that worktree's `webapp/public` and prints the download size. It deploys nothing.
+1. `HL_WEB_MANUAL=1 npm run web:deploy` (`tools/web/deploy-firebase.sh`): checks out origin/main detached in `~/Developer/Metr0niks-webdeploy` (its own worktree, keeps `unity/Library`), waits for 16 GB free and an Editor slot, builds WebGL (about 15 min), stages it into that worktree's `webapp/public` and prints the download size. It deploys nothing.
 2. Check it: `npx firebase-tools serve --only hosting` in that `webapp/`, play one raid in Chrome as a guest; note the title and raid heap (the build logs it; 4 GB is the cap, the last measured raid peak was 2.08 GB on 2026-11-26) and the time to the drop.
 3. On kr0's go: `npm run web:deploy -- --no-build --go`, then `curl -s https://metr0niks.web.app/version.json` names the new build.
 
