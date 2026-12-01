@@ -141,7 +141,7 @@ namespace Hardlight.Tests
             var lo = Loadout.Starter(); lo.Fitted[(int)Parts.Get("cryo").Slot] = "cryo"; lo.Wear["cryo"] = 0.25f; lo.Mk["cryo"] = 2;
             var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 3, Players = 2, Plan = LevelPlan.For(4242, 3), Loadouts = new[] { Loadout.Starter(), lo } };
             var s2 = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
-            Assert.AreEqual(3, s2.Level); Assert.AreEqual(s.Plan.Contract, s2.Plan.Contract); Assert.AreEqual(s.Plan.Twist, s2.Plan.Twist);
+            Assert.AreEqual(3, s2.Level); Assert.AreEqual(s.Plan.Condition, s2.Plan.Condition); Assert.AreEqual(s.Plan.Twist, s2.Plan.Twist);
             Assert.AreEqual(lo.Hash(), s2.Loadouts[1].Hash(), "loadout survives the wire");
         }
 
@@ -263,7 +263,7 @@ namespace Hardlight.Tests
             var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 3, Players = 2, Plan = LevelPlan.For(4242, 3), Loadouts = new[] { Loadout.Starter(), Loadout.Starter() }, Rules = RulesProfile.WardenUplink, DevRoom = true };
             var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
             Assert.IsTrue(back.DevRoom); Assert.AreSame(RulesProfile.WardenUplink, back.Rules, "the Warden bit still reads");
-            Assert.AreEqual(3, back.Level); Assert.AreEqual(s.Plan.Contract, back.Plan.Contract);
+            Assert.AreEqual(3, back.Level); Assert.AreEqual(s.Plan.Condition, back.Plan.Condition);
             s.DevRoom = false; back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
             Assert.IsFalse(back.DevRoom); Assert.AreSame(RulesProfile.WardenUplink, back.Rules);
             s.Rules = null; s.DevRoom = true; back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
@@ -583,10 +583,10 @@ namespace Hardlight.Tests
         [Test]
         public void Setup_CarriesTheHostsMissionRoll_ToTheGuest()
         {
-            var plan = new LevelPlan { Level = 1, Contract = Contract.WreckingCrew, Condition = Condition.ScrapStorm, Twist = Twist.None };
+            var plan = new LevelPlan { Level = 1, Condition = Condition.ScrapStorm, Twist = Twist.None };
             var rig = new Rig(); rig.Host.PlanSource = () => plan; var c = rig.Add(); rig.StartRaid(); rig.Run(2);
             var g = rig.Raids[c].Plan;
-            Assert.AreEqual(Contract.WreckingCrew, g.Contract); Assert.AreEqual(Condition.ScrapStorm, g.Condition); Assert.AreEqual(Twist.None, g.Twist);
+            Assert.AreEqual(Condition.ScrapStorm, g.Condition); Assert.AreEqual(Twist.None, g.Twist);
             Assert.AreEqual(Twist.None, rig.Raids[rig.Host].Plan.Twist, "the host plays its own roll");
             AssertSameHashes(rig, rig.Host, c, 2); Assert.AreEqual(0, rig.Desyncs);
         }
@@ -596,7 +596,7 @@ namespace Hardlight.Tests
         {
             var rig = new Rig(); rig.Host.PlanSource = () => null; rig.Add(); rig.StartRaid();
             var want = LevelPlan.For(rig.Host.Seed, rig.SetupOf[rig.Host].Level);
-            Assert.AreEqual(want.Contract, rig.SetupOf[rig.Cl[0]].Plan.Contract); Assert.AreEqual(want.Twist, rig.SetupOf[rig.Cl[0]].Plan.Twist);
+            Assert.AreEqual(want.Condition, rig.SetupOf[rig.Cl[0]].Plan.Condition); Assert.AreEqual(want.Twist, rig.SetupOf[rig.Cl[0]].Plan.Twist);
         }
 
         [Test]
@@ -1157,7 +1157,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(117, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(119, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -1342,7 +1342,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(117, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(119, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

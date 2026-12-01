@@ -285,7 +285,7 @@ namespace Hardlight.Runtime
             DevClimb = false;
             Save(Campaign.Save);
             if (Campaign.AtRestStop) ShowRestStop();
-            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (contract, condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
+            else if (PickShowsSplash(Link != null && Link.Feed != null, NextRaidPreview().HasValue)) ShowSplash();   // deep playtest 2026-11-23: a solo START or RESUME shows the drop splash (condition, twist; GDD-D185 (6)); it runs DropIn on a key or its timer
             else DropIn();
             return null;
         }
@@ -295,6 +295,14 @@ namespace Hardlight.Runtime
 
         /// City map: leave the op in progress (plan 16.11). Null, or why not.
         public string LeaveCurrentOp() { ResolveHeldCoop(); var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }
+
+        /// The next step's name in capitals ("UPLINK RAID") while the op waits at a stop; null otherwise. The title's CONTINUE wears it.
+        public string NextStepLabel()
+        {
+            var c = Campaign; var op = c != null ? c.CurrentOp : null;
+            if (op == null || !c.AtRestStop) return null;
+            return StopFeel.RouteName(op.Route[System.Math.Min(c.Progress.Step + 1, op.Route.Length - 1)]).ToUpperInvariant();
+        }
 
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
@@ -307,15 +315,13 @@ namespace Hardlight.Runtime
             return null;
         }
 
-        /// Rest stop: quit here. The op is saved at this stop (on disk when PersistCampaign is on); either way the resume code carries it, so
-        /// it is copied and shown on the title.
+        /// Rest stop: SAVE & QUIT. The op is saved at this stop (on disk when PersistCampaign is on; the resume code carries it either way).
         public string QuitAtRestStop()
         {
             var err = Campaign.QuitAtRestStop(StopIsCoop);   // EX-1: a co-op visit closes the stop's solo choice
             if (err != null) return err;
             Save(Campaign.Save);
-            CopyResumeCode();
-            Toast = "Op saved at this stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it on the title screen to carry on).";
+            Toast = "Op saved at this stop.";   // kr0 2026-11-30: no save-code button on the stop; the title's CONTINUE names the next step
             ShowTitle();
             return null;
         }

@@ -137,7 +137,7 @@ namespace Hardlight.Sim
         public const float PodSeekHp = 0.5f;       // a drone goes for a pod below half health
         public const float PodGrabNear = 0f;       // a healthy drone also grabs a pod nearer to it than to any mech within this; 0 = off (tuned: at 20 m enemies stole about 55%)
 
-        // ---- contracts and conditions
+        // ---- conditions and collapse scrap
         public const float ReinforcedHp = 1.5f, ReinforcedPillar = 1.15f, ReinforcedCollapseScrap = 2f;
         public const int CollapseScrapVoxels = 150, CollapseScrapMin = 2, CollapseScrapMax = 4;
 

@@ -26,7 +26,7 @@ namespace Hardlight.Runtime.Feel
         public const float Stagger = 0.35f, FadeIn = 0.15f, FadeOut = 0.3f, ArriveLead = 0.4f;
         public const float HornVolume = 0.5f, HornPitch = 0.85f, HornClimb = 0.05f, DropHornVolume = 0.55f;
         public const float WhooshVolume = 0.35f, WhooshPitch = 0.7f;
-        /// GF-5: the landing ring stays this far inside the canvas edges, and below the HUD band (contract strip, toast, boss bar) at the top.
+        /// GF-5: the landing ring stays this far inside the canvas edges, and below the HUD band (toast, boss bar) at the top.
         public const float RingEdgeX = 110f, RingBottom = 200f, RingTop = 420f, RingSize = 72f;
 
         /// Where the landing ring sits (canvas units, bottom-left origin): the landing's screen point, or the nearest point of the inset box when

@@ -110,7 +110,7 @@ namespace Hardlight.Netplay
             if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 11 (TDD-D37)
             if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 11 (TDD-D41)
             Bool(s.Plan != null);
-            if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Contract).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
+            if (s.Plan != null) { I(s.Plan.Level).I((int)s.Plan.Condition).I((int)s.Plan.Twist); }
             b.Write((byte)s.Loadouts.Length); foreach (var l in s.Loadouts) Loadout(l ?? Metr0niks.Core.Loadout.Starter());
             return this;
         }
@@ -183,7 +183,7 @@ namespace Hardlight.Netplay
             }
             if ((flags & RaidSetup.WardenBit) != 0) s.Rules = RulesProfile.WardenUplink;   // GDD-D133's switch: the host's `bosses warden`
             s.DevRoom = (flags & RaidSetup.DevRoomBit) != 0;                               // TDD-D50 (c): a dev pilot in the room
-            if (Bool()) s.Plan = new LevelPlan { Level = I(), Contract = (Contract)I(), Condition = (Condition)I(), Twist = (Twist)I() };
+            if (Bool()) s.Plan = new LevelPlan { Level = I(), Condition = (Condition)I(), Twist = (Twist)I() };
             int n = b.ReadByte(); s.Loadouts = new Loadout[n];
             for (int i = 0; i < n; i++) s.Loadouts[i] = Loadout();
             return s;

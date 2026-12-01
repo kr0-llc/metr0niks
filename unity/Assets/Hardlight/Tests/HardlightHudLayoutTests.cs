@@ -562,17 +562,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void PodTags_KeepOutOfTheContractStrip()
-        {
-            var c = new Vector2(1920f, 1080f); var strip = LoopHud.ContractStripRect(c);
-            var keep = LoopHud.KeepWithStrip(default, c); Assert.AreEqual(strip, keep);
-            var under = new Vector2(strip.center.x - c.x * 0.5f - 300f, strip.center.y - c.y * 0.5f);   // REPAIR 0.9 under the CONTRACT card
-            var pos = PodTagLayout.Resolve(under, c, -c.y * 0.5f + 330f, new List<Vector2>(), keep);
-            var box = new Rect(pos.x - PodTagLayout.HalfW + c.x * 0.5f, pos.y - PodTagLayout.Below + c.y * 0.5f, PodTagLayout.HalfW * 2f, PodTagLayout.Above + PodTagLayout.Below);
-            Assert.IsFalse(box.Overlaps(strip));
-        }
-
-        [Test]
         public void TheAlertLevelPanel_IsItsOwnBlock_WithItsTitleNumberAndTimer_AtReadableSizes()
         {
             using (var rig = new Rig())

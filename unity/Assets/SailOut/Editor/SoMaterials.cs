@@ -97,7 +97,7 @@ namespace SailOut.EditorTools
         [InitializeOnLoadMethod]
         static void Hook()
         {
-            EditorApplication.playModeStateChanged += st => { if (st == PlayModeStateChange.EnteredEditMode) RestoreToon(); };
+            EditorApplication.playModeStateChanged += st => { if (st == PlayModeStateChange.EnteredEditMode) { RestoreToon(); var p = AssetDatabase.LoadAssetAtPath<SailOut.SoToonProfile>(ProfilePath); if (p) p.Revert(); } };   // an unsaved Look Lab tune ends with Play mode
         }
 
         public static int RestoreToon()

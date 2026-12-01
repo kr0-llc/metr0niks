@@ -24,12 +24,6 @@
   "name": "UNDERCITY",
   "cards": [
    {
-    "head": "CONTRACT \u00b7 SHARED",
-    "headColor": "#ff4f9a",
-    "card": "paper",
-    "value": "Full combo"
-   },
-   {
     "head": "CONDITION",
     "headColor": "#ffb340",
     "card": "dark",

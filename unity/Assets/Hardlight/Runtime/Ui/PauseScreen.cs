@@ -9,17 +9,17 @@ using Metr0niks.Core;
 namespace Hardlight.Runtime.Ui
 {
     // The pause as canon pause-v1 (ASSET-060 r1-a, kr0's keep 2026-11-14): three paper panels over the dimmed raid. Left: PAUSED with
-    // RESUME, SETTINGS, ABANDON RAID (asks once: it counts as a death) and the tips row. Middle: the yellow contract note (name, what to
-    // do, progress, pay, DONE or FAILED, then the level, district and condition) and one SAVE CODE button (kr0 2026-11-16: "hide it,
+    // RESUME, SETTINGS, ABANDON RAID (asks once: it counts as a death) and the tips row. Middle: the yellow mission note (the op, district
+    // and mission type; contracts are gone, GDD-D236), the condition and twist panel under it, and one SAVE CODE button (kr0 2026-11-16: "hide it,
     // clickable button": it copies the code and shows it short). Right: CONTROLS as key caps for the fitted parts and the open cast slots.
     // A plain view: it reads the raid and never writes a rule.
     public sealed class PauseScreen : MonoBehaviour
     {
         HlGame game;
         public RectTransform Root { get; private set; }     // the juicer slides this in
-        public RectTransform Card { get; private set; }     // the contract note
-        public Text ContractName, ContractDesc, ContractStatus, Reward, LevelLine, Warning, NetLine, CodeLine;
-        /// GDD-D185 (6): the mission's condition and twist under the contract note, each a name and its line. The twist row hides on a Convoy or a Sabotage.
+        public RectTransform Card { get; private set; }     // the mission note
+        public Text LevelLine, Warning, NetLine, CodeLine;
+        /// GDD-D185 (6): the mission's condition and twist under the mission note, each a name and its line. The twist row hides on a Convoy or a Sabotage.
         public Text ConditionName, ConditionDesc, TwistName, TwistDesc;
         public RectTransform Modifiers { get; private set; }
         public RectTransform CodePanel { get; private set; }
@@ -28,7 +28,6 @@ namespace Hardlight.Runtime.Ui
         public bool ModifiersShown => Modifiers != null && Modifiers.gameObject.activeSelf;
         public Image Shade { get; private set; }
         public const float ShadeSolo = 0.55f, ShadeNet = 0.22f;   // co-op keeps running under the menu: a lighter dim
-        public HlUi.Bar Progress;
         Button resume, settings, abandon, confirm, keep;
         public Button SaveCode { get; private set; }
         public Button TipsToggle { get; private set; }
@@ -79,17 +78,10 @@ namespace Hardlight.Runtime.Ui
             SkipTraining = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.skiptraining"), new Vector2(0, SkipY), new Vector2(440, SkipH), HlUi.Dark, () => game?.SkipTraining(), 36), "pz.skiptraining");
             SkipTraining.gameObject.SetActive(false);
 
-            // middle: the contract note and the save code
-            Card = HlUi.Img(Root, "Contract", HlUi.Panel, HlUi.Note, new Vector2(20, 205), new Vector2(580, 430), Mid).rectTransform;
-            LocBind.Bind(HlUi.Label(Card, Loc.T("pz.contract"), 40, PInk.Pink, new Vector2(-110, 168), new Vector2(320, 50), TextAnchor.MiddleLeft, true), "pz.contract");
-            ContractStatus = HlUi.Label(Card, "", 40, PInk.Pink, new Vector2(150, 168), new Vector2(220, 50), TextAnchor.MiddleRight, true);
-            ContractName = HlUi.Label(Card, "", 46, HlUi.Ink0, new Vector2(0, 112), new Vector2(530, 60), TextAnchor.MiddleLeft, true);
-            ContractDesc = HlUi.Label(Card, "", 28, HlUi.Ink0, new Vector2(0, 46), new Vector2(530, 76), TextAnchor.UpperLeft);
-            Progress = HlUi.MakeBar(Card, "", new Vector2(0, -28), 530);
-            Progress.Now.color = HlUi.Done;
-            { var v = Progress.Value; v.rectTransform.SetParent(Card, false); v.rectTransform.anchoredPosition = new Vector2(0, -70); v.rectTransform.sizeDelta = new Vector2(530, 34); v.alignment = TextAnchor.MiddleLeft; }
-            Reward = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -112), new Vector2(530, 44), TextAnchor.MiddleLeft);
-            LevelLine = HlUi.Label(Card, "", 26, HlUi.Ink0, new Vector2(0, -170), new Vector2(530, 70), TextAnchor.UpperLeft);
+            // middle: the mission note (its bottom at -10, as the contract note's was), the modifiers and the save code
+            Card = HlUi.Img(Root, "Mission", HlUi.Panel, HlUi.Note, new Vector2(20, 70), new Vector2(580, 160), Mid).rectTransform;
+            LocBind.Bind(HlUi.Label(Card, Loc.T("pz.mission"), 40, PInk.Pink, new Vector2(-110, 40), new Vector2(320, 50), TextAnchor.MiddleLeft, true), "pz.mission");
+            LevelLine = HlUi.Label(Card, "", 30, HlUi.Ink0, new Vector2(0, -30), new Vector2(530, 70), TextAnchor.UpperLeft);
             Modifiers = HlUi.Img(Root, "Modifiers", HlUi.Panel, HlUi.Paper, new Vector2(20, ModTop - ModRows / 2f), new Vector2(580, ModRows), Mid).rectTransform;
             ModRow(Modifiers, "ConditionRow", "pz.condition", ModRowY, out ConditionName, out ConditionDesc);
             ModRow(Modifiers, "TwistRow", "pz.twist", -ModRowY, out TwistName, out TwistDesc);
@@ -106,7 +98,7 @@ namespace Hardlight.Runtime.Ui
             SetConfirm(false);
         }
 
-        // The Modifiers panel (slice A review items 2 and 3): its top ModGap under the contract note (whose bottom is at -10), two rows tall with
+        // The Modifiers panel (slice A review items 2 and 3): its top ModGap under the mission note (whose bottom is at -10), two rows tall with
         // the twist, one row tall with one, hidden with none (ShowModRows), so the Code panel under it never touches it.
         public const float ModGap = 8f, ModTop = -10f - ModGap, ModRows = 230f, ModRow1 = 118f, ModRowY = 57f;
 
@@ -185,31 +177,19 @@ namespace Hardlight.Runtime.Ui
         // partner resumed while my Settings were open); pausedBy: the co-op room is paused, by this name ("YOU" or the partner, GDD-D139).
         public void Fill(Raid r, int localIdx, bool net = false, string pausedBy = null, StepKind? kind = null)
         {
-            var rules = r.Rules;
             int me = Mathf.Clamp(localIdx, 0, r.Mechs.Count - 1);
             { bool sk = !Confirming && !net && r.TutActive; if (SkipTraining.gameObject.activeSelf != sk) SkipTraining.gameObject.SetActive(sk); }   // GDD-D213: solo, while the beats run
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? Loc.T("pz.keepsrunning", r.Mechs[me].Armor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : NetLineFor(pausedBy);
             string where = WhereLine(r, game != null ? game.RaidOp : OpStamp.None);   // canon pause-v1: no seed
+            LevelLine.text = where;
             if (r.Plan != null)
             {
-                var c = r.Plan.Contract; int goal = LevelPlan.Goal(rules, c);
-                ContractName.text = LevelPlan.Name(c);
-                ContractDesc.text = LevelPlan.Desc(rules, c);
-                ContractStatus.text = r.ContractDone ? Loc.T("pz.done") : ContractFailed(r) ? Loc.T("pz.failed") : "";
-                ContractStatus.color = r.ContractDone ? HlUi.Done : PInk.Pink;
-                Progress.Set(r.ContractProgress, r.ContractProgress, Mathf.Max(1, goal), true, LevelPlan.Progress(c, r.ContractProgress, goal));
-                int pay = LevelPlan.Pay(rules, r.LevelNo), paidMe = me < r.Stats.Players.Length ? r.Stats.Total(me).ScrapContract : 0;
-                Reward.text = r.ContractDone && paidMe > 0 ? Loc.T("pz.paid", paidMe) : r.ContractDone ? Loc.T("pz.paidall") : Loc.T("pz.reward", pay);
-                LevelLine.text = where;
                 ConditionName.text = LevelPlan.Name(r.Plan.Condition); ConditionDesc.text = SplashWords.ConditionLine(r.Plan, kind ?? KindOf(r));
                 TwistName.text = SplashWords.TwistName(r.Plan.Twist); TwistDesc.text = SplashWords.TwistLine(r.Plan);
             }
             else
             {
-                ContractName.text = Loc.T("pz.nocontract"); ContractDesc.text = Loc.T("pz.nocontractdesc"); ContractStatus.text = ""; Reward.text = "";
-                Progress.Set(0, 0, 1, true, "");
-                LevelLine.text = where;
                 ConditionName.text = Loc.T("pz.none"); ConditionDesc.text = ""; TwistName.text = Loc.T("pz.none"); TwistDesc.text = "";
             }
             // GDD-D185 (2): a Convoy or a Sabotage has no twist, so its row is not shown; nor with no plan or Twist.None (review items 1, 5)
@@ -228,8 +208,6 @@ namespace Hardlight.Runtime.Ui
             var d = r.Spec != null && r.Spec.Profile == Hardlight.Gen.ProfileId.FoundryBelt ? DistrictId.FoundryBelt : DistrictId.Undercity;
             return OpFlow.Name(d).ToUpperInvariant();
         }
-
-        static bool ContractFailed(Raid r) => false;   // no contract fails mid-raid today: an unfinished one shows FAILED on the report only
 
         void BuildKeys(Loadout l, int cast)
         {

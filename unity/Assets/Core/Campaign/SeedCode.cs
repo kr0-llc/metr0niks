@@ -4,7 +4,7 @@ using Metr0niks.Core;
 namespace Metr0niks.Core
 {
     // The raid seed (kr0, 2026-11-02): every drop-in rolls a fresh seed unless the player typed one. The seed drives the
-    // raid's RNG (what drops where, when) and the level's contract, condition and twist; the district stays the Raid Lab.
+    // raid's RNG (what drops where, when) and the level's condition and twist; the district stays the Raid Lab.
     // A seed is always 1..Max, so it fits CampaignSave.Validate. Typed text: digits in range are used as they are, anything
     // else (words, long numbers) is hashed to a stable seed, so "alpha" always plays the same raid.
     public static class SeedCode
@@ -24,7 +24,7 @@ namespace Metr0niks.Core
         }
 
         // The replay code the report shows and the garage accepts: the seed and the level it was played at, "1234-L2".
-        // A level is part of the code because the contract, condition and twist are drawn level by level from the seed.
+        // A level is part of the code because the condition and twist are drawn level by level from the seed.
         public static string Code(int seed, int level) => $"{seed}-L{level}";
 
         // Blank or whitespace: false (the caller rolls). Otherwise the typed seed; "-Ln" after it (n = 1..rules.MaxLevel, any case)

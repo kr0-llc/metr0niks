@@ -92,7 +92,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheSoloContractNote_DoesNotSayBothPilots()
+        public void TheSoloGarage_DoesNotSayBothPilots()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
@@ -104,10 +104,10 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(g.gameObject); }
         }
 
-        // The drop splash replaced the briefing (ASSET-055): the level, the district, the contract and the condition as stickers, and
+        // The drop splash replaced the briefing (ASSET-055): the level, the district and the condition as stickers, and
         // the one-line job (TipText.BriefingLine) under them (reviewer S1, round 2: nothing else told a rookie the objective).
         [Test]
-        public void TheSplash_ShowsContractConditionAndTheOneLineJob()
+        public void TheSplash_ShowsTheConditionAndTheOneLineJob()
         {
             var g = new GameObject("game").AddComponent<HlGame>();
             try
@@ -117,7 +117,6 @@ namespace Hardlight.Tests
                 var next = g.NextRaidPreview();   // a new save drops into First Light: the splash letters that raid's plan (stale since the op rule)
                 Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "op 1, alert 1"); Assert.AreEqual("OP 1 · FIRST LIGHT · LIBERATION", b.Level.text);
                 var p = g.NextRaidPlan() ?? LevelPlan.For(next.Value.seed, next.Value.level);   // GDD-D185: the splash shows the op step's own roll
-                Assert.AreEqual(LevelPlan.Name(p.Contract), b.Contract.text);
                 Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);
                 Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == SplashWords.Liberation), "GDD-D210: First Light's job line is the Liberation's");
                 Assert.AreEqual("Splice the relays, hack the Uplink, drop the Juggernaut, hold the zone.", TipText.BriefingLine, "kr0: never \"boss\" on screen");

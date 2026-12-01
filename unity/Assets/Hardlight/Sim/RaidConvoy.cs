@@ -401,7 +401,7 @@ namespace Hardlight.Sim
             // only a pilot with the truck is paid: within PayR (the point mech at a control sits farther out than the stay-near radius) and PayDy of it
             foreach (var q in Mechs)
                 if (!q.Dead && (Dist2(q.X, q.Z, Truck.X, Truck.Z) <= Tune.PayR * Tune.PayR && Math.Abs(q.Y - Truck.Y) <= Tune.PayDy || OnDeck(q)))
-                { q.Scrap += amount; Stats.At(q.Idx, Row).ScrapContract += amount; }
+                { q.Scrap += amount; Stats.At(q.Idx, Row).ScrapPay += amount; }
         }
 
         void makeCheckpoint(int phase, int stopForEvent)

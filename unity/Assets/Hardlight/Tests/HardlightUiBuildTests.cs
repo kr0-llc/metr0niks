@@ -54,7 +54,7 @@ namespace Hardlight.Tests
         Campaign WithCampaign(int level = 2) { g.Campaign = new Campaign(CampaignSave.NewCampaign(7)); g.Campaign.Save.Level = level; return g.Campaign; }
 
         static Raid MakeRaid(int players = 1, int level = 2) =>
-            new Raid(HlTune.Seed, players, false, HlTune.Seed, HlTune.MechSpeed, null, level, new LevelPlan { Level = level, Contract = Contract.BringItDown, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite });
+            new Raid(HlTune.Seed, players, false, HlTune.Seed, HlTune.MechSpeed, null, level, new LevelPlan { Level = level, Condition = Condition.HeatWave, Twist = Twist.Wave4Elite });
 
         static IEnumerable<Text> Texts(Component c) => c.GetComponentsInChildren<Text>(true);
 
@@ -286,7 +286,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheSplash_LettersLevelDistrictContractCondition_AndHasNoButton()
+        public void TheSplash_LettersLevelAndDistrict_AndHasNoButton()
         {
             WithCampaign(3);
             var s = DropSplash.Create(g); s.Show(true);
@@ -460,14 +460,14 @@ namespace Hardlight.Tests
         public void TheReportStamp_ReadsTheEndSnapshot_NotTheLiveRaid()
         {
             WithCampaign();
-            var r = MakeRaid(); g.LastPlan = r.Plan; r.ContractDone = true;
+            var r = MakeRaid(); g.LastPlan = r.Plan; r.Stats.At(0, 1).ScrapKills = 9;
             var snap = ReportScreen.Snapshot(r, 0);
-            r.ContractDone = false; r.ContractProgress = 0;          // a teardown after the end
-            Assert.IsTrue(snap.ContractDone);
+            r.Stats.At(0, 1).ScrapKills = 0;          // a teardown after the end
+            Assert.AreEqual(9, snap.Total.ScrapKills);
             var rep = ReportScreen.Create(g); rep.Show(true);
             typeof(HlGame).GetProperty("LastReport").SetValue(g, snap);
             rep.Open(r);
-            StringAssert.StartsWith("+", rep.Shown.Single(l => l.label.StartsWith("Contract")).value, "the receipt's contract line, from the snapshot (UI S4)");
+            Assert.IsTrue(rep.Shown.Any(l => l.value == "9"), "the receipt's kills line, from the snapshot (UI S4)");
         }
 
         [Test]

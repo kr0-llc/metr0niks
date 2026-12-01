@@ -31,7 +31,7 @@ Metr0niks, kr0, Krew, Dao Mandela, Dz33, Spooky J, Uplink / Upl1nk (the pink 1 s
 | garage | garaje | KREW GARAGE = GARAJE KREW |
 | part / slot / fit | pieza / ranura / instalar | |
 | power (Netsight) | poder | Blackout = Apagón, Decoy = Señuelo, Supply = Suministro |
-| contract / op / stop | contrato / op / parada | |
+| op / stop | op / parada | |
 | Chapel vows | votos de la capilla | names translated (Gardener = Jardinero) |
 | Sweep | barrido | replay of a step |
 | Extract | extraer / extracción | |

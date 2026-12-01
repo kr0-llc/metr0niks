@@ -118,7 +118,7 @@ namespace Hardlight.Runtime.Ui
             if (!on) { if (Ask != null) Ask.Show(false); Backdrop.End(); return; }   // the loop stops and its RenderTexture is released
             if (!was || (!Backdrop.Playing && !Backdrop.Preparing)) Backdrop.Begin();   // every showing retries a loop that is not playing (verifier F3)
             var s = game.Campaign?.Save;
-            HlUi.SetText(cont, PrimaryLabel(s != null ? s.Level : 0));
+            HlUi.SetText(cont, PrimaryLabelAt(s != null ? s.Level : 0, game.Campaign != null && game.Campaign.AtRestStop ? game.NextStepLabel() : null));
             newWord.gameObject.SetActive(s != null); newDot.SetActive(s != null);   // with no campaign the pink button is NEW CLIMB
             error.text = game.LoadError != null ? Loc.T("tt.cantload", game.LoadError) : "";
             reset.gameObject.SetActive(game.LoadError != null);
@@ -127,9 +127,11 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The pink button: CONTINUE with a campaign (level > 0), NEW CAMPAIGN without.
+        /// kr0 2026-11-30: after SAVE & QUIT at a stop the button names the next step ("CONTINUE: UPLINK RAID"); elsewhere it stays CONTINUE.
+        public static string PrimaryLabelAt(int level, string next) => level > 0 && !string.IsNullOrEmpty(next) ? PrimaryLabel(level) + ": " + next : PrimaryLabel(level);
         public static string PrimaryLabel(int level) => Loc.T(level > 0 ? "tt.continue" : "tt.newcampaign");   // kr0 2026-11-23 (fc37fec1): just CONTINUE, no alert text on the button
 
-        void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
+        void Primary_() { if (game.Campaign != null) { if (game.NextStepLabel() != null && !game.InCoop) game.ShowRestStop(); else game.ShowGarage(); } else StartNewClimb(); }   // an op waiting at a stop reopens that stop (kr0 2026-11-30)
 
         /// NEW CLIMB and QUIT drop the campaign held in memory: with one, ask once (COPY SAVE CODE / GO ON / BACK).
         public void AskFirst(System.Action go)

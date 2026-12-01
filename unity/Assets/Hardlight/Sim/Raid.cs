@@ -204,10 +204,9 @@ namespace Hardlight.Sim
         public readonly HlMoveTune Move;                  // movement and combat numbers (defaults = HlTune); hashed when changed
         public readonly float MechSpeed;                  // per raid (a 6 / 8 / 10 m/s sweep passes its own), hashed
         public readonly int LevelNo;                      // 1..5 (M2)
-        public readonly LevelPlan Plan;                   // contract, condition, twist; null in M1-style raids
+        public readonly LevelPlan Plan;                   // condition, twist; null in M1-style raids
         public bool Choosing;                             // the Extract prompt at 100% (GDD-D102: no Overtime)
         public float ChooseT;
-        public int ContractProgress, ContractGoal; public bool ContractDone;
         public readonly RaidStats Stats;
         int supplyCasts;                                  // Supply casts so far: seeds the Supply type roll's own stream (EX-7), hashed once above 0
         public readonly List<Blackout> Blackouts = new List<Blackout>();
@@ -307,7 +306,6 @@ namespace Hardlight.Sim
             updateScrap(dt);
             updateCrackdown();       // GDD-D137: the State's pressure (RaidCrackdown), before the dead are swept so this tick's kills count
             Enemies.RemoveAll(e => !e.Alive);
-            contractTick();          // last, as sim.js: a mech killed this tick is not paid
             if (Dev.Any) devPre();   // a spend or a heat spike this tick is topped up before anyone reads it
             lossCheck();
         }
@@ -1138,8 +1136,8 @@ namespace Hardlight.Sim
             h.U((ulong)Tick); h.U(Rng.S); h.U((ulong)State); h.U((ulong)Wave); if (UplinkStage != 0) { h.U(0x57A6); h.U((ulong)UplinkStage); } h.F(SpawnT); h.F(Breather); h.F(WaveT); h.F(ExitT); if (TailT > 0) { h.U(0x7A1); h.F(TailT); } h.B(Done); h.B(WavesOn);
             if (supplyCasts > 0) { h.U(0x5C1); h.U((ulong)supplyCasts); } h.U((ulong)Blackouts.Count); foreach (var bo in Blackouts) { h.U((ulong)bo.Id); h.F(bo.X); h.F(bo.Z); h.F(bo.T); h.U((ulong)bo.Hit.Count); foreach (var id in bo.Hit) h.U((ulong)id); }
             if (Decoys.Count > 0) { h.U(0xDEC0); h.U((ulong)Decoys.Count); foreach (var d in Decoys) { h.F(d.X); h.F(d.Y); h.F(d.Z); h.F(d.T); } }
-            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.F(ChooseT); h.U((ulong)ContractProgress); h.U((ulong)ContractGoal); h.B(ContractDone);
-            if (Plan != null) { h.U((ulong)Plan.Contract); h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
+            h.U((ulong)EnemyIds); h.F(MechSpeed); h.U((ulong)LevelNo); h.B(Choosing); h.F(ChooseT);
+            if (Plan != null) { h.U((ulong)Plan.Condition); h.U((ulong)Plan.Twist); }
             HashPods(ref h);
             HashExtract(ref h);
             HashGarrisons(ref h);

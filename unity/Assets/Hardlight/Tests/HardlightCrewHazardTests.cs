@@ -82,7 +82,7 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(new[] { "H1", "H2a", "H2b", "H3", "H5", "H4", "H6", "H7", "H8" }, Names(new Raid(RaidSpec.Convoy(), 77, 1, true, 4242)));
             Assert.AreEqual(0, new Raid(FoundryUplink, 77, 1, false, 4242).Hazards.Count);
             Assert.AreEqual(0, new Raid(RaidSpec.Strike(), 77, 1, true, 4242).Hazards.Count);
-            Assert.AreEqual(0, new Raid(77, 1).Hazards.Count, "the Undercity has no records yet (slice C)");
+            Assert.AreEqual(6, new Raid(77, 1).Hazards.Count, "the Undercity arms U1 to U6 (slice C)");
         }
 
         // ---- an Uplink's hazard

@@ -6,7 +6,8 @@ namespace SailOut
     // K in play: the Look Lab, the toon profile's sliders in game (kr0 2026-11-30: play with Flat Kit and see the shader change
     // in the scene). Moves switch the look to toon. Flat Kit's own preset materials (FlatKit/PresetsShared) can be tried on the
     // whole city with one click: their shading, rim and shine settings go onto every toon material, the textures and glow stay.
-    // Changes write into the profile asset, so the Inspector shows them and they survive Play mode.
+    // Nothing saves by itself (kr0 2026-12-01): sliders and presets are a live preview; Save look keeps the sliders, Revert
+    // goes back to the saved look, Reset to default to the built-in look. Leaving Play mode drops anything unsaved.
     public class SoLookLab : MonoBehaviour
     {
         public SoToonProfile Profile;
@@ -36,7 +37,14 @@ namespace SailOut
             var r = new Rect(20, 200, 400, Screen.height / s - 240);
             GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.03f, 0.08f, 0.88f), 0, 0);
             GUILayout.BeginArea(new Rect(r.x + 14, r.y + 10, r.width - 28, r.height - 20));
-            GUILayout.Label("<color=#5cf2ff>LOOK LAB</color>  <color=#9aa3b8>K closes · mouse is free · saved in SoToonProfile</color>", head);
+            GUILayout.Label("<color=#5cf2ff>LOOK LAB</color>  <color=#9aa3b8>K closes · mouse is free</color>", head);
+            bool unsaved = Profile.Unsaved || preset >= 0;
+            GUILayout.Label(unsaved ? "<color=#ffd84f>Unsaved changes</color> <color=#9aa3b8>· a preview until you save</color>" : "<color=#9aa3b8>Showing the saved look</color>", body);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Save look")) { if (preset >= 0) { preset = -1; Profile.Apply(); } Profile.Save(); }
+            if (GUILayout.Button("Revert")) { preset = -1; Profile.Revert(); }
+            if (GUILayout.Button("Reset to default")) { preset = -1; Profile.ResetToDefault(); }
+            GUILayout.EndHorizontal();
             var look = FindAnyObjectByType<SoLook>();
             if (look && !look.Toon && GUILayout.Button("Switch to toon to see changes")) look.Set(true);
             scroll = GUILayout.BeginScrollView(scroll);
@@ -51,6 +59,7 @@ namespace SailOut
             ch |= Toggle("Second band", ref p.SecondBand);
             ch |= Slider("Second band size", ref p.SecondBandSize, 0, 1);
             ch |= Slider("Light colour", ref p.LightContribution, 0, 1);
+            ch |= Slider("Light pools", ref p.LightFalloff, 0, 1);
             Section("Rim and shine");
             ch |= Toggle("Rim", ref p.Rim);
             ch |= Slider("Rim size", ref p.RimSize, 0, 1);
@@ -58,6 +67,8 @@ namespace SailOut
             ch |= Toggle("Shine", ref p.Shine);
             ch |= Slider("Shine size", ref p.ShineSize, 0, 1);
             ch |= Slider("Sign glow", ref p.GlowBoost, 0, 4);
+            ch |= Slider("Bloom from", ref p.BloomThreshold, 0.3f, 3);
+            ch |= Slider("Bloom strength", ref p.BloomIntensity, 0, 5);
             Section("Outline");
             ch |= Toggle("Outline", ref p.Outline);
             float th = p.OutlineThickness; if (Slider("Thickness", ref th, 1, 6)) { p.OutlineThickness = Mathf.RoundToInt(th); ch = true; }
@@ -76,7 +87,7 @@ namespace SailOut
             var Presets = p.Presets;
             if (Presets != null && Presets.Length > 0)
             {
-                Section("Flat Kit presets (on the whole city)");
+                Section("Flat Kit presets (preview only; Save keeps the sliders)");
                 for (int i = 0; i < Presets.Length; i++)
                     if (Presets[i] && GUILayout.Button((i == preset ? "<color=#ff4f9a>> </color>" : "") + Presets[i].name.Split("__")[0].Split('_')[0], new GUIStyle(GUI.skin.button) { richText = true, alignment = TextAnchor.MiddleLeft }))
                     { preset = i; Try(Presets[i]); }

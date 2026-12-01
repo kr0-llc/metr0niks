@@ -15,7 +15,7 @@ import { collides } from './claims.mjs';
 
 export const EFFORT = { S: 1, M: 2, L: 3, XL: 5 };
 export const AREA_VALUE = {
-  'Bosses and enemies': 4, Parts: 4, 'Pods, call-ins and Netsight': 3, 'Contracts and sector conditions': 3,
+  'Bosses and enemies': 4, Parts: 4, 'Pods, call-ins and Netsight': 3, 'Sector conditions': 3,
   'City and world': 3, 'Players and interface': 3,
 };
 

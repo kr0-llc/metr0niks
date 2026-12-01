@@ -319,27 +319,7 @@
       "Hardlight/Sim/HlEvents.cs"
     ]
   },
-  "contracts-and-sector-conditions-contracts": {
-    "probes": [
-      {
-        "re": "enum\\s+Contract\\b",
-        "why": "contracts exist"
-      },
-      {
-        "re": "Contract[^;]*\\b(Crush|Eviction|CleanSweep|Untouchable|CloseShave|Blitz|RepoMan)\\b",
-        "why": "the designed contracts beyond the built three"
-      }
-    ],
-    "value": 3,
-    "effort": "L",
-    "touches": [
-      "Core/Rules/Levels.cs",
-      "Hardlight/Sim/RaidPods.cs",
-      "Hardlight/Sim/RaidStats.cs",
-      "Hardlight/Runtime/Ui/PauseScreen.cs"
-    ]
-  },
-  "contracts-and-sector-conditions-sector-conditions": {
+  "sector-conditions-sector-conditions": {
     "probes": [
       {
         "re": "enum\\s+Condition\\b",

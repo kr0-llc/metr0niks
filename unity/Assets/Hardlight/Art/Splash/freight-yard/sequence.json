@@ -45,12 +45,6 @@
   "name": "FOUNDRY BELT",
   "cards": [
    {
-    "head": "CONTRACT · SHARED",
-    "headColor": "#ff4f9a",
-    "card": "paper",
-    "value": "Full combo"
-   },
-   {
     "head": "CONDITION",
     "headColor": "#ffb340",
     "card": "dark",

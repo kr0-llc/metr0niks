@@ -153,25 +153,46 @@ namespace Hardlight.Tests
             Assert.AreEqual(SplashWords.Liberation, SplashWords.Job(StepKind.Liberation), "GDD-D208: a Liberation names its zone, no boss");
         }
 
-        // GDD-D185 (6): each card shows its modifier's name and its line; the contract's header carries the pay
+        // GDD-D185 (6): each card shows its modifier's name and its line; GDD-D236: no contract card, its slot is the MISSION card (kr0 2026-12-01)
         [Test]
-        public void TheSplashCards_ShowEveryContractConditionAndTwist_WithItsLine()
+        public void TheSplashCards_ShowEveryConditionAndTwist_WithItsLine_AndNoContract()
         {
             var rules = RulesProfile.Default; var s = DropSplash.Create(null);
             try
             {
-                foreach (var c in LevelPlan.All) foreach (Condition cd in MissionMods.Conditions) foreach (Twist t in MissionMods.Twists)   // Twist.None and Condition.None hide the card
+                foreach (Condition cd in MissionMods.Conditions) foreach (Twist t in MissionMods.Twists)   // Twist.None and Condition.None hide the card
                 {
-                    var plan = new LevelPlan { Level = 3, Contract = c, Condition = cd, Twist = t };
+                    var plan = new LevelPlan { Level = 3, Condition = cd, Twist = t };
                     s.Fill(Step(1, 0), 1, plan, BossKind.Juggernaut, rules);
-                    Assert.AreEqual(LevelPlan.Name(c), s.Contract.text);
-                    Assert.AreEqual(LevelPlan.Desc(rules, c), s.ContractLine.text); Assert.IsNotEmpty(s.ContractLine.text);
-                    StringAssert.Contains("+" + LevelPlan.Pay(rules, 3) + " SCRAP", s.ContractHead.text);
+                    Assert.IsTrue(s.LayerNodes[3].gameObject.activeSelf, "the MISSION card in the old contract slot");
+                    Assert.IsNotEmpty(s.Mission.text, "First Light's name");
+                    Assert.AreEqual(SplashWords.MissionInfo(StepKind.Liberation), s.MissionLine.text);
+                    Assert.IsFalse(s.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(x => x.text.ToUpperInvariant().Contains("CONTRACT")));
                     Assert.AreEqual(LevelPlan.Name(cd), s.Condition.text);
                     Assert.AreEqual(LevelPlan.Desc(cd), s.ConditionLine.text); Assert.IsNotEmpty(s.ConditionLine.text);
                     Assert.AreEqual(SplashWords.TwistName(t), s.Twist.text);
                     Assert.AreEqual(LevelPlan.Desc(t), s.TwistLine.text); Assert.IsNotEmpty(s.TwistLine.text);
                 }
+            }
+            finally { Object.DestroyImmediate(s.gameObject); }
+        }
+
+        // kr0 2026-12-01: "instead of slapping a contract on the splashscreen, slap info about the mission"
+        [Test]
+        public void TheMissionCard_NamesTheMissionType_AndSaysHowItRuns()
+        {
+            var s = DropSplash.Create(null);
+            try
+            {
+                foreach (var (op, step, kind) in new[] { (1, 2, StepKind.Uplink), (2, 0, StepKind.Convoy), (2, 2, StepKind.Strike) })
+                {
+                    s.Fill(Step(op, step), 3, null);
+                    Assert.AreEqual(OpFlow.Name(kind), s.Mission.text, kind.ToString());
+                    Assert.AreEqual(SplashWords.MissionInfo(kind), s.MissionLine.text); Assert.IsNotEmpty(s.MissionLine.text);
+                    StringAssert.DoesNotContain("boss", s.MissionLine.text.ToLowerInvariant(), "kr0: never the word boss on screen");
+                }
+                s.Fill(Step(1, 0), 3, null); Assert.AreEqual(OpFlow.MissionTitle(Step(1, 0)), s.Mission.text, "First Light keeps its own name");
+                StringAssert.Contains("Warden", SplashWords.MissionInfo(StepKind.Uplink, BossKind.Warden));
             }
             finally { Object.DestroyImmediate(s.gameObject); }
         }
@@ -182,7 +203,7 @@ namespace Hardlight.Tests
             var s = DropSplash.Create(null);
             try
             {
-                var plan = new LevelPlan { Level = 2, Contract = Contract.FullCombo, Condition = Condition.Reinforced, Twist = Twist.DeeperInsertion };   // GDD-D215: no roll draws one now; the view rule stays
+                var plan = new LevelPlan { Level = 2, Condition = Condition.Reinforced, Twist = Twist.DeeperInsertion };   // GDD-D215: no roll draws one now; the view rule stays
                 s.Fill(Step(1, 2), 3, plan); Assert.IsTrue(s.TwistShown, "an Uplink raid");
                 s.Fill(Step(1, 0), 3, plan); Assert.IsFalse(s.TwistShown, "First Light, a Liberation, has no twist (GF-6)");
                 s.Fill(Step(2, 0), 3, plan); Assert.IsFalse(s.TwistShown, "a Convoy has no twist");
@@ -199,9 +220,9 @@ namespace Hardlight.Tests
             var s = DropSplash.Create(null);
             try
             {
-                var none = new LevelPlan { Level = 2, Contract = Contract.WreckingCrew, Condition = Condition.None, Twist = Twist.None };
+                var none = new LevelPlan { Level = 2, Condition = Condition.None, Twist = Twist.None };
                 s.Fill(Step(1, 2), 3, none); Assert.IsFalse(s.ConditionShown, "no condition card"); Assert.IsFalse(s.TwistShown, "no twist card");
-                s.Fill(Step(1, 2), 3, new LevelPlan { Level = 2, Contract = Contract.WreckingCrew, Condition = Condition.HeatWave, Twist = Twist.None });
+                s.Fill(Step(1, 2), 3, new LevelPlan { Level = 2, Condition = Condition.HeatWave, Twist = Twist.None });
                 Assert.IsTrue(s.ConditionShown, "a drawn condition still shows its card");
             }
             finally { Object.DestroyImmediate(s.gameObject); }

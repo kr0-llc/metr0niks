@@ -17,7 +17,7 @@ namespace Hardlight.Sim
     // it can be), only where a mech on foot can walk. 70% Field repair (40% of max armour), 30% Overclock (GDD-D107: 15 s of attack speed x1.5, damage x1.25,
     // heat x1.5).
     // A mech takes one within 4.4 m and wins a tie; a drone below half health, or nearer to it than any mech, goes for it.
-    // Also the contract and the collapse scrap.
+    // Also the collapse scrap.
     public sealed partial class Raid
     {
         public readonly List<Pod> Pods = new List<Pod>();
@@ -164,43 +164,6 @@ namespace Hardlight.Sim
         {
             h.U((ulong)podIds); h.U((ulong)podAt.Count); foreach (var a in podAt) h.F(a);
             foreach (var o in Pods) { h.U((ulong)o.Id); h.U((ulong)o.Type); h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.T); h.B(o.Landed); if (o.TruckShare > 0) h.F(o.TruckShare); }
-        }
-
-        // ---- the contract (sim.js contractTick / contractDone; garage rework 3a): progress counts only work credited to a mech,
-        // a toast at each step, and the pay on completion
-
-        int sumStat(Func<WaveStats, int> f) { int n = 0; foreach (var l in Stats.Players) foreach (var w in l) n += f(w); return n; }
-        int maxStat(Func<WaveStats, int> f) { int n = 0; foreach (var l in Stats.Players) foreach (var w in l) n = Math.Max(n, f(w)); return n; }
-
-        public int ContractProgressNow()
-        {
-            if (Plan == null) return 0;
-            switch (Plan.Contract)
-            {
-                case Contract.BringItDown: return sumStat(w => w.Spans);       // spans whose fall a mech is credited with, not District.SpansFallen
-                case Contract.WreckingCrew: return sumStat(w => w.Blocks);     // blocks of chunks a mech broke
-                case Contract.FullCombo: { int c = maxStat(w => w.BestCombo); return c <= 1 ? 0 : c; }
-                default: return 0;
-            }
-        }
-
-        void contractTick()
-        {
-            if (Plan == null || ContractDone) return;
-            int goal = LevelPlan.Goal(Rules, Plan.Contract); ContractGoal = goal;
-            int p = Math.Min(ContractProgressNow(), goal);
-            if (p <= ContractProgress) return;
-            ContractProgress = p;
-            Emit(HlEv.ContractStep, p, goal);
-            if (p >= goal) contractDone();
-        }
-
-        void contractDone()
-        {
-            ContractDone = true;
-            int pay = LevelPlan.Pay(Rules, LevelNo);
-            foreach (var q in Mechs) if (!q.Dead) { q.Scrap += pay; Stats.At(q.Idx, Row).ScrapContract += pay; }
-            Emit(HlEv.ContractDone, pay);
         }
 
         // ---- collapse scrap (EX-4): a big landed piece scatters 2 to 4 cubes (x2 when Reinforced)
