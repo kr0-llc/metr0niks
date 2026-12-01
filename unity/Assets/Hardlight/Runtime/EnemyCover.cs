@@ -21,8 +21,18 @@ namespace Hardlight.Runtime
         {
             if (grid == null || traced) return false;
             if (!Blocked(grid, cam, x, centreY, z, radius)) return false;
-            return Blocked(grid, cam, x, centreY + Mathf.Max(0.5f, halfH), z, radius);
+            if (!Blocked(grid, cam, x, centreY + Mathf.Max(0.5f, halfH), z, radius)) return false;
+            // kr0 2026-12-01 (cae739d3, "the elite sometimes becomes invisible while fighting it"): a wide body (the Elite, the Juggernaut) round a
+            // corner had its centre and top behind the wall while a shoulder stood in plain view. Its two sides, SideShare of the radius out across
+            // the line of sight, must be covered too.
+            float vx = x - cam.x, vz = z - cam.z, l = Mathf.Sqrt(vx * vx + vz * vz);
+            if (l < 1e-3f || radius < SideMinRadius) return true;
+            float sx = -vz / l * radius * SideShare, sz = vx / l * radius * SideShare;
+            return Blocked(grid, cam, x + sx, centreY, z + sz, radius) && Blocked(grid, cam, x - sx, centreY, z - sz, radius);
         }
+
+        /// <summary>How far out the side checks sit (a share of the radius), and the smallest radius that gets them (a drone's centre is enough).</summary>
+        public const float SideShare = 0.85f, SideMinRadius = 1f;
 
         static bool Blocked(VoxelGrid grid, Vector3 cam, float x, float y, float z, float radius)
         {

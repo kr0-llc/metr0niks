@@ -174,6 +174,10 @@ namespace Hardlight.Runtime
                     }
                     else Chase.Look(delta);
                 }
+                else if (!locked && TopDownCursor && m.delta.ReadValue().sqrMagnitude > 0f)
+                {   // 63bdc5cb: with the pointer not yet taken (before the first click, the Editor, an unlocked browser) the Top-down crosshair follows the pointer itself
+                    topScreen = m.position.ReadValue(); ClampScreen(ref topScreen, new Vector2(Screen.width, Screen.height)); topSet = true;
+                }
                 wasLocked = locked;
                 if (TopDownCursor && locked)
                 {   // Top-down: the cursor held against the left or right edge turns the view (TopEdgeTurn degrees a second at the edge)

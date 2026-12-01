@@ -441,6 +441,7 @@ namespace Hardlight.Runtime
             {
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();
+                else if (Phase == Phase.Title) SettingsOpen = true;    // kr0 2026-12-01 (d954c83d): Esc opens Settings on every menu screen, the title too
                 else if (Phase == Phase.Lobby) LeaveLobby();
                 else if (Phase == Phase.Garage) SettingsOpen = true;   // kr0 2026-11-23 (994d1d2f): Esc in the garage opens Settings; BACK leaves
                 else if (Phase == Phase.Splash) { keepSeed = true; ShowGarage(); }   // back from the splash: the same seed, no reroll

@@ -673,6 +673,9 @@ namespace Hardlight.Runtime
             }
         }
         public const float LensHidePad = 0.4f, LensHideMinSize = 3f;
+        /// kr0 2026-12-01 (cae739d3, "the elite sometimes becomes invisible while fighting it"): a wide body's world box (the Elite's arms and guns,
+        /// one skinned mesh) held the close Shoulder lens beside it, so the whole body stopped drawing. Only a lens inside the box's inner share hides a part.
+        public const float LensInnerShare = 0.7f;
         bool lensHid;
         public bool LensHidden => lensHid;
         readonly List<Transform> keepDrawn = new List<Transform>(4);
@@ -696,7 +699,7 @@ namespace Hardlight.Runtime
                 if (!r) continue;
                 var b = r.bounds;
                 bool hide = near && r.enabled && r.gameObject.activeInHierarchy && b.size.x + b.size.y + b.size.z > LensHideMinSize;
-                if (hide) { b.Expand(LensHidePad); hide = b.Contains(LensAt) && !Kept(r); }
+                if (hide) { b = new Bounds(b.center, b.size * LensInnerShare); b.Expand(LensHidePad); hide = b.Contains(LensAt) && !Kept(r); }   // cae739d3: the box's inner share, not its whole box
                 if (r.forceRenderingOff != hide) r.forceRenderingOff = hide;
                 if (hide) lensHid = true;
             }

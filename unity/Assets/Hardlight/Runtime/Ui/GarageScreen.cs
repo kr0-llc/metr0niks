@@ -245,6 +245,12 @@ namespace Hardlight.Runtime.Ui
             // the announcement line, top centre where the State mark was (U1): the first-visit tip today, other notices later
             hintBack = HlUi.Img(root, "HintBack", HlUi.Panel, HlUi.Paper, new Vector2(HintX, HintY), new Vector2(HintW, 48), Mid);
             hint = HlUi.Label(hintBack.rectTransform, "", MinText, HlUi.Ink0, Vector2.zero, new Vector2(HintW - 16f, 44), TextAnchor.MiddleCenter, false, 0f);
+            // kr0 2026-12-01 (4696b607): why TO METR0NIKS is held was drawn under the column and the POWERS holo (both built after it), so at some
+            // aspect ratios it never showed. The line gets its own dark plate over the button's top edge, drawn last, and shows while the drop is held.
+            dropNoteBack = HlUi.Img(root, "DropNoteBack", HlUi.Panel, TermPanel, new Vector2(ColX, DropY + DropH / 2 + 22f), new Vector2(ColW - 20f, 38), Mid);
+            dropNoteBack.raycastTarget = false; dropNoteBack.enabled = false;
+            dropNote.rectTransform.anchoredPosition = new Vector2(ColX, DropY + DropH / 2 + 22f); dropNote.raycastTarget = false;
+            dropNoteBack.transform.SetAsLastSibling(); dropNote.transform.SetAsLastSibling();
             ApplyTab();
         }
 
@@ -546,7 +552,21 @@ namespace Hardlight.Runtime.Ui
             if (!Garage.GarageBayPlate.Up && Backdrop != GarageBackdrop.Plate) BayPlate(true);   // the lens is off on the title, so Show can come before it is up
                         LateUpdateFeeds(); LateUpdateBrackets();
             if (msgBack != null) { bool on = msg.text.Length > 0; if (msgBack.enabled != on) msgBack.enabled = on; }
+            DropNoteTick();
         }
+
+        Image dropNoteBack; string heldShown;
+        /// 4696b607: while the drop is held its reason stays up over the button (not only after a press); the plate shows under any note.
+        void DropNoteTick()
+        {
+            if (dropNote == null) return;
+            string held = game.InCoop ? null : DropBlocker?.Invoke();
+            if (!string.IsNullOrEmpty(held)) { if (dropNote.text != held) dropNote.text = held; heldShown = held; }
+            else if (heldShown != null) { if (dropNote.text == heldShown) dropNote.text = ""; heldShown = null; }
+            if (dropNoteBack != null) { bool on = dropNote.text.Length > 0 && drop != null && drop.gameObject.activeInHierarchy; if (dropNoteBack.enabled != on) dropNoteBack.enabled = on; }
+        }
+        /// The held-drop line's plate is up (tests).
+        public bool DropNoteShown => dropNoteBack != null && dropNoteBack.enabled;
 
         void BuildShelf(RectTransform root)
         {

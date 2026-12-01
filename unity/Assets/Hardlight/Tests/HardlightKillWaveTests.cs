@@ -121,7 +121,7 @@ namespace Hardlight.Tests
             var e = new HlEvent { Type = HlEv.EnemySpawn, A = 7, B = (int)EnemyKind.Tick };
             Assert.AreEqual(CommsBeat.TicksInbound, p.Note(e));
             Assert.AreEqual(CommsBeat.None, p.Note(e), "said once a raid");
-            StringAssert.Contains("Dash", CommsLines.For(CommsBeat.TicksInbound));
+            StringAssert.Contains("let go on the ring", CommsLines.For(CommsBeat.TicksInbound), "kr0 2026-12-01 (44dfcb32): the first ticks teach the heavy");
             Assert.AreEqual(KrewSpeaker.SpookyJ, CommsLines.SpeakerFor(CommsBeat.TicksInbound));
         }
 
@@ -131,6 +131,23 @@ namespace Hardlight.Tests
             var p = new CommsPicker { LocalIdx = 0 };
             Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.TickLatched, A = 3, B = 1 }), "a partner's tick is theirs");
             Assert.AreEqual(CommsBeat.TickLatched, p.Note(new HlEvent { Type = HlEv.TickLatched, A = 3, B = 0 }));
+        }
+
+        [Test]
+        public void TicksThatKeepCatchingThePilot_BringTheDashReminderBack()
+        {
+            // kr0 2026-12-01 (44dfcb32): onboarding or not, a pilot the ticks keep catching hears Spooky J again, every TicksAgainEvery-th latch
+            var p = new CommsPicker { LocalIdx = 0 };
+            var mine = new HlEvent { Type = HlEv.TickLatched, A = 3, B = 0 };
+            Assert.AreEqual(CommsBeat.TickLatched, p.Note(mine));
+            for (int round = 0; round < 2; round++)
+            {
+                for (int i = 1; i < CommsPicker.TicksAgainEvery; i++) Assert.AreEqual(CommsBeat.None, p.Note(mine), "not every latch");
+                Assert.AreEqual(CommsBeat.TicksAgain, p.Note(mine), "the reminder");
+            }
+            Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.TickLatched, A = 3, B = 1 }), "a partner's ticks never count");
+            StringAssert.Contains("Dash", CommsLines.For(CommsBeat.TicksAgain));
+            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsLines.SpeakerFor(CommsBeat.TicksAgain));
         }
 
         [Test]

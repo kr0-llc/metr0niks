@@ -36,6 +36,16 @@ namespace Hardlight.Tests
             Assert.IsFalse(EnemyCover.Hidden(g, new Vector3(30f, 8f, 8f), 30f, 1.5f, 34f, 1f, 6f, false));
         }
 
+        [Test] public void AWideBodyWithAShoulderPastAPillar_IsDrawn()
+        {
+            // kr0 2026-12-01 (cae739d3): an Elite (radius 3) whose centre and top are behind a 2 m pillar still shows a shoulder: drawn
+            var g = new VoxelGrid(60, 40, 60, 1f);
+            for (int x = 29; x < 31; x++) for (int y = 0; y < 30; y++) for (int z = 20; z < 22; z++) g.Set(x, y, z, 1);
+            var cam = new Vector3(30f, 8f, 8f);
+            Assert.IsFalse(EnemyCover.Hidden(g, cam, 30f, 3f, 34f, 3f, 3f, false));
+            Assert.IsTrue(EnemyCover.Hidden(g, cam, 30f, 3f, 34f, 0.5f, 3f, false), "a small body behind the same pillar stays hidden");
+        }
+
         [Test] public void NoGrid_NeverHides() => Assert.IsFalse(EnemyCover.Hidden(null, Cam, 30f, 2f, 50f, 1f, 1f, false));
 
         [Test] public void ALensInsideABlock_NeverHides() =>

@@ -22,13 +22,15 @@ namespace Hardlight.Runtime.Ui
         CrackdownRising, CrackdownHigh, CrackdownMax,                            // side beats (GDD-D137): Crackdown tiers 1, 3 and 5; these have fallback words
         ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
         SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
-        TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack and the first tick on the local hull: dash them off; fallback words
+        TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack (kr0 2026-12-01, 44dfcb32: hold RMB, let go on the ring) and the first tick on the local hull (dash it off); fallback words
+        TicksAgain,                                                              // side beat (kr0 2026-12-01, 44dfcb32): every TicksAgainEvery-th tick latched on the local hull after the first, onboarding or not: dash them off; fallback words
         VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): the relay nudge (an Uplink raid: the second splice's reminder, GDD-D228), the lock, all spliced early; words only from the lines file (RelayFx toasts without them)
         WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
         ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
+        LibCamsNudge,                                                            // side beat (kr0 2026-12-01, aef55fec): a Liberation's wave 2 (First Light: wave 3) is called and no State camera is down yet: go break them; fallback words
         LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
         LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
         LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
@@ -104,7 +106,9 @@ namespace Hardlight.Runtime.Ui
         public const string ChargeSet = "Charge is set. Back off before it blows.";
         public const string PickupLit = "Pickup is lit. Get there and hold E.";
         // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
-        public const string TicksInbound = "Ticks on the street. Dash to shake them off you.";
+        public const string TicksInbound = "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.";
+        public const string LibCamsNudge = "Three State cameras watch this block. Look up, find them on the map, shoot them out.";
+        public const string TicksAgain = "They keep grabbing you. Dash the second a tick lands.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
         public const string OverclockFirst = "Careful overclocking you will end up overheated!";   // GDD-D189: kr0's line; the lines file carries it verbatim
 
@@ -130,6 +134,8 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.PickupLit: return PickupLit;
                 case CommsBeat.TicksInbound: return TicksInbound;
                 case CommsBeat.TickLatched: return TickLatched;
+                case CommsBeat.TicksAgain: return TicksAgain;
+                case CommsBeat.LibCamsNudge: return LibCamsNudge;
                 default: return null;
             }
         }
@@ -145,12 +151,12 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.LowArmour: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
-                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: case CommsBeat.TicksAgain: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
-                case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
+                case CommsBeat.LibCamsNudge: case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
                 case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
                 default: return KrewSpeaker.None;
             }
@@ -313,7 +319,7 @@ namespace Hardlight.Runtime.Ui
                         var lb = Hardlight.Runtime.Feel.LibCamFeel.Beat((int)e.V, Raid != null && Raid.LibCameras.Count > 0 ? Raid.LibCameras.Count : LibTune.Cameras);
                         return lb == CommsBeat.LibCamNext ? lb : Once(lb);
                     }
-                case HlEv.LibIncoming: return HintFor(e.A);   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
+                case HlEv.LibIncoming: { var h = HintFor(e.A); return h != CommsBeat.None ? h : CamsNudge(e.A); }   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
@@ -330,7 +336,11 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ChargePlanted: return Once(CommsBeat.ChargeSet);
                 case HlEv.PickupLit: return Once(CommsBeat.PickupLit);
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
-                case HlEv.TickLatched: return LocalIdx < 0 || e.B == LocalIdx ? Once(CommsBeat.TickLatched) : CommsBeat.None;   // GDD-D171
+                case HlEv.TickLatched:   // GDD-D171: the first is the dash call; kr0 2026-12-01 (44dfcb32): a pilot ticks keep catching hears it again
+                    if (!(LocalIdx < 0 || e.B == LocalIdx)) return CommsBeat.None;
+                    if (!Said(CommsBeat.TickLatched)) return Once(CommsBeat.TickLatched);
+                    if (++ticksSince < TicksAgainEvery) return CommsBeat.None;
+                    ticksSince = 0; return CommsBeat.TicksAgain;
                 case HlEv.EnemyLanded: return e.B == (int)EnemyKind.Boss && IsWarden(e.A) ? Once(CommsBeat.WardenLanded) : CommsBeat.None;   // GF-2: the Warden's touch-down
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
@@ -342,6 +352,14 @@ namespace Hardlight.Runtime.Ui
 
         /// GDD-D242 (3): the hint for a called wave: wave 1's and wave 2's lesson in First Light (the training's Liberation), once each; none
         /// for a later wave or another Liberation (its waves grow with the alert, so "four drones" would not hold).
+        /// kr0 2026-12-01 (aef55fec): "it isn't clear I'm supposed to go destroy the cameras": from wave 2 on (First Light's wave 2 keeps its lesson,
+        /// so its nudge comes at wave 3), once a raid, while no State camera is down, Dz33 sends the pilot after them.
+        CommsBeat CamsNudge(int wave)
+        {
+            if (Raid == null || Raid.Spec == null || Raid.Spec.Kind != RaidKind.Liberation || wave < 2 || Raid.LibCamsBroken > 0 || Raid.LibCameras.Count == 0) return CommsBeat.None;
+            return Once(CommsBeat.LibCamsNudge);
+        }
+
         CommsBeat HintFor(int wave)
         {
             if (Raid == null || !Raid.Spec.Tutorial || Raid.Spec.Kind != RaidKind.Liberation) return CommsBeat.None;
@@ -394,7 +412,11 @@ namespace Hardlight.Runtime.Ui
 
         const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
-        public void Clear() => said = 0;
+        public void Clear() { said = 0; ticksSince = 0; }
+
+        /// kr0 2026-12-01 (44dfcb32): ticks latched on the local hull since the last tick line; every TicksAgainEvery-th one is a reminder.
+        int ticksSince;
+        public const int TicksAgainEvery = 4;
     }
 
     // One line at a time: a line stays up until it has typed on and been read (Hold seconds), or, once it has been up MinShow, until a later

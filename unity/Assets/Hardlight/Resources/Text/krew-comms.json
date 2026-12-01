@@ -204,9 +204,9 @@
       "event": "TicksInbound",
       "speaker": "spooky-j",
       "variants": [
-        "Ticks on the street. Dash to shake them off you.",
-        "Tick pack. They latch on. Dash and they fly.",
-        "Little crawlers inbound. Dash if one grabs you."
+        "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.",
+        "Tick pack. Charge the heavy, let go on the ring, flatten them.",
+        "Little crawlers inbound. Hold right click, release on the ring. One heavy, no ticks."
       ],
       "lore": [
         "char.spooky-j",
@@ -220,6 +220,20 @@
         "Tick on your hull. Dash. Now.",
         "One is on you. Dash, shake it.",
         "You are wearing a tick. Dash it off."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.tick-drone"
+      ]
+    },
+    {
+      "event": "TicksAgain",
+      "speaker": "spooky-j",
+      "proposed": true,
+      "variants": [
+        "They keep grabbing you. Dash the second a tick lands.",
+        "Ticks all over the hull again. Dash, shake them.",
+        "Stop wearing ticks. Dash them off, then heavy the pack."
       ],
       "lore": [
         "char.spooky-j",
@@ -422,6 +436,22 @@
         "place.extraction-point"
       ]
         },
+    {
+      "event": "LibCamsNudge",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.lib-cams-nudge",
+      "note": "kr0 2026-12-01 (aef55fec): a Liberation's wave 2 is called (First Light: wave 3) and no State camera is down: send the pilot after them",
+      "variants": [
+        "Three State cameras watch this block. Look up, find them on the map, shoot them out.",
+        "They are filming us. Three lenses round the block. Break every one or it is never ours.",
+        "Cameras on the rooftops. TAB shows them. No block is liberated while they watch."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
     {
       "event": "LibCamFirst",
       "speaker": "dz33",
