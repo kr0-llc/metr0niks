@@ -6,8 +6,8 @@ using UnityEngine.InputSystem;
 
 namespace Hardlight.Lab
 {
-    // The Foundry level scene's one app object (TDD-D58, design/plans/2026-12-01-foundry-overhaul.md, tasks S1 to S3). Open Assets/Scenes/FoundryLevel.unity
-    // (Hardlight > Play Foundry), press Play, and the Foundry Belt loads with the Breaker standing at the insertion, god on and the State asleep.
+    // The Foundry 2 scene's one app object (TDD-D58, design/plans/2026-12-01-foundry-overhaul.md, tasks S1 to S3). Open Assets/Scenes/Foundry2.unity
+    // (Hardlight > Play Foundry 2), press Play, and the Foundry Belt loads with the Breaker standing at the insertion, god on and the State asleep.
     // F3 opens the panel: pick a mission (Convoy, Sabotage, Uplink raid, Warden now), the tuning (1 to 5), walk or free cam, teleport to a named
     // spot. Missions start through RaidSpec and HlRunner.Restart, as the dev console's convoy and strike commands do; nothing here moves a body
     // except Raid.DevTeleport. Editor tool: the scene is not in Build Settings.
@@ -30,7 +30,7 @@ namespace Hardlight.Lab
             switch (m)
             {
                 case Mission.Sabotage: return RaidSpec.Strike(lvl);
-                case Mission.Uplink: case Mission.Warden: return RaidSpec.FoundryUplink(lvl);
+                case Mission.Uplink: case Mission.Warden: return OpFlow.FoundryUplink(lvl);
                 default: return RaidSpec.Convoy(lvl);     // Walk: the same map, asleep
             }
         }
@@ -109,7 +109,7 @@ namespace Hardlight.Lab
             LabUi.Begin(out float w, out float h);
             GUI.Box(new Rect(8, 8, 330, h - 16), GUIContent.none);
             GUILayout.BeginArea(new Rect(16, 14, 314, h - 28));
-            GUILayout.Label("<b>FOUNDRY BELT</b>");
+            GUILayout.Label("<b>FOUNDRY 2 SCENE</b>  (map: Foundry 1 until foundry2.json lands)");
             GUILayout.Label(status);
             GUILayout.Space(6);
             GUILayout.Label("Start a mission");

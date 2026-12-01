@@ -1,11 +1,14 @@
 using System.IO;
+using Hardlight.Gen;
+using Hardlight.Runtime;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
 
 namespace Hardlight.LabTests
 {
-    // The Foundry level scene (TDD-D58, plan tasks S1 and S2): the scene file points at the app script, and the specs the panel starts build real
+    // The Foundry 2 scene (TDD-D58, plan tasks S1 and S2): the scene file points at the app script, and the specs the panel starts build real
     // Foundry raids whose relays splice and whose Uplink boss is the Warden.
     public class FoundryLevelTests
     {
@@ -16,9 +19,9 @@ namespace Hardlight.LabTests
         {
             var meta = File.ReadAllText(Path.Combine(Root, "Assets/Hardlight/Lab/FoundryLevelApp.cs.meta"));
             var guid = meta.Split('\n')[1].Replace("guid:", "").Trim();
-            var scene = File.ReadAllText(Path.Combine(Root, "Assets/Scenes/FoundryLevel.unity"));
+            var scene = File.ReadAllText(Path.Combine(Root, "Assets/Scenes/Foundry2.unity"));
             StringAssert.Contains(guid, scene);
-            StringAssert.Contains("m_Name: FoundryLevel", scene);
+            StringAssert.Contains("m_Name: Foundry2", scene);
         }
 
         [TestCase(RaidKind.Convoy)]
@@ -35,7 +38,7 @@ namespace Hardlight.LabTests
         [Test]
         public void TheWardenUplinkSplicesAllRelaysAndOpensTheTerminal()
         {
-            var spec = RaidSpec.FoundryUplink(2);
+            var spec = OpFlow.FoundryUplink(2);
             var raid = new Raid(spec, HlTune.Seed, 1, true, HlTune.Seed, null, null, null, null, null);
             Assert.AreEqual(BossKind.Warden, spec.Boss);
             Assert.Greater(raid.Relays.Count, 0);
