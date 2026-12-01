@@ -1423,6 +1423,18 @@ lbView.addEventListener('pointerup', lbUp); lbView.addEventListener('pointercanc
 window.addEventListener('resize', () => { if (document.getElementById('lb').open && LB.w) lbFit(); });
 document.getElementById('lbx').onclick = () => document.getElementById('lb').close();
 
+// The desk page is built when it is opened: new items (art, text, questions, decisions) reach main and the service within a minute, but an
+// open page, above all on a phone, keeps what it loaded. Once a minute it asks the service for its commit and offers a reload when it moved.
+if (SERVER) setInterval(async () => {
+  try {
+    const j = await fetch('/healthz', { cache: 'no-store' }).then(r => r.json());
+    if (!j.commit || !D.commit || j.commit === D.commit || document.getElementById('newbar')) return;
+    const bar = el('div', { id: 'newbar', role: 'status', style: 'position:sticky;top:0;z-index:50;background:var(--pink);color:#111;padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:600 14px var(--body)' },
+      el('span', { style: 'flex:1;min-width:180px' }, 'New items are ready on the desk.'),
+      el('button', { type: 'button', class: 'btn', style: 'background:#111;color:#fff', onclick: () => location.reload() }, 'Reload now'));
+    document.body.prepend(bar);
+  } catch (e) {}
+}, 60e3);
 document.getElementById('q').addEventListener('input', e => { q = e.target.value; clearTimeout(window._qt); window._qt = setTimeout(() => render(true), 200); });
 hh(); render(); trayButton(); hh();
 (async () => {
