@@ -104,7 +104,7 @@ namespace Hardlight.Runtime.Dressing
         public static bool ClothOn = true;
 
         static readonly List<Vector2> laundrySpots = new List<Vector2>();   // A1: where a laundry line or tarp span hangs (one per 40 m: 1 to 2 a view)
-        public const float LaundryGap = 30f;
+        public const float LaundryGap = 14f;
         static bool LaundryFree(float x, float z) { foreach (var q in laundrySpots) if ((q.x - x) * (q.x - x) + (q.y - z) * (q.y - z) < LaundryGap * LaundryGap) return false; return true; }
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };

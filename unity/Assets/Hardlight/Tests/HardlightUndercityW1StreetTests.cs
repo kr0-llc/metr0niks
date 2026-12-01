@@ -49,7 +49,7 @@ namespace Hardlight.Tests
                     for (int k = 0; k <= 20; k++) lowest = Mathf.Min(lowest, UndercityDressing.LineAt(p, k / 20f).y - p.Size.y);
                     bool mk = UndercityPlan.MarketNear(Mathf.FloorToInt((p.Pos.x + p.End.x) * 0.5f), Mathf.FloorToInt((p.Pos.z + p.End.z) * 0.5f));
                     if (mk) lowM = Mathf.Min(lowM, lowest - 1f); else lowN = Mathf.Min(lowN, lowest - 1f);
-                    Assert.GreaterOrEqual(lowest - 1f, (mk ? UndercityPlan.MarketLow : UndercityPlan.HangLow) - 1f - 1e-3f, "a string at " + p.Pos);
+                    Assert.GreaterOrEqual(lowest - 1f, (mk ? UndercityPlan.MarketLow : IsCloth(p) ? UndercityPlan.ClothLow : UndercityPlan.HangLow) - 1f - 1e-3f, "a string at " + p.Pos);   // R3: side-lane cloth is the 9.5 m standard
                 }
                 Log("C2 seed " + seed + ": lowest string " + lowN.ToString("0.00") + " m clear (street), " + lowM.ToString("0.00") + " m clear (market)");
             }
@@ -166,7 +166,7 @@ namespace Hardlight.Tests
                     var m = new Vector2((p.Pos.x + p.End.x) * 0.5f, (p.Pos.z + p.End.z) * 0.5f);
                     Assert.IsFalse(UndercityPlan.MarketNear(Mathf.FloorToInt(m.x), Mathf.FloorToInt(m.y)), "cloth in the market at " + p.Pos);
                     Assert.Less(Mathf.Max(Mathf.Abs(p.End.x - p.Pos.x), Mathf.Abs(p.End.z - p.Pos.z)), UndercityPlan.ClothMaxF + 3f, "cloth over an arterial at " + p.Pos);   // a side lane is 7 to 15 m
-                    Assert.GreaterOrEqual(UndercityDressing.LineAt(p, 0.5f).y - p.Size.y - 1f, UndercityPlan.HangLow - 1f - 1e-3f, "cloth hangs low at " + p.Pos);
+                    Assert.GreaterOrEqual(UndercityDressing.LineAt(p, 0.5f).y - p.Size.y - (p.Shape == UcShape.LaundryLine ? UndercityPlan.LaundryHang : 0f) - 1f, UndercityPlan.ClothLow - 1f - 1e-3f, "cloth hangs low at " + p.Pos);   // R3: garments' lowest point 9.5 m clear
                     foreach (var q in spots) Assert.GreaterOrEqual((q - m).magnitude, UndercityPlan.LaundryGap - 8f, "two cloth spans " + (q - m).magnitude + " m apart at " + p.Pos);   // roof lines are measured end to end: a little give
                     spots.Add(m);
                 }
@@ -255,7 +255,28 @@ namespace Hardlight.Tests
                 for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = 1; y <= 4; y++) Assert.AreEqual(0, g.Get(x, y, z), "cloth at " + p.Pos + " over a closed stub (solid at " + x + "," + y + "," + z + ")");
             }
             Log("Fix cloth on seed 4242: " + n + " pieces");
-            Assert.GreaterOrEqual(n, 3, "the map's tall-walled side lanes carry cloth"); Assert.LessOrEqual(n, 14);
+            Assert.GreaterOrEqual(n, 8, "the map's tall-walled side lanes carry cloth"); Assert.LessOrEqual(n, 14);
+        }
+
+        [Test]
+        public void R3_ClothHangs9_5mClearAndCountsOnOtherSeeds()
+        {
+            Assert.AreEqual(10.5f, UndercityPlan.ClothLow);
+            foreach (int seed in new[] { 4242, 7, 99 })
+            {
+                int n = 0;
+                foreach (var p in Placed(seed))
+                {
+                    if (!IsCloth(p)) continue;
+                    n++;
+                    float lowest = float.MaxValue;
+                    for (int k = 0; k <= 20; k++) lowest = Mathf.Min(lowest, UndercityDressing.LineAt(p, k / 20f).y - p.Size.y * 1.1f - (p.Shape == UcShape.LaundryLine ? UndercityPlan.LaundryHang : 0f));
+                    Assert.GreaterOrEqual(lowest - 1f, 9.5f - 1e-3f, "cloth lowest point at " + p.Pos);
+                }
+                Log("R3 cloth seed " + seed + ": " + n);
+                Assert.LessOrEqual(n, 14, "seed " + seed);
+                if (seed == 4242) Assert.GreaterOrEqual(n, 8);
+            }
         }
 
         [Test]

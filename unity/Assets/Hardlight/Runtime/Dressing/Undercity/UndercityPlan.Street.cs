@@ -244,8 +244,9 @@ namespace Hardlight.Runtime.Dressing
 
         /// A1 fix: cloth hangs over a slum side lane up to this many metres across (the 16 m fight lane and the wider arterials carry none).
         public const int ClothMaxF = 15, ClothShare = 100;
+        public const float ClothLow = 10.5f;   // R3 (kr0 2026-12-01): side-lane cloth hangs 9.5 m clear (absolute 10.5 on the 1 m floor), the market standard; its lowest point counts
         public const float LaundryHang = 1.1f;   // the tallest garment under its wire (UndercityDressing.Garment)
-        public const uint ClothRows = 3u;   // one row in three of a cloth lane's runs hangs the cloth
+        public const uint ClothRows = 1u;   // R3: every row (was one in three; the gap rule thins them) of a cloth lane's runs hangs the cloth
 
         // A lane people walk through: the floor under the whole span is open to 4 m up (no plug box, no stub end), and the lane goes on open at least 5 m
         // before and after the span's line (so a closed alley stub, which the top-down camera only sees, takes no cloth).
@@ -306,7 +307,7 @@ namespace Hardlight.Runtime.Dressing
             float sag = wantCloth ? 0.3f : 0.35f + F * 0.03f;   // a cloth line is hauled taut
             float hang = laundry ? LaundryHang : 0f;   // the garments hang this far under a laundry wire: the clearance counts them
             float low = inMk ? MarketLow : HangLow;
-            float lo = inMk ? low + sag + drop + 0.3f : Mathf.Max(HangLow + sag + drop + hang + 0.2f, RefY + 0.5f), hi = Mathf.Min(Mathf.Min(RefY + upA, RefY + upB) - (wantCloth ? 0.7f : 1.2f), lo + (inMk ? 6f : 5f));
+            float lo = inMk ? low + sag + drop + 0.3f : (wantCloth ? ClothLow + sag + drop * 1.1f + hang + 0.05f : Mathf.Max(HangLow + sag + drop + hang + 0.2f, RefY + 0.5f)), hi = Mathf.Min(Mathf.Min(RefY + upA, RefY + upB) - (wantCloth ? 0.5f : 1.2f), lo + (inMk ? 6f : 5f));
             if (hi < lo) return;
             float yA = lo + Rand01(h, 14) * (hi - lo), yB = Mathf.Clamp(yA + (Rand01(h, 20) - 0.5f) * 3f, lo, hi);
             if (!Clear(g, axis, v, u0, u1, yA, yB, sag + drop)) return;
