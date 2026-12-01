@@ -16,12 +16,13 @@ namespace Hardlight.Runtime
     //   -autopilot and -hlpreflight runs are muted unless -audio is also passed (AudioGate)
     //   -hlsavedir DIR     keep the save in DIR (never kr0's file)   -name NAME  pilot name   -profile NAME  service profile
     //   -hlcodefile PATH   the host writes its room code here    -shot PATH -shotafter S   one screenshot    -quitafter S
+    //   -hlmap             once in the room, open its shared city map instead of readying (GDD-D232; two-client checks)
     // It logs "HLNET ..." lines the smoke script reads: state of the raid at ticks 600, 1800, 3600 and why a session ended.
     public sealed class HlNetBoot : MonoBehaviour
     {
         public sealed class Args
         {
-            public bool Host, HostLan, Autopilot, Solo; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
+            public bool Host, HostLan, Autopilot, Solo, Map; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
             public int Players = 2; public float ShotAfter = 20, QuitAfter; public ushort Port = NetSession.DefaultPort;
             public bool Any => Host || HostLan || Join.Length > 0 || Ip.Length > 0;
         }
@@ -39,7 +40,8 @@ namespace Hardlight.Runtime
                     case "-hlhostlan": r.HostLan = true; break;
                     case "-hljoin": r.Join = Next(i); i++; break;
                     case "-hlip": r.Ip = Next(i); i++; break;
-                    case "-hlsolo": r.Solo = true; break;      // a single-player raid, for the build smoke test
+                    case "-hlsolo": r.Solo = true; break;
+                    case "-hlmap": r.Map = true; break;        // the shared city map, not READY (slice D)      // a single-player raid, for the build smoke test
                     case "-autopilot": r.Autopilot = true; break;
                     case "-hlplayers": int.TryParse(Next(i), out r.Players); i++; break;
                     case "-hlport": if (ushort.TryParse(Next(i), out var port) && port > 0) r.Port = port; i++; break;
@@ -137,6 +139,7 @@ namespace Hardlight.Runtime
             var feed = link.Feed;
             if (feed != null && feed.Phase == NetPhase.Lobby && game.Phase == Phase.Lobby && (link.Host != null || (link.Client != null && link.Client.Welcomed)))
             {
+                if (!readyDone && a.Map) { readyDone = true; game.OpenCoopMap(); Debug.Log("HLNET on the shared map as slot " + feed.LocalSlot); return; }
                 if (!readyDone) { readyDone = true; game.PushPilot(); if (link.Host != null) link.Host.SetReady(true); else link.Client.SetReady(true); Debug.Log("HLNET in the lobby as slot " + feed.LocalSlot); }
                 if (link.Host != null && !startDone && link.Host.Pilots.Count >= a.Players && link.Host.CanStart) { startDone = true; link.Host.RequestStart(); Debug.Log("HLNET countdown"); }
             }
