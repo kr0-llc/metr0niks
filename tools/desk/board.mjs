@@ -58,7 +58,7 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
     let stale = [];
     try {
       const merged = new Set((await git(['branch', '-r', '--merged', 'origin/main'])).split('\n').map(s => s.trim().replace(/^origin\//, '')).filter(Boolean));
-      const rows = (await git(['for-each-ref', '--format=%(refname:short) %(committerdate:unix)', 'refs/remotes/origin'])).split('\n').filter(Boolean).map(l => { const [n, t] = l.split(' '); return { name: n.replace(/^origin\//, ''), age: (now().getTime() / 1000 - +t) / 86400 }; });
+      const rows = (await git(['for-each-ref', '--format=%(refname:short) %(committerdate:unix)', 'refs/remotes/origin'])).split('\n').filter(Boolean).map(l => { const [n, t] = l.split(' '); return { name: n.replace(/^origin\//, ''), age: Math.max(0, (now().getTime() / 1000 - +t) / 86400) }; });
       stale = rows.filter(r => !['main', 'HEAD', 'origin'].includes(r.name) && !r.name.startsWith('backup/') && !r.name.includes('->') && r.age >= minAgeDays && (merged.has(r.name) || (r.age > 14 && !board.includes(r.name)))).map(r => ({ name: r.name, why: merged.has(r.name) ? 'merged into main' : `no commits for ${Math.floor(r.age)} days, not on the board` }));
     } catch (e) { log('desk: stale branch scan failed:', e.message); }
     return { sha, protocol, date: day(), lines: board.split('\n').length, stale, delete: stale.length ? 'git push origin --delete ' + stale.map(s => s.name).join(' ') : '' };
