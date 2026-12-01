@@ -16,6 +16,8 @@ namespace SailOut
         public float Hover = 8f, Speed = 11f, Engage = 40f, Near = 18f, Far = 26f, Tell = 0.45f, FireEvery = 1.7f, Keep = 2.5f, HoldFire = 4f;
         public bool Response;                          // from a splice's burst: not counted by the stream's cap
         public bool Dead { get; private set; }
+        public bool Lifting { get; private set; }      // the stream stopped: flying up, paying nothing, gone in 2 s
+        float liftT;
         public Animator Anim;
         public float ModelYaw;
 
@@ -67,6 +69,13 @@ namespace SailOut
             return false;
         }
 
+        public void LiftOff()
+        {
+            if (Dead || Lifting) return;
+            Lifting = true; liftT = 2f; All.Remove(this);
+            foreach (var c in GetComponents<Collider>()) c.enabled = false;
+        }
+
         public void Die()
         {
             if (Dead) return;
@@ -87,6 +96,7 @@ namespace SailOut
                 if (deathT <= 0f) { SoDrones.Instance?.Pop(transform.position, false); Destroy(gameObject); }
                 return;
             }
+            if (Lifting) { liftT -= dt; transform.position += Vector3.up * 30f * dt; if (liftT <= 0f) Destroy(gameObject); return; }
             var d = SoDrones.Instance;
             var mech = d ? d.Mech : null;
             if (!mech) return;

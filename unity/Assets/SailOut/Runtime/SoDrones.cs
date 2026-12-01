@@ -3,9 +3,10 @@ using UnityEngine;
 
 namespace SailOut
 {
-    // The Uplink run's Orb_01 drones (kr0 2026-12-01; GDD: the Uplink raid has no waves): a steady stream that grows with every relay splice,
-    // a response burst at each splice, and two opening drones that hold their fire for 4 s. They hunt Bell-E and shoot her through
-    // SoHealth.Player.Damage. At 0 armour the Uplink run fails (SoUplinkMission.Fail) and R starts it again.
+    // The Uplink run's Orb_01 drones (kr0 2026-12-01; GDD: the Uplink raid has no waves): the stream director (GDD, The Uplink raid, The stream),
+    // solo at tuning 1 and Alert Level 0, riot drones only: credits 1 a second from 5, groups of up to 3 for 10 each, alive cap 2/3/4 by splices,
+    // the opener (2 drones 40 to 60 m ahead of the insertion in sight, first try at 15 s). Splice responses are R-4's. They hunt Bell-E and shoot her
+    // through SoHealth.Player.Damage. At 0 armour the Uplink run fails (SoUplinkMission.Fail) and R starts it again.
     // Wire it with SoDrones.Install(rig, spots, orbPrefab) from the Uplink scene builder.
     public class SoDrones : MonoBehaviour
     {
@@ -27,12 +28,33 @@ namespace SailOut
         Mesh orbMesh; Material orbMat;
         ParticleSystem pop;
         Material fxMat;
-        int runId = -1, lastSpliced;
-        float streamT, openerT = -1f, hit, banner;
-        readonly List<float> burstAt = new List<float>();
+        int runId = -1;
+        float hit, banner;
         string failText;
 
+        // The stream director (GDD: The stream) at tuning 1, Alert Level 0, one pilot: base 1.0 x A 1 x N 1 credits a second.
+        public const float CreditRate = 1f, StartCredits = 5f, DroneCost = 10f, FirstTry = 15f, TryAfterGroup = 6f, TryAfterEmpty = 10f;
+        public const int GroupMax = 3;
+        public float Credits { get; private set; }
+        public float NextTry { get; private set; }          // seconds to the next try
+        public bool StreamOn { get; private set; }
+        bool opener;
+        Vector3 insertPos, insertFwd;
+        static float CreditCap => Mathf.Max(60f, DroneCost);
+        static System.Reflection.FieldInfo fBeacons, fDone, fBase;
+
         public static int Alive => SoDrone.All.Count;
+
+        // Stream units alive (splice responses, R-4's, do not count) and the pilot's cap: 2 until the first splice, 3 until the third, 4 after.
+        public static int StreamAlive { get { int n = 0; foreach (var d in SoDrone.All) if (d && !d.Response && !d.Lifting && !d.Dead) n++; return n; } }
+        public int Cap => Mission ? (Mission.Spliced < 1 ? 2 : Mission.Spliced < 3 ? 3 : 4) : 2;
+
+        // R-5 calls this at the activation: the stream's units lift off paying nothing, its credits clear, nothing lands until the next run.
+        public void StopStream()
+        {
+            StreamOn = false; Credits = 0f;
+            foreach (var d in SoDrone.All.ToArray()) if (d && !d.Response) d.LiftOff();
+        }
 
         // Claude calls this from the Uplink scene builder, in the edit session. rig: the mech rig (SoMech, SoBellE, SoHud on it or its children);
         // spots: air spawn spots; orbPrefab: the pack's Orb_01.prefab (an editor-time reference; the instance is stored inactive in the scene).
@@ -101,34 +123,121 @@ namespace SailOut
 
             if (SoHealth.Player.Down) { Mission.Fail("BELL-E DOWN"); failText = "BELL-E DOWN"; banner = 999f; return; }
 
-            // the opener: two drones 40 to 60 m ahead, holding fire for 4 s (GDD: First shots)
-            if (openerT >= 0f)
-            {
-                openerT -= dt;
-                if (openerT <= 0f) { openerT = -1f; for (int i = 0; i < 2; i++) SpawnAt(PickSpot(40f, 70f, Mech.transform.forward), false); }
-                return;
-            }
-
-            // splice: a response burst; the stream's cap and pace grow
-            int spliced = Mission.Spliced;
-            if (spliced > lastSpliced) { for (int i = 0; i < (spliced >= 3 ? 3 : 2); i++) burstAt.Add(Time.time + 1.2f + i * 0.9f); lastSpliced = spliced; }
-            for (int i = burstAt.Count - 1; i >= 0; i--)
-                if (Time.time >= burstAt[i]) { burstAt.RemoveAt(i); if (SoDrone.All.Count < 9) SpawnAt(PickSpot(50f, 110f, Vector3.zero), true); }
-
-            // the steady stream: a trickle that gets faster and fuller with every splice, under the hunter cap (5, then 6 from the third splice)
-            int cap = Mathf.Min(spliced >= 3 ? 6 : 5, 2 + spliced);
-            float every = Mathf.Lerp(14f, 6f, spliced / 5f);
-            int stream = 0; foreach (var d in SoDrone.All) if (d && !d.Response) stream++;
-            streamT -= dt;
-            if (streamT <= 0f) { streamT = every; if (stream < cap) SpawnAt(PickSpot(50f, 110f, Vector3.zero), false); }
+            if (!StreamOn) return;
+            Credits = Mathf.Min(CreditCap, Credits + CreditRate * dt);
+            NextTry -= dt;
+            if (NextTry <= 0f) Try();
         }
 
         void NewRun()
         {
-            runId = Mission.RunId; lastSpliced = 0; streamT = 8f; openerT = 3f; burstAt.Clear(); failText = null; banner = 0f; Kills = 0;
+            runId = Mission.RunId; failText = null; banner = 0f; Kills = 0;
             ClearDrones(false);
             foreach (var o in orbs) if (o.Live) Recycle(o);
             SoHealth.Player.Hp = SoHealth.Player.Max;
+            StreamOn = true; Credits = StartCredits; NextTry = FirstTry; opener = true;
+            insertPos = Mech.transform.position; insertFwd = Mech.transform.forward; insertFwd.y = 0f;
+            if (insertFwd.sqrMagnitude < 0.01f) insertFwd = Vector3.forward;
+            insertFwd.Normalize();
+        }
+
+        // One director try: pick (the riot drone is the only unit), land a group at one spot, pay for each, set the next try.
+        // The first try is the opener: exactly 2 drones (it pays 2 x 10, the 5 start credits plus 15 s of income) in sight of the insertion.
+        void Try()
+        {
+            int room = Cap - StreamAlive;
+            bool wasOpener = opener; opener = false;
+            int n = wasOpener ? 2 : Mathf.Min(GroupMax, room, Mathf.FloorToInt(Credits / DroneCost));
+            if (n <= 0 || Credits < DroneCost * n || room < n) { NextTry = TryAfterEmpty; return; }
+            var spot = wasOpener ? OpenerSpot() : GroupSpot();
+            LandGroup(spot, n, wasOpener);
+            Credits -= DroneCost * n;
+            NextTry = TryAfterGroup;
+        }
+
+        // ------------------------------------------------------------------ landing spots (raycast samples: ground under a candidate, sight from an eye point)
+
+        struct Cand { public Vector3 Pos; public bool Seen; }
+
+        // 40 samples in a cone (half angle) around dir, min..max metres from origin; each needs open air (no geometry in a 2.5 m sphere).
+        List<Cand> Sample(Vector3 origin, Vector3 dir, float half, float min, float max, Vector3 eye)
+        {
+            var list = new List<Cand>();
+            for (int i = 0; i < 40; i++)
+            {
+                var d = Quaternion.Euler(0f, Random.Range(-half, half), 0f) * dir;
+                var xz = origin + d * Random.Range(min, max);
+                float y = origin.y + 8f;
+                if (Physics.Raycast(new Vector3(xz.x, origin.y + 150f, xz.z), Vector3.down, out var g, 400f, LevelMask, QueryTriggerInteraction.Ignore))
+                    y = Mathf.Clamp(g.point.y + 9f, origin.y + 4f, origin.y + 25f);
+                var pos = new Vector3(xz.x, y, xz.z);
+                if (Physics.CheckSphere(pos, 2.5f, LevelMask, QueryTriggerInteraction.Ignore)) continue;
+                list.Add(new Cand { Pos = pos, Seen = !Physics.Linecast(eye, pos, LevelMask, QueryTriggerInteraction.Ignore) });
+            }
+            return list;
+        }
+
+        // The opener: 40 to 60 m ahead of the insertion, in sight of it (and not within 30 m of the mech).
+        Vector3 OpenerSpot()
+        {
+            var eye = insertPos + Vector3.up * 2.6f;
+            for (float half = 35f; half <= 90f; half += 55f)
+            {
+                var seen = Sample(insertPos, insertFwd, half, 40f, 60f, eye).FindAll(c => c.Seen && Flat(c.Pos, Mech.transform.position) >= 30f);
+                if (seen.Count > 0) return seen[Random.Range(0, seen.Count)].Pos;
+            }
+            return insertPos + insertFwd * 50f + Vector3.up * 12f;
+        }
+
+        // A group: one spot 35 to 60 m from the pilot, within 60 degrees of the way to the next unspliced relay (or the terminal), at least 30 m from the mech,
+        // out of sight when such a spot exists, else in sight.
+        Vector3 GroupSpot()
+        {
+            var p = Mech.transform.position;
+            var dir = Goal() - p; dir.y = 0f;
+            dir = dir.sqrMagnitude < 1f ? Mech.transform.forward : dir.normalized;
+            var all = Sample(p, dir, 60f, 35f, 60f, p + Vector3.up * 2.6f).FindAll(c => Flat(c.Pos, p) >= 30f);
+            var hidden = all.FindAll(c => !c.Seen);
+            var pick = hidden.Count > 0 ? hidden : all;
+            return pick.Count > 0 ? pick[Random.Range(0, pick.Count)].Pos : p + dir * 45f + Vector3.up * 12f;
+        }
+
+        static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        // The next goal: the nearest relay not spliced yet, else the terminal. The mission keeps its beacons private, so read them once through reflection.
+        Vector3 Goal()
+        {
+            var p = Mech.transform.position; var best = Mission.Terminal; float bd = float.MaxValue; bool any = false;
+            try
+            {
+                if (fBeacons == null)
+                {
+                    const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    var bt = typeof(SoUplinkMission).GetNestedType("Beacon", System.Reflection.BindingFlags.NonPublic);
+                    fBeacons = typeof(SoUplinkMission).GetField("beacons", F); fDone = bt.GetField("Done"); fBase = bt.GetField("Base");
+                }
+                foreach (var b in (System.Collections.IEnumerable)fBeacons.GetValue(Mission))
+                {
+                    if ((bool)fDone.GetValue(b)) continue;
+                    var at = (Vector3)fBase.GetValue(b); float d = Flat(at, p);
+                    if (d < bd) { bd = d; best = at; any = true; }
+                }
+            }
+            catch { }
+            return any ? best : Mission.Terminal;
+        }
+
+        // n drones on a 4 m ring round the spot, the first on the pilot's side; the opener's hold their fire for 4 s (the drone default).
+        void LandGroup(Vector3 spot, int n, bool isOpener)
+        {
+            var p = Mech.transform.position;
+            float a0 = Mathf.Atan2(p.x - spot.x, p.z - spot.z) * Mathf.Rad2Deg;
+            for (int i = 0; i < n; i++)
+            {
+                var at = spot + Quaternion.Euler(0f, a0 + i * 360f / n, 0f) * Vector3.forward * 4f;
+                if (Physics.CheckSphere(at, 1.5f, LevelMask, QueryTriggerInteraction.Ignore)) at.y += 8f;
+                SpawnAt(at, false);
+            }
         }
 
         public void ClearDrones(bool pops)
@@ -302,7 +411,7 @@ namespace SailOut
 
         // ------------------------------------------------------------------ console: drones on|off|spawn <n>|clear|status
 
-        [SoCommand("drones", "Orb drones: on, off, spawn <n>, clear, status", Args = "on|off|spawn|clear|status")]
+        [SoCommand("drones", "Orb drones: on, off, spawn <n>, clear, stop (the stream), status", Args = "on|off|spawn|clear|stop|status")]
         static string Cmd(string[] a)
         {
             var d = Instance;
@@ -322,7 +431,8 @@ namespace SailOut
                         if (d.SpawnAt(d.PickSpot(30f, 90f, Vector3.zero), false)) made++;
                     return made + " spawned";
                 }
-                default: return $"drones {(d.Enabled ? "on" : "off")}: {Alive} alive, {d.Kills} killed, run {(d.Mission && d.Mission.Running ? "going" : "not going")}, armour {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")}";
+                case "stop": d.StopStream(); return "stream stopped";
+                default: return $"drones {(d.Enabled ? "on" : "off")}: stream {(d.StreamOn ? "on" : "off")}, credits {d.Credits:0.0}, alive {StreamAlive}/{d.Cap} ({Alive} total), next try {Mathf.Max(0f, d.NextTry):0.0} s, {d.Kills} killed, run {(d.Mission && d.Mission.Running ? "going" : "not going")}, armour {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")}";
             }
         }
     }
