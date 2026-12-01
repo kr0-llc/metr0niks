@@ -1,0 +1,2401 @@
+{
+ "_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.",
+ "format": 1,
+ "bounds": {
+  "W": 1200,
+  "D": 900
+ },
+ "units": "metres, x east, z north, y up, origin south-west",
+ "tiers": {
+  "ground": 0,
+  "deck": 8,
+  "high_deck": 16,
+  "pit": -15
+ },
+ "zones": {
+  "rail_depot": {
+   "rect": [
+    0,
+    0,
+    180,
+    220
+   ],
+   "note": "insertion; tank cars, sidings, lights; ground"
+  },
+  "pipe_canyon": {
+   "rect": [
+    150,
+    110,
+    660,
+    180
+   ],
+   "note": "pack buildings both sides, pipe racks; catwalks at 8, crossings at 16, stairs every 120 m"
+  },
+  "refinery_quarter": {
+   "rect": [
+    280,
+    240,
+    440,
+    440
+   ],
+   "note": "stove platforms and casting deck at 8, furnace gallery at 16"
+  },
+  "war_works": {
+   "rect": [
+    540,
+    290,
+    900,
+    420
+   ],
+   "note": "assembly hall: six-station line of ProtoFactor war machines; gantries at 8 and 16 along both long walls"
+  },
+  "wardens_floor": {
+   "rect": [
+    657,
+    457,
+    783,
+    583
+   ],
+   "note": "clear disc r63 at (720,520); finished machines parked round the rim; perch decks at 8, crane walk at 16"
+  },
+  "conveyor_bridge": {
+   "rect": [
+    420,
+    410,
+    740,
+    740
+   ],
+   "note": "raised 16 m route from the refinery (440,430) to the reactor (700,700)"
+  },
+  "reactor": {
+   "rect": [
+    900,
+    600,
+    1180,
+    880
+   ],
+   "note": "cooling towers, generators; roofs at 8"
+  },
+  "tank_farm": {
+   "rect": [
+    60,
+    560,
+    260,
+    740
+   ],
+   "note": "clarifier basins under an 8 m catwalk"
+  },
+  "slag_pit": {
+   "rect": [
+    700,
+    40,
+    915,
+    190
+   ],
+   "note": "sunken lower tier at -15 with ramps"
+  },
+  "skyline": {
+   "rect": [
+    0,
+    0,
+    1200,
+    900
+   ],
+   "note": "landmarks only, the whole rim"
+  }
+ },
+ "decks": [
+  {
+   "id": "canyon_south_catwalk_0",
+   "zone": "pipe_canyon",
+   "rect": [
+    160,
+    112,
+    264,
+    118
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_north_catwalk_0",
+   "zone": "pipe_canyon",
+   "rect": [
+    160,
+    172,
+    264,
+    178
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_south_catwalk_1",
+   "zone": "pipe_canyon",
+   "rect": [
+    280,
+    112,
+    384,
+    118
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_north_catwalk_1",
+   "zone": "pipe_canyon",
+   "rect": [
+    280,
+    172,
+    384,
+    178
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_south_catwalk_2",
+   "zone": "pipe_canyon",
+   "rect": [
+    400,
+    112,
+    504,
+    118
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_north_catwalk_2",
+   "zone": "pipe_canyon",
+   "rect": [
+    400,
+    172,
+    504,
+    178
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_south_catwalk_3",
+   "zone": "pipe_canyon",
+   "rect": [
+    520,
+    112,
+    624,
+    118
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_north_catwalk_3",
+   "zone": "pipe_canyon",
+   "rect": [
+    520,
+    172,
+    624,
+    178
+   ],
+   "y": 8
+  },
+  {
+   "id": "canyon_crossing_0",
+   "zone": "pipe_canyon",
+   "rect": [
+    316,
+    112,
+    324,
+    178
+   ],
+   "y": 16
+  },
+  {
+   "id": "canyon_crossing_1",
+   "zone": "pipe_canyon",
+   "rect": [
+    456,
+    112,
+    464,
+    178
+   ],
+   "y": 16
+  },
+  {
+   "id": "canyon_crossing_2",
+   "zone": "pipe_canyon",
+   "rect": [
+    596,
+    112,
+    604,
+    178
+   ],
+   "y": 16
+  },
+  {
+   "id": "stove_platform",
+   "zone": "refinery_quarter",
+   "rect": [
+    290,
+    250,
+    350,
+    310
+   ],
+   "y": 8
+  },
+  {
+   "id": "stove_casting_link",
+   "zone": "refinery_quarter",
+   "rect": [
+    350,
+    270,
+    360,
+    290
+   ],
+   "y": 8
+  },
+  {
+   "id": "casting_deck",
+   "zone": "refinery_quarter",
+   "rect": [
+    360,
+    250,
+    430,
+    330
+   ],
+   "y": 8
+  },
+  {
+   "id": "furnace_gallery",
+   "zone": "refinery_quarter",
+   "rect": [
+    300,
+    338,
+    420,
+    370
+   ],
+   "y": 16
+  },
+  {
+   "id": "hall_gantry8_s",
+   "zone": "war_works",
+   "rect": [
+    570,
+    300,
+    870,
+    306
+   ],
+   "y": 8
+  },
+  {
+   "id": "hall_gantry16_s",
+   "zone": "war_works",
+   "rect": [
+    600,
+    306,
+    840,
+    312
+   ],
+   "y": 16
+  },
+  {
+   "id": "hall_gantry8_n",
+   "zone": "war_works",
+   "rect": [
+    570,
+    404,
+    870,
+    410
+   ],
+   "y": 8
+  },
+  {
+   "id": "hall_gantry16_n",
+   "zone": "war_works",
+   "rect": [
+    600,
+    398,
+    840,
+    404
+   ],
+   "y": 16
+  },
+  {
+   "id": "perch_0",
+   "zone": "wardens_floor",
+   "rect": [
+    651,
+    451,
+    665,
+    465
+   ],
+   "y": 8
+  },
+  {
+   "id": "perch_1",
+   "zone": "wardens_floor",
+   "rect": [
+    775,
+    451,
+    789,
+    465
+   ],
+   "y": 8
+  },
+  {
+   "id": "perch_2",
+   "zone": "wardens_floor",
+   "rect": [
+    651,
+    575,
+    665,
+    589
+   ],
+   "y": 8
+  },
+  {
+   "id": "perch_3",
+   "zone": "wardens_floor",
+   "rect": [
+    775,
+    575,
+    789,
+    589
+   ],
+   "y": 8
+  },
+  {
+   "id": "crane_walk",
+   "zone": "wardens_floor",
+   "rect": [
+    650,
+    592,
+    790,
+    600
+   ],
+   "y": 16
+  },
+  {
+   "id": "conveyor_bridge",
+   "zone": "conveyor_bridge",
+   "rect": [
+    382.6,
+    560.0,
+    757.4,
+    570.0
+   ],
+   "y": 16,
+   "ang": 46.08
+  },
+  {
+   "id": "generator_b_roof",
+   "zone": "reactor",
+   "rect": [
+    975,
+    756,
+    1105,
+    804
+   ],
+   "y": 8
+  },
+  {
+   "id": "generator_a_roof",
+   "zone": "reactor",
+   "rect": [
+    910,
+    826,
+    970,
+    854
+   ],
+   "y": 8
+  },
+  {
+   "id": "tank_catwalk",
+   "zone": "tank_farm",
+   "rect": [
+    80,
+    640,
+    210,
+    646
+   ],
+   "y": 8
+  },
+  {
+   "id": "slag_pit_floor",
+   "zone": "slag_pit",
+   "rect": [
+    720,
+    60,
+    895,
+    170
+   ],
+   "y": -15
+  }
+ ],
+ "ramps": [
+  {
+   "id": "canyon_south_stair_1",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    264,
+    115,
+    0
+   ],
+   "to": [
+    280,
+    115,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_north_stair_1",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    264,
+    175,
+    0
+   ],
+   "to": [
+    280,
+    175,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_south_stair_2",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    384,
+    115,
+    0
+   ],
+   "to": [
+    400,
+    115,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_north_stair_2",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    384,
+    175,
+    0
+   ],
+   "to": [
+    400,
+    175,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_south_stair_3",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    504,
+    115,
+    0
+   ],
+   "to": [
+    520,
+    115,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_north_stair_3",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    504,
+    175,
+    0
+   ],
+   "to": [
+    520,
+    175,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_south_stair_0",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    144,
+    115,
+    0
+   ],
+   "to": [
+    160,
+    115,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_north_stair_0",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    144,
+    175,
+    0
+   ],
+   "to": [
+    160,
+    175,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_crossing_stair_s0",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    300,
+    115,
+    8
+   ],
+   "to": [
+    316,
+    115,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_crossing_stair_n0",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    300,
+    175,
+    8
+   ],
+   "to": [
+    316,
+    175,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_crossing_stair_s1",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    440,
+    115,
+    8
+   ],
+   "to": [
+    456,
+    115,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_crossing_stair_n1",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    440,
+    175,
+    8
+   ],
+   "to": [
+    456,
+    175,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_crossing_stair_s2",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    580,
+    115,
+    8
+   ],
+   "to": [
+    596,
+    115,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "canyon_crossing_stair_n2",
+   "kind": "stairs",
+   "zone": "pipe_canyon",
+   "from": [
+    580,
+    175,
+    8
+   ],
+   "to": [
+    596,
+    175,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "stove_stair",
+   "kind": "stairs",
+   "zone": "refinery_quarter",
+   "from": [
+    274,
+    280,
+    0
+   ],
+   "to": [
+    290,
+    280,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "casting_stair",
+   "kind": "stairs",
+   "zone": "refinery_quarter",
+   "from": [
+    446,
+    290,
+    0
+   ],
+   "to": [
+    430,
+    290,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "gallery_stair",
+   "kind": "stairs",
+   "zone": "refinery_quarter",
+   "from": [
+    410,
+    322,
+    8
+   ],
+   "to": [
+    410,
+    338,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair_w_s",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    554,
+    303,
+    0
+   ],
+   "to": [
+    570,
+    303,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair_e_s",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    886,
+    303,
+    0
+   ],
+   "to": [
+    870,
+    303,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair16_w_s",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    590,
+    303,
+    8
+   ],
+   "to": [
+    606,
+    309,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair16_e_s",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    850,
+    303,
+    8
+   ],
+   "to": [
+    834,
+    309,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair_w_n",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    554,
+    407,
+    0
+   ],
+   "to": [
+    570,
+    407,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair_e_n",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    886,
+    407,
+    0
+   ],
+   "to": [
+    870,
+    407,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair16_w_n",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    590,
+    407,
+    8
+   ],
+   "to": [
+    606,
+    401,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "hall_stair16_e_n",
+   "kind": "stairs",
+   "zone": "war_works",
+   "from": [
+    850,
+    407,
+    8
+   ],
+   "to": [
+    834,
+    401,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "perch_stair_0",
+   "kind": "stairs",
+   "zone": "wardens_floor",
+   "from": [
+    635,
+    458,
+    0
+   ],
+   "to": [
+    651,
+    458,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "perch_stair_1",
+   "kind": "stairs",
+   "zone": "wardens_floor",
+   "from": [
+    805,
+    458,
+    0
+   ],
+   "to": [
+    789,
+    458,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "perch_stair_2",
+   "kind": "stairs",
+   "zone": "wardens_floor",
+   "from": [
+    635,
+    582,
+    0
+   ],
+   "to": [
+    651,
+    582,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "perch_stair_3",
+   "kind": "stairs",
+   "zone": "wardens_floor",
+   "from": [
+    805,
+    582,
+    0
+   ],
+   "to": [
+    789,
+    582,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "crane_walk_stair",
+   "kind": "stairs",
+   "zone": "wardens_floor",
+   "from": [
+    655,
+    584,
+    8
+   ],
+   "to": [
+    655,
+    600,
+    16
+   ],
+   "w": 4
+  },
+  {
+   "id": "conveyor_ramp_refinery",
+   "kind": "ramp",
+   "zone": "conveyor_bridge",
+   "from": [
+    419.2,
+    408.4,
+    0
+   ],
+   "to": [
+    440,
+    430,
+    16
+   ],
+   "w": 10
+  },
+  {
+   "id": "conveyor_ramp_reactor",
+   "kind": "ramp",
+   "zone": "conveyor_bridge",
+   "from": [
+    720.8,
+    721.6,
+    0
+   ],
+   "to": [
+    700,
+    700,
+    16
+   ],
+   "w": 10
+  },
+  {
+   "id": "generator_b_stair",
+   "kind": "stairs",
+   "zone": "reactor",
+   "from": [
+    958,
+    780,
+    0
+   ],
+   "to": [
+    975,
+    780,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "generator_a_stair",
+   "kind": "stairs",
+   "zone": "reactor",
+   "from": [
+    894,
+    840,
+    0
+   ],
+   "to": [
+    910,
+    840,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "tank_catwalk_stair",
+   "kind": "stairs",
+   "zone": "tank_farm",
+   "from": [
+    60,
+    643,
+    0
+   ],
+   "to": [
+    80,
+    643,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "slag_ramp_w",
+   "kind": "ramp",
+   "zone": "slag_pit",
+   "from": [
+    690,
+    115,
+    0
+   ],
+   "to": [
+    720,
+    115,
+    -15
+   ],
+   "w": 10
+  },
+  {
+   "id": "slag_ramp_e",
+   "kind": "ramp",
+   "zone": "slag_pit",
+   "from": [
+    925,
+    115,
+    0
+   ],
+   "to": [
+    895,
+    115,
+    -15
+   ],
+   "w": 10
+  }
+ ],
+ "warden": {
+  "x": 720,
+  "z": 520,
+  "r": 63
+ },
+ "warWorks": {
+  "hall": {
+   "rect": [
+    544,
+    297,
+    896,
+    413
+   ],
+   "line": [
+    570,
+    355,
+    870,
+    355
+   ],
+   "doors_north": [
+    [
+     600,
+     413,
+     640,
+     413
+    ],
+    [
+     700,
+     413,
+     740,
+     413
+    ],
+    [
+     800,
+     413,
+     840,
+     413
+    ]
+   ],
+   "light": "sodium and red, sparks, State signage from the Neon bundle, no teal"
+  },
+  "stations": [
+   {
+    "station": "1 frame jigs",
+    "x": 595,
+    "z": 355,
+    "w": 50,
+    "note": "bare ProtoFactor frames, armour and weapons hidden",
+    "prefab": "ProtoFactor_Frame"
+   },
+   {
+    "station": "2 armour crane",
+    "x": 645,
+    "z": 355,
+    "w": 50,
+    "note": "a crane lowering armour plates onto a frame",
+    "prefab": "ProtoFactor_Frame"
+   },
+   {
+    "station": "3 weapon fitting",
+    "x": 695,
+    "z": 355,
+    "w": 50,
+    "note": "cannon, missile-rack and gatling prefabs on racks beside half-armed mechs",
+    "prefab": "ProtoFactor_Frame"
+   },
+   {
+    "station": "4 paint and inspection",
+    "x": 745,
+    "z": 355,
+    "w": 50,
+    "note": "red light",
+    "prefab": "ProtoFactor_Quadruped"
+   },
+   {
+    "station": "5 test bay",
+    "x": 795,
+    "z": 355,
+    "w": 50,
+    "note": "a finished quadruped under lights",
+    "prefab": "ProtoFactor_Quadruped"
+   },
+   {
+    "station": "6 rollout",
+    "x": 845,
+    "z": 355,
+    "w": 50,
+    "note": "rows of finished machines rolling out through the north doors",
+    "prefab": "ProtoFactor_Quadruped"
+   }
+  ]
+ },
+ "convoy": {
+  "depot": [
+   90,
+   0,
+   145
+  ],
+  "route": [
+   [
+    90,
+    0,
+    145
+   ],
+   [
+    520,
+    0,
+    145
+   ],
+   [
+    520,
+    0,
+    470
+   ],
+   [
+    1000,
+    0,
+    470
+   ]
+  ],
+  "dock": [
+   1000,
+   0,
+   470
+  ],
+  "note": "depot (90,145) east through the canyon, north along the hall's west side (x 520) to (520,470), east along the floor's south rim to the dock (1000,470)",
+  "legs": [
+   {
+    "from": [
+     90,
+     145
+    ],
+    "to": [
+     660,
+     145
+    ],
+    "name": "canyon"
+   },
+   {
+    "from": [
+     520,
+     145
+    ],
+    "to": [
+     520,
+     470
+    ],
+    "name": "hall west side"
+   },
+   {
+    "from": [
+     520,
+     470
+    ],
+    "to": [
+     1000,
+     470
+    ],
+    "name": "the floor's south rim"
+   }
+  ]
+ },
+ "insert": {
+  "x": 90,
+  "z": 145
+ },
+ "relays": [
+  {
+   "id": "tank-farm-catwalk",
+   "x": 120,
+   "y": 8,
+   "z": 643
+  },
+  {
+   "id": "conveyor-bridge-top",
+   "x": 570,
+   "y": 16,
+   "z": 565
+  },
+  {
+   "id": "war-works-floor",
+   "x": 720,
+   "y": 0,
+   "z": 355
+  }
+ ],
+ "sabotage": [
+  {
+   "id": "tank-farm",
+   "x": 120,
+   "y": 0,
+   "z": 720,
+   "r": 20
+  },
+  {
+   "id": "stove-platform",
+   "x": 320,
+   "y": 8,
+   "z": 280,
+   "r": 20
+  },
+  {
+   "id": "reactor",
+   "x": 1040,
+   "y": 0,
+   "z": 690,
+   "r": 20
+  }
+ ],
+ "pieces": [
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 22,
+   "z": 120,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 22,
+   "z": 140,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 48,
+   "z": 120,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 48,
+   "z": 140,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 74,
+   "z": 120,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 74,
+   "z": 140,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 100,
+   "z": 120,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Tank_car",
+   "zone": "rail_depot",
+   "x": 100,
+   "z": 140,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17,
+    8
+   ],
+   "role": "tank car"
+  },
+  {
+   "piece": "Lights_C_02",
+   "zone": "rail_depot",
+   "x": 40,
+   "z": 40,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3,
+    3
+   ],
+   "role": "light"
+  },
+  {
+   "piece": "Lights_C_02",
+   "zone": "rail_depot",
+   "x": 110,
+   "z": 40,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3,
+    3
+   ],
+   "role": "light"
+  },
+  {
+   "piece": "Lights_C_02",
+   "zone": "rail_depot",
+   "x": 150,
+   "z": 190,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3,
+    3
+   ],
+   "role": "light"
+  },
+  {
+   "piece": "Lights_C_02",
+   "zone": "rail_depot",
+   "x": 30,
+   "z": 190,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3,
+    3
+   ],
+   "role": "light"
+  },
+  {
+   "piece": "Crates_01",
+   "zone": "rail_depot",
+   "x": 120,
+   "z": 200,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ]
+  },
+  {
+   "piece": "Barrels_B_01",
+   "zone": "rail_depot",
+   "x": 130,
+   "z": 205,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    4,
+    4
+   ]
+  },
+  {
+   "piece": "Steel_refinery_01",
+   "zone": "pipe_canyon",
+   "x": 200,
+   "z": 85,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building south"
+  },
+  {
+   "piece": "Steel_refinery_04",
+   "zone": "pipe_canyon",
+   "x": 200,
+   "z": 205,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building north"
+  },
+  {
+   "piece": "Steel_refinery_03",
+   "zone": "pipe_canyon",
+   "x": 295,
+   "z": 85,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building south"
+  },
+  {
+   "piece": "Steel_refinery_02",
+   "zone": "pipe_canyon",
+   "x": 295,
+   "z": 205,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building north"
+  },
+  {
+   "piece": "Steel_refinery_01",
+   "zone": "pipe_canyon",
+   "x": 390,
+   "z": 85,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building south"
+  },
+  {
+   "piece": "Steel_refinery_04",
+   "zone": "pipe_canyon",
+   "x": 390,
+   "z": 205,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building north"
+  },
+  {
+   "piece": "Steel_refinery_03",
+   "zone": "pipe_canyon",
+   "x": 485,
+   "z": 85,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building south"
+  },
+  {
+   "piece": "Steel_refinery_02",
+   "zone": "pipe_canyon",
+   "x": 485,
+   "z": 205,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building north"
+  },
+  {
+   "piece": "Steel_refinery_01",
+   "zone": "pipe_canyon",
+   "x": 580,
+   "z": 85,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building south"
+  },
+  {
+   "piece": "Steel_refinery_04",
+   "zone": "pipe_canyon",
+   "x": 580,
+   "z": 205,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    40
+   ],
+   "role": "canyon building north"
+  },
+  {
+   "piece": "Mega_pipes_01",
+   "zone": "pipe_canyon",
+   "x": 200,
+   "z": 145,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    8
+   ],
+   "role": "pipe rack over the lane (y 22)"
+  },
+  {
+   "piece": "Mega_pipes_01",
+   "zone": "pipe_canyon",
+   "x": 290,
+   "z": 145,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    8
+   ],
+   "role": "pipe rack over the lane (y 22)"
+  },
+  {
+   "piece": "Mega_pipes_01",
+   "zone": "pipe_canyon",
+   "x": 380,
+   "z": 145,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    8
+   ],
+   "role": "pipe rack over the lane (y 22)"
+  },
+  {
+   "piece": "Mega_pipes_01",
+   "zone": "pipe_canyon",
+   "x": 470,
+   "z": 145,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    8
+   ],
+   "role": "pipe rack over the lane (y 22)"
+  },
+  {
+   "piece": "Mega_pipes_01",
+   "zone": "pipe_canyon",
+   "x": 560,
+   "z": 145,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    8
+   ],
+   "role": "pipe rack over the lane (y 22)"
+  },
+  {
+   "piece": "Mega_pipes_01",
+   "zone": "pipe_canyon",
+   "x": 650,
+   "z": 145,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    8
+   ],
+   "role": "pipe rack over the lane (y 22)"
+  },
+  {
+   "piece": "Steel_refinery_assembly",
+   "zone": "refinery_quarter",
+   "x": 360,
+   "z": 340,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    118,
+    174
+   ],
+   "role": "refinery hero (stoves west)"
+  },
+  {
+   "piece": "Steel_refinery_05",
+   "zone": "refinery_quarter",
+   "x": 300,
+   "z": 420,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    30,
+    24
+   ]
+  },
+  {
+   "piece": "Steel_refinery_06",
+   "zone": "refinery_quarter",
+   "x": 340,
+   "z": 420,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    30,
+    24
+   ]
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "zone": "refinery_quarter",
+   "x": 380,
+   "z": 420,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    30,
+    24
+   ]
+  },
+  {
+   "piece": "Mega_factory_assembly_02",
+   "zone": "war_works",
+   "x": 720,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    351,
+    115
+   ],
+   "role": "hall shell, long axis east-west, north face open to the Warden's floor"
+  },
+  {
+   "piece": "ProtoFactor_Frame",
+   "zone": "war_works",
+   "x": 595,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14,
+    14
+   ],
+   "role": "station 1 frame jigs"
+  },
+  {
+   "piece": "ProtoFactor_Frame",
+   "zone": "war_works",
+   "x": 645,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14,
+    14
+   ],
+   "role": "station 2 armour crane"
+  },
+  {
+   "piece": "ProtoFactor_Frame",
+   "zone": "war_works",
+   "x": 695,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14,
+    14
+   ],
+   "role": "station 3 weapon fitting"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "war_works",
+   "x": 745,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14,
+    14
+   ],
+   "role": "station 4 paint and inspection"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "war_works",
+   "x": 795,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14,
+    14
+   ],
+   "role": "station 5 test bay"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "war_works",
+   "x": 845,
+   "z": 355,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14,
+    14
+   ],
+   "role": "station 6 rollout"
+  },
+  {
+   "piece": "Crane",
+   "zone": "war_works",
+   "x": 645,
+   "z": 355,
+   "y": 16,
+   "rot": 0,
+   "fp": [
+    40,
+    12
+   ],
+   "role": "overhead crane at station 2"
+  },
+  {
+   "piece": "Weapon_rack",
+   "zone": "war_works",
+   "x": 609,
+   "z": 340,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    4
+   ],
+   "role": "weapon racks"
+  },
+  {
+   "piece": "Weapon_rack",
+   "zone": "war_works",
+   "x": 709,
+   "z": 340,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    4
+   ],
+   "role": "weapon racks"
+  },
+  {
+   "piece": "Lights_C_02",
+   "zone": "war_works",
+   "x": 745,
+   "z": 375,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3,
+    3
+   ],
+   "role": "red light"
+  },
+  {
+   "piece": "Lights_C_02",
+   "zone": "war_works",
+   "x": 795,
+   "z": 375,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3,
+    3
+   ],
+   "role": "red light"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 800,
+   "z": 520,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 795,
+   "z": 547,
+   "y": 0,
+   "rot": 20,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 720,
+   "z": 600,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 645,
+   "z": 547,
+   "y": 0,
+   "rot": 160,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 640,
+   "z": 520,
+   "y": 0,
+   "rot": 180,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 645,
+   "z": 493,
+   "y": 0,
+   "rot": 200,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 720,
+   "z": 440,
+   "y": 0,
+   "rot": 270,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "ProtoFactor_Quadruped",
+   "zone": "wardens_floor",
+   "x": 795,
+   "z": 493,
+   "y": 0,
+   "rot": 340,
+   "fp": [
+    12,
+    12
+   ],
+   "role": "finished machine, Army tint",
+   "tint": "army"
+  },
+  {
+   "piece": "Crane",
+   "zone": "wardens_floor",
+   "x": 720,
+   "z": 612,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    12
+   ],
+   "role": "rim crane"
+  },
+  {
+   "piece": "Crane",
+   "zone": "wardens_floor",
+   "x": 640,
+   "z": 520,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    12,
+    40
+   ],
+   "role": "rim crane"
+  },
+  {
+   "piece": "Grain_terminal_assembly",
+   "zone": "conveyor_bridge",
+   "x": 570.0,
+   "z": 565.0,
+   "y": 0,
+   "rot": 46.08,
+   "fp": [
+    285,
+    86
+   ],
+   "role": "terminal under the raised route (long axis along the bridge)"
+  },
+  {
+   "piece": "Cooling_tower_assembly",
+   "zone": "reactor",
+   "x": 960,
+   "z": 700,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    57,
+    76
+   ]
+  },
+  {
+   "piece": "Cooling_tower_assembly",
+   "zone": "reactor",
+   "x": 1120,
+   "z": 700,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    57,
+    76
+   ]
+  },
+  {
+   "piece": "Generator_B_assembly",
+   "zone": "reactor",
+   "x": 1040,
+   "z": 780,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    133,
+    51
+   ]
+  },
+  {
+   "piece": "Generator_A_part",
+   "zone": "reactor",
+   "x": 1040,
+   "z": 840,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    30
+   ]
+  },
+  {
+   "piece": "Generator_A_part",
+   "zone": "reactor",
+   "x": 940,
+   "z": 840,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    30
+   ]
+  },
+  {
+   "piece": "Clarifier_assembly",
+   "zone": "tank_farm",
+   "x": 152,
+   "z": 640,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    152,
+    105
+   ],
+   "role": "two basins"
+  },
+  {
+   "piece": "Oil_plant",
+   "zone": "tank_farm",
+   "x": 232,
+   "z": 720,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    40,
+    40
+   ]
+  },
+  {
+   "piece": "Ground_04_a",
+   "zone": "slag_pit",
+   "x": 807,
+   "z": 115,
+   "y": -15,
+   "rot": 0,
+   "fp": [
+    215,
+    145
+   ],
+   "role": "relief ground"
+  },
+  {
+   "piece": "Mega_factory_assembly",
+   "zone": "skyline",
+   "x": 100,
+   "z": 862,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    62,
+    80
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_01_assembly",
+   "zone": "skyline",
+   "x": 170,
+   "z": 20,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    12
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_factory_assembly",
+   "zone": "skyline",
+   "x": 250,
+   "z": 862,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    62,
+    80
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_02_assembly",
+   "zone": "skyline",
+   "x": 320,
+   "z": 20,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    12
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_factory_assembly",
+   "zone": "skyline",
+   "x": 400,
+   "z": 862,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    62,
+    80
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_03_assembly",
+   "zone": "skyline",
+   "x": 470,
+   "z": 20,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    12
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_factory_assembly",
+   "zone": "skyline",
+   "x": 550,
+   "z": 862,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    62,
+    80
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_04_assembly",
+   "zone": "skyline",
+   "x": 620,
+   "z": 20,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    12
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_factory_assembly",
+   "zone": "skyline",
+   "x": 700,
+   "z": 862,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    62,
+    80
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_05_assembly",
+   "zone": "skyline",
+   "x": 770,
+   "z": 20,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    60,
+    12
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_02_assembly",
+   "zone": "skyline",
+   "x": 1180,
+   "z": 250,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    12,
+    60
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_03_assembly",
+   "zone": "skyline",
+   "x": 1180,
+   "z": 450,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    12,
+    60
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Mega_pipes_04_assembly",
+   "zone": "skyline",
+   "x": 1180,
+   "z": 650,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    12,
+    60
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Antenna",
+   "zone": "skyline",
+   "x": 20,
+   "z": 300,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    6,
+    6
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Antenna",
+   "zone": "skyline",
+   "x": 20,
+   "z": 500,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    6,
+    6
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Antenna",
+   "zone": "skyline",
+   "x": 600,
+   "z": 20,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    6,
+    6
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Antenna",
+   "zone": "skyline",
+   "x": 1100,
+   "z": 300,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    6,
+    6
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Antenna",
+   "zone": "skyline",
+   "x": 1170,
+   "z": 550,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    6,
+    6
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Antenna",
+   "zone": "skyline",
+   "x": 400,
+   "z": 880,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    6,
+    6
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Stack_tall",
+   "zone": "skyline",
+   "x": 20,
+   "z": 420,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Stack_tall",
+   "zone": "skyline",
+   "x": 20,
+   "z": 620,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Stack_tall",
+   "zone": "skyline",
+   "x": 320,
+   "z": 22,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Stack_tall",
+   "zone": "skyline",
+   "x": 1000,
+   "z": 22,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Stack_tall",
+   "zone": "skyline",
+   "x": 1170,
+   "z": 150,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ],
+   "role": "skyline"
+  },
+  {
+   "piece": "Stack_tall",
+   "zone": "skyline",
+   "x": 1170,
+   "z": 400,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8,
+    8
+   ],
+   "role": "skyline"
+  }
+ ]
+}
