@@ -254,7 +254,7 @@ namespace SailOut
             SoSettings.Mouse = f; return "sens " + SoSettings.Mouse.ToString("0.##", Inv);
         }
 
-        [SoCommand("uplink", "drive the Uplink mission: relays (splice all), start (hack), win, reset", Args = "relays|start|win|reset")]
+        [SoCommand("uplink", "drive the Uplink mission: relays (splice all), splice <n>, start (hack), win, reset", Args = "relays|splice|start|win|reset")]
         static string Uplink(string[] a)
         {
             var m = UnityEngine.Object.FindFirstObjectByType<SoUplinkMission>();
@@ -275,6 +275,13 @@ namespace SailOut
             {
                 case "reset": Call("Restart"); return "restarted";
                 case "relays": Relays(); return "phase " + phase();
+                case "splice":
+                {
+                    var l = ((IEnumerable)Get("beacons")).Cast<object>().ToList();
+                    if (a.Length < 2 || !int.TryParse(a[1], out int n) || n < 1 || n > l.Count) return $"uplink splice 1..{l.Count}";
+                    if (phase() == "Relays" && !(bool)l[n - 1].GetType().GetField("Done").GetValue(l[n - 1])) Call("Splice", l[n - 1]);
+                    return "phase " + phase();
+                }
                 case "start": Relays(); if (phase() == "Ready") Call("StartHack"); return "phase " + phase();
                 case "win": Relays(); if (phase() == "Ready") Call("StartHack"); if (phase() == "Hacking") Call("Take"); return "phase " + phase();
             }

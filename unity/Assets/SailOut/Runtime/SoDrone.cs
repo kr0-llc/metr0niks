@@ -24,6 +24,12 @@ namespace SailOut
         Vector3 vel;
         float orbit = 1f, orbitT, holdUntil, fireCd, tellT = -1f, flash, hitT, groundT, groundY = float.NaN, losT, glow;
         bool los, combat;
+        float deathT, toIdleAt = -1f, combatT, spin;
+        // Orb_01 clips (the pack has 12, no death, attack or separate idle clip): IdleFlyNormal (hover and fly, 2 s loop), IdleFlyCombat (hover with
+        // guns up), FlyNormalToFlyCombat and IdleFlyCombatToFlyNormal (2 s one-shots), GetHit{Front,Back,Left,Right}{Normal,Combat} (0.67 s, picked by
+        // the side the hit came from and the stance). The 0.45 s fire tell has no clip: it is the pink glow and the stance. The death is the combat
+        // hit clip plus a 0.5 s tumble and fall, then the pop.
+        void StanceUp() { if (combat) return; combat = true; combatT = Time.time; Play("FlyNormalToFlyCombat", 0.15f); toIdleAt = Time.time + 2f; }
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -56,7 +62,7 @@ namespace SailOut
             var l = transform.InverseTransformPoint(at); l.y = 0f;
             string side = Mathf.Abs(l.z) > Mathf.Abs(l.x) ? (l.z >= 0f ? "Front" : "Back") : (l.x >= 0f ? "Right" : "Left");
             Play("GetHit" + side + (combat ? "Combat" : "Normal"), 0.05f);
-            hitT = 0.7f;
+            hitT = 0.7f; toIdleAt = -1f;
             if (Health <= 0f) { Die(); return true; }
             return false;
         }
@@ -64,14 +70,23 @@ namespace SailOut
         public void Die()
         {
             if (Dead) return;
-            Dead = true;
-            SoDrones.Instance?.Pop(transform.position, false);
-            Destroy(gameObject);
+            Dead = true; deathT = 0.5f; spin = Random.Range(-540f, 540f); flash = 0.5f;
+            All.Remove(this);
+            foreach (var c in GetComponents<Collider>()) c.enabled = false;
+            Play("GetHitFrontCombat", 0.03f);
+            vel.y = Mathf.Max(vel.y, 2f);
         }
 
         [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             float dt = Time.deltaTime;
+            if (Dead)
+            {
+                deathT -= dt; vel.y -= 25f * dt;
+                transform.position += vel * dt; transform.Rotate(0f, spin * dt, 300f * dt, Space.Self);
+                if (deathT <= 0f) { SoDrones.Instance?.Pop(transform.position, false); Destroy(gameObject); }
+                return;
+            }
             var d = SoDrones.Instance;
             var mech = d ? d.Mech : null;
             if (!mech) return;
@@ -149,10 +164,15 @@ namespace SailOut
             else if (!playerDown && los && dist <= Engage && Time.time >= holdUntil && fireCd <= 0f && Time.time - lastTell >= 0.2f)
             {
                 lastTell = Time.time; tellT = 0f;
-                if (!combat) { combat = true; Play("FlyNormalToFlyCombat", 0.15f); }
+                StanceUp();
             }
-            if (combat && tellT < 0f && (dist > Engage + 5f || playerDown)) { combat = false; Play("IdleFlyCombatToFlyNormal", 0.2f); }
-            if (hitT > 0f) { hitT -= dt; if (hitT <= 0f) Play(combat ? "IdleFlyCombat" : "IdleFlyNormal", 0.15f); }
+            if (combat && tellT < 0f && Time.time - combatT > 3f && (dist > Engage + 5f || playerDown)) { combat = false; Play("IdleFlyCombatToFlyNormal", 0.2f); toIdleAt = Time.time + 2f; }
+            if (hitT > 0f)
+            {
+                hitT -= dt;
+                if (hitT <= 0f) { if (!combat) StanceUp(); else Play("IdleFlyCombat", 0.15f); }   // shot at: weapons up
+            }
+            else if (toIdleAt > 0f && Time.time >= toIdleAt) { toIdleAt = -1f; Play(combat ? "IdleFlyCombat" : "IdleFlyNormal", 0.15f); }
 
             // hit flash and tell glow
             flash -= dt;
