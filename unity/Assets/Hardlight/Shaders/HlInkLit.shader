@@ -141,6 +141,7 @@ Shader "Hardlight/InkLit"
             float4 _HlWetCol[32];   // rgb its colour, a the lobe's half width (m)
             float4 _HlStreetNightTint;   // dev knob: rgb tint of the Undercity street at full night, w 1 to use it (0: the built-in)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
+            float _HlNoWin;         // Foundry 2 (DistrictView.Init): 1 = the old day window cells are off on plain walls
             float _HlSmogFog;       // `look smog` (Foundry only, HlLook): extra built-in fog share on the flat look; 0 = today
             float4 _HlNeon;         // Day to night (HlLook, HlDayNight): x the window schedule 0..1 (0 = the old day window cells only, today's day look exactly), y facade saturation, z haze
             float4 _HlCel;          // cel look (HlLook.CelGlobal, `look cel`): x on, y light band threshold, zw the bake's two grade steps; actors only (rendering layer bits 8 and 9, HlLook.ActorLayer and EnemyLayer)
@@ -403,7 +404,7 @@ Shader "Hardlight/InkLit"
                     float floorLine = 1 - smoothstep(0.02, 0.02 + fw * 1.5, f.y);
                     float pilaster = (1 - smoothstep(0.015, 0.015 + fw * 1.5, abs(f.x - 0.5 * step(0.5, cr)) )) * step(0.35, cr);
                     float2 win = abs(f - float2(0.5, 0.58));
-                    float inWin = (1 - smoothstep(0.26, 0.26 + fw * 1.5, win.x)) * (1 - smoothstep(0.2, 0.2 + fw * 1.5, win.y)) * step(0.28, cr);
+                    float inWin = (1 - smoothstep(0.26, 0.26 + fw * 1.5, win.x)) * (1 - smoothstep(0.2, 0.2 + fw * 1.5, win.y)) * step(0.28, cr) * (1.0 - _HlNoWin);
                     float frame = inWin * smoothstep(0.2, 0.26, max(win.x * 0.9, win.y * 1.2));
                     float mull = inWin * (1 - smoothstep(0.012, 0.012 + fw * 1.5, abs(f.x - 0.5))) * 0.7 + inWin * (1 - smoothstep(0.012, 0.012 + fw * 1.5, abs(f.y - 0.58))) * 0.5;
                     float sill = (1 - smoothstep(0.012, 0.012 + fw * 1.5, abs(f.y - 0.36))) * step(win.x, 0.3) * step(0.28, cr);

@@ -26,3 +26,12 @@ Sim/, Gen/, Net/, maps untouched.
 - Whether the forced night is too dark (try `look night 0.7` style fixed blend), whether the sodium glow at furnace and casting hall reads
   (HlMoltenGlow covers foundry+smog; Foundry 2 lots may need their own glow anchors), and whether the Foundry kit (Tripo/pack meshes) has colours of its own.
 - No new EditMode test for Foundry2Role; GPU cost not measured (no new passes).
+
+## Fix 2026-12-01 (why the captures looked unchanged)
+Real paths: voxel colours = DistrictView.BuildMaterials/Recolour -> `DistrictView.InkColour` -> BoardPalette.District (one material per band and ink, built once and kept across raids);
+old day windows = HlInkLit.shader `else` branch of the facade block (`inWin`, drawn when `_FacadeKind` is 0, so FacadeKindOf 0 did not remove them);
+night = HlLook.DriverT -> HlDayNight.TargetFor (Foundry 2 passes the forced-night flag); smog = LookProfile.SmogOn.
+Bugs: (1) DistrictView.Init only recoloured on an Undercity change, so a Foundry 1/2 flip (the Lab panel) kept the old materials: it now also recolours when Foundry2 changes;
+(2) the old window cells ignored the facade switch: new global `_HlNoWin` (set in DistrictView.Init) zeroes `inWin` on Foundry 2.
+Init order is fine (FoundryLabApp is order -100, sets the map in Awake and Begin). The shots2 captures came from the Editor in worktree dazzling-mclaren-c8f927: check it recompiled before the capture.
+Test: Tests/Lab/FoundryTwoLookTests.cs. Still unseen in game: shader compile and the capture.
