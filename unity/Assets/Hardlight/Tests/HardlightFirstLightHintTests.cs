@@ -44,7 +44,7 @@ namespace Hardlight.Tests
             var text = Resources.Load<TextAsset>(KrewLines.ResourcePath).text;
             var k = KrewLines.Parse(text);
             Assert.AreEqual("Four drones, four seconds till they fire: dash in, shoot.", k.Variant(CommsBeat.LibWave1Hint, 0));
-            Assert.AreEqual("Two walkers: hold right mouse, release on the ring.", k.Variant(CommsBeat.LibWave2Hint, 0));
+            Assert.AreEqual("Gun for the drones, heavy for walkers: release on the ring.", k.Variant(CommsBeat.LibWave2Hint, 0));
             Assert.AreEqual(KrewSpeaker.Dz33, k.Speaker(CommsBeat.LibWave1Hint)); Assert.AreEqual(KrewSpeaker.Dz33, k.Speaker(CommsBeat.LibWave2Hint));
             StringAssert.Contains("\"edited\": \"[Draft] GDD-D242 (3)", text);
             Assert.IsTrue(CommsQueue.Side(CommsBeat.LibWave1Hint) && CommsQueue.Side(CommsBeat.LibWave2Hint), "side beats: they never drop an Uplink beat");

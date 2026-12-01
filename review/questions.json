@@ -3105,7 +3105,8 @@
       ],
       "from": "Undercity polish thread",
       "added": "2026-12-01",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0 2026-12-01: icons in mid-screen with progressive disclosure, Krew lines don't name keys (GDD-D245); wave 2 hint now #2, the line with no key name; wave 1 keeps #1."
     },
     {
       "id": "q-coop-rejoin-op-time",
@@ -3121,7 +3122,8 @@
       ],
       "from": "Undercity polish thread",
       "added": "2026-12-01",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0 2026-12-01: co-op uses the host's timer; resume needs every pilot incl. the host; co-op campaigns are not playable solo; Slay the Spire model (GDD-D246, not built)."
     },
     {
       "id": "q-spanish-alert-names",
@@ -3138,7 +3140,8 @@
       ],
       "from": "Undercity polish thread",
       "added": "2026-12-01",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0 2026-12-01: lore-writer and critic for now; before release check the delta whenever one language changes; human playtesters fix later."
     }
   ]
 }

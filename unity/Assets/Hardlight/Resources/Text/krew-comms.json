@@ -649,16 +649,16 @@
       "event": "LibWave2Hint",
       "speaker": "dz33",
       "proposed": true,
-      "id": "dialogue.first-light-wave2-hint.1",
+      "id": "dialogue.first-light-wave2-hint.5",
       "variants": [
-        "Two walkers: hold right mouse, release on the ring."
+        "Gun for the drones, heavy for walkers: release on the ring."
       ],
       "lore": [
         "char.dz33",
-        "enemy.police-walker",
-        "faction.crew"
+        "enemy.riot-drone",
+        "enemy.police-walker"
       ],
-      "edited": "[Draft] GDD-D242 (3), implementer 2026-12-01: #1 of the critic's three (content/text/_proposed/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 2 is called; kr0 picks"
+      "edited": "[Draft] GDD-D242 (3), implementer 2026-12-01: #2 of the critic's three (content/text/_proposed/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 2 is called; kr0 2026-12-01 desk: \"let's not necessarily have the characters say what button to press\", so the line with no key name"
     }
   ]
 }
