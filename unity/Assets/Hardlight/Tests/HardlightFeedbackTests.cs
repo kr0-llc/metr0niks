@@ -13,7 +13,7 @@ namespace Hardlight.Tests
     {
         [TearDown] public void TearDown()
         {
-            if (FeedbackModal.Instance != null) UnityEngine.Object.DestroyImmediate(FeedbackModal.Instance.gameObject);
+            FeedbackModal.DestroyNow();
             FeedbackSource.Reset();
         }
 

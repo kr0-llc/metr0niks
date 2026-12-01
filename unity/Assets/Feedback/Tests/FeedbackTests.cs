@@ -258,7 +258,7 @@ namespace Metr0niks.Feedback.Tests
         }
         [TearDown] public void TearDown()
         {
-            if (FeedbackModal.Instance != null) UnityEngine.Object.DestroyImmediate(FeedbackModal.Instance.gameObject);
+            FeedbackModal.DestroyNow();
             FeedbackIntake.Sink = oldSink; FeedbackIntake.BaseUrl = null; FeedbackIntake.QueuesOverride = null; FeedbackSource.Reset(); FeedbackOutbox.DirOverride = null;
             try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception) { }
         }

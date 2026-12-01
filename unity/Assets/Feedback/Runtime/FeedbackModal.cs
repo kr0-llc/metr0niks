@@ -84,6 +84,13 @@ namespace Metr0niks.Feedback
             Instance = null; Capturing = false; IsOpen = false; closedFrame = -1; Unhook(); KillShot();   // gone: it owns no key this frame either
         }
 
+        /// Destroys the modal and clears its statics. EditMode tests call it: DestroyImmediate runs no OnDestroy there, so an open card would leak into the next test.
+        public static void DestroyNow()
+        {
+            if (Instance != null) { var m = Instance; m.Unhook(); m.KillShot(); m.MuteUgui(false); if (Application.isPlaying) Destroy(m.gameObject); else DestroyImmediate(m.gameObject); }
+            ResetStatics();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Instance = null; Capturing = false; IsOpen = false; closedFrame = -1; }
 
         // ---- keys
