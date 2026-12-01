@@ -6,8 +6,9 @@ import { dirname, join, resolve } from 'node:path';
 import { writeFileSync, readFileSync, existsSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { spawnSync, spawn } from 'node:child_process';
-import { simTierFiles, propsXml, failingFiles, EXCLUDE_FILE, NIGHTLY } from './lib.mjs';
-import { testClasses, parseNamespace, lpt } from '../utest/lib/core.mjs';
+import { simTierFiles, propsXml, failingFiles, EXCLUDE_FILE, NIGHTLY, nightlyClasses as nightlyClassesOf } from './lib.mjs';
+import { testClasses, parseNamespace, lpt, pickChanged } from '../utest/lib/core.mjs';
+import { changedFiles, discoverAll } from '../utest/lib/io.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SIM = join(ROOT, 'tests/sim');
@@ -23,6 +24,7 @@ export function parseArgs(argv) {
     if (a === '--nightly') o.nightly = true; else if (a === '--all') o.all = true;
     else if (a === '--class') o.classes.push(...argv[++i].split(',').filter(Boolean));
     else if (a === '--list') o.list = true;
+    else if (a === '--changed') o.changed = true; else if (a === '--since') o.since = argv[++i];
     else if (a === '--build-only') o.buildOnly = true; else if (a === '--jobs') o.jobs = Math.max(1, +argv[++i]);
     else if (a === '--') o.extra.push(...argv.slice(i + 1)), (i = argv.length);
     else throw new Error(`unknown flag ${a}`);
@@ -59,6 +61,17 @@ export function main(argv) {
   if (o.list) {
     for (const f of files) for (const c of testClasses(f.text)) console.log(`${parseNamespace(f.text)}.${c}`);
     return;
+  }
+  // --changed (2026-12-01, the pre-push hook): only the sim classes a diff picks (utest's picker: the test file itself, a class naming a
+  // changed type or member, the golden and replay guards for Sim/Net/Core), after a full tier build. No unity .cs change: nothing to do.
+  if (o.changed) {
+    const ch = changedFiles(ROOT, o.since);
+    if (!ch.cs.length) { console.log(`sim tier: no .cs change under unity/ since ${ch.base.slice(0, 10)}; nothing to run`); return; }
+    const simPaths = new Set(files.map((f) => f.path));
+    const tests = discoverAll(ROOT).filter((t) => simPaths.has(t.file) && t.platform === 'EditMode' && !t.explicitOnly);
+    const picked = [...pickChanged(ch.cs, tests).keys()].filter((full) => !nightlyOf(tests, full));
+    console.log(`sim tier --changed since ${ch.base.slice(0, 10)}: ${ch.cs.length} .cs file(s), ${picked.length} sim class(es)${picked.length ? ': ' + picked.map((c) => c.split('.').pop()).join(', ') : ' (build check only)'}`);
+    if (!picked.length) o.buildOnly = true; else o.classes = picked;
   }
   const t0 = Date.now();
   writeProps(files, shared);
@@ -114,6 +127,7 @@ export function main(argv) {
   });
 }
 
+function nightlyOf(tests, full) { const t = tests.find((x) => x.full === full); return !!t && nightlyClassesOf(t.text).includes(t.short); }
 function readJson(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return {}; } }
 
 // A trx file -> counts, seconds per class and the failures (class, test, first message lines).
