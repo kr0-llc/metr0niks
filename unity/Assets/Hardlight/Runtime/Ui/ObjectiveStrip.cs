@@ -8,7 +8,7 @@ namespace Hardlight.Runtime.Ui
     /// <summary>What the objective readout under the strip's line draws (GDD-D211 (3)).</summary>
     public enum ReadoutKind { None, Segments, Pips, Bar }
 
-    /// <summary>One readout: five wave segments (Liberation), three relay pips (Uplink) or a zone or Extract bar.</summary>
+    /// <summary>One readout: five wave segments (three in First Light) (Liberation), three relay pips (Uplink) or a zone or Extract bar.</summary>
     public struct StripReadout
     {
         public ReadoutKind Kind;
@@ -53,7 +53,7 @@ namespace Hardlight.Runtime.Ui
         public const float LineY = 54f, LineH = 46f;             // the line's centre down from the top, its box height
         public const int LineSize = 40, LineMinSize = 24;        // best fit inside MaxW: a 28-character line never overruns it
         public const float ReadoutY = 94f, ReadoutH = 18f;       // the readout's centre down from the top
-        public const float SegW = 64f, SegGap = 8f;              // five segments: 352 px
+        public const float SegW = 64f, SegGap = 8f;              // five segments: 352 px (three in the First Light mission)
         public const float PipD = 22f, PipGap = 14f;             // three relay pips: 94 px
         public const float BarW = 352f;
         public const float CamGap = 18f, CamD = 16f, CamStep = 24f;   // the camera pips right of the segments (to 258 px from the centre)
@@ -199,9 +199,9 @@ namespace Hardlight.Runtime.Ui
             }
             if (r.Spec.Kind == RaidKind.Liberation)
             {
-                o.Kind = ReadoutKind.Segments; o.Count = LibTune.Segments;
-                o.Lit = r.Liberated ? LibTune.Segments : r.LibSegments;
-                o.Part = o.Lit >= LibTune.Segments ? 0f : Mathf.Clamp01(r.LibFill * LibTune.Segments - o.Lit);
+                o.Kind = ReadoutKind.Segments; o.Count = r.LibSegmentsTotal;
+                o.Lit = r.Liberated ? r.LibSegmentsTotal : r.LibSegments;
+                o.Part = o.Lit >= r.LibSegmentsTotal ? 0f : Mathf.Clamp01(r.LibFill * r.LibSegmentsTotal - o.Lit);
                 o.EliteMask = EliteMask(r);
                 o.Capped = !r.Liberated && LibCapped(r);
                 if (o.Capped) foreach (var e in r.Enemies) if (e.Marked && Raid.isWaveUnit(e)) { o.Pulse = true; break; }
@@ -239,7 +239,7 @@ namespace Hardlight.Runtime.Ui
                     case HlEv.LibIncoming: handled = true; return EliteWave(r, e.A) ? "Wave " + e.A + " · Elite incoming" : "Wave " + e.A + " incoming";
                     case HlEv.WaveStart: handled = true; return null;    // the call 3 s ahead said it
                     case HlEv.EnemySpawn: if (e.V > 0) { handled = true; return null; } break;   // review minor 2: the call named the Elite; one toast
-                    case HlEv.WaveCleared: handled = true; return e.A < LibTune.Segments ? "Wave " + e.A + " held" : null;   // wave 5's end is LIBERATED
+                    case HlEv.WaveCleared: handled = true; return e.A < r.LibSegmentsTotal ? "Wave " + e.A + " held" : null;   // the last wave's end is LIBERATED
                 }
                 return null;
             }
@@ -255,7 +255,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (masks.TryGetValue(r, out var box)) return box.Value;
             int m = 0;
-            for (int w = 1; w <= LibTune.Segments; w++) if (EliteWave(r, w)) m |= 1 << (w - 1);
+            for (int w = 1; w <= r.LibSegmentsTotal; w++) if (EliteWave(r, w)) m |= 1 << (w - 1);
             masks.Add(r, new System.Runtime.CompilerServices.StrongBox<int>(m));
             return m;
         }

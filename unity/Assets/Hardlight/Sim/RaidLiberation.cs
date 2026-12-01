@@ -9,7 +9,8 @@ namespace Hardlight.Sim
     {
         public const float Radius = 25f;             // the zone's radius when the map's mark carries none (the Undercity's carries 25)
         public const int Segments = 5;               // one segment a wave
-        public const float SegmentTime = 20f;        // seconds of the whole team inside to fill one segment (100 s in all; GDD-D227, kr0 2026-11-30: was 30, 150 s)
+        public const int FirstLightSegments = 3;     // GDD-D251 (kr0 2026-12-01): the First Light mission only is three waves and three segments (RaidSpec.FirstLight)
+        public const float SegmentTime = 20f;        // seconds of the whole team inside to fill one segment (100 s in all; 60 s in First Light; GDD-D227, kr0 2026-11-30: was 30, 150 s)
         public const float ContestFor = 15f;         // EX-3: a wave unit stops contesting once it has stood this long inside
         public const float Breather = 8f;            // after a wave ends, from wave 3 on
         public const float EarlyBreather = 5f;       // GDD-D242: after waves 1 and 2 (the lessons), shorter
@@ -33,11 +34,11 @@ namespace Hardlight.Sim
         public float LibIn;
     }
 
-    // GDD-D208 Liberation (King of the Hill): a hand-placed zone (the map's Liberation mark) held through five waves. Each wave is called 3 s
-    // ahead from another 120 degree sector and lands 60 to 100 m round the zone. The zone fills in five 30 s segments at the share of living
+    // GDD-D208 Liberation (King of the Hill): a hand-placed zone (the map's Liberation mark) held through five waves (three in the First Light mission, GDD-D251). Each wave is called 3 s
+    // ahead from another 120 degree sector and lands 60 to 100 m round the zone. The zone fills in five 20 s segments (three in First Light) at the share of living
     // mechs inside (as the Uplink charge), pauses with nobody inside or while a wave unit on the ground contests it, and never drains. Wave n
     // ends only when its kill count is met AND segment n is full (the fill stops at the segment's end until then), then a breather (5 s after waves 1 and 2, GDD-D242; 8 s from wave 3).
-    // At 100% with wave 5 ended AND every State camera by the zone down (GDD-D214, checked every tick) the block is LIBERATED: the bounty, no
+    // At 100% with the last wave (3) ended AND every State camera by the zone down (GDD-D214, checked every tick) the block is LIBERATED: the bounty, no
     // more patrols, the usual 6 s Extract prompt. The cameras break any time (one hit, as a vault camera: RaidVaults.camRay and camBlast); a full
     // bar with a camera standing holds full, needs nobody inside, and the Crackdown keeps landing patrols (counting double, as after wave 4). No relays (initRelays is the
     // Uplink's), no terminal, no boss; only band 2's vault opens (RaidVaults.VaultShut). Every draw comes from the raid Rng in tick order.
@@ -45,9 +46,9 @@ namespace Hardlight.Sim
     {
         public bool HasLibZone;                       // the map has the Liberation mark (else the zone falls back to the extraction point)
         public float LibX, LibY, LibZ, LibR;          // the zone: centre on its floor, radius
-        public float LibFill;                         // 0..1, five segments; never drains
+        public float LibFill;                         // 0..1, five segments (three in First Light); never drains
         public int LibWavesEnded;                     // waves ended (kill count met and segment full)
-        public bool Liberated;                        // 100% with wave 5 ended
+        public bool Liberated;                        // 100% with the last wave (3) ended
         public bool LibStarted;                       // wave 1 has been called
         public int LibNext;                           // the wave called and not landed yet (0 none)
         public int LibCallAt = -1;                    // the tick it lands (beginWave)
@@ -56,21 +57,27 @@ namespace Hardlight.Sim
         /// <summary>GDD-D214: State cameras by the zone broken so far, the tick of the last (-1 none). Views poll and compare, or take HlEv.LibCamBroken.</summary>
         public int LibCamsBroken { get; private set; }
         public int LastLibCamTick { get; private set; } = -1;
-        bool libCamsAsked;                            // HlEv.LibCamsWait said (once: the fill full and wave 5 ended with a camera standing)
+        bool libCamsAsked;                            // HlEv.LibCamsWait said (once: the fill full and the last wave ended with a camera standing)
         /// <summary>GDD-D214: State cameras by the zone still standing (0 on any raid but a Liberation).</summary>
         public int LibCamsLeft { get { var cs = LibCameras; int n = 0; for (int i = 0; i < cs.Count; i++) if (!cs[i].Broken) n++; return n; } }
         /// <summary>GDD-D214 (4): the fill is full and wave 5 has ended, but a camera stands: "BREAK THE CAMERAS".</summary>
-        public bool LibCamsWait => !Liberated && LibWavesEnded >= Rules.Waves.Length && LibCamsLeft > 0;
+        public bool LibCamsWait => !Liberated && LibWavesEnded >= LibWaveCount && LibCamsLeft > 0;
         /// <summary>Living mechs inside and wave units contesting, as of this tick's fill step (the views and the HUD line).</summary>
         public int LibInside { get; private set; }
         public int LibContesting { get; private set; }
         int libSegShown, libLast = -1;
         bool libContested;
 
-        /// <summary>Segments full (0 to 5).</summary>
-        public int LibSegments => Math.Min(LibTune.Segments, (int)Math.Floor(LibFill * LibTune.Segments + 1e-4f));
+        /// <summary>The waves this Liberation runs: its rules' rows.</summary>
+        public int LibWaveCount => Rules.Waves.Length;   // 5, or 3 in the First Light mission (RulesProfile.ForFirstLight)
+        /// <summary>The zone bar's segments, one a wave: 5, or 3 in the First Light mission.</summary>
+        public int LibSegmentsTotal => Spec.FirstLight ? LibTune.FirstLightSegments : LibTune.Segments;
+        /// <summary>GDD-D251: this raid is the First Light mission (a Liberation whose spec says so).</summary>
+        public bool LibFirstLight => Spec.Kind == RaidKind.Liberation && Spec.FirstLight;
+        /// <summary>Segments full (0 to 5, 3 in First Light).</summary>
+        public int LibSegments => Math.Min(LibSegmentsTotal, (int)Math.Floor(LibFill * LibSegmentsTotal + 1e-4f));
         /// <summary>The fill's cap now: the wave in play's segment end (0 before wave 1 lands).</summary>
-        public float LibCap => Math.Min(1f, Math.Max(0, Wave) / (float)LibTune.Segments);
+        public float LibCap => Math.Min(1f, Math.Max(0, Wave) / (float)LibSegmentsTotal);
         /// <summary>The fill is held: somebody would fill it but a wave unit contests it.</summary>
         public bool LibHeld => LibContesting > 0;
         /// <summary>The wave in play has met its kill count (or has nothing left to kill) and waits on its segment: "HOLD THE ZONE".</summary>
@@ -127,7 +134,7 @@ namespace Hardlight.Sim
         {
             if (State != RaidState.Playing || Liberated) return;
             libFillStep(dt);
-            if (LibWavesEnded >= Rules.Waves.Length)   // GDD-D214 (3, 4): every wave ended; the bar holds full until the last camera falls
+            if (LibWavesEnded >= LibWaveCount)   // GDD-D214 (3, 4): every wave ended; the bar holds full until the last camera falls
             {
                 if (LibFill >= 1f - 1e-5f && LibCamsLeft == 0) liberate();
                 return;
@@ -166,7 +173,7 @@ namespace Hardlight.Sim
             float cap = LibCap;
             if (living > 0 && inside > 0 && contest == 0 && LibFill < cap)
             {
-                LibFill = Math.Min(cap, LibFill + dt / (LibTune.SegmentTime * LibTune.Segments) * inside / living);
+                LibFill = Math.Min(cap, LibFill + dt / (LibTune.SegmentTime * LibSegmentsTotal) * inside / living);
                 if (cap - LibFill < 1e-5f) LibFill = cap;
             }
             int seg = LibSegments;
@@ -241,7 +248,7 @@ namespace Hardlight.Sim
             LibWavesEnded = Wave; LibWaveCleared = false; TailT = 0;
             Emit(HlEv.WaveCleared, Wave);
             Emit(HlEv.LibWave, Wave, LibSegments, LibX, LibY, LibZ, LibFill);
-            if (Wave >= Rules.Waves.Length)
+            if (Wave >= LibWaveCount)
             {
                 int left = LibCamsLeft;
                 if (left == 0) { liberate(); return; }
@@ -252,7 +259,7 @@ namespace Hardlight.Sim
             Breather = Wave <= LibTune.EarlyWaves ? LibTune.EarlyBreather : LibTune.Breather;   // GDD-D242
         }
 
-        // 100% and wave 5 ended: the bounty once (to every living pilot, into mission scrap: the Sweep share applies when the mission banks),
+        // 100% and the last wave ended: the bounty once (to every living pilot, into mission scrap: the Sweep share applies when the mission banks),
         // then the usual Extract prompt; no patrol lands from here (crackPatrol).
         void liberate()
         {
@@ -322,11 +329,11 @@ namespace Hardlight.Sim
         /// ended: the living enemies, queue and pods cleared with no credit, the fill raised to their segments.</summary>
         public void DevLibJump(int n)
         {
-            n = Math.Max(1, Math.Min(Rules.Waves.Length, n));
+            n = Math.Max(1, Math.Min(LibWaveCount, n));
             Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Held.Clear(); LullT = 0; Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false; Liberated = false; libCamsAsked = false; clearPods();
             LibStarted = true; LibNext = 0; LibCallAt = -1; Breather = 0; LibWaveCleared = false;
-            LibWavesEnded = n - 1; LibFill = Math.Max(LibFill, (n - 1) / (float)LibTune.Segments); libSegShown = LibSegments;
+            LibWavesEnded = n - 1; LibFill = Math.Max(LibFill, (n - 1) / (float)LibSegmentsTotal); libSegShown = LibSegments;
             LibSector = libLast < 0 ? 0 : (libLast + 1) % LibTune.Sectors; libLast = LibSector;
             beginWave(n);
         }

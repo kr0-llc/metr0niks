@@ -160,6 +160,14 @@ namespace Metr0niks.Core
             w[1] = (int[])LibWave2.Clone(); r[1] = (int[])LibRoster2.Clone();
             p.Waves = w; p.Roster = r; p.Bosses = new int[0][];
         });
+        /// <summary>GDD-D251 (kr0 2026-12-01, only the First Light mission): the first FirstLightWaves rows of a Liberation's rules (apply after ForLiberation): rows 1 and 2 its own, row 3 the table's row 3 with its Elite; no wave 4 or 5.</summary>
+        public RulesProfile ForFirstLight() => With(p =>
+        {
+            var w = new int[FirstLightWaves][]; var r = new int[FirstLightWaves][];
+            for (int i = 0; i < FirstLightWaves; i++) { w[i] = (int[])Waves[i].Clone(); r[i] = (int[])Roster[i].Clone(); }
+            p.Waves = w; p.Roster = r;
+        });
+        public const int FirstLightWaves = 3;
         public const int LibWaves = 5, LibWave5Elites = 1, LibWave5Snipers = 1;   // GDD-D208: five waves; wave 5 = wave 4 + 1 Elite + 1 sniper
         /// <summary>GDD-D242 (architect defaults, kr0 settles in play): Liberation wave 1, dash and shoot: 4 riot drones (holding fire HlTune.OpeningGrace
         /// after landing), no walker; wave 2, the heavy: 4 drones and 2 Police walkers, no tick pack (the ticks first come on wave 3). { drones,

@@ -20,6 +20,10 @@ namespace Hardlight.Sim
         /// <summary>GDD-D213: First Light's training beats (RaidTutorial) run before the waves. Only a solo Liberation trains (OpFlow.SpecFor sets it for a
         /// solo pilot's first First Light); never on the wire (WireBytes leaves it out: co-op never trains), hashed only when set.</summary>
         public bool Tutorial;
+        /// <summary>GDD-D251 (kr0 2026-12-01): this raid is the First Light mission (op 1 step 0, solo or co-op, or its training): a Liberation of three waves and three
+        /// zone segments, its mobs at 75 percent health (the Elite at full) and wave 3 at 75 percent of its mobs. Every other Liberation is as GDD-D208 made it.
+        /// On the wire (the fifth spec byte); hashed only when set.</summary>
+        public bool FirstLight;
         MissionTune tune = new MissionTune();
         public MissionTune Tune { get => tune; set { tune = value; hashed = false; } }   // read-only once a raid is built: the hash form below is computed once per spec
         bool hashed, tuneDefault; float[] tuneWire;
@@ -32,7 +36,7 @@ namespace Hardlight.Sim
         /// <summary>GDD-D208: Liberation on the Undercity at an alert: hold the map's zone through five waves (RaidLiberation). No rule, no boss.</summary>
         public static RaidSpec Liberation(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert };
         /// <summary>GDD-D213: First Light as the tutorial: the Liberation at an alert with its training beats first.</summary>
-        public static RaidSpec FirstLightTraining(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert, Tutorial = true };
+        public static RaidSpec FirstLightTraining(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert, Tutorial = true, FirstLight = true };
         public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>
@@ -41,17 +45,18 @@ namespace Hardlight.Sim
         /// <summary>Whether the Furnace draft applies in this raid: op 2's Strike and Uplink raids, never the Convoy (the Convoy runs at normal heat).</summary>
         public bool FurnaceDraftOn => Rule == RaidRule.FurnaceDraft && Kind != RaidKind.Convoy;
 
-        /// <summary>The four enum bytes of the wire form (RaidSetup flag bit 3), so the Net assembly needs no reference to Gen.</summary>
-        public byte[] WireBytes() => new[] { (byte)Kind, (byte)Profile, (byte)Rule, (byte)Boss };
+        /// <summary>The five bytes of the wire form (four enums and the FirstLight flag) (RaidSetup flag bit 3), so the Net assembly needs no reference to Gen.</summary>
+        public byte[] WireBytes() => new[] { (byte)Kind, (byte)Profile, (byte)Rule, (byte)Boss, (byte)(FirstLight ? 1 : 0) };
         /// <summary>The spec those four bytes name, or null when one is out of range (a corrupt or newer message).</summary>
-        public static RaidSpec FromWire(int alert, byte kind, byte profile, byte rule, byte boss)
+        public static RaidSpec FromWire(int alert, byte kind, byte profile, byte rule, byte boss, byte firstLight = 0)
         {
-            if (kind > (byte)RaidKind.Liberation || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden) return null;
-            return new RaidSpec { Alert = alert, Kind = (RaidKind)kind, Profile = (ProfileId)profile, Rule = (RaidRule)rule, Boss = (BossKind)boss };
+            if (kind > (byte)RaidKind.Liberation || profile < (byte)ProfileId.Undercity || profile > (byte)ProfileId.FoundryBelt || rule > (byte)RaidRule.FurnaceDraft || boss > (byte)BossKind.Warden || firstLight > 1) return null;
+            return new RaidSpec { Alert = alert, Kind = (RaidKind)kind, Profile = (ProfileId)profile, Rule = (RaidRule)rule, Boss = (BossKind)boss, FirstLight = firstLight == 1 };
         }
 
         public void Hash(ref StateHasher h)
         {
+            if (FirstLight) h.U(0x71F1);   // GDD-D251: nothing unless the spec is First Light
             if (Tutorial) h.U(0x7E7A);   // GDD-D213: nothing unless the spec trains, so every other spec hashes as before
             if (!IsPlain) { h.U(0x5BEC); h.U((ulong)Kind); h.U((ulong)Profile); h.U((ulong)Rule); h.U((ulong)Boss); }
             if (!hashed) { tuneDefault = tune.IsDefault; tuneWire = tuneDefault ? null : tune.ToArray(); hashed = true; }   // no reflection or boxing per tick

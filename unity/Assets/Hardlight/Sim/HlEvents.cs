@@ -268,7 +268,7 @@ namespace Hardlight.Sim
         HazardSweep,     // every tick a sweep's arm swings (M4b's H8): A hazard id; X..Z the pivot on its floor; V the arm's angle (degrees, 0 along +x, 90 along +z); X2 the arm's length, Y2 the load's height over the floor, Z2 its band width
         // ---- Liberation (GDD-D208, RaidLiberation); appended, never renumber
         LibIncoming,     // A the wave called, B its sector (0 to 2, counter-clockwise from +x round the zone); X..Z the sector's middle LibTune.CallR out, on the zone's floor; V seconds until it lands (LibTune.CallAhead)
-        LibSegment,      // A segments now full (1 to 5), B the wave in play; X..Z the zone's centre; V the fill (0 to 1): the lock tick
+        LibSegment,      // A segments now full (1 to 5; 1 to 3 in the First Light mission), B the wave in play; X..Z the zone's centre; V the fill (0 to 1): the lock tick
         LibWave,         // A the wave that ended (its kill count met and its segment full; WaveCleared fires the same tick), B segments full; X..Z the zone's centre; V the fill
         LibContested,    // A 1 a wave unit on the ground stands in the zone while a mech is in it (the fill holds) / 0 no longer; B units contesting; X..Z the zone's centre
         Liberated,       // A the bounty each living pilot got (scrap), B pilots paid; X..Z the zone's centre. The Extract prompt (ChooseStart) follows the same tick

@@ -38,7 +38,12 @@ namespace Hardlight.Runtime
         {
             if (!s.IsOp) return null;
             var def = Ops.Get(s.OpId);
-            if (def != null && s.Kind == StepKind.Liberation) return RaidSpec.Liberation(s.Alert);   // GDD-D210: op 1's First Light is a Liberation (GDD-D208) on the Undercity
+            if (def != null && s.Kind == StepKind.Liberation)
+            {
+                var lib = RaidSpec.Liberation(s.Alert);
+                lib.FirstLight = MissionTitle(s) != null;   // GDD-D251 (kr0 2026-12-01): only the First Light mission (op 1 step 0) is the easier Liberation, solo and co-op
+                return lib;
+            }   // GDD-D210: op 1's First Light is a Liberation (GDD-D208) on the Undercity
             if (def == null || def.District != DistrictId.FoundryBelt) return null;
             switch (s.Kind)
             {
@@ -64,7 +69,7 @@ namespace Hardlight.Runtime
         {
             bool sweep = SweepShare(c, s);
             var spec = SpecFor(s, sweep);
-            if (spec != null && spec.Kind == RaidKind.Liberation && c != null && Opening.Trains(c.Save.Opening, solo, s.OpId, s.Step, sweep || c.Progress != null && c.Progress.Sweep)) spec.Tutorial = true;
+            if (spec != null && spec.Kind == RaidKind.Liberation && c != null && Opening.Trains(c.Save.Opening, solo, s.OpId, s.Step, sweep || c.Progress != null && c.Progress.Sweep)) { spec.Tutorial = true; spec.FirstLight = true; }
             return spec;
         }
 

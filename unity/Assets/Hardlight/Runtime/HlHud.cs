@@ -626,8 +626,8 @@ namespace Hardlight.Runtime
             endTitle.color = won ? PInk.Cyan : PInk.Pink;
             int kills = 0; foreach (var m in r.Mechs) kills += m.Kills;
             endBody.text = won
-                ? $"{(r.Responses ? "Uplink hacked." : "Five waves held.")} You banked {r.Banked} scrap.\n{kills} kills, {r.District.Broken + r.District.Fallen} pieces of the district down, {r.Clock:0} s."
-                : $"Down {(r.Responses ? Ui.PlayerWords.StageWords(r.UplinkStage, r.RelaysPlaced, ExtractHud.BossKindOf(r) == BossKind.Warden ? "WARDEN" : "JUGGERNAUT").ToLowerInvariant() : "on wave " + r.Wave + " of " + RulesProfile.Default.Waves.Length)}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";   // GDD-D228 (5): an Uplink raid by stage
+                ? $"{(r.Responses ? "Uplink hacked." : (r.Spec.Kind == RaidKind.Liberation && r.Spec.FirstLight ? "Three waves held." : "Five waves held."))} You banked {r.Banked} scrap.\n{kills} kills, {r.District.Broken + r.District.Fallen} pieces of the district down, {r.Clock:0} s."
+                : $"Down {(r.Responses ? Ui.PlayerWords.StageWords(r.UplinkStage, r.RelaysPlaced, ExtractHud.BossKindOf(r) == BossKind.Warden ? "WARDEN" : "JUGGERNAUT").ToLowerInvariant() : "on wave " + r.Wave + " of " + r.Rules.Waves.Length)}. The scrap you carried is lost.\n{kills} kills, {r.Clock:0} s.";   // GDD-D228 (5): an Uplink raid by stage
         }
 
         int localIdx;   // the local pilot's mech, set each Tick: only their refused casts toast

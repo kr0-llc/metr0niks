@@ -169,9 +169,9 @@ namespace Hardlight.Netplay
             }
             if ((flags & RaidSetup.SpecBit) != 0)
             {
-                byte k = b.ReadByte(), pf = b.ReadByte(), ru = b.ReadByte(), bo = b.ReadByte();
-                s.Spec = RaidSpec.FromWire(s.Level, k, pf, ru, bo);
-                if (s.Spec == null) throw new InvalidDataException("raid spec out of range (kind " + k + ", profile " + pf + ", rule " + ru + ", boss " + bo + ")");
+                byte k = b.ReadByte(), pf = b.ReadByte(), ru = b.ReadByte(), bo = b.ReadByte(), fl = b.ReadByte();   // protocol 125: the FirstLight byte
+                s.Spec = RaidSpec.FromWire(s.Level, k, pf, ru, bo, fl);
+                if (s.Spec == null) throw new InvalidDataException("raid spec out of range (kind " + k + ", profile " + pf + ", rule " + ru + ", boss " + bo + ", first light " + fl + ")");
             }
             if ((flags & RaidSetup.MissionBit) != 0)
             {

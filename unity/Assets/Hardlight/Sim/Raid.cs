@@ -230,7 +230,7 @@ namespace Hardlight.Sim
             Spec = spec ?? RaidSpec.Uplink();
             Rules = rules ?? RulesProfile.Default;
             if (Spec.Boss == BossKind.Warden && !WaveTable.WardenSwitch(Rules)) Rules = Rules.With(p => p.Bosses = new[] { new[] { 5, 1, (int)BossKind.Warden } });   // GDD-D187 (D133's switch, asked for by the spec): the Warden is wave 5's boss and wave 3 keeps its Elite (no Juggernaut); only the boss table changes, a custom profile keeps the rest
-            if (Spec.Kind == RaidKind.Liberation) Rules = Rules.ForLiberation();   // GDD-D208: five waves, wave 5 = wave 4 + an Elite and a sniper, no boss
+            if (Spec.Kind == RaidKind.Liberation) { Rules = Rules.ForLiberation(); if (Spec.FirstLight) Rules = Rules.ForFirstLight(); }   // GDD-D208: five waves, wave 5 = wave 4 + an Elite and a sniper, no boss; GDD-D251: the First Light mission is rows 1 to 3 only
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
@@ -730,7 +730,7 @@ namespace Hardlight.Sim
             WaveTable.Roster(Rules, n, LevelNo, swarm, out int snipers, out int ticks, out int bulwarks);
             byte dc = swarm ? (byte)(0 | SwarmBit) : (byte)0, tc = swarm ? (byte)(4 | SwarmBit) : (byte)4;
             if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
-            if (Spec.Kind == RaidKind.Liberation && n >= HlTune.LibCountFromWave)   // kr0 2026-12-01 (879b0221): shorter waves 3 to 5
+            if (LibFirstLight && n >= HlTune.LibCountFromWave)   // kr0 2026-12-01 (879b0221): shorter waves 3 to 5
             { drones = HlTune.LibCount(drones); walkers = HlTune.LibCount(walkers); snipers = HlTune.LibCount(snipers); ticks = HlTune.LibCount(ticks); bulwarks = HlTune.LibCount(bulwarks); }
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)
@@ -739,7 +739,7 @@ namespace Hardlight.Sim
             int extra = HlTune.CrackWaveExtra(crackTier); byte extraCode = crackTier >= HlTune.CrackWaveWalkerFrom ? (byte)1 : (byte)0;
             if (boss && elites > 0) elites--;
             // drop order (GDD Wave pacing): the boss slot, then Bulwarks and walkers, snipers, drones, and last the tick pack (it lands together)
-            if ((n == 4 || n == 5 && Spec.Kind == RaidKind.Liberation) && HlTune.Wave4Groups >= 3)   // GDD-D208: Liberation's wave 5 lands in three groups too
+            if ((n == 4 || n == 5 && Spec.Kind == RaidKind.Liberation) && HlTune.Wave4Groups >= 3)   // GDD-D208: Liberation's wave 5 lands in three groups too (the First Light mission has no wave 4 or 5: its wave 3 stays one group, it opens with its ticks)
             {
                 // GDD-D155: three groups, a lull between: Elites, walkers and half the drones; Bulwarks, snipers and the rest; the tick pack.
                 int d1 = (drones + 1) / 2;
@@ -1067,7 +1067,7 @@ namespace Hardlight.Sim
                 e.Hp *= HlTune.CrackHpMul(ct);
                 if (ct >= HlTune.CrackScaleFrom) e.DmgMul *= HlTune.CrackDmgMul(ct);
             }
-            if (Spec.Kind == RaidKind.Liberation && kind != EnemyKind.Boss && kind != EnemyKind.Part) e.Hp *= HlTune.LibHpMul;   // kr0 2026-12-01 (879b0221): lighter mobs in a Liberation (First Light is one)
+            if (LibFirstLight && kind != EnemyKind.Boss && kind != EnemyKind.Part && !e.Elite) e.Hp *= HlTune.LibHpMul;   // kr0 2026-12-01 (GDD-D251): the Elite is full strength;   // kr0 2026-12-01 (879b0221): lighter mobs in a Liberation (First Light is one)
             if (swarmNext && (kind == EnemyKind.Drone || kind == EnemyKind.Tick)) { e.SwarmUnit = true; e.Hp *= Rules.SwarmHp; }   // GDD-D244: half max health
             e.MaxHp = e.Hp; e.Cd = Math.Max(e.Cd, 0.6f + Rng.Float());
             armElite(e);   // GDD-D142: the Riot Captain's kit (switch RulesProfile.EliteKit)
