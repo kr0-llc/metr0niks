@@ -36,6 +36,15 @@ assert.match(acct, /window\.HlAccount = HlAccount/); ok();
 assert.match(acct, /const ITCH_URL = "https:\/\/kr0nies\.itch\.io\/metr0niks"/); ok();
 assert.match(acct, /greatly reduced performance/); ok();
 assert.ok(!/if \(!fb \|\| st\.mode === "google"\) return;/.test(acct), "the warning is shown to signed-in and guest-only visitors too"); ok();
+// kr0 2026-12-01: warning first (I'M OK WITH LESS), then the sign-in card, and only then the game loads; nothing is remembered between loads
+assert.match(acct, /I'M OK WITH LESS/); ok();
+assert.ok(!/sessionStorage/.test(acct), "every load walks the warning and the sign-in choice again"); ok();
+assert.match(acct, /if \(gate\) gate\.open\(\)/, "the gate opens only after the choice"); ok();
+const gateJs = fs.readFileSync(path.join(app, "shell/gate.js"), "utf8");
+assert.match(gateJs, /window\.HlGate = gate/); ok();
+assert.match(gateJs, /if \(!gate\.claimed\)/, "a page without a working account layer still loads"); ok();
+const tpl = fs.readFileSync(path.join(root, "unity/Assets/WebGLTemplates/Metr0niks/index.html"), "utf8");
+assert.match(tpl, /else if \(window\.HlGate\) window\.HlGate\.then\(start\);/, "the template waits for the gate"); ok();
 assert.ok(!/href="downloads\//.test(acct), "no links to download files the web app does not host"); ok();
 for (const k of ["state", "loadSave", "writeSave", "signIn", "signOut"]) { assert.match(acct, new RegExp(`\\b${k}\\b`)); ok(); }
 
@@ -43,6 +52,7 @@ const page = "<html><body><header class=\"top\"></header>\n    <script>var a=1;<
 const once = injectAccount(page);
 assert.ok(once.indexOf(MARK) < once.indexOf("<script>var"), "account tags come before the loader"); ok();
 assert.ok(once.indexOf("account/intake.js") < once.indexOf("<script>var"), "the intake catches posts before the page's scripts run"); ok();
+assert.ok(once.indexOf("account/gate.js") < once.indexOf("<script>var"), "the gate exists before the template's loader runs"); ok();
 assert.equal(injectAccount(once), once, "injecting twice changes nothing"); ok();
 assert.throws(() => injectAccount("<html></html>")); ok();
 

@@ -149,41 +149,75 @@ async function signIn() {
   }
 }
 
-// ---- the landing modal (kr0 2026-12-01): every visitor first reads that the browser build runs far slower than the desktop
-// one, with a link to the latest download on itch. A signed-out visitor with Firebase running also picks Guest or Sign in with
-// Google; everyone else gets PLAY IN BROWSER ANYWAY. Shown once per browser tab (sessionStorage) while the game loads behind it.
-const CHOICE_KEY = "hl_acct_choice";
+// ---- the gate (kr0 2026-12-01). Every page load: the page stays dark (gate.js), the warning glitches in from the dark and
+// the visitor has to press I'M OK WITH LESS; the card then glitches over to the sign-in choice; once they pick, the page
+// glitches in and only then does the game start loading (window.HlGate). Nothing is remembered between loads, and signing
+// out reloads the page, so the whole walk starts again from the warning.
 const ITCH_URL = "https://kr0nies.itch.io/metr0niks";
-function landing() {
-  const pick = fb && st.mode !== "google";
-  try { if (sessionStorage.getItem(CHOICE_KEY)) return; } catch (e) {}
-  const wrap = document.createElement("div"); wrap.className = "acct-land";
-  wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "acct-perf-h");
-  wrap.innerHTML = `<div class="acct-card">
-      <div class="acct-desk">
-        <div class="acct-desk-row"><b id="acct-perf-h">THE BROWSER VERSION IS MUCH SLOWER</b></div>
+const gate = window.HlGate;
+if (gate) gate.claimed = true;
+const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function glitch(el) { el.classList.remove("hl-glitch"); void el.offsetWidth; el.classList.add("hl-glitch"); }
+function openGate() {
+  document.documentElement.classList.remove("hl-gate");
+  const page = document.getElementById("page");
+  if (page && !calm()) glitch(page);
+  if (gate) gate.open();
+}
+let wrap = null;
+function card(html) {
+  const c = wrap.querySelector(".acct-card");
+  c.innerHTML = html;
+  if (!calm()) glitch(c);
+  return c;
+}
+function warnStep() {
+  wrap = document.createElement("div"); wrap.className = "acct-land";
+  wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "acct-land-h");
+  wrap.innerHTML = '<div class="acct-card"></div>';
+  document.body.appendChild(wrap);
+  const c = card(`<div class="acct-desk">
+        <div class="acct-desk-row"><b id="acct-land-h">THE BROWSER VERSION IS MUCH SLOWER</b></div>
         <p>Metr0niks in a browser runs with greatly reduced performance: lower frame rate, long loads and less responsive controls. For the real game, download the latest Windows, Mac or Linux build from itch. It is free.</p>
         <div class="acct-desk-actions">
           <a class="acct-btn acct-dl" href="${ITCH_URL}" target="_blank" rel="noopener">DOWNLOAD FROM ITCH.IO</a>
         </div>
       </div>
-      ${pick ? `<h2>OR PLAY IN THE BROWSER</h2>
-      <p>The web build is loading behind this.</p>
+      <div class="acct-opts"><button type="button" class="acct-opt" data-k="ok"><b>I'M OK WITH LESS</b><span>Play in the browser anyway.</span></button></div>`);
+  c.querySelector('[data-k="ok"]').onclick = () => { HlAccount.ready.then(loginStep); };
+  c.querySelector('[data-k="ok"]').focus();
+}
+function loginStep() {
+  const done = () => { wrap.remove(); wrap = null; openGate(); };
+  if (st.mode === "google") {
+    const c = card(`<h2 id="acct-land-h">WELCOME BACK</h2>
+      <p>Signed in as <b class="acct-name"></b>. Your save is in the cloud.</p>
       <div class="acct-opts">
-        <button type="button" class="acct-opt" data-k="google"><b>SIGN IN WITH GOOGLE</b><span>Your save is kept in the cloud. Pick it up in any browser.</span></button>
+        <button type="button" class="acct-opt" data-k="go"><b>CONTINUE</b><span>Load the game with your cloud save.</span></button>
+        <button type="button" class="acct-opt" data-k="out"><b>SIGN OUT</b><span>Start again as someone else.</span></button>
+      </div>`);
+    c.querySelector(".acct-name").textContent = st.name;
+    c.querySelector('[data-k="go"]').onclick = done;
+    c.querySelector('[data-k="out"]').onclick = () => signOut();
+    c.querySelector('[data-k="go"]').focus();
+    return;
+  }
+  const c = card(`<h2 id="acct-land-h">HOW DO YOU WANT TO PLAY?</h2>
+      <p>The game starts loading once you pick.</p>
+      <div class="acct-opts">
+        ${fb ? '<button type="button" class="acct-opt" data-k="google"><b>SIGN IN WITH GOOGLE</b><span>Your save is kept in the cloud. Pick it up in any browser.</span></button>' : ""}
         <button type="button" class="acct-opt" data-k="guest"><b>PLAY AS GUEST</b><span>No account. Your save stays in this browser only.</span></button>
       </div>
-      <small>Signing in shares your Google name and email with Metr0niks, only to keep your save.</small>` : `<p>The web build is loading behind this.</p>
-      <div class="acct-opts"><button type="button" class="acct-opt" data-k="guest"><b>PLAY IN BROWSER ANYWAY</b><span>Expect a lower frame rate than the download.</span></button></div>`}
-    </div>`;
-  const close = (k) => { try { sessionStorage.setItem(CHOICE_KEY, k); } catch (e) {} wrap.remove(); document.removeEventListener("keydown", esc); };
-  const esc = (e) => { if (e.key === "Escape") close(st.mode === "google" ? "google" : "guest"); };
-  wrap.querySelector('[data-k="guest"]').onclick = () => close(st.mode === "google" ? "google" : "guest");
-  const g = wrap.querySelector('[data-k="google"]');
-  if (g) g.onclick = async () => { if (await signIn()) close("google"); };
-  document.addEventListener("keydown", esc);
-  document.body.appendChild(wrap);
-  wrap.querySelector(".acct-dl").focus();
+      ${fb ? "<small>Signing in shares your Google name and email with Metr0niks, only to keep your save.</small>" : ""}`);
+  c.querySelector('[data-k="guest"]').onclick = done;
+  const g = c.querySelector('[data-k="google"]');
+  if (g) g.onclick = async () => { if (await signIn()) done(); };
+  (g || c.querySelector('[data-k="guest"]')).focus();
+}
+function landing() {
+  if (!gate) return;
+  if (document.body.classList.contains("nogame")) { openGate(); return; }   // the page already says this browser cannot play
+  warnStep();
 }
 // Signing out resets the game (kr0, 2026-11-23): the signed-in player's local copy of the save (Unity's IndexedDB files under
 // .../hardlight/) is deleted, so the next player on this browser starts fresh and a different account never inherits it, then
@@ -215,7 +249,6 @@ async function signOut() {
   signingOut = true;
   try { await fb.a.signOut(fb.auth); } catch (e) { console.warn("[account] sign out", e); }
   await clearLocalSave();
-  try { sessionStorage.removeItem(CHOICE_KEY); } catch (e) {}
   location.reload();
 }
 
@@ -287,8 +320,7 @@ const HlAccount = {
   gameStarted() { gameStarted = true; }
 };
 window.HlAccount = HlAccount;
-HlAccount.ready = boot().then(() => {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", landing); else landing();
-});
+HlAccount.ready = boot();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", landing); else landing();
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => render());
 else render();

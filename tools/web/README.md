@@ -25,7 +25,7 @@ The hosted game at https://metr0niks.web.app has its own release, separate from 
 2. Check it: `npx firebase-tools serve --only hosting` in that `webapp/`, play one raid in Chrome as a guest; note the title and raid heap (the build logs it; 4 GB is the cap, the last measured raid peak was 2.08 GB on 2026-11-26) and the time to the drop.
 3. On kr0's go: `npm run web:deploy -- --no-build --go`, then `curl -s https://metr0niks.web.app/version.json` names the new build.
 
-Every visitor sees the landing card first: the browser build is much slower, with a link to the itch download (`webapp/shell/account.js`).
+Every load of the hosted page (kr0 2026-12-01): the page stays dark (`webapp/shell/gate.js`), the warning glitches in (the browser build is much slower, a link to the itch download, I'M OK WITH LESS), the card glitches over to the sign-in choice (Google or guest; a signed-in player gets CONTINUE or SIGN OUT), and only after the pick does the page glitch in and the game start loading (the template's `HlGate.then(start)`). Signing out reloads, so it starts again from the warning. Nothing is remembered between loads. The template change needs a new WebGL build to take effect.
 
 ## Auto deploy (off; deploys run only on kr0's ask)
 

@@ -139,7 +139,8 @@
         document.body.classList.add("nogame");
         if (!mobile && noGl) document.getElementById("nogame-text").textContent = "This browser cannot run the game (it needs WebGL 2 and WebAssembly). Try the current Chrome, Edge or Firefox on a computer.";
         document.getElementById("nogame").classList.add("show");
-      } else start();
+      } else if (window.HlGate) window.HlGate.then(start);   // the web app (webapp/shell/gate.js) loads the game only after the visitor picks how to play
+      else start();
 
       function start() {
         let canvas = document.querySelector("#unity-canvas");
