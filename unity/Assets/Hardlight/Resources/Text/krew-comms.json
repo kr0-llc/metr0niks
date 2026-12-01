@@ -629,6 +629,36 @@
         "faction.crew"
       ],
       "edited": "[Draft] P2 placeholder by the implementer 2026-11-30 (DP-2): lore-writer drafts 3, critic keeps; kr0 picks. Barks, 8 words at most"
+    },
+    {
+      "event": "LibWave1Hint",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.first-light-wave1-hint.1",
+      "variants": [
+        "Four drones, four seconds till they fire: dash in, shoot."
+      ],
+      "lore": [
+        "char.dz33",
+        "enemy.riot-drone",
+        "faction.crew"
+      ],
+      "edited": "[Draft] GDD-D242 (3), implementer 2026-12-01: #1 of the critic's three (content/text/_proposed/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 1 is called; kr0 picks"
+    },
+    {
+      "event": "LibWave2Hint",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "dialogue.first-light-wave2-hint.1",
+      "variants": [
+        "Two walkers: hold right mouse, release on the ring."
+      ],
+      "lore": [
+        "char.dz33",
+        "enemy.police-walker",
+        "faction.crew"
+      ],
+      "edited": "[Draft] GDD-D242 (3), implementer 2026-12-01: #1 of the critic's three (content/text/_proposed/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 2 is called; kr0 picks"
     }
   ]
 }

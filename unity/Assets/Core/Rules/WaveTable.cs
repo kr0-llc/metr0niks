@@ -27,6 +27,14 @@ namespace Metr0niks.Core
             ticks = Math.Min(rules.TickCap, (int)Math.Round(r[1] * LevelScale.DroneCount(rules, level)));
         }
 
+        /// <summary>GDD-D242: the first wave whose roster holds ticks (2 on the shared table, 3 in a Liberation); it opens with its tick pack, so
+        /// Spooky J's dash-off line rides on the first ticks the pilot meets. 0 when no row has ticks.</summary>
+        public static int FirstTickWave(RulesProfile rules)
+        {
+            for (int i = 0; i < rules.Roster.Length; i++) if (rules.Roster[i].Length > 1 && rules.Roster[i][1] > 0) return i + 1;
+            return 0;
+        }
+
         // True when this wave at this level holds a boss in place of an Elite .
         public static bool HasBoss(RulesProfile rules, int wave, int level) => BossOf(rules, wave, level, out _);
 

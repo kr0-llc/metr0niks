@@ -1,0 +1,96 @@
+{
+  "request_id": "2026-12-01-first-light-wave-hints",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "dialogue.first-light-wave1-hint.1",
+      "slot": "wave1-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "dialogue.first-light-wave1-hint.2",
+      "slot": "wave1-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "dialogue.first-light-wave1-hint.3",
+      "slot": "wave1-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "dialogue.first-light-wave1-hint.4",
+      "slot": "wave1-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "dialogue.first-light-wave1-hint.5",
+      "slot": "wave1-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "dialogue.first-light-wave2-hint.1",
+      "slot": "wave2-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "dialogue.first-light-wave2-hint.2",
+      "slot": "wave2-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": true
+    },
+    {
+      "id": "dialogue.first-light-wave2-hint.3",
+      "slot": "wave2-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "dialogue.first-light-wave2-hint.4",
+      "slot": "wave2-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.8,
+      "kept": false
+    },
+    {
+      "id": "dialogue.first-light-wave2-hint.5",
+      "slot": "wave2-hint",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    }
+  ]
+}

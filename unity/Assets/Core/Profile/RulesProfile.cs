@@ -144,9 +144,16 @@ namespace Metr0niks.Core
             }
             w[LibWaves - 1] = new[] { w[3][0], w[3][1], w[3][2] + LibWave5Elites };
             r[LibWaves - 1] = new[] { r[3][0] + LibWave5Snipers, r[3][1], r[3][2] };
+            // GDD-D242: waves 1 and 2 are a Liberation's own, one lesson each (the shared table stays the Uplink's responses)
+            w[0] = (int[])LibWave1.Clone(); r[0] = (int[])LibRoster1.Clone();
+            w[1] = (int[])LibWave2.Clone(); r[1] = (int[])LibRoster2.Clone();
             p.Waves = w; p.Roster = r; p.Bosses = new int[0][];
         });
         public const int LibWaves = 5, LibWave5Elites = 1, LibWave5Snipers = 1;   // GDD-D208: five waves; wave 5 = wave 4 + 1 Elite + 1 sniper
+        /// <summary>GDD-D242 (architect defaults, kr0 settles in play): Liberation wave 1, dash and shoot: 4 riot drones (holding fire HlTune.OpeningGrace
+        /// after landing), no walker; wave 2, the heavy: 4 drones and 2 Police walkers, no tick pack (the ticks first come on wave 3). { drones,
+        /// walkers, Elites } and { snipers, ticks, Bulwarks }, as Waves and Roster. Read only by ForLiberation.</summary>
+        public static readonly int[] LibWave1 = { 4, 0, 0 }, LibRoster1 = { 0, 0, 0 }, LibWave2 = { 4, 2, 0 }, LibRoster2 = { 0, 0, 0 };
 
         // A copy with edits: RulesProfile.Default.With(p => p.RingGood = 0.4f). Default itself is never edited.
         public RulesProfile With(Action<RulesProfile> edit)
