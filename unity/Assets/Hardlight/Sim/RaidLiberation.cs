@@ -22,6 +22,7 @@ namespace Hardlight.Sim
         public const float CallR = 80f;              // the called point (LibIncoming's X, Z): the sector's middle this far out
         public const int Bounty = 30;                // LIBERATED: scrap x the alert's scrap scale, to every living pilot, once a run
         public const float PodLo = 15f, PodHi = 40f; // pods land this far from the zone's centre
+        public const int FirstLightLateFromWave = 2;   // kr0 2026-12-01 (D251): in the three-wave First Light mission the time counts double from wave 2's end
         public const int LateFromWave = 4;           // Crackdown time counts double (HlTune.CrackLateMul) from this wave's end
         public const int VaultBand = 2;              // the one vault band a Liberation opens (default, a kr0 question)
         public const int Cameras = 3;                // GDD-D214: the State cameras by the zone (the map's lib-camera marks); all down before LIBERATED
