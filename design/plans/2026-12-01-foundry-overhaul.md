@@ -116,6 +116,29 @@ kr0: "foundry v2 should use the industrial environment bundle pack i got from gu
 
 Axis check for V3: the voxelizer maps Blender x to map x and Blender y to map z; the FBX export is Y-up, forward -Z, so a piece may come in mirrored or turned. V3 verifies one hero against its voxel footprint before placing the rest.
 
+## 3.10 Foundry v2 layout for SailOut: huge, vertical, a war works (kr0, 2026-12-01 17:58Z)
+
+kr0: "I looked the concept art where the factory had more usable vertical space. The level should be huge. Remember at least one section should read as the state is making war machines. Feel free to use protofactor assets or neon bundle assets as needed." So SailOut's Foundry v2 gets **its own layout** (`unity/Assets/SailOut/Foundry/FoundryV2Layout.json`, written by `tools/maps/foundry_v2_compose.py`); `foundry2.json` stays Hardlight's testbed. Units are SailOut world metres, x east, z north, y up, origin at the south-west corner. Bell-E jumps about 3.7 m and jet-jumps about 8 m, so the tiers are **ground (0)**, **deck (8 m, one jet-jump up)** and **high deck (16 m, by ramps or stairs)**, plus a **sunken pit (-15 m)**.
+
+| Zone | Rect (x0, z0, x1, z1) | Pieces | Vertical play |
+| --- | --- | --- | --- |
+| Rail depot, insertion | 0, 0, 180, 220 | tank cars, sidings, Lights_C | ground |
+| Pipe canyon | 150, 110, 660, 180 | pack buildings both sides 30 to 50 m, stacked pipe racks (Mega_pipes, Steel_refinrey_pipes) | catwalks at 8 m on both sides, crossings at 16 m, stairs every 120 m |
+| Refinery quarter | 280, 240, 440, 440 | Steel_refinery_assembly, Steel_refinery_01-02, Steel_refinery_03..09 | the stove platforms and casting deck at 8 m, the furnace gallery at 16 m |
+| **War works (assembly hall)** | 540, 290, 900, 420 | Mega_factory_assembly_02 (351 x 115 x 136, long axis east-west) as the hall shell; inside, an assembly line of ProtoFactor war machines | gantry walkways at 8 and 16 m along both long walls, stairs at each end, an overhead crane bay; the hall's north face opens onto the Warden's floor |
+| Warden's floor | disc at (720, 520), r 63 | clear floor; finished war machines parked round the rim (ProtoFactor quadrupeds in Army tint), Crane pieces | four perch decks at 8 m outside the disc, a 16 m crane walk |
+| Conveyor bridge | from (440, 430) to (700, 700) | Grain_terminal_assembly (86 x 285 x 38) | a raised route at 16 m linking the refinery to the reactor, ramps at both ends |
+| Reactor | 900, 600, 1180, 880 | Cooling_tower_assembly x2, Generator_B_assembly, Generator_A parts | the generator roofs at 8 m |
+| Tank farm | 60, 560, 260, 740 | Clarifier_assembly, Oil_plant | a catwalk at 8 m over the basins |
+| Slag pit | 700, 40, 915, 190 | Ground_04_a (215 x 145, relief) | a sunken lower tier at -15 m with ramps |
+| Edge and skyline | the whole rim | Mega_factory_assembly, Mega_pipes_01-06_assembly, Antenna, tall stacks | landmarks only |
+
+Map 1200 x 900 m. Convoy: depot (90, 145), east through the canyon to (660, 145), north along the hall's west side (x 520) to (520, 470), east along the floor's south rim to the dock at (1000, 470). Uplink relays: tank-farm catwalk (8 m), the conveyor bridge top (16 m), the war works floor (0). Sabotage zones: tank farm, the refinery's stove platform (8 m), the reactor.
+
+**The war works** must read at a glance as "the State is making war machines": a 300 m line along the hall with six stations: (1) frame jigs with bare ProtoFactor frames (armour and weapons hidden), (2) a crane lowering armour plates onto a frame, (3) weapon fitting (separate cannon, missile-rack and gatling prefabs on racks beside half-armed mechs), (4) paint and inspection in red light, (5) a test bay with a finished quadruped under lights, (6) rows of finished war machines rolling out through the north doors onto the Warden's floor. Sparks (particles), sodium and red light, State signage from the Neon bundle (no teal).
+
+Tasks: **F1** layout data and compose script (Sonnet, no Editor); **F2** builder reads the new layout, decks, ramps, stairs with colliders (Sonnet); **F3** the war works dressing in its own file (Sonnet); **F4** build, captures, a Bell-E walk check of every tier (shared Editor turn).
+
 ## 4. Architecture
 
 - **Kit provider `iz`.** `art/hardlight/kit/iz/blender/iz_census.py` (list every pack object: size, triangles, materials) and `iz_export.py` (pick list in `iz_pieces.json`: decimate to budget, drop textures, palette vertex colours, origin at the footprint centre on the ground, GLB out). `shape_bake.py` gains an `iz` target and writes `Gen/Kit/IzKitShapes.g.cs` (`iz/<set>/<piece>`, the same v1 runs format as `UcKitShapes.g.cs`). `KitShapeSet` adds the provider. Views mount `iz-bldg-<piece>` through `HlMeshRefs`, as the Undercity kit does.
