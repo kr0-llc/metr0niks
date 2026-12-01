@@ -14,3 +14,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-tdd-d58 | TDD-D58 (2026-12-01) | accept |  | as part of the foundrylab so i can switch between foundry v1 (hardlight) and foundry v2 (sailout)  | 2026-12-01T02:58:44.327Z |
 | dec-gdd-d238 | GDD-D238 (2026-12-01) | accept |  | a new Foundry 2 drawn for the pack and the three missions | 2026-12-01T02:58:05.606Z |
 | dec-tdd-d56 | TDD-D56 (2026-11-30) | accept |  |  | 2026-12-01T02:58:58.764Z |
+| text-2026-11-23-convoy-radio | 2026-11-23-convoy-radio | accept |  |  | 2026-12-01T04:04:24.076Z |
+| text-2026-11-30-alert-level-names | 2026-11-30-alert-level-names | accept |  |  | 2026-12-01T04:04:36.755Z |

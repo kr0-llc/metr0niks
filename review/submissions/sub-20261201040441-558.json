@@ -1,0 +1,30 @@
+{
+  "id": "sub-20261201040441-558",
+  "at": "2026-12-01T04:04:41.558Z",
+  "status": "new",
+  "via": "desk",
+  "count": 2,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "text-2026-11-23-convoy-radio",
+      "title": "2026-11-23-convoy-radio",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: move the lines out of content/text/_proposed/"
+    },
+    {
+      "id": "text-2026-11-30-alert-level-names",
+      "title": "2026-11-30-alert-level-names",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: move the lines out of content/text/_proposed/"
+    }
+  ]
+}

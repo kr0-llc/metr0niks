@@ -6249,12 +6249,12 @@
       "done": false
     },
     "text-2026-11-23-convoy-radio": {
-      "mark": "change",
-      "note": "change impound to something cooler like kill switch. like the state can kill the vehicle. the krew has hacked it temporarily. so maybe the timer is a countdown to the krew 'losing the firewall' or 'if we lose the firewall, the state can activate their kill switch and we'll be cooked for n0thing!\"",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "submission": "sub-20261201021618-140",
-      "rev": "afc68bdc",
-      "at": "2026-12-01T02:10:03.299Z",
+      "submission": "sub-20261201040441-558",
+      "rev": "a51c0e8f",
+      "at": "2026-12-01T04:04:24.076Z",
       "done": false
     },
     "art-asset-113": {
@@ -6270,9 +6270,9 @@
       "mark": "accept",
       "note": "",
       "keep": [],
-      "submission": "sub-20261201021618-140",
-      "rev": "08bbb166",
-      "at": "2026-12-01T02:10:51.866Z",
+      "submission": "sub-20261201040441-558",
+      "rev": "813682c6",
+      "at": "2026-12-01T04:04:36.755Z",
       "done": false
     },
     "dec-gdd-d239": {
