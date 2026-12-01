@@ -15,7 +15,13 @@ namespace SailOut
         public float Health = 60f, Max = 60f;
         public float Hover = 8f, Speed = 11f, Engage = 40f, Near = 18f, Far = 26f, Tell = 0.45f, FireEvery = 1.7f, Keep = 2.5f, HoldFire = 4f;
         public bool Response;                          // from a splice's burst: not counted by the stream's cap
+        // Relay guards (R-4): asleep on its post until SoDrones wakes it, then it hunts like any drone; it flies home when SoDrones puts it back to sleep.
+        public bool Guard, Asleep, Marked;
+        public Vector3 Post;
+        public float FarT;                             // seconds more than 120 m from the pilot (a response unit drops in again after 10 s)
         public bool Dead { get; private set; }
+        public bool Lifting { get; private set; }      // the stream stopped: flying up, paying nothing, gone in 2 s
+        float liftT;
         public Animator Anim;
         public float ModelYaw;
 
@@ -24,6 +30,12 @@ namespace SailOut
         Vector3 vel;
         float orbit = 1f, orbitT, holdUntil, fireCd, tellT = -1f, flash, hitT, groundT, groundY = float.NaN, losT, glow;
         bool los, combat;
+        float deathT, toIdleAt = -1f, combatT, spin;
+        // Orb_01 clips (the pack has 12, no death, attack or separate idle clip): IdleFlyNormal (hover and fly, 2 s loop), IdleFlyCombat (hover with
+        // guns up), FlyNormalToFlyCombat and IdleFlyCombatToFlyNormal (2 s one-shots), GetHit{Front,Back,Left,Right}{Normal,Combat} (0.67 s, picked by
+        // the side the hit came from and the stance). The 0.45 s fire tell has no clip: it is the pink glow and the stance. The death is the combat
+        // hit clip plus a 0.5 s tumble and fall, then the pop.
+        void StanceUp() { if (combat) return; combat = true; combatT = Time.time; Play("FlyNormalToFlyCombat", 0.15f); toIdleAt = Time.time + 2f; }
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -51,30 +63,62 @@ namespace SailOut
         public bool Hit(float dmg, Vector3 at, Vector3 push)
         {
             if (Dead) return false;
+            Wake();
             Health -= dmg; flash = 0.12f;
             vel += new Vector3(push.x, push.y * 0.3f, push.z) * 0.5f;
             var l = transform.InverseTransformPoint(at); l.y = 0f;
             string side = Mathf.Abs(l.z) > Mathf.Abs(l.x) ? (l.z >= 0f ? "Front" : "Back") : (l.x >= 0f ? "Right" : "Left");
             Play("GetHit" + side + (combat ? "Combat" : "Normal"), 0.05f);
-            hitT = 0.7f;
+            hitT = 0.7f; toIdleAt = -1f;
             if (Health <= 0f) { Die(); return true; }
             return false;
+        }
+
+        public void Wake() { if (!Asleep) return; Asleep = false; holdUntil = Time.time + 0.8f; }
+
+        public void LiftOff()
+        {
+            if (Dead || Lifting) return;
+            Lifting = true; liftT = 2f; All.Remove(this);
+            foreach (var c in GetComponents<Collider>()) c.enabled = false;
         }
 
         public void Die()
         {
             if (Dead) return;
-            Dead = true;
-            SoDrones.Instance?.Pop(transform.position, false);
-            Destroy(gameObject);
+            Dead = true; deathT = 0.5f; spin = Random.Range(-540f, 540f); flash = 0.5f;
+            All.Remove(this);
+            foreach (var c in GetComponents<Collider>()) c.enabled = false;
+            Play("GetHitFrontCombat", 0.03f);
+            vel.y = Mathf.Max(vel.y, 2f);
         }
 
         [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             float dt = Time.deltaTime;
+            if (Dead)
+            {
+                deathT -= dt; vel.y -= 25f * dt;
+                transform.position += vel * dt; transform.Rotate(0f, spin * dt, 300f * dt, Space.Self);
+                if (deathT <= 0f) { SoDrones.Instance?.Pop(transform.position, false); Destroy(gameObject); }
+                return;
+            }
+            if (Lifting) { liftT -= dt; transform.position += Vector3.up * 30f * dt; if (liftT <= 0f) Destroy(gameObject); return; }
             var d = SoDrones.Instance;
             var mech = d ? d.Mech : null;
             if (!mech) return;
+            if (Asleep)
+            {
+                // on its post: hover and bob, turn slowly toward the mech, no fire; flies home when put back to sleep
+                var home = Post + Vector3.up * Mathf.Sin(Time.time * 1.3f + GetHashCode()) * 0.35f;
+                var toHome = home - transform.position;
+                vel = Vector3.Lerp(vel, Vector3.ClampMagnitude(toHome * 1.5f, Speed * 2f), 1f - Mathf.Exp(-3f * dt));
+                transform.position += vel * dt;
+                var look = mech.transform.position - transform.position; look.y = 0f;
+                if (look.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look) * Quaternion.Euler(0f, ModelYaw, 0f), 1f - Mathf.Exp(-1.5f * dt));
+                tellT = -1f; glow = 0f;
+                return;
+            }
             var tgt = mech.transform.position + Vector3.up * 2.2f;
             var to = tgt - transform.position;
             var flat = new Vector3(to.x, 0f, to.z);
@@ -149,10 +193,15 @@ namespace SailOut
             else if (!playerDown && los && dist <= Engage && Time.time >= holdUntil && fireCd <= 0f && Time.time - lastTell >= 0.2f)
             {
                 lastTell = Time.time; tellT = 0f;
-                if (!combat) { combat = true; Play("FlyNormalToFlyCombat", 0.15f); }
+                StanceUp();
             }
-            if (combat && tellT < 0f && (dist > Engage + 5f || playerDown)) { combat = false; Play("IdleFlyCombatToFlyNormal", 0.2f); }
-            if (hitT > 0f) { hitT -= dt; if (hitT <= 0f) Play(combat ? "IdleFlyCombat" : "IdleFlyNormal", 0.15f); }
+            if (combat && tellT < 0f && Time.time - combatT > 3f && (dist > Engage + 5f || playerDown)) { combat = false; Play("IdleFlyCombatToFlyNormal", 0.2f); toIdleAt = Time.time + 2f; }
+            if (hitT > 0f)
+            {
+                hitT -= dt;
+                if (hitT <= 0f) { if (!combat) StanceUp(); else Play("IdleFlyCombat", 0.15f); }   // shot at: weapons up
+            }
+            else if (toIdleAt > 0f && Time.time >= toIdleAt) { toIdleAt = -1f; Play(combat ? "IdleFlyCombat" : "IdleFlyNormal", 0.15f); }
 
             // hit flash and tell glow
             flash -= dt;
