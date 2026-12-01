@@ -86,7 +86,7 @@ namespace Hardlight.Runtime
         }
 
         readonly CursorGate cursorGate = new CursorGate();
-        Func<int, string> coopName; byte mirroredReady;
+        Func<int, string> coopName;
 
         string CoopNameOf(int slot)
         {
@@ -96,36 +96,19 @@ namespace Hardlight.Runtime
         }
         static byte ConnectedOf(System.Collections.Generic.IReadOnlyList<PilotInfo> pilots) { int m = 0; for (int i = 0; i < pilots.Count && i < 8; i++) if (pilots[i].Connected) m |= 1 << i; return (byte)m; }
 
-        // The host's side of the DEPLOY vote (GDD-D232 (4), slice D2), each frame: who is off the map (a pilot in the garage, or not on the
-        // map yet, has no vote), the map's votes into the room's ready rule, and the call: every connected pilot voted in the district, so the
-        // host makes the district its op and starts the room's 3 s countdown (the rush, the black and DROPPING IN on every machine); a countdown
-        // that stopped (an un-ready, a join) brings every map back to the district. A dev-spec room (a console `convoy` in the lobby) keeps the
-        // lobby's READY and START instead.
+        // The host's side of the DEPLOY vote (GDD-D232 (4), slice D2 and its fix pass), each frame, through Net's MapVoteHost (the loopback
+        // tests run the same steps): a change in who is connected clears every vote (M3), a pilot off the map has none, the map's votes are
+        // the room's only ready (S4, NetHost.MapVotes), and every connected pilot's vote in a district the host can deploy makes it the host's
+        // op and starts the room's 3 s countdown (the rush, the locked co-op splash, DEPLOYING); a countdown that stopped brings every map back.
+        readonly MapVoteHost voteHost = new MapVoteHost(); Func<string> prepareRoom;
+        /// HlNetBoot's scripted lobby start (-hlplayers, the smoke test): the room starts from the lobby's ready rule, not the map's votes.
+        public bool LobbyStarts;
         void RoomVote(NetHost h)
         {
-            var m = cityMap.Map;
-            if (DevSpecPending) return;
-            byte conn = h.ConnectedMask();
-            bool meOnMap = Phase == Phase.CityMap && coopMap;
-            for (int s = 0; s < CityMapState.MaxSlots; s++)
-            {
-                bool c = (conn >> s & 1) != 0;
-                m.SetInGarage(s, c && (s == 0 ? !meOnMap : !h.Cursors[s].OnMap));
-                if (!c) m.SetReady(s, false);
-            }
-            if (m.Ready != mirroredReady) { for (int s = 0; s < h.Pilots.Count; s++) h.SetPilotReady(s, m.IsReady(s)); mirroredReady = m.Ready; }
-            switch (m.RoomCall(conn, h.CountdownLeft >= 0, cityMap.RoomCanDeploy))
-            {
-                case RoomDeploy.Start:
-                    {
-                        var err = PrepareRoomDeploy(m.District);
-                        if (err != null) { for (int s = 0; s < CityMapState.MaxSlots; s++) m.SetReady(s, false); cityMap.CoopNote(err); break; }
-                        for (int s = 0; s < h.Pilots.Count; s++) h.SetPilotReady(s, m.IsReady(s));
-                        if (h.RequestStart()) cityMap.CoopStart();
-                        break;
-                    }
-                case RoomDeploy.Cancel: cityMap.CoopCancel(); break;
-            }
+            if (prepareRoom == null) prepareRoom = () => PrepareRoomDeploy(cityMap.Map.District);
+            var call = voteHost.Tick(h, cityMap.Map, Phase == Phase.CityMap && coopMap, cityMap.RoomCanDeploy, prepareRoom);
+            if (voteHost.LastError != null) cityMap.CoopNote(voteHost.LastError);
+            if (call == RoomDeploy.Start) cityMap.CoopStart(); else if (call == RoomDeploy.Cancel) cityMap.CoopCancel();
         }
 
         /// The host makes the voted district its op (starting it at step 1 when it is not the op in progress) and stamps it on the room, as the
@@ -149,8 +132,10 @@ namespace Hardlight.Runtime
         {
             if (cityMap == null) return;
             bool live = CoopMapLive;
-            cityMap.Shared = live;
-            if (!live) { cityMap.Remote = null; cursorGate.Reset(); return; }
+            bool handoff = coopMap && Phase == Phase.CityMap && Link != null && Link.Peer != null && Link.Peer.Phase == NetPhase.Raid;   // the countdown ended; the raid builds
+            cityMap.Shared = live || handoff;
+            if (handoff) { cityMap.SetCountdown(-1, "", true); if (splash.CoopLocked) splash.SetCoopLabel(Ui.CityMapScreen.CountdownWord(-1, true)); return; }
+            if (!live) { cityMap.Remote = null; cursorGate.Reset(); if (splash.CoopLocked) splash.HideCoop(); return; }
             if (coopName == null) coopName = CoopNameOf;
             cityMap.CoopName = coopName;
             if (Link.Host != null)
@@ -159,9 +144,12 @@ namespace Hardlight.Runtime
                 cityMap.Remote = null; cityMap.CoopSlot = 0; cityMap.CoopConnected = h.ConnectedMask();
                 while (h.TakeMapIntent(out int slot, out byte k, out byte arg)) cityMap.ApplyRemote(slot, (MapIntent)k, arg);
                 cityMap.PrimeShared();
-                RoomVote(h);
+                var rs = RoomOp(); cityMap.FillRoom(rs.IsOp ? rs.OpId : 0, rs.IsOp ? rs.Step : 0);   // M2: the room view every map reads
+                bool mapRoom = !DevSpecPending && !LobbyStarts; h.MapVotes = mapRoom;
+                if (mapRoom) RoomVote(h);
                 h.SetMapState(cityMap.Map.Encode());   // sent only when it changed
                 cityMap.SetCountdown(h.CountdownLeft, Ui.LobbyScreen.MissionLine(h.OpId, h.OpKind));
+                CoopSplash(h.CountdownLeft, new OpStamp { OpId = h.OpId, Step = h.OpStep, Kind = (StepKind)h.OpKind, Alert = h.OpAlert }, h.Seed);
             }
             else
             {
@@ -170,12 +158,23 @@ namespace Hardlight.Runtime
                 cityMap.Remote = sendIntent; cityMap.CoopSlot = Mathf.Max(0, cl.LocalSlot); cityMap.CoopConnected = ConnectedOf(cl.Pilots);
                 if (cl.TakeMapState(out var b) && Phase == Phase.CityMap) cityMap.TakeState(b);
                 cityMap.SetCountdown(cl.CountdownShown, Ui.LobbyScreen.MissionLine(cl.HostOpId, cl.HostOpKind));
+                CoopSplash(cl.CountdownShown, new OpStamp { OpId = cl.HostOpId, Step = cl.HostOpStep, Kind = (StepKind)cl.HostOpKind, Alert = cl.HostOpAlert }, cl.SeedShown);
             }
             var m = UnityEngine.InputSystem.Mouse.current;
             var c = Phase == Phase.CityMap && coopMap && m != null ? cityMap.PointerCursor(m.position.ReadValue()) : default;
             cursorGate.Offer(c);
             if (cursorGate.Take(Time.unscaledTimeAsDouble, out var send)) Link.Peer.SendCursor(send);
         }
+        // Fix pass S2: after the rush, the room's step on the locked co-op splash over the map's black on every machine (no key drops), with
+        // DROPPING IN n, then DEPLOYING until the raid shows.
+        void CoopSplash(double secs, OpStamp s, int seed)
+        {
+            bool on = cityMap.CoopBlack;
+            if (on && !splash.CoopLocked) splash.ShowCoop(s, seed, Ui.SplashWords.UplinkBoss(run.Rules, OpFlow.SpecFor(s)));
+            else if (!on && splash.CoopLocked) splash.HideCoop();
+            if (on) splash.SetCoopLabel(Ui.CityMapScreen.CountdownWord(secs, false));
+        }
+
         public void ReturnToLobby() { coopGarage = false; PushPilot(); OpenLobby(); }
 
         // Back out of the lobby or the entry screen. From a room it leaves the room and shows the entry screen again.

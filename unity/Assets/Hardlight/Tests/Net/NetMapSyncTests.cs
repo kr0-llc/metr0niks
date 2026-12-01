@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // The co-op city map on the wire (GDD-D232, TDD-D56, protocol 117; plan "Ops Orbit city map", slice D): the host's map state reaches every
+    // The co-op city map on the wire (GDD-D232, TDD-D56, protocol 119; plan "Ops Orbit city map", slice D): the host's map state reaches every
     // guest (on change, each second, right after a Welcome), a guest's intent reaches the host with its slot, and cursors go both ways at most
     // 10 a second per pilot, last value wins. Loopback wire, fake clock.
     public class NetMapSyncTests
@@ -32,7 +32,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheProtocol_IsBumpedForTheMapMessages()
         {
-            Assert.AreEqual(117, HlBuild.Protocol, "MapState, MapIntent and Cursor are a message change (TDD-D56)");
+            Assert.AreEqual(119, HlBuild.Protocol, "MapState (with the room view), MapIntent and Cursor are a message change (TDD-D56)");
             Assert.AreEqual(16, (int)MsgKind.MapState); Assert.AreEqual(17, (int)MsgKind.MapIntent); Assert.AreEqual(18, (int)MsgKind.Cursor);   // appended after Pause (15)
         }
 
@@ -168,6 +168,77 @@ namespace Hardlight.Tests
             room.Host.SetPilotReady(1, false); room.Run(0.2);
             Assert.Less(room.Host.CountdownLeft, 0, "an un-ready stops it");
             Assert.AreEqual(0b11, room.Host.ConnectedMask());
+        }
+
+        // ---- the vote on the host (MapVoteHost; fix pass M3, S4, S5)
+
+        sealed class Vote
+        {
+            public readonly CityMapState Map = new CityMapState { Phase = MapPhase.District, District = 1 };
+            public readonly MapVoteHost V = new MapVoteHost(); public int Starts, Cancels;
+            public void Tick(NetHost h)
+            {
+                var call = V.Tick(h, Map, true, true, () => null);
+                if (call == RoomDeploy.Start) { Starts++; Map.CoopDeploy(); } else if (call == RoomDeploy.Cancel) { Cancels++; Map.Apply(MapIntent.Cancel); }
+            }
+        }
+        static void Run(Room room, Vote v, double s) { for (double end = room.T + s; room.T < end; ) { room.Run(1.0 / 60); v.Tick(room.Host); } }
+
+        Room VotedRoom(out NetClient c, out Vote v)
+        {
+            var room = new Room(); c = room.Add("a"); room.Host.MapVotes = true; room.Run(0.5);
+            c.SendCursor(new MapCursor { Space = MapCursor.Card }); room.Run(0.1);   // the guest is on the map
+            v = new Vote(); Run(room, v, 0.1);
+            v.Map.Vote(0, true); v.Map.Vote(1, true); Run(room, v, 0.2);
+            return room;
+        }
+
+        [Test]
+        public void EveryVote_StartsTheCountdown()
+        {
+            var room = VotedRoom(out _, out var v);
+            Assert.AreEqual(1, v.Starts); Assert.GreaterOrEqual(room.Host.CountdownLeft, 0); Assert.AreEqual(MapPhase.Deploying, v.Map.Phase);
+        }
+
+        [Test]
+        public void AGuestWhoLeavesInTheCountdown_NeverSendsTheHostInAlone()
+        {
+            var room = VotedRoom(out var c, out var v);
+            c.Leave(); Run(room, v, 4.0);
+            Assert.AreEqual(1, v.Starts, "no second start on the host's old vote"); Assert.AreEqual(1, v.Cancels);
+            Assert.Less(room.Host.CountdownLeft, 0); Assert.AreEqual(NetPhase.Lobby, room.Host.Phase, "no solo drop");
+            Assert.AreEqual(0, v.Map.Ready);
+        }
+
+        [Test]
+        public void AGuestsPilotSet_InTheCountdown_DoesNotStopIt()
+        {
+            var room = VotedRoom(out var c, out var v);
+            c.SetReady(false); c.SetLocal("Guest a", 1, 5, Loadout.Starter()); Run(room, v, 0.3);
+            Assert.GreaterOrEqual(room.Host.CountdownLeft, 0, "the map's votes are the only ready (S4)");
+            Run(room, v, 3.0); Assert.AreEqual(NetPhase.Raid, room.Host.Phase);
+        }
+
+        [Test]
+        public void AJoin_InTheCountdown_WaitsForIt_AndDoesNotStopIt()
+        {
+            var room = VotedRoom(out _, out var v);
+            var late = room.Add("late"); Run(room, v, 0.5);
+            Assert.GreaterOrEqual(room.Host.CountdownLeft, 0, "GDD-D232 (6): the countdown runs on");
+            Assert.AreEqual(1, room.Host.HeldHellos); Assert.IsFalse(late.Welcomed);
+            Run(room, v, 3.0);
+            Assert.AreEqual(NetPhase.Raid, room.Host.Phase); Assert.AreEqual(2, room.Host.Players, "the raid is the two who voted");
+            Assert.AreEqual(NetErr.RaidInProgress, late.Rejected, "the joiner is told the mission is on: join when it ends");
+        }
+
+        [Test]
+        public void AJoin_InACalledOffCountdown_JoinsTheLobby()
+        {
+            var room = new Room(4); var c = room.Add("a"); room.Host.MapVotes = true; room.Run(0.5);
+            room.Host.SetPilotReady(0, true); room.Host.SetPilotReady(1, true); Assert.IsTrue(room.Host.RequestStart());
+            var late = room.Add("late"); room.Run(0.3); Assert.IsFalse(late.Welcomed);
+            room.Host.CancelStart(); room.Run(0.3);
+            Assert.IsTrue(late.Welcomed); Assert.AreEqual(0, room.Host.HeldHellos);
         }
 
         [Test]

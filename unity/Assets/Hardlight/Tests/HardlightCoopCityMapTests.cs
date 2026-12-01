@@ -25,14 +25,16 @@ namespace Hardlight.Tests
             host.Shared = true; guest.Shared = true;
             host.CoopSlot = 0; guest.CoopSlot = 1; host.CoopConnected = guest.CoopConnected = 0b11;
             host.CoopName = guest.CoopName = s => s == 0 ? "ANA" : "BO";
-            guest.Remote = (k, a) => { if (host.ApplyRemote(1, k, a)) Relay(); };   // the guest's click goes to the host; the host's new state comes back
-            host.PrimeShared(); host.Show(true);
+            guest.Remote = (k, a) => { if (host.ApplyRemote(1, k, a)) Relay(); };
+            if (hostCampaign != null) hg.Campaign = hostCampaign;
+            host.PrimeShared(); host.FillRoom(RoomOp, RoomPlay); host.Show(true);
             guest.Show(true); guest.TakeState(host.Map.Encode(), true);
         }
-        void Relay() => guest.TakeState(host.Map.Encode());
+        void Relay() { host.FillRoom(RoomOp, RoomPlay); guest.TakeState(host.Map.Encode()); }
+        Campaign hostCampaign; int RoomOp, RoomPlay;   // the host's campaign and its OpFlow.RoomOp stamp, when a test sets them
         void Settle() { host.Tick(OrbitWorld.DiveTime + 0.1f); guest.Tick(OrbitWorld.DiveTime + 0.1f); }
 
-        [TearDown] public void Drop() { if (hostRoot != null) Object.DestroyImmediate(hostRoot); if (guestRoot != null) Object.DestroyImmediate(guestRoot); hostRoot = guestRoot = null; }
+        [TearDown] public void Drop() { if (hostRoot != null) Object.DestroyImmediate(hostRoot); if (guestRoot != null) Object.DestroyImmediate(guestRoot); hostRoot = guestRoot = null; hostCampaign = null; RoomOp = RoomPlay = 0; }
 
         [Test] public void BothMachines_StartOnTheSameMap()
         {
@@ -53,8 +55,8 @@ namespace Hardlight.Tests
         [Test] public void AGuestsStepView_ShowsOnTheHost_AndTheHostsOnTheGuest()
         {
             OpenBoth(); guest.PressStart(); Settle();
-            Assert.IsTrue(guest.ViewStep(2)); Assert.AreEqual(2, host.Map.Viewed, "the guest's click moved the host's card");
-            Assert.IsTrue(host.ViewStep(1)); Relay();
+            Assert.IsTrue(guest.ViewStep(2), $"guest view: phase {guest.Phase} viewed {guest.Map.Viewed} busy {guest.Busy} nodes {guest.World.NodeCount}"); Assert.AreEqual(2, host.Map.Viewed, "the guest's click moved the host's card");
+            Assert.IsTrue(host.ViewStep(1), $"host view: phase {host.Phase} viewed {host.Map.Viewed} busy {host.Busy}"); Relay();
             Assert.AreEqual(1, guest.Map.Viewed, "and the host's moved the guest's: last action wins");
         }
 
@@ -77,7 +79,7 @@ namespace Hardlight.Tests
         [Test] public void AGuestsDeploy_IsAVote_AndItCannotLeaveTheOp()
         {
             OpenBoth(); host.PressStart(); Settle();
-            Assert.IsTrue(host.ApplyRemote(1, MapIntent.Deploy, 0), "a guest's DEPLOY is its vote"); Assert.IsFalse(host.ApplyRemote(1, MapIntent.Left, 0));
+            Assert.IsTrue(host.ApplyRemote(1, MapIntent.Deploy, host.Map.District), "a guest's DEPLOY is its vote"); Assert.IsFalse(host.ApplyRemote(1, MapIntent.Left, 0));
             Assert.AreEqual(MapPhase.District, host.Map.Phase, "a vote never moves the map by itself"); Assert.IsTrue(host.Map.IsReady(1));
         }
 
@@ -148,6 +150,60 @@ namespace Hardlight.Tests
             OpenBoth();
             Assert.IsTrue(CityMapScreen.DaoFeedShows(hostRoot.GetComponent<HlGame>()));
             Assert.IsFalse(CityMapScreen.DaoFeedShows(null));
+        }
+
+        // ---- fix pass: the room view (M2, S3), the stale vote (S1)
+
+        static Campaign AtTheStop() { var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); var op = c.CurrentOp;
+            Assert.IsNull(c.CompleteRaid(new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = op.Id, OpStep = 0, Kind = op.Route[0] })); return c; }
+
+        [Test] public void AGuest_SeesTheRoomsStep_NotItsOwn_AndWhetherItCounts()
+        {
+            hostCampaign = AtTheStop(); RoomOp = Ops.FirstLight; RoomPlay = 2;   // the host stands on op 1's ?; the room plays the Uplink
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            StringAssert.StartsWith("STEP 3 OF 3", guest.StepHead.text, "the guest's card is the room's step, not its own step 1");
+            StringAssert.StartsWith(CityMapScreen.FreeLine, guest.StepNote.text, "a fresh guest plays the Uplink as a free raid");
+            StringAssert.StartsWith(CityMapScreen.CountsLine, host.StepNote.text, "the host's op moves");
+            StringAssert.Contains("skipped in co-op", host.StepNote.text);
+            Assert.IsTrue(guest.ViewStep(1)); StringAssert.Contains(CityMapScreen.SkippedWord, guest.StepHead.text, "S3: the ? says it is skipped");
+            Assert.IsFalse(guest.LeaveButton.gameObject.activeSelf, "no LEAVE OP on a guest's shared map");
+        }
+
+        [Test] public void ADistrictTheHostCannotDeploy_ShowsTheHostsReason_OnTheGuest()
+        {
+            var c = Fresh(); c.Progress.Take(Ops.FirstLight); Assert.IsNull(c.StartOp(2, 99));
+            hostCampaign = c; RoomOp = 2; RoomPlay = 0;
+            OpenBoth(); Assert.IsTrue(host.Select(Ops.FirstLight)); Relay();
+            host.PressStart(); Relay(); Settle();
+            Assert.AreEqual("OP 2 IN PROGRESS", Words(guest.DeployButton)); Assert.IsFalse(guest.DeployButton.interactable);
+        }
+
+        [Test] public void AStaleVote_ForADistrictNoLongerOnScreen_IsDropped()
+        {
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            Assert.IsFalse(host.ApplyRemote(1, MapIntent.Deploy, 2), "voted on another district");
+            Assert.IsTrue(host.ApplyRemote(1, MapIntent.Deploy, host.Map.District));
+        }
+
+        [Test] public void TheCountdownWord_NeverHoldsOne()
+        {
+            Assert.AreEqual("DROPPING IN 3", CityMapScreen.CountdownWord(2.2, false));
+            Assert.AreEqual("DROPPING IN 1", CityMapScreen.CountdownWord(0.6, false));
+            Assert.AreEqual("DEPLOYING", CityMapScreen.CountdownWord(0.1, false));
+            Assert.AreEqual("DEPLOYING", CityMapScreen.CountdownWord(-1, true), "the raid builds");
+        }
+
+        [Test] public void TheCoopSplash_IsLocked()
+        {
+            var root = new GameObject("g"); var g = root.AddComponent<HlGame>(); g.Campaign = Fresh();
+            try
+            {
+                var sp = DropSplash.Create(g);
+                sp.ShowCoop(new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 5, BossKind.Juggernaut);
+                Assert.IsTrue(sp.CoopLocked); sp.SetCoopLabel("DROPPING IN 2"); Assert.AreEqual("DROPPING IN 2", sp.DropLabel.text);
+                sp.HideCoop(); Assert.IsFalse(sp.CoopLocked); Assert.IsFalse(sp.gameObject.activeSelf);
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         [Test] public void APointer_OnACard_IsSentInReferenceSpace_AndDrawnThereOnThePartner()

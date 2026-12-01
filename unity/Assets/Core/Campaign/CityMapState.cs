@@ -10,6 +10,8 @@ namespace Metr0niks.Core
     public enum MapIntent : byte { Pick, Dive, Orbit, View, Deploy, Cancel, Left }
     public enum StepMark : byte { Ahead, Current, Done }
     public enum RoomDeploy : byte { Wait, Start, Cancel }
+    /// Why the room's selected district cannot deploy (the host's campaign decides; co-op room view).
+    public enum DeployBlock : byte { None, Locked, OtherOp, ComingSoon }
     public enum DistrictState : byte { Locked, Open, Done }
 
     /// One step of a district's route as the map shows it: its index in the route, its kind and whether it is done, the op's current step or ahead.
@@ -24,7 +26,7 @@ namespace Metr0niks.Core
     {
         /// The Krew's garage node (GDD-D181) as a selection: district 0.
         public const int Garage = 0;
-        public const int MaxSlots = 4, MaxSteps = 8, EncodedSize = 7;
+        public const int MaxSlots = 4, MaxSteps = 8, EncodedSize = 13;
         public const string ComingSoonLabel = "LOCKED · COMING SOON", DiveLabel = "DIVE IN", GarageLabel = "GO TO GARAGE", StopLabel = "REST STOP";
 
         // ---- the shared state (encoded)
@@ -47,13 +49,45 @@ namespace Metr0niks.Core
         public static DistrictState StateOf(OpProgress p, int id) =>
             p == null ? (id == Ops.FirstLight ? DistrictState.Open : DistrictState.Locked) : p.IsDone(id) ? DistrictState.Done : p.IsUnlocked(id) ? DistrictState.Open : DistrictState.Locked;
 
-        public DistrictState State(int id) => Opening || Ops.Get(id) == null ? DistrictState.Locked : StateOf(Progress, id);
+        public DistrictState State(int id) => Ops.Get(id) == null ? DistrictState.Locked : UseRoom ? RoomState(id) : Opening ? DistrictState.Locked : StateOf(Progress, id);
+
+        // ---- the room view (co-op, GDD-D232 (2), (3); slice D fix pass M2): in a room every map reads the host's campaign, sent in the MapState,
+        // never the pilot's own: district states, the op in progress and its step, the step the room plays (a ? is skipped in co-op,
+        // OpFlow.RoomOp) and why the selected district cannot deploy. The host fills it each frame (FillRoom); a guest decodes it.
+        public bool UseRoom;
+        public byte RoomStates;         // 2 bits a district, op 1 in bits 0-1: DistrictState
+        public int RoomOp, RoomStep, RoomPlay;
+        public DeployBlock RoomBlock;
+        DistrictState RoomState(int id) => (DistrictState)Math.Min(2, (RoomStates >> (2 * (id - 1))) & 3);
+        /// Step i of op id is a ? the room skips (it plays RoomPlay after it).
+        public bool Skipped(int id, int i) => UseRoom && RoomOp == id && i >= RoomStep && i < RoomPlay;
+
+        /// The host's own campaign into the room view (read with the room view off). roomOp, roomPlay: OpFlow.RoomOp's stamp (0 none). True when
+        /// the view changed (the seq moves, so every guest takes it).
+        public bool FillRoom(int roomOp, int roomPlay)
+        {
+            bool was = UseRoom; UseRoom = false;
+            byte st = 0; for (int id = 1; id <= Ops.Count && id <= 4; id++) st |= (byte)((int)State(id) << (2 * (id - 1)));
+            int op = Progress != null && Progress.InOp ? Progress.Op : 0, step = op != 0 ? Progress.Step : 0;
+            if (roomOp != op) roomPlay = step;
+            var block = BlockFor(District);
+            UseRoom = was;
+            if (st == RoomStates && op == RoomOp && step == RoomStep && roomPlay == RoomPlay && block == RoomBlock) return false;
+            RoomStates = st; RoomOp = op; RoomStep = step; RoomPlay = roomPlay; RoomBlock = block; Seq++;
+            return true;
+        }
+        DeployBlock BlockFor(int id)
+        {
+            if (Progress == null || Ops.Get(id) == null || State(id) == DistrictState.Locked) return DeployBlock.Locked;
+            if (OtherOpOn(id)) return DeployBlock.OtherOp;
+            return DeployEnabled(id) ? DeployBlock.None : DeployBlock.ComingSoon;
+        }
 
         bool ViewsBuilt(int id) => Playable == null || Playable(id);
         /// The op's rules are built but a step has no views (the release gate): it cannot start or resume.
         public bool Viewless(int id) => Ops.Startable(id) && !ViewsBuilt(id);
-        bool OtherOpOn(int id) => Progress != null && Progress.InOp && Progress.Op != id;
-        bool InThisOp(int id) => Progress != null && Progress.InOp && Progress.Op == id;
+        bool OtherOpOn(int id) => UseRoom ? RoomOp != 0 && RoomOp != id : Progress != null && Progress.InOp && Progress.Op != id;
+        bool InThisOp(int id) => UseRoom ? RoomOp == id : Progress != null && Progress.InOp && Progress.Op == id;
 
         /// An open or taken op this build cannot play: it says COMING SOON, in grey, and never dives (GDD-D230 (6)).
         public bool ComingSoon(int id) => State(id) != DistrictState.Locked && !OtherOpOn(id) && Unplayable(id);
@@ -80,7 +114,7 @@ namespace Metr0niks.Core
         // ---- the route
 
         /// The step DEPLOY plays: the op's current step when it is in progress, else its first. Whatever card is viewed (GDD-D230 (7)).
-        public int DeployStep(int id) => InThisOp(id) ? Progress.Step : 0;
+        public int DeployStep(int id) => !InThisOp(id) ? 0 : UseRoom ? RoomPlay : Progress.Step;
 
         /// The district's route as step rows: done before the current step, the current step, ahead after it. A taken op that is not in
         /// progress shows every step done; a locked one every step ahead.
@@ -99,13 +133,14 @@ namespace Metr0niks.Core
         }
 
         /// A ? stop is the op's next step: DEPLOY reads REST STOP and opens the stop with no rush (GDD-D230 (7)).
-        public bool DeployIsStop(int id) => InThisOp(id) && Progress.Step < Ops.Get(id).Route.Length && Ops.IsRestStop(Ops.Get(id).Route[Progress.Step]);
+        public bool DeployIsStop(int id) => !UseRoom && InThisOp(id) && Progress.Step < Ops.Get(id).Route.Length && Ops.IsRestStop(Ops.Get(id).Route[Progress.Step]);
 
         /// The step card's DEPLOY button: DEPLOY · STEP n in an op in progress, START on a fresh op, SWEEP on a taken one, REST STOP when a ?
         /// is next; LOCKED, OP n IN PROGRESS or COMING SOON when it cannot go.
         public string DeployLabel(int id)
         {
             if (State(id) == DistrictState.Locked) return "LOCKED";
+            if (UseRoom) return RoomBlock == DeployBlock.OtherOp ? $"OP {RoomOp} IN PROGRESS" : RoomBlock == DeployBlock.ComingSoon ? ComingSoonLabel : RoomBlock == DeployBlock.Locked ? "LOCKED" : InThisOp(id) ? $"DEPLOY · STEP {RoomPlay + 1}" : "START";
             if (OtherOpOn(id)) return $"OP {Progress.Op} IN PROGRESS";
             if (Viewless(id)) return ComingSoonLabel;
             if (InThisOp(id)) return DeployIsStop(id) ? StopLabel : $"DEPLOY · STEP {Progress.Step + 1}";
@@ -114,7 +149,7 @@ namespace Metr0niks.Core
         }
 
         /// DEPLOY can be pressed: the district is open or taken, no other op is in progress, and it can start or resume.
-        public bool DeployEnabled(int id) => Progress != null && State(id) != DistrictState.Locked && !OtherOpOn(id) && !Viewless(id) && (Ops.Startable(id) || InThisOp(id));
+        public bool DeployEnabled(int id) => UseRoom ? id == District && RoomBlock == DeployBlock.None : Progress != null && State(id) != DistrictState.Locked && !OtherOpOn(id) && !Viewless(id) && (Ops.Startable(id) || InThisOp(id));
 
         // ---- intents
 
@@ -200,6 +235,18 @@ namespace Metr0niks.Core
             if (InGarage != was) Seq++;
             return InGarage != was;
         }
+        /// The room's connected pilots this frame (bit n: slot n). A change (a leave or a join) clears every vote, so a pilot who drops in the
+        /// countdown never turns the others' votes into a smaller drop (slice D fix pass M3). True when votes were cleared.
+        public bool SetConnected(byte mask)
+        {
+            bool first = !connectedKnown; connectedKnown = true;
+            if (!first && mask == connected) return false;
+            connected = mask;
+            if (first || Ready == 0) return false;
+            Ready = 0; Seq++; return true;
+        }
+        byte connected; bool connectedKnown;
+
         /// The host's call each frame (slice D2): Start the room's 3 s countdown when every connected pilot voted in the district and the host can
         /// deploy it; Cancel a deploy whose countdown stopped (an un-ready, a join, a pilot gone to the garage); else Wait.
         public RoomDeploy RoomCall(byte connected, bool countdownOn, bool canDeploy)
@@ -213,9 +260,10 @@ namespace Metr0niks.Core
 
         public bool IsInGarage(int slot) => slot >= 0 && slot < MaxSlots && (InGarage >> slot & 1) != 0;
 
-        // ---- the wire (TDD-D56: seq u16, phase, district, viewed step, ready mask, garage mask)
+        // ---- the wire (TDD-D56: seq u16, phase, district, viewed step, ready mask, garage mask; the room view: district states, room op, its step,
+        // the step it plays, the deploy block; one spare byte)
 
-        public byte[] Encode() => new[] { (byte)(Seq & 0xff), (byte)(Seq >> 8), (byte)Phase, (byte)District, (byte)Viewed, Ready, InGarage };
+        public byte[] Encode() => new[] { (byte)(Seq & 0xff), (byte)(Seq >> 8), (byte)Phase, (byte)District, (byte)Viewed, Ready, InGarage, RoomStates, (byte)RoomOp, (byte)RoomStep, (byte)RoomPlay, (byte)RoomBlock, (byte)0 };
 
         /// Reads an encoded state into this one (the read-against fields are kept). Null, or what is wrong (nothing is changed then).
         public string Decode(byte[] b)
@@ -225,7 +273,10 @@ namespace Metr0niks.Core
             if (b[3] > Ops.Count) return "unknown district";
             if (b[4] >= MaxSteps || (Ops.Get(b[3]) != null && b[4] >= Ops.Get(b[3]).Route.Length)) return "viewed step past the route";
             if ((b[5] >> MaxSlots) != 0 || (b[6] >> MaxSlots) != 0) return "a pilot slot past the room";
+            if (b[8] > Ops.Count || b[11] > (byte)DeployBlock.ComingSoon) return "unknown room op";
+            var rop = Ops.Get(b[8]); if (b[9] >= MaxSteps || b[10] >= MaxSteps || (rop != null && (b[9] >= rop.Route.Length || b[10] >= rop.Route.Length)) || b[10] < b[9]) return "room step past the route";
             Seq = (ushort)(b[0] | b[1] << 8); Phase = (MapPhase)b[2]; District = b[3]; Viewed = b[4]; Ready = b[5]; InGarage = b[6];
+            RoomStates = b[7]; RoomOp = b[8]; RoomStep = b[9]; RoomPlay = b[10]; RoomBlock = (DeployBlock)b[11];
             return null;
         }
     }

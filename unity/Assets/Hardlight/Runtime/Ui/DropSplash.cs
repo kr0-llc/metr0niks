@@ -154,7 +154,7 @@ namespace Hardlight.Runtime.Ui
             return name;
         }
 
-        public void Show(bool on) { gameObject.SetActive(on); if (on) { T = 0; Refresh(); Apply(); } }
+        public void Show(bool on) { CoopLocked = false; gameObject.SetActive(on); if (on) { T = 0; Refresh(); Apply(); } }
 
         void Refresh()
         {
@@ -233,8 +233,24 @@ namespace Hardlight.Runtime.Ui
         /// Any key after SkipAfter: the end state, then the drop.
         public void SkipToEnd() { T = Mathf.Max(T, Hold); Apply(); }
 
+        // ---- the co-op drop (GDD-D232 (4), slice D fix pass S2): every machine shows the room's step locked through the countdown; no key
+        // drops (that is the room's countdown), Esc takes the vote back on the map. The label says DROPPING IN n, then DEPLOYING until the raid.
+
+        /// The splash is the room's countdown, not a solo drop: keys do nothing here.
+        public bool CoopLocked { get; private set; }
+        /// Shows the room's step over the shared map's black (no plan: the host's roll rides the Start, so no condition or twist card).
+        public void ShowCoop(OpStamp s, int seed, BossKind boss)
+        {
+            CoopLocked = true; gameObject.SetActive(true); T = 0;
+            Fill(s, seed, null, boss); Apply();
+        }
+        public void HideCoop() { if (!CoopLocked) return; CoopLocked = false; gameObject.SetActive(false); }
+        /// The co-op label under the mission (DROPPING IN n, DEPLOYING).
+        public void SetCoopLabel(string t) { if (DropLabel.text != t) DropLabel.text = t; }
+
         void Update()
         {
+            if (CoopLocked) { T += Time.unscaledDeltaTime; Apply(); return; }   // locked: the room's countdown decides, never a key
             if (game == null || game.Phase != Phase.Splash) return;
             T += Time.unscaledDeltaTime;
             var k = Keyboard.current; var m = Mouse.current;

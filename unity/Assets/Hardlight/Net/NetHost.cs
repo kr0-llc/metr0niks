@@ -153,6 +153,23 @@ namespace Hardlight.Netplay
         byte[] mapBytes; double lastMap;
         readonly Queue<(int slot, byte kind, byte arg)> mapIntents = new Queue<(int, byte, byte)>();
         readonly CursorGate[] relay = { new CursorGate(MapSync.Interval, false), new CursorGate(MapSync.Interval, false), new CursorGate(MapSync.Interval, false), new CursorGate(MapSync.Interval, false) };
+        /// GDD-D232 (4), fix pass S4: the room deploys from the shared map, so the map's votes (SetPilotReady) are the only ready: a guest's
+        /// PilotSet ready byte and its Cancel are read and ignored. Off for a dev-spec room or a scripted lobby start (the lobby's READY).
+        public bool MapVotes;
+        int IntentsFrom(int slot) { int n = 0; foreach (var t in mapIntents) if (t.slot == slot) n++; return n; }
+
+        // Fix pass S5 (GDD-D232 (6)): a Hello that comes during the start countdown waits for it to end and never stops it. When the countdown
+        // ends in a raid the Hello is answered as any mid-raid Hello (a new pilot is told the mission is on: join when it ends); when it is
+        // called off the pilot joins the lobby.
+        readonly List<(int peer, byte[] data)> heldHellos = new List<(int, byte[])>();
+        public int HeldHellos => heldHellos.Count;
+        void ReleaseHellos(double now)
+        {
+            if (heldHellos.Count == 0 || CountdownLeft >= 0) return;
+            var q = new List<(int peer, byte[] data)>(heldHellos); heldHellos.Clear();
+            foreach (var h in q) { try { OnHello(h.peer, new R(h.data), now); } catch (Exception e) { Log.Add("bad hello: " + e.Message); } }
+        }
+
         /// The map state the room last heard (null until the game sets one).
         public byte[] MapBytes => mapBytes;
         /// The game's map state changed: every guest hears it now (and again each second while the room is in its lobby, and right after a Welcome).
@@ -378,6 +395,7 @@ namespace Hardlight.Netplay
             double now = Clock();
             while (T.TryPoll(out var ev)) Handle(ev);
             if (Phase == NetPhase.Ended) return;
+            ReleaseHellos(now);
             if (Phase == NetPhase.Lobby)
             {
                 if (CountdownLeft >= 0)
@@ -480,6 +498,7 @@ namespace Hardlight.Netplay
                 case NetEvKind.Disconnected: OnGone(ev.Peer, now); break;
                 case NetEvKind.Data:
                     R r; try { r = new R(ev.Data); } catch (Exception) { return; }
+                    if (r.Kind == MsgKind.Hello && Phase == NetPhase.Lobby && CountdownLeft >= 0 && !slotOf.ContainsKey(ev.Peer)) { heldHellos.Add((ev.Peer, ev.Data)); return; }   // fix pass S5
                     try { OnMessage(ev.Peer, r, now); } catch (Exception e) { Log.Add("bad message: " + e.Message); UnityEngine.Debug.LogWarning("HLNET bad message: " + e); }
                     break;
             }
@@ -487,6 +506,7 @@ namespace Hardlight.Netplay
 
         void OnGone(int peer, double now)
         {
+            heldHellos.RemoveAll(h => h.peer == peer);
             if (!slotOf.TryGetValue(peer, out int slot)) return;
             slotOf.Remove(peer); live.Remove(peer);
             var p = PilotList[slot];
@@ -512,13 +532,13 @@ namespace Hardlight.Netplay
             switch (r.Kind)
             {
                 case MsgKind.PilotSet:
-                    p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); p.Ready = r.Bool(); p.Summary = r.Str(); p.Loadout = r.Loadout();
+                    p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); bool rdy = r.Bool(); if (!MapVotes) p.Ready = rdy; p.Summary = r.Str();   // fix pass S4: in a map room the map's votes are the only ready p.Loadout = r.Loadout();
                     p.Dev = r.More && r.B() != 0;   // TDD-D50 (c): the trailing dev byte; a guest without it is clean
                     if (r.More) { p.CrackOp = r.I(); p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, r.I())); } else { p.CrackOp = 0; p.Crack = 0; }   // GDD-D158 (protocol 32): the guest's op and its meter
                     if (p.CrackOp < 0 || p.CrackOp > Ops.Count) { p.CrackOp = 0; p.Crack = 0; }   // only the host's own pilot speaks for the climb (-1)
                     if (!p.Ready) CountdownLeft = -1;
                     dirty = true; break;
-                case MsgKind.Cancel: p.Ready = false; CountdownLeft = -1; dirty = true; break;
+                case MsgKind.Cancel: if (MapVotes) break; p.Ready = false; CountdownLeft = -1; dirty = true; break;
                 case MsgKind.Input:
                     {
                         int tick = r.I(); var inp = r.Input();
@@ -534,7 +554,7 @@ namespace Hardlight.Netplay
                 case MsgKind.Hash: if (Phase == NetPhase.Raid) OnClientHash(slot, r.I(), r.U()); break;   // a late hash after the raid ended is dropped
                 case MsgKind.Bye: T.Kick(peer); OnGone(peer, now); break;
                 case MsgKind.MapIntent:   // protocol 117: a guest's click on the shared map, applied by the game in arrival order
-                    { r.S(); byte k = r.B(), a = r.B(); if (Phase == NetPhase.Lobby && mapIntents.Count < 64) mapIntents.Enqueue((slot, k, a)); break; }
+                    { r.S(); byte k = r.B(), a = r.B(); if (Phase == NetPhase.Lobby && IntentsFrom(slot) < 16) mapIntents.Enqueue((slot, k, a)); break; }   // a cap per pilot: one spammer never starves the others
                 case MsgKind.Cursor:      // protocol 117: a guest's pointer: kept for the host's view and relayed to the others (10 a second per slot)
                     {
                         var c = MapSync.ReadCursor(r); c.Slot = (byte)slot;   // the slot is the connection's, never the message's

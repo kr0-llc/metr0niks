@@ -40,8 +40,8 @@ namespace Hardlight.Runtime
                     case "-hlhostlan": r.HostLan = true; break;
                     case "-hljoin": r.Join = Next(i); i++; break;
                     case "-hlip": r.Ip = Next(i); i++; break;
-                    case "-hlsolo": r.Solo = true; break;
-                    case "-hlmap": r.Map = true; break;        // the shared city map, not READY (slice D)      // a single-player raid, for the build smoke test
+                    case "-hlsolo": r.Solo = true; break;      // a single-player raid, for the build smoke test
+                    case "-hlmap": r.Map = true; break;        // the shared city map, not READY (slice D)
                     case "-autopilot": r.Autopilot = true; break;
                     case "-hlplayers": int.TryParse(Next(i), out r.Players); i++; break;
                     case "-hlport": if (ushort.TryParse(Next(i), out var port) && port > 0) r.Port = port; i++; break;
@@ -140,7 +140,7 @@ namespace Hardlight.Runtime
             if (feed != null && feed.Phase == NetPhase.Lobby && game.Phase == Phase.Lobby && (link.Host != null || (link.Client != null && link.Client.Welcomed)))
             {
                 if (!readyDone && a.Map) { readyDone = true; game.OpenCoopMap(); Debug.Log("HLNET on the shared map as slot " + feed.LocalSlot); return; }
-                if (!readyDone) { readyDone = true; game.PushPilot(); if (link.Host != null) link.Host.SetReady(true); else link.Client.SetReady(true); Debug.Log("HLNET in the lobby as slot " + feed.LocalSlot); }
+                if (!readyDone) { readyDone = true; game.LobbyStarts = true; game.PushPilot(); if (link.Host != null) link.Host.SetReady(true); else link.Client.SetReady(true); Debug.Log("HLNET in the lobby as slot " + feed.LocalSlot); }
                 if (link.Host != null && !startDone && link.Host.Pilots.Count >= a.Players && link.Host.CanStart) { startDone = true; link.Host.RequestStart(); Debug.Log("HLNET countdown"); }
             }
             if (feed != null && game.Phase == Phase.Raid && run.NetLive && run.AfterNetStep == null) run.AfterNetStep = LogState;

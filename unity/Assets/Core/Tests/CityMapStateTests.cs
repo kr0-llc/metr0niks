@@ -186,6 +186,48 @@ namespace Metr0niks.Core.Tests
             Assert.IsTrue(m.Apply(MapIntent.Cancel)); Assert.AreEqual(MapPhase.District, m.Phase);
         }
 
+        // ---- the room view (co-op, fix pass M2, S3)
+
+        static Campaign AtTheStop() { var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); Assert.IsNull(c.CompleteRaid(Out(c))); return c; }
+
+        [Test] public void AGuest_ReadsTheRoomsRowsAndStates_NotItsOwn()
+        {
+            var host = Map(AtTheStop()); host.FillRoom(Ops.FirstLight, 2);   // the room plays the Uplink (the ? is skipped in co-op)
+            var guest = new CityMapState { Progress = Fresh().Progress, Opening = true, UseRoom = true };
+            Assert.IsNull(guest.Decode(host.Encode()));
+            Assert.AreEqual(DistrictState.Open, guest.State(Ops.FirstLight), "the host's state, even in the guest's opening");
+            var rows = guest.Rows(Ops.FirstLight);
+            Assert.AreEqual(StepMark.Done, rows[0].Mark); Assert.AreEqual(StepMark.Current, rows[2].Mark, "the step the room plays");
+            Assert.AreEqual(2, guest.DeployStep(Ops.FirstLight));
+        }
+
+        [Test] public void AStopNext_IsSkippedInTheRoom_AndSaysSo()
+        {
+            var m = Map(AtTheStop()); m.FillRoom(Ops.FirstLight, 2); m.UseRoom = true;
+            Assert.IsTrue(m.Skipped(Ops.FirstLight, 1)); Assert.IsFalse(m.Skipped(Ops.FirstLight, 2));
+            Assert.IsFalse(m.DeployIsStop(Ops.FirstLight), "a room never deploys into a ?");
+            Assert.AreEqual("DEPLOY · STEP 3", m.DeployLabel(Ops.FirstLight));
+        }
+
+        [Test] public void TheRoomsDeployGate_IsTheHosts()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321));
+            var host = Map(c); host.District = 2; host.FillRoom(Ops.FirstLight, 0);
+            Assert.AreEqual(DeployBlock.Locked, host.RoomBlock);
+            var guest = new CityMapState { UseRoom = true }; Assert.IsNull(guest.Decode(host.Encode()));
+            Assert.IsFalse(guest.DeployEnabled(2)); Assert.AreEqual("LOCKED", guest.DeployLabel(2));
+            host.District = Ops.FirstLight; Assert.IsTrue(host.FillRoom(Ops.FirstLight, 0), "a new gate is news"); Assert.IsNull(guest.Decode(host.Encode()));
+            Assert.IsTrue(guest.DeployEnabled(Ops.FirstLight));
+        }
+
+        [Test] public void AConnectedChange_ClearsEveryVote()
+        {
+            var m = InDistrict(); m.SetConnected(0b11); m.Vote(0, true); m.Vote(1, true);
+            Assert.IsFalse(m.SetConnected(0b11), "no change");
+            Assert.IsTrue(m.SetConnected(0b01), "the guest left"); Assert.AreEqual(0, m.Ready);
+            Assert.AreEqual(RoomDeploy.Wait, m.RoomCall(0b01, false, true), "the host alone never drops on the old votes");
+        }
+
         [Test] public void EncodeDecode_RoundTrips()
         {
             var c = Fresh(); c.Progress.Take(1);
