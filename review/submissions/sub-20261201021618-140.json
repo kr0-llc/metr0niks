@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201021618-140",
   "at": "2026-12-01T02:16:18.140Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 7,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -76,5 +76,9 @@
       "owner": "Build Hardlight master plan workstreams",
       "next": "architect: revise the row with the note"
     }
+  ],
+  "received_at": "2026-12-01T02:30:00Z",
+  "routed": [
+    "coordinator (message sent by the Run the Review Desk thread; it passes the Build Hardlight master plan items on)"
   ]
 }
