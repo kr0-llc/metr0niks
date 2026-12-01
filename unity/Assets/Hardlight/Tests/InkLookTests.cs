@@ -22,6 +22,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void JumpFloodSeedsKeepTheirFractionAtEveryWidth()
+        {
+            // seeds carry .5 and .75 fractions; RG16F rounds them past x 1024 (the garage's arm cut at 21:9), so wide fields use R32G32F
+            Assert.AreEqual(UnityEngine.Experimental.Rendering.GraphicsFormat.R32G32_SFloat, Hardlight.InkKit.InkJumpFlood.FieldFormat(1890, 810));
+            Assert.AreEqual(UnityEngine.Experimental.Rendering.GraphicsFormat.R32G32_SFloat, Hardlight.InkKit.InkJumpFlood.FieldFormat(1440, 810));
+            Assert.AreEqual(UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16_SFloat, Hardlight.InkKit.InkJumpFlood.FieldFormat(512, 288));
+        }
+
+        [Test]
         public void LookProfile_EverySwitchDefaultsToTheNewLook()
         {
             Assert.That(Hardlight.Runtime.Dressing.LookProfile.Names.Length, Is.EqualTo(16));   // night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs (buildings pass 2026-11-18) kit (Foundry kit slice 1) fog (Foundry kit step C)

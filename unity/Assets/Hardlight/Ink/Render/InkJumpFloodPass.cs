@@ -14,6 +14,11 @@ namespace Hardlight.InkKit
     /// Material: Hardlight/InkJfa (pass 0 ActorMask, 1 JfaInit, 2 JfaStep).
     public static class InkJumpFlood
     {
+        /// The seed field's format. Seeds are pixel positions with a fraction in them (mechs .5, enemies .75, see HlInkJfa), and a half float
+        /// holds a quarter exactly only below 512 (its spacing is 1 from 1024), so RG16F rounded the seeds past x 1024 and cut the outline
+        /// and the mech's mask there (the garage's minigun arm at 21:9). RG16F stays only for a field no wider than 512 px; else R32G32F.
+        public static GraphicsFormat FieldFormat(int width, int height) => width <= 512 && height <= 512 ? GraphicsFormat.R16G16_SFloat : GraphicsFormat.R32G32_SFloat;
+
         public const int MaskPass = 0, InitPass = 1, StepPass = 2, EnemyMaskPass = 3;
 
         class MaskData { public RendererListHandle list, enemies; public bool hasEnemies; }
@@ -61,8 +66,7 @@ namespace Hardlight.InkKit
 
             var fieldDesc = maskDesc;
             fieldDesc.name = "_HlActorJfaA";
-            // RG16F represents exact integers up to 2048 and halves WebGL JFA bandwidth/VRAM; fall back to R32G32F above 2048 px.
-            fieldDesc.colorFormat = maskDesc.width <= 2048 && maskDesc.height <= 2048 ? GraphicsFormat.R16G16_SFloat : GraphicsFormat.R32G32_SFloat;
+            fieldDesc.colorFormat = FieldFormat(maskDesc.width, maskDesc.height);
             var fieldA = renderGraph.CreateTexture(fieldDesc);
             fieldDesc.name = "_HlActorJfaB";
             var fieldB = renderGraph.CreateTexture(fieldDesc);
