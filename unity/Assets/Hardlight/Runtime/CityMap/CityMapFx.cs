@@ -29,7 +29,7 @@ namespace Hardlight.Runtime.CityMap
         public static float DriftWeight(float idle) { float k = Mathf.Clamp01(idle / DriftRamp); return k * k * (3f - 2f * k); }
 
         // ---- the district markers' pulses (scale on the beacon); never faster than 1.2 Hz and never past MaxPulse, so nothing strobes
-        public const float NextHz = 0.65f, NextAmp = 0.16f, KrewHz = 0.25f, KrewAmp = 0.07f, StateHz = 0.4f, StateAmp = 0.06f, MaxPulse = 1.2f, MaxHz = 1.2f;
+        public const float CinemaHz = 1.0f, CinemaAmp = 0.18f, NextHz = 0.65f, NextAmp = 0.16f, KrewHz = 0.25f, KrewAmp = 0.07f, StateHz = 0.4f, StateAmp = 0.06f, MaxPulse = 1.2f, MaxHz = 1.2f;
         public static float MarkerPulse(MarkMood m, float t, bool reduced)
         {
             if (reduced || m == MarkMood.Still) return 1f;
@@ -254,6 +254,7 @@ namespace Hardlight.Runtime.CityMap
                 markerHover[id] = Mathf.MoveTowards(markerHover[id], id == hover && !reduced ? 1f : 0f, dt / CityMapFeel.HoverEase);
                 float pop = id == map.District ? CityMapFeel.ViewPopScale(pickT, reduced) : 1f;
                 float s = CityMapFeel.MarkerPulse(mood, now + id * 0.37f, reduced) * Mathf.Lerp(1f, CityMapFeel.HoverScale, markerHover[id]) * pop;
+                if (id == CityMapState.Garage && screen.Cinematic && !reduced) s *= 1f + CityMapFeel.CinemaAmp * (0.5f + 0.5f * Mathf.Sin(now * CityMapFeel.CinemaHz * 2f * Mathf.PI));   // kr0 2026-12-01: the opening's garage pulse, amber on the screen's side
                 beacons[id].Apply(new Vector3(s, s, s)); discs[id].Apply(new Vector3(pop, 1f, pop));
             }
             // the next op's sonar ping, two rings a half cycle apart

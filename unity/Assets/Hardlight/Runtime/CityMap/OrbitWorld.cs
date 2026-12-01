@@ -208,16 +208,39 @@ namespace Hardlight.Runtime.CityMap
         public void ShowOrbit(bool instant) { if (instant) { tweenLen = 0f; tweenDone = null; Place(orbitPos, orbitRot, OrbitFov); } else Tween(orbitPos, orbitRot, OrbitFov, BackToOrbit, null); }
         public void ShowDistrict() { tweenLen = 0f; tweenDone = null; Place(districtPos, districtRot, DistrictFov); }
 
+        /// The camera pose close over marker id (the dive's first leg, and the opening's zoom into the garage).
+        void Close(int id, out Vector3 close, out Quaternion rot)
+        {
+            var mk = MarkerWorld(id); var d = (mk - planet.position).normalized;
+            close = planet.position + d * (R + 9f) + Vector3.Cross(d, Vector3.right).normalized * 1.5f;
+            rot = Quaternion.LookRotation(mk - close, Vector3.up);
+        }
+
         /// The dive: in to the marker, then a cut to high over the district and down to its view. done runs at the end.
         public void Dive(int id, Action done)
         {
-            var mk = MarkerWorld(id); var d = (mk - planet.position).normalized;
-            var close = planet.position + d * (R + 9f) + Vector3.Cross(d, Vector3.right).normalized * 1.5f;
-            Tween(close, Quaternion.LookRotation(mk - close, Vector3.up), 24f, DiveIn, () =>
+            Close(id, out var close, out var rot);
+            Tween(close, rot, 24f, DiveIn, () =>
             {
                 Place(districtPos + Vector3.up * 260f, Quaternion.Euler(89f, 225f, 0f), 50f);
                 Tween(districtPos, districtRot, DistrictFov, DiveDown, done);
             });
+        }
+
+        /// The opening's cinematic (kr0 2026-12-01): from far out in to the orbit view of the planet.
+        public const float EaseInTime = 2.4f, ZoomTime = 1.4f;
+        public void EaseIn(Action done)
+        {
+            var far = planet.position + (orbitPos - planet.position) * 2.2f + Vector3.up * 30f;
+            Place(far, Quaternion.LookRotation(planet.position - far), OrbitFov);
+            Tween(orbitPos, orbitRot, OrbitFov, EaseInTime, done);
+        }
+
+        /// The opening's zoom into marker id (the garage), then done; no district view after it.
+        public void ZoomTo(int id, Action done)
+        {
+            Close(id, out var close, out var rot);
+            Tween(close, rot, 24f, ZoomTime, done);
         }
 
         /// The deploy rush to the insertion; done runs when it lands.

@@ -8,7 +8,8 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime
 {
     // The new campaign's opening (GDD-D181; script https://claude.ai/artifact/P7ksu1cDwyWHa5xPBFDKiF). NEW CAMPAIGN goes dark and Dz33 makes
-    // contact; the city map opens with only the Krew's garage open and Dao greets the pilot there from his feed (GDD-D222 (3), once; no scrap, kr0 2026-11-30);
+    // contact; the city map plays as a short cinematic (no card, back button, Dao feed or bank: the camera eases in, the garage pulses amber, it
+    // zooms in and cuts to the garage, kr0 2026-12-01); Dao greets the pilot on the first TO METR0NIKS map (GDD-D222 (3), once; no scrap, kr0 2026-11-30);
     // in the garage Spooky J has the pilot pick a frame and EQUIP it, Dz33 has them calibrate each Netsight power; then TO METR0NIKS opens the
     // city map with the Undercity next. Every Krew line is a Transmission. Each beat plays once a campaign (CampaignSave.Opening) and none
     // can be skipped (GDD-D249: Esc only hurries a line). The lines are drafts in kr0's words (the lore writer owns them).
@@ -75,7 +76,9 @@ namespace Hardlight.Runtime
             introOn = false;
             if (Campaign != null) { Campaign.MarkOpening(Opening.Intro); Save(Campaign.Save); }
             if (transmission != null) { transmission.Black.color = new Color(0, 0, 0, 0); transmission.Black.raycastTarget = false; }
-            if (Phase == Phase.CityMap) cityMap.Refresh();
+            if (Phase != Phase.CityMap) return;
+            if (OpeningActive) cityMap.PlayCinema(() => { if (Phase == Phase.CityMap) ShowGarage(); });   // kr0 2026-12-01 (c486cf57): the map as a cinematic, then the garage
+            else cityMap.Refresh();
         }
 
         // ---- GDD-D249: the onboarding cannot be skipped or entered out of order
@@ -98,10 +101,11 @@ namespace Hardlight.Runtime
         // ---- Dao's greeting on the city map (GDD-D222 (3))
 
         bool daoGreeting;
-        /// Dao greets now: the city map is up in a solo campaign, Dz33's contact is done, Dao has not met the pilot this
-        /// campaign, and no transmission is up. So it plays on the first city map, before the first garage visit, once a campaign.
+        /// Dao greets now: the city map is up in a solo campaign, Dz33's contact and the garage beats are done, Dao has not met the pilot this
+        /// campaign, and no transmission is up. So it plays the first time TO METR0NIKS opens the map (kr0 2026-12-01, c486cf57: the opening's
+        /// first map is a cinematic with no Dao), once a campaign.
         public static bool DaoGreetDue(bool cityMap, bool coop, int opening, bool introRunning, bool transmissionBusy) =>
-            cityMap && !coop && Opening.Has(opening, Opening.Intro) && !Opening.Has(opening, Opening.DaoMet) && !introRunning && !transmissionBusy;
+            cityMap && !coop && Opening.Has(opening, Opening.Intro) && Opening.GarageDone(opening) && !Opening.Has(opening, Opening.DaoMet) && !introRunning && !transmissionBusy;
 
         void DaoGreetTick() => TryGreetDao(Phase == Phase.CityMap);
 
