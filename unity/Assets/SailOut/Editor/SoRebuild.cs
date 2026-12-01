@@ -415,7 +415,9 @@ namespace SailOut.EditorTools
             StripTopDown(root);
             AddEdges(root);   // far ring, ToneHoloAds, TameWater (PinGlow), the wide city floor
             LightAds();       // PinGlow for every Advert* poster
-            Slim(root);       // last: fewer draws
+            Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
+            AddVaults(root);  // V-1: four State vaults with their cameras
+            AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
             EditorSceneManager.SaveScene(scene, M1Path);
             Debug.Log("[SailOut] M5: whole map rebuilt; " + SoUplinkScene.Build());
             return level;
@@ -995,6 +997,183 @@ namespace SailOut.EditorTools
             var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
             AddOverpass(root); AddSeams(root); StripTopDown(root);
             EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        // ---- V-1 (plan 2026-12-01 round 2): the four State vaults and the start shop ----
+        // Each vault is a kit gate (Neon City GateLarge00: two metal leaves, 6.5 x 3.8 m at scale 1.3, its own scripts and trigger stripped)
+        // set flush in a real wall with a concrete frame, an empty "Vault" marker at the door's floor (forward pointing out) and two camera
+        // spots 12 to 24 m from the door and 8 to 12 m up with a clear line to the door (a wall bracket where a wall is at hand, else a pole).
+        // The packs have no camera prop, so a camera is a small dark box with a red lens. The spots below were found with a physics scan
+        // (flat 6 m wall, 10 m clear approach on flat ground, 20 to 60 m off the route) and the cameras by a line-of-sight search; the podium
+        // has no wall at street level (its deck floats), so its vault is a free-standing concrete block on the open ground east of it.
+        const string GatePath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/3_Active/Doors/GateLarge00/GateLarge00 Variant.prefab";
+        const string DoorPath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/3_Active/Doors/Door 01/Door01 Variant 0.prefab";
+        const string HoloPath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/2_Deco/Street Deco/Street Ads/Hologram/Ad_Holo00.prefab";
+        const float GateScale = 1.3f;
+
+        public static (string name, Vector3 door, Vector3 forward, Vector3 camera1, Vector3 camera2)[] VaultSpots() => new[]
+        {
+            ("Vault slums", new Vector3(10f, 0.1f, 30.9f), Vector3.forward, new Vector3(-2.7f, 10.1f, 44.7f), new Vector3(20f, 10.1f, 45f)),
+            ("Vault avenue", new Vector3(189f, -1f, 13.9f), Vector3.forward, new Vector3(184.7f, 9f, 29.8f), new Vector3(195.3f, 9f, 29.1f)),
+            ("Vault megablock row", new Vector3(383.7f, -1f, 11f), Vector3.right, new Vector3(388f, 9f, 28.2f), new Vector3(399f, 9f, 2.9f)),
+            ("Vault podium", new Vector3(519.8f, -1.1f, 62f), Vector3.left, new Vector3(503.7f, 8.9f, 57.7f), new Vector3(503.7f, 8.9f, 66.3f)),
+        };
+
+        static Material VMat(string name, Color c, bool unlit = false)
+        {
+            string path = $"{SectionDir}/V1_{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!m) { m = new Material(Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit")) { name = "V1_" + name }; AssetDatabase.CreateAsset(m, path); }
+            m.SetColor("_BaseColor", c); if (!unlit && m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.25f);
+            EditorUtility.SetDirty(m); return m;
+        }
+
+        static GameObject VProp(Transform parent, PrimitiveType t, string name, Vector3 localPos, Vector3 scale, Material mat, bool collider = true)
+        {
+            var g = GameObject.CreatePrimitive(t); g.name = name; g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos; g.transform.localScale = scale; g.isStatic = true;
+            if (mat) g.GetComponent<Renderer>().sharedMaterial = mat;
+            if (!collider) Object.DestroyImmediate(g.GetComponent<Collider>());
+            return g;
+        }
+
+        // A camera: a dark box with a red lens looking at `target`, on a wall bracket when a wall is within 1.6 m, else on a pole from the ground.
+        static void VCam(Transform parent, string name, Vector3 at, Vector3 target, PhysicsScene ps, Material steel, Material led)
+        {
+            var cam = new GameObject(name).transform; cam.SetParent(parent, true); cam.position = at;
+            cam.rotation = Quaternion.LookRotation((target - at).normalized, Vector3.up);
+            VProp(cam, PrimitiveType.Cube, "Body", Vector3.zero, new Vector3(0.5f, 0.45f, 1.0f), steel);
+            VProp(cam, PrimitiveType.Sphere, "Lens", new Vector3(0, 0, 0.5f), Vector3.one * 0.3f, led, false);
+            bool wall = false;
+            foreach (var d in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                if (ps.Raycast(at, d, out var h, 1.6f, ~0, QueryTriggerInteraction.Ignore) && Mathf.Abs(h.normal.y) < 0.2f)
+                {
+                    var arm = VProp(parent, PrimitiveType.Cube, name + " bracket", Vector3.zero, new Vector3(0.25f, 0.25f, h.distance + 0.3f), steel);
+                    arm.transform.SetPositionAndRotation((at + h.point) / 2f, Quaternion.LookRotation(d, Vector3.up)); wall = true; break;
+                }
+            if (!wall && ps.Raycast(at + Vector3.down * 0.3f, Vector3.down, out var gh, 40f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                float len = at.y - 0.3f - gh.point.y;
+                var pole = VProp(parent, PrimitiveType.Cylinder, name + " pole", Vector3.zero, new Vector3(0.35f, len / 2f, 0.35f), steel);
+                pole.transform.position = new Vector3(at.x, gh.point.y + len / 2f, at.z);
+            }
+        }
+
+        public static void AddVaults(Transform root)
+        {
+            var old = root.Find("Vaults"); if (old) Object.DestroyImmediate(old.gameObject);
+            Physics.SyncTransforms();
+            var ps = root.gameObject.scene.GetPhysicsScene();
+            var group = new GameObject("Vaults").transform; group.SetParent(root);
+            var gate = AssetDatabase.LoadAssetAtPath<GameObject>(GatePath);
+            var tile = AssetDatabase.LoadAssetAtPath<GameObject>(Terrain + "CityTerrain_Base_10x10.prefab");
+            var concrete = tile ? tile.GetComponentInChildren<Renderer>().sharedMaterial : null;
+            var steel = VMat("Steel", new Color(0.12f, 0.13f, 0.16f)); var led = VMat("Lens", new Color(1f, 0.1f, 0.1f), true);
+            foreach (var v in VaultSpots())
+            {
+                var fwd = v.forward; var door = v.door;
+                // the floor in front of the wall
+                if (ps.Raycast(door + Vector3.up * 3f + fwd * 3f, Vector3.down, out var fh, 8f, ~0, QueryTriggerInteraction.Ignore)) door.y = fh.point.y;
+                var vt = new GameObject(v.name).transform; vt.SetParent(group); vt.SetPositionAndRotation(door, Quaternion.LookRotation(fwd, Vector3.up));
+                if (v.name.EndsWith("podium"))   // the free-standing block: 16 m wide, 10 deep, 7 tall, its face on the door plane
+                {
+                    VProp(vt, PrimitiveType.Cube, "Block", new Vector3(0, 3.5f, -5f), new Vector3(16f, 7f, 10f), concrete);
+                    VProp(vt, PrimitiveType.Cube, "Block cap", new Vector3(0, 7.2f, -5f), new Vector3(16.6f, 0.5f, 10.6f), steel);
+                }
+                if (gate)
+                {
+                    var g = (GameObject)PrefabUtility.InstantiatePrefab(gate, vt);
+                    PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (var mb in g.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
+                    foreach (var t in g.GetComponentsInChildren<Transform>(true).Where(t => t && t.name.StartsWith("[ColliderActive]")).ToArray()) Object.DestroyImmediate(t.gameObject);
+                    g.name = "Gate"; g.transform.localPosition = new Vector3(0, 0, 0.2f); g.transform.localRotation = Quaternion.identity; g.transform.localScale = Vector3.one * GateScale;
+                    foreach (var t in g.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+                }
+                float hw = 2.5f * GateScale, hh = 2.91f * GateScale;   // half width and height of the leaves
+                VProp(vt, PrimitiveType.Cube, "Jamb L", new Vector3(-hw - 0.3f, (hh + 0.5f) / 2f, 0.35f), new Vector3(0.6f, hh + 0.5f, 0.7f), concrete);
+                VProp(vt, PrimitiveType.Cube, "Jamb R", new Vector3(hw + 0.3f, (hh + 0.5f) / 2f, 0.35f), new Vector3(0.6f, hh + 0.5f, 0.7f), concrete);
+                VProp(vt, PrimitiveType.Cube, "Header", new Vector3(0, hh + 0.25f, 0.35f), new Vector3(2 * hw + 1.2f, 0.5f, 0.7f), concrete);
+                var marker = new GameObject("Vault").transform; marker.SetParent(vt, false);   // the marker the run reads: at the door's floor, forward out
+                var c = door + Vector3.up * 1.8f;
+                VCam(vt, "Camera 1", v.camera1, c, ps, steel, led);
+                VCam(vt, "Camera 2", v.camera2, c, ps, steel, led);
+            }
+            AssetDatabase.SaveAssets();
+            Physics.SyncTransforms();
+            Debug.Log("[SailOut] AddVaults: " + VaultSpots().Length + " vaults");
+        }
+
+        // The start shop (kr0, 2026-12-01: "one of these holograms in the starting area but much smaller, outside a cyberbr0 xxx shop"):
+        // the west face of the slum block beside the insertion street (a flat wall at (-25, -17), 21 m from the insertion, on the route
+        // to the first relay) gets a kit door, a lit "CYBERBR0" sign (the 0 in brand pink) and, beside it, one copy of the demo's pink
+        // girl hologram (Ad_Holo00, 42 m tall in the High City demo) at a fifth of its size: 9 m, about 2.25 mechs.
+        static readonly Vector3 ShopWall = new Vector3(-25f, 0f, -17f);   // on the wall face, at the floor
+        static readonly Vector3 ShopNormal = Vector3.left;
+        public static readonly Vector3 HoloAt = new Vector3(-30.5f, 0f, -12f);
+
+        public static void AddStartShop(Transform root)
+        {
+            var old = root.Find("Start shop"); if (old) Object.DestroyImmediate(old.gameObject);
+            Physics.SyncTransforms();
+            var ps = root.gameObject.scene.GetPhysicsScene();
+            var g0 = new GameObject("Start shop").transform; g0.SetParent(root);
+            var wall = ShopWall;
+            if (ps.Raycast(wall + Vector3.up * 1.5f + ShopNormal * 3f, -ShopNormal, out var wh, 6f, ~0, QueryTriggerInteraction.Ignore)) { wall.x = wh.point.x; }
+            if (ps.Raycast(wall + ShopNormal * 3f + Vector3.up * 3f, Vector3.down, out var fh, 8f, ~0, QueryTriggerInteraction.Ignore)) wall.y = fh.point.y;
+            g0.SetPositionAndRotation(wall, Quaternion.LookRotation(ShopNormal, Vector3.up));
+            var steel = VMat("Steel", new Color(0.12f, 0.13f, 0.16f));
+            var pink = VMat("NeonPink", new Color(1f, 0.31f, 0.6f), true); var cyan = VMat("NeonCyan", new Color(0.25f, 0.95f, 1f), true);
+            var tile = AssetDatabase.LoadAssetAtPath<GameObject>(Terrain + "CityTerrain_Base_10x10.prefab");
+            var concrete = tile ? tile.GetComponentInChildren<Renderer>().sharedMaterial : null;
+            // shop door, a metre proud of nothing: flush on the wall with a frame
+            var door = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
+            if (door)
+            {
+                var d = (GameObject)PrefabUtility.InstantiatePrefab(door, g0);
+                PrefabUtility.UnpackPrefabInstance(d, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                foreach (var mb in d.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
+                d.name = "Shop door"; d.transform.localPosition = new Vector3(0, 0, 0.1f); d.transform.localScale = Vector3.one * 1.3f;
+                foreach (var t in d.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            }
+            // sign: backing board, neon border, the text
+            float sy = 5.3f;
+            VProp(g0, PrimitiveType.Cube, "Sign board", new Vector3(0, sy, 0.2f), new Vector3(6.6f, 1.7f, 0.3f), steel);
+            foreach (var s in new[] { -1f, 1f })
+            {
+                VProp(g0, PrimitiveType.Cube, "Sign edge h", new Vector3(0, sy + s * 0.78f, 0.4f), new Vector3(6.4f, 0.07f, 0.06f), pink, false);
+                VProp(g0, PrimitiveType.Cube, "Sign edge v", new Vector3(s * 3.1f, sy, 0.4f), new Vector3(0.07f, 1.5f, 0.06f), pink, false);
+            }
+            var tgo = new GameObject("Sign text"); tgo.transform.SetParent(g0, false);
+            tgo.transform.localPosition = new Vector3(0, sy, 0.45f); tgo.transform.localRotation = Quaternion.Euler(0, 180, 0);   // text faces -z, out along the normal
+            var tm = tgo.AddComponent<TextMesh>(); var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.font = font; tm.text = "CYBERBR<color=#ff4f9a>0</color>"; tm.richText = true; tm.fontStyle = FontStyle.Bold; tm.fontSize = 64; tm.characterSize = SignChar;
+            tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = new Color(0.25f, 0.95f, 1f);
+            tgo.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            var lt = new GameObject("Sign light").AddComponent<Light>(); lt.transform.SetParent(g0, false); lt.transform.localPosition = new Vector3(0, sy, 3f);
+            lt.type = LightType.Point; lt.color = new Color(1f, 0.31f, 0.6f); lt.range = 16f; lt.intensity = 6f; lt.shadows = LightShadows.None;
+            // the hologram
+            var holo = AssetDatabase.LoadAssetAtPath<GameObject>(HoloPath);
+            if (holo)
+            {
+                var h = (GameObject)PrefabUtility.InstantiatePrefab(holo, g0);
+                h.name = "Start hologram"; h.transform.SetParent(g0, true);
+                float hy = HoloAt.y; if (ps.Raycast(HoloAt + Vector3.up * 3f, Vector3.down, out var hh, 8f, ~0, QueryTriggerInteraction.Ignore)) hy = hh.point.y;
+                h.transform.position = new Vector3(HoloAt.x, hy + 4.5f, HoloAt.z);
+                h.transform.rotation = Quaternion.Euler(0, HoloYaw, 0); h.transform.localScale = new Vector3(1.41f, 1.41f, 0.4f);
+            }
+            Physics.SyncTransforms();
+            Debug.Log("[SailOut] AddStartShop: shop at " + wall + ", hologram at " + HoloAt);
+        }
+        const float SignChar = 0.12f, HoloYaw = 280f;
+
+        [MenuItem("Metr0niks/SailOut/Add Vaults and Start Shop (needs M5 scene)")]
+        static void AddVaultsMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            AddVaults(root); AddStartShop(root);
+            EditorSceneManager.SaveScene(scene, M1Path);
+            Debug.Log("[SailOut] vaults and shop added; " + SoUplinkScene.Build());
         }
 
         // Maintenance droid spots (plan 2026-12-01, workstream B): kind "repair" (TintBlue) or "overdrive" (Army), broken (slumped, to be
