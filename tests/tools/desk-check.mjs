@@ -15,6 +15,8 @@ import { createStore } from '../../tools/desk/store.mjs';
 import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
 import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
 import { createPulse } from '../../tools/desk/pulse.mjs';
+import { createPrioritiesSender, pendingPriorities } from '../../tools/desk/priorities.mjs';
+import { gitIn as gitInDesk } from '../../tools/desk/submit.mjs';
 import { parseBacklog, backlogIndex } from '../../tools/desk/backlog.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
@@ -426,6 +428,19 @@ try {
   const pr = await presort();
   const hm = pst0.get('priorities', 'hud-and-map');
   ok(pr.count === 1 && hm.suggested.tier === 'now' && hm.suggested.rank === 1 && hm.tier === 'next', 'presort: stored as a suggestion, kr0 tier untouched');
+  // Send priorities: kr0's tiers become a commit on main, once per change
+  const fired2 = [];
+  const sender = createPrioritiesSender({ root: tclone, store: pst0, git: gitInDesk(tclone), fire: async x => { fired2.push(x.text); return 'sent'; }, now: () => new Date('2026-12-01T09:20:00Z') });
+  ok(pendingPriorities(tclone, pst0).length === 1, 'priorities: one sorted group is waiting to be sent');
+  const s1 = await sender();
+  ok(s1.ok && s1.count === 1 && s1.notified === 'sent' && /^[0-9a-f]{7,}$/.test(s1.commit) && s1.file.endsWith('2026-12-01-priorities-0920.md') && fired2.length === 1 && fired2[0].includes(s1.commit), 'priorities: sent as a commit and the routine fired');
+  sh2(tother, 'pull', '-q', 'origin', 'main');
+  const pj2 = JSON.parse(fs.readFileSync(path.join(tother, 'feedback/human/web/2026-12-01-priorities-0920.json'), 'utf8'));
+  ok(pj2.items[0].id === 'hud-and-map' && pj2.items[0].tier === 'next' && pj2.items[0].suggested.tier === 'now' && pj2.items[0].agreed === false && pj2.items[0].owner && pj2.items[0].owner.thread === 'cmsg_sail' && pj2.items[0].reports.length === 2, 'priorities: the file carries kr0\'s tier beside Sonnet\'s, the owner and the reports');
+  ok(/priorities for 1 request group/.test(sh2(tother, 'log', '-1', '--format=%s')) && /Next \(1\)/.test(fs.readFileSync(path.join(tother, 'feedback/human/web/2026-12-01-priorities-0920.md'), 'utf8')) && pst0.get('priorities', 'hud-and-map').sent.tier === 'next', 'priorities: pushed to main, readable, and the group marked sent');
+  ok((await sender()).count === 0 && fired2.length === 1, 'priorities: nothing new, nothing sent');
+  pst0.update('priorities', 'hud-and-map', { tier: 'now', at: 'later' });
+  const s2 = await sender(); ok(s2.count === 1 && s2.now === 1 && fired2.length === 2, 'priorities: a changed tier is sent again');
   // priorities live in the store
   const pst = createStore(path.join(tr, 'data/p.json'));
   pst.set('priorities', 'hud-and-map', { tier: 'now', at: 'x' });

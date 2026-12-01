@@ -1086,7 +1086,15 @@ async function setTier(id, tier) {
 async function startPulse(pull) {
   const r = await fetch('/api/pulse/run', { method: 'POST', headers: { 'X-Desk': 'triage', 'Content-Type': 'application/json' }, body: JSON.stringify({ pull }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
-  PULSE = j; setStatus(j.already ? 'A pulse is already running' : 'Pulse started: ' + (pull ? 'pull, ' : '') + 'triage, presort, summary'); render(true);
+  PULSE = j; setStatus(j.already ? 'An analysis is already running' : 'Analyzing: ' + (pull ? 'pull, ' : '') + 'triage, presort, summary'); render(true);
+}
+// Send priorities: kr0's tiers go to the crew as a commit on main (tools/desk/priorities.mjs). The easy path: approve Sonnet's plan and send in one click.
+const unsentGroups = () => (FB.groups || []).filter(g => tierOf(g) && !(PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tierOf(g)));
+async function sendPriorities() {
+  const r = await fetch('/api/priorities/send', { method: 'POST', headers: { 'X-Desk': 'triage' } });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  setStatus(j.count ? `Sent ${j.count} priorities to the crew (${j.now} Now) · commit ${j.commit}` : (j.message || 'Nothing new to send'));
+  return j;
 }
 async function acceptAllSuggestions() {
   const todo = (FB.groups || []).filter(g => !tierOf(g) && PRI[g.id] && PRI[g.id].suggested);
@@ -1098,15 +1106,18 @@ function fbPulse(box, c) {
   const P = PULSE || { state: 'idle' }, running = P.state === 'running';
   const groups = FB.groups || [], open = groups.filter(g => !tierOf(g) && PRI[g.id] && PRI[g.id].suggested).length;
   box.append(el('div', { class: 'bar' },
-    el('button', { type: 'button', class: 'btn primary', disabled: running, title: 'Pull the latest reports, triage them, let Sonnet presort the groups and write the summary', onclick: async e => { e.currentTarget.disabled = true; try { await startPulse(true); } catch (err) { setStatus('Pulse failed to start: ' + err.message); e.currentTarget.disabled = false; } } }, running ? 'Pulse running…' : 'Kick off the pulse'),
-    el('button', { type: 'button', class: 'btn small', disabled: !open, title: 'Copy every Sonnet suggestion into your priority for groups you have not sorted', onclick: () => acceptAllSuggestions() }, open ? `Commit to the recommendation (${open})` : 'Recommendation committed'),
-    el('span', { class: 'how' }, 'Claude does the work. You pull more feedback, commit to the recommendation, and adjust priorities.')));
+    el('button', { type: 'button', class: 'btn', disabled: running, title: 'Pull the latest reports, triage them, let Sonnet presort the groups and write the summary', onclick: async e => { e.currentTarget.disabled = true; try { await startPulse(true); } catch (err) { setStatus('Analysis failed to start: ' + err.message); e.currentTarget.disabled = false; } } }, running ? 'Analyzing…' : 'Analyze feedback'),
+    el('button', { type: 'button', class: 'btn primary', id: 'fbsend', disabled: running || (!open && !unsentGroups().length), title: open ? 'Take Sonnet\'s tiers for the groups you have not sorted, then send every sorted group to the crew' : 'Send your priorities to the crew (a commit on main; the coordinator routes them)',
+      onclick: async e => { const b = e.currentTarget; b.disabled = true; try { if (open) await acceptAllSuggestions(); b.textContent = 'Sending…'; await sendPriorities(); } catch (err) { setStatus('Send failed: ' + err.message); } render(true); } },
+      open ? `Approve Sonnet's plan and send (${open + unsentGroups().length})` : unsentGroups().length ? `Send priorities to the crew (${unsentGroups().length})` : 'All priorities sent'),
+    el('button', { type: 'button', class: 'btn small', disabled: !open, title: 'Copy Sonnet\'s tiers into the groups you have not sorted, without sending', onclick: () => acceptAllSuggestions() }, open ? `Accept Sonnet's plan only (${open})` : 'Plan accepted'),
+    el('span', { class: 'how' }, 'Analyze reads the new feedback. Approve and send commits your priorities to the crew. Adjust any tier in Requests first if you disagree.')));
   if (P.state !== 'idle') {
     box.append(el('div', { class: 'bar' }, (P.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--drop)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${STEP_LABEL[s.name] || s.name}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
       el('span', { class: 'how' }, running ? 'running since ' + fbAgo(P.startedAt) : P.state === 'failed' ? 'failed: ' + (P.error || '') : 'finished ' + fbAgo(P.finishedAt))));
   }
-  if (P.summary) { const card = el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Pulse summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, 'Claude Sonnet · ' + fbAgo(P.finishedAt))), mdIn('body', P.summary)); box.append(card); }
-  else if (P.state === 'idle') box.append(el('div', { class: 'empty' }, 'No pulse yet. Kick it off and Claude pulls, triages, presorts and writes a summary here.'));
+  if (P.summary) { const card = el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Feedback summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, 'Claude Sonnet · ' + fbAgo(P.finishedAt))), mdIn('body', P.summary)); box.append(card); }
+  else if (P.state === 'idle') box.append(el('div', { class: 'empty' }, 'Nothing analyzed yet. Press Analyze feedback and Claude pulls, triages, presorts and writes a summary here.'));
   const tile = (n, label, sub) => el('div', { class: 'tile' }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
   const week = FB.reports.filter(r => Date.now() - Date.parse(r.received) < 7 * 864e5).length;
   const nowN = groups.filter(g => (tierOf(g) || (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.tier)) === 'now').length;
@@ -1131,7 +1142,7 @@ function feedbackPage() {
   if (FB.error) { box.append(el('div', { class: 'banner' }, 'Could not load feedback: ' + FB.error)); return box; }
   const c = FB.counts;
   box.append(el('p', { class: 'how', style: 'margin:0' }, `${c.reports} reports from the game's feedback button (web and desktop), ${c.unrouted} not routed to a thread yet. Last one ${FB.lastReport ? fbAgo(FB.lastReport) : 'never'}. Reports reach the repo from Firebase and the local server every 15 minutes. Read only: to act on one, tell this thread or the coordinator.`));
-  const tabsEl = el('div', { class: 'bar' }, [['pulse', 'Pulse'], ['requests', `Requests (${(FB.groups || []).length})`], ['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
+  const tabsEl = el('div', { class: 'bar' }, [['pulse', 'Overview'], ['requests', `Requests (${(FB.groups || []).length})`], ['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
     el('button', { type: 'button', class: 'btn small' + (fbTab === id ? ' primary' : ''), onclick: () => { fbTab = id; render(true); } }, label)),
     el('button', { type: 'button', class: 'btn small', onclick: () => { FB = null; loadFeedback(true); render(true); } }, 'Reload'),
     el('button', { type: 'button', class: 'btn small primary', id: 'fbpull', title: 'Fetch the latest player reports from Firebase into the repo, then reload this list', onclick: async e => {
@@ -1150,9 +1161,9 @@ function feedbackPage() {
         catch (err) { setStatus('Presort failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Presort with Sonnet'; } }, 'Presort with Sonnet');
     const trig = el('button', { type: 'button', class: 'btn primary small', id: 'fbtriage', disabled: !!fbBusy || !c.unrouted, title: c.unrouted ? 'Read the new reports, write the triage and its request groups, and commit them to main' : 'No new reports to triage',
       onclick: async e => { const b = e.currentTarget; fbBusy = 'triage'; b.disabled = true; b.textContent = 'Triaging…'; setStatus('Triaging the new reports (about a minute)…');
-        try { await startPulse(false); } catch (err) { setStatus('Triage failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Run triage'; } }, c.unrouted ? `Run triage (${c.unrouted} new)` : 'Run triage');
+        try { await startPulse(false); } catch (err) { setStatus('Triage failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Analyze new reports'; } }, c.unrouted ? `Analyze new reports (${c.unrouted})` : 'Analyze new reports');
     box.append(el('div', { class: 'bar' }, trig, presortBtn, el('span', { class: 'how' }, 'Your priority is set with the buttons. Sonnet\'s suggestion shows beside it; Accept copies it into your priority.')));
-    if (!groups.length) { box.append(el('div', { class: 'empty' }, 'No request groups yet. Run triage to create them.')); return box; }
+    if (!groups.length) { box.append(el('div', { class: 'empty' }, 'No request groups yet. Press Analyze new reports to create them.')); return box; }
     const total = groups.reduce((n, g) => n + (g.count || 0), 0) || 1;
     const byTier = TIERS.map(([id, label, col]) => [id, label, col, groups.filter(g => tierOf(g) === id)]);
     // Summary: reports per priority tier, one stacked bar.
@@ -1171,6 +1182,7 @@ function feedbackPage() {
         (() => { const sg = PRI[g.id] && PRI[g.id].suggested; if (!sg) return null; const lab = (TIERS.find(t => t[0] === sg.tier) || TIERS[4])[1];
           return el('div', { class: 'how', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, el('span', {}, `Sonnet: ${lab}, rank ${sg.rank}. ${sg.why || ''}`), tier !== sg.tier ? el('button', { type: 'button', class: 'btn small', onclick: () => setTier(g.id, sg.tier) }, 'Accept ' + lab) : null); })(),
         el('div', { class: 'bar' }, TIERS.map(([id, label]) => el('button', { type: 'button', class: 'btn small' + (tier === id ? ' primary' : ''), 'aria-pressed': String(tier === id), onclick: () => setTier(g.id, id) }, label))),
+        PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tier ? el('p', { class: 'how', style: 'margin:0' }, 'Sent to the crew ' + fbAgo(PRI[g.id].sent.at) + ' (commit ' + PRI[g.id].sent.commit + ')') : null,
         el('p', { class: 'how', style: 'margin:0' }, (g.owner ? 'Owner: ' + g.owner.title + ' · ' : '') + (g.triage || '') + ' · ' + (g.reports || []).slice(0, 6).map(x => x.slice(-8)).join(', ') + ((g.reports || []).length > 6 ? ' …' : ''))));
     }
     return box;
