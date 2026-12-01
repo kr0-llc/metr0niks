@@ -140,7 +140,7 @@ namespace Hardlight.Sim
     public struct Wreck { public float X, Y, Z, R, T, Arm, Pulse, Dmg; public int From; }
     public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; public bool Slab; }   // Slab: GDD-D147, a rubble hurl (else a thrown drone)
 
-    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb
+    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg, Flown; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb; Flown: metres flown (a drone orb's falloff, kr0 2026-12-01 (543ed50c)); Dmg is the launch damage
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
     public struct ScrapCube { public float X, Y, Z, Vx, Vy, Vz; public bool Settled; public int Worth; public byte Source; }
 
@@ -1248,7 +1248,7 @@ namespace Hardlight.Sim
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
-            foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); if (o.Red) h.U(0x8ED); }
+            foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); h.F(o.Flown); if (o.Red) h.U(0x8ED); }
             if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); h.F(q.Max); h.F(q.Speed); h.B(q.Dash); } }
             HashSpears(ref h);   // GDD-D142: nothing unless a spear flies
             if (Wrecks.Count > 0) { h.U(0x3EC); h.U((ulong)Wrecks.Count); foreach (var w in Wrecks) { h.F(w.X); h.F(w.Y); h.F(w.Z); h.F(w.R); h.F(w.T); h.F(w.Arm); h.F(w.Pulse); h.F(w.Dmg); } }

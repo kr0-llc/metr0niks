@@ -515,15 +515,15 @@ namespace Hardlight.Tests
         {
             var r = new Raid(seed, 2, true, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter(), Loadout.Starter() }, 3);
             r.Dev.God = true; r.DevJumpWave(5);
-            var ap = new HlAutopilot(0);
+            var ap = new HlAutopilot(0); bool camped = false;
             for (int t = 0; t < Ticks(40f) && r.State == RaidState.Playing; t++)
             {
-                var b = r.Mechs[1];
+                var b = r.Mechs[1]; camped |= b.Camping;
                 Raid.Forward(b.Aim, out float fx, out float fz);
                 r.Step(new[] { ap.Next(r), PilotInput.Make(0, 0, b.X + fx * 40, b.Y + HlTune.EyeHeight, b.Z + fz * 40, PilotInput.Fire) });   // pilot 2 stands and fires
                 r.Events.Clear();
             }
-            Assert.IsTrue(r.Mechs[1].Camping || r.Mechs[1].Dead, "pilot 2 camps");
+            Assert.IsTrue(camped || r.Mechs[1].Dead, "pilot 2 camps");   // camped during the run: a late Bulwark bash may shove it off its spot (seen after the drone orb falloff, kr0 2026-12-01)
             return r.StateHash();
         }
 

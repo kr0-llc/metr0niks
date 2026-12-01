@@ -395,19 +395,46 @@ namespace Hardlight.Sim
 
         // ---- drone orbs: slow, visible, dodgeable
 
+        // kr0 2026-12-01 (543ed50c): a drone orb (not a red bolt) starts at full speed and damage and loses both with the distance flown,
+        // on a square curve, down to HlTune.DroneShotEndSpeed / DroneShotEndDmg at HlTune.DroneShotRange, where it is gone.
+        /// 0 at launch, 1 at DroneShotRange: (flown / range)^2.
+        public static float OrbFalloff(float flown) { float t = flown <= 0 ? 0 : flown >= HlTune.DroneShotRange ? 1 : flown / HlTune.DroneShotRange; return t * t; }
+        /// A drone orb's speed as a share of its launch speed after `flown` metres.
+        public static float OrbSpeedMul(float flown) => 1f - (1f - HlTune.DroneShotEndSpeed) * OrbFalloff(flown);
+        /// A drone orb's damage as a share of its launch damage after `flown` metres.
+        public static float OrbDmgMul(float flown) => 1f - (1f - HlTune.DroneShotEndDmg) * OrbFalloff(flown);
+        /// The damage this orb does if it lands now: a red bolt its whole Dmg, a drone orb Dmg x OrbDmgMul(Flown).
+        public static float OrbDamage(in Orb o) => o.Red ? o.Dmg : o.Dmg * OrbDmgMul(o.Flown);
+        /// Views: 0 while a drone orb flies, rising to 1 over the last (1 - DroneShotFadeFrom) of its range (red bolts: always 0).
+        public static float OrbFade(in Orb o)
+        {
+            if (o.Red) return 0;
+            float f = (o.Flown / HlTune.DroneShotRange - HlTune.DroneShotFadeFrom) / (1f - HlTune.DroneShotFadeFrom);
+            return f <= 0 ? 0 : f >= 1 ? 1 : f;
+        }
+
         void updateOrbs(float dt)
         {
             for (int i = Orbs.Count - 1; i >= 0; i--)
             {
                 var o = Orbs[i];
                 o.X += o.Vx * dt; o.Y += o.Vy * dt; o.Z += o.Vz * dt; o.Life -= dt;
-                bool dead = o.Life <= 0 || District.Solid((int)Math.Floor(o.X), (int)Math.Floor(o.Y), (int)Math.Floor(o.Z));
+                bool spent = false;
+                if (!o.Red)
+                {   // the drone orb's falloff (kr0 2026-12-01 (543ed50c)): slow it by the ratio of the speed curve over this tick's flight
+                    float was = o.Flown;
+                    o.Flown += (float)Math.Sqrt(o.Vx * o.Vx + o.Vy * o.Vy + o.Vz * o.Vz) * dt;
+                    float k = OrbSpeedMul(o.Flown) / OrbSpeedMul(was);
+                    o.Vx *= k; o.Vy *= k; o.Vz *= k;
+                    spent = o.Flown >= HlTune.DroneShotRange;
+                }
+                bool dead = spent || o.Life <= 0 || District.Solid((int)Math.Floor(o.X), (int)Math.Floor(o.Y), (int)Math.Floor(o.Z));
                 if (!dead)
                     foreach (var q in Mechs)
                     {
                         if (q.Dead) continue;
                         float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + Move.ChestY);
-                        if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, o.Dmg, 0, o.X, o.Y, o.Z); dead = true; break; }   // a drone orb or a ricochet bolt (GDD-D105): mechs only
+                        if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, OrbDamage(o), 0, o.X, o.Y, o.Z); dead = true; break; }   // a drone orb or a ricochet bolt (GDD-D105): mechs only
                     }
                 if (!dead && Truck != null && orbHitsTruck(o)) dead = true;
                 if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
