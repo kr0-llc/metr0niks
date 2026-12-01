@@ -85,7 +85,7 @@ dialog{border:0;background:transparent;padding:0;max-width:96vw;max-height:96vh}
 .gp .bar i{position:absolute;left:0;top:0;bottom:0;width:60%;background:repeating-linear-gradient(-45deg,#9a98a8 0 6px,#a9a7b6 6px 12px)}
 .gp .bar>span{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 6px;font-size:30px}
 .scene .tap{position:absolute;right:8px;top:6px;font-size:11px;color:rgba(255,255,255,.75);z-index:2}
-@media (max-width:640px){.scene{aspect-ratio:840/1400}}
+
 .ctrl{margin:6px 0 10px}.ctrl button{font:inherit;font-size:13px;background:#17171f;color:inherit;border:1px solid #2a2a36;border-radius:4px;padding:6px 10px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.scene *{animation-duration:.01ms!important}}
 .mainnav{display:flex;gap:6px 22px;flex-wrap:wrap;margin-left:auto;align-items:center}.mainnav a{font:400 17px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--paper);text-decoration:none;border-bottom:3px solid transparent;padding-bottom:3px}.mainnav a:hover,.mainnav a:focus-visible{border-bottom-color:var(--pink);outline:0}.mainnav a.on{border-bottom-color:var(--pink)}.subtabs{display:flex;gap:0;max-width:900px;margin:0 auto;padding:18px 20px 0}.subtabs a{font:400 22px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:10px 18px 8px;border:3px solid #2a2a36;border-bottom:0;margin-right:6px;background:#12121a}.subtabs a.on{color:var(--ink);background:var(--paper);border-color:#000}header.top .btn{margin-left:0}.mainnav a.btn{color:var(--ink);border:3px solid #000;padding:8px 14px 5px;letter-spacing:.08em}.mainnav a.btn:hover,.mainnav a.btn:focus-visible{background:var(--pink);border-color:#000}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&display=swap"></head><body>
@@ -127,14 +127,14 @@ document.querySelectorAll('.scene').forEach(sc=>{
  const d=sc.dataset,clips=d.clips.split(','),cv=sc.querySelector('.cv');
  const post=n=>A+'ui-'+(n==='stop-defector'?'defector':n==='stop-bazaar'?'bazaar':n.replace('chapel-','chapel-'))+'.webp';
  const vurl=n=>A+'scenes/'+(n.startsWith('chapel')?'stop-'+n:n)+'.mp4';
- cv.innerHTML=`<img class="bg" alt="" src="${post(clips[0])}"><video muted loop playsinline preload="none" poster="${post(clips[0])}" src="${vurl(clips[0])}"></video><div class="dim"></div>${panel(d)}<div class="veil"></div><div class="rev"><span>?</span></div>`;
- const video=cv.querySelector('video'),img=cv.querySelector('img.bg'),gp=cv.querySelector('.gp');
- const cycle=[...gp.querySelectorAll('.card:not(:last-child)'),gp.querySelector('.dark'),gp.querySelector('.pink')];
+ cv.innerHTML=`<img class="bg" alt="" src="${post(clips[0])}"><video muted loop playsinline preload="none" poster="${post(clips[0])}" src="${vurl(clips[0])}"></video><div class="dim"></div><div class="veil"></div><div class="rev"><span>?</span></div>`;
+ const video=cv.querySelector('video'),img=cv.querySelector('img.bg');
+ const cycle=[];
  let timers=[],n=0,started=false;const later=(ms,f)=>timers.push(setTimeout(f,reduced?0:ms));
- function layout(){const nar=sc.clientWidth<600,W=nar?840:1920,H=nar?1400:1080;cv.style.width=W+'px';cv.style.height=H+'px';cv.style.transform=`scale(${sc.clientWidth/W})`;gp.style.left=(nar?(W-780)/2:1020)+'px';gp.style.top=(nar?H-1040-24:20)+'px'}
+ function layout(){const W=1920,H=1080;cv.style.width=W+'px';cv.style.height=H+'px';cv.style.transform=`scale(${sc.clientWidth/W})`;}
  function play(){timers.forEach(clearTimeout);timers.forEach(clearInterval);timers=[];sc.classList.remove('go','on');cycle.forEach(c=>c.classList.remove('hi'));void sc.offsetWidth;sc.classList.add('go');
-  later(3700,()=>sc.classList.add('on'));
-  if(!reduced)later(5000,()=>{let i=0;const step=()=>{cycle.forEach((c,j)=>c.classList.toggle('hi',j===i));i=(i+1)%cycle.length};step();timers.push(setInterval(step,1300))})}
+  
+  }
  new ResizeObserver(layout).observe(sc);layout();sc.addEventListener('click',play);
  const btn=sc.nextElementSibling&&sc.nextElementSibling.querySelector('.art');
  if(btn)btn.addEventListener('click',()=>{n=(n+1)%clips.length;img.src=post(clips[n]);video.poster=img.src;video.src=vurl(clips[n]);video.play().catch(()=>{});play()});
