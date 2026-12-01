@@ -53,7 +53,7 @@ namespace Metr0niks.Core.Tests
         [Test] public void TheTunables_AreGddD153s()
         {
             Assert.AreEqual(40, Stops.WipeScale); Assert.AreEqual(60, Stops.PlansScale); Assert.AreEqual(1.5f, Stops.PlansDamage);
-            Assert.AreEqual(2, Stops.BazaarMarkup); Assert.AreEqual(200, Stops.BazaarNetPrice);
+            Assert.AreEqual(75, Stops.BazaarPercent, "GDD-D241"); Assert.AreEqual(200, Stops.BazaarNetPrice);
             Assert.AreEqual(2, Stops.BazaarRepairPerScrap); Assert.AreEqual(1, Stops.StallGoods, "GDD-D224: one weapon a visit"); Assert.AreEqual(3, Stops.MalfunctionOneIn);
             Assert.AreEqual(0.25f, Stops.MalfunctionArmor);
             Assert.AreEqual(8, Stops.ExposedTypes); Assert.AreEqual(255, Stops.ExposedMaskAll);

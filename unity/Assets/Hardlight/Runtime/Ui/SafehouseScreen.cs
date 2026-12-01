@@ -63,7 +63,7 @@ namespace Hardlight.Runtime.Ui
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
 
         // GDD-D224, GDD-D222: the stall is not Dao's (Dao does not sell); the screen names it the Night Bazaar stall. LORE-WRITER may reword.
-        public const string BazaarPrompt = "A Night Bazaar stall under the El. One weapon on the rack, twice the garage price, and a Relink spike under the counter.\nWhat you buy is yours now. Or walk on.";
+        public const string BazaarPrompt = "A Night Bazaar stall under the El. One weapon on the rack, a quarter under the garage price, and a Relink spike under the counter.\nWhat you buy is yours now. Or walk on.";   // GDD-D241 (75%) with GDD-D240 (the Relink spike)
         public const string StallShut = "The shutter's down: no more sales this visit.";
         public const string StallEmpty = "The stall has nothing you lack. Repair's still open.";   // GF-9: every weapon owned
         /// GDD-D240: the Relink spike's card (LORE-D9: a fixer's chip that forces one cold reboot through the kill-code, then burns out). LORE-WRITER may reword.
@@ -71,8 +71,18 @@ namespace Hardlight.Runtime.Ui
             $"<size=24><b>RELINK SPIKE</b></size>   <b>{(carried ? "CARRIED" : price + " scrap")}</b>\nOnce, solo: when you go down, reboot 1.5 s and stand up with half armour. Burns out when it fires. One carried.";
         /// One stall card (GDD-D224: weapons only): the weapon's name, its price (or SOLD), and what it does once fitted. fitted: the pilot's fitted
         /// parts (CampaignSave.Fitted), so the card names its slot and the part it replaces (GF-4); null leaves that out.
-        public static string GoodCard(int good, int price, bool sold, string[] fitted = null) =>
-            $"<size=24><b>{Stops.GoodName(good).ToUpperInvariant()}</b></size>   <b>{(sold ? "SOLD" : price + " scrap")}</b>\n{PartLine(good, fitted)}";
+        /// GDD-D241: garage, the garage's price, is shown struck through after the stall's price with the discount ("-25%"); 0 leaves it out.
+        public static string GoodCard(int good, int price, bool sold, string[] fitted = null, int garage = 0) =>
+            $"<size=24><b>{Stops.GoodName(good).ToUpperInvariant()}</b></size>   <b>{(sold ? "SOLD" : price + " scrap")}</b>{(sold || garage <= price ? "" : "  " + WasPrice(garage))}\n{PartLine(good, fitted)}";
+        /// GDD-D241: the garage price struck through (a combining long stroke over each digit: the UI Text has no strike tag) and the discount.
+        public static string WasPrice(int garage) => $"<color=#7a6e8a>{Struck(garage.ToString())}</color> <b><color=#e0457b>{Discount}</color></b>";
+        public static string Discount => "-" + (100 - Stops.BazaarPercent) + "%";
+        public static string Struck(string s)
+        {
+            var sb = new StringBuilder(s.Length * 2);
+            foreach (char ch in s) sb.Append(ch).Append('\u0336');
+            return sb.ToString();
+        }
         static readonly string[] SlotWords = { "core", "light arm", "heavy arm", "shoulder", "legs", "reactor" };   // as the garage says them
         /// GF-4: "Light arm: replaces your Minigun. <verb>"; the old part stays owned.
         public static string PartLine(int good, string[] fitted)
@@ -533,7 +543,7 @@ namespace Hardlight.Runtime.Ui
             {
                 open = c.StallOpen;
                 stock = c.StallStock();
-                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted), !sold && c.Progress.StallBought == 0 && c.Save.Bank >= c.StallPrice(stock[i])); }
+                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted, Stops.GarageGoodPrice(c.Rules, stock[i])), !sold && c.Progress.StallBought == 0 && c.Save.Bank >= c.StallPrice(stock[i])); }
                 if (open && c.RelinkOnSale) SetCard(cards++, StopText.RelinkCard(c.RelinkPrice, c.CarriesRelink), !c.CarriesRelink && c.Save.Bank >= c.RelinkPrice);   // GDD-D240: the fixed Relink card beside the weapon
                 Prompt.text = StopText.BazaarPrompt;
                 VowsLine.text = stock.Length == 0 ? StopText.StallEmpty : BoughtText(c, stock);   // GF-9: nothing left to sell says so plainly

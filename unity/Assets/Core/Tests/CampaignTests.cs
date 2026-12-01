@@ -206,7 +206,7 @@ namespace Metr0niks.Core.Tests
                     int paid = Parts.Price(p, P) + Parts.UpgradeSpent(p, mk, P);
                     Assert.Less(Parts.SellPrice(p, mk, 0f, P), paid, $"{p.Id} Mk {mk} at the garage");
                     if (System.Linq.Enumerable.Contains(Stops.BazaarWeapons, p.Id))
-                        Assert.Less(Parts.SellPrice(p, mk, 0f, P), Stops.BazaarMarkup * Parts.Price(p, P) + Parts.UpgradeSpent(p, mk, P), $"{p.Id} Mk {mk} from the Bazaar");
+                        Assert.Less(Parts.SellPrice(p, mk, 0f, P), Parts.Price(p, P) * Stops.BazaarPercent / 100 + Parts.UpgradeSpent(p, mk, P), $"{p.Id} Mk {mk} from the Bazaar");
                 }
             }
             var c = Fresh(P.MaxBank); int start = c.Save.Bank;

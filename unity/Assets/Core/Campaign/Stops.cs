@@ -24,7 +24,7 @@ namespace Metr0niks.Core
         public const int PlansCards = 2;                // the Defector offers at most this many Plans, as many cards
         public const int PlansCrack = 1250;            // GDD-D158 (5): Stolen plans add this many points to this op's Crackdown meter at once (kr0 2026-11-21)
         public const int ExpungeCrack = 1000;          // GDD-D158 (6): Expunge records takes this many off this op's meter at once, never below 0
-        public const int BazaarMarkup = 2;             // Night Bazaar weapons cost 2 x their garage price
+        public const int BazaarPercent = 75;           // GDD-D241 (kr0 2026-12-01): Night Bazaar weapons cost 75% of their garage price, rounded down (25% off; was 2 x)
         public const int BazaarNetPrice = 200;         // Supply and the third Netsight slot, each (GDD-D224: no longer stocked)
         public const int BazaarRepairPerScrap = 2;     // the stall repairs 1 scrap per 2 armour, Tithe or not
         public const int StallGoods = 1;               // GDD-D224 (kr0 2026-11-30): one weapon on the stall a visit (was 3)
@@ -115,7 +115,7 @@ namespace Metr0niks.Core
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3; GDD-D224): the stall, StallGoods (one) weapon the pilot lacks, plus repair
 
-        // The goods by index (the order rides OpProgress.StallBought: never reorder). 0..6 the weapons, at BazaarMarkup x their garage price;
+        // The goods by index (the order rides OpProgress.StallBought: never reorder). 0..6 the weapons, at BazaarPercent of their garage price (rounded down);
         // 7 Supply and 8 the third Netsight slot, at BazaarNetPrice each.
         static readonly string[] bazaarWeapons = { "shotgun", "rail", "buster", "winch", "plasma", "mortar", "vent" };
         public static readonly IReadOnlyList<string> BazaarWeapons = Array.AsReadOnly(bazaarWeapons);   // read-only: its order rides the save (review 2026-11-20 S7)
@@ -126,9 +126,12 @@ namespace Metr0niks.Core
             good >= 0 && good < BazaarWeapons.Count ? SalvageRules.PartItem(BazaarWeapons[good]) : good == SupplyGood ? SalvageRules.SupplyItem : good == Slot3Good ? SalvageRules.Slot3Item : SalvageRules.NoItem;
         public static string GoodName(int good) =>
             good >= 0 && good < BazaarWeapons.Count ? Parts.Get(BazaarWeapons[good]).Name : good == SupplyGood ? "Supply" : good == Slot3Good ? "Third Netsight slot" : "?";
-        // 88 (Shotgun) to 384 (Rail rifle) under the default PriceScale; 200 for a Netsight good.
+        // GDD-D241: 33 (Shotgun) to 144 (Rail rifle) under the default PriceScale (was 88 to 384); 200 for a Netsight good.
         public static int GoodPrice(RulesProfile rules, int good) =>
-            IsNetGood(good) ? BazaarNetPrice : good >= 0 && good < BazaarWeapons.Count ? BazaarMarkup * Parts.Price(Parts.Get(BazaarWeapons[good]), rules ?? RulesProfile.Default) : 0;
+            IsNetGood(good) ? BazaarNetPrice : good >= 0 && good < BazaarWeapons.Count ? GarageGoodPrice(rules, good) * BazaarPercent / 100 : 0;
+        /// <summary>GDD-D241: the garage's price for a stall weapon (the card strikes it through beside the stall's); 0 for a Netsight good.</summary>
+        public static int GarageGoodPrice(RulesProfile rules, int good) =>
+            good >= 0 && good < BazaarWeapons.Count ? Parts.Price(Parts.Get(BazaarWeapons[good]), rules ?? RulesProfile.Default) : 0;
 
         // The stall's goods this visit (good indexes, up to StallGoods): every weapon in an order shuffled by the op seed, the run and the step
         // (GDD-D224: Supply and the third slot are never stocked; the shuffle still runs over all nine so a weapon's place never moves), keeping the ones the pilot lacks (SalvageRules.Pool) or bought here (bought, OpProgress.StallBought). A good bought here stays on its
