@@ -49,6 +49,49 @@ namespace Hardlight.Tests
             StringAssert.StartsWith("12:34.0", meter.TimerShown);
         }
 
+        // ---- GDD-D234, kr0 2026-12-01 00:05Z: "whole op timer": the banked op time (RulesProfile.OpTicksStart) plus the live raid clock
+
+        [Test]
+        public void TheTimer_IsTheBankedOpTime_PlusTheLiveRaidClock()
+        {
+            var meter = Panel();
+            var r = new Raid(HlTune.Seed, 1, waves: false, rules: RulesProfile.Default.With(q => q.OpTicksStart = 600 * FixedClock.Hz));   // 10:00 banked
+            r.Tick = 34 * FixedClock.Hz + 30; meter.Tick(r, 0f);   // 00:34.50 into this mission
+            Assert.AreEqual("10:34.50", meter.TimerShown, "the op timer, not the mission's own 00:34.50");
+            Assert.AreEqual(634.5f, AlertWords.OpClock(r), 1e-3f);
+            Assert.Greater(AlertWords.OpClock(r), r.Clock, "past a mission change the panel runs ahead of the raid's own clock");
+        }
+
+        [Test]
+        public void WithNothingBanked_TheTimerIsTheRaidsOwnClock()   // the first mission of an op, a climb raid
+        {
+            var r = StartingAt(0); r.Tick = 123;
+            Assert.AreEqual(r.Clock, AlertWords.OpClock(r), 1e-6f);
+            Assert.AreEqual(0f, AlertWords.OpClock(null));
+        }
+
+        [Test]
+        public void TheLevelNames_AreKr0sPicks_NotDrafts()   // kr0 2026-12-01 ("sure"): lore slots L1 to L8, levels 0 to 7
+        {
+            Assert.IsFalse(AlertWords.NamesAreDraft);
+            var want = new[] { "SMILE, YOU'RE SAFE", "STAMP PENDING", "FILE FLAGGED", "UNITS DISPATCHED", "CURFEW IN FORCE", "NO APPEALS", "NAMES STRUCK", "KEEP SMILING" };
+            for (int n = 0; n < want.Length; n++) Assert.AreEqual(want[n], AlertWords.EnglishName(n), "level " + n);
+            Assert.AreEqual("KEEP SMILING", AlertWords.EnglishName(12), "held past level 7");
+        }
+
+        [Test]
+        public void TheLevelNames_ReadFromTheLanguageTables_EnglishIsTheSource()
+        {
+            var en = Hardlight.Runtime.Loc.Table(Hardlight.Runtime.Lang.En); var es = Hardlight.Runtime.Loc.Table(Hardlight.Runtime.Lang.Es);
+            for (int n = 0; n < AlertWords.NameCount; n++)
+            {
+                Assert.AreEqual(AlertWords.EnglishName(n), en[AlertWords.Key(n)], "en.json holds kr0's pick for level " + n);
+                Assert.IsTrue(es.ContainsKey(AlertWords.Key(n)), "es.json has level " + n);
+                Assert.AreNotEqual(AlertWords.EnglishName(n), es[AlertWords.Key(n)], "level " + n + " is translated");
+            }
+            Assert.AreEqual(AlertWords.Key(7), AlertWords.Key(40));
+        }
+
         [Test]
         public void TheNameUnderThePointer_IsTheLevels_AndTheLastHoldsPastTheList()
         {

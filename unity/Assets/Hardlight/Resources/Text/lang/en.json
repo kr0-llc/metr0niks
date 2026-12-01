@@ -187,5 +187,13 @@
   "hz.livek": "LIVE FLOOR",
   "hz.sweep": "SWEEP",
   "hz.over1": "OVER A HAZARD",
-  "hz.overn": "OVER {0} HAZARDS"
+  "hz.overn": "OVER {0} HAZARDS",
+  "alert.level.0": "SMILE, YOU'RE SAFE",
+  "alert.level.1": "STAMP PENDING",
+  "alert.level.2": "FILE FLAGGED",
+  "alert.level.3": "UNITS DISPATCHED",
+  "alert.level.4": "CURFEW IN FORCE",
+  "alert.level.5": "NO APPEALS",
+  "alert.level.6": "NAMES STRUCK",
+  "alert.level.7": "KEEP SMILING"
 }

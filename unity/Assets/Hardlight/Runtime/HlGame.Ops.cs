@@ -148,6 +148,7 @@ namespace Hardlight.Runtime
             LastCrackReset = false;
             if (Campaign == null || raid == null) return 0;
             bool set = Campaign.EndCrack(CrackOpFor(RaidOp, NetGuestNow), raid.CrackdownPts, raid.CrackdownResets);   // GDD-D208 (EX-5/GF-5): a LIBERATED extract resets the op's meter
+            if (RaidOp.IsOp) Campaign.EndOpTime(RaidOp.OpId, raid.Tick);   // GDD-D234: the mission's time joins the op timer (this pilot's own op only)
             LastCrackReset = set && raid.CrackdownResets && RaidOp.IsOp;
             return set ? raid.CrackdownGained : 0;
         }
@@ -417,6 +418,7 @@ namespace Hardlight.Runtime
             else if (opSpecSet) { run.Spec = null; opSpecSet = false; }
             h.SetOp(s.OpId, s.Step, (byte)s.Kind, s.Alert);
             h.SetLocalCrack(s.IsOp ? s.OpId : -1, Math.Max(0, Campaign.CrackFor(s.IsOp ? s.OpId : -1)));   // GDD-D158: the host's meter for the room's op, or its climb clock
+            h.OpTicks = s.IsOp ? Campaign.OpTicksFor(s.OpId) : 0;   // GDD-D234: the host's op timer rides the Setup (protocol 117)
             if (s.IsOp) h.Seed = OpSeed(s);                // the step's own seed, not the garage roll (review M1, EX-6)
         }
 

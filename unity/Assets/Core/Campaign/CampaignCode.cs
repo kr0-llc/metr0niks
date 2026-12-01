@@ -27,7 +27,9 @@ namespace Metr0niks.Core
     public static class CampaignCode
     {
         public const string Prefix = "HL1-";
-        public const byte Version = 19;   // 19: format unchanged; the Undercity's op route is Liberation, ?, Uplink (GDD-D210), so an older code's op position means another step and is refused; 18: the op and climb Crackdown meters and the Stolen plans lore appended after the sold mask, flag bits 3 and 4 retired (GDD-D158); 17: the parts sold to Dao (a uint32 bit mask at the end, GDD-D184); 16: the opening's beats (a ushort at the end, GDD-D181); 15: four ops, not six (GDD-D172), so the op block's paid bytes shrink; 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        public const byte Version = 20;   // 20: the whole-op timer (OpProgress.OpTicks, an int32 after the Crackdown ints, GDD-D234); a version 19 code still reads, its timer at 0; 19: format unchanged; the Undercity's op route is Liberation, ?, Uplink (GDD-D210), so an older code's op position means another step and is refused; 18: the op and climb Crackdown meters and the Stolen plans lore appended after the sold mask, flag bits 3 and 4 retired (GDD-D158); 17: the parts sold to Dao (a uint32 bit mask at the end, GDD-D184); 16: the opening's beats (a ushort at the end, GDD-D181); 15: four ops, not six (GDD-D172), so the op block's paid bytes shrink; 14: the Plans' Heat flag (bit 4 of the op flags) and Exposed fills its byte (8 types, GDD-D153 (8) reworked); 13: the Night Bazaar is built (GDD-D153 slice 3) and StallBought grows to a ushort, a bit per good (Stops.GoodCount 9); 12: format unchanged; the Defector is a built stop type (GDD-D153 slice 2), so a v11 code would redraw its stops (Stops.Built); 11: the run count, the stop choices of the run, the Wipe, the exposed types and the stall buys (GDD-D153); the per-op vow offers and the pending salvage item go; 10: format unchanged; Posters grows to 14 cuts (the megacorp ads) and a Bestiary bit means a kill, not a spawn, so v9 codes are refused (collection round 2, kr0 2026-11-20); 9 appends the vows and chapel arts seen (GDD-D144 collection); 8 appends the Safehouse vow mask and the answered offers (TDD-D49); 7 appends Records.Posters and .Bestiary (TDD-D45); 6 Records.Torn (TDD-D43); 5 the op block (TDD-D40); 4 the crate-taken flag (GDD-D92); 3 dropped the salvaged-parts list (GDD-D88); 2 the Netsight levels. Older codes are refused (no migration, kr0 2026-11-18)
+        /// <summary>The oldest code version still read: 19 differs from 20 only by the op timer at the end (GDD-D234), read as 0.</summary>
+        public const byte OldestRead = 19;
         public const string OlderBuild = "That code is from an older build of the game; it can't be read any more.";
 
         // The op block at the end of the body: done, unlocked, op, step, checkpoint, flags (1 in an op, 2 Sweep, 4 the dev mark; 8 and 16 retired), crate ops,
@@ -47,8 +49,9 @@ namespace Metr0niks.Core
         public const int SeenBytes = 8;   // Records.VowsSeen and .Chapels, int32 each, after the stop bytes (version 9)
         public const int OpeningBytes = 2;   // CampaignSave.Opening, a ushort, after the seen ints (version 16)
         public const int CrackBytes = 12; // OpProgress.Crack, CampaignSave.ClimbCrack and Records.PlansLore, int32 each, after the sold mask (version 18)
+        public const int OpTimeBytes = 4; // OpProgress.OpTicks, int32, after the Crackdown ints (version 20; a version 19 code ends before it and reads 0)
         public const int SoldBytes = 4;   // CampaignSave.Sold, a bit per Parts.All index (uint32), after the opening (version 17)
-        public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes + VowBytes + StopBytes + SeenBytes + OpeningBytes + SoldBytes + CrackBytes;
+        public const int OpBlockBytes = OpBytes + TornBytes + CollectionBytes + VowBytes + StopBytes + SeenBytes + OpeningBytes + SoldBytes + CrackBytes + OpTimeBytes;
         /// The sold mask holds a bit per part: Parts.All must stay at 32 rows or fewer (a new version widens it).
         public static uint SoldMask(CampaignSave s)
         {
@@ -90,6 +93,7 @@ namespace Metr0niks.Core
             w.Write((ushort)(s.Opening & Opening.All));   // version 16
             w.Write(SoldMask(s));   // version 17
             w.Write(p.Crack); w.Write(s.ClimbCrack); w.Write(r.PlansLore);   // version 18 (GDD-D158)
+            w.Write(p.OpTicks);   // version 20 (GDD-D234)
             w.Flush();
             var body = ms.ToArray();
             var all = new byte[body.Length + 4]; Array.Copy(body, all, body.Length);
@@ -121,8 +125,8 @@ namespace Metr0niks.Core
             {
                 var r = new BinaryReader(new MemoryStream(all, 0, all.Length - 4));
                 int ver = r.ReadByte();
-                if (ver >= 1 && ver < Version) return OlderBuild;
-                if (ver != Version) return "That code is from a different version of the game.";
+                if (ver >= 1 && ver < OldestRead) return OlderBuild;
+                if (ver < 1 || ver > Version) return "That code is from a different version of the game.";
                 var s = new CampaignSave { Level = r.ReadByte(), Highest = r.ReadByte(), Bank = r.ReadInt32(), ClimbSeed = r.ReadInt32() };
                 s.Records = new SaveRecords { Extracts = r.ReadInt32(), Deaths = r.ReadInt32(), BestCombo = r.ReadInt32(), Overtimes = r.ReadInt32(), ClimbsComplete = r.ReadInt32(), MostBanked = r.ReadInt32() };
                 for (int i = 0; i < Parts.SlotCount; i++) { int ix = r.ReadByte() - 1; s.Fitted[i] = ix < 0 ? null : Part(ix); }
@@ -153,6 +157,7 @@ namespace Metr0niks.Core
                 s.Sold = new List<string>();
                 for (int i = 0; i < Parts.All.Length && i < 32; i++) if ((sold >> i & 1u) != 0) s.Sold.Add(Parts.All[i].Id);
                 p.Crack = r.ReadInt32(); s.ClimbCrack = r.ReadInt32(); s.Records.PlansLore = r.ReadInt32();   // version 18 (GDD-D158); Validate keeps each in range
+                p.OpTicks = ver >= 20 ? r.ReadInt32() : 0;   // version 20 (GDD-D234): the op timer; a version 19 code starts it at 0
                 p.DropLostRetry();   // kr0 2026-11-30: a code from the old GF-3 default, a lost op 1 Uplink waiting for its retry, is a lost op (step 0)
                 if (p.InOp && Ops.Get(p.Op) != null && p.Step >= 0 && p.Step < Ops.Get(p.Op).Route.Length)
                 {

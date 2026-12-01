@@ -356,6 +356,47 @@ namespace Hardlight.Tests
             Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
         }
 
+        // ---- GDD-D234 (protocol 117, kr0 2026-12-01 "whole op timer"): the host's op time banked so far rides the Setup, so the guest's
+        // Alert Level panel shows the same op timer. A view input: no rule reads it, no hash takes it.
+
+        [Test]
+        public void Setup_CarriesTheOpTimer_IntoTheBuiltRaidsRules()
+        {
+            var s = new RaidSetup { Seed = 4242, DistrictSeed = HlTune.Seed, Level = 2, Players = 1, Loadouts = new[] { Loadout.Starter() }, OpTicks = 60 * 754 };
+            var back = new R(new W(MsgKind.Start).Setup(s).Done()).Setup();
+            Assert.AreEqual(60 * 754, back.OpTicks);
+            Assert.IsFalse(NetHost.DevSetup(back), "an op timer never makes a dev room");
+            Assert.AreEqual(60 * 754, back.Build().Rules.OpTicksStart); Assert.AreEqual(60 * 754, back.NewLog().Rules.OpTicksStart);
+            Assert.AreEqual(0, back.Build().Rules.CrackStart, "the timer alone sets no meter");
+        }
+
+        [Test]
+        public void Setup_AnOpTimerOutOfRange_IsRefused()
+        {
+            var s = new RaidSetup { Seed = 1, DistrictSeed = HlTune.Seed, Level = 1, Players = 1, Loadouts = new[] { Loadout.Starter() }, OpTicks = -1 };
+            Assert.Throws<System.IO.InvalidDataException>(() => new R(new W(MsgKind.Start).Setup(s).Done()).Setup());
+        }
+
+        [Test]
+        public void TheRoomsOpTimer_IsTheHosts_AndTheGuestReadsTheSame()
+        {
+            var rig = OpRoom(2, 0, 2, 0, out var c);
+            rig.Host.OpTicks = 60 * 300;
+            rig.StartRaid();
+            Assert.AreEqual(60 * 300, rig.Host.Setup.OpTicks); Assert.AreEqual(60 * 300, rig.SetupOf[c].OpTicks, "the guest reads it off the wire");
+            Assert.AreEqual(rig.Raids[rig.Host].Rules.OpTicksStart, rig.Raids[c].Rules.OpTicksStart, "both raids carry the same op timer");
+        }
+
+        [Test]
+        public void AClimbRoom_SendsNoOpTimer()
+        {
+            var rig = new Rig(new NetConfig { Countdown = 0.2 });
+            rig.Host.SetLocal("Host", 1, 5, Loadout.Starter()); var c = rig.Add(); c.SetLocal("Guest tok1", 1, 5, Loadout.Starter()); rig.Run(0.5);
+            rig.Host.OpTicks = 999;
+            rig.StartRaid();
+            Assert.AreEqual(0, rig.SetupOf[c].OpTicks, "no op: the timer is the raid's own");
+        }
+
         static Rig OpRoom(int hostOp, int hostCrack, int guestOp, int guestCrack, out NetClient c)
         {
             var rig = new Rig(new NetConfig { Countdown = 0.2 });
@@ -1113,7 +1154,7 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(116, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
+            Assert.AreEqual(117, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -1298,7 +1339,7 @@ namespace Hardlight.Tests
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
             Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(116, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
+            Assert.AreEqual(117, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
         }
 
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)

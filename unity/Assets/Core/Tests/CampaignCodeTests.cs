@@ -50,7 +50,7 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void AnOlderCode_IsRefused_AsFromAnOlderBuild()   // no backward compatibility (kr0 2026-11-18)
         {
-            for (byte v = 1; v < CampaignCode.Version; v++)
+            for (byte v = 1; v < CampaignCode.OldestRead; v++)
                 Assert.AreEqual(CampaignCode.OlderBuild, CampaignCode.Decode(Recode(CampaignCode.Encode(Rich()), body => body[0] = v), RulesProfile.Default, out _), "version " + v);
         }
         [Test] public void ACodeWithAStrayCollectionBit_IsRefusedByValidate()
@@ -143,10 +143,10 @@ namespace Metr0niks.Core.Tests
         }
         [Test] public void TheDevMark_DoesNotBumpTheCodeVersion()
         {
-            Assert.AreEqual(19, CampaignCode.Version);
+            Assert.AreEqual(20, CampaignCode.Version);
             var s = Rich(); s.Dev = true;
             var body = System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)));
-            Assert.AreEqual(19, body[0]);
+            Assert.AreEqual(20, body[0]);
             Assert.AreEqual(CampaignCode.Encode(Rich()).Length, CampaignCode.Encode(s).Length, "no extra byte: the spare bit only");
         }
 
@@ -187,9 +187,9 @@ namespace Metr0niks.Core.Tests
         // ---- GDD-D153 (Unknown stops): version 11 carries the run count, this run's stop choices, the Wipe, the exposed types and the stall buys
 
         // GDD-D153 slices 2 and 3: the Defector, then the Night Bazaar, are built, so the stops of an older code would redraw: refused as older (Stops.cs)
-        [Test] public void TheCodeVersion_IsNineteen_AndVersion10To18CodesAreRefusedAsOlder()   // 19: GDD-D210, op 1 is Liberation, ?, Uplink
+        [Test] public void TheCodeVersion_IsTwenty_AndVersion10To18CodesAreRefusedAsOlder()   // 20: GDD-D234, the op timer; 19: GDD-D210, op 1 is Liberation, ?, Uplink
         {
-            Assert.AreEqual(19, CampaignCode.Version);
+            Assert.AreEqual(20, CampaignCode.Version); Assert.AreEqual(19, CampaignCode.OldestRead);
             foreach (byte v in new byte[] { 10, 11, 12, 13, 14, 15, 16, 17, 18 })
             {
                 var code = Recode(CampaignCode.Encode(Rich()), b => b[0] = v);
@@ -242,14 +242,16 @@ namespace Metr0niks.Core.Tests
             Assert.IsNull(CampaignCode.Decode(CampaignCode.Encode(Rich()), RulesProfile.Default, out b));
             Assert.AreEqual(0, b.OpState.Crack, "a new campaign's meter"); Assert.AreEqual(0, b.Records.PlansLore);
         }
-        [Test] public void TheCrackBytes_AreTheLastTwelveOfTheBody()
+        [Test] public void TheCrackBytes_AreTwelveBytes_JustBeforeTheOpTimer()   // version 20 (GDD-D234) appends the op timer after them
         {
             var s = Rich(); s.ClimbCrack = 1234; s.Records.PlansLore = 5;
             var body = new List<byte>(System.Convert.FromBase64String(Pad(CampaignCode.Encode(s).Substring(4)))); body.RemoveRange(body.Count - 4, 4);
-            Assert.AreEqual(12, CampaignCode.CrackBytes);
-            Assert.AreEqual(0, System.BitConverter.ToInt32(body.ToArray(), body.Count - 12), "the op meter (no op)");
-            Assert.AreEqual(1234, System.BitConverter.ToInt32(body.ToArray(), body.Count - 8), "the climb's");
-            Assert.AreEqual(5, System.BitConverter.ToInt32(body.ToArray(), body.Count - 4), "the plans lore");
+            Assert.AreEqual(12, CampaignCode.CrackBytes); Assert.AreEqual(4, CampaignCode.OpTimeBytes);
+            int end = body.Count - CampaignCode.OpTimeBytes;
+            Assert.AreEqual(0, System.BitConverter.ToInt32(body.ToArray(), end - 12), "the op meter (no op)");
+            Assert.AreEqual(1234, System.BitConverter.ToInt32(body.ToArray(), end - 8), "the climb's");
+            Assert.AreEqual(5, System.BitConverter.ToInt32(body.ToArray(), end - 4), "the plans lore");
+            Assert.AreEqual(0, System.BitConverter.ToInt32(body.ToArray(), end), "the op timer (no op)");
         }
         [Test] public void ACodeWithAMeterOutOfRange_AnOpMeterOutsideAnOp_OrUnknownLore_IsRefused()
         {

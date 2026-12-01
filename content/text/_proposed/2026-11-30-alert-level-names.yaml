@@ -1,3 +1,4 @@
+# 2026-12-01: kr0 picked eight names ("sure"); those lines moved to content/text/bark/2026-11-30-alert-level-names.yaml. The rest stay proposed, unpicked.
 - id: "bark.alert-level-name-l1.1"
   slot: "L1"
   kind: "bark"
@@ -10,19 +11,6 @@
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.89"
-
-- id: "bark.alert-level-name-l1.2"
-  slot: "L1"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 1 (GDD-D234 (4))"
-  text: "Smile, you're safe"
-  display: "SMILE, YOU'RE SAFE"
-  grounded_in: [faction.government, place.extraction-point]
-  note: "Slogan SMILE, YOU ARE SAFE (lore/propaganda.md, proposed); the censorship that says things are OK (place.extraction-point, canon)."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.975"
 
 - id: "bark.alert-level-name-l1.5"
   slot: "L1"
@@ -63,19 +51,6 @@
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.95"
 
-- id: "bark.alert-level-name-l2.5"
-  slot: "L2"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 2 (GDD-D234 (4))"
-  text: "Stamp pending"
-  display: "STAMP PENDING"
-  grounded_in: [char.the-defector, faction.government]
-  note: "\"Restricted copy. You never saw the stamp.\" (char.the-defector, canon)."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.89"
-
 - id: "bark.alert-level-name-l3.1"
   slot: "L3"
   kind: "bark"
@@ -102,19 +77,6 @@
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.86"
 
-- id: "bark.alert-level-name-l3.3"
-  slot: "L3"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 3 (GDD-D234 (4))"
-  text: "File flagged"
-  display: "FILE FLAGGED"
-  grounded_in: [faction.government, char.the-defector]
-  note: "FLAGGED was the old in-game word at the meter's top (lore/propaganda.md In-game text); file words from char.the-defector (canon)."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.875"
-
 - id: "bark.alert-level-name-l4.1"
   slot: "L4"
   kind: "bark"
@@ -128,19 +90,6 @@
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.9"
 
-- id: "bark.alert-level-name-l4.2"
-  slot: "L4"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 4 (GDD-D234 (4))"
-  text: "Units dispatched"
-  display: "UNITS DISPATCHED"
-  grounded_in: [char.the-defector, faction.government]
-  note: "The Defector talks about units as inventory (char.the-defector, canon); patrols grow with the level (GDD Crackdown)."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.91"
-
 - id: "bark.alert-level-name-l4.3"
   slot: "L4"
   kind: "bark"
@@ -153,19 +102,6 @@
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.86"
-
-- id: "bark.alert-level-name-l5.1"
-  slot: "L5"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 5 (GDD-D234 (4))"
-  text: "Curfew in force"
-  display: "CURFEW IN FORCE"
-  grounded_in: [faction.government, place.the-city]
-  note: "Procedure order; curfew is a generic word, not a proper noun, and no entry covers it."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.96"
 
 - id: "bark.alert-level-name-l5.2"
   slot: "L5"
@@ -219,19 +155,6 @@
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.8"
 
-- id: "bark.alert-level-name-l6.4"
-  slot: "L6"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 6 (GDD-D234 (4))"
-  text: "No appeals"
-  display: "NO APPEALS"
-  grounded_in: [faction.government, char.the-defector]
-  note: "File and form words (char.the-defector, canon)."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.89"
-
 - id: "bark.alert-level-name-l7.1"
   slot: "L7"
   kind: "bark"
@@ -244,19 +167,6 @@
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.925"
-
-- id: "bark.alert-level-name-l7.4"
-  slot: "L7"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 7 (GDD-D234 (4))"
-  text: "Names struck"
-  display: "NAMES STRUCK"
-  grounded_in: [faction.government, place.extraction-point]
-  note: "Censorship through the Uplinks (place.extraction-point, canon): people erased from the record."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.86"
 
 - id: "bark.alert-level-name-l7.5"
   slot: "L7"
@@ -296,16 +206,3 @@
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
   critic: "pass 0.95"
-
-- id: "bark.alert-level-name-l8.3"
-  slot: "L8"
-  kind: "bark"
-  speaker: "The State (HUD)"
-  context: "Alert Level panel, name under the pointer at level 8 and every level past it (GDD-D234 (4))"
-  text: "Keep smiling"
-  display: "KEEP SMILING"
-  grounded_in: [faction.government, place.extraction-point]
-  note: "The threat under the smile (lore/propaganda.md, proposed); closes the loop on L1.2."
-  status: "proposed"
-  source: "lore-writer, 2026-11-30, 2026-11-30-alert-level-names"
-  critic: "pass 0.875"

@@ -295,6 +295,29 @@ namespace Metr0niks.Core
             return false;
         }
 
+        // ---- the whole-op timer (GDD-D234, kr0 2026-12-01: "whole op timer"): the Alert Level panel's clock runs from the first mission's drop to
+        // the op's end, like Risk of Rain 2's run timer. Mission time only: each finished mission's Raid.Tick is banked here; the ? stop's screen
+        // and the city map do not count. It starts over with every new run of the op (StartOp, a lost op, a won op: OpProgress.Clear, LoseOp).
+
+        /// <summary>The op time banked before the next mission of this op (opId > 0), in sim ticks: this pilot's own when its op in progress is
+        /// that op, else 0 (a climb raid, another pilot's op).</summary>
+        public int OpTicksFor(int opId)
+        {
+            var p = Save.OpState;
+            return opId > 0 && p != null && p.InOp && p.Op == opId ? Math.Max(0, Math.Min(OpProgress.MaxOpTicks, p.OpTicks)) : 0;
+        }
+
+        /// <summary>A mission's end (extract, death or quit; called with EndCrack, before the extract or the loss is applied): the raid's own
+        /// mission time (Raid.Tick) is added to this op's timer. Only this pilot's own op takes it. True when it banked. A lost op then starts the
+        /// timer over (LoseOp), and the op's last extract clears it with the op.</summary>
+        public bool EndOpTime(int opId, int ticks)
+        {
+            var p = Save.OpState;
+            if (opId <= 0 || p == null || !p.InOp || p.Op != opId) return false;
+            p.OpTicks = (int)Math.Min(OpProgress.MaxOpTicks, (long)Math.Max(0, p.OpTicks) + Math.Max(0, ticks));
+            return true;
+        }
+
         // An extract: the player banks its wallet, its fitted non-starter parts wear by WearShare x damage taken / max armour,
         // and the climb goes up a level (EX-7). Extracting the last level completes the climb: back to level 1, keeping everything.
         public void Advance(RaidResult res)
@@ -697,15 +720,16 @@ namespace Metr0niks.Core
         }
 
         // The rules a solo raid plays under, over r (the vowed rules, or a dev profile): the types this op's Stolen plans exposed and the
-        // meter it starts at (GDD-D158: the op's, or the climb's outside an op; CrackNow). r itself when neither is set, so a raid with nothing
+        // meter it starts at (GDD-D158: the op's, or the climb's outside an op; CrackNow) and the op time banked (GDD-D234). r itself when none is set, so a raid with nothing
         // exposed and a meter at 0 is the same raid as before.
         public RulesProfile StopRules(RulesProfile r)
         {
             var p = Save.OpState; if (r == null) r = Rules;
             int exposed = p != null && p.InOp ? p.Exposed & Stops.ExposedMaskAll : 0;
             int start = CrackNow;
-            if (exposed == 0 && start == 0) return r;
-            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; });
+            int opTicks = p != null && p.InOp ? OpTicksFor(p.Op) : 0;   // GDD-D234: the op timer banked so far (a view input, never hashed)
+            if (exposed == 0 && start == 0 && opTicks == 0) return r;
+            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; q.OpTicksStart = opTicks; });
         }
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank
@@ -824,7 +848,7 @@ namespace Metr0niks.Core
             if (!ownStep || p == null || !p.InOp) return;
             p.Step = 0; p.Checkpoint = 0;
             p.Run = p.Run < int.MaxValue ? p.Run + 1 : 1;
-            p.StopDone = 0; p.StallBought = 0; p.Exposed = 0; p.Crack = 0;
+            p.StopDone = 0; p.StallBought = 0; p.Exposed = 0; p.Crack = 0; p.OpTicks = 0;   // GDD-D234: the op timer starts over with the new run
             p.CarriedArmor = p.CheckpointArmor = MaxArmorNow();
         }
     }
