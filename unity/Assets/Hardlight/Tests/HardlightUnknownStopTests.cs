@@ -178,6 +178,25 @@ namespace Hardlight.Tests
             Assert.IsNull(sh.DoWalkOn()); Assert.AreEqual(-1, sh.PendingDeal); Assert.AreEqual(500, c.Save.Bank); Assert.AreEqual(1000, c.Progress.Crack);
         }
 
+        // kr0 2026-11-30: the stop panel's two CTAs are pink CONTINUE and dark SAVE & QUIT; no Quit-here or save-code button; the title's CONTINUE names the next step
+        [Test] public void TheStopPanel_HasContinueAndSaveAndQuit_NoSaveCodeButton()
+        {
+            var c = AtFirstStop(); var g = Game(c);
+            var sh = SafehouseScreen.Create(g); sh.Show(true);
+            Assert.AreEqual("SAVE & QUIT", sh.Quit.GetComponentInChildren<UnityEngine.UI.Text>().text);
+            StringAssert.StartsWith("CONTINUE: ", sh.Continue.GetComponentInChildren<UnityEngine.UI.Text>().text);
+            foreach (var b in sh.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            {
+                var t = b.GetComponentInChildren<UnityEngine.UI.Text>(); if (t == null) continue;
+                StringAssert.DoesNotContain("CODE", t.text); StringAssert.DoesNotContain("QUIT HERE", t.text);
+            }
+            string next = g.NextStepLabel();
+            Assert.IsNotNull(next); Assert.AreEqual(sh.Continue.GetComponentInChildren<UnityEngine.UI.Text>().text, "CONTINUE: " + next, "the title and the stop name the same step");
+            Assert.AreEqual(TitleScreen.PrimaryLabel(1) + ": " + next, TitleScreen.PrimaryLabelAt(1, next));
+            Assert.AreEqual(TitleScreen.PrimaryLabel(1), TitleScreen.PrimaryLabelAt(1, null), "away from a stop it stays CONTINUE");
+            Assert.AreEqual(TitleScreen.PrimaryLabel(0), TitleScreen.PrimaryLabelAt(0, next), "no campaign: NEW CAMPAIGN");
+        }
+
         [Test] public void APlansCard_NamesTheMob_OneInTen_X15_TheTierWarning_AndThePrice_BeforeTheChoice()
         {
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);

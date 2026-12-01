@@ -314,15 +314,13 @@ namespace Hardlight.Runtime
             return null;
         }
 
-        /// Rest stop: quit here. The op is saved at this stop (on disk when PersistCampaign is on); either way the resume code carries it, so
-        /// it is copied and shown on the title.
+        /// Rest stop: SAVE & QUIT. The op is saved at this stop (on disk when PersistCampaign is on; the resume code carries it either way).
         public string QuitAtRestStop()
         {
             var err = Campaign.QuitAtRestStop(StopIsCoop);   // EX-1: a co-op visit closes the stop's solo choice
             if (err != null) return err;
             Save(Campaign.Save);
-            CopyResumeCode();
-            Toast = "Op saved at this stop. Save code copied: " + ShortCode(ResumeCode()) + " (paste it on the title screen to carry on).";
+            Toast = "Op saved at this stop.";   // kr0 2026-11-30: no save-code button on the stop; the title's CONTINUE names the next step
             ShowTitle();
             return null;
         }

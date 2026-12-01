@@ -131,7 +131,7 @@ namespace Hardlight.Runtime.Ui
         public static string PrimaryLabelAt(int level, string next) => level > 0 && !string.IsNullOrEmpty(next) ? PrimaryLabel(level) + ": " + next : PrimaryLabel(level);
         public static string PrimaryLabel(int level) => Loc.T(level > 0 ? "tt.continue" : "tt.newcampaign");   // kr0 2026-11-23 (fc37fec1): just CONTINUE, no alert text on the button
 
-        void Primary_() { if (game.Campaign != null) game.ShowGarage(); else StartNewClimb(); }
+        void Primary_() { if (game.Campaign != null) { if (game.NextStepLabel() != null && !game.InCoop) game.ShowRestStop(); else game.ShowGarage(); } else StartNewClimb(); }   // an op waiting at a stop reopens that stop (kr0 2026-11-30)
 
         /// NEW CLIMB and QUIT drop the campaign held in memory: with one, ask once (COPY SAVE CODE / GO ON / BACK).
         public void AskFirst(System.Action go)
