@@ -435,6 +435,9 @@ try {
   ok(bl.updated === 'Dec 1, 2026' && bl.ranked.length === 3 && bl.ranked[0].section === 'Paused branches' && bl.ranked[0].status === 'paused' && bl.ranked[1].serves.join() === 'New garage,Breaker looks' && bl.ranked[1].status === 'deprioritized' && bl.ranked[2].serves.length === 0 && bl.ranked[2].status === 'later', 'backlog: ranked rows, sections, goals and statuses');
   ok(bl.sections.length === 2 && bl.sections[0].rows === 2 && bl.sections[1].status === 'on hold' && bl.goals.join() === 'Hazards,New garage,Breaker looks', 'backlog: sections count rows; a heading can say on hold');
   const real = backlogIndex(ROOT); ok(real.ranked.length >= 8 && real.sections.length >= 5 && real.goals.length >= 3, 'backlog: the real design/backlog.md parses');
+  const bi = collect().filter(i => i.kind === 'backlog');
+  ok(bi.length >= 50 && new Set(bi.map(i => i.id)).size === bi.length && bi.every(i => /^bl-[a-z0-9-]+$/.test(i.id) && i.title && i.rev) && bi.some(i => i.id.includes('--')), 'backlog: every ranked and section row is a markable item with a unique id');
+  ok(real.ranked.every(r => r.id && bi.some(i => i.id === r.id)) && real.sections.every(s => s.items.every(i => bi.some(x => x.id === i.id))), 'backlog: the API ids match the review items');
   const pr = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-'));
   fs.mkdirSync(path.join(pr, 'feedback/human/web'), { recursive: true });
   fs.writeFileSync(path.join(pr, 'feedback/human/web/2026-12-01-triage-desk-groups.json'), JSON.stringify({ triage: 't.md', at: 'x', groups: [{ id: 'g1', title: 'G1', kind: 'ux', reports: ['r1'], summary: 's' }] }));

@@ -231,7 +231,7 @@ canvas.m3d { display: block; width: 100%; height: 400px; background: var(--chip)
 <script>
 const D = /*__DATA__*/null;
 const K = D.kinds;
-const BROWSE = ['canon', 'gallery', 'mesh'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
+const BROWSE = ['canon', 'gallery', 'mesh', 'backlog'];   // browse, not a to-do: never in To do, "Only flagged" instead of "Only unmarked"
 const flagged = it => current(it)?.mark && current(it).mark !== 'ok';
 // Server mode (tools/desk, M1): images are URLs; cards load thumbnails (?w=640 / ?w=320), the lightbox the original.
 // Artifact mode: D.full holds the uploaded full-size copies, else inline thumbnails.
@@ -397,7 +397,7 @@ function go(id, scrollId) {
   if (scrollId) { const n = document.getElementById('i-' + scrollId); if (n) n.scrollIntoView({ block: 'start' }); } else window.scrollTo(0, 0);
 }
 // view that shows an item (for links from Home)
-const viewOf = it => it.parent ? viewOf(BYID[it.parent]) : (VIEWS.find(v => v.id !== 'todo' && v.id !== 'home' && v.filter && v.filter(it)) || { id: 'todo' }).id;
+const viewOf = it => it.kind === 'backlog' ? 'backlog' : it.parent ? viewOf(BYID[it.parent]) : (VIEWS.find(v => v.id !== 'todo' && v.id !== 'home' && v.filter && v.filter(it)) || { id: 'todo' }).id;
 function setMenu(open) { document.body.classList.toggle('menu-open', open); document.getElementById('menu').setAttribute('aria-expanded', String(open)); }
 document.getElementById('menu').onclick = () => setMenu(!document.body.classList.contains('menu-open'));
 document.getElementById('scrim').onclick = () => setMenu(false);
@@ -1028,7 +1028,7 @@ function fbFileRow(f, extra) {
     el('span', { class: 'how' }, f.path), open);
 }
 // ---------- Backlog (design/backlog.md as a picture): the ranked list, the goals, the sections ----------
-let BL = null, blLoading = false, blTab = 'ranked';
+let BL = null, blLoading = false, blTab = 'ranked'; const blOpen = new Set();   // sections left open survive a redraw after a mark
 async function loadBacklog() { if (blLoading || BL) return; blLoading = true; try { const r = await fetch('/api/backlog'); if (!r.ok) throw new Error('HTTP ' + r.status); BL = await r.json(); } catch (e) { BL = { error: e.message }; } blLoading = false; if (view === 'backlog') render(true); }
 const BL_STATUS = { 'on hold': 'var(--muted)', paused: 'var(--fix)', deprioritized: 'var(--muted)', deferred: 'var(--muted)', later: 'var(--cyan)' };
 function backlogPage() {
@@ -1044,11 +1044,16 @@ function backlogPage() {
   const statusChip = s => s ? el('span', { class: 'chip', style: 'border-color:' + (BL_STATUS[s] || 'var(--line)') }, s) : null;
   if (blTab === 'ranked') {
     const n = BL.ranked.length || 1;
-    for (const r of BL.ranked) box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + (BL_STATUS[r.status] || 'var(--keep)') },
-      el('div', { class: 'top' }, el('b', { style: 'font-size:22px;min-width:34px' }, '#' + r.rank), el('h2', { style: 'flex:1;min-width:0' }, r.item), statusChip(r.status || 'live goal'), r.section ? el('span', { class: 'chip' }, r.section) : null),
-      el('div', { style: `height:6px;border-radius:3px;background:var(--cyan);width:${Math.max(4, Math.round(100 * (n - r.rank + 1) / n))}%;margin:6px 0` }),
-      r.serves.length ? el('div', { class: 'bar' }, r.serves.map(g => el('span', { class: 'chip k' }, g))) : null,
-      mdIn('detail', r.why)));
+    box.append(el('p', { class: 'how', style: 'margin:0' }, 'Archive a row, or kick off work on it, with a note. It stages like any mark (Staged marks, then Submit) and goes to the coordinator, who routes it.'));
+    for (const r of BL.ranked) {
+      const it = BYID[r.id];
+      const extra = el('div', {}, el('div', { style: `height:6px;border-radius:3px;background:var(--cyan);width:${Math.max(4, Math.round(100 * (n - r.rank + 1) / n))}%;margin:2px 0 6px` }),
+        el('div', { class: 'bar' }, statusChip(r.status || 'live goal'), r.section ? el('span', { class: 'chip' }, r.section) : null, r.serves.map(g => el('span', { class: 'chip k' }, g))));
+      if (!it) { box.append(el('article', { class: 'card' }, el('div', { class: 'top' }, el('b', {}, '#' + r.rank), el('h2', {}, r.item)), extra, mdIn('detail', r.why), el('p', { class: 'how' }, 'Reload the desk page to mark this row (the backlog changed since the page was built).'))); continue; }
+      const c = card(it); c.style.borderLeft = '4px solid ' + (BL_STATUS[r.status] || 'var(--keep)');
+      const top = c.querySelector('.top'); if (top) { top.prepend(el('b', { style: 'font-size:22px;min-width:34px' }, '#' + r.rank)); top.after(extra); }
+      box.append(c);
+    }
   } else if (blTab === 'goals') {
     const lanes = [...BL.goals, ''].map(g => [g, BL.ranked.filter(r => g ? r.serves.includes(g) : !r.serves.length)]).filter(x => x[1].length);
     box.append(el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start' }, lanes.map(([g, rs]) => el('div', { class: 'panel' },
@@ -1058,10 +1063,12 @@ function backlogPage() {
   } else {
     const mx = Math.max(...BL.sections.map(s => s.rows), 1);
     for (const s of BL.sections) {
-      const open = el('div'); let shown = false;
+      const open = el('div'); let shown = blOpen.has(s.title);
+      const fill = () => open.replaceChildren(shown ? el('div', { style: 'display:grid;gap:10px;margin-top:8px' }, s.items.map(i => BYID[i.id] ? card(BYID[i.id]) : el('p', {}, el('b', {}, i.item), i.rule ? ' · ' + i.rule : ''))) : '');
+      if (shown) fill();
       box.append(el('div', { class: 'panel' }, el('div', { class: 'row', style: 'cursor:default' },
         el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, s.title), statusChip(s.status), el('span', { class: 'how' }, s.rows + ' rows'),
-          el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; open.replaceChildren(shown ? el('ul', {}, s.items.map(i => el('li', {}, el('b', {}, i.item), i.rule ? ' · ' + i.rule : ''))) : ''); e.currentTarget.textContent = shown ? 'Hide' : 'Items'; } }, 'Items')),
+          el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; if (shown) blOpen.add(s.title); else blOpen.delete(s.title); fill(); e.currentTarget.textContent = shown ? 'Hide' : 'Items'; } }, shown ? 'Hide' : 'Items')),
         el('div', { style: `height:8px;border-radius:4px;background:${BL_STATUS[s.status] || 'var(--cyan)'};width:${Math.max(3, Math.round(100 * s.rows / mx))}%;margin:6px 0` }), open)));
     }
   }
