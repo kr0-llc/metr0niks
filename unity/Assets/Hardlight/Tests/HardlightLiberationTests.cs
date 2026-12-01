@@ -114,10 +114,12 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.KillWave, "wave 5 ends on its kill count");
         }
 
-        [Test] public void Wave1_IsCalled_20SecondsAfterTheDrop_WithNobodyInTheZone()
+        // GDD-D242 (4): 12 s (was 20)
+        [Test] public void Wave1_IsCalled_12SecondsAfterTheDrop_WithNobodyInTheZone()
         {
             var r = Lib();
-            var ev = Run(r, 19.9f); Assert.AreEqual(0, Count(ev, HlEv.LibIncoming));
+            Assert.AreEqual(12f, LibTune.StartAfter);
+            var ev = Run(r, 11.9f); Assert.AreEqual(0, Count(ev, HlEv.LibIncoming));
             ev = Run(r, 0.2f); Assert.AreEqual(1, Count(ev, HlEv.LibIncoming));
         }
 
@@ -313,15 +315,96 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.LibWaveCleared); Assert.AreEqual(0, r.LibWavesEnded, "its units still stand");
         }
 
-        [Test] public void AWave_Ends_OnItsKillsAndAFullSegment_ThenAnEightSecondBreather()
+        // GDD-D242 (4): a 5 s breather after waves 1 and 2
+        [Test] public void AWave_Ends_OnItsKillsAndAFullSegment_ThenAFiveSecondBreather_AfterWave1()
         {
-            var r = Lib(); r.DevLibJump(1); Run(r, 6f);
+            var r = Lib(); r.DevLibJump(1); Run(r, 8f);
             r.DevLibFill(0.2f); foreach (var e in r.Enemies.ToArray()) r.DevKill(e);
             var ev = Run(r, 0.1f);
             Assert.AreEqual(1, r.LibWavesEnded); Assert.AreEqual(1, Count(ev, HlEv.LibWave)); Assert.AreEqual(1, Count(ev, HlEv.WaveCleared));
-            Assert.AreEqual(LibTune.Breather, r.Breather, 0.2f);
-            ev = Run(r, LibTune.Breather + 0.1f);
+            Assert.AreEqual(5f, LibTune.EarlyBreather); Assert.AreEqual(LibTune.EarlyBreather, r.Breather, 0.2f);
+            ev = Run(r, LibTune.EarlyBreather + 0.1f);
             Assert.AreEqual(1, Count(ev, HlEv.LibIncoming)); Assert.AreEqual(1, Count(ev, HlEv.WaveStart)); Assert.AreEqual(2, r.Wave);
+        }
+
+        [Test] public void TheBreather_AfterWave2_IsFiveSeconds()
+        {
+            var r = Lib(); r.DevLibJump(2); Run(r, 10f);
+            r.DevLibFill(0.4f); foreach (var e in r.Enemies.ToArray()) r.DevKill(e);
+            Run(r, 0.1f);
+            Assert.AreEqual(2, r.LibWavesEnded); Assert.AreEqual(LibTune.EarlyBreather, r.Breather, 0.2f);
+        }
+
+        [Test] public void TheBreather_FromWave3_IsEightSeconds()
+        {
+            var r = Lib(); r.DevLibJump(3); Run(r, 12f);
+            r.DevLibFill(0.6f); foreach (var e in r.Enemies.ToArray()) r.DevKill(e);
+            Run(r, 0.1f);
+            Assert.AreEqual(3, r.LibWavesEnded); Assert.AreEqual(8f, LibTune.Breather); Assert.AreEqual(LibTune.Breather, r.Breather, 0.2f);
+        }
+
+        // ---- GDD-D242: First Light's waves 1 and 2 teach one thing each (a Liberation's own rows; the Uplink's table is untouched)
+
+        [Test] public void LiberationWave1_IsFourDrones_NoWalker_NoTicks()
+        {
+            var r = Lib();
+            CollectionAssert.AreEqual(new[] { 4, 0, 0 }, r.Rules.Waves[0]); CollectionAssert.AreEqual(new[] { 0, 0, 0 }, r.Rules.Roster[0]);
+            WaveTable.Counts(r.Rules, 1, 1, null, out int d, out int w, out int el); WaveTable.Roster(r.Rules, 1, 1, out int sn, out int t, out int bu);
+            Assert.AreEqual(4, d); Assert.AreEqual(0, w + el + sn + t + bu);
+        }
+
+        [Test] public void LiberationWave2_IsFourDronesAndTwoWalkers_NoTicks()
+        {
+            var r = Lib();
+            WaveTable.Counts(r.Rules, 2, 1, null, out int d, out int w, out int el); WaveTable.Roster(r.Rules, 2, 1, out int sn, out int t, out int bu);
+            Assert.AreEqual(4, d); Assert.AreEqual(2, w); Assert.AreEqual(0, el + sn + t + bu);
+        }
+
+        [Test] public void Wave1_Drops_ItsFourDrones()
+        {
+            var r = Lib(); r.DevLibJump(1);
+            Assert.AreEqual(4, r.Queue.Count + r.HeldCount); foreach (var k in r.Queue) Assert.AreEqual(0, k, "drones only");
+        }
+
+        [Test] public void Wave1Drones_HoldFire_TheOpeningGrace_AfterLanding()
+        {
+            var r = Lib(); r.DevLibJump(1);
+            Enemy landed = null;
+            for (int t = 0; t < 20 * 60 && landed == null; t++)
+            {
+                Run(r, 1f / 60f);
+                foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Drone && !e.Dropping) { landed = e; break; }
+            }
+            Assert.IsNotNull(landed);
+            Assert.AreEqual(4f, HlTune.OpeningGrace);
+            Assert.GreaterOrEqual(landed.Cd, HlTune.OpeningGrace - 0.05f, "its first orb waits 4 s");
+        }
+
+        [Test] public void TheUplinksSharedTable_IsUnchanged()
+        {
+            var p = RulesProfile.Default;
+            CollectionAssert.AreEqual(new[] { 2, 1, 0 }, p.Waves[0]); CollectionAssert.AreEqual(new[] { 2, 1, 0 }, p.Waves[1]);
+            CollectionAssert.AreEqual(new[] { 0, 0, 0 }, p.Roster[0]); CollectionAssert.AreEqual(new[] { 0, 3, 0 }, p.Roster[1], "the first splice response keeps its tick pack");
+            Assert.AreEqual(2, WaveTable.FirstTickWave(p));
+        }
+
+        [Test] public void TheFirstTicks_InALiberation_AreWave3s_AndOpenIt()
+        {
+            var r = Lib();
+            Assert.AreEqual(3, WaveTable.FirstTickWave(r.Rules));
+            r.DevLibJump(3);
+            Assert.AreEqual(4, r.Queue[0], "wave 3 opens with its tick pack");
+        }
+
+        [Test] public void APlayedLiberation_LandsItsFirstTick_InWave3()
+        {
+            int wave = 0, first = -1;
+            foreach (var e in Played())
+            {
+                if (e.Type == HlEv.WaveStart) wave = e.A;
+                if (e.Type == HlEv.EnemySpawn && e.B == (int)EnemyKind.Tick && first < 0) first = wave;
+            }
+            Assert.AreEqual(3, first);
         }
 
         // ---- LIBERATED, the bounty and the extract

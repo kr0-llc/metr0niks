@@ -309,7 +309,7 @@ namespace Hardlight.Dev
             }
             var r = NeedRaid();
             if (!r.TutOn) return "this raid does not train (`tutorial on` drops one)";
-            if (sub == "skip") { r.SkipTutorial(); MarkDevCampaign(); return "tutorial skipped: wave 1 on the zone entry or in 20 s"; }
+            if (sub == "skip") { r.SkipTutorial(); MarkDevCampaign(); return "tutorial skipped: wave 1 on the zone entry or in 12 s"; }
             if (sub == "beat") { int n = Int(a, 2); if (n < 1 || n > 5) throw new Exception("tutorial beat 1..5"); r.DevTutorialBeat(n); MarkDevCampaign(); return "tutorial beat " + n + ": " + r.TutStage; }
             if (sub != "") throw new Exception("tutorial on [SEED]|skip|beat N");
             return "tutorial: " + r.TutStage + " " + F(r.TutT) + " s, hint " + r.TutHint + (r.TutEased ? " (eased)" : "") + (r.TutFinished ? (r.TutSkipped ? ", skipped" : ", done") : "");
