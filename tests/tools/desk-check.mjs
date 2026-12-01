@@ -16,6 +16,7 @@ import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mj
 import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
 import { createPulse } from '../../tools/desk/pulse.mjs';
 import { createAuto } from '../../tools/desk/auto.mjs';
+import { createBoardRuns, parseBoard, boardIndex, BOARD_ALLOWED } from '../../tools/desk/board.mjs';
 import { createPrioritiesSender, pendingPriorities } from '../../tools/desk/priorities.mjs';
 import { gitIn as gitInDesk } from '../../tools/desk/submit.mjs';
 import { parseBacklog, backlogIndex } from '../../tools/desk/backlog.mjs';
@@ -503,6 +504,50 @@ try {
   ok(/analyzing/.test((await au3.tick()).result), 'auto: a failed pull does not stop the analysis of what the repo has');
   fs.rmSync(ar, { recursive: true, force: true });
   fs.rmSync(pr, { recursive: true, force: true });
+}
+
+// ---------- the Board view and its runs ----------
+{
+  const pb = parseBoard('# B\n\nRefreshed 2026-12-01 (main abc, protocol 9).\n\n## Next for the crew\n\n| Task | Who | Notes |\n| --- | --- | --- |\n| Ship A | implementer | on branch x |\n\n## Open for kr0\n\n- Pick a camera\n- Approve D1\n\n## Plans\n\n### Plan one (built, on main)\n\nline\nline\n\n### Plan two\n\nline\n\n## Last 5 decisions\n\n| ID | What |\n| --- | --- |\n| GDD-D1 | thing |\n');
+  ok(pb.refreshed.startsWith('Refreshed 2026-12-01') && pb.next.length === 1 && pb.next[0].who === 'implementer' && pb.openForKr0.length === 2 && pb.plans.length === 2 && pb.plans[0].built === true && pb.plans[1].built === false && pb.plans[0].lines > pb.plans[1].lines && pb.decisions.length === 1, 'board: sections, rows, plans (built or not) and decisions are parsed');
+  const rb = boardIndex(ROOT); ok(rb.lines > 50 && rb.plans.length >= 3 && rb.next.length >= 3 && /^Refreshed/.test(rb.refreshed) && rb.sections.some(s => /^Plans/.test(s.title)), 'board: the real BOARD.md parses');
+  ok(BOARD_ALLOWED.some(re => re.test('BOARD.md')) && BOARD_ALLOWED.some(re => re.test('archive/board-2026-12-01.md')) && BOARD_ALLOWED.some(re => re.test('decisions/gdd-decisions.md')) && !BOARD_ALLOWED.some(re => re.test('unity/Assets/Hardlight/Net/HlBuild.cs')) && !BOARD_ALLOWED.some(re => re.test('.githooks/pre-push')) && !BOARD_ALLOWED.some(re => re.test('tools/desk/server.mjs')), 'board: the allow list is the board and docs only');
+  const br = fs.mkdtempSync(path.join(os.tmpdir(), 'board-'));
+  const borigin = path.join(br, 'origin.git'), bclone = path.join(br, 'clone'), bother = path.join(br, 'other');
+  const shb = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) }).trim();
+  shb(br, 'init', '-q', '--bare', '-b', 'main', borigin); shb(br, 'clone', '-q', borigin, bother); shb(bother, 'checkout', '-q', '-b', 'main');
+  const wb = (p, s) => { fs.mkdirSync(path.dirname(path.join(bother, p)), { recursive: true }); fs.writeFileSync(path.join(bother, p), s); };
+  wb('BOARD.md', '# B\n\nRefreshed 2026-11-01.\n\n## Plans\n\n### Old plan (built)\n\nx\nx\n'); wb('INDEX.md', '# Index\n'); wb('decisions/gdd-decisions.md', '| GDD-D1 | Accepted |\n'); wb('unity/Assets/Hardlight/Net/HlBuild.cs', 'public const int Protocol = 77;\n'); wb('unity/Assets/Hardlight/Sim/Rules.cs', 'class R {}\n');
+  shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'init'); shb(bother, 'push', '-q', 'origin', 'main');
+  shb(bother, 'checkout', '-q', '-b', 'claude/merged-thing'); shb(bother, 'push', '-q', 'origin', 'claude/merged-thing'); shb(bother, 'checkout', '-q', 'main');
+  shb(br, 'clone', '-q', borigin, bclone);
+  const bst = createStore(path.join(br, 'b.json')); const prompts2 = [];
+  const mkRuns = o => createBoardRuns({ root: bclone, store: bst, now: () => new Date('2026-12-01T12:30:00Z'), runTests: async () => ({ ok: o.testsOk !== false, tail: 'x' }), run: async (prompt, opts) => {
+    prompts2.push(prompt);
+    if (/You triage kr0's BOARD/.test(prompt)) return { text: '{"summary":"One plan is built.","findings":[{"type":"overlong","where":"Old plan","what":"built","action":"archive it"}]}' };
+    if (/step 1/.test(prompt)) { fs.writeFileSync(path.join(opts.cwd, 'BOARD.md'), '# B\n\nRefreshed 2026-12-01 (main x, protocol 77).\n'); fs.writeFileSync(path.join(opts.cwd, 'archive/board-2026-12-01.md'), 'old plan\n'.repeat(2)); if (o.violate) fs.writeFileSync(path.join(opts.cwd, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'class Hacked {}\n'); return { text: 'Archived the old plan.' }; }
+    if (/step 2/.test(prompt)) { fs.appendFileSync(path.join(opts.cwd, 'decisions/gdd-decisions.md'), '| GDD-D2 | Accepted |\n'); return { text: 'Folded D1.' }; }
+    throw new Error('unexpected prompt');
+  } });
+  const waitB = async () => { for (let i = 0; i < 200; i++) { const s = bst.get('pulse', 'board'); if (s && s.state !== 'running') return s; await new Promise(r => setTimeout(r, 25)); } throw new Error('board run did not finish'); };
+  fs.mkdirSync(path.join(bclone, 'archive'), { recursive: true });
+  const runs = mkRuns({}); const s0 = runs.start('triage'); ok(s0.state === 'running' && runs.start('cleanup').already === true && runs.busy(), 'board: a second start is refused while a run is going');
+  const tr1 = await waitB();
+  ok(tr1.state === 'done' && tr1.kind === 'triage' && tr1.findings[0].type === 'overlong' && tr1.summary.startsWith('One plan') && tr1.facts.protocol === '77' && tr1.branches.stale.some(b => b.name === 'claude/merged-thing') && /git push origin --delete claude\/merged-thing/.test(tr1.branches.delete), 'board triage: read only, findings and the stale-branch delete command');
+  ok(shb(bclone, 'status', '--porcelain') === '', 'board triage: changes nothing in the repo');
+  const runs2 = mkRuns({}); runs2.start('cleanup'); const cl = await waitB();
+  ok(cl.state === 'done' && cl.steps.map(s => s.state).join() === 'done,done,done,done,done' && /Archived the old plan/.test(cl.summary) && /Folded D1/.test(cl.summary), 'board clean-up: board, docs, tests and push all done, with the summary');
+  shb(bother, 'pull', '-q', 'origin', 'main');
+  ok(/Board: refresh, move finished rows, archive overflow/.test(shb(bother, 'log', '--format=%s', '-2')) && /gdd-keeper trim and lint/.test(shb(bother, 'log', '--format=%s', '-1')) && fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8').includes('protocol 77') && fs.existsSync(path.join(bother, 'archive/board-2026-12-01.md')) && /GDD-D2/.test(fs.readFileSync(path.join(bother, 'decisions/gdd-decisions.md'), 'utf8')), 'board clean-up: one commit per step, on main, the board refreshed and the overflow archived');
+  ok(/Refreshed 2026-12-01 \(main .*protocol 77/.test(prompts2.find(p => /step 1/.test(p)) || '') || /date 2026-12-01, main [0-9a-f]+, protocol 77/.test(prompts2.find(p => /step 1/.test(p)) || ''), 'board clean-up: the desk gives Claude the date, main and protocol');
+  // a run that touches game code is reverted and fails
+  wb('BOARD.md', fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8') + '\nmore\n'); shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'more'); shb(bother, 'push', '-q', 'origin', 'main');
+  const runs3 = mkRuns({ violate: true }); runs3.start('cleanup'); const bad = await waitB();
+  ok(bad.state === 'failed' && /outside the board and docs/.test(bad.error) && shb(bclone, 'status', '--porcelain') === '' && fs.readFileSync(path.join(bclone, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'utf8') === 'class R {}\n', 'board clean-up: a run that touches game code is reverted and fails');
+  // failing tests: nothing is pushed
+  const before = shb(bclone, 'rev-parse', 'origin/main'); const runs4 = mkRuns({ testsOk: false }); runs4.start('cleanup'); const nt = await waitB();
+  shb(bclone, 'fetch', '-q', 'origin', 'main'); ok(nt.state === 'failed' && /npm test failed/.test(nt.error) && shb(bclone, 'rev-parse', 'origin/main') === before && shb(bclone, 'rev-parse', 'HEAD') === before, 'board clean-up: failing tests mean nothing is pushed and the run is dropped');
+  fs.rmSync(br, { recursive: true, force: true });
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

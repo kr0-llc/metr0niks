@@ -34,6 +34,7 @@ import { createTriage, createPresort } from './triage.mjs';
 import { createPulse } from './pulse.mjs';
 import { createPrioritiesSender } from './priorities.mjs';
 import { createAuto } from './auto.mjs';
+import { createBoardRuns, boardIndex } from './board.mjs';
 import { backlogIndex } from './backlog.mjs';
 
 // The Pull button runs the same user unit as the 15-minute timer (it holds the same lock, so the two never overlap).
@@ -119,7 +120,7 @@ export function watchTree(root, names, onChange, rearmMs = 30e3) {
   return { close: () => { closed = true; for (const x of live.values()) try { x.close(); } catch (e) {} }, live: () => [...live.keys()], watcherOf: w => live.get(w) };
 }
 
-export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null, runUrl = null, triage = null, presort = null, pulse = null, sendPriorities = null, auto = null } = {}) {
+export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null, runUrl = null, triage = null, presort = null, pulse = null, sendPriorities = null, auto = null, boardRuns = null, busyElsewhere = () => false } = {}) {
   checkExposure(hosts, access, tailscale);
   const boot = Date.now().toString(36);
   const feedback = createFeedback(root);
@@ -202,12 +203,24 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
           }
           if (subm && req.method === 'POST') {
             if (!submitter) return json(501, { error: 'Submit is not set up on this desk' });
+            if (boardRuns && boardRuns.busy()) return json(409, { error: 'a board run is editing the repo; your marks are safe, retry saving in a minute' });
             return json(200, await submitter.submit(decodeURIComponent(subm[1])));
           }
           return send(405, 'not allowed\n');
         } catch (e) { if (e.status !== 409) log('desk: api error:', req.method, pathname, e.message); return json(e.status || 500, { error: e.message }); }
       }
       if (pathname === '/api/backlog' && (req.method === 'GET' || req.method === 'HEAD')) return send(200, JSON.stringify(backlogIndex(root)), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      if (pathname === '/api/board' && (req.method === 'GET' || req.method === 'HEAD')) return send(200, JSON.stringify(boardIndex(root) || { error: 'no BOARD.md' }), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      if (pathname === '/api/board/run') {
+        if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
+        if (req.headers['x-desk'] !== 'triage' || !/^application\/json/.test(req.headers['content-type'] || '')) return send(403, 'bad request origin\n');
+        if (!boardRuns) return send(404, JSON.stringify({ error: 'board runs are off on this desk (DESK_TRIAGE=0)' }), { 'Content-Type': 'application/json' });
+        try {
+          const o = await readJson(req, 2000);
+          if (!boardRuns.busy() && busyElsewhere()) return send(429, JSON.stringify({ error: 'another desk job is writing to the repo; try again in a minute' }), { 'Content-Type': 'application/json' });
+          return send(202, JSON.stringify(boardRuns.start(String(o.kind || ''))), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        } catch (e) { return send(e.status || 400, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }
+      }
       if (pathname === '/api/auto') {
         if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
         if (req.headers['x-desk'] !== 'triage' || !/^application\/json/.test(req.headers['content-type'] || '')) return send(403, 'bad request origin\n');
@@ -219,6 +232,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
         if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
         if (req.headers['x-desk'] !== 'triage') return send(403, 'bad request origin\n');
         if (!sendPriorities) return send(404, JSON.stringify({ error: 'sending priorities is off on this desk' }), { 'Content-Type': 'application/json' });
+        if (boardRuns && boardRuns.busy()) return send(429, JSON.stringify({ error: 'a board run is editing the repo; try again when it finishes' }), { 'Content-Type': 'application/json' });
         try { return send(200, JSON.stringify(await sendPriorities()), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); }
         catch (e) { log('desk: send priorities failed:', e.message); return send(e.status || 502, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }
       }
@@ -226,6 +240,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
         if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
         if (req.headers['x-desk'] !== 'triage' || !/^application\/json/.test(req.headers['content-type'] || '')) return send(403, 'bad request origin\n');
         if (!pulse) return send(404, JSON.stringify({ error: 'the pulse is off on this desk (DESK_TRIAGE=0)' }), { 'Content-Type': 'application/json' });
+        if (boardRuns && boardRuns.busy()) return send(429, JSON.stringify({ error: 'a board run is editing the repo; try again when it finishes' }), { 'Content-Type': 'application/json' });
         try { const o = await readJson(req, 2000); return send(202, JSON.stringify(pulse.start({ pull: !!o.pull })), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); }
         catch (e) { return send(e.status || 400, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }
       }
@@ -240,6 +255,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
         if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
         if (req.headers['x-desk'] !== 'triage') return send(403, 'bad request origin\n');
         if (!triage) return send(404, JSON.stringify({ error: 'triage is off on this desk (DESK_TRIAGE=0)' }), { 'Content-Type': 'application/json' });
+        if (boardRuns && boardRuns.busy()) return send(429, JSON.stringify({ error: 'a board run is editing the repo; try again when it finishes' }), { 'Content-Type': 'application/json' });
         try { return send(200, JSON.stringify(await triage()), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); }
         catch (e) { log('desk: triage failed:', e.message); return send(e.status || 502, JSON.stringify({ error: e.message, code: e.code || null }), { 'Content-Type': 'application/json' }); }
       }
@@ -343,11 +359,13 @@ async function main() {
   const presort = env.DESK_TRIAGE === '0' ? null : createPresort({ root: repo, store });
   const sendPriorities = createPrioritiesSender({ root: repo, store, fire: fireFromEnv(env), log });
   const pulse = triage && presort ? createPulse({ root: repo, store, steps: { pull: async () => { await pullFeedbackNow(); await gitIn(repo)(['pull', '--ff-only', '-q', 'origin', 'main']); }, triage, presort }, log }) : null;
+  const boardRuns = env.DESK_TRIAGE === '0' ? null : createBoardRuns({ root: repo, store, log });
+  const busyElsewhere = () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy();
   const autoMs = Math.max(5, +(env.DESK_AUTO_MIN || 20)) * 60e3;
   const autoRef = env.DESK_AUTO === '0' || !pulse ? null : createAuto({ root: repo, store, pulse, everyMs: autoMs, log,
-    pull: () => pullFeedbackNow(), gitPull: () => gitIn(repo)(['pull', '--ff-only', '-q', 'origin', 'main']), busy: () => submitter.busy() || triage?.busy?.() || sendPriorities.busy() });
-  if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy());
-  server = createDesk({ root: repo, store, submitter, triage, presort, pulse, sendPriorities, auto: autoRef, runUrl: /^https:\/\/claude\.ai\//.test(env.DESK_RUN_URL || '') ? env.DESK_RUN_URL : null, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
+    pull: () => pullFeedbackNow(), gitPull: () => gitIn(repo)(['pull', '--ff-only', '-q', 'origin', 'main']), busy: () => submitter.busy() || triage?.busy?.() || sendPriorities.busy() || boardRuns?.busy?.() });
+  if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy() || boardRuns?.busy?.());
+  server = createDesk({ root: repo, store, submitter, triage, presort, pulse, sendPriorities, auto: autoRef, boardRuns, busyElsewhere, runUrl: /^https:\/\/claude\.ai\//.test(env.DESK_RUN_URL || '') ? env.DESK_RUN_URL : null, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
   server.listen(port, host, () => {
     if (autoRef) { autoRef.start(); log(`desk: automatic feedback intake every ${Math.round(autoMs / 60e3)} min`); }
     log(`desk: http://${host}:${port}  repo ${repo}  access ${access ? 'Cloudflare' : tailscale ? 'Tailscale (' + tailscale.size + ' login)' : 'off (localhost)'}  pull ${env.DESK_PULL === '1' ? 'every 60 s' : 'off'}`);
