@@ -62,6 +62,24 @@ namespace Hardlight.Tests
             Assert.AreEqual(3, m.Strike.Length);
         }
 
+        // The Warden's clear disc (GDD: 63 m round the terminal): no grid column in it holds a solid voxel above the floor row (row 0).
+        [Test]
+        public void TheWardensClearDiscHoldsNothingStanding()
+        {
+            var r = Make(OpFlow_FoundryUplink());
+            var g = new District(HlTune.Seed, null, Hardlight.Gen.ProfileId.FoundryBelt, 2).Level.Grid;
+            float v = g.VoxPerM, cx = r.ExtractX * v, cz = r.ExtractZ * v, rad = 63f * v; int bad = 0, sx = -1, sz = -1, sy = -1;
+            for (int z = 0; z < g.D; z++)
+                for (int x = 0; x < g.W; x++)
+                {
+                    float dx = x + 0.5f - cx, dz = z + 0.5f - cz;
+                    if (dx * dx + dz * dz >= rad * rad) continue;
+                    for (int y = 1; y < g.H; y++)
+                        if (g.Get(x, y, z) != 0) { if (bad++ == 0) { sx = x; sz = z; sy = y; } break; }
+                }
+            Assert.AreEqual(0, bad, bad + " columns stand in the clear disc, first at voxel " + sx + "," + sy + "," + sz);
+        }
+
         // OpFlow lives in the Runtime assembly; the same spec in sim terms (the Foundry's Warden Uplink).
         static RaidSpec OpFlow_FoundryUplink() => new RaidSpec { Kind = RaidKind.Uplink, Profile = Hardlight.Gen.ProfileId.FoundryBelt, Rule = RaidRule.FurnaceDraft, Alert = 2, Boss = BossKind.Warden, Tune = MissionTune.Default };
     }

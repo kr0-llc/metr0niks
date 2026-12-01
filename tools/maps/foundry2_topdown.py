@@ -16,6 +16,20 @@ for p in m['prims']:
     for z in range(p['z'], p['z'] + p['d']):
         for x in range(p['x'], p['x'] + p['w']):
             if top >= hgt[z][x] or p['y'] < 0: col[z][x] = c; hgt[z][x] = max(top, hgt[z][x]) if p['y'] >= 0 else hgt[z][x]
+shp = os.path.join(here, '..', '..', 'art', 'hardlight', 'kit', 'iz', 'shapes')
+for lot in m.get('lots', []):                      # a pack lot: paint its occupied columns, darker by height (rot 0..3 turns the footprint)
+    sh = json.load(open(os.path.join(shp, lot['shape'].split('/')[-1] + '.json'))); w, dd = sh['w'], sh['d']; rot = lot.get('rot', 0)
+    for zz in range(dd):
+        for xx in range(w):
+            runs = sh['runs'][zz * w + xx]
+            if not runs: continue
+            top = max(r[1] for r in runs) + lot.get('y', 0)
+            if rot == 0: px_, pz_ = xx, zz
+            elif rot == 1: px_, pz_ = zz, w - 1 - xx
+            elif rot == 2: px_, pz_ = w - 1 - xx, dd - 1 - zz
+            else: px_, pz_ = dd - 1 - zz, xx
+            X, Z = lot['x'] + px_, lot['z'] + pz_
+            if 0 <= X < L and 0 <= Z < D and top >= hgt[Z][X]: col[Z][X] = ink[sh['inks'][runs[-1][2] - 1]]; hgt[Z][X] = top
 im = Image.new('RGB', (L * S, D * S))
 px = im.load()
 for z in range(D):

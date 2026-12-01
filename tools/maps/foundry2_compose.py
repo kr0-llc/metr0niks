@@ -29,14 +29,13 @@ paint('Lane', 60, 66, 335, 20)                                    # canyon lane 
 paint('Lane', 383, 76, 24, 264)                                   # hall and north lane (x 383..407)
 paint('Lane', 395, 328, 185, 24)                                  # east lane (z 328..352)
 paint('Pave', 412, 192, 126, 126)                                 # the assembly apron (the Warden's floor)
-paint('Rail', 347, 40, 1, 72); paint('Rail', 352, 40, 1, 72)      # the rail crossing in the canyon
-paint('Ochre', 318, 128, 4, 77); paint('Ochre', 336, 128, 4, 77)  # slag channels on the casting floor
+paint('Rail', 347, 4, 1, 94); paint('Rail', 352, 4, 1, 94)        # the rails: from the south edge to the refinery's face (z 98), across the canyon
 paint('PadPaint', 505, 60, 30, 35)                                # the pickup pad
 
 # ---- filler blocks (warehouses, worker blocks, the scrap yard): x0, z0, x1, z1, height
 for (x0, z0, x1, z1, h) in [(105, 100, 230, 125, 16), (10, 140, 90, 165, 14), (20, 350, 90, 405, 20), (100, 350, 150, 405, 20), (20, 420, 150, 465, 24),
-                            (170, 425, 250, 465, 18), (270, 425, 385, 465, 22), (455, 22, 520, 52, 16), (455, 100, 545, 130, 18), (545, 22, 590, 60, 14),
-                            (105, 22, 360, 52, 16), (455, 150, 530, 180, 18), (160, 130, 225, 180, 20), (160, 200, 225, 275, 24)]:
+                            (170, 425, 250, 465, 18), (270, 425, 385, 465, 22), (468, 22, 520, 52, 16), (468, 100, 545, 130, 18), (545, 22, 590, 60, 14),
+                            (105, 22, 340, 52, 16), (468, 150, 530, 180, 18), (160, 130, 225, 180, 20), (160, 200, 225, 275, 24)]:
     B('Slate', x0, 0, z0, x1 - x0, h, z1 - z0)
 
 # ---- rail depot: tank cars on the sidings
@@ -44,24 +43,24 @@ for x in (18, 40, 62): B('Rust', x, 0, 108, 17, 4, 8)
 B('Stone', 10, 0, 130, 85, 3, 2)                                   # the depot's north kerb wall
 
 # ---- tank farm: two basins (plus-shaped, 54 m), a catwalk deck 9 m up, relay R1 on it
-for cx in (55, 120):
-    B('Stone', cx - 27, 0, 226, 54, 6, 30); B('Stone', cx - 15, 0, 214, 30, 6, 54)
-B('Deck', 55, 8, 238, 65, 1, 6)
-for x in (55, 85, 118): B('Slate', x, 0, 240, 2, 8, 2)
+for cx in (55, 120):                                                # a 3 m bund ring (a 6 m gate in the south wall) round an 8 m tank
+    B('Stone', cx - 27, 0, 214, 24, 3, 2); B('Stone', cx + 3, 0, 214, 24, 3, 2); B('Stone', cx - 27, 0, 266, 54, 3, 2)
+    B('Stone', cx - 27, 0, 216, 2, 3, 50); B('Stone', cx + 25, 0, 216, 2, 3, 50); B('Stone', cx - 10, 0, 231, 20, 8, 20)
+B('Deck', 55, 8, 238, 65, 1, 6)                                    # the catwalk bridges the two tank tops
 B('Rust', 58, 0, 198, 8, 14, 8)                                    # site A's support (the pump house)
+B('Rust', 84, 0, 205, 4, 42, 4); B('Ochre', 84, 42, 205, 4, 3, 4)   # the flare stack, tip in sodium orange (the west half's marker)
 
 # ---- pipe canyon: the 283 m pipe run on trestles, 13 m high; the truck drives under it, you can run on top
 B('Rust', 95, 9, 60, 283, 4, 6); B('Rust', 95, 9, 86, 283, 4, 6)
-for x in range(100, 372, 20):
+for x in range(100, 372, 40):
     if 340 <= x <= 360: continue                                    # the rail crossing stays open
-    B('Slate', x, 0, 60, 3, 9, 6); B('Slate', x, 0, 86, 3, 9, 6)
+    B('Slate', x, 0, 60, 8, 9, 6); B('Slate', x, 0, 86, 8, 9, 6)   # trestles every 40 m, 8 m wide: cover for the lane
 B('Slate', 195, 0, 60, 4, 16, 6); B('Slate', 195, 0, 86, 4, 16, 6); B('Rust', 195, 14, 60, 4, 2, 32)   # the furnace gate's crane frame (hook at 205, 14, 76)
 
-# ---- blast furnace (steel refinery 117 x 172 m): tower, three stove columns, casting floor, site B's support
-B('Rust', 288, 0, 243, 24, 91, 24)
-for z in (140, 165, 190): B('Slate', 257, 0, z, 10, 60, 10)
-B('Rust', 297, 0, 212, 6, 30, 6)
-B('Deck', 275, 8, 225, 8, 1, 8); B('Slate', 275, 0, 225, 2, 8, 2); B('Slate', 281, 0, 231, 2, 8, 2)
+# ---- blast furnace: the pack's Steel refinery (118 x 174 x 93 m) is one lot, x 232..350, z 100..274 (stoves west); site B stands north of it (see sites)
+LOTS = [{"shape": "iz/Steel_refinery_assembly", "x": 232, "z": 100, "y": 0, "rot": 0}]
+B('Rust', 297, 0, 292, 6, 30, 6)                                   # site B's support
+B('Deck', 275, 8, 295, 8, 1, 8); B('Slate', 275, 0, 295, 2, 8, 2); B('Slate', 281, 0, 301, 2, 8, 2)
 
 # ---- casting hall (warehouse assembly 76 x 134 m): walls, roof, a 24 m lane inside, a door at each end, relay R3 on the floor
 B('Slate', 372, 0, 40, 3, 18, 26); B('Slate', 372, 0, 86, 3, 18, 88)           # west wall, door z 66..86
@@ -75,6 +74,8 @@ B('Rust', 376, 13, 100, 68, 2, 4)                                              #
 # ---- north lane: low walls with gaps, tower 3 beside checkpoint 2
 B('Slate', 381, 0, 176, 2, 8, 50); B('Slate', 381, 0, 236, 2, 8, 40)
 B('Slate', 409, 0, 176, 2, 8, 40); B('Slate', 409, 0, 322, 2, 8, 4)
+B('Slate', 409, 0, 226, 2, 8, 66)                                              # the apron's west wall; gaps z 216..226 and 292..322
+B('Slate', 413, 0, 294, 6, 10, 12)                                             # a guard hut behind D7, cover for the boss fight
 
 # ---- conveyor yard: ore piles, the raised conveyor on three transfer towers, relay R2's deck
 B('Ochre', 173, 0, 355, 34, 8, 34); B('Ochre', 180, 8, 362, 20, 6, 20); B('Ochre', 202, 0, 332, 26, 6, 26); B('Ochre', 190, 0, 308, 20, 5, 20)
@@ -92,20 +93,23 @@ B('Rust', 457, 0, 383, 6, 28, 6)
 for x in range(410, 520, 14): B('Rust', x, 0, 408, 7, 5, 5)                    # transformer cabinets along the hall front
 
 # ---- assembly bay (mega factory at 70%: 62 x 80 x 95 m) beside the apron; the dock yard north of it
-B('Slate', 538, 0, 215, 62, 95, 80)
+B('Slate', 568, 0, 215, 32, 95, 80); B('Slate', 538, 40, 215, 30, 55, 80)    # the bay's door recess: a 60 x 40 m mouth, 30 m deep
+B('Slate', 538, 0, 215, 30, 40, 10); B('Slate', 538, 0, 285, 30, 40, 10)
+B('Rust', 409, 26, 184, 129, 3, 6); B('Rust', 409, 0, 182, 3, 26, 10); B('Rust', 535, 0, 182, 3, 26, 10)   # the bridge crane at 26 m, kept south of the Warden's disc
 B('Slate', 520, 0, 318, 60, 12, 2); B('Slate', 520, 0, 350, 60, 12, 2)         # dock walls, north and south
 B('Slate', 578, 0, 318, 2, 12, 12); B('Slate', 578, 0, 344, 2, 12, 8)          # east wall, a gate z 330..344
 B('Slate', 520, 0, 318, 2, 12, 10); B('Slate', 520, 0, 344, 2, 12, 8)          # west wall, a gate z 328..344
 B('Deck', 544, 14, 326, 12, 1, 12)
 for (x, z) in ((544, 326), (554, 326), (544, 336), (554, 336)): B('Slate', x, 0, z, 2, 14, 2)   # the crane deck over the truck
 B('Slate', 410, 0, 326, 50, 8, 2); B('Slate', 490, 0, 326, 48, 8, 2)           # east lane's south wall, the apron gap x 460..490
-B('Slate', 410, 0, 354, 50, 8, 2); B('Slate', 490, 0, 354, 48, 8, 2)           # and its north wall
+B('Slate', 410, 0, 354, 16, 8, 2); B('Slate', 434, 0, 354, 26, 8, 2)           # and its north wall, gaps x 426..434 (D8) and 506..514 (D9)
+B('Slate', 490, 0, 354, 16, 8, 2); B('Slate', 514, 0, 354, 24, 8, 2)
 
 # ---- the apron: clear floor; its edge band: four crane-leg decks at 14 m (the Warden's perches), tank cars on the south siding
-for (x, z) in ((431, 211), (519, 211), (431, 299), (519, 299)):
-    B('Deck', x - 6, 14, z - 6, 12, 1, 12)
-    for (dx, dz) in ((-6, -6), (4, -6), (-6, 4), (4, 4)): B('Slate', x + dx, 0, z + dz, 2, 14, 2)
-for x in (440, 465, 490): B('Rust', x, 0, 181, 18, 4, 8)
+for (x, z) in ((422, 202), (528, 202), (422, 308), (528, 308)):   # 66 m from the terminal, outside the 63 m disc; 9 m up, in jet reach
+    B('Deck', x - 6, 9, z - 6, 12, 1, 12)
+    for (dx, dz) in ((-6, -6), (4, -6), (-6, 4), (4, 4)): B('Slate', x + dx, 0, z + dz, 2, 9, 2)
+for x in (470, 493, 516): B('Rust', x, 0, 181, 18, 4, 8)
 
 # ---------------------------------------------------------------------------------------------------------------- the ext lists
 def arc(x, z):
@@ -140,33 +144,35 @@ for leg, pts in enumerate([[(160, 70), (160, 82), (270, 70), (270, 82)], [(386, 
         ambush.append({"leg": leg, "side": 1 if i % 2 else -1, "x": x, "y": 0, "z": z, "cover": 1})
 sites = [
     {"x": 45, "z": 200, "w": 60, "d": 60, "support": [62, 0, 201], "supportMarks": [62, 0, 201], "posts": [50, 0, 205, 100, 0, 210, 75, 0, 255], "entry": [30, 0, 195], "altEntry": [85, 9, 241], "anchored": 0},
-    {"x": 270, "z": 185, "w": 60, "d": 60, "support": [300, 0, 215], "supportMarks": [300, 0, 215], "posts": [280, 0, 195, 325, 0, 200, 285, 0, 235], "entry": [262, 0, 180], "altEntry": [279, 9, 229], "anchored": 0},
+    {"x": 270, "z": 265, "w": 60, "d": 60, "support": [300, 0, 295], "supportMarks": [300, 0, 295], "posts": [280, 0, 275, 325, 0, 280, 285, 0, 315], "entry": [262, 0, 260], "altEntry": [279, 9, 299], "anchored": 0},
     {"x": 430, "z": 355, "w": 60, "d": 60, "support": [460, 0, 385], "supportMarks": [460, 0, 385], "posts": [440, 0, 360, 480, 0, 362, 470, 0, 405], "entry": [425, 0, 375], "altEntry": [434, 9, 411], "anchored": 0},
 ]
 doors = [
     {"id": "D1", "pos": [170, 0, 56], "facing": 2, "mouth": [166, 60, 174, 66], "hatchY": 10, "routeM": arc(170, 76)},
     {"id": "D2", "pos": [300, 0, 56], "facing": 2, "mouth": [296, 60, 304, 66], "hatchY": 10, "routeM": arc(300, 76)},
-    {"id": "D3", "pos": [260, 0, 97], "facing": 3, "mouth": [256, 92, 264, 98], "hatchY": 10, "routeM": arc(260, 76)},
+    {"id": "D3", "pos": [244, 0, 97], "facing": 3, "mouth": [240, 92, 248, 98], "hatchY": 10, "routeM": arc(244, 76)},
     {"id": "D4", "pos": [376, 0, 130], "facing": 0, "mouth": [377, 126, 381, 134], "hatchY": 10, "routeM": arc(395, 130)},
     {"id": "D5", "pos": [443, 0, 150], "facing": 1, "mouth": [437, 146, 443, 154], "hatchY": 10, "routeM": arc(395, 150)},
     {"id": "D6", "pos": [370, 0, 230], "facing": 0, "mouth": [371, 226, 377, 234], "hatchY": 10, "routeM": arc(395, 230)},
     {"id": "D7", "pos": [412, 0, 300], "facing": 1, "mouth": [408, 296, 412, 304], "hatchY": 10, "routeM": arc(395, 300)},
-    {"id": "D8", "pos": [450, 0, 357], "facing": 3, "mouth": [446, 353, 454, 357], "hatchY": 10, "routeM": arc(450, 340)},
+    {"id": "D8", "pos": [430, 0, 357], "facing": 3, "mouth": [426, 353, 434, 357], "hatchY": 10, "routeM": arc(430, 340)},
     {"id": "D9", "pos": [510, 0, 357], "facing": 3, "mouth": [506, 353, 514, 357], "hatchY": 10, "routeM": arc(510, 340)},
+    {"id": "D10", "pos": [584, 0, 337], "facing": 1, "mouth": [580, 333, 584, 341], "hatchY": 10, "routeM": arc(550, 340)},
 ]
 hazards = [
-    {"id": "H1", "kind": "pour", "stop": 2, "trigger": [200, 12, 88], "rects": [194, 66, 206, 86], "missions": "convoy"},
-    {"id": "H2", "kind": "burst", "stop": 3, "trigger": [320, 3, 70], "disc": [318, 78, 10], "missions": "convoy"},
-    {"id": "H3", "kind": "pour", "stop": 3, "trigger": [390, 10, 178], "rects": [386, 176, 404, 190], "missions": "convoy"},
-    {"id": "H4", "kind": "live", "stop": 4, "trigger": [395, 5, 262], "rects": [386, 236, 404, 256], "missions": "convoy"},
-    {"id": "H5", "kind": "burst", "stop": 9, "trigger": [530, 3, 325], "disc": [530, 334, 12], "missions": "convoy"},
+    {"id": "H1", "kind": "pour", "stop": 2, "trigger": [170, 12, 63], "rects": [164, 62, 176, 72], "missions": "convoy"},
+    {"id": "H2", "kind": "burst", "stop": 3, "trigger": [300, 12, 63], "disc": [300, 70, 8], "missions": "convoy"},
+    {"id": "H3", "kind": "pour", "stop": 3, "trigger": [382, 10, 130], "rects": [383, 122, 391, 138], "missions": "convoy"},
+    {"id": "H4", "kind": "live", "stop": 4, "trigger": [388, 5, 231], "rects": [383, 224, 395, 238], "missions": "convoy"},
+    {"id": "H5", "kind": "burst", "stop": 9, "trigger": [510, 10, 355], "disc": [510, 349, 7], "missions": "convoy"},
+    {"id": "H6", "kind": "burst", "stop": 5, "trigger": [430, 10, 355], "disc": [430, 349, 7], "missions": "convoy"},
 ]
 
 spec = {
     "_doc": "Foundry 2 ('The Works'), the grey box of the plan design/plans/2026-12-01-foundry-overhaul.md. Written only by tools/maps/foundry2_compose.py; do not edit by hand.",
     "format": 1, "map": "foundry",   # the Foundry map kind: AuthoredMap.Build reads the Foundry half for it
     "bounds": {"L": L, "D": D, "H": H}, "bands": [115, 230, 380, 480], "insert": {"x": 32, "z": 80},
-    "lots": [],
+    "lots": LOTS,
     "landmarks": [{"kind": "extract", "x": 475, "y": 0, "z": 255, "r": 55}],
     "relays": [{"id": "tank-farm-catwalk", "x": 85, "y": 9, "z": 241}, {"id": "tower-deck", "x": 271, "y": 9, "z": 360}, {"id": "casting-hall", "x": 410, "y": 0, "z": 110}],
     "prims": prims,
