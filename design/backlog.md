@@ -1,6 +1,6 @@
 # Metr0niks design backlog
 
-Updated Nov 30, 2026 · @kr0
+Updated Dec 1, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
@@ -114,6 +114,8 @@ Not planned: Krew tagging of propaganda boards and the tag editor (kr0, Review D
 | Garage loadout presets | Three saved loadouts beside SAVE CODE: one click fits a whole build (parts already owned), kept in the save. Raised by the garage UI critics for quick loadouts; kr0 2026-11-21: "not yet. put in backlog" |
 | Loadout UI views | Three full-screen garage Parts views drafted as ASSET-064 r6 (2026-11-23): **a** exploded mech with callouts, **b** Dao's rack of part cards on a pegboard, **c** Spooky J's blueprint with FITTED vs CANDIDATE and a two-bar compare table. Answers kr0's 2026-11-20 note on the garage ("I can't see the comparison the picture is black. This ui needs major rework"). Deprioritized by kr0 2026-11-23; the thread "Add three more loadout UI views" waits on kr0's pick of a, b or c ([ASSET-064 spec](../art/specs/ASSET-064-loadout-tree-explorer.md), r6) |
 | Loadout tree screen | The garage's frame and slot tree (frames, slots with alternatives, Mk tracks and mods per frame), mocked up as ASSET-064 r1 to r5; parked by kr0 on the Review Desk 2026-11-20 ("Let's leave this for later") until the frames slice |
+| Icon control hints | Accepted by kr0 ([GDD-D245](../decisions/gdd-decisions.md)), not built. Control hints are icons in the middle of the screen, shown only when the pilot needs them (progressive disclosure): a pilot who has not moved for a while sees the WASD icon with "Move with WASD"; the same for left click, right click and the other controls, each once the moment calls for it and only if the pilot has not found it yet. Krew comms coach the idea, never the button. Today First Light's training objective lines still name their keys; First Light's wave hints already name none |
+| Co-op campaigns | Accepted by kr0 ([GDD-D246](../decisions/gdd-decisions.md)), not built. A co-op campaign stands apart, like Slay the Spire's co-op runs: one shared run on the host's op timer and progress for every pilot; resuming it needs every pilot who started it, the original host included; it cannot be played solo. Today a co-op room plays the host's op step, and a guest who drops and rejoins later banks no op time for that mission |
 | Settings | Remappable keys (the key map, saved bindings in `keys.json` and arrow keys are built; a Keys row in Settings and prompts that name the bound key are not) |
 
 ## Foundry mega factory (on hold)
