@@ -295,6 +295,14 @@ namespace Hardlight.Runtime
         /// City map: leave the op in progress (plan 16.11). Null, or why not.
         public string LeaveCurrentOp() { ResolveHeldCoop(); var err = Campaign.LeaveOp(); if (err == null) Save(Campaign.Save); return err; }
 
+        /// The next step's name in capitals ("UPLINK RAID") while the op waits at a stop; null otherwise. The title's CONTINUE wears it.
+        public string NextStepLabel()
+        {
+            var c = Campaign; var op = c != null ? c.CurrentOp : null;
+            if (op == null || !c.AtRestStop) return null;
+            return StopFeel.RouteName(op.Route[System.Math.Min(c.Progress.Step + 1, op.Route.Length - 1)]).ToUpperInvariant();
+        }
+
         /// Rest stop: move on to the next step and drop into it.
         public string ContinueFromRestStop()
         {
