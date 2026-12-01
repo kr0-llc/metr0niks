@@ -5,6 +5,7 @@ using Hardlight.Runtime;
 using Hardlight.Runtime.Mission;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
+using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
@@ -349,6 +350,24 @@ namespace Hardlight.Tests
             r.Step(new PilotInput[1]); r.Events.Clear();
             if (s != TutStep.Move) { r.DevTutorialBeat((int)s); r.Events.Clear(); }
             return r;
+        }
+
+        // GDD-D250: the HUD reveals itself beat by beat, then shows everything
+        [Test] public void Training_TheHudRevealsOnePieceAPhase()
+        {
+            Assert.AreEqual(0, TrainingReveal.Mask(Training(TutStep.Move)), "MOVE: armour and the crosshair only");
+            Assert.AreEqual(TrainingReveal.Heat, TrainingReveal.Mask(Training(TutStep.JetDash)));
+            Assert.AreEqual(TrainingReveal.Heat | TrainingReveal.Scrap, TrainingReveal.Mask(Training(TutStep.Shoot)));
+            Assert.AreEqual(TrainingReveal.Heat | TrainingReveal.Scrap | TrainingReveal.Heavy, TrainingReveal.Mask(Training(TutStep.Heavy)));
+            Assert.AreEqual(TrainingReveal.Heat | TrainingReveal.Scrap | TrainingReveal.Heavy, TrainingReveal.Mask(Training(TutStep.Box)), "no Bandwidth or powers before the beats end");
+        }
+
+        [Test] public void Training_AfterTheBeats_AndOnAnyOtherRaid_TheHudShowsEverything()
+        {
+            var r = Training(TutStep.Move); r.SkipTutorial();
+            Assert.AreEqual(TrainingReveal.All, TrainingReveal.Mask(r));
+            Assert.AreEqual(TrainingReveal.All, TrainingReveal.Mask(null));
+            Assert.AreEqual(TrainingReveal.All, TrainingReveal.Mask(new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null)));
         }
 
         [Test] public void Training_EachBeat_HasItsLine_NamingItsKey()

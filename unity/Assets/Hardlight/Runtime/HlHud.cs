@@ -317,12 +317,16 @@ namespace Hardlight.Runtime
             }
             // the cast list (UI S4): [1] BLACKOUT 40, [2] DECOY 25, [3] when open, [R] TRACE 20, [Q] the shoulder with its cooldown; a row is dim
             // under its cost. The R and Q caps keep their wiggle and tip hooks (pingRoot, abilRoot).
+            castWrap = Node(combatRoot, "CastList"); castWrap.anchorMin = Vector2.zero; castWrap.anchorMax = Vector2.one; castWrap.offsetMin = castWrap.offsetMax = Vector2.zero;   // GDD-D250: one group over the cast rows
             for (int i = 0; i < CastRows; i++) BuildCastRow(i);
             pingCard = castCap[3]; pingRoot = pingCard.rectTransform; pingFill = castFill[3]; pingWord = castWord[3];
             abilCard = castCap[4]; abilRoot = abilCard.rectTransform; abilFill = castFill[4]; abilName = castWord[4]; castRow[4].gameObject.SetActive(false);
             // TAB at the end of the Bandwidth number: lights pink when a power is affordable, takes the GDD-D106 wiggle
             tabCard = Cap("NetHint", "TAB", RowBw, 64f, out var tabFill, out tabKey); hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
             tabFill.transform.parent.gameObject.SetActive(false); hintImg = tabCard; paperTint = CardIdle;
+            Gate(0, heat.rectTransform.parent); Gate(0, heatLabel); Gate(0, heatNum);                     // GDD-D250: HEAT from JET AND DASH
+            Gate(2, atb.rectTransform.parent);                                                              // the heavy's line from HEAVY
+            Gate(3, bw.rectTransform.parent); Gate(3, bwLabel); Gate(3, bwNum); Gate(3, hintRoot); Gate(3, castWrap);   // Bandwidth, the cast list and TAB when the beats end
             effects = Ui.EffectsRow.Create(combatRoot);          // active effects under the vitals (GDD-D107)
             { var ht = (RectTransform)heat.rectTransform.parent; heatGlow = Img(ht, "OverclockGlow", border, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0)); var g = heatGlow.rectTransform; g.anchorMin = Vector2.zero; g.anchorMax = Vector2.one; g.offsetMin = new Vector2(-9, -9); g.offsetMax = new Vector2(9, 9); heatGlow.enabled = false; }
             Partner = Ui.PartnerCard.Create(combatRoot);
@@ -421,7 +425,7 @@ namespace Hardlight.Runtime
             Anchor(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -ToastY(false)));   // above the boss bar (from -222); the 46 pt line is about 56 px tall (QA UX-3)
             // the scrap count top right (UI S4, canon hud-v1): a gear (the shout font has no ⚙) and the number, outlined, no panel
             var sp = Img(combatRoot, "Scrap", null, Ui.CrackdownStrip.Plate, new Vector2(-40, -ScrapTop), new Vector2(ScrapW, ScrapH), new Vector2(1, 1));
-            scrapRoot = sp.rectTransform;
+            scrapRoot = sp.rectTransform; Gate(1, scrapRoot);   // GDD-D250: SCRAP from SHOOT
             var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + Ui.CrackdownStrip.Pad + 30, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
@@ -453,6 +457,29 @@ namespace Hardlight.Runtime
         readonly Image[] segTrack = new Image[5], segFill = new Image[5], segElite = new Image[5], segLock = new Image[5];
         readonly Image[] relayPip = new Image[3], camPip = new Image[3];
         string shownLine; float lockPulse;
+        // GDD-D250: the pieces First Light's beats reveal one by one (Ui.TrainingReveal); a CanvasGroup per piece, alpha 0 until its beat
+        readonly System.Collections.Generic.List<CanvasGroup>[] revealGroups = { new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>() };
+        RectTransform castWrap; int shownReveal = -1;
+        static readonly int[] revealBits = { Ui.TrainingReveal.Heat, Ui.TrainingReveal.Scrap, Ui.TrainingReveal.Heavy, Ui.TrainingReveal.Power };
+        void Gate(int piece, Component c)
+        {
+            if (c == null) return;
+            var g = c.GetComponent<CanvasGroup>(); if (g == null) { g = c.gameObject.AddComponent<CanvasGroup>(); g.interactable = false; g.blocksRaycasts = false; }
+            revealGroups[piece].Add(g);
+        }
+        /// <summary>Tests: whether a piece (a Ui.TrainingReveal bit) is on screen.</summary>
+        public bool RevealShown(int pieceBit) => shownReveal < 0 || Ui.TrainingReveal.Has(shownReveal, pieceBit);
+        void TickReveal(Raid r)
+        {
+            int mask = Ui.TrainingReveal.Mask(r);
+            if (mask == shownReveal) return;
+            shownReveal = mask;
+            for (int i = 0; i < revealGroups.Length; i++)
+            {
+                float a = Ui.TrainingReveal.Has(mask, revealBits[i]) ? 1f : 0f;
+                foreach (var g in revealGroups[i]) if (g != null) g.alpha = a;
+            }
+        }
         /// GDD-D213: the skip hint shown now (tests), null when hidden.
         public static readonly Color PipUnlit = new Color(0.24f, 0.24f, 0.32f, 1f), PipRing = new Color(0.93f, 0.9f, 0.84f, 0.9f);   // an opaque slate disc with a pale ring: readable over a dark street and a bright one
         static readonly Color ReadoutDim = new Color(0.08f, 0.07f, 0.12f, 0.6f);
@@ -550,7 +577,7 @@ namespace Hardlight.Runtime
         // One cast-list row (UI S4): a white key cap (with a cooldown fill for R and Q) and the words in the shout font, the cost in cyan.
         void BuildCastRow(int i)
         {
-            var row = Img(combatRoot, i < 3 ? "Cast" + (i + 1) : i == 3 ? "PingChip" : "Ability", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, CastTop), new Vector2(CastW, CastH), new Vector2(0, 1)).rectTransform;
+            var row = Img(castWrap, i < 3 ? "Cast" + (i + 1) : i == 3 ? "PingChip" : "Ability", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, CastTop), new Vector2(CastW, CastH), new Vector2(0, 1)).rectTransform;
             castRow[i] = row; castGroup[i] = row.gameObject.AddComponent<CanvasGroup>(); castGroup[i].interactable = false; castGroup[i].blocksRaycasts = false;
             var cap = Img(row, "Key", panel, Color.white, new Vector2(CastH * 0.5f, -CastH * 0.5f), new Vector2(CastH, CastH), new Vector2(0, 1));
             cap.rectTransform.pivot = new Vector2(0.5f, 0.5f); castCap[i] = cap;
@@ -1135,6 +1162,7 @@ namespace Hardlight.Runtime
             { var line = Ui.ObjectiveStrip.Line(r); if (!ReferenceEquals(line, shownLine)) { shownLine = line; wave.text = ExtractHud.Printable(line) ?? ""; beatKey = long.MinValue; } }
             if (m.Scrap != shownScrap) { shownScrap = m.Scrap; scrap.text = HudText.Num(m.Scrap); }
             TickLane(r, m, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
+            TickReveal(r);
             toastT -= dt; toast.gameObject.SetActive(toastT > 0);
             { bool clockUp = r.Truck != null && r.RaceOn && !r.Delivered; float ty = -ToastY(clockUp); if (!Mathf.Approximately(toast.rectTransform.anchoredPosition.y, ty)) toast.rectTransform.anchoredPosition = new Vector2(0, ty); }
             float udt = TipDt >= 0 ? TipDt : Time.unscaledDeltaTime;
