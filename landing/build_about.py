@@ -126,7 +126,7 @@ def page(title,desc,body,cur,extra_js=False):
 <dialog id="lb"><img alt=""><p></p></dialog>
 <main>{body}</main>
 <div class="foot">Made by kr<span class="z0 sm" aria-hidden="true"></span> · <a href="/metr0niks/">Metr<span class="z0 sm" aria-hidden="true"></span>niks</a></div>
-<script>window.SITE_ITEMS={json.dumps(items)};</script><script src="{AS}site.js" defer></script><script src="{AS}music.js" defer></script>{f'<script src="{AS}stops.js" defer></script>' if extra_js else ''}
+<script>window.SITE_ITEMS={json.dumps(items)};</script><script src="{AS}site.js" defer></script><script src="{AS}music.js" defer></script><script src="{AS}nav.js" defer></script>{f'<script src="{AS}stops.js" defer></script>' if extra_js else ''}
 </body></html>'''
 os.makedirs(A,exist_ok=True)
 # hub
@@ -148,12 +148,14 @@ for i,a in enumerate(ART):
 <div class="layout"><aside class="toc" aria-label="On this page"><div class="h">On this page</div>{toc}</aside><div><div class="mtoc">{toc}</div>{secs}</div></div>
 <div class="pn"><a href="{p["url"]}"><img src="{IMG}{p["img"]}.webp" alt=""><div class="t"><small>← Previous</small><b>{p["t"]}</b></div></a><a class="next" href="{n["url"]}"><img src="{IMG}{n["img"]}.webp" alt=""><div class="t"><small>Next →</small><b>{n["t"]}</b></div></a></div>'''
     open(f'{A}/{a["id"]}.html','w',encoding='utf8').write(page(f'{a["t"]} · Metr0niks',a['d'],body,a['id'],a['js']))
-shutil.copy(R+'/src/site.css',R+'/metr0niks/assets/site.css');shutil.copy(R+'/src/site.js',R+'/metr0niks/assets/site.js');shutil.copy(R+'/src/music.js',R+'/metr0niks/assets/music.js')
+shutil.copy(R+'/src/site.css',R+'/metr0niks/assets/site.css');shutil.copy(R+'/src/site.js',R+'/metr0niks/assets/site.js');shutil.copy(R+'/src/music.js',R+'/metr0niks/assets/music.js');shutil.copy(R+'/src/nav.js',R+'/metr0niks/assets/nav.js')
 print('built',len(ART),'articles')
 
 _ix=open(R+'/metr0niks/index.html',encoding='utf8').read()
 if 'assets/music.js' not in _ix:
-    _ix=_ix.replace('</body>','<script src="/metr0niks/assets/music.js" defer></script></body>',1);open(R+'/metr0niks/index.html','w',encoding='utf8').write(_ix)
+    _ix=_ix.replace('</body>','<script src="/metr0niks/assets/music.js" defer></script><script src="/metr0niks/assets/nav.js" defer></script></body>',1);open(R+'/metr0niks/index.html','w',encoding='utf8').write(_ix)
+elif 'assets/nav.js' not in _ix:
+    _ix=_ix.replace('</body>','<script src="/metr0niks/assets/nav.js" defer></script></body>',1);open(R+'/metr0niks/index.html','w',encoding='utf8').write(_ix)
 # ---- cache buster: stamp ?v=<content hash> on every /metr0niks/assets/ URL in the pages and site.css
 import hashlib,glob
 def _stamp(path):
