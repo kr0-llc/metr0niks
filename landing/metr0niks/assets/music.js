@@ -39,11 +39,17 @@ function start(){var t=parseFloat(get('m0t',1));if(t>0&&isFinite(t)&&!a.currentT
  if(p&&p.then){p.then(function(){playing=true;waiting=false;silent=false;fade(vol,FADE);ui();media()}).catch(function(){
   /* the browser blocks sound before a gesture: start silently (allowed) and unmute on the first tap, click or key */
   a.muted=true;a.volume=0;var p2=a.play();
-  if(p2&&p2.then){p2.then(function(){playing=true;silent=true;waiting=true;ui();media();arm()}).catch(function(){playing=false;silent=false;waiting=true;ui();arm()})}
+  if(p2&&p2.then){p2.then(function(){playing=true;silent=true;waiting=true;ui();media();arm();sarm()}).catch(function(){playing=false;silent=false;waiting=true;ui();arm()})}
   else{playing=false;waiting=true;ui();arm()}})}}
 function stop(){fade(0,600,function(){a.pause();playing=false;ui()})}
 var armed=false,EV=['pointerdown','keydown','touchend','click'];
-function arm(){if(armed)return;armed=true;var go=function(){armed=false;EV.forEach(function(e){removeEventListener(e,go,true)});if(!want)return;if(silent){a.muted=false;silent=false;waiting=false;a.volume=0;fade(vol,FADE);ui()}else if(!playing)start()};EV.forEach(function(e){addEventListener(e,go,true)})}
+function arm(){if(armed)return;armed=true;var go=function(){armed=false;sdisarm();EV.forEach(function(e){removeEventListener(e,go,true)});if(!want)return;if(silent){a.muted=false;silent=false;waiting=false;a.volume=0;fade(vol,FADE);ui()}else if(!playing)start()};EV.forEach(function(e){addEventListener(e,go,true)})}
+var SE=['wheel','touchmove','scroll'],sarmed=false,stried=false;
+function sdisarm(){if(!sarmed)return;sarmed=false;SE.forEach(function(e){removeEventListener(e,tryScroll,true)})}
+function sarm(){if(sarmed||stried)return;sarmed=true;SE.forEach(function(e){addEventListener(e,tryScroll,{capture:true,passive:true})})}
+/* Scroll is not a user gesture in every browser: try to unmute on the first scroll, and fall back to the first click if the browser refuses. */
+function tryScroll(){sdisarm();stried=true;if(!silent||!want)return;a.muted=false;a.volume=0;var p=a.play();if(p&&p.catch)p.catch(function(){});
+ setTimeout(function(){if(!want)return;if(!a.paused&&!a.muted){silent=false;waiting=false;fade(vol,FADE);ui()}else{a.muted=true;a.volume=0;silent=true;waiting=true;a.play().catch(function(){});ui()}},500)}
 function mute(){want=false;set(KEY,'off');silent=false;waiting=false;stop()}
 function unmute(){want=true;set(KEY,'on');start()}
 function toggle(){if(playing)mute();else unmute()}
