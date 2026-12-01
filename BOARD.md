@@ -157,12 +157,13 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
 
 ## Plans
 
-### Foundry Belt overhaul with the Industrial Zone pack (2026-12-01): plan (architect on Fable; [GDD-D238, D239](decisions/gdd-decisions.md), [TDD-D57, D58](decisions/tdd-decisions.md) Proposed; waiting for kr0's review, nothing built)
+### Foundry 2 with the Industrial Zone pack (2026-12-01): plan (architect; [GDD-D238](decisions/gdd-decisions.md) Proposed, [GDD-D239](decisions/gdd-decisions.md) Accepted by kr0, [TDD-D57, D58](decisions/tdd-decisions.md) Proposed)
 
-- **Plan:** [design/plans/2026-12-01-foundry-overhaul.md](design/plans/2026-12-01-foundry-overhaul.md); level design page https://claude.ai/artifact/FFBb9Y4dqCbQr5LS5vDSJr. A new layout ("The Works"), a `FoundryLevel` scene with a mission panel, the pack as the `iz` kit, 27 small tasks (K0 to K4 kit, S1 to S4 scene, M1 to M9 map, Z1 to Z8 zone swaps, D1, D2) with files and accept checks.
-- **Pack:** not on kr0-linux yet; the Blender set (4 GB) waits for kr0's own OK to download to `~/Downloads/industrial-zone/`. Raw pack never in git, never to an image model.
-- **Claims:** none until kr0 says build. The plan's task table names each task's files; `Resources/Maps/foundry.json`, `Gen/Maps/Foundry*.cs` and `Sim/RaidStrike*.cs` will be claimed then (tell the hazards and Convoy round 2 rows first).
-- **Open for kr0:** Sabotage capture then blow; the shorter Convoy ending in the assembly bay; unbreakable hero structures; retiring the scripted Foundry kit.
+- **What:** kr0: "the point of redoing is using the new pack. consider this foundry 2." A new map beside the current Foundry (new `ProfileId.Foundry2`, `foundry2.json`; the old map, its scripted kit and goldens stay untouched until kr0 swaps op 2). Plan [design/plans/2026-12-01-foundry-overhaul.md](design/plans/2026-12-01-foundry-overhaul.md), layout page https://claude.ai/artifact/FFBb9Y4dqCbQr5LS5vDSJr. kr0's calls (page comments): Sabotage is capture only, no explosion; Convoy shorter; hero structures unbreakable (architect's call); old kit stays.
+- **Pack:** Blender set in `~/Downloads/industrial-zone/` (never in git, never to an image model); census scripts and tables in `art/hardlight/kit/iz/`. Pieces are real-world scale (section 2.1 of the plan).
+- **Built (main 558b29a9b):** tasks S1 and S2: `Assets/Scenes/Foundry2.unity` (Hardlight > Play Foundry 2), `Lab/FoundryLevelApp.cs` (F3 panel: Walk, Convoy, Sabotage, Uplink raid, Warden now, tuning, god, free cam, teleports), `Lab/Editor/FoundrySceneSetup.cs`, `Tests/Lab/FoundryLevelTests.cs` (4 of 4 pass in Unity). It loads the current Foundry map as a placeholder until M1 adds Foundry 2.
+- **Next (Sonnet-sized, one commit each):** M1 compose tool and `ProfileId.Foundry2`; S3 overlays and top-down capture; M2 grey-box blockout; K1 to K4 kit pipeline (pilot on the steel refinery first). Gates G1 (walk the blockout), G2 (all three missions in grey box), G3 (look).
+- **Claims:** `Lab/Foundry*`, `Tests/Lab/FoundryLevelTests.cs`, `Scenes/Foundry2.unity`, `art/hardlight/kit/iz/`. Not claimed yet: `Sim/District.cs`, `Gen/DistrictProfile.cs` (M1).
 
 ### Alert Level panel and rename (2026-11-30): plan (architect; [GDD-D234](decisions/gdd-decisions.md) Accepted, kr0 21:51Z; branch `alert-level` off main ed31477a5; no `Sim/`, no protocol bump)
 
