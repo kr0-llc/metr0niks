@@ -20,7 +20,7 @@ namespace Hardlight.Tests
         void OpenBoth()
         {
             hostRoot = new GameObject("host"); var hg = hostRoot.AddComponent<HlGame>(); hg.Campaign = Fresh();
-            guestRoot = new GameObject("guest"); var gg = guestRoot.AddComponent<HlGame>(); gg.Campaign = Fresh();
+            guestRoot = new GameObject("guest"); var gg = guestRoot.AddComponent<HlGame>(); gg.Campaign = guestCampaign ?? Fresh();
             host = CityMapScreen.Create(hg); guest = CityMapScreen.Create(gg);
             host.Shared = true; guest.Shared = true;
             host.CoopSlot = 0; guest.CoopSlot = 1; host.CoopConnected = guest.CoopConnected = 0b11;
@@ -31,10 +31,10 @@ namespace Hardlight.Tests
             guest.Show(true); guest.TakeState(host.Map.Encode(), true);
         }
         void Relay() { host.FillRoom(RoomOp, RoomPlay); guest.TakeState(host.Map.Encode()); }
-        Campaign hostCampaign; int RoomOp, RoomPlay;   // the host's campaign and its OpFlow.RoomOp stamp, when a test sets them
+        Campaign hostCampaign, guestCampaign; int RoomOp, RoomPlay;   // the host's campaign and its OpFlow.RoomOp stamp, when a test sets them
         void Settle() { host.Tick(OrbitWorld.DiveTime + 0.1f); guest.Tick(OrbitWorld.DiveTime + 0.1f); }
 
-        [TearDown] public void Drop() { if (hostRoot != null) Object.DestroyImmediate(hostRoot); if (guestRoot != null) Object.DestroyImmediate(guestRoot); hostRoot = guestRoot = null; hostCampaign = null; RoomOp = RoomPlay = 0; }
+        [TearDown] public void Drop() { if (hostRoot != null) Object.DestroyImmediate(hostRoot); if (guestRoot != null) Object.DestroyImmediate(guestRoot); hostRoot = guestRoot = null; hostCampaign = guestCampaign = null; RoomOp = RoomPlay = 0; }
 
         [Test] public void BothMachines_StartOnTheSameMap()
         {
@@ -167,6 +167,74 @@ namespace Hardlight.Tests
             StringAssert.Contains("skipped in co-op", host.StepNote.text);
             Assert.IsTrue(guest.ViewStep(1)); StringAssert.Contains(CityMapScreen.SkippedWord, guest.StepHead.text, "S3: the ? says it is skipped");
             Assert.IsFalse(guest.LeaveButton.gameObject.activeSelf, "no LEAVE OP on a guest's shared map");
+        }
+
+        // ---- kr0's report (build 2026-12-01.487332a95): "i died but my partner finished liberation op1 mission1. the district map didn't update".
+        // Both pilots in op 1 at step 1 (Liberation); the team extracts with one of them down. Each machine's own result moves its op to the ?
+        // (OpFlow.Extracted); every map then shows Liberation done: the room's map (the ? skipped, the Uplink next) and the solo map (the ? next).
+
+        static Campaign InOp1() { var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); return c; }
+        static void Extract(Campaign c, OpStamp s, bool alive)
+        {
+            var res = new RaidResult { MaxArmor = 100f, ArmorEnd = alive ? 70f : 0f, Taken = 40f, Present = true, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Coop = true };
+            Assert.AreEqual(OpAfter.RestStop, OpFlow.Extracted(c, s, res, alive, out _), "the team's extract takes every pilot to the ?");
+            Assert.AreEqual(1, c.Progress.Step); Assert.IsTrue(c.AtRestStop);
+        }
+        void ReportThenRoomMap(bool hostAlive, bool guestAlive)
+        {
+            var h = InOp1(); var g = InOp1(); var s = OpFlow.RoomOp(h);
+            Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.Liberation, s.Kind);
+            Extract(h, s, hostAlive); Extract(g, s, guestAlive);
+            hostCampaign = h; guestCampaign = g; var rs = OpFlow.RoomOp(h); RoomOp = rs.OpId; RoomPlay = rs.Step;
+            Assert.AreEqual(2, RoomPlay, "the room plays the Uplink after the ?");
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            foreach (var m in new[] { host, guest })
+            {
+                var rows = m.Map.Rows(Ops.FirstLight);
+                Assert.AreEqual(StepMark.Done, rows[0].Mark, "Liberation is done on the room's map"); Assert.AreEqual(StepMark.Current, rows[2].Mark);
+                Assert.IsTrue(m.Map.Skipped(Ops.FirstLight, 1));
+                StringAssert.StartsWith(CityMapScreen.CountsLine, m.StepNote.text, "the Uplink counts for both pilots");
+            }
+        }
+
+        [Test] public void GuestDown_HostExtracts_EveryRoomMapShowsLiberationDone() => ReportThenRoomMap(true, false);
+        [Test] public void HostDown_GuestExtracts_EveryRoomMapShowsLiberationDone() => ReportThenRoomMap(false, true);
+
+        static void SoloMapShowsTheStopNext(Campaign c)
+        {
+            var root = new GameObject("solo"); var g = root.AddComponent<HlGame>(); g.Campaign = c;
+            try
+            {
+                var map = CityMapScreen.Create(g); map.Show(true);
+                Assert.AreEqual(Ops.FirstLight, map.Map.District, "the map opens on the op in progress");
+                Assert.AreEqual(DistrictState.Open, map.Map.State(Ops.FirstLight), "op 1 is not locked");
+                var rows = map.Map.Rows(Ops.FirstLight);
+                Assert.AreEqual(StepMark.Done, rows[0].Mark, "Liberation is done"); Assert.AreEqual(StepMark.Current, rows[1].Mark, "the ? is next");
+                Assert.AreEqual(CityMapState.StopLabel, map.Map.DeployLabel(Ops.FirstLight)); Assert.IsTrue(map.DeployEnabled, "REST STOP can be pressed");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test] public void ADownedPilot_AfterTheRoom_SeesLiberationDone_OnItsSoloMap()
+        {
+            var h = InOp1(); var s = OpFlow.RoomOp(h); Extract(h, s, false);
+            SoloMapShowsTheStopNext(h);
+        }
+
+        [Test] public void APilotWhoWentToCoopFromTheOpening_SeesItsOpOnTheSoloMap()
+        {
+            var c = InOp1(); c.Save.Opening = Metr0niks.Core.Opening.Intro;   // NEW CAMPAIGN, Dz33's contact, then the room: the garage beats never ran (InCoop lifts the map's lock)
+            Extract(c, OpFlow.RoomOp(c), false);
+            SoloMapShowsTheStopNext(c);
+        }
+
+        [Test] public void TheMapsOpeningLock_LiftsOnceThePilotHasAnOp()
+        {
+            var c = Fresh(); c.Save.Opening = 0;
+            Assert.IsTrue(HlGame.MapOpening(c, false), "a new campaign's solo map is locked until the garage beats");
+            Assert.IsFalse(HlGame.MapOpening(c, true), "a room never locks it");
+            Assert.IsNull(c.StartOp(Ops.FirstLight, 7)); Assert.IsFalse(HlGame.MapOpening(c, false), "an op in progress (joined in a room) shows");
+            c.Progress.Clear(); c.Progress.Take(Ops.FirstLight); Assert.IsFalse(HlGame.MapOpening(c, false), "a taken op shows");
         }
 
         [Test] public void ADistrictTheHostCannotDeploy_ShowsTheHostsReason_OnTheGuest()

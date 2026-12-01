@@ -35,7 +35,13 @@ namespace Hardlight.Runtime
         bool introRunning => introOn || CreditsScreen.Up(this);
 
         /// The opening is running for this campaign (a solo campaign whose garage beats are not done).
-        public bool OpeningActive => Campaign != null && !InCoop && !Campaign.OpeningGarageDone;
+        public bool OpeningActive => MapOpening(Campaign, InCoop);
+
+        /// The city map's opening lock (GDD-D181: every district locked until the garage beats are done). A pilot who already has an op in
+        /// progress or taken is past it: a fresh campaign can reach op 1 through a co-op room (InCoop lifts the lock there), and after the
+        /// room its solo map must show that op where it stands (kr0's report 2026-12-01: Liberation done, the ? next), not lock it.
+        public static bool MapOpening(Metr0niks.Core.Campaign c, bool coop) =>
+            c != null && !coop && !c.OpeningGarageDone && !(c.Progress != null && (c.Progress.InOp || c.Progress.Done != 0));
 
         /// The title's NEW CAMPAIGN (and a fresh save from the console): a player's campaign starts with every opening beat to play.
         public void StartNewCampaign()
@@ -141,7 +147,7 @@ namespace Hardlight.Runtime
         CityMapState DaoMapState()
         {
             if (cityMap != null) return cityMap.Map;
-            var m = new CityMapState { Progress = Campaign != null ? Campaign.Progress : null, Opening = Campaign != null && !InCoop && !Campaign.OpeningGarageDone };
+            var m = new CityMapState { Progress = Campaign != null ? Campaign.Progress : null, Opening = OpeningActive };
             m.Open();
             return m;
         }
