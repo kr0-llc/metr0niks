@@ -11,3 +11,6 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | dec-gdd-d239 | GDD-D239 (2026-12-01) | accept |  | keep it simple for the sake of visuals. we don't want to show explosions. so maybe we can use different wordings. its up to you. | 2026-12-01T02:12:17.827Z |
 | dec-tdd-d58 | TDD-D58 (2026-12-01) | accept |  |  | 2026-12-01T02:12:50.569Z |
 | dec-tdd-d57 | TDD-D57 (2026-12-01) | change |  | this new pack is only for foundry v2 that uses the imported unity asset pack. the original foundry will still use the orginal kit bash we made. we want to keep support for playing foundry in the hardlight game. | 2026-12-01T02:13:43.620Z |
+| dec-tdd-d58 | TDD-D58 (2026-12-01) | accept |  | as part of the foundrylab so i can switch between foundry v1 (hardlight) and foundry v2 (sailout)  | 2026-12-01T02:58:44.327Z |
+| dec-gdd-d238 | GDD-D238 (2026-12-01) | accept |  | a new Foundry 2 drawn for the pack and the three missions | 2026-12-01T02:58:05.606Z |
+| dec-tdd-d56 | TDD-D56 (2026-11-30) | accept |  |  | 2026-12-01T02:58:58.764Z |

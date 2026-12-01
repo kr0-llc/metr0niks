@@ -1,0 +1,40 @@
+{
+  "id": "sub-20261201025902-453",
+  "at": "2026-12-01T02:59:02.453Z",
+  "status": "new",
+  "via": "desk",
+  "count": 3,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "dec-gdd-d238",
+      "title": "GDD-D238 (2026-12-01)",
+      "mark": "accept",
+      "note": "a new Foundry 2 drawn for the pack and the three missions",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    },
+    {
+      "id": "dec-tdd-d58",
+      "title": "TDD-D58 (2026-12-01)",
+      "mark": "accept",
+      "note": "as part of the foundrylab so i can switch between foundry v1 (hardlight) and foundry v2 (sailout)\n",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "item no longer in the queue"
+    },
+    {
+      "id": "dec-tdd-d56",
+      "title": "TDD-D56 (2026-11-30)",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    }
+  ]
+}

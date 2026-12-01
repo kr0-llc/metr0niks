@@ -6286,11 +6286,11 @@
     },
     "dec-tdd-d58": {
       "mark": "accept",
-      "note": "",
+      "note": "as part of the foundrylab so i can switch between foundry v1 (hardlight) and foundry v2 (sailout)\n",
       "keep": [],
-      "submission": "sub-20261201021618-140",
-      "rev": "13af3428",
-      "at": "2026-12-01T02:12:50.569Z",
+      "submission": "sub-20261201025902-453",
+      "rev": "ffb13f8c",
+      "at": "2026-12-01T02:58:44.327Z",
       "done": false
     },
     "dec-tdd-d57": {
@@ -6300,6 +6300,24 @@
       "submission": "sub-20261201021618-140",
       "rev": "873d4289",
       "at": "2026-12-01T02:13:43.620Z",
+      "done": false
+    },
+    "dec-gdd-d238": {
+      "mark": "accept",
+      "note": "a new Foundry 2 drawn for the pack and the three missions",
+      "keep": [],
+      "submission": "sub-20261201025902-453",
+      "rev": "74f412fa",
+      "at": "2026-12-01T02:58:05.606Z",
+      "done": false
+    },
+    "dec-tdd-d56": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261201025902-453",
+      "rev": "33c53335",
+      "at": "2026-12-01T02:58:58.764Z",
       "done": false
     }
   }
