@@ -1,0 +1,30 @@
+# First Light wave hints (GDD-D242 (3)): kr0's own lines from the Review Desk 2026-12-01, one per wave, in game (krew-comms.json LibWave1Hint, LibWave2Hint).
+# Status stays proposed: faction.crew is proposed lore.
+
+- id: "dialogue.first-light-wave1-hint.1"
+  slot: "wave1-hint"
+  kind: "dialogue"
+  speaker: "Dz33"
+  context: "First Light (tutorial Liberation), Krew comms card as wave 1 is called (GDD-D242 (3))"
+  text: "4 drones... Ha! they can't keep up with your dash and minigun."
+  grounded_in: [char.dz33, enemy.riot-drone, faction.crew]
+  note: "Dz33 counts first (char.dz33 Voice, canon); the 4 s hold-fire after landing is GDD-D242 (1); riot drone canon."
+  status: "proposed"
+  source: "lore-writer, 2026-12-01, 2026-12-01-first-light-wave-hints"
+  critic: "pass 1"
+  was: "Four drones, four seconds till they fire: dash in, shoot."
+  accepted: "kr0, 2026-12-01 Review Desk (sub-20261201044203-772): changed to kr0's own line, in game"
+
+- id: "dialogue.first-light-wave2-hint.1"
+  slot: "wave2-hint"
+  kind: "dialogue"
+  speaker: "Dz33"
+  context: "First Light (tutorial Liberation), Krew comms card as wave 2 is called (GDD-D242 (3))"
+  text: "Two walkers, stun one of them with a perfect heavy weapon blast."
+  grounded_in: [char.dz33, enemy.police-walker, faction.crew]
+  note: "The training's own key words (TutHeavy in krew-comms.json, proposed; GDD Heavy weapons and the timing ring)."
+  status: "proposed"
+  source: "lore-writer, 2026-12-01, 2026-12-01-first-light-wave-hints"
+  critic: "pass 0.975"
+  was: "Two walkers: hold right mouse, release on the ring."
+  accepted: "kr0, 2026-12-01 Review Desk (sub-20261201044203-772): changed to kr0's own line, in game"

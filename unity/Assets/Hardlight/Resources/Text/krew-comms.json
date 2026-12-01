@@ -636,29 +636,29 @@
       "proposed": true,
       "id": "dialogue.first-light-wave1-hint.1",
       "variants": [
-        "Four drones, four seconds till they fire: dash in, shoot."
+        "4 drones... Ha! they can't keep up with your dash and minigun."
       ],
       "lore": [
         "char.dz33",
         "enemy.riot-drone",
         "faction.crew"
       ],
-      "edited": "[Draft] GDD-D242 (3), implementer 2026-12-01: #1 of the critic's three (content/text/_proposed/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 1 is called; kr0 picks"
+      "edited": "GDD-D242 (3): kr0's own line, Review Desk 2026-12-01 (content/text/dialogue/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 1 is called"
     },
     {
       "event": "LibWave2Hint",
       "speaker": "dz33",
       "proposed": true,
-      "id": "dialogue.first-light-wave2-hint.5",
+      "id": "dialogue.first-light-wave2-hint.1",
       "variants": [
-        "Gun for the drones, heavy for walkers: release on the ring."
+        "Two walkers, stun one of them with a perfect heavy weapon blast."
       ],
       "lore": [
         "char.dz33",
-        "enemy.riot-drone",
-        "enemy.police-walker"
+        "enemy.police-walker",
+        "faction.crew"
       ],
-      "edited": "[Draft] GDD-D242 (3), implementer 2026-12-01: #2 of the critic's three (content/text/_proposed/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 2 is called; kr0 2026-12-01 desk: \"let's not necessarily have the characters say what button to press\", so the line with no key name"
+      "edited": "GDD-D242 (3): kr0's own line, Review Desk 2026-12-01 (content/text/dialogue/2026-12-01-first-light-wave-hints.yaml), said as First Light's wave 2 is called"
     }
   ]
 }

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // GDD-D242 (3), (2): a Krew hint as each of First Light's waves 1 and 2 is called (Dz33, [Draft] until kr0 picks), and Spooky J's tick line on
+    // GDD-D242 (3), (2): a Krew hint as each of First Light's waves 1 and 2 is called (Dz33, kr0's own lines from the Review Desk 2026-12-01), and Spooky J's tick line on
     // the first ticks the pilot meets (a Liberation's wave 3). EditMode, the comms picker fed sim events; one rule per test.
     public class HardlightFirstLightHintTests
     {
@@ -39,14 +39,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.LibIncoming, 1)));
         }
 
-        [Test] public void TheHints_AreTheCriticsFirstPicks_InTheLinesFile_ByDz33_MarkedDraft()
+        [Test] public void TheHints_AreKr0sOwnLines_InTheLinesFile_ByDz33()
         {
             var text = Resources.Load<TextAsset>(KrewLines.ResourcePath).text;
             var k = KrewLines.Parse(text);
-            Assert.AreEqual("Four drones, four seconds till they fire: dash in, shoot.", k.Variant(CommsBeat.LibWave1Hint, 0));
-            Assert.AreEqual("Gun for the drones, heavy for walkers: release on the ring.", k.Variant(CommsBeat.LibWave2Hint, 0));
+            Assert.AreEqual("4 drones... Ha! they can't keep up with your dash and minigun.", k.Variant(CommsBeat.LibWave1Hint, 0));
+            Assert.AreEqual("Two walkers, stun one of them with a perfect heavy weapon blast.", k.Variant(CommsBeat.LibWave2Hint, 0));
             Assert.AreEqual(KrewSpeaker.Dz33, k.Speaker(CommsBeat.LibWave1Hint)); Assert.AreEqual(KrewSpeaker.Dz33, k.Speaker(CommsBeat.LibWave2Hint));
-            StringAssert.Contains("\"edited\": \"[Draft] GDD-D242 (3)", text);
+            StringAssert.Contains("GDD-D242 (3): kr0's own line", text);
             Assert.IsTrue(CommsQueue.Side(CommsBeat.LibWave1Hint) && CommsQueue.Side(CommsBeat.LibWave2Hint), "side beats: they never drop an Uplink beat");
         }
 
