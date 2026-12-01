@@ -120,7 +120,7 @@ namespace Hardlight.Sim
         }
 
         // The authored map a profile builds from (null: none, the Arena).
-        static string MapOf(ProfileId p) => p == ProfileId.FoundryBelt ? "foundry" : p == ProfileId.Undercity ? "undercity" : null;
+        static string MapOf(ProfileId p) => p == ProfileId.FoundryBelt ? District.FoundryMapName : p == ProfileId.Undercity ? "undercity" : null;
 
         /// <summary>The missions word that arms a hazard in a raid kind (GDD-D206).</summary>
         public static string MissionOf(RaidKind k) => k == RaidKind.Convoy ? "convoy" : k == RaidKind.Strike ? "sabotage" : "uplink";
