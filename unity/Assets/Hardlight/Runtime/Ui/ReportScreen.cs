@@ -463,8 +463,8 @@ namespace Hardlight.Runtime.Ui
         public static string PartnerLine(PartnerRow p, string name)
             => $"<color=#{ColorUtility.ToHtmlStringRGB(PartnerCard.SlotColour(p.Slot))}><b>{name}</b></color> {PartnerState(p)} · {p.Scrap} scrap carried";
 
-        /// Where a partner ended: down, out, or (the raid over for everyone, no extract) the truck impounded or the mission lost; else still in it.
-        public static string PartnerState(PartnerRow p) => p.Down ? "went down" : p.Extracted ? "made it out" : p.Impounded ? "truck impounded" : p.RaidLost ? "mission lost" : "still in the mission";
+        /// Where a partner ended: down, out, or (the raid over for everyone, no extract) the kill switch fired or the mission lost; else still in it.
+        public static string PartnerState(PartnerRow p) => p.Down ? "went down" : p.Extracted ? "made it out" : p.Impounded ? "kill switch fired" : p.RaidLost ? "mission lost" : "still in the mission";
 
         public struct WaveRow { public int Wave, Kills, Perfect, Scrap; public float Dealt, Taken, Time; }
 

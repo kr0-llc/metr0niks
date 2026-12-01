@@ -214,10 +214,10 @@ namespace Hardlight.Runtime.Mission
             return (s / 60) + ":" + (s % 60).ToString("D2");
         }
 
-        /// The line under the clock: IMPOUND, or in overtime the budget and the fuse, and HOLDING while the local pilot holds.
+        /// The line under the clock: FIREWALL, or in overtime the budget and the fuse, and HOLDING while the local pilot holds.
         public static string RaceSub(bool overtime, float budget, float fuse, bool holding)
         {
-            if (!overtime) return "IMPOUND";
+            if (!overtime) return "FIREWALL";
             return "BUDGET " + Mathf.CeilToInt(Mathf.Max(0f, budget)) + " · FUSE " + Mathf.Max(0f, fuse).ToString("0.0") + (holding ? " · HOLDING" : "");
         }
 
@@ -298,7 +298,7 @@ namespace Hardlight.Runtime.Mission
             barkRoot.anchoredPosition = new Vector2(0f, -MissionHudText.BarkTop);
             barkText = HlUi.Label(barkRoot, "TRUCK UNDER FIRE", 34, Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(500f, 44f), TextAnchor.MiddleCenter, true, 2.5f);
             barkRoot.gameObject.SetActive(false);
-            // GDD-D161: the IMPOUND clock and overtime (GDD-D182: no bail card)
+            // GDD-D161: the FIREWALL clock and overtime (GDD-D182: no bail card)
             raceClock = HlUi.Label(canvas.transform, "", 44, Color.white, Vector2.zero, new Vector2(300f, 52f), TextAnchor.MiddleCenter, true, 2.5f); Top(raceClock.rectTransform, 0f, MissionHudText.RaceTop);
             raceSub = HlUi.Label(canvas.transform, "", 18, StatePalette.Bone, Vector2.zero, new Vector2(520f, 24f), TextAnchor.MiddleCenter, true, 1.5f); Top(raceSub.rectTransform, 0f, MissionHudText.RaceTop + 36f);
             race = new ConvoyRaceHud(canvas.transform, MissionHudText.RaceTop);   // fun round 1: the pops, the subtitle and the clamp and gate pointers
@@ -409,7 +409,7 @@ namespace Hardlight.Runtime.Mission
             }
             { float ps = ConvoyRaceText.PulseScaleAt(clock, ConvoyRaceText.PulseDue(mode, r.RaceT), reduced); raceClock.rectTransform.localScale = new Vector3(ps, ps, 1f); }
             race.Tick(dt, r, lm, cam, canvasSize, reduced);
-            { bool subUp = !race.SubtitleShown; if (raceSub.gameObject.activeSelf != subUp) raceSub.gameObject.SetActive(subUp); }   // the subtitle takes the IMPOUND line's place while it shows
+            { bool subUp = !race.SubtitleShown; if (raceSub.gameObject.activeSelf != subUp) raceSub.gameObject.SetActive(subUp); }   // the subtitle takes the FIREWALL line's place while it shows
             // GDD-D182: no bail card (the bail-out is gone)
 
             // the checkpoint toast

@@ -1,12 +1,12 @@
 {
  "proposed": true,
- "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (lore-writer revision 2026-11-30 after kr0's Review Desk note: clearer, fewer, no spam): one line per slot; Delivered is CommsBeat.ConvoyDelivered in Comms.cs; every other race slot is cut",
+ "source": "content/text/_proposed/2026-11-23-convoy-radio.yaml (kill switch rewrite 2026-12-01 after kr0's desk mark; lore-writer revision 2026-11-30 after kr0's Review Desk note: clearer, fewer, no spam): one line per slot; Delivered is CommsBeat.ConvoyDelivered in Comms.cs; every other race slot is cut",
  "lines": [
   {
    "event": "ClockStart",
    "speaker": "dz33",
    "variants": [
-    "The impound clock is running: three minutes to get the truck to the dock."
+    "I'm in the truck, but the State's firewall is fighting me. Three minutes to the dock before they fire the kill switch."
    ],
    "lore": [
     "char.dz33",
@@ -17,7 +17,7 @@
    "event": "Left30",
    "speaker": "dz33",
    "variants": [
-    "Thirty seconds left. Clear a stop to add time, or the State takes the truck."
+    "Thirty seconds of firewall left. Clear a stop to buy me time, or we're cooked for n0thing."
    ],
    "lore": [
     "char.dz33",
@@ -39,7 +39,7 @@
    "event": "StopClear",
    "speaker": "dz33",
    "variants": [
-    "Stop cleared and time added to the clock. Get the truck moving to the next one."
+    "Stop cleared, firewall patched, time on the clock. Get the truck moving to the next one."
    ],
    "lore": [
     "char.dz33"

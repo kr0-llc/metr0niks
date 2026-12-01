@@ -22,8 +22,8 @@
   status: proposed
 - id: "words.TruckImpounded"
   src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"
-  en: "TRUCK IMPOUNDED"
-  es: "CAMIÓN INCAUTADO"
+  en: "KILL SWITCH FIRED"
+  es: "APAGADO REMOTO"
   status: proposed
 - id: "words.Delivered"
   src: "unity/Assets/Hardlight/Runtime/Ui/PlayerWords.cs"

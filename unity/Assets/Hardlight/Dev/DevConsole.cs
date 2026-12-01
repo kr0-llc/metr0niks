@@ -172,7 +172,7 @@ namespace Hardlight.Dev
             Add("level", "N", "set the climb alert 1..5 (in a mission: and restart it)", NetPolicy.Lobby, a => SetLevel(Int(a, 1), Ctx.Game != null && Ctx.Game.Phase == Phase.Raid), taints: Taint.Campaign);
             Add("wave", "N", "jump the mission to step N (1 to 5), clearing the field: an Uplink's stage (1 the drop, 2 to 4 after the first, second and third splice, 5 the boss fight), a Liberation's N", NetPolicy.HostRaid, a => Wave(Int(a, 1)), true, a => NetWave(Int(a, 1)), taints: Taint.SoloRaid);
             Add("stop", "N [a|b]", "in a Convoy: jump the truck to stop N (1 to 9; one route since GDD-D183, a or b is ignored), every stop before it cleared", NetPolicy.Off, a => Stop(Int(a, 1), a.Length > 2 ? a[2] : ""), taints: Taint.SoloRaid);
-            Add("race", "SECONDS", "in a Convoy: set the IMPOUND clock (0 or more seconds; 0 starts overtime at once); the clock runs from there", NetPolicy.Off, a => Race(Num(a, 1)), taints: Taint.SoloRaid);
+            Add("race", "SECONDS", "in a Convoy: set the FIREWALL clock (0 or more seconds; 0 starts overtime at once); the clock runs from there", NetPolicy.Off, a => Race(Num(a, 1)), taints: Taint.SoloRaid);
             Add("seed", "S", "set the mission seed (a number, a word, or a code like 1234-L2); takes effect on restart", NetPolicy.Off, a => SetSeed(Rest(a, 1)));
             Add("restart", "", "drop in again on the current seed and level", NetPolicy.Off, a => Restart(), taints: Taint.Campaign);
             Add("scrap", "N", "set the banked scrap (the garage wallet)", NetPolicy.Lobby, a => SetBank(Int(a, 1)), taints: Taint.Campaign);
@@ -417,7 +417,7 @@ namespace Hardlight.Dev
             if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
             if (seconds < 0f) throw new Exception("race SECONDS: 0 or more");
             r.DevRace(seconds);
-            return "IMPOUND clock " + seconds.ToString("0.#") + " s";
+            return "FIREWALL clock " + seconds.ToString("0.#") + " s";
         }
 
         public string SetSeed(string text)

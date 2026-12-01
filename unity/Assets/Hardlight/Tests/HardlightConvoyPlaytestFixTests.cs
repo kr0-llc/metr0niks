@@ -44,7 +44,7 @@ namespace Hardlight.Tests
         {
             var r = Convoy(2); r.RaceOn = true; r.State = RaidState.Lost;
             var line = ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 0).Partners[0], "Dz33");
-            StringAssert.Contains("truck impounded", line); StringAssert.DoesNotContain("still in the mission", line);
+            StringAssert.Contains("kill switch fired", line); StringAssert.DoesNotContain("still in the mission", line);
             r.Truck.Alive = false;
             line = ReportScreen.PartnerLine(ReportScreen.Snapshot(r, 0).Partners[0], "Dz33");
             StringAssert.Contains("mission lost", line);
