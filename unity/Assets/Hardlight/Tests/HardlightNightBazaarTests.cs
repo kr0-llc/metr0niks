@@ -57,10 +57,39 @@ namespace Hardlight.Tests
             Assert.AreEqual(Stops.GoodCount, Stops.BazaarWeapons.Count + 2);
         }
 
-        [Test] public void AWeapon_CostsTwiceItsGaragePrice_88To384()
+        // GDD-D241 (kr0 2026-12-01): 75% of the garage price, rounded down
+        [Test] public void AWeapon_Costs75PercentOfItsGaragePrice_RoundedDown_33To144()
         {
-            for (int g = 0; g < Stops.BazaarWeapons.Count; g++) Assert.AreEqual(2 * Parts.Price(Parts.Get(Stops.BazaarWeapons[g]), P), Stops.GoodPrice(P, g), Stops.BazaarWeapons[g]);
-            Assert.AreEqual(88, Stops.GoodPrice(P, 0), "Shotgun"); Assert.AreEqual(384, Stops.GoodPrice(P, 1), "Rail rifle");
+            for (int g = 0; g < Stops.BazaarWeapons.Count; g++)
+            {
+                int garage = Parts.Price(Parts.Get(Stops.BazaarWeapons[g]), P);
+                Assert.AreEqual(garage, Stops.GarageGoodPrice(P, g));
+                Assert.AreEqual(garage * 3 / 4, Stops.GoodPrice(P, g), Stops.BazaarWeapons[g]);
+            }
+            int[] want = { 33, 144, 118, 72, 59, 131, 52 };   // shotgun, rail, buster, winch, plasma, mortar, vent
+            for (int g = 0; g < want.Length; g++) Assert.AreEqual(want[g], Stops.GoodPrice(P, g), Stops.BazaarWeapons[g]);
+        }
+
+        [Test] public void EveryStallWeapon_IsBelowItsGaragePrice()
+        {
+            for (int g = 0; g < Stops.BazaarWeapons.Count; g++) Assert.Less(Stops.GoodPrice(P, g), Stops.GarageGoodPrice(P, g), Stops.BazaarWeapons[g]);
+        }
+
+        // GDD-D241: the guard in case selling to Dao returns (parts cannot be sold today): a stall buy sold back always loses scrap
+        [Test] public void TheStallPercent_StaysAboveDaosSellPercent_SoAStallBuySoldBackLoses()
+        {
+            Assert.Greater(Stops.BazaarPercent, Parts.SellPercent);
+            for (int g = 0; g < Stops.BazaarWeapons.Count; g++)
+                Assert.Less(Parts.SellPrice(Parts.Get(Stops.BazaarWeapons[g]), 1, 0f, P), Stops.GoodPrice(P, g), Stops.BazaarWeapons[g]);
+        }
+
+        // GDD-D241 (QA: a 384 rifle against a 218 bank): a first-run bank of about 218 buys at least one stall weapon
+        [Test] public void AFirstRunBank_Of218_BuysAtLeastOneStallWeapon()
+        {
+            int cheapest = int.MaxValue;
+            for (int g = 0; g < Stops.BazaarWeapons.Count; g++) cheapest = System.Math.Min(cheapest, Stops.GoodPrice(P, g));
+            Assert.LessOrEqual(cheapest, 218);
+            for (int g = 0; g < Stops.BazaarWeapons.Count; g++) Assert.LessOrEqual(Stops.GoodPrice(P, g), 218, "every stall weapon fits the first-run bank: " + Stops.BazaarWeapons[g]);
         }
 
         // ---- the stock
@@ -329,6 +358,19 @@ namespace Hardlight.Tests
             Assert.IsNotNull(old, "a starter is fitted in that slot");
             StringAssert.Contains("replaces your " + old.Name, text);
             StringAssert.Contains("arm", text.ToLowerInvariant());
+        }
+
+        // GDD-D241: the card shows the garage price struck through and "-25%" after the stall's price; a sold card shows neither
+        [Test] public void AWeaponCard_StrikesTheGaragePrice_AndSaysMinus25Percent()
+        {
+            int shotgun = 0, price = Stops.GoodPrice(P, shotgun), garage = Stops.GarageGoodPrice(P, shotgun);
+            var text = StopText.GoodCard(shotgun, price, false, null, garage);
+            StringAssert.Contains(price + " scrap", text);
+            Assert.IsTrue(text.Contains(StopText.Struck(garage.ToString())), "the struck garage price (ordinal: a culture compare drops the combining stroke)");
+            StringAssert.Contains("-25%", text);
+            Assert.AreEqual("4\u03364\u0336", StopText.Struck("44"));
+            var sold = StopText.GoodCard(shotgun, price, true, null, garage);
+            StringAssert.DoesNotContain("-25%", sold);
         }
 
         // GDD-D240: every weapon owned leaves the Relink card and repair; once walked on, repair only

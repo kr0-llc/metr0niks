@@ -82,7 +82,7 @@ namespace Metr0niks.Core
 
         // ---- selling to Dao (GDD-D184 (3), Proposed): a sale returns SellPercent of the garage price, rounded down, minus what repairing
         // its wear would cost, plus SellPercent of the scrap paid for its Mk upgrades, rounded down, never below 1. The garage price is the
-        // base wherever the part came from (a Night Bazaar buy at 2x, a free crate part), and no vow changes it: a sale never returns more
+        // base wherever the part came from (a Night Bazaar buy at 75%, GDD-D241; a free crate part), and no vow changes it: a sale never returns more
         // than a buy cost, and repairing before a sale gains nothing (the repair cost comes back off the price).
         public const int SellPercent = 40;
 
