@@ -49,8 +49,8 @@ export function feedbackIndex(root) {
     const f = path.join(web, id, 'report.md');
     if (!fs.existsSync(f)) continue;
     const md = fs.readFileSync(f, 'utf8');
-    const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked');
-    reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface, game, scene, kind, marked, level: field(md, 'Level'), box: field(md, 'Box'),
+    const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked'), platform = field(md, 'Platform');
+    reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface, game, scene, kind, marked, platform, level: field(md, 'Level'), box: field(md, 'Box'),
       text: textOf(md).trim(), owner: null, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
   }
   reports.sort((a, b) => (b.received || b.id).localeCompare(a.received || a.id));
@@ -65,10 +65,10 @@ export function feedbackIndex(root) {
   ].sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name));
   const crew = [...listMd(root, 'feedback/agent').map(x => ({ ...x, kind: 'playtest' })), ...listMd(root, 'feedback/synthetic', { deep: true }).map(x => ({ ...x, kind: 'review' }))]
     .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name)).slice(0, 300);
-  const groups = [];
+  const groups = [], routes0 = loadRoutes(root);
   if (fs.existsSync(web)) for (const f of fs.readdirSync(web).filter(x => /-groups\.json$/.test(x)).sort()) {
     const j = readJson(path.join(web, f), null); if (!j || !Array.isArray(j.groups)) continue;
-    for (const g of j.groups) groups.push({ ...g, file: `feedback/human/web/${f}`, triage: j.triage || null, at: j.at || null, count: (g.reports || []).length });
+    for (const g of j.groups) groups.push({ ...g, owner: (() => { const o = ownerOf(routes0, g.game || '', g.scene || ''); return o ? { thread: o.thread, title: o.title || o.game } : null; })(), file: `feedback/human/web/${f}`, triage: j.triage || null, at: j.at || null, count: (g.reports || []).length });
   }
   const unrouted = reports.filter(r => !r.routed).length;
   return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },

@@ -1165,13 +1165,13 @@ function feedbackPage() {
       const tier = tierOf(g), col = (TIERS.find(t => t[0] === tier) || TIERS[4])[2];
       const pct = Math.max(3, Math.round(100 * (g.count || 0) / Math.max(...groups.map(x => x.count || 0), 1)));
       box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + col },
-        el('div', { class: 'top' }, el('span', { class: 'chip k' }, g.kind || 'other'), el('h2', { style: 'flex:1;min-width:0' }, g.title || g.id), el('span', { class: 'how' }, (g.count || 0) + ' reports')),
+        el('div', { class: 'top' }, el('span', { class: 'chip k' }, g.kind || 'other'), g.game ? el('span', { class: 'chip' }, g.game + (g.scene ? ' · ' + g.scene : '')) : null, el('h2', { style: 'flex:1;min-width:0' }, g.title || g.id), el('span', { class: 'how' }, (g.count || 0) + ' reports')),
         el('div', { style: `height:8px;border-radius:4px;background:${col};width:${pct}%;margin:6px 0` }),
         g.summary ? el('p', { style: 'margin:4px 0' }, g.summary) : null,
         (() => { const sg = PRI[g.id] && PRI[g.id].suggested; if (!sg) return null; const lab = (TIERS.find(t => t[0] === sg.tier) || TIERS[4])[1];
           return el('div', { class: 'how', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, el('span', {}, `Sonnet: ${lab}, rank ${sg.rank}. ${sg.why || ''}`), tier !== sg.tier ? el('button', { type: 'button', class: 'btn small', onclick: () => setTier(g.id, sg.tier) }, 'Accept ' + lab) : null); })(),
         el('div', { class: 'bar' }, TIERS.map(([id, label]) => el('button', { type: 'button', class: 'btn small' + (tier === id ? ' primary' : ''), 'aria-pressed': String(tier === id), onclick: () => setTier(g.id, id) }, label))),
-        el('p', { class: 'how', style: 'margin:0' }, (g.triage || '') + ' · ' + (g.reports || []).slice(0, 6).map(x => x.slice(-8)).join(', ') + ((g.reports || []).length > 6 ? ' …' : ''))));
+        el('p', { class: 'how', style: 'margin:0' }, (g.owner ? 'Owner: ' + g.owner.title + ' · ' : '') + (g.triage || '') + ' · ' + (g.reports || []).slice(0, 6).map(x => x.slice(-8)).join(', ') + ((g.reports || []).length > 6 ? ' …' : ''))));
     }
     return box;
   }

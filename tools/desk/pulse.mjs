@@ -17,7 +17,7 @@ export function pulseStats(root, store, now = new Date()) {
   const by = (k) => idx.reports.reduce((m, r) => { const v = r[k] || 'n/a'; m[v] = (m[v] || 0) + 1; return m; }, {});
   for (const r of idx.reports) { const d = dayOf(r.received); if (d in days) days[d]++; }
   return { counts: idx.counts, lastReport: idx.lastReport, days, byGame: by('game'), byKind: by('kind'),
-    groups: idx.groups.map(g => ({ id: g.id, title: g.title, kind: g.kind, count: g.count, mine: (pri[g.id] || {}).tier || '', suggested: (pri[g.id] || {}).suggested ? { tier: pri[g.id].suggested.tier, rank: pri[g.id].suggested.rank } : null })) };
+    groups: idx.groups.map(g => ({ id: g.id, title: g.title, kind: g.kind, game: g.game || '', owner: g.owner ? g.owner.title : '', count: g.count, mine: (pri[g.id] || {}).tier || '', suggested: (pri[g.id] || {}).suggested ? { tier: pri[g.id].suggested.tier, rank: pri[g.id].suggested.rank } : null })) };
 }
 
 export function createPulse({ root, store, steps, run = (p, o) => runClaude(p, { ...o, tools: '' }), now = () => new Date(), log = () => {} }) {
