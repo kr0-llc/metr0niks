@@ -4,6 +4,7 @@
     "references": [
         "SailOut",
         "SailOut.Editor",
+        "SailOut.Foundry",
         "Hardlight.Gen",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"
