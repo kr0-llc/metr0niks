@@ -572,7 +572,7 @@ try {
   ok(bad.state === 'failed' && /outside the board and docs/.test(bad.error) && shb(bclone, 'status', '--porcelain') === '' && fs.readFileSync(path.join(bclone, 'unity/Assets/Hardlight/Sim/Rules.cs'), 'utf8') === 'class R {}\n', 'board clean-up: a run that touches game code is reverted and fails');
   // failing tests: nothing is pushed
   shb(bclone, 'fetch', '-q', 'origin', 'main'); const before = shb(bclone, 'rev-parse', 'origin/main');   const runs4 = mkRuns({ testsOk: false }); const ts = runs4.start('cleanup'); const nt = await waitB(ts.startedAt);
-  shb(bclone, 'fetch', '-q', 'origin', 'main');   ok(nt.state === 'failed' && /npm test failed/.test(nt.error) && shb(bclone, 'rev-parse', 'origin/main') === before && shb(bclone, 'rev-parse', 'HEAD') === before, 'board clean-up: failing tests mean nothing is pushed and the run is dropped');
+  shb(bclone, 'fetch', '-q', 'origin', 'main');   ok(nt.state === 'failed' && /npm test failed/.test(nt.error) && shb(bclone, 'rev-parse', 'origin/main') === before && shb(bclone, 'rev-parse', 'HEAD') === before, 'board clean-up: failing tests mean nothing is pushed and the run is dropped: ' + JSON.stringify({ state: nt.state, error: nt.error, steps: nt.steps && nt.steps.map(x => x.name + ':' + x.state + ':' + (x.detail || '')) }));
   fs.rmSync(br, { recursive: true, force: true });
 }
 

@@ -182,7 +182,12 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
       }
       st.branches = { stale: f.stale, delete: f.delete };
       st.state = 'done'; st.finishedAt = now().toISOString();
-    } catch (e) { st.state = 'failed'; st.error = clip(e.message, 400); st.finishedAt = now().toISOString(); log('desk: board run failed:', e.message); try { await restore(); if (kind === 'cleanup') await git(['reset', '-q', '--hard', 'origin/main']); } catch (x) { log('desk: board restore failed:', x.message); } }
+    } catch (e) {
+      // Clean the clone first, then say failed: the store may hand out this very object, so a reader must not see "failed" while the reset still runs.
+      log('desk: board run failed:', e.message);
+      try { await restore(); if (kind === 'cleanup') await git(['reset', '-q', '--hard', 'origin/main']); } catch (x) { log('desk: board restore failed:', x.message); }
+      st.state = 'failed'; st.error = clip(e.message, 400); st.finishedAt = now().toISOString();
+    }
     finally { busy = false; save(st); }
   }
   return {
