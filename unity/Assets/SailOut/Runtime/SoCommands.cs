@@ -120,6 +120,15 @@ namespace SailOut
             return "look: " + a[0];
         }
 
+        [SoCommand("frame", "switch the mech's body: bell-e (FRAME with weapons), basic (FRAME, no weapons) or breaker (Hardlight's, no weapons); no word cycles (F5)", Args = "bell-e|basic|breaker")]
+        static string Frame(string[] a)
+        {
+            var f = UnityEngine.Object.FindFirstObjectByType<SoFrames>(); if (!f) return "no frame switcher in this scene (rebuild it: Metr0niks/SailOut/Build Scene)";
+            if (a.Length == 0) f.Cycle();
+            else if (!f.Set(string.Join(" ", a))) return "bell-e, basic or breaker";
+            return "frame: " + f.Label;
+        }
+
         [SoCommand("pos", "print the mech and camera position")]
         static string Pos(string[] a)
         {

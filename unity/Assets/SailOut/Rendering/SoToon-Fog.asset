@@ -15,9 +15,9 @@ MonoBehaviour:
   useDistance: 1
   distanceGradient:
     serializedVersion: 2
-    key0: {r: 0.12, g: 0.08, b: 0.24, a: 0}
-    key1: {r: 0.3, g: 0.2, b: 0.55, a: 0.4}
-    key2: {r: 0.45, g: 0.26, b: 0.72, a: 0.65}
+    key0: {r: 0.3, g: 0.16, b: 0.42, a: 0}
+    key1: {r: 0.55, g: 0.32, b: 0.55, a: 0.35}
+    key2: {r: 0.95, g: 0.5, b: 0.6, a: 0.6}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
@@ -49,8 +49,8 @@ MonoBehaviour:
   useHeight: 1
   heightGradient:
     serializedVersion: 2
-    key0: {r: 0.12, g: 0.2, b: 0.36, a: 0.4}
-    key1: {r: 0.12, g: 0.2, b: 0.36, a: 0}
+    key0: {r: 0.3, g: 0.2, b: 0.45, a: 0.4}
+    key1: {r: 0.3, g: 0.2, b: 0.45, a: 0}
     key2: {r: 0, g: 0, b: 0, a: 0}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
@@ -79,7 +79,7 @@ MonoBehaviour:
     m_NumAlphaKeys: 2
   low: -2
   high: 10
-  heightFogIntensity: 0.3
+  heightFogIntensity: 0.25
   cameraRelativePosition: 0
   distanceHeightBlend: 0.35
   renderEvent: 550
@@ -135,7 +135,7 @@ Material:
     - _DistanceFogIntensity: 0.9
     - _DistanceHeightBlend: 0.35
     - _Far: 420
-    - _HeightFogIntensity: 0.3
+    - _HeightFogIntensity: 0.25
     - _HighWorldY: 10
     - _LowWorldY: -2
     - _Near: 30

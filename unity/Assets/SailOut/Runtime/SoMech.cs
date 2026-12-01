@@ -20,6 +20,7 @@ namespace SailOut
         public float DashSpeed = 22f, DashTime = 0.4f, DashCooldown = 1.2f;
         public bool AlwaysRun = false;    // off: walk by default, hold Shift to run. On: run by default, Shift walks
         public bool Controlled = true;
+        public bool Armed = true;         // P-1: only Bell-E carries weapons; on the other frames the weapon keys do nothing
 
         public SoMove Move { get; private set; }
         public bool Running { get; private set; }
@@ -55,6 +56,17 @@ namespace SailOut
         }
 
         public SoDrive Drive => drive;
+
+        // P-1: a new body takes over (SoFrames). Position, yaw and velocity live here, so they carry over; the animation picks up from the move state.
+        // A null animator is a body that animates by code (the Breaker).
+        public void Rebind(Animator a)
+        {
+            Anim = a; baseAnimSpeed = 1f; Turning = false;
+            drive = new SoDrive(a);
+            if (Move == SoMove.Fly) drive.Play("Fly_F_loop", 0f);
+            else if (Move == SoMove.Air) drive.Play("Jump_Idle_Fall_loop", 0f);
+            else drive.Play("Idle_1", 0f);
+        }
         public bool Standing => Move == SoMove.Ground && hv.sqrMagnitude < 0.5f && !drive.Busy;
 
         [Unity.Pipeline.MethodReload.MethodReload] public void Update()
@@ -77,7 +89,7 @@ namespace SailOut
                 fly = k.fKey.wasPressedThisFrame;
                 dash = k.qKey.wasPressedThisFrame || (Move != SoMove.Fly && k.leftCtrlKey.wasPressedThisFrame)
                     || (Move == SoMove.Air && k.leftShiftKey.wasPressedThisFrame);   // Shift pressed while airborne: the air dash
-                melee = k.vKey.wasPressedThisFrame;   // the left mouse button is Bell-E's saw gun now
+                melee = Armed && k.vKey.wasPressedThisFrame;   // the left mouse button is Bell-E's saw gun now
             }
             run |= Controlled && TestRun;
             Running = run;

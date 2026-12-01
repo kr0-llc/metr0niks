@@ -1,6 +1,6 @@
 {
     "name": "SailOut",
     "rootNamespace": "SailOut",
-    "references": ["Metr0niks.Feedback", "Unity.InputSystem", "Unity.Pipeline.Attributes", "Unity.Pipeline", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "references": ["Metr0niks.Feedback", "Unity.InputSystem", "Unity.Pipeline.Attributes", "Unity.Pipeline", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Hardlight.Ink", "Hardlight.Runtime"],
     "autoReferenced": false
 }

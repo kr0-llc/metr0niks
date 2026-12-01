@@ -17,6 +17,7 @@ namespace SailOut
         public SoDrive(Animator anim)
         {
             this.anim = anim;
+            if (!anim || !anim.runtimeAnimatorController) return;   // a body without clips (the Breaker animates by code): every Play is a no-op
             foreach (var c in anim.runtimeAnimatorController.animationClips)
             {
                 var n = c.name.Replace("Armature|", "").Replace("_Loop", "_loop").Replace("_start", "_Start").Replace("_Strat", "_Start");

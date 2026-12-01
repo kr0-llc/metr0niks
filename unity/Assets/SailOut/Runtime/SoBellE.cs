@@ -107,12 +107,13 @@ namespace SailOut
             var k = Keyboard.current; var m = Mouse.current;
             bool locked = Cursor.lockState == CursorLockMode.Locked;
             bool down = SoHealth.Player && SoHealth.Player.Down;
-            bool can = !down && Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy);
+            bool armed = !Mech || Mech.Armed;   // P-1: the other frames carry no weapons
+            bool can = armed && !down && Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy);
             wasLocked = locked;
             sawCd -= dt; sawAnim -= dt; rocketCd -= dt; artyCd -= dt; hitMark -= dt; backCd -= dt; backT -= dt;
             for (int i = 0; i < 16; i++) if (pods[i] && !pods[i].enabled && Time.time >= podBack[i]) pods[i].enabled = true;
 
-            if (Mech && Mech.Controlled)
+            if (Mech && Mech.Controlled && armed)
             {
                 if ((k != null && k.xKey.wasPressedThisFrame) || TestSwitch) { arty = !arty; TestSwitch = false; }
                 if ((k != null && k.bKey.wasPressedThisFrame) || TestTargets) { TestTargets = false; RebuildTargets(); }
@@ -126,7 +127,7 @@ namespace SailOut
                     else if (rocketCd <= 0f && salvoLeft <= 0f) { salvoLeft = RocketSalvo; salvoT = 0f; rocketCd = RocketCooldown / SoOverdrive.FireRate; PlayPose("Arty_Shot_U"); }
                 }
             }
-            if (!down && Mech && Mech.Controlled && backCd <= 0f && backLeft <= 0 && (TestBack || (locked && wasLocked && k != null && !SoInput.Blocked && k.gKey.wasPressedThisFrame)))
+            if (armed && !down && Mech && Mech.Controlled && backCd <= 0f && backLeft <= 0 && (TestBack || (locked && wasLocked && k != null && !SoInput.Blocked && k.gKey.wasPressedThisFrame)))
             {
                 TestBack = false;
                 backLeft = Mathf.RoundToInt(BackShells); backT = 0f; backCd = BackCooldown / SoOverdrive.FireRate; reloadAt = Time.time + 1.4f;
@@ -517,12 +518,16 @@ namespace SailOut
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float sw = Screen.width / s, sh = Screen.height / s;
 
+            bool armed = Mech.Armed;
             // crosshair and hit tick
             var c = new Vector2(sw * 0.5f, sh * 0.5f);
             var cc = hitMark > 0f ? new Color(1f, 0.31f, 0.6f, 1f) : new Color(1f, 1f, 1f, 0.55f);
             float gap = hitMark > 0f ? 10f : 6f;
-            Bar(new Rect(c.x - gap - 9f, c.y - 1f, 9f, 2f), cc); Bar(new Rect(c.x + gap, c.y - 1f, 9f, 2f), cc);
-            Bar(new Rect(c.x - 1f, c.y - gap - 9f, 2f, 9f), cc); Bar(new Rect(c.x - 1f, c.y + gap, 2f, 9f), cc);
+            if (armed)
+            {
+                Bar(new Rect(c.x - gap - 9f, c.y - 1f, 9f, 2f), cc); Bar(new Rect(c.x + gap, c.y - 1f, 9f, 2f), cc);
+                Bar(new Rect(c.x - 1f, c.y - gap - 9f, 2f, 9f), cc); Bar(new Rect(c.x - 1f, c.y + gap, 2f, 9f), cc);
+            }
 
             // damage numbers
             var cam = Camera.main;
@@ -542,24 +547,35 @@ namespace SailOut
             if (ShowPanel && (!Mech || Mech.Controlled))
             {
                 const float w = 330f;
-                float h = 352f;
+                float h = armed ? 382f : 262f;
                 var r = new Rect(sw - w - 20f, sh - h - 20f, w, h);
                 GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Back, 0, 0);
                 GUILayout.BeginArea(new Rect(r.x + 12f, r.y + 8f, w - 24f, h - 16f));
-                GUILayout.Label("<color=#ff4f9a>Bell-E</color>  <size=13><color=#9aa3b8>FRAME  ·  Breaker feel</color></size>", title);
-                Line("Mouse L", "Saw gun (hold)");
-                Line("Mouse R", arty ? "Artillery lob" : "Rocket salvo (hold)");
-                Line("X", "Switch: <color=#ffffff>" + (arty ? "ARTILLERY" : "ROCKETS") + "</color>");
+                GUILayout.Label("<color=#ff4f9a>" + SoFrames.Title + "</color>  <size=13><color=#9aa3b8>" + SoFrames.Sub + "</color></size>", title);
+                if (armed)
+                {
+                    Line("Mouse L", "Saw gun (hold)");
+                    Line("Mouse R", arty ? "Artillery lob" : "Rocket salvo (hold)");
+                    Line("X", "Switch: <color=#ffffff>" + (arty ? "ARTILLERY" : "ROCKETS") + "</color>");
+                }
+                else Line("Mouse, X, G, V", "<color=#9aa3b8>no weapons on this frame</color>");
                 Line("Q / Ctrl", "Ground dash");
                 Line("Space", "Jump; again: jet");
                 Line("Shift", "Run; in air: air dash");
-                Line("G", "Back gun: shell barrage");
-                Line("V / B", "Melee / new targets");
+                if (armed)
+                {
+                    Line("G", "Back gun: shell barrage");
+                    Line("V / B", "Melee / new targets");
+                }
+                Line("F5", "Frame: Bell-E / Basic / Breaker");
                 GUILayout.Space(4);
                 Meter("DASH", Mech.DashLeft, Mech.DashCooldown);
                 Meter("JET", Mech.JetLeft, Mech.JetCooldown);
-                Meter(arty ? "ARTY" : "RKTS", arty ? ArtyLeft : RocketLeft, arty ? ArtyCooldown : RocketCooldown);
-                Meter("BACK", BackLeft, BackCooldown);
+                if (armed)
+                {
+                    Meter(arty ? "ARTY" : "RKTS", arty ? ArtyLeft : RocketLeft, arty ? ArtyCooldown : RocketCooldown);
+                    Meter("BACK", BackLeft, BackCooldown);
+                }
                 GUILayout.EndArea();
             }
             GUI.matrix = saved;
