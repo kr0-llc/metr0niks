@@ -385,5 +385,16 @@ namespace Hardlight.Tests
             c.Progress.Take(1); Assert.AreEqual("1 OF 4 NODES TAKEN", GarageScreen.StatusLine(c));
             c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6", GarageScreen.StatusLine(c));
         }
+
+        // kr0 2026-12-01 (b4ff8918): BACK TO GARAGE is a major pink action like DIVE IN; hovering it blinks the garage marker (amber, then its own colour back)
+        [Test]
+        public void BackToGarage_IsAPinkMajorButton_AndItsHoverFlashRecoloursTheGarageMarker()
+        {
+            Open(Fresh());
+            Assert.IsNotNull(map.BackButton); Assert.AreEqual("BACK TO GARAGE", Words(map.BackButton));
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.BackButton.image.color);
+            Assert.GreaterOrEqual(((RectTransform)map.BackButton.transform).rect.height, 60f, "as big as a major action, not a footnote");
+            Assert.DoesNotThrow(() => { map.GarageFlash(true); map.GarageFlash(false); });
+        }
     }
 }

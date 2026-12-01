@@ -159,6 +159,10 @@ namespace Hardlight.Runtime.Ui
         public Text Note { get; private set; }
         public Text Msg { get; private set; }
         public Button StartButton { get; private set; }
+        /// The map's BACK TO GARAGE button (hovering it makes the garage marker blink).
+        public Button BackButton { get; private set; }
+        /// The garage marker in amber (on) or its own colour (off): the hover blink of BACK TO GARAGE.
+        public void GarageFlash(bool on) { if (world != null) world.SetMarker(Garage, on ? Amber : MarkerColour(Garage, Progress), Garage == state.District); }
         Text startText; RectTransform startLock;
         public bool StartLockShown => startLock.gameObject.activeSelf;
         // district header and step card
@@ -238,7 +242,8 @@ namespace Hardlight.Runtime.Ui
             BuildOrbitCard();
             BuildDistrictUi();
 
-            HlUi.Button(rootRt, "BACK TO GARAGE", new Vector2(-790, -500), new Vector2(240, 44), Cream, () => { if (game != null) game.ShowGarage(); }, 18, false);
+            // kr0 2026-12-01 (b4ff8918): BACK TO GARAGE reads as a major pink action like DIVE IN, and hovering it blinks the garage on the planet (CityMapFx)
+            BackButton = HlUi.Button(rootRt, "BACK TO GARAGE", new Vector2(-770, -492), new Vector2(300, 64), Pink, () => { if (game != null) game.ShowGarage(); }, 28);
             hint = HlUi.Label(rootRt, "", 18, Cream, HintDistrictAt, new Vector2(760, 28), TextAnchor.MiddleCenter, false, 1.5f);
 
             foreach (var s in new[] { new Vector2(-1, 1), new Vector2(1, 1), new Vector2(-1, -1), new Vector2(1, -1) })   // the pink corner brackets of every Netsight screen

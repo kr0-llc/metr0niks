@@ -127,6 +127,7 @@ namespace Hardlight.Runtime.CityMap
         CityMapScreen screen; OrbitWorld world;
         RectTransform rootRt, under, over; Image flash; LineRenderer route; float routeWidth;
         readonly Image[] pings = new Image[2];
+        bool backFlash;
         readonly Driven[] beacons = new Driven[Ops.Count + 1], discs = new Driven[Ops.Count + 1];
         readonly Driven[] nodes = new Driven[CityMapScreen.MaxNodes], rings = new Driven[CityMapScreen.MaxNodes];
         readonly float[] nodeHover = new float[CityMapScreen.MaxNodes], markerHover = new float[Ops.Count + 1];
@@ -240,6 +241,11 @@ namespace Hardlight.Runtime.CityMap
             bool orbit = ph == MapPhase.Orbit && !busy;
             int hover = orbit ? Pointed(true) : -1;
             if (hover != hoverMarker) { if (hover >= 0) Play(MapCue.Hover); hoverMarker = hover; }
+            // kr0 2026-12-01 (b4ff8918): hovering BACK TO GARAGE blinks the garage marker amber (reduced: steady)
+            bool overBack = orbit && screen.BackButton != null && screen.BackButton.gameObject.activeInHierarchy && Mouse.current != null
+                && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)screen.BackButton.transform, Mouse.current.position.ReadValue(), null);
+            bool flash = overBack && (reduced || Mathf.Repeat(now * 3f, 1f) < 0.5f);
+            if (flash != backFlash) { backFlash = flash; screen.GarageFlash(flash); }
             int next = -1;
             for (int id = 0; id <= Ops.Count; id++)
             {
