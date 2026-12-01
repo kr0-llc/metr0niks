@@ -21,11 +21,12 @@ namespace Hardlight.Tests
             Assert.AreEqual("This is the city map, where we plan our operations against the oppress1ve State.", HlGame.OpeningLines.Dao);
         }
 
-        [Test] public void TheGreeting_IsDue_OnTheFirstCityMap_AfterDz33sContact_BeforeAnyGarageVisit()
+        [Test] public void TheGreeting_IsDue_OnTheFirstToMetr0niksMap_AfterTheGarageBeats()
         {
-            Assert.IsTrue(HlGame.DaoGreetDue(true, false, Opening.Intro, false, false), "contact done, nothing else: the first city map");
-            Assert.IsFalse(HlGame.DaoGreetDue(true, false, 0, true, false), "not while Dz33's contact runs");
-            Assert.IsFalse(HlGame.DaoGreetDue(false, false, Opening.Intro, false, false), "only on the city map");
+            Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.Intro, false, false), "the opening's cinematic map: no Dao yet (kr0 2026-12-01)");
+            Assert.IsTrue(HlGame.DaoGreetDue(true, false, Opening.SkipBits, false, false), "garage beats done: the first map from TO METR0NIKS");
+            Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.SkipBits, true, false), "not while Dz33's contact runs");
+            Assert.IsFalse(HlGame.DaoGreetDue(false, false, Opening.SkipBits, false, false), "only on the city map");
         }
 
         [Test] public void TheGreeting_IsDue_AfterATabSkipToo()
@@ -35,23 +36,23 @@ namespace Hardlight.Tests
 
         [Test] public void TheGreeting_NeverPlaysInCoop()
         {
-            Assert.IsFalse(HlGame.DaoGreetDue(true, true, Opening.Intro, false, false));
+            Assert.IsFalse(HlGame.DaoGreetDue(true, true, Opening.SkipBits, false, false));
         }
 
         [Test] public void TheGreeting_NeverReplays_OnContinue_OnceDaoHasMetThePilot()
         {
             Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.All, false, false), "a continued campaign that met Dao");
-            Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.Intro | Opening.DaoMet, false, false));
+            Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.SkipBits | Opening.DaoMet, false, false));
         }
 
         [Test] public void TheGreeting_WaitsForAnotherTransmissionToClose()
         {
-            Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.Intro, false, true));
+            Assert.IsFalse(HlGame.DaoGreetDue(true, false, Opening.SkipBits, false, true));
         }
 
         [Test] public void TheGreeting_SaysTheLineOnce_AndGivesNoScrap()
         {
-            var game = Game(WithOpening(Opening.Intro));
+            var game = Game(WithOpening(Opening.SkipBits));
             Assert.IsTrue(game.TryGreetDao(true));
             Assert.AreEqual(KrewSpeaker.Dao, game.Transmission.Speaker);
             game.Transmission.Advance(); Assert.AreEqual(HlGame.OpeningLines.Dao, game.Transmission.ShownText, "the exact line");
@@ -124,7 +125,7 @@ namespace Hardlight.Tests
 
         [Test] public void AClick_WhileATransmissionIsUp_SaysNothing()
         {
-            var game = Game(WithOpening(Opening.Intro));
+            var game = Game(WithOpening(Opening.SkipBits));
             Assert.IsTrue(game.TryGreetDao(true));
             Assert.IsNull(game.DaoBrief(0f));
             Assert.AreEqual(HlGame.OpeningLines.Dao, Strip(game), "the greeting is the line up, untouched");
@@ -132,7 +133,7 @@ namespace Hardlight.Tests
 
         [Test] public void AClick_BeforeTheGreeting_LeavesTheGreetingDue()
         {
-            var game = Game(WithOpening(Opening.Intro));
+            var game = Game(WithOpening(Opening.SkipBits));
             game.DaoBrief(0f); game.Transmission.Skip();
             Assert.IsFalse(game.Campaign.OpeningHas(Opening.DaoMet), "only the greeting marks Dao met");
             Assert.IsTrue(game.TryGreetDao(true));

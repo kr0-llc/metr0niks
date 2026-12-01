@@ -193,6 +193,9 @@ namespace Hardlight.Runtime.Ui
         public Text CrackText { get; private set; }
         public Image CrackFill { get; private set; }
         Image crackPlate;
+        Image bankRt; DaoFeed daoFeed;
+        readonly OpeningCinema cinema = new OpeningCinema();
+        System.Action cinemaDone;
         public bool CrackShown => crackPlate != null && crackPlate.gameObject.activeSelf;
         public GameObject Default => state.Phase == MapPhase.Orbit ? StartButton.gameObject : DeployButton.gameObject;
         public RectTransform OrbitCardRect => orbitCard;
@@ -234,10 +237,10 @@ namespace Hardlight.Runtime.Ui
                 Brand.Style(HlUi.Label(bar, "", 20, Blue, new Vector2(10, 0), new Vector2(300, 40), TextAnchor.MiddleLeft, true), Brand.WordmarkCaps + " · ONE CITY, ONE PLANET");
                 signal = HlUi.Label(bar, "", 18, Ink, new Vector2(230, 0), new Vector2(160, 40), TextAnchor.MiddleRight);
             }
-            var bk = HlUi.Img(rootRt, "Bank", HlUi.Panel, Ink, BankAt, new Vector2(230, 52), new Vector2(0.5f, 0.5f));
+            var bk = bankRt = HlUi.Img(rootRt, "Bank", HlUi.Panel, Ink, BankAt, new Vector2(230, 52), new Vector2(0.5f, 0.5f));
             BankText = HlUi.Label(bk.rectTransform, "", 28, Cream, Vector2.zero, new Vector2(210, 48), TextAnchor.MiddleCenter, true);
             BuildCrack(rootRt);   // GDD-D158: the op meter
-            DaoFeed.Build(rootRt, () => DaoFeedShows(game), () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left; in co-op too (slice D2: briefings play only for the clicker)
+            daoFeed = DaoFeed.Build(rootRt, () => DaoFeedShows(game), () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left; in co-op too (slice D2: briefings play only for the clicker)
 
             BuildOrbitCard();
             BuildDistrictUi();
@@ -352,6 +355,46 @@ namespace Hardlight.Runtime.Ui
         OpProgress Progress => game != null && game.Campaign != null ? game.Campaign.Progress : null;
         /// The opening is running: only the garage is open (GDD-D181).
         public bool Opening => game != null && game.OpeningActive;
+
+        // ---- the opening's cinematic (kr0 2026-12-01, desk c486cf57): the map as a short scene, not a menu
+        /// The cinematic is running: the card, the back button, Dao's feed, the bank, the crackdown chip and the key hint are hidden, the garage marker is
+        /// the selected, amber one, and no key or click picks anything.
+        public bool Cinematic => cinema.Running;
+        public CinemaPhase CinemaPhase => cinema.Phase;
+        public DaoFeed Feed => daoFeed;
+        public Image BankChip => bankRt;
+        public RectTransform OrbitRoot => orbitUi;
+
+        /// Eases the camera in on the planet, pulses the garage, zooms into it and fades; done runs at the end of the fade (the game's ShowGarage).
+        public void PlayCinema(System.Action done)
+        {
+            Sync(); state.Phase = MapPhase.Orbit; state.District = Garage; state.Seq++;
+            cinemaDone = done; cinema.Start(); msg = "";
+            world.EaseIn(cinema.Advance);
+            Refresh();
+        }
+
+        /// A press during the cinematic: the camera move snaps to its end, or the timed beat ends. One beat a press; the cinematic is never skipped.
+        public void Hurry()
+        {
+            if (!Cinematic) return;
+            if (world.Busy) world.Snap(); else cinema.Hurry();
+        }
+
+        void CinemaTick(float dt)
+        {
+            if (cinema.Tick(dt) && cinema.Phase == CinemaPhase.Zoom) world.ZoomTo(Garage, cinema.Advance);
+            if (cinema.Phase == CinemaPhase.Fade || cinema.Phase == CinemaPhase.Done) SetBlack(cinema.FadeShare);
+            if (cinema.Phase == CinemaPhase.Done) { var d = cinemaDone; cinemaDone = null; cinema.Stop(); d?.Invoke(); }
+        }
+
+        void ApplyCinema()
+        {
+            bool on = !Cinematic;
+            if (BackButton != null) Set(BackButton, on);
+            if (daoFeed != null) Set(daoFeed, on);
+            if (bankRt != null) Set(bankRt, on);
+        }
         public bool GarageSelected => Selected == Garage;
 
         void Sync() { state.Progress = Progress; state.Opening = Opening; state.Playable = OpFlow.Playable; }
@@ -393,7 +436,7 @@ namespace Hardlight.Runtime.Ui
 
         void FillMarker(int id, OpProgress p)
         {
-            bool sel = id == state.District; var col = MarkerColour(id, p);
+            bool sel = id == state.District; var col = id == Garage && Cinematic ? Amber : MarkerColour(id, p);
             world.SetMarker(id, col, sel);
             var t = markers[id];
             t.Text.text = id == Garage ? $"{GarageName}\n<size=15>OPEN</size>" : $"{id} · {OpFlow.Name(Ops.Get(id).District).ToUpperInvariant()}\n<size=15>{(Opening ? "LOCKED" : NodeWord(p, id))}</size>";
@@ -486,7 +529,7 @@ namespace Hardlight.Runtime.Ui
 
         void FillCrack(OpProgress p)
         {
-            bool on = p != null && p.InOp;
+            bool on = p != null && p.InOp && !Cinematic;
             if (crackPlate.gameObject.activeSelf != on) crackPlate.gameObject.SetActive(on);
             if (!on) return;
             CrackText.text = CrackLine(p.Op, p.Crack);
@@ -503,7 +546,8 @@ namespace Hardlight.Runtime.Ui
             string strip = Shared ? StripLine(state, CoopConnected, Who) : "";   // slice D2: who is in the room, where, and who voted
             if (PilotStrip.text != strip) PilotStrip.text = strip;
             var hr = hint.rectTransform; hr.anchoredPosition = orbit ? HintOrbitAt : HintDistrictAt; hr.sizeDelta = orbit ? HintOrbitSize : HintDistrictSize;
-            hint.text = orbit ? (Opening ? "ENTER GARAGE · ESC BACK" : "1-4 PICK A DISTRICT · ENTER " + state.OrbitLabel(state.District) + " · ESC GARAGE") : "CLICK A STEP · 1-6 · ENTER DEPLOY · ESC ORBIT";
+            ApplyCinema();
+            hint.text = Cinematic ? "" : orbit ? (Opening ? "ENTER GARAGE · ESC BACK" : "1-4 PICK A DISTRICT · ENTER " + state.OrbitLabel(state.District) + " · ESC GARAGE") : "CLICK A STEP · 1-6 · ENTER DEPLOY · ESC ORBIT";
         }
         static void Set(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
@@ -519,7 +563,7 @@ namespace Hardlight.Runtime.Ui
         /// A click or key on a district (or the garage, 0): a locked one does nothing; an open or taken one becomes the selected one. True when it changed.
         public bool Select(int id)
         {
-            if (state.Phase != MapPhase.Orbit || Busy) return false;
+            if (state.Phase != MapPhase.Orbit || Busy || Cinematic) return false;
             if (Following) { if (id == state.District) return false; Remote(MapIntent.Pick, id); return true; }   // co-op guest: the host decides
             Sync();
             if (!state.Apply(MapIntent.Pick, id)) return false;
@@ -532,7 +576,7 @@ namespace Hardlight.Runtime.Ui
         /// The orbit card's button: GO TO GARAGE, or DIVE IN. Null, or why not.
         public string PressStart()
         {
-            if (state.Phase != MapPhase.Orbit || Busy) return "not now";
+            if (state.Phase != MapPhase.Orbit || Busy || Cinematic) return "not now";
             Acted();
             if (!StartEnabled) return "not available";
             if (state.District == Garage) { game.MapToGarage(); return null; }   // GDD-D181: GO TO GARAGE (each pilot to their own, GDD-D232 (5))
@@ -548,7 +592,7 @@ namespace Hardlight.Runtime.Ui
         /// ORBIT: back up to the planet.
         public void PressOrbit()
         {
-            if (Busy) return;
+            if (Busy || Cinematic) return;
             Acted();
             if (Following) { if (state.Phase != MapPhase.Orbit) Remote(MapIntent.Orbit, 0); return; }
             if (!state.Apply(MapIntent.Orbit)) return;
@@ -607,6 +651,7 @@ namespace Hardlight.Runtime.Ui
         public bool Back()
         {
             if (Shared && state.Phase == MapPhase.Deploying) { WithdrawVote(); return true; }   // slice D2: Esc in the room's countdown takes this pilot's vote back
+            if (Cinematic) { Hurry(); return true; }
             if (Busy) { Snap(); return true; }
             if (state.Phase == MapPhase.District) { PressOrbit(); return true; }
             return false;
@@ -827,6 +872,7 @@ namespace Hardlight.Runtime.Ui
                 blackT += dt; SetBlack(Mathf.Clamp01(blackT / BlackTime));
                 if (blackT >= BlackTime && !started) { started = true; StartOp(state.District); }
             }
+            if (cinema.Running) CinemaTick(dt);
             if (wasBusy != Busy) Refresh();
             PlaceTags();
         }
@@ -868,14 +914,15 @@ namespace Hardlight.Runtime.Ui
         public bool PressEnter()
         {
             if (!KeysOpen) return false;
-            if (Busy) Snap(); else if (state.Phase == MapPhase.Orbit) PressStart(); else if (state.Phase == MapPhase.District) PressDeploy();
+            if (Cinematic) Hurry();
+            else if (Busy) Snap(); else if (state.Phase == MapPhase.Orbit) PressStart(); else if (state.Phase == MapPhase.District) PressDeploy();
             return true;
         }
 
         /// A digit key (i = 0 for 1): a district in orbit (1 to 4), a step in the district (1 to 6).
         public bool PressDigit(int i)
         {
-            if (!KeysOpen || Busy) return false;
+            if (!KeysOpen || Busy || Cinematic) return false;
             if (state.Phase == MapPhase.Orbit) { if (i < Ops.Count) ClickMarker(i + 1); return i < Ops.Count; }
             return state.Phase == MapPhase.District && ViewStep(i);
         }
@@ -883,7 +930,7 @@ namespace Hardlight.Runtime.Ui
         // A click on a marker or node itself (not only its label): the nearest one within PickRadius of the pointer.
         void ClickWorld()
         {
-            var m = Mouse.current; if (m == null || !m.leftButton.wasPressedThisFrame || Busy) return;
+            var m = Mouse.current; if (m == null || !m.leftButton.wasPressedThisFrame || Busy || Cinematic) return;
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRt, m.position.ReadValue(), null, out var at)) return;
             bool orbit = state.Phase == MapPhase.Orbit; int n = orbit ? Ops.Count + 1 : world.NodeCount; int best = -1; float bd = PickRadius;
@@ -913,7 +960,7 @@ namespace Hardlight.Runtime.Ui
         {
             var size = rootRt.rect.size; bool busy = Busy;
             bool orbit = state.Phase == MapPhase.Orbit && !busy, dist = state.Phase == MapPhase.District && !busy;
-            for (int id = 0; id <= Ops.Count; id++) Place(markers[id], world.MarkerWorld(id), size, orbit, 40f);
+            for (int id = 0; id <= Ops.Count; id++) Place(markers[id], world.MarkerWorld(id), size, orbit && (!Cinematic || id == Garage), 40f);   // the cinematic shows the garage's tag only
             for (int i = 0; i < MaxNodes; i++) if (i < world.NodeCount) Place(nodeTags[i], world.NodeWorld(i), size, dist, 34f); else Set(nodeTags[i].Rt, false);
             Place(insertionTag, world.InsertionWorld, size, dist, -26f);
         }
