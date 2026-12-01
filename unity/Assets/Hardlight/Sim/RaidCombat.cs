@@ -316,13 +316,14 @@ namespace Hardlight.Sim
             if (Rules.WeakPoints == 0 || (Rules.WeakPoints & ExposedBit(e)) == 0 || e.Kind == EnemyKind.Part) return;
             if (e.Kind == EnemyKind.Boss) { e.Exposed = true; return; }
             bool small = e.Kind == EnemyKind.Drone || e.Kind == EnemyKind.Tick;
-            int living = 0, smalls = 0;
+            // GDD-D244: the small cap counts a swarm unit as 1 / SwarmMul (in parts: a swarm unit 1, any other SwarmMul)
+            int sm = Math.Max(1, Rules.SwarmMul), living = 0, smalls = 0;
             foreach (var q in Enemies)
             {
                 if (!q.Alive || !q.Exposed || q.Kind == EnemyKind.Boss) continue;
-                living++; if (q.Kind == EnemyKind.Drone || q.Kind == EnemyKind.Tick) smalls++;
+                living++; if (q.Kind == EnemyKind.Drone || q.Kind == EnemyKind.Tick) smalls += q.SwarmUnit ? 1 : sm;
             }
-            if (living >= Metr0niks.Core.Stops.PlansCap || (small && smalls >= Metr0niks.Core.Stops.PlansSmallCap)) return;
+            if (living >= Metr0niks.Core.Stops.PlansCap || (small && smalls + (e.SwarmUnit ? 1 : sm) > Metr0niks.Core.Stops.PlansSmallCap * sm)) return;
             if (Metr0niks.Core.Stops.PlansRoll(Seed, e.Id)) e.Exposed = true;
         }
 
@@ -362,17 +363,19 @@ namespace Hardlight.Sim
             {
                 Rolled = lo + Rng.Range(0, hi - lo + 1),
                 PerfectHeavy = b.LastKind == HitKind.Heavy && b.LastGrade == Grade.Perfect && b.Off <= 0 && !held && b.Vault < 0 && !b.Relay,   // GDD-D76: a shut-off enemy pays the normal half even on a Perfect (GDD-D174: so does one in the Juggernaut's fist); GDD-D166 (EX-6): a vault squad unit never doubles; GDD-D167: nor a relay unit
-                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f) : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
+                EliteMul = b.Elite ? HlTune.EliteScrap : b.Kind == EnemyKind.Boss ? HlRoster.BossScrapMul * HlRoster.BossEase(LevelNo) * (b.Deck3 ? HlRoster.DeckEase : 1f) * (b.W != null ? HlWarden.ScrapMul : 1f)
+                    : 1f,   // GDD-D134: the wave-3 Juggernaut pays x0.6
                 Level = LevelNo, ScrapStorm = Has(Condition.ScrapStorm),
                 Combo = pl != null ? pl.Combo : 1,
                 CollapseKill = b.LastKind == HitKind.Collapse,   // T: the demolition bonus is for collapse and hazard kills only
                 Trickle = b.Trickle,                             // GDD-D101: a trickle kill pays half, rounded once with the rest
             });
+            count = SwarmStreamCubes(b, Rules, count);           // GDD-D244 (build default): a stream swarm unit pays a clean half of a normal one, rounded up
             bool tutFree = tutNoPay(b);                          // GDD-D213 (review M1): a training walker downed before HEAVY passes pays nothing (no farm)
             if (b.Called || tutFree) count = 0;                  // EX-2 (GDD-D147): a unit a boss called pays no scrap, no Bandwidth and no kill stats
             if (pl != null && !b.Called && !tutFree)
             {
-                pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind));   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
+                pl.Kills++; if (!b.Relay) pl.Bw.Add(b.Deck3 ? HlRoster.DeckBw : b.W != null ? HlWarden.KillBw : KillBandwidth(b.Kind) * SwarmBandwidthMul(b, Rules));   // GDD-D244 (build default, EX-5): a swarm unit pays half its Bandwidth   // GDD-D167, kr0 2026-11-22 ("3 none"): a relay guard or response pays no Bandwidth, as GDD-D169's cell guards   // GDD-D134: 25 for the wave-3 Juggernaut; GDD-D133 the Warden's
                 var ks = Stats.At(pl.Idx, Row);
                 if (b.Kind == EnemyKind.Drone || b.Kind == EnemyKind.Tick) ks.KillsDrone++; else ks.KillsWalker++;
                 if (b.LastKind == HitKind.Light) ks.KillsLight++; else if (b.LastKind == HitKind.Heavy) ks.KillsHeavy++;

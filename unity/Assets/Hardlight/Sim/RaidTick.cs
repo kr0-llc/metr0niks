@@ -17,7 +17,7 @@ namespace Hardlight.Sim
                 int n = pickSpawn(BandOf(Row), true);
                 if (n < 0) return;
                 packLeft = 1; packIdx = 0;
-                foreach (var k in Queue) { if (k == 4) packLeft++; else break; }
+                foreach (var k in Queue) { if (CodeOf(k) == 4) packLeft++; else break; }
                 packX = Nav.NX[n]; packY = Nav.NY[n]; packZ = Nav.NZ[n];
             }
             float x, z, floor;

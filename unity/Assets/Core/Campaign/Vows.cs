@@ -34,8 +34,7 @@ namespace Metr0niks.Core
         // ---- the numbers, each a named const (kr0 retunes here; the GDD-D144 row is the plain-words record)
         public const float StillWaterHeatDrain = 25f, StillWaterHeatLockout = 2.5f;
         public const float GlassMechArmor = 0.75f, GlassAtbFill = 4.5f;
-        public const int SwarmExtraDrones = 2, SwarmDroneCap = 8;
-        public const float SwarmNormalKillScrap = 0.7f;
+        public const int SwarmMul = 2;   // GDD-D244: twice the drones and tick drones (RulesProfile.SwarmMul), each at RulesProfile.SwarmHp (half)
         public const float OverdriveTime = 22f, OverdriveEndLockMul = 2f;
         public const float QuickFeetDashCooldown = 1.0f, QuickFeetMechArmor = 0.9f;
 
@@ -53,9 +52,10 @@ namespace Metr0niks.Core
                 Lore = "Press your palm to the chapel glass. It rings at the lightest touch, and so will you.",
                 Stats = new[] { new VowStat("armour", "Max armour ×0.75"), new VowStat("charge", "The heavy charges in 4.5 s (was 6)") } },
             new VowDef { Id = 4, Name = "Bell", Kind = VowKind.Mix, Text = "Perfect window +-0.120 s (was 0.086); Good window +-0.22 s (was 0.31)." },
-            new VowDef { Id = 5, Name = "Swarm", Kind = VowKind.Mix, Text = "Waves hold 2 more drones (cap 8, was 6). Normal kills pay 0.7 scrap (was 0.5).",
-                Lore = "Light every candle on the chapel wall and the moths come in thick. None of them leave empty.",
-                Stats = new[] { new VowStat("drones", "Waves hold 2 more drones (cap 8, was 6)"), new VowStat("scrap", "Normal kills pay 0.7 scrap (was 0.5)") } },
+            // GDD-D244 (kr0 2026-12-01): the card's line and stat lines are the decision's words; Text states the cost as the doubled fire (build default)
+            new VowDef { Id = 5, Name = "Swarm", Kind = VowKind.Mix, Text = "Twice the drones and tick drones, each at half armour: twice the guns firing on you.",
+                Lore = "The State will send swarms of bots.",
+                Stats = new[] { new VowStat("drones", "Twice the drones and tick drones"), new VowStat("armour", "Each at half armour") } },
             new VowDef { Id = 6, Name = "Hunted", Kind = VowKind.Mix, Text = "The trickles keep up to 4 (approach) and 6 (charge) alive, was 2 and 4. Trickle kills pay full scrap (was half)." },
             new VowDef { Id = 7, Name = "Overdrive", Kind = VowKind.Mix, Text = "An Overclock lasts 22 s (was 15) and its overheat at the end locks you twice as long (6 s).",
                 Lore = "Burn the candle to the wick. It gives the brightest light it will ever give.",
@@ -88,9 +88,7 @@ namespace Metr0niks.Core
                     {
                         case 1: p.HeatDrain = StillWaterHeatDrain; p.HeatLockout = StillWaterHeatLockout; break;
                         case 3: p.MechArmor *= GlassMechArmor; p.AtbFill = GlassAtbFill; break;
-                        case 5:
-                            foreach (var w in p.Waves) w[0] += SwarmExtraDrones;
-                            p.DroneCap = SwarmDroneCap; p.NormalKillScrap = SwarmNormalKillScrap; break;
+                        case 5: p.SwarmMul = SwarmMul; break;   // GDD-D244: the raid doubles the drones and ticks (WaveTable, RaidDirector, Raid.dropIn)
                         case 7: p.OverclockTime = OverdriveTime; p.OverclockEndLockMul = OverdriveEndLockMul; break;
                         case 9: p.DashCooldown = QuickFeetDashCooldown; p.MechArmor *= QuickFeetMechArmor; break;
                     }

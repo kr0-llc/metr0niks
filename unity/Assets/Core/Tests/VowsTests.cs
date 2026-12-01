@@ -74,13 +74,22 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void StillWater_ChangesOnlyHeatDrainAndLockout() { var r = Vows.Apply(P, 1 << 1); Assert.AreEqual(Set("HeatDrain", "HeatLockout"), Changed(P, r)); Assert.AreEqual(25f, r.HeatDrain); Assert.AreEqual(2.5f, r.HeatLockout); }
         [Test] public void Glass_ChangesOnlyArmourAndAtbFill() { var r = Vows.Apply(P, 1 << 3); Assert.AreEqual(Set("MechArmor", "AtbFill"), Changed(P, r)); Assert.AreEqual(75f, r.MechArmor, 1e-4f); Assert.AreEqual(4.5f, r.AtbFill); }
-        [Test] public void Swarm_AddsTwoDronesToEveryWave_RaisesTheCap_AndPaysMoreForANormalKill()
+        // GDD-D244 (kr0 2026-12-01): Swarm changes only SwarmMul (2); the raid doubles the drones and ticks and halves their health from it
+        [Test] public void Swarm_ChangesOnlySwarmMul_To2()
         {
             var r = Vows.Apply(P, 1 << 5);
-            var want = Set("DroneCap", "NormalKillScrap"); for (int i = 0; i < P.Waves.Length; i++) want.Add($"Waves[{i}][0]");
-            Assert.AreEqual(want, Changed(P, r));
-            for (int i = 0; i < P.Waves.Length; i++) Assert.AreEqual(P.Waves[i][0] + 2, r.Waves[i][0]);
-            Assert.AreEqual(8, r.DroneCap); Assert.AreEqual(0.7f, r.NormalKillScrap);
+            Assert.AreEqual(Set("SwarmMul"), Changed(P, r));
+            Assert.AreEqual(2, r.SwarmMul); Assert.IsTrue(r.Swarming); Assert.IsFalse(P.Swarming);
+            Assert.AreEqual(0.5f, r.SwarmHp); Assert.AreEqual(P.NormalKillScrap, r.NormalKillScrap, "the old 0.7 normal-kill scrap is dropped");
+        }
+        // GDD-D244 (1): the card's line and stat lines are the decision's words; Text states the cost as the doubled fire (build default)
+        [Test] public void Swarm_TheCardSays_TheStateWillSendSwarmsOfBots()
+        {
+            var v = Vows.Get(5);
+            Assert.AreEqual("The State will send swarms of bots.", v.Lore);
+            Assert.AreEqual(2, v.Stats.Length);
+            Assert.AreEqual("Twice the drones and tick drones", v.Stats[0].Text); Assert.AreEqual("Each at half armour", v.Stats[1].Text);
+            StringAssert.Contains("firing on you", v.Text);
         }
         [Test] public void Overdrive_ChangesOnlyTheOverclock() { var r = Vows.Apply(P, 1 << 7); Assert.AreEqual(Set("OverclockTime", "OverclockEndLockMul"), Changed(P, r)); Assert.AreEqual(22f, r.OverclockTime); Assert.AreEqual(2f, r.OverclockEndLockMul); }
         [Test] public void QuickFeet_ChangesOnlyTheDashAndArmour() { var r = Vows.Apply(P, 1 << 9); Assert.AreEqual(Set("DashCooldown", "MechArmor"), Changed(P, r)); Assert.AreEqual(1.0f, r.DashCooldown); Assert.AreEqual(90f, r.MechArmor, 1e-4f); }

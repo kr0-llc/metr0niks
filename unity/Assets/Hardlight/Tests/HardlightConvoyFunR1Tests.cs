@@ -87,7 +87,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheWire_CountsTheNewFields_AndFitsItsByte_Protocol44()
         {
-            Assert.AreEqual(121, HlBuild.Protocol);
+            Assert.AreEqual(122, HlBuild.Protocol);
             Assert.Less(MissionTune.WireCount, 256, "the Setup message writes the count as one byte");
             var back = MissionTune.FromArray(MissionTune.Default.ToArray());
             Assert.IsNotNull(back); CollectionAssert.AreEqual(MissionTune.Default.ToArray(), back.ToArray());
