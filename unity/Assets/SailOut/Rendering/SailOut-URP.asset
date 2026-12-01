@@ -15,7 +15,7 @@ MonoBehaviour:
   k_AssetVersion: 13
   k_AssetPreviousVersion: 13
   m_RendererType: 1
-  m_RendererData: {fileID: 11400000, guid: 618d298269e66c542b306de85db1faea, type: 2}
+  m_RendererData: {fileID: 0}
   m_RendererDataList:
   - {fileID: 11400000, guid: 1a56c44e87a1b19b4808d07d0aab3e57, type: 2}
   m_DefaultRendererIndex: 0
@@ -46,7 +46,7 @@ MonoBehaviour:
   m_MainLightShadowmapResolution: 2048
   m_AdditionalLightsRenderingMode: 1
   m_AdditionalLightsPerObjectLimit: 4
-  m_AdditionalLightShadowsSupported: 1
+  m_AdditionalLightShadowsSupported: 0
   m_AdditionalLightsShadowmapResolution: 512
   m_AdditionalLightsShadowResolutionTierLow: 256
   m_AdditionalLightsShadowResolutionTierMedium: 512

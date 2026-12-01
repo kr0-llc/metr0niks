@@ -286,7 +286,7 @@ namespace SailOut.EditorTools
             probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; probe.resolution = 128; probe.boxProjection = false;
             // 120 placed lights: shadows on every one of them is 6 shadow renders each (14,000 draws a frame); only the moon keeps its shadows
-            foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
+            Lean(root);
             EditorSceneManager.SaveScene(scene, M1Path);
             SoUplinkScene.Build();   // the Uplink run always plays the latest map
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
@@ -310,6 +310,18 @@ namespace SailOut.EditorTools
         }
 
         // M3 on top of the saved M2 scene (replaces an earlier M3 in it). Public so a build can iterate without redoing M1 and M2.
+        // Frame cost (2026-12-01: the slums fell to 10 to 25 fps): the demo sections bring 560 baked reflection probes (each one
+        // a probe blend candidate per object) and 99 shadowed spot lights. Only our one realtime probe and the moon's shadows stay.
+        static void Lean(Transform root)
+        {
+            int probes = 0, shadows = 0;
+            foreach (var p in root.GetComponentsInChildren<ReflectionProbe>(true))
+                if (p.name != "Reflections") { Object.DestroyImmediate(p); probes++; }
+            foreach (var l in root.GetComponentsInChildren<Light>(true))
+                if (l.type != LightType.Directional && l.shadows != LightShadows.None) { l.shadows = LightShadows.None; shadows++; }
+            Debug.Log($"[SailOut] Lean: {probes} demo probes removed, {shadows} light shadows off");
+        }
+
         public static SoLevel AddM3()
         {
             var mb = Section("NeonBuildings00", new[]
@@ -352,7 +364,7 @@ namespace SailOut.EditorTools
             if (floor) { floor.position = new Vector3(150f, -1.2f, 10f); floor.localScale = new Vector3(100f, 1f, 60f); }
             var probe = root.Find("Reflections");
             if (probe) { probe.position = new Vector3(160f, 20f, 10f); probe.GetComponent<ReflectionProbe>().size = new Vector3(640f, 160f, 260f); }
-            foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
+            Lean(root);
             EditorSceneManager.SaveScene(scene, M1Path);
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
         }
