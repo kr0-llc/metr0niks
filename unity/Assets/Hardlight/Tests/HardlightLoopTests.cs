@@ -418,12 +418,12 @@ namespace Hardlight.Tests
 
         // ---- stats and replay
 
-        // Nightly (kr0 2026-12-01: no red tests in the default tier): a 60-second autopilot raid, over the 180 s test timeout in the Editor; autopilot playthroughs are the Nightly tier.
-        [Test, Category("Nightly")]
+        // 20 s of raid, not 60 (2026-12-01, kr0: no red tests): the 60 s autopilot run passed the 180 s test timeout in the Editor; kills still land by then.
+        [Test]
         public void TheStats_MatchAScriptedRun()
         {
             var r = new Raid(HlTune.Seed, 1); var ap = new HlAutopilot(0); int kills = 0;
-            for (int t = 0; t < 60 * 60; t++) { r.Step(new[] { ap.Next(r) }); foreach (var e in r.Events) if (e.Type == HlEv.EnemyKilled) kills++; r.Events.Clear(); }
+            for (int t = 0; t < 60 * 20; t++) { r.Step(new[] { ap.Next(r) }); foreach (var e in r.Events) if (e.Type == HlEv.EnemyKilled) kills++; r.Events.Clear(); }
             Assert.That(kills, Is.GreaterThan(0));
             Assert.AreEqual(kills, r.Stats.Total(0).Kills);
             Assert.AreEqual(r.Mechs[0].Kills, r.Stats.Total(0).Kills);
