@@ -1,6 +1,6 @@
 {
   "at": "2026-12-01T20:15:11.757Z",
-  "status": "new",
+  "status": "received",
   "note": "Written by the Project Desk. The coordinator passes each owner its groups, then sets \"status\": \"received\" (and received_at) here and pushes.",
   "by_owner": [
     {
@@ -77,5 +77,7 @@
       },
       "agreed": true
     }
-  ]
+  ],
+  "received_at": "2026-12-01T20:21:03.395Z",
+  "routed": "desk-verify thread sent the by_owner list to the coordinator for Playthrough QA and fix bugs for release"
 }
