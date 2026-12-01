@@ -19,8 +19,9 @@ while [ $# -gt 0 ]; do
     *) echo "unknown argument $1 (see the header of $0)" >&2; exit 2;;
   esac
 done
-# Never from a timer or a service: systemd sets INVOCATION_ID for every unit it runs.
-[ -z "${INVOCATION_ID:-}" ] || { echo "the web release runs by hand only, never from a systemd unit" >&2; exit 2; }
+# Never from a timer or a service: systemd sets INVOCATION_ID for every unit it runs, and a desktop session's own scope sets it
+# too, so a human or agent running it by hand says so with HL_WEB_MANUAL=1 (a unit file never sets it).
+[ -z "${INVOCATION_ID:-}" ] || [ "${HL_WEB_MANUAL:-0}" = 1 ] || { echo "the web release runs by hand only: set HL_WEB_MANUAL=1 (never from a systemd unit)" >&2; exit 2; }
 
 git -C "$repo" fetch --quiet origin main
 sha="$(git -C "$repo" rev-parse --verify "$ref^{commit}")"
@@ -30,9 +31,11 @@ echo "Web release of ${sha:0:9} ($ref). Live now: ${live:-unknown}"
 if [ "$build" = 1 ]; then
   if [ ! -e "$wt/.git" ]; then git -C "$repo" worktree add --detach "$wt" "$sha"
   else
-    git -C "$wt" checkout -- unity/ProjectSettings unity/Assets/Settings 2>/dev/null || true   # Unity noise from the last build
-    git -C "$wt" checkout --detach --quiet "$sha"
+    # a throwaway worktree: drop Unity's noise and stray .meta files first (untracked ones block a checkout), keep Library and Builds
+    git -C "$wt" reset --hard -q
     git -C "$wt" clean -fdq -e unity/Library -e unity/Builds -e node_modules
+    git -C "$wt" fetch -q origin main 2>/dev/null || true
+    git -C "$wt" checkout --detach --quiet "$sha"
   fi
   min="${HL_WEB_MIN_FREE_GB:-16}"
   free="$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)"
