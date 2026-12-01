@@ -426,6 +426,33 @@ namespace Hardlight.Tests
             StringAssert.DoesNotContain("the op's route", d.kept);
         }
 
+        // QA 2026-11-30 (shot 47): "...and the salvage crate's the third Netsight slot, the op's route..." read as a broken sentence
+        [Test]
+        public void TheOpLostLine_ReadsAsOneCleanList()
+        {
+            Assert.AreEqual("<b>LOST:</b> 102 mission scrap, the salvage crate's item (the third Netsight slot), the op's route (at the hack), its Alert Level 1 and its Stolen plans",
+                ReportScreen.OpLostLine(102, "the third Netsight slot", " (at the hack)", 1, true));
+            Assert.AreEqual("<b>LOST:</b> 40 mission scrap and the op's route", ReportScreen.OpLostLine(40, null, "", 0, false));
+            var s = Snap(); s.Carried = 102; s.CrateItem = 1;
+            var d = ReportScreen.OpDestroyedLines(s, new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 0, 50);
+            StringAssert.Contains("the salvage crate's item (", d.lost); StringAssert.DoesNotContain("crate's the", d.lost);
+        }
+
+        // QA 2026-11-30 (shot 26): the ALERT LEVEL RESET stamp sat on the NEW poster cards and lost its first letters
+        [Test]
+        public void TheCrackStamp_StaysOffTheReceiptAndEveryPosterCard()
+        {
+            var stamp = new Rect(ReportScreen.CrackPos - ReportScreen.CrackSize * 0.5f, ReportScreen.CrackSize);
+            stamp.xMin -= 20f; stamp.xMax += 20f; stamp.yMin -= 20f; stamp.yMax += 20f;   // the -4 degree tilt
+            Assert.Less(stamp.xMax, -310f, "left of the receipt");
+            for (int j = 0; j < ReportScreen.StripMax; j++)
+            {
+                var c = ReportScreen.StripPos(j);
+                Assert.IsFalse(stamp.Overlaps(new Rect(c.x - ReportScreen.StripW / 2, c.y - ReportScreen.StripH / 2, ReportScreen.StripW, ReportScreen.StripH)), "poster card " + j);
+            }
+            Assert.Greater(stamp.xMin, -960f, "on the screen");
+        }
+
         [Test]
         public void AClimbDeath_KeepsTheClimbWords()
         {

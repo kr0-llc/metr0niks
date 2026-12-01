@@ -595,6 +595,26 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(dv.gameObject); }
         }
 
+        // QA 2026-11-30 (shots 51, 52, 56): the mech vanished inside the column during the hack and the boss's first seconds
+        [Test]
+        public void TheColumn_ThinsAroundThePilotAtThePoint_AndIsWholeFarOut()
+        {
+            Assert.AreEqual(DistrictView.ThinMin, DistrictView.ColumnThin(0f), 1e-5f);
+            Assert.AreEqual(1f, DistrictView.ColumnThin(DistrictView.ThinFar + 1f), 1e-5f);
+            Assert.Less(DistrictView.ColumnThin(0f) * DistrictView.BeaconWidth, 1f, "under a metre: the 6.5 m mech shows beside it");
+            Assert.Greater(DistrictView.ColumnThin(6f), DistrictView.ColumnThin(4f), "it widens as the pilot walks off");
+            var r = Charging(1, 0.3f); ToPoint(r, 0); var dv = Dv();
+            try
+            {
+                dv.TickExtract(r, null, 0f);
+                float near = dv.ColumnWidthShown;
+                Assert.Less(near, DistrictView.BeaconWidth * 0.5f, "a pilot on the point");
+                Away(r, 0); dv.TickExtract(r, null, 0.1f);
+                Assert.Greater(dv.ColumnWidthShown, near, "off it: the column widens again");
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
         [Test]
         public void UplinkReady_FlaresTo260mInReadyColour_ThenBackTo40m()
         {
@@ -604,7 +624,7 @@ namespace Hardlight.Tests
                 dv.TickExtract(r, null, 0f); Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f);
                 r.Phase = ExtractPhase.Choose;
                 dv.TickExtract(r, null, 1f); dv.TickExtract(r, null, 1.5f);
-                Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f, "the flare"); Assert.AreEqual(DistrictView.FlareWidth, dv.ColumnWidthShown, 1e-4f);
+                Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f, "the flare"); Assert.LessOrEqual(dv.ColumnWidthShown, DistrictView.FlareWidth, "the flare (thinned while I stand at the point)");
                 Assert.AreEqual(DistrictView.ReadyColour, dv.ColumnColourShown); Assert.AreEqual(1f, dv.ColumnPulseShown);
                 dv.TickExtract(r, null, 4f);
                 Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f, "back to 40 m"); Assert.AreEqual(DistrictView.ReadyColour, dv.ColumnColourShown, "in ReadyColour");

@@ -87,6 +87,15 @@ namespace Hardlight.Runtime
         /// The column's width: widened with distance in the approach; a fixed 3.2 m once the zone is up; 4 m in the flare.
         public static float ColumnWidth(float dist, bool zoneUp, bool flaring) => flaring ? FlareWidth : zoneUp ? BeaconWidth : WidthAt(dist);
 
+        /// QA 2026-11-30 (shots 51, 52, 56): a pilot standing at the point lost the mech inside the cyan column through the hack and the boss's
+        /// first seconds. The column thins to ThinMin of its width within ThinNear metres of the point and is whole again from ThinFar out. View only.
+        public const float ThinMin = 0.18f, ThinNear = 3f, ThinFar = 9f;
+        public static float ColumnThin(float metresFromPoint)
+        {
+            float u = Mathf.Clamp01((metresFromPoint - ThinNear) / (ThinFar - ThinNear)); u = u * u * (3f - 2f * u);
+            return Mathf.Lerp(ThinMin, 1f, u);
+        }
+
         /// The charge is paused: it runs and nobody living stands in the zone.
         public static bool ChargePaused(Raid r) => r != null && r.Charging && !r.ChargedHold && r.InsideCount() == 0;
 
@@ -136,7 +145,9 @@ namespace Hardlight.Runtime
             bool flaring = Flaring(sinceReady, calm);
             var p = new Vector3(r.ExtractX, r.ExtractY, r.ExtractZ);
             float dist = cam != null ? Vector3.Distance(cam.transform.position, p) : 0f;
-            float w = ColumnWidth(dist, zoneOn, flaring), hgt = ColumnHeight(sinceZone, sinceReady, calm);
+            var mechHere = LocalMech(r);
+            float thin = mechHere != null && !mechHere.Dead ? ColumnThin(Mathf.Sqrt((mechHere.X - p.x) * (mechHere.X - p.x) + (mechHere.Z - p.z) * (mechHere.Z - p.z))) : 1f;
+            float w = ColumnWidth(dist, zoneOn, flaring) * thin, hgt = ColumnHeight(sinceZone, sinceReady, calm);
             ColumnHeightShown = hgt; ColumnWidthShown = w;
             beaconMat.SetFloat("_Base", p.y); beaconGhost.SetFloat("_Base", p.y);
             beaconMat.SetFloat("_Height", hgt); beaconGhost.SetFloat("_Height", hgt);

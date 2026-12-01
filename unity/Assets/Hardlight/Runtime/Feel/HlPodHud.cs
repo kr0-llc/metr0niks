@@ -30,6 +30,9 @@ namespace Hardlight.Runtime.Feel
         struct Arrow { public RectTransform Root, Rot; public Image Fill, Out; public Text Dist; }
         readonly List<Arrow> arrows = new List<Arrow>();
         Sprite tri;
+        /// <summary>The "N PODS LOST" line's centre, px from the canvas top: under the combo column (its drain bar at -128 and STILL line at -162 from
+        /// ComboY), not on it (QA 2026-11-30: it printed over COMBO X4).</summary>
+        public static float LostY => HlHud.ComboY - 215f;
         public bool LostShown => lostT > 0;
         public string LineText => line != null ? line.text : "";
 
@@ -61,8 +64,8 @@ namespace Hardlight.Runtime.Feel
             line.rectTransform.anchorMin = line.rectTransform.anchorMax = line.rectTransform.pivot = new Vector2(1, 0);
             line.rectTransform.sizeDelta = new Vector2(ChipW - 28, ChipH);
             line.resizeTextForBestFit = true; line.resizeTextMinSize = 20; line.resizeTextMaxSize = 28; line.horizontalOverflow = HorizontalWrapMode.Wrap;  // 28 pt when it fits, shrinks for the long expiry line
-            lostShadow = Label("PodLostShadow", 44, new Vector2(-42, -400), TextAnchor.MiddleRight);
-            lost = Label("PodLost", 44, new Vector2(-44, -398), TextAnchor.MiddleRight);
+            lostShadow = Label("PodLostShadow", 44, new Vector2(-42, LostY - 2f), TextAnchor.MiddleRight);
+            lost = Label("PodLost", 44, new Vector2(-44, LostY), TextAnchor.MiddleRight);
             lostShadow.color = PInk.Ink0; lost.color = PInk.Pink;
             line.text = lost.text = lostShadow.text = "";
             lineBack.enabled = false;
