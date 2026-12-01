@@ -254,6 +254,8 @@ namespace SailOut.EditorTools
                         m.TestE = false;
                         if (finished) yield break;
                         if (leg.Jump) { mech.Warp(JumpBase + Vector3.up * 0.05f, 90f, false); Log("DROP from the roof to the jump base"); yield return null; }
+                        // V-2: on the way, breach the slum vault (one camera shot out, the squad, the spray, a repair pod), then the avenue's by the console (an Overclock pod)
+                        if (leg.Relay == 0) { yield return VaultDetour(); if (finished) yield break; }
                         // keep walking regardless of the response, as a player would
                     }
                     else
@@ -268,6 +270,11 @@ namespace SailOut.EditorTools
                     }
                 }
                 Log("ACTIVATED, standing in the zone");
+                {
+                    var vt = SoVault.Instance;
+                    if (vt && !vt.Sealed) { Finish(false, "the vault doors did not seal at the activation"); yield break; }
+                    Log($"VAULT doors sealed at the activation: {(vt ? vt.DevBreach(3, null) : "no vaults")}");
+                }
                 yield return Until(() => m.ZoneRadiusNow >= m.ZoneMax - 0.05f, 15f, "the zone to grow");
                 if (finished) yield break;
                 yield return Until(() => m.PhaseName == "Extract", m.ChargeSeconds + 30f, "the charge to reach 100%");
@@ -279,6 +286,67 @@ namespace SailOut.EditorTools
                 Log($"SUMMARY \"{m.Summary}\"  our kills {kills}, drones downed {(dr ? dr.Kills : 0)}, damage taken {dmgTaken:0}, run time {m.RunTime:0.0} s");
                 if (m.Spliced != m.RelayCount) { Finish(false, $"only {m.Spliced} of {m.RelayCount} spliced at the end"); yield break; }
                 Finish(true, $"run complete in {m.RunTime:0.0} s of game time, {m.Spliced} splices, armour {hp.Hp:0}/{hp.Max:0}");
+            }
+
+            IEnumerator Wait(float secs) { float e = Time.time + secs; while (Time.time < e) { yield return null; if (finished) yield break; } }
+
+            // V-2 -------------------------------------------------------------------------------------------------------
+            IEnumerator VaultDetour()
+            {
+                var vt = SoVault.Instance; var mech = m.Mech; var hp = SoHealth.Player;
+                if (!vt) { Finish(false, "no SoVault in the run (wire it in Build Uplink Scene)"); yield break; }
+                yield return Until(() => vt.Count == 4, 5f, "four vaults bound");
+                if (finished) yield break;
+                var back = mech.transform.position; float backYaw = mech.transform.eulerAngles.y;
+                var door = vt.Door(0); var fwd = vt.Forward(0);
+                Log($"VAULT detour: {vt.Count} vaults, slum door {Fmt(door)}, cameras {vt.CamsStanding(0)}/2");
+                hp.Hp = hp.Max - 1500f; float hp0 = hp.Hp;
+                vt.DevPodKind = "repair";
+                mech.Warp(door + fwd * 5f + Vector3.up * 0.05f, Quaternion.LookRotation(-fwd).eulerAngles.y, false);
+                yield return null; yield return null;
+                // a camera first: one hit, one down
+                vt.DevHitCamera(0, 0); yield return null; yield return null;
+                if (vt.CamsStanding(0) != 1) { Finish(false, $"one hit did not break one camera (standing {vt.CamsStanding(0)})"); yield break; }
+                Log("VAULT camera 1 broken by one hit, 1 standing");
+                float t0b = Time.time;
+                m.TestE = true;
+                yield return Until(() => vt.IsOpened(0), 8f, "vault breach (hold E 2.5 s)");
+                m.TestE = false;
+                if (finished) yield break;
+                Log($"VAULT breached in {Time.time - t0b:0.0} s of game time (hold {SoVault.HoldSeconds} s)");
+                if (Time.time - t0b < SoVault.HoldSeconds - 0.2f) { Finish(false, "the breach finished faster than the 2.5 s hold"); yield break; }
+                if (vt.Squad.Count != 2) { Finish(false, $"the squad has {vt.Squad.Count} drones, not 2"); yield break; }
+                if (vt.LastSquadMin < 34.9f || vt.LastSquadMax > 55.1f) { Finish(false, $"the squad landed {vt.LastSquadMin:0.0} to {vt.LastSquadMax:0.0} m from the breacher (want 35 to 55)"); yield break; }
+                foreach (var d in vt.Squad) if (!d || d.Lifting || !d.Response) { Finish(false, "a squad drone is missing, lifting or not a response unit"); yield break; }
+                Log($"VAULT squad 2 drones {vt.LastSquadMin:0} to {vt.LastSquadMax:0} m from the breacher, seen at landing: {vt.LastSquadSeen}");
+                if (vt.CubesAlive + vt.Scrap != SoVault.CubeCount) { Finish(false, $"the spray is {vt.CubesAlive} cubes + {vt.Scrap} taken, not {SoVault.CubeCount}"); yield break; }
+                yield return Until(() => vt.PodLanded(), 4f, "the pod to land");
+                if (finished) yield break;
+                if (vt.LastPod != "repair" || vt.LastPodDist < 5.95f || vt.LastPodDist > 8.05f) { Finish(false, $"pod {vt.LastPod} {vt.LastPodDist:0.0} m from the door (want repair, 6 to 8 m)"); yield break; }
+                Log($"VAULT pod {vt.LastPod} landed {vt.LastPodDist:0.0} m from the door at {Fmt(vt.LastPodAt)}");
+                yield return Wait(1.5f);
+                foreach (var p in vt.CubePositions()) { mech.Warp(p + Vector3.up * 0.05f, 0f, false); yield return null; }
+                yield return null;
+                if (vt.Scrap != SoVault.CubeCount) { Finish(false, $"walking through the cubes counted {vt.Scrap} scrap, not {SoVault.CubeCount}"); yield break; }
+                Log($"VAULT scrap {vt.Scrap} picked up by walking through");
+                var pp = vt.PodPosition();
+                if (pp == null) { Finish(false, "the pod is gone before it was touched"); yield break; }
+                mech.Warp(pp.Value + Vector3.up * 0.05f, 0f, false); yield return null; yield return null;
+                if (vt.PodsAlive != 0 || hp.Hp < hp0 + 1000f) { Finish(false, $"the repair pod did not heal (hp {hp0:0} -> {hp.Hp:0}, pods left {vt.PodsAlive})"); yield break; }
+                Log($"VAULT repair pod taken: armour {hp0:0} -> {hp.Hp:0}");
+                // the avenue's vault by the console: an Overclock pod
+                var d2 = vt.Door(1); var f2 = vt.Forward(1);
+                mech.Warp(d2 + f2 * 5f + Vector3.up * 0.05f, Quaternion.LookRotation(-f2).eulerAngles.y, false); yield return null;
+                Log("VAULT console: " + vt.DevBreach(2, "overclock"));
+                yield return Until(() => vt.PodLanded(), 4f, "the second pod to land");
+                if (finished) yield break;
+                yield return Wait(0.5f);
+                pp = vt.PodPosition();
+                if (pp == null) { Finish(false, "no second pod"); yield break; }
+                mech.Warp(pp.Value + Vector3.up * 0.05f, 0f, false); yield return null; yield return null;
+                if (!SoOverdrive.On) { Finish(false, "the Overclock pod did not start the overdrive"); yield break; }
+                Log($"VAULT overclock pod taken: overdrive {SoOverdrive.Left:0.0} s left; vaults opened {vt.Opened}");
+                mech.Warp(back, backYaw, false); yield return null;
             }
 
             static readonly Vector3 JumpBase = new Vector3(-37f, -0.5f, -6f), RoofLanding = new Vector3(-33.3f, 7.9f, -6f);

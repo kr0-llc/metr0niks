@@ -261,6 +261,20 @@ namespace SailOut
             SoSettings.Mouse = f; return "sens " + SoSettings.Mouse.ToString("0.##", Inv);
         }
 
+        [SoCommand("vault", "State vaults: list, or breach <n> [repair|overclock] (opens vault n now: squad, scrap spray and pod)", Args = "list|breach")]
+        static string VaultCmd(string[] a)
+        {
+            var v = SoVault.Instance;
+            if (!v) return "no vaults here (load the SailOutUplink scene)";
+            if (a.Length == 0 || a[0] == "list") return v.DevList();
+            if (a[0] == "breach")
+            {
+                if (a.Length < 2 || !int.TryParse(a[1], out int n)) return "vault breach <1.." + v.Count + "> [repair|overclock]";
+                return v.DevBreach(n, a.Length > 2 ? a[2].ToLowerInvariant() : null);
+            }
+            return "vault list|breach <n>";
+        }
+
         [SoCommand("uplink", "drive the Uplink mission: relays (splice all), splice <n>, activate, charge <0-1>, win, reset", Args = "relays|splice|activate|charge|win|reset")]
         static string Uplink(string[] a)
         {

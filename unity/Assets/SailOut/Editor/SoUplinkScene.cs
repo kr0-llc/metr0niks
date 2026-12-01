@@ -47,6 +47,9 @@ namespace SailOut.EditorTools
                     { Pos = d.at, Kind = d.kind == "overdrive" ? SoMaintDroid.Kind.Overdrive : SoMaintDroid.Kind.Repair, Broken = d.broken }).ToArray();
                 var orb = AssetDatabase.LoadAssetAtPath<GameObject>(OrbPrefab);
                 if (orb && m.Mech) SoDrones.Install(m.Mech.transform.root.gameObject, SoRebuild.DroneSpots(), orb);
+                // kr0 2026-12-01 (V-2): the State vaults, bound at run time to the built "Vaults" props by name
+                var vault = SoVault.Install(levels.gameObject, SoRebuild.VaultSpots());
+                vault.Mission = m; vault.Mech = m.Mech;
             }
             else
             {
@@ -64,7 +67,7 @@ namespace SailOut.EditorTools
             int droids = levels.GetComponent<SoMaintDroidSet>()?.Items.Length ?? 0;
             EditorSceneManager.SaveScene(scene, ScenePath, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            return $"built {ScenePath}: {m.Relays.Length} relays, terminal {m.Terminal}, {m.KrewScreens.Length} Krew screens, {droids} droids";
+            return $"built {ScenePath}: {m.Relays.Length} relays, terminal {m.Terminal}, {m.KrewScreens.Length} Krew screens, {droids} droids, {SoRebuild.VaultSpots().Length} vaults";
         }
     }
 }

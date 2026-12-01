@@ -26,12 +26,14 @@ namespace SailOut
         readonly List<Beacon> beacons = new List<Beacon>();
         Beacon terminal;
         float hold, zoneT, charge, extractT, runT, msgT, zoneR;
-        LineRenderer ring; string summary, sumTime, sumDrones, sumArmour;
+        LineRenderer ring; string summary, sumTime, sumDrones, sumArmour, sumScrap;
         SoUplinkFx fx; readonly Vector3[] ringPts = new Vector3[97]; float cascadeAt = -1f, finishAt; const float Cascade = 1.6f;
 
         // The drones' hooks (SoDrones): a run counter that grows at every (re)start, the splice count, whether the run is on, and Fail.
         public int RunId { get; private set; }
         public int Spliced => beacons.FindAll(b => b.Done).Count;
+        public SoUplinkFx Fx => fx;
+        public bool EHeld { get; private set; }   // E is held by a living, controlled mech (the key or TestE): the vaults read it too
         public bool Running => phase == Phase.Relays || phase == Phase.Ready || phase == Phase.Charging;
         public bool Over => phase == Phase.Extract || phase == Phase.Taken || phase == Phase.Failed;
         public bool Charging => phase == Phase.Charging;
@@ -81,7 +83,7 @@ namespace SailOut
             msgT -= Time.deltaTime;
             if (Running) runT += Time.deltaTime;
             bool e = (TestE || (k != null && k.eKey.isPressed)) && Mech && Mech.Controlled;
-            Holding = -1;
+            Holding = -1; EHeld = e;
 
             switch (phase)
             {
@@ -376,8 +378,9 @@ namespace SailOut
             var dr = SoDrones.Instance;
             int m = (int)runT / 60;
             finishAt = Time.unscaledTime; sumTime = $"{m}:{runT - m * 60f:00.0}"; sumDrones = (dr ? dr.Kills : 0).ToString();
+            sumScrap = (SoVault.Instance ? SoVault.Instance.Scrap : 0).ToString();
             sumArmour = (SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-") + " / " + (SoHealth.Player ? SoHealth.Player.Max.ToString("0") : "-");
-            summary = $"Time {m}:{runT - m * 60f:00.0}    Drones downed {(dr ? dr.Kills : 0)}    Armour left {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")} / {(SoHealth.Player ? SoHealth.Player.Max.ToString("0") : "-")}";
+            summary = $"Time {m}:{runT - m * 60f:00.0}    Drones downed {(dr ? dr.Kills : 0)}    Armour left {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")} / {(SoHealth.Player ? SoHealth.Player.Max.ToString("0") : "-")}    Scrap {sumScrap}";
             Say("EXTRACTED. " + summary + ". R: run it again.", 999f);
         }
 
@@ -432,8 +435,8 @@ namespace SailOut
             int done = beacons.FindAll(b => b.Done).Count;
             switch (phase)
             {
-                case Phase.Relays: title = $"<color=#5cf2ff>SPLICE {done} OF {beacons.Count}</color>"; line = NextHint(); break;
-                case Phase.Ready: title = "<color=#ff4f9a>ACTIVATE THE UPLINK</color>"; line = $"Terminal {Dist(terminal):0} m: hold E in the pink ring ({ActivateSeconds:0} s)"; break;
+                case Phase.Relays: title = $"<color=#5cf2ff>SPLICE {done} OF {beacons.Count}</color>"; line = NextHint() + (SoVault.Instance ? SoVault.Instance.StripText : ""); break;
+                case Phase.Ready: title = "<color=#ff4f9a>ACTIVATE THE UPLINK</color>"; line = $"Terminal {Dist(terminal):0} m: hold E in the pink ring ({ActivateSeconds:0} s)" + (SoVault.Instance ? SoVault.Instance.StripText : ""); break;
                 case Phase.Charging:
                 {
                     title = $"<color=#ff4f9a>HOLD THE ZONE  {charge * 100f:0}%</color>";
@@ -493,10 +496,10 @@ namespace SailOut
             SoUi.Fill(new Rect(r.x, r.y, r.width, 10f), Pink);
             GUI.Label(new Rect(r.x, r.y + 24f, r.width, 80f), "UPL<color=#ff4f9a>1</color>NK TAKEN", SoUi.Big);
             SoUi.Text(new Rect(r.x + 40f, r.y + 112f, r.width - 80f, 26f), "Extracted. The Krew owns the signal.", SoUi.Small, SoUi.Dark);
-            string[] heads = { "TIME", "DRONES DOWNED", "ARMOUR LEFT" }, vals = { sumTime, sumDrones, sumArmour };
-            for (int i = 0; i < 3; i++)
+            string[] heads = { "TIME", "DRONES DOWNED", "ARMOUR LEFT", "SCRAP" }, vals = { sumTime, sumDrones, sumArmour, sumScrap };
+            for (int i = 0; i < 4; i++)
             {
-                var c = new Rect(r.x + 30f + i * 240f, r.y + 152f, 220f, 90f);
+                var c = new Rect(r.x + 24f + i * 180f, r.y + 152f, 166f, 90f);
                 SoUi.Fill(c, SoUi.Hex("efe6d2"));
                 SoUi.Text(new Rect(c.x + 12f, c.y + 6f, c.width - 12f, 24f), heads[i], SoUi.Small, SoUi.Dark);
                 SoUi.Text(new Rect(c.x + 12f, c.y + 32f, c.width - 12f, 52f), "<b>" + vals[i] + "</b>", SoUi.Label, SoUi.Ink);
