@@ -266,9 +266,29 @@ namespace Hardlight.Runtime
             EnterMenuLens(Phase.Splash);
         }
 
+        // kr0 2026-12-01 (7c982cdf): the splash is the loading screen. A solo drop from the splash keeps it up (the HUD, the pause and the cursor
+        // wait) while the raid's first frame builds the district dressing (HlFeel.Update, seconds on the main thread), so the build never runs
+        // behind a black or empty frame. LoadHoldTick lifts it once the dressing is built.
+        bool loadHold; int loadHoldFrames;
+        public bool LoadHeld => loadHold;
+        /// The held splash lifts when the feel layer has built the raid's dressing; a missing layer or a build that never comes ends it after MaxHoldFrames.
+        public const int MaxHoldFrames = 900;
+        public static bool LoadHoldDone(bool dressed, int framesHeld) => dressed || framesHeld >= MaxHoldFrames;
+
+        void LoadHoldTick()
+        {
+            if (!loadHold) return;
+            if (Phase != Phase.Raid) { loadHold = false; return; }
+            var feel = run.FeelLayer;
+            if (!LoadHoldDone(feel == null || feel.DressedFor(run.Raid), ++loadHoldFrames)) return;
+            loadHold = false; splash.Show(false); SetHud(true); run.CameraFree = false; run.Paused = IsPaused;
+            if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
+        }
+
         public void DropIn()
         {
             if (Campaign == null) NewCampaign();
+            bool holdSplash = Phase == Phase.Splash && splash.gameObject.activeSelf && !splash.CoopLocked && !Application.isBatchMode;   // the solo splash, up on screen
             if (!PrepareSoloDrop(out var op)) return;      // HlGame.Ops: the op's step; or the city map or a rest stop opens instead
             RaidDevRoom = false;                           // TDD-D50 (c): a solo raid has no room
             if (DevDrop(DevClimb, run.Tune, run.Rules)) MarkDevCampaign();   // TDD-D50 round 2: a dev climb raid or dev numbers mark the campaign
@@ -286,7 +306,10 @@ namespace Hardlight.Runtime
             AfterOpStart(true);
             if (run.Hud != null) run.Hud.ClearToast();   // GF-7
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false;
-            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
+            loadHold = holdSplash; loadHoldFrames = 0;
+            title.Show(false); garage.Show(false); report.Show(false); lobby.Show(false);
+            if (holdSplash) { splash.SetCoopLabel(Ui.SplashWords.Loading); run.CameraFree = true; run.Paused = true; SetHud(false); return; }   // LoadHoldTick lifts it
+            splash.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             if (!Application.isBatchMode) Cursor.lockState = CursorLockMode.Locked;
         }
@@ -396,6 +419,7 @@ namespace Hardlight.Runtime
             TickOpNote();   // HlGame.Ops: the op note strip (uGUI)
             CloudTick();    // HlGame.Cloud: WebGL cloud save (TDD-D53), a no-op elsewhere
             IntroTick();    // HlGame.Opening: beat 1's dark second, then Dz33
+            LoadHoldTick(); // the solo splash stays until the raid's dressing is built
             int escLike = Hardlight.Web.HlWeb.TakeEscLike();   // drained every frame in every phase: a count from a menu or a raid end never lands on the next raid
             if (run == null || run.Raid == null) return;
             var k = Keyboard.current;
@@ -413,7 +437,7 @@ namespace Hardlight.Runtime
                 TrainedTick();               // GDD-D213: the Trained bit once First Light's beats end, are skipped or the raid ends
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; RoomEdges(); run.InputMuted = IsPaused; }   // net play: the room's pause holds the frames (GDD-D139); my open menu on a running room mutes my mech
-                else { run.Paused = IsPaused; lastRoom = PauseState.Running; }
+                else { run.Paused = IsPaused || loadHold; lastRoom = PauseState.Running; }
                 if (ended && SettingsOpen) SettingsOpen = false;
                 ShowPause(IsPaused && !ended && !SettingsOpen);
                 bool modal = Ui.SettingsModal.HideHud(true, IsPaused, SettingsOpen, ended, run.NetLive && !RoomPaused);

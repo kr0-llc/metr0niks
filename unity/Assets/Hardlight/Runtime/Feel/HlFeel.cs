@@ -48,6 +48,8 @@ namespace Hardlight.Runtime.Feel
         AudioSource holdTone;                                         // the hold tone: a loop while the local pilot holds E, pitched with the fill
         public AudioSource HoldTone => holdTone;
         Raid seenRaid;
+        /// True once Update has built this raid's dressing (HlGame holds the splash until then).
+        public bool DressedFor(Raid r) => r != null && seenRaid == r;
 
         // hit-stop hold
         float holdT; int holdEnemy = -1; Vector3 holdEnemyPos; Quaternion holdEnemyRot; Vector3 holdMechPos; bool holdMech;

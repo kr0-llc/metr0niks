@@ -10,6 +10,7 @@ namespace Hardlight.Runtime.Ui
         public static string Sabotage => Loc.T("sp.sabotage");
         public static string Liberation => Loc.T("sp.liberation");   // GDD-D208: hold the zone through five waves (no boss to name)
         public static string DropIn => Loc.T("sp.dropin");
+        public const string Loading = "LOADING";   // kr0 2026-12-01 (7c982cdf): the held splash label while the raid builds
 
         /// The one-line job for the mission type (GDD: Convoy, Sabotage); an Uplink raid, or no op, names the boss it meets (TipText.BriefingFor):
         /// never the word "boss" on screen (kr0). A Liberation (GDD-D208) has no boss: its line is the zone.
