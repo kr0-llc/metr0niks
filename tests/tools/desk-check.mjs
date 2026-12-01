@@ -363,6 +363,8 @@ try {
   ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
   const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
   await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
+  ok((await get(fsrv, '/api/feedback/pull', { method: 'POST' })).status === 403, 'pull needs X-Desk');
+  ok((await get(fsrv, '/api/feedback/pull')).status === 405, 'pull is POST only');
   try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 2 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
 }
 

@@ -1032,7 +1032,13 @@ function feedbackPage() {
   box.append(el('p', { class: 'how', style: 'margin:0' }, `${c.reports} reports from the game's feedback button (web and desktop), ${c.unrouted} not routed to a thread yet. Last one ${FB.lastReport ? fbAgo(FB.lastReport) : 'never'}. Reports reach the repo from Firebase and the local server every 15 minutes. Read only: to act on one, tell this thread or the coordinator.`));
   const tabsEl = el('div', { class: 'bar' }, [['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
     el('button', { type: 'button', class: 'btn small' + (fbTab === id ? ' primary' : ''), onclick: () => { fbTab = id; render(true); } }, label)),
-    el('button', { type: 'button', class: 'btn small', onclick: () => { FB = null; loadFeedback(true); render(true); } }, 'Reload'));
+    el('button', { type: 'button', class: 'btn small', onclick: () => { FB = null; loadFeedback(true); render(true); } }, 'Reload'),
+    el('button', { type: 'button', class: 'btn small primary', id: 'fbpull', title: 'Fetch the latest player reports from Firebase into the repo, then reload this list', onclick: async e => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Pulling…'; setStatus('Pulling the latest feedback (about 10 s)…');
+      try { const r = await fetch('/api/feedback/pull', { method: 'POST', headers: { 'X-Desk': 'pull' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+        setStatus('Pulled the latest feedback'); FB = null; loadFeedback(true); }
+      catch (err) { setStatus('Pull failed: ' + err.message); b.disabled = false; b.textContent = 'Pull latest'; }
+    } }, 'Pull latest'));
   box.append(tabsEl);
   if (fbTab === 'reports') {
     const surfaces = [...new Set(FB.reports.map(r => r.surface).filter(Boolean))];

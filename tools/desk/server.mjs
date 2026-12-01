@@ -28,6 +28,14 @@ import { accessFromEnv, tokenOf } from './access.mjs';
 import { createAsk } from './ask.mjs';
 import { createStore } from './store.mjs';
 import { createFeedback } from './feedback.mjs';
+
+// The Pull button runs the same user unit as the 15-minute timer (it holds the same lock, so the two never overlap).
+export function pullFeedbackNow(unit = 'metr0niks-feedback-push.service') {
+  return new Promise((resolve, reject) => execFile('systemctl', ['--user', 'start', '--wait', unit], { timeout: 180e3 }, (err, out, errOut) => {
+    if (err) return reject(Object.assign(new Error(String(errOut || err.message).trim().split('\n').slice(-2).join(' ') || 'pull failed'), { status: 502 }));
+    resolve({ ok: true, at: new Date().toISOString() });
+  }));
+}
 import { createSubmitter, fireFromEnv, seedMarks, syncSubmissionFiles } from './submit.mjs';
 import os from 'node:os';
 
@@ -108,6 +116,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
   checkExposure(hosts, access, tailscale);
   const boot = Date.now().toString(36);
   const feedback = createFeedback(root);
+  let pullBusy = false, feedbackPulled = null;
   const th = thumbs || createThumbs(path.join(root, '.cache/desk/thumbs'), { log });
   let page = null, builtAt = 0, dirty = true, building = null, stats = { builds: 0, lastBuildMs: 0 };
   async function rebuild() {
@@ -190,6 +199,15 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
           }
           return send(405, 'not allowed\n');
         } catch (e) { if (e.status !== 409) log('desk: api error:', req.method, pathname, e.message); return json(e.status || 500, { error: e.message }); }
+      }
+      if (pathname === '/api/feedback/pull') {
+        if (req.method !== 'POST') return send(405, 'POST only\n', { Allow: 'POST' });
+        if (req.headers['x-desk'] !== 'pull') return send(403, 'bad request origin\n');
+        if (pullBusy) return send(429, JSON.stringify({ error: 'a pull is already running' }), { 'Content-Type': 'application/json' });
+        pullBusy = true;
+        try { const r = await pullFeedbackNow(); feedbackPulled = r.at; return send(200, JSON.stringify(r), { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); }
+        catch (e) { log('desk: feedback pull failed:', e.message); return send(e.status || 502, JSON.stringify({ error: e.message }), { 'Content-Type': 'application/json' }); }
+        finally { pullBusy = false; }
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'read only\n', { Allow: 'GET, HEAD' });
       // /healthz: without a verified token (Access on) only {"ok":true}; the details need the same check as the page.
