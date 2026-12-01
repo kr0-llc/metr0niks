@@ -1,0 +1,124 @@
+# Foundry Belt overhaul with the Industrial Zone pack: plan (2026-12-01)
+
+kr0, 2026-12-01: overhaul the Foundry level completely with the Big Medium Small "Industrial Zone" pack; a Unity scene to open the level directly and start any mission from a panel; careful level design for Convoy, Sabotage and an Uplink raid that ends at the Warden in an open area; a plan smaller models can execute. Status: **plan, waiting for kr0's review. Nothing is built.** Level design page: linked from the thread and from BOARD.md.
+
+Proposed decisions (rows in the logs): [GDD-D238](../../decisions/gdd-decisions.md) the new Foundry layout, [GDD-D239](../../decisions/gdd-decisions.md) Sabotage is capture then blow, [TDD-D57](../../decisions/tdd-decisions.md) the pack as the `iz` kit, [TDD-D58](../../decisions/tdd-decisions.md) the Foundry level scene.
+
+## 1. What stays and what goes
+
+| Stays | Goes |
+| --- | --- |
+| Voxels are the only truth for collision, sight, nav, breaking and hashes (TDD-D52). Pack meshes are a skin over stamped voxels | The current `foundry.json` layout (archived to `archive/maps/foundry-2026-11-30.json`) |
+| The authored map format and loader (`Gen/Maps/MapSpec.cs`, `AuthoredMap.cs`, `FoundryMapLevel.cs`, `FoundryMapMissions.cs`): lots, prims, relays, landmarks, `ext.*` | The Blender-scripted Foundry kit as the level's main look (`foundry/...` shapes stay in code until the last zone is swapped, then retire) |
+| Every mission rule in `Sim/` except Sabotage's capture step (section 4) | `FoundryGen` and the bake tool (already historical) |
+| Bounds 600 x 480 x 96 m, insertion in the west, terminal 70% of the length away | The 1,248 m Convoy route with two long doubling-back legs |
+| The Undercity's kit path, reused: `shape_bake.py` (mesh to voxel runs), `KitStamp`, `HlMeshRefs`, a compose script as the map's one writer | Hand edits to `foundry.json` |
+
+## 2. The pack
+
+- Not on kr0-linux on 2026-12-01. kr0's Gumroad library lists 9 zips, about 26 GB. Wanted: the Blender set only, about 4 GB (`IndustrialZone_ALLBUILDINGS_2K` 772 MB, `Set_dressing` 359 MB, `Wires_and_Cables` 65 MB, `IndustrialZone_Environment_AssetLibrary3.2+` 2.8 GB). Skipped: FBX 10.7 GB, textures 4.6 GB, 4K buildings 1.6 GB, OBJ, and the Unreal demo project 5.1 GB (no Unreal Editor here; the demo scene cannot be opened, so layout ideas come from the Blender library and the promo renders).
+- **Raw pack:** `~/Downloads/industrial-zone/`, never in git. **In git:** only the processed game meshes (decimated, textures stripped, palette vertex colours) under `unity/Assets/Hardlight/Art/Meshes/iz/`, inside a 40 MB and 600k-triangle budget for the whole set. The license allows game use and forbids redistributing the models as models; the repo is private and one person's. If the repo ever goes public or gains a collaborator, the `iz` meshes move out first.
+- **No AI use** (the listing): no pack model or render ever goes to Scenario, Gemini, Trellis or any image or 3D model. Blender and Unity only. The ban on automated migration of AI meshes does not apply: these are bought, hand-made meshes.
+- **Look:** flat shader, palette red, gunmetal, white, grey, sodium orange. The PBR textures are dropped; each pack material name maps to one palette ink in `iz_palette.json`.
+
+## 3. The layout ("The Works")
+
+One map, seven zones, three missions that each own a spine and share the landmarks. x runs west to east (0 to 600), z south to north (0 to 480). Numbers are the design intent; the compose source is the truth once M2 lands.
+
+| Zone | Rect (x0, z0, x1, z1) | What it is | Pack pieces (to confirm in the census) |
+| --- | --- | --- | --- |
+| Rail depot | 10, 30, 115, 130 | Insertion (32, 80). Sidings, tank cars, the Convoy depot | ground slabs, tank cars, height-limit gate, light poles |
+| Tank farm | 20, 175, 150, 325 | Six 32 m tanks in bunds, a catwalk deck at 9 m over them | tanks, catwalk and stair modules, pipe racks |
+| Pipe canyon | 130, 40, 335, 100 | A 16 m lane between trestle legs under the double pipe run, 200 m long; the run's top (12 m) is a roof route | long pipe run, trestles, filter box |
+| Blast furnace | 230, 130, 350, 265 | Furnace, three stove halls, the 80 m chimney, a casting floor with slag channels | blast furnace hero, stove halls, chimney |
+| Casting hall | 378, 100, 422, 205 | An interior the lane drives through (TDD-D55 interiors): ladle crane overhead | modular hall walls and roof, gantry crane |
+| Conveyor yard | 170, 290, 410, 400 | Ore piles, the raised conveyor on trestles with three transfer towers, a slewing crane | conveyor gantry, transfer towers, slewing crane |
+| Reactor block | 400, 360, 590, 470 | Cooling tower (76 m across), pump house, transformer yard | cooling tower hero, transformer cabinets, fan units |
+| Assembly apron | disc at (490, 255), r 63 | The Uplink terminal and the Warden's floor: clear slabs, crane rails round the edge | ground slabs, gantry crane, forklifts, bottle racks |
+| Assembly bay | 556, 150, 596, 330 | The war-machine hall, its 60 m door open onto the apron; the Convoy dock in its north end | hero hall, modular walls |
+
+Filler between zones (warehouses west of the furnace, worker blocks in the south-east, the scrap yard in the north-west) keeps every street 20 m and every lane the width its mission asks for.
+
+### 3.1 Convoy: "The Slag Run", about 820 m (today 1,248 m)
+
+Route: depot (60, 80), east through the pipe canyon to (400, 80), north through the casting hall to (400, 340), east along the north lane to (578, 340), south into the assembly bay dock (578, 305). Three legs, two turns, no doubling back. At 3 m/s the truck rolls for 4:35; with five stops the target is the GDD's 10 to 12 minutes.
+
+| Stop | Where | Space |
+| --- | --- | --- |
+| Depot | 60, 80 | Open yard, the only wide space before the dock |
+| Weigh-gate (minor) | 125, 80 | Height-limit gate at the canyon mouth |
+| Checkpoint 1, furnace gate | 345, 80 | The filter box as the crane gate, covered truck bay, console 30 m off under the furnace |
+| Rail crossing (minor) | 400, 108 | The slag-cart rail at the hall's south door |
+| Barricade | 400, 165 | Inside the hall, 20 m wide, no way round |
+| Checkpoint 2 (held) | 400, 310 | Under transfer tower 3, garrison on the tower deck, sniper on the slewing crane |
+| Markers | 460, 340 and 530, 340 | The north lane, 24 m, conveyor trestles north, the apron fence south |
+| Dock | 578, 305 | Walled bay inside the assembly bay, two gates, crane deck 14 m over the truck |
+
+Lane widths: canyon 16 m, hall 20 m, north lane 24 m, the pinch (10 m) at the hall's north door. Cover every 60 to 80 m outside the truck's 8 m band. Spawn doors only ahead of the truck: canyon side doors, hall mezzanine doors, trestle-base doors on the north lane.
+
+Usable hazards (existing kinds only: pour, drop, burst, live): H1 tank-car burst in the canyon (190, 92); H2 pipe-section drop (265, 80); H3 slag pour at the furnace gate (318, 96); H4 ladle drop in the hall (400, 140); H5 slag pour at the hall's north door (392, 195); H6 hopper dump under tower 3 (410, 300); H7 transformer live floor on the north lane (470, 352); H8 tank burst before the dock (540, 350). One hazard every 80 to 120 m, each in front of a door.
+
+### 3.2 Sabotage: three zones, capture then blow
+
+Sites form a triangle across the whole map so any order works: **A tank farm** (85, 250): low maze of bunds, the catwalk deck above. **B blast furnace** (300, 200): the chimney's base on the casting floor, slag pools round it. **C reactor block** (445, 415): the transformer yard, pump house roof as the alternate entry. Insertion in the west (32, 80), pickup pad in the south-east worker blocks (520, 70), so the last run crosses the map.
+
+Rule change ([GDD-D239](../../decisions/gdd-decisions.md), Proposed): at each site a pilot first **captures the zone** (a 20 m ring fills in 25 s with a pilot inside, pauses when contested, never drains), which arms the charge; then holds E 2 s at the support to start an 8 s fuse; then it **blows**. For now the blast is a placeholder: the existing support break, a flash, a shove and the site's hazard firing (A: the tank bursts chain; B: the chimney topples, as built; C: the yard's live floor). The quiet bonus, guards, the pickup and the report stay as built.
+
+### 3.3 Uplink raid and the Warden
+
+Insertion (32, 80). Relays, exactly 3, one per kind of space: **R1 tank-farm catwalk** (85, 250, y 9; a roof one jump up), **R2 transfer tower 1 deck** (290, 365, y 9), **R3 casting hall floor** (400, 150, y 0; under the ladle). The shortest whole walk is insertion, R1, R2, R3, terminal: about 770 m in an S across every zone. Terminal (490, 255): 76% of the map's length from the insertion.
+
+**The apron:** a 63 m clear disc of slabs (zone 55 m). Nothing stands on it but the terminal at the foot of the Uplink mast. Round the edge: four crane-leg decks at 14 m (perches the jets reach, level with the rider platforms), tank cars on a siding to the south (bursts, a quarter damage to the Warden), forklifts and bottle racks as breakables. An overhead bridge crane crosses at 26 m, above the Warden's 22 m, carrying a hull plate: a drop hazard that staggers nothing but hits for a quarter of 600. The assembly bay's open door fills the east side with a half-built war machine; the cooling tower stands over the north. The Warden's 32 x 24 m footprint fits anywhere on the disc and a mech can walk under it. Adds and the trickle land in pockets outside the edge band: the north lane, the bay door, the hall's north door.
+
+## 4. Architecture
+
+- **Kit provider `iz`.** `art/hardlight/kit/iz/blender/iz_census.py` (list every pack object: size, triangles, materials) and `iz_export.py` (pick list in `iz_pieces.json`: decimate to budget, drop textures, palette vertex colours, origin at the footprint centre on the ground, GLB out). `shape_bake.py` gains an `iz` target and writes `Gen/Kit/IzKitShapes.g.cs` (`iz/<set>/<piece>`, the same v1 runs format as `UcKitShapes.g.cs`). `KitShapeSet` adds the provider. Views mount `iz-bldg-<piece>` through `HlMeshRefs`, as the Undercity kit does.
+- **Breaking.** Hero structures (furnace, cooling tower, bay, tanks) are stamped in an unbreakable ink, as relay spots and Sabotage supports are. Breakables stay voxel-native: walls, bund walls, cover, the chimney, supports, crates. To confirm in K3: how the Undercity kit view hides a broken lot's mesh; the `iz` view follows it.
+- **Map source and writer.** `tools/maps/foundry_compose.py` is the only writer of `Resources/Maps/foundry.json`, from `design/levels/foundry/` (one file a zone, one a mission: `zones/*.json`, `convoy.json`, `sabotage.json`, `uplink.json`). `tools/maps/foundry_topdown.py` renders the top-down PNG with a mission overlay for the page and for review.
+- **Blockout first.** M2 builds the whole layout from voxel prims in the palette inks, so all three missions are playable in grey box before any pack piece is processed. Zones swap to `iz` lots one at a time (Z1 to Z8).
+- **Scene** ([TDD-D58](../../decisions/tdd-decisions.md)). `Assets/Scenes/FoundryLevel.unity`, menu `Hardlight > Play Foundry`, boot `Lab/FoundryLevelApp.cs` on the Lab's pattern (not in Build Settings). It builds the district from `foundry.json` and opens in Walk. Panel (F3, `Lab/FoundryPanel.cs`): Walk as the Breaker (no enemies, god on) or free cam; start **Convoy**, **Sabotage**, **Uplink raid**, **Warden now** (relays spliced, standing at the terminal); tuning 1 to 5; restart; teleport to any named spot; overlays (routes, stops, doors, hazards, relays, zones, the clear disc); top-down capture. Mission starts go through the same `RaidSpec` calls the dev console uses (`DevSpecRaid`), with `Boss = Warden` for the Uplink. Editor only: the scene reloads when `foundry.json` changes.
+- **Tests.** Tier 1 (`npm run simtest`): `FoundryMapLintTests` re-pointed at the new map (walk from insertion to terminal, 12 m headroom, two mechs wide, lane widths, cover spacing, doors ahead only, relay rules, clear disc, Warden footprint, Sabotage plant spots), `IzKitShapesTests`, Convoy, Strike, relay and Warden suites. Tier 2 (`utest --class`): scene boot, panel, kit view. Goldens and the protocol are re-recorded once, at M9.
+- **Protocol and saves.** The map change breaks Foundry goldens and the protocol (no backwards compatibility). One bump when the blockout replaces the old map (M2), one at M9.
+
+## 5. Tasks for smaller models
+
+One task is one commit (or one zone). Each names its files, so two tasks never share a file. Model: S = a Sonnet-class coder, H = a Haiku-class worker for data and lint. Gates G1 to G3 are a Fable review of captures plus kr0's hands-on try.
+
+| Id | Task | Files | Needs | Model | Accept |
+| --- | --- | --- | --- | --- | --- |
+| K0 | Pack census | `art/hardlight/kit/iz/blender/iz_census.py`, `art/hardlight/kit/iz/census.json`, contact sheets in `art/drafts/iz/` | the download | S | Every object listed with size in metres, triangles, materials; sheets render; `git status` shows no pack file |
+| K1 | Pick list and palette map (about 45 pieces: 8 heroes, 22 modular, 15 props), each tied to a zone | `iz_pieces.json`, `iz_palette.json` | K0 | Fable | Every zone in section 3 has its pieces; sizes fit the rects |
+| K2 | Export pipeline | `iz_export.py`, `unity/Assets/Hardlight/Art/Meshes/iz/` | K1 | S | Budgets (prop 1.5k, modular 6k, hero 40k triangles; set 600k and 40 MB) checked by a lint in `npm test`; preview sheet |
+| K3 | Voxel bake | `shape_bake.py` (iz target), `Gen/Kit/IzKitShapes.g.cs`, `Gen/Tests/IzKitShapesTests.cs` | K2 | S | Hash per shape; a mech fits every door and underpass; simtest green |
+| K4 | Kit view | `HlMeshRefs`, `Runtime/Dressing/Kit/IzKit.cs`, flat palette material | K3 | S | `utest --class IzKitViewTests`; one capture per hero |
+| S1 | Scene and boot | `Assets/Scenes/FoundryLevel.unity`, `Lab/FoundryLevelApp.cs`, `Lab/Editor/FoundrySceneSetup.cs` | none | S | Menu opens the scene; Play walks the Breaker on today's map; no enemies |
+| S2 | Panel and mission start | `Lab/FoundryPanel.cs` | S1 | S | Each of the four buttons starts its mission in under 5 s; restart and tuning work; `utest --class FoundryPanelTests` |
+| S3 | Free cam, teleports, overlays, top-down capture | `Lab/FoundryOverlay.cs`, `Lab/FoundryCam.cs` | S1 | S | Overlays match the map file; capture lands in `art/hardlight/playtest/` |
+| S4 | Reload on map change (Editor) | `Lab/Editor/FoundryMapWatch.cs` | S1 | H | Edit a prim, the scene rebuilds within 2 s |
+| M1 | Compose and top-down tools, archive the old map | `tools/maps/foundry_compose.py`, `foundry_topdown.py`, `design/levels/foundry/` | none | S | Compose of an empty source gives a valid format-1 map; the tool is deterministic (same bytes twice) |
+| M2 | Blockout: ground, perimeter, the nine zones and filler as prims | `design/levels/foundry/zones/*.json` | M1 | S | Lint green (walk, headroom, widths); top-down matches section 3; protocol + 1. **Gate G1** |
+| M3 | Convoy data: route, stops, doors, ambush pockets, cover, H1 to H8 | `design/levels/foundry/convoy.json` | M2 | S | Route 780 to 860 m; lane and pinch widths; cover spacing; doors ahead only; Convoy suites green |
+| M4 | Sabotage data: sites, supports, posts, entries, pickup | `design/levels/foundry/sabotage.json` | M2 | H | M7 plant lints green on the new sites |
+| M5 | Sabotage capture rule (after kr0 accepts GDD-D239) | `Sim/RaidStrike*.cs`, `MissionTune`, `Runtime/MissionViews/StrikeView.cs`, `StrikeHud.cs`, tests | M4 | S, full crew | A rule test per line of 3.2; placeholder blast view; protocol + 1 |
+| M6 | Uplink data: relays, terminal, clear disc, edge band, perches, pockets, crane drop | `design/levels/foundry/uplink.json` | M2 | H | Relay, disc and Warden lints green; walk about 770 m. **Gate G2: all three missions in grey box** |
+| Z1 to Z8 | Swap one zone's prims for `iz` lots (depot, tank farm, canyon, furnace, hall, conveyor yard, reactor, apron and bay) | that zone's file only | K4, G2 | S | Lint still green; before and after capture; visual-critic pass has no broken item |
+| D1 | Set dressing, cables, sodium lamps | `design/levels/foundry/dressing.json` | Z1 to Z8 | H | Props grounded test; frame time within budget on kr0-linux |
+| D2 | Look pass | tech-artist claims | D1 | tech-artist | Flat palette only; **Gate G3** |
+| M9 | Close out: retire `foundry/...` shapes, re-record goldens, protocol, GDD fold (gdd-keeper), INDEX, BOARD | as listed | G3 | S | `npm test`, simtest, `utest --final` once |
+
+Order: S1 to S4 and M1 to M6 need no pack and start at once; K0 to K4 run beside them once the download is in. Three workers at most at a time (scene, map, kit), one Unity Editor each.
+
+## 6. Ways of working
+
+- A task brief is its row plus the section it cites. The worker reads `BOARD.md`, this plan and the files in its row, nothing else.
+- Small commits to main after scoped tests; pull and rebase before each push (Alert Level, Ops Orbit and Undercity threads are live). `npm test` before every push; `node tools/utest/utest.mjs --class X` for view tests; `npm run editor:slot` before any Unity start; after a batch run `git checkout -- unity/ProjectSettings/ unity/Assets/Settings/`.
+- One review round per gate, not per task. The reviewer and visual-critic are separate agents; the planning thread (Fable) reviews layout captures at G1, G2, G3 and writes the next briefs.
+- Every map task attaches a top-down and two street-level captures; the level design page is updated at each gate.
+- No release, no nightly runs, no Scenario spend in this plan.
+
+## 7. Open for kr0
+
+1. Sabotage as capture, then blow, at three sites (GDD-D239)?
+2. The Convoy a third shorter with the dock inside the assembly bay?
+3. Hero structures unbreakable, so the big silhouettes always stand?
+4. Retire the scripted Foundry kit and the code-built heroes once the pack covers their zones?

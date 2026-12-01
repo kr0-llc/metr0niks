@@ -157,6 +157,13 @@ Frames: Longshot (Foundry plan slice 9); the Enforcer enemy (art canon, needs a 
 
 ## Plans
 
+### Foundry Belt overhaul with the Industrial Zone pack (2026-12-01): plan (architect on Fable; [GDD-D238, D239](decisions/gdd-decisions.md), [TDD-D57, D58](decisions/tdd-decisions.md) Proposed; waiting for kr0's review, nothing built)
+
+- **Plan:** [design/plans/2026-12-01-foundry-overhaul.md](design/plans/2026-12-01-foundry-overhaul.md); level design page https://claude.ai/artifact/FFBb9Y4dqCbQr5LS5vDSJr. A new layout ("The Works"), a `FoundryLevel` scene with a mission panel, the pack as the `iz` kit, 27 small tasks (K0 to K4 kit, S1 to S4 scene, M1 to M9 map, Z1 to Z8 zone swaps, D1, D2) with files and accept checks.
+- **Pack:** not on kr0-linux yet; the Blender set (4 GB) waits for kr0's own OK to download to `~/Downloads/industrial-zone/`. Raw pack never in git, never to an image model.
+- **Claims:** none until kr0 says build. The plan's task table names each task's files; `Resources/Maps/foundry.json`, `Gen/Maps/Foundry*.cs` and `Sim/RaidStrike*.cs` will be claimed then (tell the hazards and Convoy round 2 rows first).
+- **Open for kr0:** Sabotage capture then blow; the shorter Convoy ending in the assembly bay; unbreakable hero structures; retiring the scripted Foundry kit.
+
 ### Alert Level panel and rename (2026-11-30): plan (architect; [GDD-D234](decisions/gdd-decisions.md) Accepted, kr0 21:51Z; branch `alert-level` off main ed31477a5; no `Sim/`, no protocol bump)
 
 - **What:** Crackdown becomes **Alert Level** on every screen (D234 (1)); the strip `CrackdownMeter` is replaced by a RoR2-style panel in the FLAT look (gunmetal plate, State red): left `ALERT LEVEL` over the big level number with the x2 tag beside it; right the timer `mm:ss` with small `.hh`; under them a striped bar filling to the next level, and a strip of level names scrolling past a fixed pointer (RoR2 ref `ror2-ref.png`). The panel keeps `CrackdownStrip.W` 320 and its top-right slot over the scrap count, so `HudKeepOut`, `PodWatch` and `MissionHud` follow untouched. Inputs: GDD Crackdown, Interface (HUD); GDD-D137, D158, D191, D228/D229; `lore/propaganda.md` (State words, FLAGGED); kr0 web feedback c60ded21.
