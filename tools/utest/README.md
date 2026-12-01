@@ -22,6 +22,19 @@ a type declared in a changed non-test file, or, for changes under `Sim/`,
 HardlightCoopReplayTests and NetCoreTests. Each pick prints its reason.
 Changes to assets, shaders or scenes are not mapped: it warns, use `--class`.
 
+**Wide types pick by member** (kr0 2026-12-01, "can these tests be faster?"). A changed type that 25 or more test classes name
+(`HlTune`, `Raid`, `HlGame`, `EnemyKind`) picks only the classes that name a member the diff touched: the declarations on the
+changed lines, and for a line inside a body the method, property or field that encloses it (a one-line type gives its name, an
+enum line its members). Reason lines read `uses HazTripHits (changed in …; HlTune is named by 112 classes)`. If any change in a
+file cannot be placed (an attribute on a type, a line between members) or the file is untracked, that file picks by type as
+before. `StateHash` is never a member pick: a change there moves pinned hashes, which the guards hold. The desk fixes of
+2026-12-01 replayed: 85 classes instead of about 140, every class that really failed still picked. The cost is a test that
+reaches a changed member only through other code (a whole raid in a view test): `--final` once at a slice set's last check
+catches it, as before.
+
+`--class` on a sim-tier class (the goldens, the co-op replay) prints a note: those pins are .NET 8 values and fail under the
+Editor's Mono by design, so `npm run simtest -- --class …` is the reference and a Mono hash is never recorded.
+
 ## Tiers
 
 utest is tier 2 of the test pyramid (`tests/sim/README.md`). `--final` and `--changed` leave out sim-tier classes (they run under

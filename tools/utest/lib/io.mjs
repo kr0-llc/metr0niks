@@ -43,7 +43,9 @@ export function changedFiles(root, since) {
     if (n.endsWith('.meta')) continue;
     if (n.endsWith('.cs') && n.startsWith('unity/Assets/') && !n.startsWith('unity/Assets/Legacy/')) {
       const p = join(root, n);
-      cs.push({ path: n, text: existsSync(p) ? readFileSync(p, 'utf8') : null });
+      let diff = null;   // -U0 hunks against base; null for an untracked file (every line is new)
+      try { diff = git(root, ['diff', '-U0', base, '--', n]); } catch {}
+      cs.push({ path: n, text: existsSync(p) ? readFileSync(p, 'utf8') : null, diff });
     } else if (!n.startsWith('unity/Assets/Legacy/')) other.push(n);
   }
   return { base, cs, other };

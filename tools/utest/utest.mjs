@@ -87,6 +87,10 @@ export async function main(argv) {
     for (const t of hit) if (t.platform === platform) add(t.full, '--class'); else console.log(`note: ${t.full} is ${t.platform}; add/remove --playmode`);
   }
   if (unknown.length) { console.error(`unknown class: ${unknown.join(', ')}`); process.exit(2); }
+  // Golden and replay pins are .NET 8 values (sim tier); under the Editor's Mono they part after a few hundred ticks, so these
+  // classes fail in Unity by design (2026-12-01: 11 minutes spent re-proving it). Say so before a run spends an Editor on them.
+  const simNamed = [...picked.keys()].map((f) => all.find((t) => t.full === f)).filter((t) => t && t.sim);
+  if (simNamed.length) console.log(`note: ${simNamed.map((t) => t.short).join(', ')} ${simNamed.length === 1 ? 'is' : 'are'} sim tier: \`npm run simtest -- --class …\` is the reference; golden and replay hashes are .NET 8 values and fail under Unity's Mono by design (never record a Mono hash)`);
   // A class whose every test is [Explicit] (measures, probes, sweeps) runs only by --class: a class filter runs its Explicit tests too.
   if (o.final) for (const t of tests) if (!t.explicitOnly) { if (tierOk(t)) add(t.full, '--final'); else note(t); }
   if (o.nightly) for (const t of tests) if (t.nightly && !t.explicitOnly && (!t.sim || o.withSim)) add(t.full, '--nightly');

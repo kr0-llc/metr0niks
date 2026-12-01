@@ -275,15 +275,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AnAutopilotRaid_EarnsLessThanAGoodRun_ButSomething()
-        {
-            var r = new Raid(HlTune.Seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1];
-            for (int t = 0; t < 14400 && !r.Done; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); }
-            UnityEngine.Debug.Log($"[bandwidth] offered {r.Mechs[0].Bw.Offered} state {r.State} wave {r.Wave} tick {r.Tick}");
-            Assert.That(r.Mechs[0].Bw.Offered, Is.InRange(90f, 285f));
-        }
-
-        [Test]
         public void TheHand_IsHashed_AndADefaultHandHashesAsBefore()
         {
             var a = Loadout.Starter(); var b = Loadout.Starter(); b.Hand = new byte[] { 4, 1, 5 };
@@ -324,6 +315,21 @@ namespace Hardlight.Tests
 
         void Unused()
         {
+        }
+    }
+
+    // A whole autopilot raid (up to 14,400 ticks; it timed out at 180 s under load on 2026-12-01): nightly, since the autopilot is not used
+    // for per-slice checks (kr0 2026-11-29). Runs with `utest -- --final --nightly` or by --class.
+    [Category("Nightly")]
+    public class HardlightNetsightAutopilotTests
+    {
+        [Test]
+        public void AnAutopilotRaid_EarnsLessThanAGoodRun_ButSomething()
+        {
+            var r = new Raid(HlTune.Seed, 1); var ap = new HlAutopilot(0); var inp = new PilotInput[1];
+            for (int t = 0; t < 14400 && !r.Done; t++) { inp[0] = ap.Next(r); r.Step(inp); r.Events.Clear(); }
+            UnityEngine.Debug.Log($"[bandwidth] offered {r.Mechs[0].Bw.Offered} state {r.State} wave {r.Wave} tick {r.Tick}");
+            Assert.That(r.Mechs[0].Bw.Offered, Is.InRange(90f, 285f));
         }
     }
 }

@@ -5,6 +5,12 @@ import { createHash } from 'node:crypto';
 export const DEFAULT_SECS = 15;
 export const SHARD_OVERHEAD = 22;
 export const ALWAYS_SIM = ['HardlightGoldenHashTests', 'HardlightCoopReplayTests', 'NetCoreTests'];
+// A changed type that this many test classes name (HlTune, Raid, HlGame) picks only the tests that name a member that changed
+// (kr0 2026-12-01, "can these tests be faster?": one hazard constant in HlTune picked ~140 classes, 45 minutes).
+export const WIDE_TYPE = 25;
+// A change inside the state hash moves only pinned hashes, which live in the ALWAYS_SIM guards (picked for any Sim/Net/Core change);
+// the many tests that call StateHash compare two runs of the same build, so they are not picked by it.
+export const GUARD_ONLY_MEMBERS = new Set(['StateHash']);
 const COMMON = new Set(['tests', 'test', 'editor', 'main', 'data', 'type', 'name', 'item', 'list', 'base', 'game', 'unit', 'view', 'null', 'none', 'size', 'time', 'mode', 'kind', 'value', 'state', 'event', 'events']);
 
 export const sha = (s) => createHash('sha1').update(s).digest('hex');
@@ -115,13 +121,72 @@ export function pickChanged(changed, tests) {
       if (!types.has(ty)) types.set(ty, c.path);
     }
   }
+  const stripped = new Map(tests.map((t) => [t.full, stripComments(t.text)]));
+  const membersOf = new Map(changed.map((c) => [c.path, c.text != null && c.diff != null ? changedMembers(c.diff, c.text) : null]));
   for (const [ty, file] of types) {
     const re = new RegExp(`\\b${ty}\\b`);
-    for (const t of tests) if (re.test(stripComments(t.text))) add(t, `references ${ty} (changed in ${file})`);
+    const users = tests.filter((t) => re.test(stripped.get(t.full)));
+    const members = membersOf.get(file);
+    if (users.length >= WIDE_TYPE && members && members.size) {
+      // a wide type: only the tests that name a changed member (any test naming it, since a member can be reached through another type)
+      for (const m of members) {
+        if (GUARD_ONLY_MEMBERS.has(m)) continue;
+        const mre = new RegExp(`\\b${m}\\b`);
+        for (const t of tests) if (mre.test(stripped.get(t.full))) add(t, `uses ${m} (changed in ${file}; ${ty} is named by ${users.length} classes)`);
+      }
+      continue;
+    }
+    for (const t of users) add(t, `references ${ty} (changed in ${file})`);
   }
   const sim = changed.find((c) => isSimPath(c.path));
   if (sim) for (const n of ALWAYS_SIM) for (const t of tests) if (t.short === n) add(t, `guard: ${sim.path} is Sim/Net/Core`);
   return picked;
+}
+
+// The member names a -U0 diff touches: every declaration on a changed line (either side), and for a changed line inside a body
+// the declaration that encloses it in the new text. Returns null when a change cannot be placed (the caller then picks by type).
+const MOD = '(?:public|private|protected|internal|static|readonly|const|override|virtual|abstract|sealed|new|unsafe|extern|async|partial|volatile|event)';
+const DECL = new RegExp(`^\\s*(?:\\[[^\\]]*\\]\\s*)*(?:${MOD}\\s+)+(?:[\\w<>\\[\\],.?]+(?:\\s*<[^>]*>)?\\s+)?([A-Za-z_]\\w*)\\s*(?:\\(|=>|=|;|\\{|$)`);
+const DECL_BARE = /^\s*(?:void|bool|int|float|double|string|IEnumerator)\s+([A-Za-z_]\w*)\s*\(/;
+const TYPE_DECL = /\b(?:class|struct|enum|interface|record)\s+[A-Za-z_]\w*/;
+function declNames(line) {
+  const l = line.replace(/\/\/.*$/, '');
+  const m = l.match(DECL) || l.match(DECL_BARE); if (!m) return [];
+  const out = [m[1]];
+  if (/\bconst\b|\breadonly\b|^\s*(?:\[[^\]]*\]\s*)*(?:public|internal|private|protected)\s+(?:static\s+)?[\w<>\[\]]+\s+\w+\s*=/.test(l)) {
+    const more = /,\s*([A-Za-z_]\w*)\s*=/g; let k; while ((k = more.exec(l))) out.push(k[1]);
+  }
+  return out;
+}
+export function changedMembers(diff, text) {
+  const names = new Set(); const lines = text.split('\n'); let placed = true;
+  const enclosing = (i) => {   // i: 0-based line in the new text
+    for (let j = Math.min(i, lines.length - 1); j >= 0; j--) {
+      const td = stripComments(lines[j]).match(/\b(class|struct|enum|interface|record)\s+([A-Za-z_]\w*)/);
+      if (td) {
+        if (j === i) return [td[2]];   // the type's own line (a one-line struct, a base list): its name
+        if (td[1] === 'enum') { const w = stripComments(lines[i]).match(/\b[A-Z]\w*/g); return w && w.length ? w : null; }   // enum members on the line
+        return null;   // a change at type level (attributes, between members)
+      }
+      const d = declNames(lines[j]); if (d.length) return d;
+    }
+    return null;
+  };
+  for (const raw of diff.split('\n')) {
+    const h = raw.match(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/);
+    if (h) {
+      const start = +h[1], count = h[2] === undefined ? 1 : +h[2];
+      for (let k = 0; k < Math.max(1, count); k++) {
+        const line = lines[start - 1 + k] ?? '';
+        if (count > 0 && !line.trim()) continue;   // a blank line added
+        const e = enclosing(count === 0 ? start - 1 : start - 1 + k);
+        if (e) e.forEach((n) => names.add(n)); else placed = false;
+      }
+      continue;
+    }
+    if (/^[-+](?![-+])/.test(raw)) for (const n of declNames(raw.slice(1))) names.add(n);
+  }
+  return placed ? names : null;
 }
 
 export function resolveClass(name, tests) {

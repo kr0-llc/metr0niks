@@ -1,6 +1,6 @@
 // npm test: utest pure functions (discovery parsing, platform, type picker, LPT sharding, cache key). No Unity, no git.
 import assert from 'node:assert/strict';
-import { parseNamespace, testClasses, declaredTypes, platformFor, discover, pickChanged, lpt, predictWall, cacheKey, parseResults, filterArg, hasTests } from '../../tools/utest/lib/core.mjs';
+import { parseNamespace, testClasses, declaredTypes, platformFor, discover, pickChanged, changedMembers, WIDE_TYPE, lpt, predictWall, cacheKey, parseResults, filterArg, hasTests } from '../../tools/utest/lib/core.mjs';
 import { parseArgs } from '../../tools/utest/utest.mjs';
 
 let n = 0; const ok = (name, fn) => { fn(); n++; };
@@ -45,6 +45,31 @@ ok('picker: test file, type reference, ignores common and short names, sim guard
   assert.deepEqual([...p.keys()].sort(), ['Hardlight.Tests.HardlightCoopReplayTests', 'Hardlight.Tests.HardlightGoldenHashTests', 'Hardlight.Tests.NetCoreTests']);
   p = pickChanged([{ path: 'unity/Assets/Core/Det.cs', text: null }], tests);
   assert.equal(p.size, 3);
+});
+ok('changed members: a field, a body line, a one-line struct, an enum member, a removal', () => {
+  const text = ['namespace N {', '  public static class Tune {', '    public const float HazTripHits = 4f, HazTripWindow = 2f;', '    public static float Speed(float d)', '    {', '      return d * 2f;', '    }', '    public struct Orb { public float X, Flown; }', '  }', '  public enum Beat {', '    None,', '    TicksAgain,', '  }', '}'].join('\n');
+  const d = (h, body = '') => `diff --git a/x b/x\n--- a/x\n+++ b/x\n${h}\n${body}`;
+  assert.deepEqual([...changedMembers(d('@@ -3 +3 @@', '-    public const float HazTripHp = 40f;\n+    public const float HazTripHits = 4f, HazTripWindow = 2f;'), text)].sort(), ['HazTripHits', 'HazTripHp', 'HazTripWindow']);
+  assert.deepEqual([...changedMembers(d('@@ -6 +6 @@', '-      return d;\n+      return d * 2f;'), text)], ['Speed']);
+  assert.deepEqual([...changedMembers(d('@@ -8 +8 @@'), text)], ['Orb']);
+  assert.deepEqual([...changedMembers(d('@@ -11,0 +12 @@', '+    TicksAgain,'), text)], ['TicksAgain']);
+  assert.deepEqual([...changedMembers(d('@@ -7,2 +6,0 @@', '-      log();\n-      tick();'), text)], ['Speed']);
+  assert.equal(changedMembers(d('@@ -1,0 +2 @@'), 'namespace N {\n  [Serializable]\n  public class A {}\n}'), null, 'an attribute on a type: by type');
+});
+ok('picker: a wide type picks the tests that name a changed member', () => {
+  const many = []; for (let i = 0; i < WIDE_TYPE; i++) many.push({ path: `unity/Assets/Hardlight/Tests/W${i}Tests.cs`, text: `namespace Hardlight.Tests { class W${i}Tests { [Test] void A(){ var x = HazTune.Other; } } }` });
+  many.push({ path: 'unity/Assets/Hardlight/Tests/HitsTests.cs', text: 'namespace Hardlight.Tests { class HitsTests { [Test] void A(){ var x = HazTune.HazTripHits; } } }' });
+  many.push({ path: 'unity/Assets/Hardlight/Tests/HashTests.cs', text: 'namespace Hardlight.Tests { class HashTests { [Test] void A(){ var r = new Raid(); r.StateHash(); } } }' });
+  const ts = discover(many, () => ({ includePlatforms: ['Editor'] }));
+  const text = 'namespace N {\n  public static class HazTune {\n    public const float HazTripHits = 4f;\n    public static float Other = 1f;\n  }\n}';
+  let p = pickChanged([{ path: 'unity/Assets/Hardlight/Runtime/HazTune.cs', text, diff: '@@ -3 +3 @@\n-    public const float HazTripHits = 3f;\n+    public const float HazTripHits = 4f;' }], ts);
+  assert.deepEqual([...p.keys()], ['Hardlight.Tests.HitsTests']);
+  p = pickChanged([{ path: 'unity/Assets/Hardlight/Runtime/HazTune.cs', text, diff: null }], ts);
+  assert.equal(p.size, WIDE_TYPE + 1, 'no diff (untracked): every test naming the type');
+  const raid = 'namespace N {\n  public class Raid {\n    public ulong StateHash()\n    {\n      return 1;\n    }\n  }\n}';
+  const users = []; for (let i = 0; i < WIDE_TYPE; i++) users.push({ path: `unity/Assets/Hardlight/Tests/R${i}Tests.cs`, text: `namespace Hardlight.Tests { class R${i}Tests { [Test] void A(){ new Raid().StateHash(); } } }` });
+  p = pickChanged([{ path: 'unity/Assets/Hardlight/Runtime/Raid.cs', text: raid, diff: '@@ -5 +5 @@\n-      return 0;\n+      return 1;' }], discover(users, () => ({ includePlatforms: ['Editor'] })));
+  assert.equal(p.size, 0, 'StateHash goes to the guards (picked for Sim/Net/Core paths) only');
 });
 ok('LPT sharding', () => {
   const s = lpt([{ name: 'a', secs: 500 }, { name: 'b', secs: 300 }, { name: 'c', secs: 200 }, { name: 'd', secs: 100 }, { name: 'e', secs: 100 }], 2);
