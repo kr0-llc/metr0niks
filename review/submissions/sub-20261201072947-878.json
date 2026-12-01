@@ -1,14 +1,14 @@
 {
   "id": "sub-20261201072947-878",
   "at": "2026-12-01T07:29:47.878Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 6,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
   "items": [
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-stopclear.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-stopclear.1",
       "mark": "",
       "note": "",
       "tags": [],
@@ -18,7 +18,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-delivered.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-delivered.1",
       "mark": "",
       "note": "",
       "tags": [],
@@ -28,7 +28,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-left30-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-left30.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-left30.1",
       "mark": "",
       "note": "",
       "tags": [],
@@ -38,7 +38,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-clockstart.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-clockstart.1",
       "mark": "",
       "note": "",
       "tags": [],
@@ -48,7 +48,7 @@
     },
     {
       "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clampbolted-1",
-      "title": "2026-11-23-convoy-radio · bark.convoy-radio-clampbolted.1",
+      "title": "2026-11-23-convoy-radio \u00b7 bark.convoy-radio-clampbolted.1",
       "mark": "",
       "note": "",
       "tags": [],
@@ -66,5 +66,12 @@
       "owner": "Project coordinator (routes it)",
       "next": "lore-writer: move the lines out of content/text/_proposed/"
     }
-  ]
+  ],
+  "received_at": "2026-12-01",
+  "routed": {
+    "coordinator": [
+      "text-2026-11-23-convoy-radio (accept: lore-writer to move lines out of content/text/_proposed/)",
+      "5 bark items (no mark, tags only)"
+    ]
+  }
 }
