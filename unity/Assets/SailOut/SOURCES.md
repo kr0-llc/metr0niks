@@ -18,7 +18,7 @@ unity command script eval 'SailOut.EditorTools.SoAssetStore.ListPurchases(); ret
 unity command script eval 'SailOut.EditorTools.SoAssetStore.Download(143368L, 280240L, 315692L); return 1;'
 ```
 
-Downloads land in `~/.local/share/unity3d/Asset Store-5.x/<publisher>/`. Import each with `AssetDatabase.ImportPackage(path, false)`, then Flat Kit's `Assets/FlatKit/[Render Pipeline] Universal (URP).unitypackage`. Then run **Metr0niks/SailOut/Build Scene** (or `SoSceneBuilder.Build()`): it converts the pack materials and rebuilds `Scenes/SailOut.unity`.
+Downloads land in `~/.local/share/unity3d/Asset Store-5.x/<publisher>/`. Import each with `AssetDatabase.ImportPackage(path, false)`, then Flat Kit's `Assets/FlatKit/[Render Pipeline] Universal (URP).unitypackage`. Then run **Metr0niks/SailOut/Build Scene** (or `SoSceneBuilder.Build()`): it converts the pack materials and rebuilds `Scenes/SailOutLab.unity`.
 
 ## Daelonik's URP add-ons
 

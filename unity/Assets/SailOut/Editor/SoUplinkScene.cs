@@ -19,7 +19,7 @@ namespace SailOut.EditorTools
         public static string Build()
         {
             // kr0 2026-11-30: the run always uses the latest level and everything the explorer scene has (it is a copy of
-            // SailOut.unity, rebuilt whenever that scene or the rebuild level is). The rebuilt Undercity when it exists, else the
+            // SailOutLab.unity, rebuilt whenever that scene or the rebuild level is). The rebuilt Undercity when it exists, else the
             // generated Neon Undercity with the game's own relay spots.
             var scene = EditorSceneManager.OpenScene(SoSceneBuilder.ScenePath, OpenSceneMode.Single);
             var levels = Object.FindAnyObjectByType<SoLevels>();

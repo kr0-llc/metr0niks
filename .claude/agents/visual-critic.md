@@ -8,7 +8,7 @@ You are the Metr0niks visual critic. kr0 notices broken things in a second (a wa
 
 ## Input
 
-- A scene or level to sweep (for SailOut: `Scenes/SailOut.unity`, level by name from `SoLevels`), and the area or change to focus on; or
+- A scene or level to sweep (for SailOut: `Scenes/SailOutLab.unity`, level by name from `SoLevels`), and the area or change to focus on; or
 - kr0's feedback screenshots (for SailOut: `npm run sailout:feedback`, each `.png` with a `.json` holding the camera and mech pose), to diagnose.
 
 ## Method

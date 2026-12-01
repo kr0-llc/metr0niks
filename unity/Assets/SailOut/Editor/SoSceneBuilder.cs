@@ -12,7 +12,7 @@ namespace SailOut.EditorTools
     public static class SoSceneBuilder
     {
         public const string Root = "Assets/SailOut";
-        public const string ScenePath = Root + "/Scenes/SailOut.unity";
+        public const string ScenePath = Root + "/Scenes/SailOutLab.unity";   // renamed from SailOut.unity (kr0 2026-12-01)
         public const string AdsDemo = "Assets/_DLNK/Neon props - Ads/Scene/Neon ADS Demo.unity";
         const string FramePack = "Assets/Frame_M_BW";
         const string FrameAnims = FramePack + "/Animations/Frame_Basic_Animations_Pack_1.fbx";

@@ -12,7 +12,7 @@ Started 2026-11-29 · for kr0 · A prototype of Metr0niks next to Hardlight (kr0
 
 | Item | Fact |
 | --- | --- |
-| Scene | `unity/Assets/SailOut/Scenes/SailOut.unity` holds the mech, cameras, post and level list; each level is its own scene in `Levels/`, loaded additively (number keys 1 to 9). All built by Metr0niks/SailOut/Build Scene. Editor only, not in Build Settings |
+| Scene | `unity/Assets/SailOut/Scenes/SailOutLab.unity` (Metr0niks/SailOut/Play SailOutLab; Play SailOut Uplink for the run) holds the mech, cameras, post and level list; each level is its own scene in `Levels/`, loaded additively (number keys 1 to 9). All built by Metr0niks/SailOut/Build Scene. Editor only, not in Build Settings |
 | Levels | Every demo scene in the Daelonik packs (found by search, so the Neon City packs join when imported), the Neon Ads street, the Neon Ads catalogue (the pack's showroom), and the Gallery: an empty floor with every pack prefab in labelled rows by folder. The mech lands under the demo camera's spot, or hovers when nothing is below |
 | Stack | Unity 6000.6.5f1, URP 17.6 (the packs agree on URP: Flat Kit ships URP, Neon Ads' shaders are swapped to a URP stand-in), Input System, IMGUI HUD |
 | Look | SailOut's own URP asset (a copy of Flat Kit's example: per-object outline feature), Flat Kit Stylized Surface (one cel band, pink rim on the mech), the ads as emissive screens with bloom, violet moon, violet fog, gradient night sky |
