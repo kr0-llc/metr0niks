@@ -92,6 +92,8 @@ html{scroll-behavior:smooth}
 .join{display:inline-block;font:400 clamp(24px,3.4vw,38px)/1 var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:var(--pink);border:3px solid #000;padding:10px 20px 6px;transform:rotate(-2.2deg);box-shadow:5px 5px 0 #000;margin:4px 0 14px}
 .hero2 .ln1{font-size:.62em!important;line-height:1.02;text-transform:uppercase;text-shadow:5px 5px 0 #000}
 .hero2 h2{margin-bottom:14px!important}
+.pill.side{position:absolute;right:max(16px,3vw);bottom:20px;z-index:3}
+@media(max-width:640px){.pill.side{right:auto;left:50%;transform:translateX(-50%);bottom:56px}.pill.side:hover{transform:translateX(-50%)}}
 </style><noscript><style>.in2{opacity:1}.down{opacity:.85}</style></noscript></head><body>
 <main class="hero">
   <div class="scene"></div><div class="neon a"></div><div class="neon b"></div><div class="neon c"></div><div class="fog"></div><canvas id="fx"></canvas><div class="flash"></div><div class="shade"></div>
@@ -107,13 +109,13 @@ html{scroll-behavior:smooth}
     <div class="join">Join the Kr3w today</div>
     <h2><span class="ln1">Say no to mandatory compliance</span></h2>
     <div class="sub">Hack the State. Broadcast freedom's message.</div>
-    <p>A fast co-op mech brawler. Build a scrap mech, take the city one district at a time, beat the boss guarding each Uplink and get out with the scrap.</p>
     <div class="cta">
       <a class="btn" href="https://kr0nies.itch.io/metr0niks"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6zM5 19h14v2H5z"/></svg> Get it on itch.io</a>
-      <a class="pill" href="/metr0niks/about/">Read me <i>→</i></a>
+      
     </div>
     <div class="alt">No download? <a href="https://metr0niks.web.app/">Try the browser version</a> (early, runs slower)</div>
   </div>
+  <a class="pill side" href="/metr0niks/about/">Read me <i>→</i></a>
   <div class="by2">From the mind of <a class="dc" href="https://discord.com/users/448952446040145931">kr<span class="z0 sm" aria-hidden="true"></span></a></div>
 </section>
 <script>

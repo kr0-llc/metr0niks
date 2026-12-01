@@ -15,7 +15,7 @@ def split(raw):
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 def figs(items): return '<div class="gal g3">'+''.join(f'<figure><button type="button" class="zoom" data-src="{IMG}{f}.webp" aria-label="Enlarge: {c}"><img src="{IMG}{f}.webp" loading="lazy" alt="{c}"></button><figcaption>{c}</figcaption></figure>' for f,c in items)+'</div>'
 ART=[]
-STAMPS={'early-prototypes':'Before Oct 31 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Nov 2026','propaganda':'The world','sailout':'Nov 29 to now'}
+STAMPS={'early-prototypes':'Oct 23 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Nov 2026','propaganda':'The world','sailout':'Nov 29 to now'}
 def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None,stamp=''):
     ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js,stamp=STAMPS.get(id,'')))
 # 01 game
@@ -34,10 +34,10 @@ def route(name,steps,live=True):
     return f'<div class="rt{"" if live else " soon"}"><span class="rn">{name}</span><div class="rc">{out}</div>'+('' if live else '<span class="rs">coming</span>')+'</div>'
 MAP='<div class="routes" aria-label="Op routes">'+route('Op 1 · Undercity',['Liberation','?','Uplink'])+route('Op 2 · Foundry Belt',['Convoy','?','Sabotage','?','Uplink'])+route('Op 3 · Ministry Core',['Sabotage','?','Convoy','?','Sabotage','Uplink'],False)+route('Op 4 · Glass Quarter',['Sabotage','?','Convoy','?','Uplink'],False)+'</div>'+figs([('ui-map','The campaign map: districts joined by the Krew route'),('ui-splash','Drop splash')])
 MISSIONS='<div class="loop fun">'+''.join([card('Liberation','Hold the zone','Hold a block of the district through five waves.'),card('Uplink raid','Hack and hold','Splice the relays, hack the Uplink, then hold the zone and kill the boss.'),card('Convoy','Escort the truck','The truck only moves while you are near it. Lose it and you lose the mission.'),card('Sabotage','Blow the sites','Plant charges at guarded sites before the State pins you down.')])+'</div>'
-FUN=''.join([card('◆','The heavy hit','Your heavy weapon charges on its own and rewards a release on the beat.'),
+FUN=''.join([card('◆','Rhythmic hit mechanics','Your heavy weapon charges on its own and rewards a release on the beat.'),
  card('◆','Netsight','Hack the grid and turn the State\'s own defences against it, with your hacker in your ear.'),
- card('◆','Every part is a tradeoff','A bigger gun makes you slower and hotter. Upgrades sharpen a weapon, never add raw stats.'),
- card('◆','Bosses with tells','The Juggernaut and the Warden each have a body to read: strip the riders, break the legs, wait for the core.'),
+ card('◆','Mech customization from scavenged parts','A bigger gun makes you slower and hotter. Upgrades sharpen a weapon, never add raw stats.'),
+ card('◆','Exciting boss battles','The Juggernaut and the Warden each have a body to read: strip the riders, break the legs, wait for the core.'),
  card('◆','Better together','Everything works solo. In co-op you add Tandem Perfects and a shield partner while the other flanks.')])
 WORLD='<p class="lede">Metr0niks is a city that covers the planet, with almost no wilderness left. It is run by <b>The State</b> and its open cronies, the megacorps, whose riot drones, police walkers and rooftop snipers keep every district in line. Their Uplinks, lit comms towers on the skyline, tie it all to one grid.</p><p class="lede">You are <b>the Krew</b>: libertarians from the favelas and the underbelly who scrap mechs together out of what the city throws away. Dao runs the garage, Dz33 hacks, Spooky J turns the wrenches, and you pilot. Take the city one district at a time, from the Undercity to the Foundry Belt and beyond.</p>'
 TLDR='<div class="tldr"><b>TL;DR</b><p>A fast, arcade co-op mech brawler on a city map. Build a scrap mech in the garage, take a district\'s op mission by mission, beat the boss at its Uplink and get out with the scrap. Lose a mission and the op restarts, but your garage stays.</p><p><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a> <a class="btn ghost" href="https://metr0niks.web.app/">Try the browser version</a></p></div>'
@@ -48,12 +48,23 @@ art('game','The game','What Metr0niks is, in a minute.','c1','A fast co-op mech 
  ('The city map','','<p class="lede">The campaign is a map of the city. Each district is an op: a fixed route of missions and ? stops that ends at its Uplink. Only the first two ops are playable today.</p>'+MAP),
  ('Four kinds of mission','',MISSIONS),
  ("What's fun",'','<div class="loop fun">'+FUN+'</div>'),
- ('A taste of the world','',WORLD+figs([('c6','Cold boot')])),
+ ('A taste of the world','',WORLD),
  ('TL;DR','',TLDR)])
 # 02 early prototypes
 secs=[]
 for k in ['old','ideas','voxel','ink','labs']:
     st,h2,pre,subs=split(frag(k));secs.append((h2,st,pre+''.join(f'<h3>{a}</h3>{b}' for a,b in subs)))
+def _f(items,cls='g3'):
+    return f'<div class="gal {cls}">'+''.join(f'<figure><button type="button" class="zoom" data-src="{IMG}{f}.webp" aria-label="Enlarge: {c}"><img src="{IMG}{f}.webp" loading="lazy" alt="{c}"></button><figcaption>{c}</figcaption></figure>' for f,c in items)+'</div>'
+INK2D=('The ink cut-out prototype','Oct 23 to Oct 26','<p class="lede">The first thing we could actually play: a top-down desert scrapyard drawn as 2D cut-out puppets, with a garage, waves of scuttlers and buildings you could bring down on them. It already had the loop: build a mech, drop in, smash what comes, bring scrap home.</p>'+_f([('e-ink-garage','The garage'),('e-ink-battle','A wave arrives'),('e-ink-collapse','Bringing a building down'),('e-ink-swarm','The swarm'),('e-ink-bursts','Comic-book bursts')]))
+ZONES=('Five zones','Oct 26','<p class="lede">The map grew into five zones, each with its own landmark: an underpass plaza, a freight yard with a crane, a smelter row, a glass quarter with a billboard and a terminus yard arena. Beat a zone and its shutter opens on the next.</p>'+_f([('e-zone-map','The sector map'),('e-zone-underpass','Underpass plaza'),('e-zone-freight','Freight yard and crane'),('e-zone-smelter','Smelter row'),('e-zone-glass','Glass quarter'),('e-zone-arena','Terminus yard arena'),('e-zone-shutter','The shutter opens')]))
+for i,s in enumerate(secs):
+    if s[0]=='The 2D beginnings': secs[i+1:i+1]=[INK2D,ZONES];break
+for i,s in enumerate(secs):
+    if s[0]=='The voxel prototype':
+        secs[i]=(s[0],s[1],s[2]+'<h3>The voxel zones</h3>'+_f([('e-vox-underpass','Underpass'),('e-vox-freight','Freight yard'),('e-vox-smelter','Smelter row'),('e-vox-canyons','Smelter canyons at night'),('e-vox-glass','Glass quarter'),('e-vox-arena','Terminus arena'),('e-vox-gate','A gate falls and the next sector opens')]))
+    if s[0]=='Ink and neon proof of concept':
+        secs[i]=(s[0],s[1],s[2]+'<h3>Concept painting</h3>'+_f([('c6','Cold boot')]))
 art('early-prototypes','Early Prototypes','From a night of pitch boards to a co-op mech game.','proto-world','From a night of pitch boards to a co-op mech game: every look we tried and every prototype we threw away, in the order it happened.',secs,stat=[('~100','pieces of art, from the first pitch boards to today'),('4','looks tried before the ink one stuck')])
 # 03 hardlight
 st,h2,pre,subs=split(frag('hardlight'))
@@ -80,7 +91,7 @@ def li(name,who,what,link=None):
     n=f'<a href="{link}" target="_blank" rel="noopener"><b>{name}</b></a>' if link else f'<b>{name}</b>'
     return f'<li><span>{n}<br><span class="r">{who}</span></span><span class="r">{what}</span></li>'
 art('credits','Credits','Who made it, what we used and what helped.','cast-dao','Thank you. Paid packs are used under their licences and are never redistributed.',[
- ('The team','','<ul class="credits"><li><span><a href="https://discord.com/users/448952446040145931" target="_blank" rel="noopener"><b>kr0</b></a><br><span class="r">A game by</span></span></li><li><a href="https://discord.com/users/234709625113411594" target="_blank" rel="noopener"><b>mushislove</b></a><span class="r">Play testing, Spanish language regionalization</span></li><li><a href="https://mylovemhz.bandcamp.com/" target="_blank" rel="noopener"><b>My Love Mhz</b></a><span class="r">Music and SFX</span></li></ul>'),
+ ('Humans','','<ul class="credits"><li><span><a href="https://discord.com/users/448952446040145931" target="_blank" rel="noopener"><b>kr0</b></a><br><span class="r">A game by</span></span></li><li><a href="https://discord.com/users/234709625113411594" target="_blank" rel="noopener"><b>mushislove</b></a><span class="r">Play testing, Spanish language regionalization</span></li><li><a href="https://mylovemhz.bandcamp.com/" target="_blank" rel="noopener"><b>My Love Mhz</b></a><span class="r">Music and SFX</span></li></ul>'),
  ('Unity assets','','<p class="lede">Used under the Unity Asset Store licence or the packs\' own licences.</p><ul class="credits">'+
    li('FRAME Project','LPSF, Unity Asset Store','Mech models and animations: Bell-E in SailOut, and motion for the Krew mechs')+
    li('Neon City Bundle and Neon Ads','Daelonik Artworks, Unity Asset Store','The SailOut city, its buildings and its screens','https://dlnkworks.com/')+
