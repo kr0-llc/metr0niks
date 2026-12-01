@@ -1,6 +1,6 @@
 {
   "at": "2026-12-01T16:48:33.834Z",
-  "status": "new",
+  "status": "received",
   "note": "Written by the Project Desk. The coordinator passes each owner its groups, then sets \"status\": \"received\" (and received_at) here and pushes.",
   "by_owner": [
     {
@@ -281,5 +281,10 @@
       },
       "agreed": true
     }
+  ],
+  "received_at": "2026-12-01T16:55:00Z",
+  "routed": [
+    "Playthrough QA and fix bugs for release (7 groups, message delivered by the coordinator)",
+    "Prototype SailOut with Neon City Bundle (1 group, message delivered by the coordinator)"
   ]
 }
