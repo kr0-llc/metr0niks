@@ -29,17 +29,22 @@ w.innerHTML='<div class="m0p"><div class="m0c"><img src="'+COVER+'" width="56" h
 document.body.appendChild(w);
 var b=w.querySelector('.m0'),mu=w.querySelector('.mu'),rg=w.querySelector('input'),vp=w.querySelector('.vp');
 var a=new Audio();a.loop=true;a.preload='none';a.src=SRC;a.volume=0;
-var want=get(KEY)!=='off',playing=false,timer=null,waiting=false;
+var want=get(KEY)!=='off',playing=false,timer=null,waiting=false,silent=false;
 rg.value=Math.round(vol*100);
-function ui(){b.classList.toggle('on',playing);b.classList.toggle('wait',waiting&&!playing);vp.textContent=Math.round(vol*100)+'%';mu.textContent=playing?'Mute':'Play';
- b.setAttribute('aria-label',playing?'Music on: '+TITLE+' by '+ARTIST+'. Press to mute (M)':(waiting?'Music ready. Tap anywhere to start (M)':'Music off. Press to play (M)'));b.setAttribute('aria-pressed',playing?'true':'false')}
+function ui(){b.classList.toggle('on',playing);b.classList.toggle('wait',waiting);vp.textContent=Math.round(vol*100)+'%';mu.textContent=playing?'Mute':'Play';
+ b.setAttribute('aria-label',silent?'Music is on and starts with your first tap or key press. Press to mute (M)':playing?'Music on: '+TITLE+' by '+ARTIST+'. Press to mute (M)':(waiting?'Music ready. Tap anywhere to start (M)':'Music off. Press to play (M)'));b.setAttribute('aria-pressed',playing?'true':'false')}
 function fade(to,ms,done){clearInterval(timer);var from=a.volume,t0=performance.now();timer=setInterval(function(){var k=Math.min(1,(performance.now()-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(timer);if(done)done()}},40)}
 function start(){var t=parseFloat(get('m0t',1));if(t>0&&isFinite(t)&&!a.currentTime)try{a.currentTime=t}catch(e){}
- var p=a.play();if(p&&p.then){p.then(function(){playing=true;waiting=false;fade(vol,FADE);ui();media()}).catch(function(){playing=false;waiting=true;ui();arm()})}}
+ a.muted=false;var p=a.play();
+ if(p&&p.then){p.then(function(){playing=true;waiting=false;silent=false;fade(vol,FADE);ui();media()}).catch(function(){
+  /* the browser blocks sound before a gesture: start silently (allowed) and unmute on the first tap, click or key */
+  a.muted=true;a.volume=0;var p2=a.play();
+  if(p2&&p2.then){p2.then(function(){playing=true;silent=true;waiting=true;ui();media();arm()}).catch(function(){playing=false;silent=false;waiting=true;ui();arm()})}
+  else{playing=false;waiting=true;ui();arm()}})}}
 function stop(){fade(0,600,function(){a.pause();playing=false;ui()})}
 var armed=false,EV=['pointerdown','keydown','touchend','click'];
-function arm(){if(armed)return;armed=true;var go=function(){armed=false;EV.forEach(function(e){removeEventListener(e,go,true)});if(want&&!playing)start()};EV.forEach(function(e){addEventListener(e,go,true)})}
-function mute(){want=false;set(KEY,'off');stop()}
+function arm(){if(armed)return;armed=true;var go=function(){armed=false;EV.forEach(function(e){removeEventListener(e,go,true)});if(!want)return;if(silent){a.muted=false;silent=false;waiting=false;a.volume=0;fade(vol,FADE);ui()}else if(!playing)start()};EV.forEach(function(e){addEventListener(e,go,true)})}
+function mute(){want=false;set(KEY,'off');silent=false;waiting=false;stop()}
 function unmute(){want=true;set(KEY,'on');start()}
 function toggle(){if(playing)mute();else unmute()}
 b.addEventListener('click',function(e){e.stopPropagation();if(coarse&&!w.classList.contains('open')&&playing){w.classList.add('open');return}if(coarse&&w.classList.contains('open')){w.classList.remove('open');return}toggle()});
