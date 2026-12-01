@@ -222,7 +222,18 @@ namespace Hardlight.Dev
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
             RegisterHazard();  // hazard: the Foundry's vats, chimney and pools (DevConsole.Hazard.cs)
+            if (PublicOnly) cmds.RemoveAll(c => System.Array.IndexOf(PublicCommands, c.Name) < 0);
         }
+
+        /// kr0 2026-12-01 (report 0bf967f1: "a devconsole for public release ... limited commands like for clearing map, going to specific op or
+        /// mission"): a build made with -hlPublicConsole (the HL_PUBLICCONSOLE define) keeps only these commands. Every one runs in the sandboxed dev
+        /// save and marks the campaign dev (TDD-D50), so a skip banks nothing and never touches a real save. Tests flip PublicOnly directly.
+#if HL_PUBLICCONSOLE
+        public static bool PublicOnly = true;
+#else
+        public static bool PublicOnly = false;
+#endif
+        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op" };
 
         string Help()
         {

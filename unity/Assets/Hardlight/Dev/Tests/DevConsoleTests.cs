@@ -24,6 +24,25 @@ namespace Hardlight.Tests.Dev
             Assert.Greater(ci.advance, 0, f.name);
         }
 
+        // kr0 2026-12-01 (0bf967f1): the public build's console keeps only the clear, op and mission-jump commands
+        [Test]
+        public void ThePublicConsole_KeepsOnlyTheShortList_AndRefusesTheRest()
+        {
+            bool was = DevConsole.PublicOnly;
+            try
+            {
+                DevConsole.PublicOnly = true;
+                var c = new DevConsole(DevContext.Of(null), new DevSession());
+                var names = new List<string>(c.CommandNames());
+                CollectionAssert.AreEquivalent(DevConsole.PublicCommands, names);
+                StringAssert.StartsWith("error", c.Exec("god"), "a dev-only command is not there");
+                StringAssert.DoesNotContain("god", c.Exec("help"));
+                DevConsole.PublicOnly = false;
+                Assert.Greater(new List<string>(new DevConsole(DevContext.Of(null), new DevSession()).CommandNames()).Count, DevConsole.PublicCommands.Length, "the full console is unchanged");
+            }
+            finally { DevConsole.PublicOnly = was; }
+        }
+
         // The look switches are statics and domain reload is off: start and end every test at the defaults (review #7, slice K), so a test or a
         // play session that left `look night off` cannot fail the look tests here.
         [SetUp] public void LookDefaults() => Hardlight.Runtime.Dressing.LookProfile.SetAll(true);

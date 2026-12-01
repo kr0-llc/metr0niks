@@ -6,6 +6,7 @@
 #   bash tools/playtest/build.sh --parallel              # parallel multi-platform build (Windows + Linux in target-pinned worktrees)
 #   bash tools/playtest/build.sh --parallel --with-web   # parallel build of Windows, Linux, and WebGL
 #   bash tools/playtest/build.sh --dev                   # DEVELOPMENT build with the dev console; never for testers
+#   HL_PUBLIC_CONSOLE=1 bash tools/playtest/build.sh     # a release build with the short public dev console (backquote): help, clear, killall, wave, stop, op (kr0 2026-12-01)
 #   bash tools/playtest/build.sh --preflight             # build Windows + Linux, run preflight.sh on the Linux build
 #   bash tools/playtest/build.sh --smoke                 # also run smoke.sh (two Linux copies, LAN) on the Linux build
 #   add --preflight-seconds N to run the preflight for N seconds instead of its default
@@ -69,6 +70,7 @@ unity_build() {
   local tgt=StandaloneWindows64 extra="-hlBuildId $buildId"
   case "$method" in Linux) tgt=StandaloneLinux64;; MacOS) tgt=StandaloneOSX;; WebGL) tgt=WebGL; extra+=" -hlWebHosted";; esac
   [ "$isdev" = 1 ] && extra+=" -hlDevBuild"
+  [ "${HL_PUBLIC_CONSOLE:-0}" = 1 ] && [ "$isdev" != 1 ] && extra+=" -hlPublicConsole"   # kr0 2026-12-01: a release build with the short public dev console (backquote)
   # `unity build` reads the Editor version from the project; --allow-dirty-build because the --push guard above already checks the tree.
   local args=(build "$proj" --target "$tgt" --execute-method "$cls.$method" --output-path "$out" --log-file "$log" --no-tail --allow-dirty-build --non-interactive --no-banner --args "$extra")
   if [ "$dry" = 1 ]; then run "$UNITY" "${args[@]}"; return 0; fi

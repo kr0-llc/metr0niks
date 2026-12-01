@@ -83,7 +83,8 @@ namespace Hardlight.Runtime
             var id = Arg("-hlBuildId") ?? DateTime.Now.ToString("yyyy-MM-dd") + ".local";
             bool dev = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevBuild") >= 0;
             // -hlDevConsole: a release build (optimised, no profiler) that still carries the dev console, through the HL_DEVCONSOLE define (the hosted web build, kr0 2026-11-23)
-            bool console = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevConsole") >= 0;
+            bool publicConsole = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlPublicConsole") >= 0;   // kr0 2026-12-01 (0bf967f1): the console with its short public command list (HL_PUBLICCONSOLE)
+            bool console = publicConsole || Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevConsole") >= 0;
             PlayerSettings.GetScriptingDefineSymbols(target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone, out var definesWas);
             var product = PlayerSettings.productName; var company = PlayerSettings.companyName; var fullscreen = PlayerSettings.fullScreenMode;
             var resizable = PlayerSettings.resizableWindow; var w = PlayerSettings.defaultScreenWidth; var h = PlayerSettings.defaultScreenHeight;
@@ -120,7 +121,7 @@ namespace Hardlight.Runtime
                 }
                 if (console && !dev)
                 {
-                    var withConsole = new List<string>(definesWas ?? new string[0]); if (!withConsole.Contains("HL_DEVCONSOLE")) withConsole.Add("HL_DEVCONSOLE");
+                    var withConsole = new List<string>(definesWas ?? new string[0]); if (!withConsole.Contains("HL_DEVCONSOLE")) withConsole.Add("HL_DEVCONSOLE"); if (publicConsole && !withConsole.Contains("HL_PUBLICCONSOLE")) withConsole.Add("HL_PUBLICCONSOLE");
                     PlayerSettings.SetScriptingDefineSymbols(buildTarget, withConsole.ToArray());
                 }
                 var args = (il2cppArgs ?? "").Contains(Il2CppNoFma) ? il2cppArgs : ((il2cppArgs ?? "") + " " + Il2CppNoFma).Trim();
