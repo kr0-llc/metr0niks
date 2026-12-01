@@ -67,6 +67,9 @@ export async function main(argv) {
     const r = io.importDurations(dirs, TOOL); console.log(`imported ${r.classes} classes from ${r.files} result files -> tools/utest/durations.json`); return;
   }
   if (o.poolInit) return poolInit(o);
+  // A thread tests what it changed (2026-12-01): with no selector, utest runs --changed. The whole suite runs once per main tip
+  // (the main-tip gate and the Stabilize run), so a thread's --final is for a slice set's last check only.
+  if (!o.changed && !o.final && !o.nightly && !o.classes.length) { o.changed = true; console.log('no selector: running --changed (use --final only for a slice set\'s last check)'); }
 
   const platform = o.playmode ? 'PlayMode' : 'EditMode';
   const all = io.discoverAll(ROOT);
@@ -125,7 +128,7 @@ export async function main(argv) {
   const here = join(ROOT, 'unity');
   const cand = [];
   if (o.here) { if (existsSync(join(here, 'Library'))) cand.push(here); else console.log('note: this checkout has no unity/Library; not used as a runner'); }
-  for (const p of io.poolFolders()) if (p !== here) cand.push(p);
+  for (const p of io.byAffinity(io.poolFolders(), ROOT)) if (p !== here) cand.push(p);
   const free = cand.filter((p) => !busy.has(p) && !io.isLocked(p));
   // Shards are a queue (2026-11-23): o.jobs shards always, each takes the next runner folder that frees up, so a run started
   // while other agents hold folders still splits its work. A shard waits up to UTEST_WAIT_MIN (default 60) for a folder.
@@ -149,7 +152,10 @@ export async function main(argv) {
   const bin = io.unityBin(); const style = process.env.UTEST_FILTER || 'plain';
   const only = Object.fromEntries(all.filter((t) => t.only).map((t) => [t.full, t.only]));   // a class with both kinds runs only its non-Explicit tests (an all-Explicit class runs whole by --class)
   const locks = new Set(); let rsyncSecs = 0;
-  const unlockAll = () => { locks.forEach(io.unlock); locks.clear(); };
+  // A run keeps every folder it locked until it ends (2026-12-01): its next shard reuses an idle one of its own before it looks
+  // elsewhere, so other runs never sync their tree into a folder between two of our shards. `idle` holds our locked, unused folders.
+  const idle = [];
+  const unlockAll = () => { locks.forEach(io.unlock); locks.clear(); idle.length = 0; };
   process.on('SIGINT', () => { unlockAll(); process.exit(130); });
   process.on('SIGTERM', () => { unlockAll(); process.exit(143); });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -160,7 +166,14 @@ export async function main(argv) {
       // fewer than HL_EDITOR_CAP Editors open or starting, fewer than UTEST_MAX_RUNNERS test runs, enough memory. The reservation is taken
       // under a machine-wide lock, so shards and agents checking at the same moment can no longer all start. Otherwise it waits.
       const b2 = io.busyProjects(); let gate = { ok: true };
-      for (const p of cand) {
+      for (let k = 0; k < idle.length; k++) {
+        const mine = idle[k]; if (b2.has(mine.folder)) continue;
+        gate = await tryReserve(mine.folder, { utest: true, holder: process.pid, isPool: (q) => cand.includes(q) });
+        if (gate.ok) { idle.splice(k, 1); return mine; }
+        break;
+      }
+      if (gate.ok) for (const p of cand) {
+        if (locks.has(join(dirname(p), '.utest.lock'))) continue;
         if (b2.has(p)) continue; const lock = io.tryLock(p); if (!lock) continue;
         gate = await tryReserve(p, { utest: true, holder: process.pid, isPool: (q) => cand.includes(q) });
         if (gate.ok) { locks.add(lock); return { folder: p, lock }; }
@@ -183,17 +196,21 @@ export async function main(argv) {
     const got = await acquire(i);
     if (!got) return { s, i, folder: '(none)', wall: 0, code: -1, error: `no runner folder free in ${waitMin} min`, xml: `${base}.xml`, log: `${base}.log`, res: null };
     try {
-      if (got.folder !== here) rsyncSecs += io.rsyncSources(here, got.folder);
+      if (got.folder !== here) { rsyncSecs += io.rsyncSources(here, got.folder); io.setOwner(got.folder, ROOT); }
       console.log(`shard ${i + 1}: running in ${got.folder}`);
       const r = await io.runShard({ bin, project: got.folder, platform, filter: filterArg(s.items.map((x) => x.name), style, only), xml: `${base}.xml`, log: `${base}.log` });
-      return { s, i, folder: got.folder, ...r, xml: `${base}.xml`, log: `${base}.log`, res: io.readResults(`${base}.xml`) };
-    } finally { io.unlock(got.lock); locks.delete(got.lock); }
+      // Did anything rewrite the folder's sources while the Editor ran? Then these results are not this tree's: void, not a failure.
+      const drift = got.folder !== here ? io.sourceDrift(here, got.folder) : [];
+      if (drift.length) console.log(`shard ${i + 1}: VOID, ${drift.length} source file(s) in ${got.folder} no longer match this checkout after the run (another process wrote there): ${drift.slice(0, 5).join(', ')}`);
+      return { s, i, folder: got.folder, ...r, xml: `${base}.xml`, log: `${base}.log`, res: drift.length ? null : io.readResults(`${base}.xml`), drift };
+    } finally { idle.push(got); }
     } finally { ungate(); }
   }));
   unlockAll();
 
   let ok = true; const rec = [];
   for (const r of out) {
+    if (r.drift?.length) { ok = false; console.log(`\nshard ${r.i + 1} is void: its runner folder was rewritten during the run; run it again (classes: ${r.s.items.map((x) => x.name.split('.').pop()).join(', ')})`); rec.push({ folder: r.folder, wall: r.wall, test: 0, void: true }); continue; }
     if (!r.res || !Object.keys(r.res.classes).length) { ok = false; console.log(`\nshard ${r.i + 1} produced no results (exit ${r.code}${r.error ? ', ' + r.error : ''}). Log tail:\n${io.tailLog(r.log)}`); rec.push({ folder: r.folder, wall: r.wall, test: 0 }); continue; }
     for (const s of r.s.items) {
       const c = r.res.classes[s.name];

@@ -1,6 +1,6 @@
 // Disk, git and process side of utest. Everything here touches the machine; core.mjs does not.
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync, rmSync, renameSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { homedir, hostname, tmpdir } from 'node:os';
 import { sha, median, cacheKey, parseResults, discover } from './core.mjs';
@@ -133,25 +133,65 @@ export function busyProjects() {
   return busy;
 }
 const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+// The folder lock is `<pool>/.utest.lock` holding the run's pid (same format as older utest copies, so old and new runs respect each other).
+// 2026-12-01 fix: a lock file is created empty and then gets its pid, and a reader in between saw pid 0, called it stale and unlinked a
+// live lock, so two runs synced into one folder (a FeedbackModal without FeedbackLogs compile failure in run-4). Now an empty or
+// unreadable lock younger than LOCK_GRACE_MS counts as held, and a stale lock is taken by rename, which only one taker can win.
+const LOCK_GRACE_MS = 15000;
+const lockPid = (lock) => { try { return +readFileSync(lock, 'utf8') || 0; } catch { return -1; } };
+const young = (lock) => { try { return Date.now() - statSync(lock).mtimeMs < LOCK_GRACE_MS; } catch { return false; } };
+export function lockHeld(lock) {
+  if (!existsSync(lock)) return false;
+  const pid = lockPid(lock);
+  if (pid > 0) return pidAlive(pid);
+  return young(lock);   // empty (being written) or unreadable: held while young
+}
 export function tryLock(unityDir) {
   const lock = join(dirname(unityDir), '.utest.lock');
   for (let i = 0; i < 2; i++) {
     try { const fd = openSync(lock, 'wx'); writeFileSync(fd, String(process.pid)); closeSync(fd); return lock; }
     catch (e) {
       if (e.code !== 'EEXIST') return null;
-      const pid = +readFileSync(lock, 'utf8') || 0;
-      if (pid && pidAlive(pid)) return null;
-      try { unlinkSync(lock); } catch { return null; }
+      if (lockHeld(lock)) return null;
+      const tomb = `${lock}.stale-${process.pid}-${Date.now()}`;
+      try { renameSync(lock, tomb); } catch { return null; }      // another taker won the rename
+      // What we moved must still be the stale lock; if a live run re-created it in between, put it back and back off.
+      const moved = lockPid(tomb);
+      if (moved > 0 && pidAlive(moved)) { try { if (!existsSync(lock)) renameSync(tomb, lock); else unlinkSync(tomb); } catch {} return null; }
+      try { unlinkSync(tomb); } catch { /* gone */ }
     }
   }
   return null;
 }
-export const unlock = (lock) => { try { unlinkSync(lock); } catch { /* gone */ } };
-export const isLocked = (unityDir) => {
-  const lock = join(dirname(unityDir), '.utest.lock');
-  if (!existsSync(lock)) return false;
-  const pid = +readFileSync(lock, 'utf8') || 0; return pid && pidAlive(pid);
-};
+// Unlock only our own lock: a lock another run took over after ours went stale is theirs.
+export const unlock = (lock) => { try { if (lockPid(lock) === process.pid) unlinkSync(lock); } catch { /* gone */ } };
+export const isLocked = (unityDir) => lockHeld(join(dirname(unityDir), '.utest.lock'));
+
+// Folder affinity (2026-12-01): a pool folder remembers the checkout that last ran in it (`.utest.owner`). A run prefers its own
+// folders, then folders nobody owns or whose owner checkout is gone, then the rest, so a thread keeps one warm folder that already
+// holds its tree (little to sync, little to recompile) instead of swapping trees with other threads shard by shard.
+const ownerFile = (unityDir) => join(dirname(unityDir), '.utest.owner');
+export const folderOwner = (unityDir) => { try { return readFileSync(ownerFile(unityDir), 'utf8').trim(); } catch { return ''; } };
+export const setOwner = (unityDir, root) => { try { writeFileSync(ownerFile(unityDir), resolve(root) + '\n'); } catch { /* best effort */ } };
+export function byAffinity(folders, root, owner = folderOwner, exists = existsSync) {
+  const me = resolve(root);
+  const rank = (p) => { const o = owner(p); return o === me ? 0 : (!o || !exists(o)) ? 1 : 2; };
+  return [...folders].map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
+}
+
+// Source drift: after a shard, a dry-run rsync from the checkout to the runner folder lists any .cs/.asmdef/.asmref the folder no
+// longer matches (changed or missing there). Non-empty means something rewrote the folder during the run, so its results are void.
+// Files only the runner has (Unity's own outputs) do not count.
+export function sourceDrift(from, to) {
+  const out = [];
+  for (const d of ['Assets', 'Packages']) {
+    let txt = '';
+    try { txt = execFileSync('rsync', ['-a', '-n', '-i', '--checksum', '--include=*/', '--include=*.cs', '--include=*.asmdef', '--include=*.asmref', '--exclude=*', `${join(from, d)}/`, `${join(to, d)}/`], { encoding: 'utf8', maxBuffer: 1 << 26 }); }
+    catch (e) { out.push(`${d}: rsync failed (${e.message.split('\n')[0]})`); continue; }
+    for (const l of txt.split('\n')) if (/^[<>c]f/.test(l) && /\.(cs|asmdef|asmref)$/.test(l)) out.push(`${d}/${l.slice(12)}`);
+  }
+  return out;
+}
 
 export function poolFolders() {
   const pat = poolPattern(); const i = pat.indexOf('<n>');
@@ -172,7 +212,7 @@ export function rsyncSources(from, to) {
   }
   // The repo around unity/ too (art/, tools/, tuning-runs/, feedback/...): some tests read ../../<repo path> from Application.dataPath.
   // Git-ignored files, .git, node_modules and our lock stay out; incremental after the first copy (about 490 MB).
-  execFileSync('rsync', ['-a', '--delete', '--exclude=/unity/', '--exclude=/.git', '--exclude=/.utest.lock', '--exclude=node_modules/',
+  execFileSync('rsync', ['-a', '--delete', '--exclude=/unity/', '--exclude=/.git', '--exclude=/.utest.lock*', '--exclude=/.utest.owner', '--exclude=node_modules/',
     '--filter=:- .gitignore', `${dirname(from)}/`, `${dirname(to)}/`], { stdio: 'pipe' });
   return (Date.now() - t0) / 1000;
 }

@@ -8,9 +8,11 @@ about 22 s, so fewer starts is most of the win.
 
 ## Three common commands
 
+    npm run utest                       # same as --changed: what a thread runs while building
     npm run utest -- --changed          # classes touched by your diff (since merge-base with origin/main)
     npm run utest -- --class A,B        # short or full class names
-    npm run utest -- --final            # every EditMode class (add --playmode for PlayMode)
+    npm run utest -- --final            # every EditMode class (add --playmode for PlayMode); a slice set's last check only:
+                                        # the whole suite runs once per main tip (the Stabilize run and the main-tip gate)
 
 Add `--plan` to any of them to see the picks, the shards and the predicted wall
 time without running anything. Other flags: `--since <ref>`, `--jobs N`
@@ -53,6 +55,15 @@ A shard runs in one free project folder: this checkout's `unity/` (needs a
 `-projectPath` or our `.utest.lock` is held. Pool folders get your
 `Assets`, `Packages` and `ProjectSettings` by `rsync -a --delete` first.
 When every folder is busy it waits for one (up to `UTEST_WAIT_MIN`, 60 min).
+
+**One run, its own folders** (2026-12-01, after another run's tree landed in run-4 and a full suite failed to compile
+`FeedbackLogs`): a run keeps every folder it locks until it ends, and its next shard reuses one of them first, so no other
+run syncs a tree into it between two of our shards. Each folder remembers the checkout that last ran there (`.utest.owner`);
+a run tries its own folders first, then unowned ones or ones whose checkout is gone, then the rest, so a thread usually
+lands on a folder that already holds its tree (little to sync or recompile). The lock is taken atomically: a lock caught
+empty while being written counts as held for 15 s, and a stale one is taken by rename, which only one run can win. After
+each shard a dry-run rsync checks the folder's `.cs`/`.asmdef` still match the checkout; if not, the shard is **VOID**
+(not a failure, nothing cached) and says to run it again.
 
 **Editor cap** (2026-11-23, `tools/editors/README.md`): a shard also waits while 6 Unity Editors are open on the machine
 (`HL_EDITOR_CAP`), while 3 test runs from any checkout are going (`UTEST_MAX_RUNNERS`), or while under 12 GB is free.

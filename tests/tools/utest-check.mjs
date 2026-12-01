@@ -98,4 +98,38 @@ ok('filter and args', () => {
   assert.deepEqual([o.changed, o.since, o.classes, o.jobs, o.plan], [true, 'HEAD~2', ['X', 'Y'], 2, true]);
 });
 
+// Runner folders (2026-12-01): the lock never yields to a reader that catches it empty; a stale lock is taken by one taker only;
+// unlock leaves a lock that is not ours; affinity puts this checkout's folders first; drift sees a rewritten source.
+{
+  const io = await import('../../tools/utest/lib/io.mjs');
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'utest-lock-'));
+  const unity = path.join(tmp, 'run-1', 'unity'); fs.mkdirSync(unity, { recursive: true });
+  const lock = path.join(tmp, 'run-1', '.utest.lock');
+  ok('a fresh empty lock is held (being written), not stale', () => { fs.writeFileSync(lock, ''); assert.equal(io.tryLock(unity), null); assert.ok(io.isLocked(unity)); });
+  ok('an old empty lock and a dead pid lock are taken', () => {
+    const old = new Date(Date.now() - 60000); fs.utimesSync(lock, old, old); assert.equal(io.tryLock(unity), lock); assert.equal(+fs.readFileSync(lock, 'utf8'), process.pid);
+    fs.writeFileSync(lock, '999999999'); assert.equal(io.tryLock(unity), lock);
+    assert.deepEqual(fs.readdirSync(path.dirname(lock)).filter((f) => f.includes('stale')), []);
+  });
+  ok('a live lock is never taken and unlock leaves a lock that is not ours', () => {
+    fs.writeFileSync(lock, String(process.ppid)); assert.equal(io.tryLock(unity), null); io.unlock(lock); assert.ok(fs.existsSync(lock));
+    fs.writeFileSync(lock, String(process.pid)); io.unlock(lock); assert.ok(!fs.existsSync(lock));
+  });
+  ok('affinity: own folders first, then unowned or gone owners, then others', () => {
+    const own = { '/p/1/unity': '/other', '/p/2/unity': '', '/p/3/unity': '/me', '/p/4/unity': '/gone' };
+    assert.deepEqual(io.byAffinity(Object.keys(own), '/me', (p) => own[p], (o) => o !== '/gone'), ['/p/3/unity', '/p/2/unity', '/p/4/unity', '/p/1/unity']);
+  });
+  ok('drift lists a rewritten or missing .cs, not files only the runner has', () => {
+    const a = path.join(tmp, 'a'), b = path.join(tmp, 'b');
+    for (const r of [a, b]) { fs.mkdirSync(path.join(r, 'Assets/X'), { recursive: true }); fs.mkdirSync(path.join(r, 'Packages'), { recursive: true }); fs.writeFileSync(path.join(r, 'Assets/X/A.cs'), 'class A {}'); }
+    assert.deepEqual(io.sourceDrift(a, b), []);
+    fs.writeFileSync(path.join(b, 'Assets/X/Extra.cs'), 'class E {}'); fs.writeFileSync(path.join(b, 'Assets/X/A.cs.meta'), 'x');
+    assert.deepEqual(io.sourceDrift(a, b), []);
+    fs.writeFileSync(path.join(b, 'Assets/X/A.cs'), 'class Old {}'); fs.writeFileSync(path.join(a, 'Assets/X/New.cs'), 'class N {}');
+    assert.deepEqual(io.sourceDrift(a, b).sort(), ['Assets/X/A.cs', 'Assets/X/New.cs']);
+  });
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 console.log(`utest-check: ${n} checks passed`);
