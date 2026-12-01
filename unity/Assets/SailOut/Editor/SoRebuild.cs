@@ -81,6 +81,9 @@ namespace SailOut.EditorTools
                 if (s && s.text.Contains("Input.")) mb.enabled = false;
                 // the TopDown Wizard's zone triggers hide and show renderers that the merge below replaces
                 if (mb && (mb.GetType().Name.StartsWith("TDZone") || mb.GetType().Name == "TDScene")) mb.enabled = false;
+                // every TopDown Wizard script (ActiveColGo and the other ActiveElements threw a NullReferenceException from
+                // OnTriggerEnter 42 times a minute in kr0's playtest 2026-12-01): the sections need none of them
+                if (mb && s && AssetDatabase.GetAssetPath(s).Contains("TopDown Wizard")) mb.enabled = false;
             }
             prep?.Invoke(go);
             // Props whose floor was not lifted (they stood on a demo root left behind) float: with the other roots off, any small
@@ -365,8 +368,172 @@ namespace SailOut.EditorTools
             var probe = root.Find("Reflections");
             if (probe) { probe.position = new Vector3(160f, 20f, 10f); probe.GetComponent<ReflectionProbe>().size = new Vector3(640f, 160f, 260f); }
             Lean(root);
+            LightAds();
+            TrimStuckLanes(root);
             EditorSceneManager.SaveScene(scene, M1Path);
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
+        }
+
+        // The podium: Neon High City's PlatformIsland08, a stepped sky-platform terrace (deck 6 m over the street, an office tower on it,
+        // stairs between its tiers, the lowest tier at street level). Turned 270 degrees so its street-level terrace faces west, the
+        // megablock plaza. Demo (0,0,0) is placed at M4At; demo +z points to world -x.
+        static readonly Vector3 M4At = new Vector3(384f, -1f, 9f);
+        static readonly Quaternion M4Rot = Quaternion.Euler(0f, 270f, 0f);
+        const float PodiumLinkZ = 55f;   // the kit road from the megablock plaza (x 442) to the podium's terrace (x 468)
+
+        // M4, the podium and the Uplink: M3 plus the podium, the megablock row's skyline (east and south edges) and the Uplink terminal
+        // on the podium's top deck. Always ends with the Uplink scene, so the run plays the latest map.
+        [MenuItem("Metr0niks/SailOut/Rebuild M4 Podium")]
+        public static SoLevel M4()
+        {
+            M2();
+            AddM3();
+            var level = AddM4();
+            SoUplinkScene.Build();
+            return level;
+        }
+
+        // M4 on top of the saved M3 scene (replaces an earlier M4 in it).
+        public static SoLevel AddM4()
+        {
+            var pod = Section("Neon High City", new[] { "PlatformIsland08" }, "M4_Podium", default, null, go =>
+            {
+                // no underground: the pylon and anything wholly under the street goes (the deck hangs 6 m over it)
+                int under = 0;
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true).ToArray())
+                    if (r && r.transform.childCount == 0 && !(r is ParticleSystemRenderer) && r.bounds.max.y < -2f) { Object.DestroyImmediate(r.gameObject); under++; }
+                Debug.Log($"[SailOut] M4: {under} underground pieces dropped");
+            });
+            // the far towers round the row (NeonBuildings00's FarDeco), the ones that stand on the street level and clear of the map:
+            // they close the east and south edges (demo coordinates; they are placed like the row, at M3At)
+            var keepFar = new (string name, Vector2 at)[]
+            {
+                ("BuildingDeco00b (1)", new Vector2(-166, -172)), ("BuildingDeco00 (2)", new Vector2(-22, -159)), ("NeonBuilding_Decorative18 (1)", new Vector2(131, -172)),
+                ("BuildingDeco00", new Vector2(208, 100)), ("NeonBuilding_Decorative18 (2)", new Vector2(208, 170)),
+                ("BuildingDeco00 (5)", new Vector2(388, 424)), ("NeonBuilding_Decorative17", new Vector2(78, 213)),
+            };
+            var sky = Section("NeonBuildings00", new[] { "FarDeco" }, "M4_Skyline", default, null, go =>
+            {
+                var far = go.GetComponentsInChildren<Transform>(true).First(t => t.name == "FarDeco");
+                foreach (Transform c in far.Cast<Transform>().ToArray())
+                {
+                    var rs = c.GetComponentsInChildren<Renderer>(true);
+                    bool keep = false;
+                    if (rs.Length > 0)
+                    {
+                        var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                        keep = keepFar.Any(k => k.name == c.name && Vector2.Distance(k.at, new Vector2(b.center.x, b.center.z)) < 6f);
+                    }
+                    if (!keep) Object.DestroyImmediate(c.gameObject);
+                }
+            });
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            var old = root.Find("4 Podium"); if (old) Object.DestroyImmediate(old.gameObject);
+            var pd = new GameObject("4 Podium").transform; pd.SetParent(root);
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(pod.prefab, pd);
+            inst.transform.SetPositionAndRotation(M4At + M4Rot * pod.prefab.transform.position, M4Rot * pod.prefab.transform.rotation);
+            var skyHolder = new GameObject("Skyline").transform; skyHolder.SetParent(pd); skyHolder.position = M3At;
+            PrefabUtility.InstantiatePrefab(sky.prefab, skyHolder);
+            // a second set, turned half round and set 640 m east: the towers stand beyond x 600, so the east edge has a skyline too
+            var sky2 = new GameObject("Skyline east").transform; sky2.SetParent(pd);
+            sky2.SetPositionAndRotation(new Vector3(986f, -1f, -24f), Quaternion.Euler(0f, 180f, 0f));
+            PrefabUtility.InstantiatePrefab(sky.prefab, sky2);
+            // kit ground east of the row and under the podium, and a two-lane kit road from the plaza to the podium's terrace
+            Fill(pd, "Ground (podium)", new Rect(454, -20, 110, 160), -1.05f);
+            var link = new GameObject("Link road").transform; link.SetParent(pd);
+            for (float x = 444; x < 466; x += 5)
+            { Fit(Road + "StreetRoad00.prefab", link, x, PodiumLinkZ - 2.5f, -1f, 0); Fit(Road + "StreetRoad01.prefab", link, x, PodiumLinkZ + 2.5f, -1f, 180); }
+            foreach (var t in link.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            var tr = root.Find("3 Megablock Row")?.GetComponentInChildren<SoTraffic>();
+            if (tr)
+            {
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(444, -0.9f, PodiumLinkZ - 2.5f), To = new Vector3(466, -0.9f, PodiumLinkZ - 2.5f), Speed = 8, Cars = 1 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(466, -0.9f, PodiumLinkZ + 2.5f), To = new Vector3(444, -0.9f, PodiumLinkZ + 2.5f), Speed = 8, Cars = 1 });
+            }
+            // the city floor and the reflection probe reach the new edges
+            var floor = root.Find("City floor");
+            if (floor) { floor.position = new Vector3(500f, -1.2f, 0f); floor.localScale = new Vector3(170f, 1f, 90f); }
+            var probe = root.Find("Reflections");
+            if (probe) { probe.position = new Vector3(270f, 20f, 40f); probe.GetComponent<ReflectionProbe>().size = new Vector3(880f, 160f, 300f); }
+            Lean(root);
+            LightAds();
+            TrimStuckLanes(root);
+            EditorSceneManager.SaveScene(scene, M1Path);
+            return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note + "; M4 podium (Neon High City's sky platform) with the Uplink terminal" };
+        }
+
+        // Black ad screens (2026-12-01): the ADS folder's Advert* materials are plain posters with no emission (the demos lit them with a
+        // bake). At night, in real time, they read as black panels. Each gets its own texture as the emission map; the mask overlays stay.
+        static int LightAds()
+        {
+            int n = 0;
+            foreach (var g in AssetDatabase.FindAssets("t:Material Advert", new[] { "Assets/_DLNK/Neon City/Source/Materials/Manmade/Decals/ADS" }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g));
+                if (!m || !m.HasProperty("_BaseMap") || !m.HasProperty("_EmissionMap")) continue;
+                var tex = m.GetTexture("_BaseMap");
+                if (!tex || tex.name.StartsWith("AdMask") || tex.name.StartsWith("Noise")) continue;
+                // the toon profile scales each glowing material against the colour it first saw; a run of this in Play ratcheted one to 54,
+                // so the entry is forgotten and the colour reset every time (the profile re-registers it at this value)
+                var prof = SoMaterials.Profile();
+                int gi = prof.GlowMats.IndexOf(m);
+                if (gi >= 0) { prof.GlowMats.RemoveAt(gi); prof.GlowBase.RemoveAt(gi); EditorUtility.SetDirty(prof); }
+                m.SetTexture("_EmissionMap", tex); m.SetColor("_EmissionColor", Color.white * 0.8f);
+                m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                EditorUtility.SetDirty(m); n++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SailOut] LightAds: {n} poster materials lit");
+            return n;
+        }
+
+        // Lanes that end in a wall (2026-12-01: three on the avenue and the row: a building at the avenue's south edge, the bridge's
+        // underside wall, an ad pillar). Each ground lane is walked with Bell-E's controller from its start; where the controller stops
+        // short, the lane ends 3 m before that point (cars do not drive into walls either), and a lane under 30 m long is dropped.
+        static void TrimStuckLanes(Transform root)
+        {
+            Physics.SyncTransforms();
+            int cut = 0, dropped = 0;
+            foreach (var tr in root.GetComponentsInChildren<SoTraffic>(true))
+            {
+                var keep = new List<SoTraffic.Lane>();
+                foreach (var ln in tr.Lanes)
+                {
+                    if (ln.Air || (ln.Loop != null && ln.Loop.Length > 0)) { keep.Add(ln); continue; }
+                    var d = ln.To - ln.From; d.y = 0; float len = d.magnitude;
+                    if (len < 1f) { keep.Add(ln); continue; }
+                    d /= len;
+                    float reached = WalkReach(ln.From + Vector3.up * 0.2f, d, len);
+                    if (reached >= len - 4f) { keep.Add(ln); continue; }
+                    if (reached < 30f) { dropped++; continue; }
+                    float use = reached - 3f;
+                    ln.To = new Vector3(ln.From.x + d.x * use, ln.To.y, ln.From.z + d.z * use);
+                    ln.Cars = Mathf.Max(1, Mathf.RoundToInt(ln.Cars * use / len));
+                    keep.Add(ln); cut++;
+                }
+                tr.Lanes = keep;
+            }
+            Debug.Log($"[SailOut] TrimStuckLanes: {cut} lanes shortened, {dropped} dropped");
+        }
+
+        // How far Bell-E's controller (the real one: 8.6 x 1.8 at scale 0.4348, step 1.2, slope 50, skin 0.1) walks along `d` from `from`.
+        public static float WalkReach(Vector3 from, Vector3 d, float len)
+        {
+            var go = new GameObject("walk"); go.transform.localScale = Vector3.one * 0.4348f; go.transform.position = from;
+            var cc = go.AddComponent<CharacterController>(); cc.height = 8.6f; cc.radius = 1.8f; cc.center = new Vector3(0, 4.4f, 0); cc.stepOffset = 1.2f; cc.slopeLimit = 50f; cc.skinWidth = 0.1f;
+            Physics.SyncTransforms();
+            var last = go.transform.position; int still = 0;
+            for (int i = 0; i < (int)(len / 0.2f) + 5; i++)
+            {
+                cc.Move(d * 0.2f + Vector3.down * 0.05f);
+                var p = go.transform.position;
+                float dm = Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(last.x, 0, last.z)); last = p;
+                if (dm < 0.05f) { if (++still > 3) break; } else still = 0;
+            }
+            float reached = Vector3.Dot(new Vector3(go.transform.position.x - from.x, 0, go.transform.position.z - from.z), d);
+            Object.DestroyImmediate(go);
+            return reached;
         }
 
         // The Uplink run's relays and terminal on the rebuilt map (y is where the beacon search starts; it drops to the floor).
@@ -377,7 +544,7 @@ namespace SailOut.EditorTools
             ("Relay link road", new Vector3(77f, 40f, 10f)),
             ("Relay avenue south", new Vector3(147f, 40f, -40f)),
             ("Relay megablock plaza", new Vector3(426f, 40f, 62f)),   // M3: the 32 m open square under the big ad structure (was avenue north)
-        }, new Vector3(157f, -1f, 15f));
+        }, new Vector3(485f, 40f, 62f));   // M4: the podium's top deck (floor 5.2 m; 9 m of open deck round it)
 
         // Maintenance droid spots (plan 2026-12-01, workstream B): kind "repair" (TintBlue) or "overdrive" (Army), broken (slumped, to be
         // fixed first) or idle (floating about its spot). `at` is on the street (checked with ray and sphere tests; the first two of
@@ -393,6 +560,9 @@ namespace SailOut.EditorTools
             ("Megablock through street", new Vector3(290f, -0.8f, 50f), "repair", true),
             ("Megablock plaza", new Vector3(415f, -0.85f, 62f), "overdrive", false),
             ("Megablock south road", new Vector3(340f, -0.8f, -65f), "repair", false),
+            ("Podium terrace", new Vector3(467f, 1.9f, 61f), "repair", false),   // M4: the street-level terrace at the foot of the stairs
+            ("Podium deck north", new Vector3(484f, 5.3f, 32f), "overdrive", true),
+            ("Podium deck south", new Vector3(486f, 5.3f, 74f), "repair", true),
         };
 
         // Orb drone spawn spots (workstream A): in the air over the streets, 14 m up, clear of buildings (sphere check 2.5 m), a street below.
@@ -401,6 +571,7 @@ namespace SailOut.EditorTools
             new Vector3(-8.2f, 14f, -29.2f), new Vector3(15f, 14f, 35f),      // slums
             new Vector3(130f, 14f, -30f), new Vector3(170f, 14f, 40f), new Vector3(215f, 14f, -20f),   // avenue
             new Vector3(290f, 14f, 50f), new Vector3(345f, 14f, -60f), new Vector3(420f, 14f, 40f),    // megablock row
+            new Vector3(484f, 14f, 32f), new Vector3(486f, 14f, 66f),    // podium deck
         };
 
         // Neon High City's streets (roads at y 0, grid x -44..90, z -60..128) placed east of the slums, roads at -1 like Low Town's.

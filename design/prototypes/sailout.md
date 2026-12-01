@@ -31,6 +31,8 @@ Three tools, all in `unity/Assets/SailOut/Runtime`, wired into the rig by `SoSce
 
 - **Live code reload (2026-12-01)**: Pipeline's MethodReload swaps a method's body in a running Play session with no domain reload. Tagged `[MethodReload]`: `SoMech.Update`, `SoBellE.Update`, `SoChaseCam.LateUpdate`, `SoDrone.Update`, `SoDrones.Update`, `SoMaintDroid.Update`. Edit one, save, then `unity command script.methodreload reload_editor <absolute path to the .cs>` (private members fine; no new fields, no new scripts, no `try`/`catch` or LINQ query syntax in the edited body), or Project Settings > Pipeline > Editor > Method Reload Interpreter Watch > Start Watching to apply on every save. It needs Project Settings > Pipeline > Runtime > Enable in Development & Profiled Builds, which adds the scripting define `ENABLE_RUNTIME_PIPELINE_DEV`: set it in your own Editor only, never commit ProjectSettings. Without it the tags do nothing. Script changes outside tagged methods still wait for Play to end (Preferences: recompile after finished playing).
 
+- **Update banner (2026-12-01)**: while a SailOut scene plays, saving any `.cs` under `Assets/SailOut` or rebuilding a level shows "Update available · F6 to restart" at the top. F6 stops Play, lets the deferred recompile run, plays the same scene again and puts Bell-E back where it stood (`Runtime/SoUpdate.cs`, `Editor/SoUpdateWatch.cs`).
+
 ## Controls
 
 Always on screen top left; H hides them.
