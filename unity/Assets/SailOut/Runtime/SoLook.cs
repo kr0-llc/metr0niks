@@ -61,6 +61,9 @@ namespace SailOut
             if (!toonShader.ContainsKey(m)) toonShader[m] = m.shader.name.StartsWith("FlatKit") ? m.shader : Shader.Find("FlatKit/Stylized Surface");
             var want = toon ? toonShader[m] : Shader.Find(orig);
             if (want && m.shader != want) m.shader = want;
+            // Changing the shader resets the render queue to the shader's own (2000): the blended posters (HoloAds*, Ads*b, _Surface 1) then
+            // draw with the opaque queue and ZWrite off, so the wall behind paints over them and the picture vanishes. Keep them transparent.
+            if (m.HasProperty("_Surface") && m.GetFloat("_Surface") > 0.5f && m.renderQueue < 3000) m.renderQueue = 3000;
         }
 
         // Flat Kit's screen passes (ink outline, neon gradient fog) sit on SailOut's renderer and run only in the toon look.
