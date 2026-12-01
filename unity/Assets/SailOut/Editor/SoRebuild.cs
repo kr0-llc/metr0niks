@@ -398,6 +398,119 @@ namespace SailOut.EditorTools
             return level;
         }
 
+        // M5 (task M-5), the whole map from scratch: M1 (inside M2), M2, the megablock row, the podium, then every add-on that has its own
+        // menu item (overpass, seams, cable colliders, TopDown strip, edges with the ad tone and the water, glow pin) once more in the
+        // order that leaves the final level, then the Uplink scene. AddM4 sets a smaller city floor than AddEdges, so the edges go last.
+        [MenuItem("Metr0niks/SailOut/Rebuild M5 Whole Map")]
+        public static SoLevel M5()
+        {
+            M2();
+            AddM3();
+            var level = AddM4();
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            AddOverpass(root);
+            AddSeams(root);
+            NoCableColliders(root);
+            StripTopDown(root);
+            AddEdges(root);   // far ring, ToneHoloAds, TameWater (PinGlow), the wide city floor
+            LightAds();       // PinGlow for every Advert* poster
+            Slim(root);       // last: fewer draws
+            EditorSceneManager.SaveScene(scene, M1Path);
+            Debug.Log("[SailOut] M5: whole map rebuilt; " + SoUplinkScene.Build());
+            return level;
+        }
+
+        // Slim (task M-5, performance): the level cost is draws, not triangles. Measured at the route poses (1600 x 900, Editor): switching off
+        // the 3,000 renderers of 40 triangles or fewer in view took the slums pose from 26 ms to 15; switching off every renderer over
+        // 3,000 triangles (6 of the 8.7 million) took 2 ms. The sections' 80 m cells left 7,000 merged parts, most of them a few quads of
+        // one material, and about 1,500 kit ground, road and seam tiles were separate renderers. Slim merges every still renderer of the
+        // built level again, per material per `cell` metres (one mesh per cell, no flips or back faces: the inputs are already right),
+        // keeps what moves (an Animator or a script on the part or its parent), what is mirrored, and the far ring (its own 450 m cells,
+        // shadows off). Colliders are untouched. A LODGroup keeps its first LOD only, as Merge does.
+        [MenuItem("Metr0niks/SailOut/Slim Level Draws (needs M4 scene)")]
+        static void SlimMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            Slim(scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform);
+            EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        public static int Slim(Transform root, float cell = 220f)
+        {
+            string bagPath = $"{SectionDir}/M5_Slim_meshes.asset";
+            if (root.Find("Slim")) { Debug.Log("[SailOut] Slim: the level is already slim (rebuild it with M5 to change the cell)"); return 0; }
+            var ring = root.Find("Far ring");
+            bool Skip(Transform t) => ring && t.IsChildOf(ring);
+            var dropLod = new HashSet<Renderer>(); var keepLod = new HashSet<Renderer>();
+            foreach (var lg in root.GetComponentsInChildren<LODGroup>(true))
+            {
+                if (Skip(lg.transform) || Live(lg.transform, root)) continue;
+                var lods = lg.GetLODs();
+                int first = System.Array.FindIndex(lods, l => l.renderers.Any(r => r));
+                if (first < 0) continue;
+                foreach (var r in lods[first].renderers) if (r) keepLod.Add(r);
+                for (int i = 0; i < lods.Length; i++) if (i != first) foreach (var r in lods[i].renderers) if (r) dropLod.Add(r);
+            }
+            dropLod.ExceptWith(keepLod);
+            var groups = new Dictionary<(int, int, int, Material, ShadowCastingMode, bool, int), List<CombineInstance>>();
+            var done = new List<MeshRenderer>(); int unreadable = 0, mirrored = 0, live = 0;
+            var rootInv = root.worldToLocalMatrix;
+            foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                if (!mr.enabled || Skip(mr.transform) || dropLod.Contains(mr)) continue;
+                var mf = mr.GetComponent<MeshFilter>();
+                if (!mf || !mf.sharedMesh) continue;
+                if (Live(mr.transform, root)) { live++; continue; }
+                if (!mf.sharedMesh.isReadable) { unreadable++; continue; }
+                var xf = rootInv * mr.transform.localToWorldMatrix;
+                if (xf.determinant < 0) { mirrored++; continue; }
+                var c = mr.bounds.center;
+                var mats = mr.sharedMaterials;
+                for (int sm = 0; sm < mf.sharedMesh.subMeshCount && sm < mats.Length; sm++)
+                {
+                    if (!mats[sm]) continue;
+                    var key = (Mathf.FloorToInt(c.x / cell), Mathf.FloorToInt(c.y / cell), Mathf.FloorToInt(c.z / cell), mats[sm], mr.shadowCastingMode, mr.receiveShadows, mr.gameObject.layer);
+                    if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<CombineInstance>();
+                    list.Add(new CombineInstance { mesh = mf.sharedMesh, subMeshIndex = sm, transform = xf });
+                }
+                done.Add(mr);
+            }
+            if (groups.Count == 0) return 0;
+            AssetDatabase.DeleteAsset(bagPath);
+            var bag = ScriptableObject.CreateInstance<SoMeshBag>();
+            AssetDatabase.CreateAsset(bag, bagPath);
+            var holder = new GameObject("Slim").transform; holder.SetParent(root, false);
+            int n = 0;
+            foreach (var kv in groups)
+            {
+                var m = new Mesh { name = $"M5_Slim_{n}", indexFormat = IndexFormat.UInt32 };
+                m.CombineMeshes(kv.Value.ToArray(), true, true);
+                m.RecalculateBounds();
+                AssetDatabase.AddObjectToAsset(m, bag);
+                var part = new GameObject(kv.Key.Item4.name); part.transform.SetParent(holder, false);
+                part.layer = kv.Key.Item7;
+                part.AddComponent<MeshFilter>().sharedMesh = m;
+                var r = part.AddComponent<MeshRenderer>(); r.sharedMaterial = kv.Key.Item4;
+                r.shadowCastingMode = kv.Key.Item5; r.receiveShadows = kv.Key.Item6;
+                part.isStatic = true;
+                n++;
+            }
+            // the renderer goes, and its MeshFilter with it (a filter left behind would still load the old mesh with the scene)
+            foreach (var mr in done)
+            {
+                if (!mr) continue;
+                var mf = mr.GetComponent<MeshFilter>();
+                try { Object.DestroyImmediate(mr); } catch { mr.enabled = false; continue; }
+                if (mf) { try { Object.DestroyImmediate(mf); } catch { } }
+            }
+            foreach (var r in dropLod) if (r) { try { Object.DestroyImmediate(r); } catch { r.enabled = false; } }
+            foreach (var lg in root.GetComponentsInChildren<LODGroup>(true)) if (!Skip(lg.transform) && !Live(lg.transform, root)) { try { Object.DestroyImmediate(lg); } catch { lg.enabled = false; } }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SailOut] Slim: {done.Count} renderers into {n} meshes (cell {cell} m); left alone: {live} live, {mirrored} mirrored, {unreadable} unreadable");
+            return n;
+        }
+
         // M4 on top of the saved M3 scene (replaces an earlier M4 in it).
         public static SoLevel AddM4()
         {
