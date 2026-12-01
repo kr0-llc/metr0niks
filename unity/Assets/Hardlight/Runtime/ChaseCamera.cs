@@ -270,6 +270,11 @@ namespace Hardlight.Runtime
         public const float LiftStep = 5f, LiftMaxPitch = 82f, LiftPull = 1f, LiftKeep = 5f;
         float liftNow; bool liftActive; Vector3 liftPos;
         public float Lift => liftNow;
+        /// True while the lens is lifted (or gliding back): the camera's own centre ray then points down at the mech, so the aim uses AimPos/AimRot.
+        public bool Lifted => liftActive;
+        /// The chase lens before the lift (Follow writes it every frame): where the mouse's yaw and pitch point, whatever the view shows.
+        public Vector3 AimPos { get; private set; }
+        public Quaternion AimRot { get; private set; } = Quaternion.identity;
 
         /// True when the segment from the pivot along dir for len metres crosses a blocker or a boss part (a body round the pivot itself counts
         /// only if the lens end is still inside it).
@@ -525,6 +530,7 @@ namespace Hardlight.Runtime
             // deep playtest frame 84): lift the view over the body instead, the mech kept in frame. The lens glides to the lifted place and back at
             // EnemyIn m/s (never a pop); a pull-in that leaves LiftKeep metres or more is the old pull-in, unchanged.
             float backLen = Mathf.Lerp(vp.Distance, Mathf.Min(vp.Distance, 17f), low);
+            AimPos = pos; AimRot = rot;   // the unlifted lens: the aim ray (HlInput.AimRay) never rides the lift (kr0 2026-11-30: the crosshair stuck on the mech)
             float liftWant = 0f;
             if (Hardlight.Runtime.Dressing.LookProfile.BossLift && !OverviewShown(Netsight, Netsight < netWas) && (Blockers.Count > 0 || Boxes.Count > 0) && ((shown < dist - LiftPull && shown < LiftKeep) || LensInBody(pos)))
                 liftWant = LiftOver(Pivot, Pitch, Yaw, shoulderNow, backLen, Blockers, Boxes, FadeOn ? null : d);   // under the occlusion fade the lens may stand in a wall

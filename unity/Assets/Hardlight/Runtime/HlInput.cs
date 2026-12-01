@@ -252,7 +252,20 @@ namespace Hardlight.Runtime
                 HlAim.TopDownRay(Chase.Pivot, feet, Chase.Yaw, Chase.Pitch, vp.PitchMin, vp.PitchMax, out o, out d);
                 return;
             }
+            if (Chase.Lifted && Chase.Netsight <= 0f) { o = Chase.AimPos; d = Chase.AimRot * Vector3.forward; return; }   // the lens lifted over a big body: aim from the unlifted lens
             var cam = Chase.Cam.transform; o = cam.position; d = cam.forward;
+        }
+
+        /// The crosshair sits on the screen centre except where the aim ray is not the camera's own: the Top-down view and a lifted lens.
+        public bool AimOffCentre => Chase != null && Chase.Netsight <= 0f && (Chase.View == CameraView.TopDown || Chase.Lifted);
+
+        /// The aim point this frame (no tick latch, no side effects): the HUD draws the crosshair on it when AimOffCentre.
+        public Vector3 FrameAim(Raid raid, int idx)
+        {
+            if (raid == null || idx < 0 || idx >= raid.Mechs.Count) return AimPoint;
+            var mech = raid.Mechs[idx]; var feet = new Vector3(mech.X, mech.Y, mech.Z);
+            AimRay(feet, out var o, out var d);
+            return HlAim.Point(o, d, Chase.Pivot, feet, raid, out _);
         }
     }
 }

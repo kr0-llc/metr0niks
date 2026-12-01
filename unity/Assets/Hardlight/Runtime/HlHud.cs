@@ -1072,6 +1072,8 @@ namespace Hardlight.Runtime
             return parts.Count == 0 ? null : "Host: " + string.Join(", ", parts);
         }
 
+        /// The runner sets it each frame: true draws the crosshair on Tick's aim point instead of the screen centre (HlInput.AimOffCentre).
+        public bool CrosshairAtAim;
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {
             localIdx = idx;
@@ -1151,7 +1153,10 @@ namespace Hardlight.Runtime
             // the crosshair sits where the torso aims
             var sp = cam.WorldToScreenPoint(new Vector3(m.AimX, m.AimY, m.AimZ));
             var canvasRt = (RectTransform)transform;
-            if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), null, out var centre))
+            // centre, or on the aim point where the aim ray is not the camera's (Top-down, a lifted lens: CrosshairAtAim, set by the runner)
+            var at = CrosshairAtAim ? (Vector2)cam.WorldToScreenPoint(aim) : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (CrosshairAtAim && cam.WorldToScreenPoint(aim).z <= 0) at = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (sp.z > 0 && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, at, null, out var centre))
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
             TickSniperPaint(r, m, cam);
