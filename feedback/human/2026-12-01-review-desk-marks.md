@@ -31,3 +31,9 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-1 | 2026-12-01-first-light-wave-hints · dialogue.first-light-wave2-hint.1 | change |  | Two walkers, stun one of them with a perfect heavy weapon blast. | 2026-12-01T04:41:50.276Z |
 | text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-2 | 2026-12-01-first-light-wave-hints · dialogue.first-light-wave2-hint.2 | reject |  |  | 2026-12-01T04:41:37.170Z |
 | text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-5 | 2026-12-01-first-light-wave-hints · dialogue.first-light-wave2-hint.5 | reject |  |  | 2026-12-01T04:41:52.812Z |
+| text-2026-11-23-convoy-radio | 2026-11-23-convoy-radio | accept |  |  | 2026-12-01T07:28:40.914Z |
+| text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1 | 2026-11-23-convoy-radio · bark.convoy-radio-clockstart.1 |  |  |  | 2026-12-01T07:28:37.970Z |
+| text-2026-11-23-convoy-radio--bark-convoy-radio-left30-1 | 2026-11-23-convoy-radio · bark.convoy-radio-left30.1 |  |  |  | 2026-12-01T07:28:38.714Z |
+| text-2026-11-23-convoy-radio--bark-convoy-radio-clampbolted-1 | 2026-11-23-convoy-radio · bark.convoy-radio-clampbolted.1 |  |  |  | 2026-12-01T07:28:39.074Z |
+| text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1 | 2026-11-23-convoy-radio · bark.convoy-radio-stopclear.1 |  |  |  | 2026-12-01T07:28:39.613Z |
+| text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1 | 2026-11-23-convoy-radio · bark.convoy-radio-delivered.1 |  |  |  | 2026-12-01T07:28:40.142Z |
