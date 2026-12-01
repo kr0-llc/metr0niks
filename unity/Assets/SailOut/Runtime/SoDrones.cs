@@ -41,7 +41,6 @@ namespace SailOut
         bool opener;
         Vector3 insertPos, insertFwd;
         static float CreditCap => Mathf.Max(60f, DroneCost);
-        static System.Reflection.FieldInfo fBeacons, fDone, fBase;
 
         public static int Alive => SoDrone.All.Count;
 
@@ -54,6 +53,17 @@ namespace SailOut
         {
             StreamOn = false; Credits = 0f;
             foreach (var d in SoDrone.All.ToArray()) if (d && !d.Response) d.LiftOff();
+        }
+
+        // R-5 calls this at the activation: every response group not yet landed is cancelled (the units on the ground fight on; R-5 lifts the far ones).
+        public void CancelResponses() { foreach (var r in responses) r.Cancelled = true; }
+
+        // R-5 calls this at the activation: relay guards and their response drones leave (lift off), waking nothing as they go, and none come back this run.
+        public void ClearGuards()
+        {
+            guardsOff = true;
+            foreach (var g in guards) { if (g.Drone) { g.Drone.Asleep = false; g.Drone.LiftOff(); } foreach (var r in g.Sent) if (r) r.LiftOff(); }
+            guards.Clear();
         }
 
         // Claude calls this from the Uplink scene builder, in the edit session. rig: the mech rig (SoMech, SoBellE, SoHud on it or its children);
@@ -76,7 +86,14 @@ namespace SailOut
         }
 
         void Awake() { Instance = this; }
-        void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnDestroy() { if (Instance == this) Instance = null; if (hooked && Mission) Mission.OnSpliced -= OnSpliced; }
+
+        bool hooked;
+        void Hook()
+        {
+            if (hooked || !Mission) return;
+            hooked = true; Mission.OnSpliced += OnSpliced;
+        }
 
         void Start()
         {
@@ -112,6 +129,7 @@ namespace SailOut
         [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             if (!Mission) Mission = FindFirstObjectByType<SoUplinkMission>();
+            Hook();
             float dt = Time.deltaTime;
             hit = Mathf.Max(0f, hit - dt * 1.6f); banner -= dt;
             StepOrbs(dt);
@@ -123,7 +141,10 @@ namespace SailOut
 
             if (SoHealth.Player.Down) { Mission.Fail("BELL-E DOWN"); failText = "BELL-E DOWN"; banner = 999f; return; }
 
-            if (!StreamOn) return;
+            StepResponses(dt);
+            StepGuards(dt);
+
+            if (!StreamOn || StreamHeld) return;   // a held stream sends no group and earns no credit
             Credits = Mathf.Min(CreditCap, Credits + CreditRate * dt);
             NextTry -= dt;
             if (NextTry <= 0f) Try();
@@ -133,12 +154,14 @@ namespace SailOut
         {
             runId = Mission.RunId; failText = null; banner = 0f; Kills = 0;
             ClearDrones(false);
+            responses.Clear(); guards.Clear(); guardsOff = false;
             foreach (var o in orbs) if (o.Live) Recycle(o);
             SoHealth.Player.Hp = SoHealth.Player.Max;
             StreamOn = true; Credits = StartCredits; NextTry = FirstTry; opener = true;
             insertPos = Mech.transform.position; insertFwd = Mech.transform.forward; insertFwd.y = 0f;
             if (insertFwd.sqrMagnitude < 0.01f) insertFwd = Vector3.forward;
             insertFwd.Normalize();
+            MakeGuards();
         }
 
         // One director try: pick (the riot drone is the only unit), land a group at one spot, pay for each, set the next try.
@@ -204,31 +227,11 @@ namespace SailOut
 
         static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
-        // The next goal: the nearest relay not spliced yet, else the terminal. The mission keeps its beacons private, so read them once through reflection.
-        Vector3 Goal()
-        {
-            var p = Mech.transform.position; var best = Mission.Terminal; float bd = float.MaxValue; bool any = false;
-            try
-            {
-                if (fBeacons == null)
-                {
-                    const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                    var bt = typeof(SoUplinkMission).GetNestedType("Beacon", System.Reflection.BindingFlags.NonPublic);
-                    fBeacons = typeof(SoUplinkMission).GetField("beacons", F); fDone = bt.GetField("Done"); fBase = bt.GetField("Base");
-                }
-                foreach (var b in (System.Collections.IEnumerable)fBeacons.GetValue(Mission))
-                {
-                    if ((bool)fDone.GetValue(b)) continue;
-                    var at = (Vector3)fBase.GetValue(b); float d = Flat(at, p);
-                    if (d < bd) { bd = d; best = at; any = true; }
-                }
-            }
-            catch { }
-            return any ? best : Mission.Terminal;
-        }
+        // The next goal: the nearest relay not spliced yet, else the terminal (the mission's hook).
+        Vector3 Goal() => Mission.NextGoal(Mech.transform.position);
 
         // n drones on a 4 m ring round the spot, the first on the pilot's side; the opener's hold their fire for 4 s (the drone default).
-        void LandGroup(Vector3 spot, int n, bool isOpener)
+        void LandGroup(Vector3 spot, int n, bool isOpener, bool response = false, List<SoDrone> into = null)
         {
             var p = Mech.transform.position;
             float a0 = Mathf.Atan2(p.x - spot.x, p.z - spot.z) * Mathf.Rad2Deg;
@@ -236,13 +239,200 @@ namespace SailOut
             {
                 var at = spot + Quaternion.Euler(0f, a0 + i * 360f / n, 0f) * Vector3.forward * 4f;
                 if (Physics.CheckSphere(at, 1.5f, LevelMask, QueryTriggerInteraction.Ignore)) at.y += 8f;
-                SpawnAt(at, false);
+                var d = SpawnAt(at, response);
+                if (d && into != null) into.Add(d);
             }
         }
 
         public void ClearDrones(bool pops)
         {
             foreach (var d in SoDrone.All.ToArray()) if (d) { if (pops) d.Die(); else Destroy(d.gameObject); }
+        }
+
+        // ------------------------------------------------------------------ splice responses (R-4): the drone part of the roster at tuning 1
+
+        // The drones of the first, second and third splice's response (GDD roster table), the third in its two drone groups (half first), 6 s lull between groups.
+        static readonly int[][] ResponseGroups = { new[] { 2 }, new[] { 2 }, new[] { 1, 2 } };
+        public const float FirstDrop = 1.75f, Lull = 6f, LiftFar = 40f, HoldNear = 80f, HoldMax = 45f, StragglerFar = 120f, StragglerAfter = 10f, MarkAfter = 20f;
+
+        class Response
+        {
+            public int Index; public int[] Groups; public int Next; public float T = FirstDrop, LullT = Lull, LastLand;
+            public bool Cancelled, Stale; public List<SoDrone> Units = new List<SoDrone>();
+            public bool AllLanded => Next >= Groups.Length;
+        }
+        readonly List<Response> responses = new List<Response>();
+
+        public int ResponseCount => responses.Count;
+        // True while a response holds the stream off its pilot: from the splice until its last unit lands, then while any unit is within 80 m (45 s at most).
+        public bool StreamHeld
+        {
+            get
+            {
+                if (!Mech) return false;
+                foreach (var r in responses)
+                {
+                    if (r.Cancelled) continue;
+                    if (!r.AllLanded) return true;
+                    if (Time.time - r.LastLand >= HoldMax) continue;
+                    foreach (var u in r.Units) if (Live(u) && Flat(u.transform.position, Mech.transform.position) <= HoldNear) return true;
+                }
+                return false;
+            }
+        }
+
+        static bool Live(SoDrone d) => d && !d.Dead && !d.Lifting;
+        int AliveOf(Response r) { int n = 0; foreach (var u in r.Units) if (Live(u)) n++; return n; }
+
+        void OnSpliced(int count, Vector3 pilot)
+        {
+            if (!Running || count < 1 || count > ResponseGroups.Length) return;
+            responses.Add(new Response { Index = count, Groups = ResponseGroups[count - 1] });
+        }
+
+        void StepResponses(float dt)
+        {
+            var p = Mech.transform.position;
+            foreach (var r in responses)
+            {
+                if (!r.Cancelled && !r.AllLanded)
+                {
+                    bool land;
+                    if (r.Next == 0) { r.T -= dt; land = r.T <= 0f; }
+                    else { if (AliveOf(r) > 0) r.LullT = Lull; else r.LullT -= dt; land = r.LullT <= 0f; }   // the next group lands 6 s after none of the response is left
+                    if (land)
+                    {
+                        LandGroup(ResponseSpot(), r.Groups[r.Next], false, true, r.Units);
+                        r.Next++; r.LastLand = Time.time; r.LullT = Lull;
+                        if (r.Next == 1) LiftEarlier(r);
+                    }
+                }
+                int alive = AliveOf(r);
+                foreach (var u in r.Units)
+                {
+                    if (!Live(u)) continue;
+                    u.Marked = r.AllLanded && (alive <= 2 || Time.time - r.LastLand >= MarkAfter);
+                    if (r.Stale) { u.FarT = 0f; continue; }
+                    // a straggler that cannot reach the fight drops in again near the pilot, out of sight
+                    if (Flat(u.transform.position, p) > StragglerFar) { u.FarT += dt; if (u.FarT >= StragglerAfter) { u.transform.position = StragglerSpot(); u.FarT = 0f; } }
+                    else u.FarT = 0f;
+                }
+            }
+        }
+
+        // 60 to 100 m from the pilot, toward the next relay or the terminal.
+        Vector3 ResponseSpot()
+        {
+            var p = Mech.transform.position;
+            var dir = Goal() - p; dir.y = 0f;
+            dir = dir.sqrMagnitude < 1f ? Mech.transform.forward : dir.normalized;
+            var all = Sample(p, dir, 35f, 60f, 100f, p + Vector3.up * 2.6f);
+            if (all.Count == 0) all = Sample(p, dir, 90f, 60f, 100f, p + Vector3.up * 2.6f);
+            return all.Count > 0 ? all[Random.Range(0, all.Count)].Pos : p + dir * 80f + Vector3.up * 12f;
+        }
+
+        Vector3 StragglerSpot()
+        {
+            var p = Mech.transform.position;
+            var all = Sample(p, Mech.transform.forward, 180f, 35f, 60f, p + Vector3.up * 2.6f);
+            var hid = all.FindAll(c => !c.Seen);
+            var pick = hid.Count > 0 ? hid : all;
+            return pick.Count > 0 ? pick[Random.Range(0, pick.Count)].Pos : p + Vector3.up * 20f;
+        }
+
+        // When a response's first unit lands, the earlier responses' units more than 40 m from the mech lift off, paying nothing; the nearer ones fight on, no stragglers.
+        void LiftEarlier(Response now)
+        {
+            foreach (var r in responses)
+            {
+                if (r.Index >= now.Index) continue;
+                r.Stale = true;
+                foreach (var u in r.Units) if (Live(u) && Vector3.Distance(u.transform.position, Mech.transform.position) > LiftFar) u.LiftOff();
+            }
+        }
+
+        // ------------------------------------------------------------------ relay guards (R-4): 1 riot drone on its post at each relay at tuning 1
+
+        public const float WakeSee = 25f, WakeFire = 40f, GuardFirst = 5f, GuardEvery = 30f, GuardSleep = 20f;
+        public const int GuardAlive = 1, GuardPerMission = 2;
+
+        class Guard
+        {
+            public int Relay; public Vector3 Post; public SoDrone Drone; public bool Awake; public float RespT, Quiet; public int SentCount;
+            public List<SoDrone> Sent = new List<SoDrone>();
+        }
+        readonly List<Guard> guards = new List<Guard>();
+        bool guardsOff;
+        SoBellE gun;
+
+        public int GuardCount => guards.Count;
+
+        void MakeGuards()
+        {
+            for (int i = 0; i < Mission.RelayCount; i++)
+            {
+                var b = Mission.RelayBase(i);
+                var post = b + Vector3.up * 8f;
+                for (int k = 0; k < 8; k++)   // 8 m up, 6 m to the side when the spot is not clear
+                {
+                    var c = k == 0 ? post : b + Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * 6f + Vector3.up * 8f;
+                    if (!Physics.CheckSphere(c, 2.5f, LevelMask, QueryTriggerInteraction.Ignore)) { post = c; break; }
+                }
+                var d = SpawnAt(post, true);
+                if (!d) continue;
+                d.Guard = true; d.Asleep = true; d.Post = post;
+                guards.Add(new Guard { Relay = i, Post = post, Drone = d });
+            }
+        }
+
+        bool Firing(Vector3 near)
+        {
+            if (!gun) gun = Mech ? Mech.GetComponentInChildren<SoBellE>(true) : null;
+            if (!gun) gun = FindFirstObjectByType<SoBellE>();
+            return gun && gun.ShotsLive > 0 && Vector3.Distance(Mech.transform.position, near) <= WakeFire;
+        }
+
+        void StepGuards(float dt)
+        {
+            if (guardsOff) return;
+            var mp = Mech.transform.position;
+            foreach (var g in guards)
+            {
+                if (!g.Drone || g.Drone.Dead) { g.Drone = null; }
+                if (g.Drone == null && !g.Awake) continue;
+                var at = g.Drone ? g.Drone.transform.position : g.Post;
+                float dist = Vector3.Distance(mp, g.Post);
+                bool held = Mission.Holding == g.Relay;
+                bool near = dist <= WakeSee;
+                bool fire = Firing(g.Post);
+                bool sees = near && !Physics.Linecast(at, mp + Vector3.up * 2.6f, LevelMask, QueryTriggerInteraction.Ignore);
+                bool woken = held || sees || fire || (g.Drone && !g.Drone.Asleep);
+                if (!g.Awake && woken) { g.Awake = true; g.Quiet = 0f; g.RespT = g.SentCount == 0 ? GuardFirst : GuardEvery; if (g.Drone) g.Drone.Wake(); }
+                if (!g.Awake) continue;
+                // stays awake while a splice is held or a mech is within 25 m; with none of that (and no fire) for 20 s it goes home to sleep
+                if (held || near || fire) g.Quiet = 0f; else g.Quiet += dt;
+                if (g.Quiet >= GuardSleep && g.Drone && AliveSent(g) == 0) { g.Awake = false; g.Drone.Asleep = true; continue; }
+                g.RespT -= dt;
+                if (g.RespT <= 0f && g.SentCount < GuardPerMission && AliveSent(g) < GuardAlive)
+                {
+                    var spot = GuardSpot(g);
+                    var d = SpawnAt(spot, true);
+                    if (d) { g.Sent.Add(d); g.SentCount++; }
+                    g.RespT = GuardEvery;
+                }
+            }
+        }
+
+        static int AliveSent(Guard g) { int n = 0; foreach (var d in g.Sent) if (Live(d)) n++; return n; }
+
+        // A guard's response drone lands 30 to 50 m from its relay, out of the mech's sight when it can.
+        Vector3 GuardSpot(Guard g)
+        {
+            var mp = Mech.transform.position;
+            var all = Sample(g.Post, Vector3.forward, 180f, 30f, 50f, mp + Vector3.up * 2.6f).FindAll(c => Flat(c.Pos, mp) >= 25f);
+            var hid = all.FindAll(c => !c.Seen);
+            var pick = hid.Count > 0 ? hid : all;
+            return pick.Count > 0 ? pick[Random.Range(0, pick.Count)].Pos : g.Post + Vector3.up * 4f;
         }
 
         // ------------------------------------------------------------------ spawning
@@ -283,6 +473,7 @@ namespace SailOut
             var col = go.AddComponent<SphereCollider>(); col.radius = 0.8f * Scale * 0.65f + 0.2f;
             var d = go.AddComponent<SoDrone>();
             d.Response = response;
+            if (response) d.HoldFire = 0f;
             d.Setup(anim, ModelYaw);
             return d;
         }
@@ -396,6 +587,7 @@ namespace SailOut
                 GUI.DrawTexture(new Rect(0, 0, e, h), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(w - e, 0, e, h), Texture2D.whiteTexture);
                 GUI.color = old;
             }
+            DrawMarks(sc, w, h);
             if (failText != null && banner > 0f)
             {
                 if (big == null)
@@ -406,6 +598,25 @@ namespace SailOut
                 GUI.DrawTexture(new Rect(0, h * 0.38f, w, 150f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.02f, 0.06f, 0.78f), 0, 0);
                 GUI.Label(new Rect(0, h * 0.38f + 14f, w, 80f), "<color=#ff4f9a>" + failText + "</color>", big);
                 GUI.Label(new Rect(0, h * 0.38f + 96f, w, 36f), "The Uplink run failed.  R: start it again", small);
+            }
+        }
+
+        // Marked response units (2 or fewer left): a pink diamond on screen or on the edge toward them.
+        void DrawMarks(float sc, float w, float h)
+        {
+            var cam = Camera.main; if (!cam) return;
+            foreach (var d in SoDrone.All)
+            {
+                if (!d || !d.Marked || d.Guard || d.Dead || d.Lifting) continue;
+                var s = cam.WorldToScreenPoint(d.transform.position + Vector3.up * 2f);
+                bool behind = s.z <= 0f;
+                float x = s.x / sc, y = (Screen.height - s.y) / sc;
+                if (behind) { x = w - x; y = h; }
+                x = Mathf.Clamp(x, 24f, w - 24f); y = Mathf.Clamp(y, 24f, h - 24f);
+                var old = GUI.color; GUI.color = new Color(1f, 0.31f, 0.6f, 0.95f);
+                var m = GUI.matrix; GUIUtility.RotateAroundPivot(45f, new Vector2(x, y));
+                GUI.DrawTexture(new Rect(x - 7f, y - 7f, 14f, 14f), Texture2D.whiteTexture);
+                GUI.matrix = m; GUI.color = old;
             }
         }
 
@@ -432,6 +643,18 @@ namespace SailOut
                     return made + " spawned";
                 }
                 case "stop": d.StopStream(); return "stream stopped";
+                case "resp":
+                {
+                    var sb = new System.Text.StringBuilder($"held {d.StreamHeld}, {d.responses.Count} responses");
+                    foreach (var r in d.responses) sb.Append($"; #{r.Index} landed {r.Next}/{r.Groups.Length} alive {d.AliveOf(r)}/{r.Units.Count}{(r.Stale ? " stale" : "")}{(r.Cancelled ? " cancelled" : "")}");
+                    return sb.ToString();
+                }
+                case "guards":
+                {
+                    var sb = new System.Text.StringBuilder($"{d.guards.Count} guards");
+                    foreach (var g in d.guards) sb.Append($"; relay {g.Relay} {(g.Drone ? (g.Awake ? "awake" : "asleep") : "dead")} sent {g.SentCount} alive {AliveSent(g)} resp in {g.RespT:0.0}");
+                    return sb.ToString();
+                }
                 default: return $"drones {(d.Enabled ? "on" : "off")}: stream {(d.StreamOn ? "on" : "off")}, credits {d.Credits:0.0}, alive {StreamAlive}/{d.Cap} ({Alive} total), next try {Mathf.Max(0f, d.NextTry):0.0} s, {d.Kills} killed, run {(d.Mission && d.Mission.Running ? "going" : "not going")}, armour {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")}";
             }
         }

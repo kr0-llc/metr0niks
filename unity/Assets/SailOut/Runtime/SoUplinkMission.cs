@@ -34,6 +34,21 @@ namespace SailOut
         public void Fail(string why) { if (!Running) return; phase = Phase.Failed; hold = 0f; Say(why + ". R: run it again.", 999f); }
         string msg;
 
+        // R-4's hooks (SoDrones): the splice event (count so far, the splicing pilot's spot), the next goal, the relay spots, and which relay a pilot is holding.
+        public event System.Action<int, Vector3> OnSpliced;
+        public int RelayCount => beacons.Count;
+        public Vector3 RelayBase(int i) => beacons[i].Base;
+        public bool RelayDone(int i) => beacons[i].Done;
+        public int Holding { get; private set; } = -1;    // the relay whose splice a living mech is holding E on right now, else -1
+        public Vector3 TerminalBase => terminal != null ? terminal.Base : Terminal;
+        // The next goal from a spot: the nearest relay not spliced yet (in plan), else the terminal.
+        public Vector3 NextGoal(Vector3 from)
+        {
+            Beacon best = null; float bd = float.MaxValue;
+            foreach (var b in beacons) if (!b.Done) { float d = new Vector2(b.Base.x - from.x, b.Base.z - from.z).magnitude; if (d < bd) { bd = d; best = b; } }
+            return best != null ? best.Base : TerminalBase;
+        }
+
         sealed class Beacon { public Transform Root; public Vector3 Base; public Renderer Beam; public Light Light; public bool Done; public string Name; public float Progress; public Renderer[] Segs; }
         sealed class Screen { public Renderer R; public Material[] Own, Krew; public float Next, Until; public bool OnKrew; }
         readonly List<Screen> screens = new List<Screen>();
@@ -53,6 +68,7 @@ namespace SailOut
             if (k != null && !SoInput.Blocked && k.rKey.wasPressedThisFrame) { Restart(); return; }
             msgT -= Time.deltaTime;
             bool e = k != null && k.eKey.isPressed && Mech && Mech.Controlled;
+            Holding = -1;
 
             switch (phase)
             {
@@ -60,7 +76,7 @@ namespace SailOut
                 {
                     var b = Nearest(false);
                     bool ok = b != null && e && !(SoHealth.Player && SoHealth.Player.Down);
-                    if (ok) { b.Progress += Time.deltaTime; hold = b.Progress; if (b.Progress >= SpliceSeconds) Splice(b); }
+                    if (ok) { Holding = beacons.IndexOf(b); b.Progress += Time.deltaTime; hold = b.Progress; if (b.Progress >= SpliceSeconds) Splice(b); }
                     else hold = b != null ? b.Progress : 0f;
                     if (k != null && k.eKey.wasPressedThisFrame && Mech && Mech.Controlled && Near(terminal, ActivateReach, ActivateHeight)) Say(LockedText(), 5f);
                     break;
@@ -161,6 +177,7 @@ namespace SailOut
             if (terminal != null && terminal.Segs != null) { int n = beacons.FindAll(x => x.Done).Count; for (int i = 0; i < terminal.Segs.Length; i++) if (i < n) terminal.Segs[i].sharedMaterial.color = Cyan; }
             b.Beam.sharedMaterial.color = Done * new Color(1, 1, 1, 0.55f); b.Light.color = Done;
             int left = beacons.FindAll(x => !x.Done).Count;
+            OnSpliced?.Invoke(Spliced, Mech ? Mech.transform.position : b.Base);
             if (left > 0) { Say($"{b.Name} spliced. {left} to go."); return; }
             phase = Phase.Ready;
             terminal.Beam.sharedMaterial.color = Pink * new Color(1, 1, 1, 0.55f); terminal.Light.intensity = 12f;

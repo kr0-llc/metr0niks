@@ -15,6 +15,10 @@ namespace SailOut
         public float Health = 60f, Max = 60f;
         public float Hover = 8f, Speed = 11f, Engage = 40f, Near = 18f, Far = 26f, Tell = 0.45f, FireEvery = 1.7f, Keep = 2.5f, HoldFire = 4f;
         public bool Response;                          // from a splice's burst: not counted by the stream's cap
+        // Relay guards (R-4): asleep on its post until SoDrones wakes it, then it hunts like any drone; it flies home when SoDrones puts it back to sleep.
+        public bool Guard, Asleep, Marked;
+        public Vector3 Post;
+        public float FarT;                             // seconds more than 120 m from the pilot (a response unit drops in again after 10 s)
         public bool Dead { get; private set; }
         public bool Lifting { get; private set; }      // the stream stopped: flying up, paying nothing, gone in 2 s
         float liftT;
@@ -59,6 +63,7 @@ namespace SailOut
         public bool Hit(float dmg, Vector3 at, Vector3 push)
         {
             if (Dead) return false;
+            Wake();
             Health -= dmg; flash = 0.12f;
             vel += new Vector3(push.x, push.y * 0.3f, push.z) * 0.5f;
             var l = transform.InverseTransformPoint(at); l.y = 0f;
@@ -68,6 +73,8 @@ namespace SailOut
             if (Health <= 0f) { Die(); return true; }
             return false;
         }
+
+        public void Wake() { if (!Asleep) return; Asleep = false; holdUntil = Time.time + 0.8f; }
 
         public void LiftOff()
         {
@@ -100,6 +107,18 @@ namespace SailOut
             var d = SoDrones.Instance;
             var mech = d ? d.Mech : null;
             if (!mech) return;
+            if (Asleep)
+            {
+                // on its post: hover and bob, turn slowly toward the mech, no fire; flies home when put back to sleep
+                var home = Post + Vector3.up * Mathf.Sin(Time.time * 1.3f + GetHashCode()) * 0.35f;
+                var toHome = home - transform.position;
+                vel = Vector3.Lerp(vel, Vector3.ClampMagnitude(toHome * 1.5f, Speed * 2f), 1f - Mathf.Exp(-3f * dt));
+                transform.position += vel * dt;
+                var look = mech.transform.position - transform.position; look.y = 0f;
+                if (look.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look) * Quaternion.Euler(0f, ModelYaw, 0f), 1f - Mathf.Exp(-1.5f * dt));
+                tellT = -1f; glow = 0f;
+                return;
+            }
             var tgt = mech.transform.position + Vector3.up * 2.2f;
             var to = tgt - transform.position;
             var flat = new Vector3(to.x, 0f, to.z);
