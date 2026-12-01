@@ -33,3 +33,6 @@ unity/Assets/FlatKit.meta
 # SailOut level scenes: copies of the Neon packs' demo scenes and generated galleries, rebuilt by Metr0niks/SailOut/Build Scene (83+ MB, pack content).
 unity/Assets/SailOut/Levels/
 unity/Assets/SailOut/Levels.meta
+
+# Firebase deploy cache (landing)
+landing/.firebase/
