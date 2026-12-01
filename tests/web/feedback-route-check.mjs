@@ -20,6 +20,8 @@ ok(pending(path.join(dir, 'missing')).length === 0, 'missing dir');
 const md = render({ id: 'c3', text: 'wall seam', surface: 'sailout', source: { game: 'sailout', scene: 'SailOutLab', level: 'Neon City 1', build: '1.0' }, kind: 'look', marked: true, context: { look: 'toon', fps: 60 }, system: 'OS: x' });
 ok(/^- Game: sailout$/m.test(md) && /^- Scene: SailOutLab$/m.test(md) && /^- Kind: look$/m.test(md) && /^- Marked: yes$/m.test(md) && /^- Level: Neon City 1$/m.test(md), 'modal tags render');
 ok(md.indexOf('## Context') > 0 && md.indexOf('## Context') < md.indexOf('## System') && md.includes('"look": "toon"'), 'context fence before System');
+const hl = render({ id: 'h', text: 't', surface: 'hardlight', source: { game: 'hardlight', level: 'level 3 · Undercity' }, context: { inRaid: true, tick: 812, raidSeed: 9, districtSeed: 4, mech: { x: 1.5, z: -2 } } });
+ok(/^- Tick: 812$/m.test(hl) && /^- Seeds: raid 9, district 4$/m.test(hl) && /^- Mech: 1.5, -2$/m.test(hl) && /^- Box: none$/m.test(hl), 'raid lines filled from the modal context');
 const old = render({ id: 'o', text: 't', surface: 'web', level: 2 });
 ok(/^- Game: web$/m.test(old) && /^- Scene: n\/a$/m.test(old) && /^- Marked: no$/m.test(old) && !old.includes('## Context'), 'old reports still render');
 const routes = [{ game: 'sailout', thread: 't1', title: 'SailOut' }, { game: 'sailout', scene: 'SailOutUplink', thread: 't2', title: 'Uplink' }, { game: 'hardlight', thread: 't3', title: 'QA' }];

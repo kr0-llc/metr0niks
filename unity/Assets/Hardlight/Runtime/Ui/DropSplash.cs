@@ -253,7 +253,7 @@ namespace Hardlight.Runtime.Ui
             if (game == null || game.Phase != Phase.Splash) return;
             T += Time.unscaledDeltaTime;
             var k = Keyboard.current; var m = Mouse.current;
-            bool key = (k != null && k.anyKey.wasPressedThisFrame && !k.escapeKey.wasPressedThisFrame) || (m != null && m.leftButton.wasPressedThisFrame);
+            bool key = !Metr0niks.Feedback.FeedbackModal.OwnsKeys && (k != null && k.anyKey.wasPressedThisFrame && !k.escapeKey.wasPressedThisFrame) || (m != null && m.leftButton.wasPressedThisFrame);
             if (Next(T, key) == Step.Drop) { SkipToEnd(); game.DropIn(); return; }
             Apply();
         }

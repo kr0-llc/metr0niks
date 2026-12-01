@@ -1433,7 +1433,7 @@ namespace Hardlight.Runtime
             tips.Enabled = TipSettings.Show;
             if (tipResets != TipSettings.ResetCount) { tipResets = TipSettings.ResetCount; tips.ResetSeen(); }
             bool playing = r.State == RaidState.Playing;
-            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame) tips.Hide(); }   // H hides the tips for the rest of the raid
+            { var kb = Keyboard.current; if (kb != null && kb.hKey.wasPressedThisFrame && !Metr0niks.Feedback.FeedbackModal.OwnsKeys) tips.Hide(); }   // H hides the tips for the rest of the raid
             tipFrame++;
             var now = new Vector3(m.X, 0, m.Z);
             float moved = tipLastSet && playing ? (now - tipLast).magnitude : 0f;

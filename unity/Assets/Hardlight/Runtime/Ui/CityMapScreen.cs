@@ -831,12 +831,12 @@ namespace Hardlight.Runtime.Ui
         {
             if (game == null || game.Phase != Hardlight.Runtime.Phase.CityMap) return;
             var k = Keyboard.current;
-            if (k != null && actedFrame != Time.frameCount)
+            if (k != null && actedFrame != Time.frameCount && !game.KeysTaken)
             {
                 if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) PressEnter();
                 else for (int i = 0; i < MaxNodes; i++) if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) { PressDigit(i); break; }
             }
-            if (k != null && Opening && k.tabKey.wasPressedThisFrame && !game.Transmission.Busy) game.SkipOpeningNow();   // GDD-D181: Tab skips the garage intro
+            if (k != null && Opening && k.tabKey.wasPressedThisFrame && !game.Transmission.Busy && !game.KeysTaken) game.SkipOpeningNow();   // GDD-D181: Tab skips the garage intro
             if (skipHint.gameObject.activeSelf != Opening) skipHint.gameObject.SetActive(Opening);
             ClickWorld();
             Tick(Time.unscaledDeltaTime);

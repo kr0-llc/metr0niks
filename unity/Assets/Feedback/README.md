@@ -18,7 +18,7 @@ FeedbackModal.Ensure();
 
 Add `"Metr0niks.Feedback"` to the scene's asmdef references. Every hook is optional: `build` (default `Application.version`), `level`, `context` (a raw JSON object), `kinds` (default bug, look, level, mech, idea), `blocked`, `textFocus` (your own IMGUI fields; uGUI InputFields are checked anyway), `opened`/`closed` (pause, free the cursor), `cameraFor` (the shot when the back buffer reads blank), `systemText`. Hide your own tool overlays while `FeedbackModal.Capturing`; skip your own Esc while `FeedbackModal.OwnsKeys`. A button opens it with `FeedbackModal.Begin()`; a console sends without the card with `FeedbackModal.SendNow(note, kind)`. uGUI EventSystems are switched off while the card is up, so nothing under it takes clicks or Enter.
 
-Registered today: Hardlight (`Hardlight/Runtime/Diag/HardlightFeedback.cs`, game `hardlight`), Hardlight Lab (`Hardlight/Lab/LabFeedback.cs`, `hardlight-lab`), FoundryLab (`Hardlight/Lab/FoundryLabFeedback.cs`, `foundrylab`), SailOut (`SailOut/Runtime/SoFeedback.cs`, `sailout`).
+One game holds the registration at a time; a scene that registers resets it on destroy, and Hardlight registers again on the next scene change when nothing holds it. Registered today: Hardlight (`Hardlight/Runtime/Diag/HardlightFeedback.cs`, game `hardlight`), Hardlight Lab (`Hardlight/Lab/LabFeedback.cs`, `hardlight-lab`), FoundryLab (`Hardlight/Lab/FoundryLabFeedback.cs`, `foundrylab`), SailOut (`SailOut/Runtime/SoFeedback.cs`, `sailout`).
 
 ## Where reports go, and who gets them
 

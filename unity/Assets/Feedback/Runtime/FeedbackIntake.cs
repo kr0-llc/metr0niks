@@ -33,6 +33,11 @@ namespace Metr0niks.Feedback
         public static bool Queues => QueuesOverride ?? !OnWeb;
 
         static string baseUrl;
+
+        // Play mode with domain reload off keeps statics: a scene's sink, a test's override and an old address never leak into the next run.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Sink = OnWeb ? (IFeedbackSink)new NoSink() : new FeedbackHttpSink(); QueuesOverride = null; baseUrl = null; }
+
         /// Order: HL_FEEDBACK_URL, then the pref hl.web.baseUrl, then DefaultBaseUrl (empty on the web player: relative to the page).
         public static string BaseUrl
         {

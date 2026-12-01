@@ -596,12 +596,20 @@ namespace Hardlight.Runtime
         void RoomEdges()
         {
             var now = RoomPause;
-            var e = CoopPauseRules.OnRoom(lastRoom, now, IsPaused);
+            var e = CoopPauseRules.OnRoom(lastRoom, now, IsPaused, KeysTaken);
             lastRoom = now;
-            if (e.OpenMenu) SetLocalPause(true);
+            if (e.OpenMenu) { SetLocalPause(true); closeAfterCard = false; }
             if (e.ClearLatched) run.Input.ClearLatched();   // into the countdown and again out of it: nothing pressed before tick N+1 lands (EX-3)
-            if (e.CloseMenu && !SettingsOpen) { if (pause != null && pause.Confirming) pause.SetConfirm(false); SetLocalPause(false); }
+            if (e.CloseLater && Metr0niks.Feedback.FeedbackModal.OwnsKeys) closeAfterCard = true;   // Settings keeps its old rule: the menu stays
+            if (CoopPauseRules.CloseAfterCard(closeAfterCard, Metr0niks.Feedback.FeedbackModal.OwnsKeys, IsPaused, now)) { closeAfterCard = false; e.CloseMenu = true; }
+            else if (closeAfterCard && (!IsPaused || now == PauseState.Paused)) closeAfterCard = false;
+            if (e.CloseMenu) { if (pause != null && pause.Confirming) pause.SetConfirm(false); SetLocalPause(false); }
         }
+        bool closeAfterCard;
+
+        /// Settings or the feedback modal holds the keyboard: screens under it read no keys and the room's resume does not unmute my mech.
+        public bool KeysTaken => KeysTakenBy(SettingsOpen);
+        public static bool KeysTakenBy(bool settingsOpen) => settingsOpen || Metr0niks.Feedback.FeedbackModal.OwnsKeys;
 
         void CameraFor(Phase ph)
         {

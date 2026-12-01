@@ -121,7 +121,7 @@ namespace Hardlight.Runtime.Ui
                 body.text = now.Text.Substring(0, (int)typed);
             }
             var k = Keyboard.current;
-            if (now != null && k != null)
+            if (now != null && k != null && !Metr0niks.Feedback.FeedbackModal.OwnsKeys)   // the Esc that closes the feedback card does not also skip
             {
                 if (k.escapeKey.wasPressedThisFrame) { EscFrame = Time.frameCount; Skip(); }
                 else if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !BlockerSelected()) Advance();   // the selected blocker takes Enter itself

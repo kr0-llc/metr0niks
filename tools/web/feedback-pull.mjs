@@ -8,6 +8,9 @@ import { defaultData } from './dashboard.mjs';
 
 const fence = s => '```\n' + String(s ?? '').replace(/```/g, "'''").trimEnd() + '\n```';
 export function render(r) {
+  // the modal's reports keep the raid fields (tick, seeds, mech, a box if a scene sends one) in context: read them from there when the top has none
+  const c = r.context && typeof r.context === 'object' ? r.context : {};
+  r = { ...r, tick: r.tick ?? c.tick, raidSeed: r.raidSeed ?? c.raidSeed, districtSeed: r.districtSeed ?? c.districtSeed, mech: r.mech ?? c.mech, box: r.box ?? c.box, inRaid: r.inRaid ?? c.inRaid };
   const b = r.box && typeof r.box === 'object' ? `x ${r.box.x}, y ${r.box.y}, w ${r.box.w}, h ${r.box.h} (0..1 of the image, origin top left)` : 'none';
   // Reports from the shared feedback modal (unity/Assets/Feedback) carry source {game, scene, build, level, platform}, kind, marked and the
   // scene's own context; older Hardlight reports carry only surface, level and the raid fields. Both render.

@@ -187,7 +187,7 @@ namespace Hardlight.Runtime
             dashUsed = 0;
             float phase = calm ? 0f : t * 1.6f;
             Map.Begin(cam, TitleFor());
-            { var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb[KeyMap.Current.Get(Act.Legend)].wasPressedThisFrame && !(HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen())) Map.ToggleLegend(); }   // P3-2: letters typed into the dev console never fold the legend   // L folds the legend out and back (UI S4)
+            { var kb = UnityEngine.InputSystem.Keyboard.current; if (kb != null && kb[KeyMap.Current.Get(Act.Legend)].wasPressedThisFrame && !Metr0niks.Feedback.FeedbackModal.OwnsKeys && !(HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen())) Map.ToggleLegend(); }   // P3-2: letters typed into the dev console never fold the legend   // L folds the legend out and back (UI S4)
             Map.SetCastSlots(Ui.PlayerWords.CastSlots(LocalMech != null ? LocalMech.Loadout : null));
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);

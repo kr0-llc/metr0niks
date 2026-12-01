@@ -511,7 +511,7 @@ namespace Hardlight.Runtime.Ui
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && game != null && !game.SettingsOpen)
+            if (k != null && game != null && !game.KeysTaken)
             {
                 if (k.qKey.wasPressedThisFrame || k.digit1Key.wasPressedThisFrame) SetTab(Tab.Posters);
                 else if (k.eKey.wasPressedThisFrame || k.digit2Key.wasPressedThisFrame) SetTab(Tab.Monsters);

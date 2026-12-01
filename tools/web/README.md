@@ -93,7 +93,7 @@ Look: the Metr0niks look (ink, cream panels, hot pink, halftone, the display fon
 
 ## feedback:pull
 
-`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with Game, Scene, Kind, Marked, text, level, build, surface, tick, box, the scene's Context as a JSON block and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
+`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with Game, Scene, Kind, Marked, text, level, build and surface; Tick, Seeds, Mech and Box, read from the top of an old Hardlight report or from a modal report's context when it has them; the scene's Context as a JSON block and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
 
 ## feedback:push and feedback:route
 

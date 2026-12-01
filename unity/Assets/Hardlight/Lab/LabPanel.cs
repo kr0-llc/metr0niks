@@ -22,6 +22,9 @@ namespace Hardlight.Lab
         public LabMode Mode = LabMode.Arena;
         public LabPossess Possess { get; private set; }
         public bool SidebarOpen, CombatOn = true;
+        /// One of the panel's own text fields (preset name, slider filter) has the keyboard: a typed ? there is text, not feedback.
+        public bool TextFocused { get; private set; }
+        const string PresetField = "lab.preset", FindField = "lab.find";
         public bool Modal;                              // the feedback form is up (LabFeedback): the mouse is free and the mech holds still, like the sidebar
         public LabFeedback Feedback { get; private set; }
         bool Ui => SidebarOpen || Modal;
@@ -128,7 +131,8 @@ namespace Hardlight.Lab
         // ---- IMGUI
         void OnGUI()
         {
-            if (runner == null || runner.Raid == null || Metr0niks.Feedback.FeedbackModal.Capturing) return;   // the feedback screenshot is taken with the Lab's panel hidden
+            if (runner == null || runner.Raid == null || Metr0niks.Feedback.FeedbackModal.Capturing) { TextFocused = false; return; }   // the feedback screenshot is taken with the Lab's panel hidden
+            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == PresetField || f == FindField; }
             LabUi.Begin(out float w, out float h);
             DrawTop(w);
             DrawStrip(w, h);
@@ -264,7 +268,7 @@ namespace Hardlight.Lab
             GUILayout.Label("PRESETS", LabUi.Heading);
             GUILayout.Label("Saving writes the preset and a row in tuning-runs/lab-presets.jsonl: the preset name and the note are committed to the repo.", LabUi.Small);
             GUILayout.BeginHorizontal();
-            presetName = GUILayout.TextField(presetName);
+            GUI.SetNextControlName(PresetField); presetName = GUILayout.TextField(presetName);
             if (GUILayout.Button("Save", GUILayout.Width(60)))
             {
                 try { Session.Save(LabPaths.Presets, presetName, LabPaths.SweepFile); RefreshPresets(); status = "Saved preset " + presetName + " and added it to the sweep (tuning-runs/lab-presets.jsonl)"; }
@@ -280,7 +284,7 @@ namespace Hardlight.Lab
             GUILayout.BeginArea(r, GUI.skin.box);
             GUILayout.Label("LIVE sliders act at once in the running raid (wave and level numbers on what spawns next). A restart slider would wait for Restart (left panel); the district and level do. Orange: changed. r: back to default.", LabUi.Small);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Find", GUILayout.Width(40)); filter = GUILayout.TextField(filter);
+            GUILayout.Label("Find", GUILayout.Width(40)); GUI.SetNextControlName(FindField); filter = GUILayout.TextField(filter);
             if (GUILayout.Button("x", GUILayout.Width(26))) filter = "";
             onlyChanged = LabUi.Check(onlyChanged, "changed");
             GUILayout.EndHorizontal();

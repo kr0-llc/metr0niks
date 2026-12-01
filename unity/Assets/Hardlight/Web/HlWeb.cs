@@ -87,6 +87,11 @@ namespace Hardlight.Web
         /// Feedback itself goes through FeedbackIntake (unity/Assets/Feedback), which resolves the same address.
         public const string DefaultBaseUrl = FeedbackFirestore.BaseUrl;
         static string baseUrl;
+
+        // Domain reload off: a Lab scene stopped mid-run (no OnDestroy) must not leave Surface "lab" on, or the next Hardlight Play sends telemetry.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Surface = null; Override = null; baseUrl = null; }
+
         public static string BaseUrl
         {
             get

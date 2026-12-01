@@ -48,3 +48,4 @@ unity/Assets/Hardlight/Runtime/Feel/Tests/HardlightInteractFeelTests.cs  # does 
 unity/Assets/Hardlight/Tests/HardlightUplinkNoWaveWordsTests.cs  # does not build outside Unity (2026-11-30)
 unity/Assets/Hardlight/Tests/HardlightNetBootTests.cs  # does not build outside Unity (2026-11-30)
 unity/Assets/Hardlight/Net/MapVoteHost.cs  # does not build outside Unity (2026-12-01)
+unity/Assets/Hardlight/Tests/HardlightFeedbackTests.cs  # uses Runtime views and the feedback modal (2026-12-01)

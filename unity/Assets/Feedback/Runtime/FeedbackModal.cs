@@ -44,7 +44,8 @@ namespace Metr0niks.Feedback
         string sourceLine = "";
 
         // posts in flight: the card's own (closes on success) and console quick sends
-        struct Pending { public int Id; public string Json; public bool Card; }
+        struct Pending { public int Id; public string Json; public int Card; }   // Card: the open id of the card that sent it, 0 for SendNow
+        int openId;   // counts cards, so a late result never closes a newer one (review 5)
         readonly List<Pending> pending = new List<Pending>();
         public bool Busy => pending.Count > 0;
 
@@ -80,7 +81,7 @@ namespace Metr0niks.Feedback
         {
             if (Instance != this) return;
             if (IsOpen) Close();
-            Instance = null; Capturing = false; IsOpen = false; Unhook(); KillShot();
+            Instance = null; Capturing = false; IsOpen = false; closedFrame = -1; Unhook(); KillShot();   // gone: it owns no key this frame either
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Instance = null; Capturing = false; IsOpen = false; closedFrame = -1; }
@@ -153,7 +154,7 @@ namespace Metr0niks.Feedback
             KillShot();
             shot = picture;
             orig = shot != null ? shot.GetPixels32() : null; pixels = orig != null ? (Color32[])orig.Clone() : null;
-            Note = ""; Kind = ""; IncludeShot = true; Marked = false; hasLast = false; Status = null;
+            Note = ""; Kind = ""; IncludeShot = true; Marked = false; hasLast = false; Status = null; openId++;
             sourceLine = FeedbackSource.SourceLine(FeedbackSource.GameId, FeedbackSource.Scene, FeedbackSource.LevelNow, FeedbackSource.BuildNow);
             IsOpen = true;
             MuteUgui(true);
@@ -169,6 +170,7 @@ namespace Metr0niks.Feedback
             if (!IsOpen) return;
             IsOpen = false; closedFrame = Time.frameCount;
             KillShot(); Status = null;
+            GUIUtility.keyboardControl = 0;   // the note's focus goes with the card (a stale focus would block a scene's ? check)
             MuteUgui(false);
             FeedbackSource.RaiseClosed();
         }
@@ -196,7 +198,7 @@ namespace Metr0niks.Feedback
         /// SEND: posts the card. The outcome comes through Poll.
         public void Send()
         {
-            if (!IsOpen || pending.Exists(p => p.Card)) return;
+            if (!IsOpen || CardSending) return;
             string png = null;
             if (IncludeShot && shot != null) { try { png = Convert.ToBase64String(shot.EncodeToPNG()); } catch (Exception) { png = null; } }
             Post(Build(Note, Kind, png, IncludeShot && png != null, Marked), true);
@@ -213,10 +215,12 @@ namespace Metr0niks.Feedback
             }.ToJson();
         }
 
+        bool CardSending => pending.Exists(p => p.Card == openId && p.Card != 0);
+
         void Post(string json, bool card)
         {
             int id = FeedbackIntake.Post(json);
-            if (id > 0) { pending.Add(new Pending { Id = id, Json = json, Card = card }); if (card) Status = Sending; return; }
+            if (id > 0) { pending.Add(new Pending { Id = id, Json = json, Card = card ? openId : 0 }); if (card) Status = Sending; return; }
             Failed(json, card);
         }
 
@@ -225,16 +229,19 @@ namespace Metr0niks.Feedback
             if (FeedbackIntake.Queues)
             {
                 if (FeedbackIntake.Queue(json)) { Done(Saved, card); return; }
-                Status = NotSaved; if (!card) ShowToast(NotSaved);
+                SetStatus(NotSaved, card); if (!card) ShowToast(NotSaved);
                 return;
             }
-            Status = NotSent; if (!card) ShowToast("Not sent");   // the card stays open with its text
+            SetStatus(NotSent, card); if (!card) ShowToast("Not sent");   // the card stays open with its text
         }
+
+        // a result that is not the open card's (SendNow, a cancelled card) leaves the open card's status line alone
+        void SetStatus(string word, bool card) { if (card || !IsOpen) Status = word; }
 
         void Done(string word, bool card)
         {
             if (card) Close();                             // Close clears Status, so the outcome is set after it
-            Status = word; ShowToast(word);
+            SetStatus(word, card); ShowToast(word);
         }
 
         /// Reads the posts in flight (every frame; tests call it after Send).
@@ -245,8 +252,9 @@ namespace Metr0niks.Feedback
                 var p = pending[i]; int st = FeedbackIntake.Status(p.Id);
                 if (st == 0) continue;
                 pending.RemoveAt(i);
-                if (st == 1) Done(Sent, p.Card && IsOpen);
-                else Failed(p.Json, p.Card && IsOpen);
+                bool mine = p.Card != 0 && p.Card == openId && IsOpen;   // a card cancelled while sending: its result only toasts
+                if (st == 1) Done(Sent, mine);
+                else Failed(p.Json, mine);
             }
         }
 
@@ -315,7 +323,7 @@ namespace Metr0niks.Feedback
             var card = new Rect(sz.x / 2f - 520, sz.y / 2f - 400, 1040, 800);
             FeedbackStyle.Card(card);
             FeedbackStyle.Text(new Rect(card.x + 30, card.y + 14, 600, 70), "SEND FEEDBACK", FeedbackStyle.Title);
-            FeedbackStyle.Text(new Rect(card.x + 640, card.y + 14, 370, 70), "<color=#9aa3b8>F2 or Esc closes</color>", new GUIStyle(FeedbackStyle.Small) { alignment = TextAnchor.MiddleRight });
+            FeedbackStyle.Text(new Rect(card.x + 640, card.y + 14, 370, 70), "<color=#9aa3b8>F2 or Esc closes</color>", FeedbackStyle.SmallRight);
 
             float rx = card.x + 660;
             if (shot != null)
@@ -352,14 +360,14 @@ namespace Metr0niks.Feedback
                     if (FeedbackStyle.Chip(new Rect(card.x + 30 + i * (cw + gap), card.y + 482, cw, 52), (kinds[i] ?? "").ToUpperInvariant(), Kind == kinds[i])) Kind = Kind == kinds[i] ? "" : kinds[i];
             }
             FeedbackStyle.Text(new Rect(card.x + 30, card.y + 545, 400, 40), "<b>What did you see?</b>");
-            FeedbackStyle.Text(new Rect(card.x + 700, card.y + 545, 310, 40), $"<color=#9aa3b8>{Note.Length}/{FeedbackReport.MaxText}</color>", new GUIStyle(FeedbackStyle.Label) { alignment = TextAnchor.MiddleRight });
+            FeedbackStyle.Text(new Rect(card.x + 700, card.y + 545, 310, 40), $"<color=#9aa3b8>{Note.Length}/{FeedbackReport.MaxText}</color>", FeedbackStyle.LabelRight);
             GUI.SetNextControlName("fb-note");
             var prev = GUI.backgroundColor; GUI.backgroundColor = FeedbackStyle.NoteBg;
             Note = GUI.TextArea(new Rect(card.x + 30, card.y + 585, 980, 115), Note ?? "", FeedbackReport.MaxText, FeedbackStyle.Field);
             GUI.backgroundColor = prev;
             if (GUI.GetNameOfFocusedControl() == "") GUI.FocusControl("fb-note");
 
-            bool sending = pending.Exists(p => p.Card);
+            bool sending = CardSending;
             if (FeedbackStyle.Button(new Rect(card.x + 30, card.y + 715, 300, 70), sending ? "SENDING" : "SEND", sending ? FeedbackStyle.Grey : FeedbackStyle.Pink, 36) && !sending) Send();
             if (FeedbackStyle.Button(new Rect(card.x + 350, card.y + 715, 300, 70), "CANCEL", FeedbackStyle.Dark, 34)) Close();
             if (!string.IsNullOrEmpty(Status)) FeedbackStyle.Text(new Rect(card.x + 670, card.y + 715, 340, 70), "<color=#ff4f9a>" + Status + "</color>");

@@ -321,6 +321,29 @@ namespace Metr0niks.Feedback.Tests
             m.Close(); Assert.IsFalse(FeedbackModal.IsOpen); Assert.IsTrue(FeedbackModal.OwnsKeys, "the frame it closed on still belongs to it");
         }
 
+        [Test] public void Card_ALateResultNeverClosesANewerCard()
+        {
+            FeedbackIntake.BaseUrl = "http://example.test";
+            var m = FeedbackModal.Ensure(); m.Open(null); m.Note = "first"; sink.Result = 0; m.Send();
+            Assert.AreEqual(FeedbackModal.Sending, m.Status);
+            m.Close(); m.Open(null); m.Note = "second, still typing";
+            Assert.IsNull(m.Status, "the new card is not Sending");
+            sink.Result = 1; m.Poll();
+            Assert.IsTrue(FeedbackModal.IsOpen, "the first post's Sent does not close the second card");
+            Assert.AreEqual("second, still typing", m.Note); Assert.AreEqual(FeedbackModal.Sent, m.Toast, "it only toasts"); Assert.IsNull(m.Status, "the new card's line is untouched");
+            m.Send(); Assert.AreEqual(2, sink.Posts.Count, "the new card can send");
+            m.Close();
+        }
+
+        [Test] public void Style_TheCardFitsAShortOrNarrowWindow()
+        {
+            Assert.AreEqual(1f, FeedbackStyle.ScaleFor(1920, 1080), 1e-4f);
+            float s = FeedbackStyle.ScaleFor(960, 540);
+            Assert.LessOrEqual(800f * s, 540f, "the 800-high card fits a 540 px tall window"); Assert.LessOrEqual(1040f * s, 960f);
+            s = FeedbackStyle.ScaleFor(800, 1200);
+            Assert.LessOrEqual(1040f * s, 800f, "a narrow window scales by width");
+        }
+
         [Test] public void Card_PenMarksTheShotAndClearMarksPutsItBack()
         {
             var tex = new Texture2D(200, 100, TextureFormat.RGBA32, false);

@@ -21,7 +21,7 @@ namespace Hardlight.Lab
         void Awake()
         {
             HlWeb.Surface = SurfaceId;
-            FeedbackSource.Register(Game, build: () => Hardlight.Netplay.HlBuild.Id, level: Level, context: Json, textFocus: () => GUIUtility.keyboardControl != 0,
+            FeedbackSource.Register(Game, build: () => Hardlight.Netplay.HlBuild.Id, level: Level, context: Json, textFocus: () => Panel != null && Panel.TextFocused && GUIUtility.keyboardControl != 0,
                 opened: Opened, closed: Closed, cameraFor: () => HlRunner.Instance != null ? HlRunner.Instance.Cam : null, systemText: Hardlight.Runtime.Diag.BugReport.SystemText);
             FeedbackSource.Uid = () => HlWeb.Uid;
             FeedbackModal.Ensure();

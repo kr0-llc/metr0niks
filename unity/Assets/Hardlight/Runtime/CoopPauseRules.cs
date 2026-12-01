@@ -24,19 +24,28 @@ namespace Hardlight.Runtime
             return FormClose.CloseLocal;
         }
 
-        public struct Edge { public bool OpenMenu, CloseMenu, ClearLatched; }
+        public struct Edge { public bool OpenMenu, CloseMenu, CloseLater, ClearLatched; }
 
         /// The room went from last to now. A pause opens my pause screen; the countdown (or a pause that ended straight to running) closes
         /// it; leaving Paused clears latched input, and so does the countdown's end (EX-3: presses made during the countdown never land).
-        public static Edge OnRoom(PauseState last, PauseState now, bool menuOpen)
+        /// While Settings or the feedback card holds the keys (keysTaken) the close waits (CloseLater): my mech stays muted and the cursor
+        /// free while I type, so a partner's resume never drives my mech with the note's keys.
+        public static Edge OnRoom(PauseState last, PauseState now, bool menuOpen, bool keysTaken = false)
         {
             var e = new Edge();
             if (last == now) return e;
             e.OpenMenu = now == PauseState.Paused && !menuOpen;
             e.ClearLatched = now != PauseState.Paused;
-            e.CloseMenu = menuOpen && (now == PauseState.Resuming || (now == PauseState.Running && last == PauseState.Paused));
+            bool close = menuOpen && (now == PauseState.Resuming || (now == PauseState.Running && last == PauseState.Paused));
+            e.CloseMenu = close && !keysTaken;
+            e.CloseLater = close && keysTaken;
             return e;
         }
+
+        /// A close the room asked for while the feedback card was up happens once the card lets the keys go, if my menu is still open and
+        /// the room has not paused again.
+        public static bool CloseAfterCard(bool deferred, bool keysTaken, bool menuOpen, PauseState room) =>
+            deferred && !keysTaken && menuOpen && room != PauseState.Paused;
     }
 
     /// The game freeing the cursor on its own (dev console, raid end, a menu it opens): tells the web bridge first, so the pointer-lock

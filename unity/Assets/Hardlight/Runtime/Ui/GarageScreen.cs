@@ -1351,10 +1351,13 @@ namespace Hardlight.Runtime.Ui
             return null;
         }
 
+        /// The garage reads its keys only on its own screen, with no Settings or feedback card over it (a note's Q/E/WASD/Enter never
+        /// switches tabs or buys) and no dev console open (letters typed there never switch tabs).
+        public static bool ReadsKeys(bool inGarage, bool keysTaken, bool consoleOpen) => inGarage && !keysTaken && !consoleOpen;
+
         void Update()
         {
-            if (game == null || game.Phase != Phase.Garage || game.SettingsOpen) return;
-            if (HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen()) return;   // letters typed into the dev console never switch tabs
+            if (game == null || !ReadsKeys(game.Phase == Phase.Garage, game.KeysTaken, HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen())) return;
             var k = Keyboard.current;
             if (k != null)
             {
