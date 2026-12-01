@@ -703,9 +703,9 @@ namespace Hardlight.Runtime.Ui
             slotPanel.gameObject.SetActive(false);
         }
 
-        /// GDD-D222 (1): TO METR0NIKS (the city map) in solo, with or without an op in progress: the op's missions start from the map. BACK TO
-        /// LOBBY in the co-op garage. At a rest stop the button keeps its route: DROP IN when a raid is next, else the rest stop.
-        public static string DropLabel(bool coop, bool raidNext, bool restStop) => coop ? "BACK TO LOBBY" : restStop ? (raidNext ? "DROP IN" : PlayerWords.UnknownStopCaps) : PlayerWords.ToMetr0niks;
+        /// GDD-D222 (1): TO METR0NIKS (the city map) in solo, with or without an op in progress: the op's missions start from the map. In the
+        /// co-op garage too: the room's shared map (GDD-D232, slice D). At a rest stop the button keeps its route: DROP IN when a raid is next, else the rest stop.
+        public static string DropLabel(bool coop, bool raidNext, bool restStop) => coop ? PlayerWords.ToMetr0niks : restStop ? (raidNext ? "DROP IN" : PlayerWords.UnknownStopCaps) : PlayerWords.ToMetr0niks;
 
         /// GDD-D222 (1): a solo press goes to the city map, with or without an op in progress; only a rest stop keeps its own route.
         public static bool OpensMap(Campaign c) => c != null && !c.AtRestStop;
@@ -718,7 +718,7 @@ namespace Hardlight.Runtime.Ui
 
         void DropPressed()
         {
-            if (game.InCoop) { game.ReturnToLobby(); return; }
+            if (game.InCoop) { game.OpenCoopMap(); return; }   // GDD-D232: the room's shared map
             string held = DropBlocker?.Invoke();   // cfc7b895: DROP IN always answers; a held drop says what is missing
             if (!string.IsNullOrEmpty(held)) { dropNote.text = held; return; }
             if (OpensMap(game.Campaign)) { game.ShowCityMap(); return; }   // GDD-D222 (1): TO METR0NIKS always opens the city map; START or RESUME there

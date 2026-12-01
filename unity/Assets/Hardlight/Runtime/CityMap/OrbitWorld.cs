@@ -48,6 +48,28 @@ namespace Hardlight.Runtime.CityMap
         /// Step i's node, in world space (after SetRoute).
         public Vector3 NodeWorld(int i) => stepWorld[i];
         public int NodeCount => stepWorld.Length;
+        /// Co-op cursors (slice D, TDD-D56): the planet's centre and the district's origin, the frames a partner's pointer is sent in.
+        public Vector3 PlanetCentre => planet.position;
+        public Vector3 DistrictOrigin => district.position;
+        /// The pointer's ray (screen pixels) hits the planet: the near hit, in world space.
+        public bool RayPlanet(Vector2 screen, out Vector3 hit)
+        {
+            var ray = Cam.ScreenPointToRay(screen); var oc = ray.origin - planet.position;
+            float b = Vector3.Dot(oc, ray.direction), c = oc.sqrMagnitude - R * R, disc = b * b - c;
+            hit = default; if (disc < 0f) return false;
+            float t = -b - Mathf.Sqrt(disc); if (t < 0f) return false;
+            hit = ray.origin + ray.direction * t; return true;
+        }
+        /// The pointer's ray hits the district's ground (its street plane), in world space.
+        public bool RayGround(Vector2 screen, out Vector3 hit)
+        {
+            var ray = Cam.ScreenPointToRay(screen); hit = default;
+            if (Mathf.Abs(ray.direction.y) < 1e-4f) return false;
+            float t = (district.position.y - ray.origin.y) / ray.direction.y; if (t < 0f) return false;
+            hit = ray.origin + ray.direction * t; return true;
+        }
+        /// A point on the planet's surface faces the camera (a partner's cursor on the far side hides).
+        public bool FacesCamera(Vector3 onPlanet) => Vector3.Dot(onPlanet - planet.position, Cam.transform.position - onPlanet) > 0f;
         public Vector3 InsertionWorld => district.position + new Vector3(DistrictLayout.Insertion.x, 0f, DistrictLayout.Insertion.y);
 
         void Build()

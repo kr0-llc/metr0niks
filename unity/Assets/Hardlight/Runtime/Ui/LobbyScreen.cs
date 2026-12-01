@@ -83,7 +83,7 @@ namespace Hardlight.Runtime.Ui
             lvlUp = HlUi.Button(r, "+", new Vector2(300, -200), new Vector2(80, 70), HlUi.Dark, () => { if (link.Host != null) game.HostPickedLevel(link.Host.HostLevel + 1); }, 44);
             countText = HlUi.Label(r, "", 70, PInk.Pink, new Vector2(560, -200), new Vector2(300, 90), TextAnchor.MiddleCenter, true, 3f);
             ready = HlUi.Button(r, "READY", new Vector2(-485, -310), new Vector2(340, 92), PInk.Pink, ToggleReady, 46);
-            garage = HlUi.Button(r, "GARAGE", new Vector2(-135, -310), new Vector2(300, 92), HlUi.Dark, () => game.OpenGarageFromLobby(), 40);
+            garage = HlUi.Button(r, PlayerWords.ToMetr0niks, new Vector2(-135, -310), new Vector2(300, 92), PInk.Pink, () => game.OpenCoopMap(), 30);   // GDD-D232: the room's shared city map (its garage is a marker there)
             start = HlUi.Button(r, "START", new Vector2(215, -310), new Vector2(340, 92), PInk.Pink, StartClicked, 46);
             leave = HlUi.Button(r, "LEAVE", new Vector2(535, -310), new Vector2(240, 92), HlUi.Dark, () => game.LeaveLobby(), 40);
             hint = HlUi.Label(r, "", 28, HlUi.Ink0, new Vector2(0, -385), new Vector2(1400, 40));
@@ -212,7 +212,7 @@ namespace Hardlight.Runtime.Ui
             HlUi.SetText(ready, iAmReady ? "NOT READY" : "READY");
             start.gameObject.SetActive(host != null);
             if (host != null) { start.interactable = host.CanStart || host.CountdownLeft >= 0; HlUi.SetText(start, host.CountdownLeft >= 0 ? "CANCEL" : "START"); }
-            hint.text = host != null ? (host.AllReady ? "Everyone is ready. Press START." : "Refit in the GARAGE, then press READY. START opens when everyone is ready.") : "Refit in the GARAGE, then press READY. The host starts the mission.";
+            hint.text = host != null ? (host.AllReady ? "Everyone is ready. Press START." : "Plan the hit on the city map. Refit in the garage there, then READY. START opens when everyone is ready.") : "Plan the hit on the city map. Refit in the garage there, then READY. The host starts the mission.";
         }
     }
 }

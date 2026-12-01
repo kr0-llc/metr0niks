@@ -11,8 +11,8 @@ namespace Hardlight.Runtime
     // this one file so they are easy to change.
     public sealed partial class HlGame
     {
-        public bool InCoop => Link != null && Link.Feed != null && (Phase == Phase.Lobby || (Phase == Phase.Garage && coopGarage));
-        bool coopGarage, netEndHandled, hostLevelTouched;
+        public bool InCoop => Link != null && Link.Feed != null && (Phase == Phase.Lobby || (Phase == Phase.Garage && coopGarage) || (Phase == Phase.CityMap && coopMap));
+        bool coopGarage, coopMap, netEndHandled, hostLevelTouched;
 
         public string PilotName
         {
@@ -28,7 +28,7 @@ namespace Hardlight.Runtime
         {
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped) RollSeed(); else ApplySeed();
-            garageRoot.gameObject.SetActive(false); Phase = Phase.Lobby; coopGarage = false; run.Paused = true; run.CameraFree = true; SetHud(false);
+            garageRoot.gameObject.SetActive(false); Phase = Phase.Lobby; coopGarage = false; coopMap = false; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); splash.Show(false); report.Show(false); garage.Show(false); lobby.Show(true);
             Cursor.lockState = CursorLockMode.None;
         }
@@ -61,6 +61,57 @@ namespace Hardlight.Runtime
         public void HostPickedLevel(int level) { if (Link.Host == null) return; hostLevelTouched = true; Link.Host.SetLevel(level); }
 
         public void OpenGarageFromLobby() { coopGarage = true; ShowGarage(); }
+
+        // ---- the shared city map (slice D, GDD-D232, TDD-D56): both pilots on one map, each other's cursors
+
+        /// The room is up and in its lobby phase (this machine is its host, or a welcomed guest): the map is shared.
+        public bool CoopMapLive => Link != null && Link.Peer != null && Link.Peer.Phase == NetPhase.Lobby && (Link.Host != null || (Link.Client != null && Link.Client.Welcomed));
+        /// The room's TO METR0NIKS (the lobby and the co-op garage): this pilot opens the room's map, as the host's machine holds it.
+        public void OpenCoopMap()
+        {
+            if (Campaign == null) NewCampaign();
+            if (!CoopMapLive) { ShowCityMap(); return; }
+            coopMap = true; coopGarage = false;
+            CoopMapTick();                                 // the map is the room's before it shows (Shared, Remote)
+            ShowOpPhase(Phase.CityMap);
+            if (Link.Client != null && Link.Client.MapBytes != null) cityMap.TakeState(Link.Client.MapBytes, true);   // a guest lands where the room is
+        }
+        /// GO TO GARAGE on the map, or Esc in orbit: this pilot's own garage; the co-op garage while the room is up.
+        public void MapToGarage()
+        {
+            if (coopMap && CoopMapLive) coopGarage = true;
+            coopMap = false;
+            ShowGarage();
+        }
+
+        readonly CursorGate cursorGate = new CursorGate();
+        Action<MapIntent, int> sendIntent;
+
+        // Every frame in a net session: the map's state between host and guests, and this pilot's pointer (TDD-D56).
+        void CoopMapTick()
+        {
+            if (cityMap == null) return;
+            bool live = CoopMapLive;
+            cityMap.Shared = live;
+            if (!live) { cityMap.Remote = null; cursorGate.Reset(); return; }
+            if (Link.Host != null)
+            {
+                cityMap.Remote = null;
+                while (Link.Host.TakeMapIntent(out int slot, out byte k, out byte arg)) cityMap.ApplyRemote(slot, (MapIntent)k, arg);
+                cityMap.PrimeShared();
+                Link.Host.SetMapState(cityMap.Map.Encode());   // sent only when it changed
+            }
+            else
+            {
+                if (sendIntent == null) sendIntent = (k, a) => { if (Link != null && Link.Client != null) Link.Client.SendMapIntent((byte)k, (byte)Mathf.Clamp(a, 0, 255)); };
+                cityMap.Remote = sendIntent;
+                if (Link.Client.TakeMapState(out var b) && Phase == Phase.CityMap) cityMap.TakeState(b);
+            }
+            var m = UnityEngine.InputSystem.Mouse.current;
+            var c = Phase == Phase.CityMap && coopMap && m != null ? cityMap.PointerCursor(m.position.ReadValue()) : default;
+            cursorGate.Offer(c);
+            if (cursorGate.Take(Time.unscaledTimeAsDouble, out var send)) Link.Peer.SendCursor(send);
+        }
         public void ReturnToLobby() { coopGarage = false; PushPilot(); OpenLobby(); }
 
         // Back out of the lobby or the entry screen. From a room it leaves the room and shows the entry screen again.
@@ -85,7 +136,7 @@ namespace Hardlight.Runtime
             Save(save);                                    // EX-1: the in-raid mark is on disk before the first tick
             run.StartNetRaid(setup, feed); StampPartners(feed);
             AfterOpStart(false);
-            Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false;
+            Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false; coopMap = false;
             title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
             run.CameraFree = false; run.Paused = false;
             run.Hud.Partner.Names = Names(feed);
@@ -119,7 +170,8 @@ namespace Hardlight.Runtime
         void NetTick()
         {
             var feed = Link.Feed;
-            if (feed == null) return;
+            if (feed == null) { if (cityMap != null && cityMap.Shared) { cityMap.Shared = false; cityMap.Remote = null; } return; }
+            CoopMapTick();                                 // slice D: the shared map and the cursors
             if (Phase != Phase.Raid && Campaign != null && Campaign.CoopEndPending) TakeRoomEnd();   // round 4: a crashed pilot back in the room's lobby
             if (run.NetLive) run.Hud.Partner.Pings = Pings(feed);
             if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
@@ -200,7 +252,7 @@ namespace Hardlight.Runtime
                 Link.Leave(); run.EndNet(); ShowGarage(); return;
             }
             netEndHandled = true;
-            if (Phase == Phase.Lobby || Phase == Phase.Garage) { Link.Leave(); run.EndNet(); OpenLobby(); }
+            if (Phase == Phase.Lobby || Phase == Phase.Garage || (Phase == Phase.CityMap && coopMap)) { coopMap = false; Link.Leave(); run.EndNet(); OpenLobby(); }
         }
 
         // The raid is over for this machine (kr0, 2026-11-07: "the lobby should continue"): the room goes back to its lobby on the

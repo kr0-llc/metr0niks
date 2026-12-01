@@ -138,6 +138,45 @@ namespace Hardlight.Netplay
 
         public void CancelStart() { if (CountdownLeft >= 0) { CountdownLeft = -1; dirty = true; } }
 
+        // ---- the co-op city map (protocol 117, GDD-D232, TDD-D56): the host owns the map's state (the game's CityMapState, encoded), takes the
+        // guests' intents in arrival order (last action wins) and relays every pilot's cursor at most 10 a second per slot (MapSync).
+
+        byte[] mapBytes; double lastMap;
+        readonly Queue<(int slot, byte kind, byte arg)> mapIntents = new Queue<(int, byte, byte)>();
+        readonly CursorGate[] relay = { new CursorGate(MapSync.Interval, false), new CursorGate(MapSync.Interval, false), new CursorGate(MapSync.Interval, false), new CursorGate(MapSync.Interval, false) };
+        /// The map state the room last heard (null until the game sets one).
+        public byte[] MapBytes => mapBytes;
+        /// The game's map state changed: every guest hears it now (and again each second while the room is in its lobby, and right after a Welcome).
+        public void SetMapState(byte[] encoded)
+        {
+            if (encoded == null || (mapBytes != null && SameBytes(encoded, mapBytes))) return;
+            mapBytes = (byte[])encoded.Clone();
+            if (Phase == NetPhase.Lobby) BroadcastMap(Clock());
+        }
+        void BroadcastMap(double now) { lastMap = now; var m = MapSync.StateMsg(mapBytes); foreach (var kv in slotOf) Send(kv.Key, m); }
+        static bool SameBytes(byte[] a, byte[] b) { if (a.Length != b.Length) return false; for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false; return true; }
+        /// A guest's map intent, oldest first (the game applies it through CityMapState and sets the new state).
+        public bool TakeMapIntent(out int slot, out byte kind, out byte arg)
+        {
+            if (mapIntents.Count == 0) { slot = -1; kind = 0; arg = 0; return false; }
+            var t = mapIntents.Dequeue(); slot = t.slot; kind = t.kind; arg = t.arg; return true;
+        }
+        public override void SendCursor(MapCursor c)
+        {
+            if (Phase != NetPhase.Lobby) return;
+            c.Slot = 0; var m = MapSync.CursorMsg(c);
+            foreach (var kv in slotOf) Send(kv.Key, m);
+        }
+        void RelayCursors(double now)
+        {
+            for (int s = 1; s < relay.Length; s++)
+            {
+                if (!relay[s].Take(now, out var c)) continue;
+                var m = MapSync.CursorMsg(c);
+                foreach (var kv in slotOf) if (kv.Value != s) Send(kv.Key, m);
+            }
+        }
+
         // ---- the raid
 
         void BeginRaid()
@@ -164,7 +203,7 @@ namespace Hardlight.Netplay
             closed = 0; log.Clear(); hostHash.Clear(); clientHash.Clear(); CountdownLeft = -1;
             Frames.Reset(); raidStart = Clock(); LastFrameAt = raidStart;
             heldSetup = setup; PendingSetup = null; Phase = NetPhase.Raid; SyncTarget = 0;   // QA-1: the host's own setup waits for the next Pump (ReleaseHeldSetup)
-            pause.Begin(); ClearPause();
+            pause.Begin(); ClearPause(); ClearCursors(); foreach (var g in relay) g.Reset();
             foreach (var kv in slotOf) { SendStart(kv.Key); }
         }
 
@@ -196,7 +235,7 @@ namespace Hardlight.Netplay
                     slotOf.Clear(); foreach (var kv in fix) slotOf[kv.Key] = kv.Value;
                 }
             for (int i = 0; i < PilotList.Count; i++) { PilotList[i].Slot = i; PilotList[i].Ready = false; pending[i].Clear(); last[i] = default; }
-            Players = PilotList.Count; Quiet = false; dirty = true;
+            Players = PilotList.Count; Quiet = false; dirty = true; ClearCursors(); foreach (var g in relay) g.Reset();
         }
 
         // ---- how the room's last raid ended, per pilot (GDD-D158 round 4; exploit-hunter EX-1, EX-2): a pilot who dropped or crashed mid-mission
@@ -339,6 +378,8 @@ namespace Hardlight.Netplay
                 }
                 lastLobbyTick = now;
                 if (dirty || now - lastLobby > 1.0) BroadcastLobby(now);
+                if (mapBytes != null && now - lastMap > 1.0) BroadcastMap(now);   // protocol 117: the map state each second (TDD-D56)
+                RelayCursors(now);
             }
             else if (Phase == NetPhase.Raid)
             {
@@ -445,7 +486,7 @@ namespace Hardlight.Netplay
                 PilotList.RemoveAt(slot); pending.RemoveAt(slot); last.RemoveAt(slot); leftAt.RemoveAt(slot);
                 for (int i = 0; i < PilotList.Count; i++) PilotList[i].Slot = i;
                 var fix = new Dictionary<int, int>(); foreach (var kv in slotOf) fix[kv.Key] = kv.Value > slot ? kv.Value - 1 : kv.Value; slotOf.Clear(); foreach (var kv in fix) slotOf[kv.Key] = kv.Value;
-                CountdownLeft = -1; dirty = true; Say(NetErr.PilotLeft, p.Name);
+                CountdownLeft = -1; dirty = true; ClearCursors(); foreach (var g in relay) g.Reset(); Say(NetErr.PilotLeft, p.Name);   // slots moved down: no cursor keeps an old slot
             }
             else if (Phase == NetPhase.Raid)
             {
@@ -483,6 +524,14 @@ namespace Hardlight.Netplay
                 case MsgKind.Pause: if (Phase == NetPhase.Raid) AskPause(slot, r.B() != 0, now, peer); break;
                 case MsgKind.Hash: if (Phase == NetPhase.Raid) OnClientHash(slot, r.I(), r.U()); break;   // a late hash after the raid ended is dropped
                 case MsgKind.Bye: T.Kick(peer); OnGone(peer, now); break;
+                case MsgKind.MapIntent:   // protocol 117: a guest's click on the shared map, applied by the game in arrival order
+                    { r.S(); byte k = r.B(), a = r.B(); if (Phase == NetPhase.Lobby && mapIntents.Count < 64) mapIntents.Enqueue((slot, k, a)); break; }
+                case MsgKind.Cursor:      // protocol 117: a guest's pointer: kept for the host's view and relayed to the others (10 a second per slot)
+                    {
+                        var c = MapSync.ReadCursor(r); c.Slot = (byte)slot;   // the slot is the connection's, never the message's
+                        if (Phase == NetPhase.Lobby && TakeCursor(c)) relay[slot].Offer(c);
+                        break;
+                    }
             }
         }
 
@@ -526,6 +575,7 @@ namespace Hardlight.Netplay
             slotOf[peer] = slot; tokenOf[peer] = token; dirty = true; CountdownLeft = -1;
             var e = EndFor(token);   // protocol 33 (round 4): how this pilot's last raid in the room ended, for a pilot who missed its end
             Send(peer, new W(MsgKind.Welcome).I(slot).Str(BuildId).B(e.End).I(e.Op).I(e.Step).I(e.Crack).Done());
+            if (mapBytes != null) Send(peer, MapSync.StateMsg(mapBytes));   // protocol 117: a late join or a rejoin sees the shared map at once (TDD-D56)
         }
 
         // ---- hashes (plan 2.5)

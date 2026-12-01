@@ -11,6 +11,7 @@ namespace Hardlight.Netplay
     {
         Hello = 1, Reject, Welcome, Lobby, PilotSet, Start, Backlog, Input, Frame, Hash, Bye, Ping, Pong, Cancel,
         Pause,   // protocol 17 (GDD-D139): guest to host on/off byte; host to all state, slot, tick, countdown ms, refused byte
+        MapState, MapIntent, Cursor,   // protocol 117 (GDD-D232, TDD-D56): the co-op city map (MapSync)
     }
 
     // What the host decides for a raid and every machine builds the same Raid from (plan section 2).
