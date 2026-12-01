@@ -171,13 +171,13 @@ namespace Hardlight.Tests
                 var at = new Vector2(s.Pos.x, s.Pos.z);
                 Assert.GreaterOrEqual(Vector2.Distance(at, lc), lr + UndercityLandmark.RingMargin, "out of the Liberation ring");
                 Assert.GreaterOrEqual(Vector2.Distance(at, tc), tr + UndercityLandmark.ZoneMargin, "off the podium fight floor");
-                Assert.GreaterOrEqual(Vector2.Distance(at, UndercityLandmark.MarketAt), UndercityLandmark.MarketRadius, "the square keeps its own masts");
+                Assert.GreaterOrEqual(Vector2.Distance(at, UndercityLandmark.MarketAt), UndercityLandmark.MarketRadius + 8f, "the square keeps its own masts");
                 Assert.Less(s.MastFoot, 3f, "on the street, not the podium deck");
-                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f - s.MastFoot, 6f, "the panel hangs over the stalls and the street furniture");
+                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f - s.MastFoot, 11f - 1e-3f, "the panel clears 11 m (A2)");
             }
-            Assert.That(route, Is.InRange(1, UndercityLandmark.MaxRouteMasts), "ad masts along the routes");
+            Assert.That(route, Is.InRange(1, UndercityLandmark.MaxRouteMasts * UndercityLandmark.Routes.Length), "ad masts along the routes");
             for (int i = 0; i < plan.Count; i++) for (int j = i + 1; j < plan.Count; j++)
-                if (plan[i].Route || plan[j].Route) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(plan[i].Pos.x, plan[i].Pos.z), new Vector2(plan[j].Pos.x, plan[j].Pos.z)), UndercityLandmark.RouteMastGap - 1e-3f);
+                if (plan[i].Route && plan[j].Route) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(plan[i].Pos.x, plan[i].Pos.z), new Vector2(plan[j].Pos.x, plan[j].Pos.z)), UndercityLandmark.RouteMastGap - 1e-3f);
         }
 
         // change 7

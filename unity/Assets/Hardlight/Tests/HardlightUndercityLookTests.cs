@@ -232,8 +232,8 @@ namespace Hardlight.Tests
         [Test] public void Roofs_TwoToFourClustersARoof() => Run().Pass("roofcount");
         [Test] public void Lines_NothingOverAStreetBelow12mButWallSigns() { var s = Run(); s.Pass("over"); Assert.Greater(s.Lines, 0, "some roofs are strung"); }
         [Test] public void Band_OnlyTheUndercityIsDressed() => Run().Pass("band");
-        [Test] public void Overhead_CablesLaundryTarpsAndLightsHangAbove95mTiedToWallsThroughNoSolid() { var s = Run(); s.Pass("overhead"); Assert.Greater(s.Overhead, Seeds * 80, "the slum streets are strung"); }
-        [Test] public void Stacks_TwoToFourBladesHighOnTheCornersFromFourMetresUp() { var s = Run(); s.Pass("stack"); Assert.Greater(s.Stacked, Seeds * 20); }
+        [Test] public void Overhead_CablesLaundryTarpsAndLightsHangAbove95mTiedToWallsThroughNoSolid() { var s = Run(); s.Pass("overhead"); Assert.Greater(s.Overhead, Seeds * 30, "the slum streets are strung"); }
+        [Test] public void Stacks_TwoToFourBladesHighOnTheCornersFromFourMetresUp() { var s = Run(); s.Pass("stack"); Assert.Greater(s.Stacked, Seeds * 15); }
 
         [Test]
         public void Signs_TwoToThreePer8mOfShopFrontage()

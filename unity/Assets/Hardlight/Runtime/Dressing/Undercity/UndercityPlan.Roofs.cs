@@ -297,6 +297,8 @@ namespace Hardlight.Runtime.Dressing
             return y + 1;
         }
 
+        public const float FrameLegsMin = 8f;
+
         // A roof frame sign facing the nearest open edge, set back 2 m, on legs that lift its panel 12 m or more over the street below.
         static void Frame(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list, float setBack = SetBack, float minW = 4f, float maxLegs = FrameLegsMax)
         {
@@ -314,7 +316,7 @@ namespace Hardlight.Runtime.Dressing
             if (w < minW) return;
             float ht = r.Big ? 4.5f + ((h >> 6) & 3) * 0.5f : 2.5f + ((h >> 6) & 3) * 0.5f, depth = 0.5f;
             float baseY = r.Top + 1f;
-            float legs = Mathf.Max(1.5f, lowest + RoofLo - baseY);
+            float legs = Mathf.Max(FrameLegsMin, lowest + RoofLo - baseY);   // C2: the panel's bottom at least 8 m over the roof it stands on (a mech on that roof walks under it)
             if (legs > maxLegs) return;
             var n = HlDressing.Outward(dir);
             float cx = (r.X0 + r.X1) * 0.5f, cz = (r.Z0 + r.Z1) * 0.5f;
@@ -376,7 +378,13 @@ namespace Hardlight.Runtime.Dressing
                     }
                     if (Mathf.Min(a.y, b.y) - sag - under < LineClear) continue;
                     bool laundry = ((h >> 8) & 1) == 0;
-                    if (laundry && !ClothOn) continue;   // K3 and K2: a roof laundry line is a wire with cloth on it; with the cloth off it is dropped, which halves the roof wires
+                    if (laundry)
+                    {
+                        // A1: a roof laundry line only between two slum kit roofs, one in 40 m (1 to 2 a view); otherwise it is dropped (a wire with cloth on it)
+                        float lx = (a.x + b.x) * 0.5f, lz = (a.z + b.z) * 0.5f;
+                        if (!ClothOn || !r.Kit || !other.Kit || !LaundryFree(lx, lz)) continue;
+                        laundrySpots.Add(new Vector2(lx, lz));
+                    }
                     list.Add(new UcPiece
                     {
                         Shape = laundry ? UcShape.LaundryLine : UcShape.CableLine, Band = UcBand.Line, Pos = a, End = b, Sag = sag, Size = new Vector3(LineGauge, 0f, 0f), Dir = -1,

@@ -446,9 +446,13 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// The Undercity look: the profile and the look switch (the Foundry and `undercity off` keep their old rules).
+        static bool UcLook(Ctx c) => c.Lv != null && c.Lv.Profile == ProfileId.Undercity && LookProfile.Undercity;
+
         static bool TryWall(Ctx c, in Cand k, Faction f, bool upgraded, out Board b)
         {
             b = default;
+            if (f == Faction.Commerce && UcLook(c)) return false;   // K2 critic: a Commerce wall board read as a blank cream slab at night (no picture or words is a bug): the Undercity's megacorp ads are the screens, tower, roof boards and poles
             if (HlDressing.FreeRun(c.G, k.X, k.Y, k.Z, k.Dir) < 20) return false;
             int cut = PickCut(f, k.H >> 3);
             float w = 8f + (k.H >> 11) % 5, h = w * 0.75f, slot = BoardRefs.Cuts[cut].Words ? h * 0.18f : 0f;
@@ -570,7 +574,8 @@ namespace Hardlight.Runtime.Dressing
                 var b = p.B; bool spaced = true;
                 foreach (var q in placed) if ((q - b.Foot).sqrMagnitude < 60f * 60f) { spaced = false; break; }
                 if (!spaced) continue;
-                b.Fac = p.K.Band == Band.Avenue || p.K.Band == Band.Podium ? Faction.Commerce : Faction.State; b.Cut = PickCut(b.Fac, p.K.H >> 5);
+                // the podium is State ground: its poles carry State boards in the Undercity (kr0 2026-12-01: no Krew pink and cyan on State pieces); the Foundry keeps its megacorp podium poles
+                b.Fac = p.K.Band == Band.Avenue || (p.K.Band == Band.Podium && !UcLook(c)) ? Faction.Commerce : Faction.State; b.Cut = PickCut(b.Fac, p.K.H >> 5);
                 if (OverBoards(c, b.Dir, Plane(b.Dir, b.Pos), Along(b.Dir, b.Pos) - b.W * 0.5f, Along(b.Dir, b.Pos) + b.W * 0.5f, b.Bottom, b.Top)) continue;
                 if (NearKeepOut(c, b) || ConflictsAny(c, FaceOf(b))) continue;
                 Commit(c, b, false); placed.Add(b.Foot); n++;

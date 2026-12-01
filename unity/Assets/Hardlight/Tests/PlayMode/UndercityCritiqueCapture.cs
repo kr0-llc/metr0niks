@@ -63,6 +63,9 @@ namespace Hardlight.Tests
             ("a5-slum-signs-eye", Lens.Eye, new Vector3(100f, 1f, 300f), 0f, new Vector3(100f, 4.55f, 265f), 6f, 70f),
             ("a6-podium-plaza", Lens.Shoulder, new Vector3(600f, 21f, 200f), 60f, default, 0f, 0f),
             ("a7-kerb-strip-boards", Lens.Shoulder, new Vector3(270f, 1f, 300f), 90f, default, 0f, 0f),
+            // wave 1 (A1): the overhead cloth on seed 4242, looking up a slum side lane from eye level
+            ("a8-laundry-lane", Lens.Eye, new Vector3(260f, 1f, 383f), 180f, new Vector3(260f, 4.55f, 388f), -50f, 70f),   // w1 fix: the laundry (253..266, 14 m, z 381.5) in its court, looking up from the south
+            ("a9-tarp-lane", Lens.Eye, new Vector3(147f, 1f, 72f), 180f, new Vector3(147f, 4.55f, 84f), -20f, 70f),   // w1 fix: the tarp (140..154, 15 m, z 59.5) over the open lane x 140-153
         };
 
         static readonly string[] DayToo = { "h1-high-sw", "h3-high-ne", "r1-spine-junction", "c1-under-deck-relay", "a7-kerb-strip-boards" };

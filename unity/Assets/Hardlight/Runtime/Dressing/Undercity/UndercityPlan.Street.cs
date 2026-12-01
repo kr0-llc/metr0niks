@@ -129,7 +129,10 @@ namespace Hardlight.Runtime.Dressing
             // an awning over it, its bottom at 3 m
             float awn = Mathf.Min(1.6f, b.Kerb);
             if (awn >= 0.5f)
+            {
+                awn = Mathf.Min(awn, AwningProud);   // C1: below 8 m a wall piece stands at most 0.3 m proud
                 list.Add(new UcPiece { Shape = UcShape.Awning, Band = UcBand.Mouth, Pos = b.Face + b.N * (awn * 0.5f) + Vector3.up * 3.1f, Size = new Vector3(3.8f, 0.2f, awn), Dir = b.Dir, Proud = awn, Floor = b.Y, Colour = ((h >> 9) & 1) == 0 ? UcColour.Canvas : UcColour.Structure, Chunk = awnChunk, Cx = b.X, Cy = b.Y, Cz = b.Z, Shop = b.Shop });
+            }
             // the counter and goods at the wall foot (the mech tramples it like a crate)
             float deep = Mathf.Min(2f, b.Kerb, 0.8f + ((h >> 11) & 3) * 0.4f);
             if (deep >= 0.6f)
@@ -163,7 +166,7 @@ namespace Hardlight.Runtime.Dressing
         // ---- S7, Undercity look swarm (BOARD "Undercity look swarm"; critique "Slums read as favela or cyberpunk"): the favela's layers.
 
         /// Nothing hangs lower than this over a street (a mech and the chase camera pass under; lead steering 2026-11-23: 11 m); spans are lanes of 7 to 23 m.
-        public const float HangLow = 11f;
+        public const float HangLow = 12f;   // C2: an absolute 12 m (11 m clear over the 1 m floor)
         public const int SpanMin = 7, SpanMax = 23;
         public const int ClutterShare = 30, AwningShare = 80, PlazaClutterShare = 40, StackShare = 40;   // K2: kerb piles 60 / 88 and corner stacks 75 before
         public const float PileGap = 8f, PileMinFree = 14f;   // K2: a kerb pile only on a street 14 m across, and never within 8 m of another
@@ -239,6 +242,31 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        /// A1 fix: cloth hangs over a slum side lane up to this many metres across (the 16 m fight lane and the wider arterials carry none).
+        public const int ClothMaxF = 15, ClothShare = 100;
+        public const float LaundryHang = 1.1f;   // the tallest garment under its wire (UndercityDressing.Garment)
+        public const uint ClothRows = 3u;   // one row in three of a cloth lane's runs hangs the cloth
+
+        // A lane people walk through: the floor under the whole span is open to 4 m up (no plug box, no stub end), and the lane goes on open at least 5 m
+        // before and after the span's line (so a closed alley stub, which the top-down camera only sees, takes no cloth).
+        static bool WalkLane(Hardlight.Gen.VoxelGrid g, int axis, int v, int u0, int u1)
+        {
+            for (int u = u0; u <= u1; u++)
+                for (int y = 1; y <= 4; y++)
+                    if (g.Get(axis == 0 ? u : v, y, axis == 0 ? v : u) != 0) return false;
+            int um = (u0 + u1) / 2;
+            foreach (int dv in new[] { -5, 5 })
+            {
+                int vv = v + dv;
+                for (int y = 1; y <= 4; y++)
+                    if (g.Get(axis == 0 ? um : vv, y, axis == 0 ? vv : um) != 0) return false;
+            }
+            return true;
+        }
+
+        static float a0x(int axis, int v, int u) => axis == 0 ? u : v + 0.5f;
+        static float a0z(int axis, int v, int u) => axis == 0 ? v + 0.5f : u;
+
         static float Rand01(uint h, int salt) { uint x = (h + (uint)salt * 0x9E3779B1u) * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return (x & 1023u) / 1023f; }
 
         // One run's span at v: its street style (quiet, mid, busy) sets the spacing, the placement hash the chance and the kind.
@@ -254,10 +282,14 @@ namespace Hardlight.Runtime.Dressing
             if (lane) style = Mathf.Max(style, 66);
             if (mkt) style = 70;
             bool thin = (lane || mkt) && !inMk && LookProfile.UcLaneWires;   // District 1 item 1: a fight lane (12 to 18 m) or a round 8 fight street (24 to 40 m) is framed by its lights, never roofed by them; the market keeps its strings
-            int spacing = inMk ? 3 : thin ? LaneWireSpacing : mkt ? (NoR6b ? 9 : 5) : lane ? 3 : style < 30 ? 16 : style < 65 ? 9 : 5;
-            if (last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
+            int spacing = inMk ? 4 : thin ? LaneWireSpacing : mkt ? (NoR6b ? 12 : 10) : lane ? 10 : style < 30 ? 22 : style < 65 ? 16 : 12;   // C2: a string a 10 to 22 m of street (was 3 to 16)
+            // A1 fix: a walkable slum side lane takes cloth by its own roll (ClothShare in 100 of the runs), not by the string's keep roll
             uint h = H(v, u0, u1, 8100 + axis, c.Seed);
-            if ((h % 100u) >= (thin ? LaneWireKeep : lane ? 100u : style < 30 ? 45u : 70u)) return;
+            bool wantCloth = ClothOn && !inMk && !mkt && F >= 7 && F <= ClothMaxF && ((sh >> 12) % 100u) < ClothShare && ((h >> 5) % ClothRows) == 0
+                && g.Get(axis == 0 ? u0 - 1 : v, RefY, axis == 0 ? v : u0 - 1) != 0 && g.Get(axis == 0 ? u1 + 1 : v, RefY, axis == 0 ? v : u1 + 1) != 0   // a wall at both ends (not the map edge)
+                && LaundryFree((a0x(axis, v, u0) + a0x(axis, v, u1)) * 0.5f, (a0z(axis, v, u0) + a0z(axis, v, u1)) * 0.5f) && WalkLane(g, axis, v, u0, u1);
+            if (!wantCloth && last.TryGetValue(key, out int lastV) && v - lastV < spacing) return;
+            if (!wantCloth && (h % 100u) >= (thin ? LaneWireKeep : lane ? 60u : style < 30 ? 35u : 55u)) return;
             int ua = u0 - 1, ub = u1 + 1;
             int ax = axis == 0 ? ua : v, az = axis == 0 ? v : ua, bx = axis == 0 ? ub : v, bz = axis == 0 ? v : ub;
             int upA = SolidUp(g, ax, az, RefY), upB = SolidUp(g, bx, bz, RefY);
@@ -265,18 +297,21 @@ namespace Hardlight.Runtime.Dressing
             int dom = (int)((sh >> 8) % 5u);   // 0 cables, 1 laundry, 2 lights, 3 tarps, 4 mixed
             uint roll = (h >> 10) % 100u;
             uint kind = mkt && !NoR7 ? (uint)((h >> 17) % 3u == 0 ? 10 : (h >> 17) % 3u == 1 ? 45 : 70) : lane ? (uint)(((h >> 17) % 100u) < 32u ? 90 : ((h >> 17) % 100u) < 56u ? 10 : ((h >> 17) % 100u) < 76u ? 45 : 70) : mkt ? ((h >> 17) % 3u == 0 ? 10u : 70u) : dom == 4 || roll >= 50 ? (uint)((h >> 17) % 100u) : (uint)(dom == 0 ? 10 : dom == 1 ? 45 : dom == 2 ? 70 : 90);
-            bool tarp = kind >= 84 && F >= 8 && F <= 18 && style >= 30;
+            if (wantCloth) kind = (h >> 17) % 100u < 55u || F < 8 ? 45u : 90u;   // A1 fix: a cloth lane hangs laundry (55%) or a tarp (45%)
+            bool tarp = kind >= 84 && F >= 8 && F <= 18 && (style >= 30 || wantCloth);
             bool banner = inMk && (h >> 21) % 100u < 14u;   // a hanging State banner (red), 3 m of cloth under a string
             bool laundry = !tarp && !banner && kind >= 38 && kind < 64, lights = !tarp && !banner && kind >= 64 && kind < 84;
-            if (!ClothOn && (tarp || laundry)) return;   // K3: no cloth span while ClothOn is false (the wire went with it)
+            if ((tarp || laundry) && !wantCloth) { if (!ClothOn) last[key] = v; return; }   // cloth only where wantCloth said so (a walkable slum side lane, one in 40 m)
             float drop = banner ? 3.0f : tarp ? 1.2f + Rand01(h, 4) * 0.9f : 0f;
-            float sag = 0.35f + F * 0.03f;
+            float sag = wantCloth ? 0.3f : 0.35f + F * 0.03f;   // a cloth line is hauled taut
+            float hang = laundry ? LaundryHang : 0f;   // the garments hang this far under a laundry wire: the clearance counts them
             float low = inMk ? MarketLow : HangLow;
-            float lo = inMk ? Mathf.Max(low + sag + drop + 0.3f, 9.8f) : Mathf.Max(HangLow + sag + drop + 0.3f, RefY + 0.5f), hi = Mathf.Min(Mathf.Min(RefY + upA, RefY + upB) - 1.2f, lo + (inMk ? 6f : 5f));
+            float lo = inMk ? low + sag + drop + 0.3f : Mathf.Max(HangLow + sag + drop + hang + 0.2f, RefY + 0.5f), hi = Mathf.Min(Mathf.Min(RefY + upA, RefY + upB) - (wantCloth ? 0.7f : 1.2f), lo + (inMk ? 6f : 5f));
             if (hi < lo) return;
             float yA = lo + Rand01(h, 14) * (hi - lo), yB = Mathf.Clamp(yA + (Rand01(h, 20) - 0.5f) * 3f, lo, hi);
             if (!Clear(g, axis, v, u0, u1, yA, yB, sag + drop)) return;
             last[key] = v;
+            if (laundry || tarp) laundrySpots.Add(new Vector2((a0x(axis, v, u0) + a0x(axis, v, u1)) * 0.5f, (a0z(axis, v, u0) + a0z(axis, v, u1)) * 0.5f));
             bool web = !laundry && !lights && !tarp;   // a loose bundle: the first cable, a second crossing it and a third at another height
             Wire(c, axis, v, u0, u1, yA, yB, sag, drop, laundry ? UcShape.LaundryLine : UcShape.CableLine, banner ? UcColour.StateRed : tarp ? UcColour.Canvas : lights ? UcColour.Warm : laundry ? UcColour.Laundry : UcColour.Structure,
                 lights ? 1.1f + Rand01(h, 22) * 0.5f : 0f, h, list, thin);
@@ -297,7 +332,7 @@ namespace Hardlight.Runtime.Dressing
                 int v2 = v + 1 + (int)((h >> 24) % 2u);
                 int ax2 = axis == 0 ? ua : v2, az2 = axis == 0 ? v2 : ua, bx2 = axis == 0 ? ub : v2, bz2 = axis == 0 ? v2 : ub;
                 float y2A = Mathf.Clamp(yB - 0.6f, lo, hi), y2B = Mathf.Clamp(yA - 0.4f, lo, hi);
-                if (((h >> 26) & 1) == 0 && v2 < (axis == 0 ? g.D : c.MaxX) - 2 && Tied(g, ax2, az2, y2A) && Tied(g, bx2, bz2, y2B) && Clear(g, axis, v2, u0, u1, y2A, y2B, sag))
+                if (((h >> 26) & 3) == 0 && v2 < (axis == 0 ? g.D : c.MaxX) - 2 && Tied(g, ax2, az2, y2A) && Tied(g, bx2, bz2, y2B) && Clear(g, axis, v2, u0, u1, y2A, y2B, sag))
                 {
                     Wire(c, axis, v2, u0, u1, y2A, y2B, sag * 0.9f, 0f, UcShape.CableLine, UcColour.Structure, 0f, h >> 3, list);
                 }
@@ -333,7 +368,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// District 1 item 1 (`look uclanewires`): a fight lane's string every LaneWireSpacing cells, LaneWireKeep in 100 kept (was 3 and 100).
-        public const int LaneWireSpacing = 12; public const uint LaneWireKeep = 40u;   // K2: was 7 and 60
+        public const int LaneWireSpacing = 14; public const uint LaneWireKeep = 25u;   // C2: was 12 and 40 (K2: 7 and 60)
         /// An overhead wire strung over a fight lane under `look uclanewires` (its bulbs glow at UndercityDressing.LaneBulbGain).
         public static bool IsLaneWire(in UcPiece p) => p.Band == UcBand.Line && p.Big && p.Group == 0;
 
@@ -365,7 +400,7 @@ namespace Hardlight.Runtime.Dressing
             float sag = 0.5f + Rand01(h, 12) * 0.5f, bow = 0.6f + Rand01(h, 22) * 0.5f;
             uint kind = (h >> 16) % 100u;
             bool lights = kind < 50, tarp = kind >= 50 && kind < 75;
-            if (!ClothOn && !lights) return;   // K3: a swag is only bunting lights while ClothOn is false (no tarp, no laundry)
+            if (!lights) { last[key] = v; return; }   // A1: a swag runs along a plaza or fight-street wall, where no cloth hangs (cloth: residential side lanes only); a skipped swag still takes its slot (C2: the swag lights stay under their cap)
             float drop = tarp ? 1.0f + Rand01(h, 3) * 0.6f : 0f;
             float lo = Mathf.Max(HangLow + sag + drop + 0.8f, RefY + 0.5f), hi = Mathf.Min(RefY + up - 1.2f, lo + 3.5f);
             if (hi < lo) return;
@@ -397,11 +432,13 @@ namespace Hardlight.Runtime.Dressing
         /// poles that stand on the floor, with a string of lights along the outer edge. Told from a swag by Proud of 3 m or more.
         public static bool IsSail(in UcPiece p) => p.Band == UcBand.Line && p.Dir >= 0 && p.Proud >= 3f;
         public const float SailDrop = 1.8f;
+        /// A1: plaza sails stay off (the plaza has no side lane; fewer, better pieces).
+        public static bool SailsOn;
 
         // The plaza's walls get a sail now and then (a run of 28 m or more across), reaching 5 to 7 m, never into the 16 m lane's middle.
         static void Sail(Ctx c, int axis, int v, int uFace, int side, int uWall, int F, bool[] slum, Dictionary<long, int> last, List<UcPiece> list)
         {
-            if (F < 26 || !ClothOn) return;   // K3: the plaza sails are cloth
+            if (F < 26 || !ClothOn || !SailsOn) return;   // the plaza sails are cloth: off with ClothOn false
             var g = c.G;
             long key = ((long)(12 + axis) << 50) | ((long)side << 45) | ((long)uFace << 20) | 2L;
             uint sh = H(axis, uFace, side, 8500, c.Seed);
@@ -479,6 +516,7 @@ namespace Hardlight.Runtime.Dressing
             if (((h >> 14) % 100u) >= AwningShare) return;
             float deep = Mathf.Min(1.9f, b.Kerb, Kerb(HlDressing.FreeRun(c.G, b.X, b.Y, b.Z, b.Dir)), b.Free * 0.2f);
             if (deep < 0.8f) return;
+            deep = Mathf.Min(deep, AwningProud);   // C1
             uint k = H(b.X, b.Y, b.Z, 680 + b.Dir, c.Seed);
             float y = 4.2f + ((k >> 4) & 7) / 7f * 1.4f;
             if (y + 0.5f > b.Wall) return;
@@ -496,7 +534,7 @@ namespace Hardlight.Runtime.Dressing
         // Unlit (painted) boards, flagged Big, so the lit-sign density and the sign-per-frontage rules leave them out of their counts.
         static void CornerStack(Ctx c, in BayAt b, uint h, bool lowEnd, List<UcPiece> list)
         {
-            if (!b.Neon || b.NearVault || !b.Street || b.Wall < 10) return;
+            if (!b.Neon || b.NearVault || !b.Street || b.Wall < 12) return;
             uint k = H(b.X, b.Y, b.Z, 660 + b.Dir, c.Seed);
             if ((k % 100u) >= StackShare) return;
             float cap = Mathf.Min(BladeProud, b.Kerb, b.Free * 0.4f);
@@ -506,7 +544,7 @@ namespace Hardlight.Runtime.Dressing
             float sgn = Vector3.Dot(side, b.Dir < 2 ? Vector3.forward : Vector3.right) >= 0f ? 1f : -1f;   // side's direction along the run (+z or +x)
             float along = (lowEnd ? -sgn : sgn) * (Bay * 0.5f - 0.4f);
             int want = 2 + (int)((k >> 12) % 2u);   // K2: 2 to 3 high (was 2 to 4)
-            float y = 4.2f, top = Mathf.Min(b.Wall - 0.8f, 21f);
+            float y = BladeLo, top = Mathf.Min(b.Wall - 0.8f, 21f);   // C1: a stack starts at 8 m
             int placed = 0;
             for (int i = 0; i < want; i++)
             {
@@ -602,12 +640,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 uint h = H(x0 + (int)u, z0, step, 790, c.Seed); uint k = h % 100u;
                 float jt = (((h >> 8) & 255) / 255f - 0.5f) * 8f;
-                if (step % 6 == 0)   // arrows in pairs, one each way, a lane's width apart (K2: every sixth step, was third)
-                {
-                    var a1 = Pt(u, mid - 3.4f); var a2 = Pt(u + 1f, mid + 3.4f);
-                    if (Free(a1)) AddMark(c, list, Mark.Arrow, a1, 1.5f, 4.6f, yawA, paint);
-                    if (Free(a2)) AddMark(c, list, Mark.Arrow, a2, 1.5f, 4.6f, yawA + 180f, paint);
-                }
+                // R2: lane arrows and centre dashes are drawn by rule in UndercityFloor; the planner keeps only random wear (patch, oil, manhole, hatch, grate, tyre, crates)
                 if (k < 20)
                 {
                     var q = Pt(u, mid + jt * 0.3f); if (Free(q)) { AddMark(c, list, Mark.Hatch, q, 3.8f, 5.6f, yawA, paint);
@@ -617,7 +650,6 @@ namespace Hardlight.Runtime.Dressing
                 else if (k < 50) { var q = Pt(u, mid + jt * 0.45f); if (Free(q)) AddMark(c, list, Mark.Manhole, q, 1.1f, 1.1f, 0f, new Color(0.12f, 0.12f, 0.17f)); }
                 else if (k < 70) { var q = Pt(u + 2f, mid + jt); if (Free(q)) AddMark(c, list, Mark.Tyre, q, 0.9f, 9f, yawA + (((h >> 12) & 3) - 1.5f) * 2f, dark); }
                 else if (k < 80) { var q = Pt(u, ((h >> 4) & 1) == 0 ? 4.4f : Wd - 4.4f); if (Free(q)) AddMark(c, list, Mark.Crates, q, 1.4f, 1.0f, yawA + ((h >> 14) & 3) * 11f, new Color(0.40f, 0.30f, 0.22f)); }
-                else if (k < 90) { var q = Pt(u, mid + jt * 0.2f); if (Free(q)) AddMark(c, list, Mark.Dashes, q, 0.25f, 6f, yawA, sodium); }
                 if (!NoR8 && step % 4 == 0) { var q = Pt(u, mid + jt * 0.7f); if (Free(q)) AddMark(c, list, Mark.Oil, q, 6.5f, 2.4f, yawA + 90f * ((h >> 9) & 1), new Color(0.15f, 0.17f, 0.26f)); }   // sheen: long glossy puddles under the strings
                 if (k >= 90) { var q = Pt(u, mid - 4f + jt * 0.2f); if (Free(q)) AddMark(c, list, Mark.Patch, q, 4.0f, 3.0f, yawA, ((h >> 6) & 1) == 0 ? grey : new Color(0.15f, 0.14f, 0.22f)); }
             }
@@ -630,7 +662,7 @@ namespace Hardlight.Runtime.Dressing
             return false;
         }
         public static bool NoR8;   // captures: the round 7 look
-        public const float MarketLow = 9.2f;   // the market streets' strings hang from 9.2 m (round 8); everywhere else HangLow
+        public const float MarketLow = 10.5f;   // C2: the market streets' strings hang from 10.5 m (9.5 m clear); everywhere else HangLow
         public static bool MarketNear(int x, int z) { foreach (var r in mRects) if (x >= r[0] - 2 && x <= r[2] + 2 && z >= r[1] - 2 && z <= r[3] + 2) return true; return false; }   // the strings' own tolerance (InMarket reads a run within 2 cells of the rectangle)
         public static bool MarketCell(int x, int z) { foreach (var r in mRects) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true; return false; }
 
@@ -803,10 +835,10 @@ namespace Hardlight.Runtime.Dressing
                     else if (roll < 20) { kind = Mark.Oil; w = 1.4f + ((h >> 20) & 3) * 0.5f; dd = w * 0.7f; yaw = ((h >> 22) & 255) * 1.4f; col = new Color(0.07f, 0.07f, 0.12f); }
                     else if (roll < 23) { kind = Mark.Manhole; w = 1.1f; dd = 1.1f; col = new Color(0.12f, 0.12f, 0.17f); }
                     else if (roll < 37) { if (wallDist > 4f) continue; kind = Mark.Bays; w = 2.4f; dd = 4.4f; yaw = Mathf.Atan2(wn.x, wn.z) * Mathf.Rad2Deg; pos = new Vector3(cx, 1.03f, cz) + wn * Mathf.Max(0.5f, wallDist - 3.0f); col = new Color(0.62f, 0.60f, 0.52f); }
-                    else if (roll < 42) { if (!axisStreet) continue; kind = Mark.Arrow; w = 1.1f; dd = 3.4f; yaw = yawAxis + (((h >> 20) & 1) == 0 ? 0f : 180f); pos = new Vector3(alongX ? at.x : cx - (fw - fe) * 0.0f, 1.03f, at.z); col = new Color(0.66f, 0.62f, 0.52f); }
+                    else if (roll < 42) continue;   // R2: arrows are drawn by rule
                     else if (roll < 48) { kind = Mark.Stencil; w = 3.0f; dd = 1.2f; yaw = yawAxis + 90f * ((h >> 20) & 1); col = new Color(0.60f, 0.56f, 0.46f); }
                     else if (roll < 66) { if (wallDist > 4f || (!lane && wallDist > 3.5f)) continue; kind = Mark.Gutter; w = 6f; dd = 0.7f; yaw = Mathf.Atan2(wn.x, wn.z) * Mathf.Rad2Deg + 90f; pos = new Vector3(cx, 1.03f, cz) + wn * (wallDist - 0.4f); col = new Color(0.10f, 0.10f, 0.15f); }
-                    else { if (!axisStreet || (h >> 27) % 10u >= 7u) continue; kind = Mark.Dashes; w = 0.25f; dd = 6f; col = new Color(0.58f, 0.40f, 0.18f); }   // sodium-faded paint
+                    else continue;   // R2: centre dashes are drawn by rule
                     if (!Street((int)pos.x, (int)pos.z)) continue;
                     if (!MarkFits(g, pos, w, dd, yaw)) continue;   // the whole mark on open street, not only its middle
                     int px = Mathf.FloorToInt(pos.x), pz = Mathf.FloorToInt(pos.z);
@@ -868,6 +900,7 @@ namespace Hardlight.Runtime.Dressing
                         else if (k < 70) { kind = 2; ww = 0.25f; hh = Mathf.Min(up + 2f, 12f); proud = 0.3f; y = 1f + hh * 0.5f; col = ((h >> 12) & 1) == 0 ? new Color(0.30f, 0.30f, 0.38f) : new Color(0.34f, 0.22f, 0.16f); }
                         else { kind = 3; ww = 1.7f; hh = 0.65f; proud = 0.2f; y = 4.6f + ((h >> 9) & 3) * 0.5f; uint cr = (h >> 14) % 100u; col = cr < 40 ? new Color(0.70f, 0.46f, 0.14f) : cr < 72 ? new Color(0.72f, 0.36f, 0.10f) : cr < 92 ? new Color(0.80f, 0.74f, 0.58f) : new Color(0.62f, 0.12f, 0.16f); }
                         if (kind != 2 && (y + hh * 0.5f > up + 2.5f)) continue;
+                        if (y - hh * 0.5f - 1f < WallLow) proud = Mathf.Min(proud, LowProud);   // C1: below 8 m at most 0.3 m proud
                         // wall solid from the piece's bottom to its top, open air in front of it
                         bool ok = true;
                         for (float yy = y - hh * 0.5f; yy <= y + hh * 0.5f && ok; yy += 0.5f) if (g.Get(wallX, Mathf.FloorToInt(yy), z) == 0 || g.Get(wallX + (side == 0 ? 1 : -1), Mathf.FloorToInt(yy), z) != 0) ok = false;
@@ -891,7 +924,6 @@ namespace Hardlight.Runtime.Dressing
                         else if (k < 48) AddMark(c, list, Mark.Gutter, at, 5f, 0.7f, 90f, new Color(0.08f, 0.08f, 0.13f));
                         else if (k < 62) AddMark(c, list, Mark.Grate, at, 1.8f, 0.9f, 0f, new Color(0.08f, 0.08f, 0.12f));
                         else if (k < 78) AddMark(c, list, Mark.Oil, at + n * 0.8f, 2.0f, 1.4f, ((h >> 16) & 255) * 1.4f, new Color(0.06f, 0.06f, 0.10f));
-                        else if (k < 90) AddMark(c, list, Mark.Dashes, at + n * 1.2f, 0.22f, 5f, 90f, new Color(0.60f, 0.40f, 0.16f));
                         else AddMark(c, list, Mark.Patch, at + n * 1.5f, 3.2f, 2.4f, 90f, new Color(0.16f, 0.15f, 0.24f));
                     }
                 }
@@ -899,7 +931,6 @@ namespace Hardlight.Runtime.Dressing
                 for (float u = 4f; u < d - 4f; u += 14f)   // K2: was 9 m
                 {
                     uint h = H(x0, z0 + (int)u, 0, 802, c.Seed);
-                    AddMark(c, list, ((h & 1) == 0) ? Mark.Arrow : Mark.Dashes, new Vector3(x0 + w * 0.5f, 1.03f, z0 + u), ((h & 1) == 0) ? 1.4f : 0.22f, ((h & 1) == 0) ? 4.2f : 6f, 0f, new Color(0.60f, 0.57f, 0.48f));
                     if (((h >> 3) & 3) == 0) AddMark(c, list, Mark.Manhole, new Vector3(x0 + w * 0.5f + 2f, 1.03f, z0 + u + 3f), 1.1f, 1.1f, 0f, new Color(0.12f, 0.12f, 0.17f));
                 }
             }

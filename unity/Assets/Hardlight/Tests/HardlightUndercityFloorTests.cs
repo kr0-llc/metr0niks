@@ -71,7 +71,6 @@ namespace Hardlight.Tests
                 foreach (var dc in l)
                 {
                     Assert.AreEqual(0f, dc.Yaw, "squared to the grid");
-                    Assert.Less(dc.Pos.x, d.Level.AvA, "inside the Undercity band");
                     Assert.AreEqual(Ink.Street, g.Get(Mathf.FloorToInt(dc.Pos.x), 0, Mathf.FloorToInt(dc.Pos.z)), $"on the street floor at {dc.Pos}");
                     Assert.AreEqual(0, g.Get(Mathf.FloorToInt(dc.Pos.x), 1, Mathf.FloorToInt(dc.Pos.z)), $"nothing standing on it at {dc.Pos}");
                     Assert.That(dc.Pos.y, Is.InRange(1.029f, 1.04f), "under the puddles (+0.01) and the kerb ink");
@@ -101,9 +100,119 @@ namespace Hardlight.Tests
             Assert.AreEqual(InBand(off, HlDressing.DecalKind.Puddle), InBand(on, HlDressing.DecalKind.Puddle), "the wall-foot puddles stay");
             Assert.AreEqual(Count(off, HlDressing.DecalKind.Kerb), Count(on, HlDressing.DecalKind.Kerb), "the kerb ink stays");
             Assert.AreEqual(Count(off, HlDressing.DecalKind.Litter), Count(on, HlDressing.DecalKind.Litter), "litter stays");
-            int outside = 0; foreach (var dc in off) if (dc.Pos.x >= lv.AvA + 10f) outside++;   // a band-edge cell's crack may run a few metres over
-            int outsideOn = 0; foreach (var dc in on) if (dc.Pos.x >= lv.AvA + 10f) outsideOn++;
-            Assert.AreEqual(outside, outsideOn, "the other bands are untouched");
+            int East(List<HlDressing.Decal> l, HlDressing.DecalKind k) { int n = 0; foreach (var dc in l) if (dc.Kind == k && dc.Pos.x >= lv.AvA && dc.Pos.y < 1.1f) n++; return n; }
+            Assert.Greater(East(off, HlDressing.DecalKind.Grime), 0, "off: the east keeps its grime");
+            foreach (var k in new[] { HlDressing.DecalKind.Grime, HlDressing.DecalKind.Crack, HlDressing.DecalKind.Paint }) Assert.AreEqual(0, East(on, k), $"on: the street layer runs east, no scattered {k} there either");
+        }
+
+        // ---- R1: the street layer runs east
+
+        [Test]
+        public void TheStreetLayerRunsEastAlongEveryArterial_KerbsSidewalksAndCrossings()
+        {
+            var d = D(4); var lv = d.Level; var p = UndercityFloor.Lay(d);
+            Assert.AreEqual(d.Grid.W, p.W, "the plan covers the whole map");
+            // the x 440 street (20 m) and the east ends of the four full-length streets
+            int side440 = 0, lane440 = 0, eastSide = 0, eastCross = 0;
+            for (int z = 0; z < p.D; z++)
+                for (int x = (int)lv.AvA; x < p.W; x++)
+                {
+                    var k = p.Kind[p.I(x, z)];
+                    if (k == UndercityFloor.Cell.Sidewalk) { eastSide++; if (x >= 438 && x < 462) side440++; }
+                    if (k == UndercityFloor.Cell.Lane && x >= 440 && x < 460) lane440++;
+                }
+            Assert.Greater(lane440, 100, "x 440 has lane cells"); Assert.Greater(side440, 100, "x 440 has sidewalk cells");
+            Assert.Greater(eastSide, 1000, "sidewalks east of the slum");
+            var mk = UndercityFloor.Mark(p, lv);
+            foreach (var z in mk.Zones) if (z.x >= lv.AvA) eastCross++;
+            Assert.Greater(eastCross, 4, "crossings east of the slum");
+            var l = new List<HlDressing.Decal>(); UndercityFloor.Place(d, 4, l);
+            int kerbEast = 0; foreach (var dc in l) if (dc.Kind == HlDressing.DecalKind.Kerb && dc.Pos.x >= lv.AvA) kerbEast++;
+            Assert.Greater(kerbEast, 100, "kerb stones east of the slum");
+        }
+
+        // ---- R2: one marking set, by rule
+
+        static bool Overlap(Rect a, float x, float z, float w, float dd, float pad = 0f)
+            => a.xMin - pad < x + w * 0.5f && a.xMax + pad > x - w * 0.5f && a.yMin - pad < z + dd * 0.5f && a.yMax + pad > z - dd * 0.5f;
+
+        [Test]
+        public void NoCentreLineOrArrowSitsInACrossing_EverySeed()
+        {
+            foreach (var seed in new[] { 4242, 1, 7 })
+            {
+                var d = D(seed); var mk = UndercityFloor.Mark(UndercityFloor.Lay(d), d.Level);
+                Assert.Greater(mk.Zones.Count, 10, $"seed {seed}: crossings");
+                foreach (var r in mk.Items)
+                {
+                    if (r.Kind == UndercityFloor.PaintKind.Stripe) continue;
+                    foreach (var z in mk.Zones)
+                        Assert.IsFalse(Overlap(z, r.X, r.Z, r.W, r.D), $"seed {seed}: {r.Kind} at ({r.X},{r.Z}) is inside the crossing {z}");
+                }
+            }
+        }
+
+        [Test]
+        public void EveryCrossingHasAStopLineBeforeIt_OnTheApproachHalf()
+        {
+            foreach (var seed in new[] { 4242, 1 })
+            {
+                var d = D(seed); var mk = UndercityFloor.Mark(UndercityFloor.Lay(d), d.Level);
+                foreach (var z in mk.Zones)
+                {
+                    int hits = 0;
+                    foreach (var s in mk.Stops)
+                    {
+                        bool near = z.width <= 3.01f
+                            ? (s.yMax > z.yMin + 0.5f && s.yMin < z.yMax - 0.5f && Mathf.Abs(s.center.x - z.center.x) <= 2.6f && s.width <= 0.51f)   // street along x: stop line is a thin bar across z
+                            : (s.xMax > z.xMin + 0.5f && s.xMin < z.xMax - 0.5f && Mathf.Abs(s.center.y - z.center.y) <= 2.6f && s.height <= 0.51f);
+                        if (near) hits++;
+                    }
+                    Assert.GreaterOrEqual(hits, 1, $"seed {seed}: crossing {z} has no stop line");
+                    Assert.LessOrEqual(hits, 2, $"seed {seed}: crossing {z} stop lines");
+                }
+                Assert.AreEqual(mk.Zones.Count, mk.Stops.Count, $"seed {seed}: one stop line a crossing");
+            }
+        }
+
+        [Test]
+        public void TheSpineAndTheInsertionStreetGetADoubleCentreLine_OthersADashedOne()
+        {
+            var d = D(4242); var lv = d.Level; var mk = UndercityFloor.Mark(UndercityFloor.Lay(d), lv);
+            float spine = lv.PlazaSt + 10f, ins = lv.InsertSt + 10f;
+            int dblSpine = 0, dblIns = 0, dblOther = 0, dashOnSpine = 0, dashes = 0;
+            foreach (var r in mk.Items)
+            {
+                bool onSpine = r.Kind != UndercityFloor.PaintKind.Stripe && Mathf.Abs(r.Z - spine) < 1f, onIns = Mathf.Abs(r.Z - ins) < 1f;
+                if (r.Kind == UndercityFloor.PaintKind.Double) { if (onSpine) dblSpine++; else if (onIns) dblIns++; else dblOther++; }
+                if (r.Kind == UndercityFloor.PaintKind.Dash) { dashes++; if (Mathf.Abs(r.Z - spine) < 1f || Mathf.Abs(r.Z - ins) < 1f) dashOnSpine++; }
+            }
+            Assert.GreaterOrEqual(dblSpine, 4, "a continuous double line on the spine"); Assert.GreaterOrEqual(dblIns, 4, "and on the insertion street");
+            Assert.AreEqual(0, dblOther, "no double line anywhere else"); Assert.AreEqual(0, dashOnSpine, "no dash on the two arterials");
+            Assert.Greater(dashes, 50, "the other streets keep the dashed line");
+            // the two lines of a pair lie 0.6 m apart, an even pair on every run
+            Assert.AreEqual(0, (dblSpine + dblIns) % 2);
+        }
+
+        [Test]
+        public void DashesKeepOneRhythmAlongAStreet_WholeDashesOnly()
+        {
+            var d = D(4242); var mk = UndercityFloor.Mark(UndercityFloor.Lay(d), d.Level);
+            foreach (var r in mk.Items)
+            {
+                if (r.Kind != UndercityFloor.PaintKind.Dash) continue;
+                float len = Mathf.Max(r.W, r.D);
+                Assert.AreEqual((float)UndercityFloor.DashOn, len, 0.001f, "every dash is a whole 4 m dash");
+            }
+        }
+
+        [Test]
+        public void ArrowsOnlyOnArterialApproachLanes_AlignedToTheStreet()
+        {
+            var d = D(4242); var mk = UndercityFloor.Mark(UndercityFloor.Lay(d), d.Level);
+            Assert.Greater(mk.Count(UndercityFloor.PaintKind.ArrowShaft), 4, "arterials get lane arrows");
+            Assert.AreEqual(mk.Count(UndercityFloor.PaintKind.ArrowShaft) * 3, mk.Count(UndercityFloor.PaintKind.ArrowHead), "a head of three steps on every shaft");
+            Assert.LessOrEqual(mk.Count(UndercityFloor.PaintKind.ArrowShaft), mk.Count(UndercityFloor.PaintKind.Stop), "no arrow without a stop line behind it");
         }
 
         [Test]

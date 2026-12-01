@@ -58,7 +58,7 @@ namespace Hardlight.Tests
                 Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");
                 Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");
             }
-            Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens); Assert.LessOrEqual(route, UndercityLandmark.MaxRouteMasts);
+            Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens); Assert.LessOrEqual(route, UndercityLandmark.MaxRouteMasts * UndercityLandmark.Routes.Length);
         }
 
         [Test] public void Screens_AreWarm_NoPinkNoMagentaNoCyan_AndMastsKeepOffTheSquareMiddle()
@@ -71,7 +71,7 @@ namespace Hardlight.Tests
             foreach (var s in plan) if (s.Market)
             {
                 market++;
-                if (s.Mast) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), UndercityLandmark.MarketAt), 16f, "a mast stands at the square's edge");
+                if (s.Mast) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), UndercityLandmark.MarketAt), 29f, "a mast stands at the square's edge, outside the 25 m ring");
             }
             Assert.Greater(market, 0, "the market square has screens");
         }

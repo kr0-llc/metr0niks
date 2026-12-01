@@ -45,9 +45,46 @@ namespace Hardlight.Runtime.Dressing
                 case RInk.NeonPink: hex = "ff9a2e"; break;      // sodium
                 case RInk.NeonCyan: case RInk.WinCyan: hex = "fff0d0"; break;   // warm white
                 case RInk.Magenta: hex = "ff4a3a"; break;       // red
+                case RInk.AwnRed: hex = "b8283c"; break;        // A5: the base awning red is pink (d0407a); in the Undercity it is the State red
             }
             if (hex == null) return false;
             c = Hex(hex); return true;
+        }
+
+        // ---- A5 (kr0 2026-12-01): State pieces never carry the Krew's pink or cyan; megacorp art that wants a magenta sits at least 35 degrees of hue off the Krew pink.
+        public static readonly Color KrewPink = Hex("ff4f9a"), KrewCyan = Hex("38e1ff");
+        /// The hue gap (degrees) a megacorp magenta keeps from the Krew pink, and the half-width of the band that reads as "Krew pink" or "Krew cyan".
+        public const float MegacorpHueGap = 35f, KrewBand = 22f;
+        /// The megacorp magenta: a plum-violet 49 degrees of hue off the Krew pink (331 degrees), so the two never read as one colour.
+        public static readonly Color MegacorpMagenta = Hex("a64fd8");
+        /// The State's red and its warm white: what a Krew-toned State colour becomes.
+        public static readonly Color StateRedRole = Hex("b8283c"), StateWhiteRole = Hex("fff0d0");
+
+        public static float HueDeg(Color c) { Color.RGBToHSV(c, out float h, out _, out _); return h * 360f; }
+        /// The shortest hue distance between two colours, in degrees (0 to 180).
+        public static float HueGap(Color a, Color b) { float d = Mathf.Abs(HueDeg(a) - HueDeg(b)); return d > 180f ? 360f - d : d; }
+        /// True for a saturated, bright colour whose hue is pink or magenta (300 to 345 degrees; the Krew pink is 331).
+        public static bool IsKrewPinkTone(Color c) { Color.RGBToHSV(c, out _, out float s, out float v); float h = HueDeg(c); return s >= 0.25f && v >= 0.3f && h >= 300f && h <= 345f; }   // 300 to 345 degrees: pink and magenta; the State red (351) and sodium are outside
+        /// True for a saturated, bright colour within KrewBand degrees of the Krew cyan (hue 190).
+        public static bool IsKrewCyanTone(Color c) { Color.RGBToHSV(c, out _, out float s, out float v); return s >= 0.25f && v >= 0.3f && HueGap(c, KrewCyan) <= KrewBand; }
+        public static bool IsKrewTone(Color c) => IsKrewPinkTone(c) || IsKrewCyanTone(c);
+
+        /// A colour on a State piece: Krew pink becomes State red and Krew cyan State warm white (same value); everything else is returned unchanged. Pure.
+        public static Color StateSafe(Color c)
+        {
+            if (!IsKrewTone(c)) return c;
+            Color.RGBToHSV(c, out _, out _, out float v);
+            var t = IsKrewPinkTone(c) ? StateRedRole : StateWhiteRole;
+            Color.RGBToHSV(t, out float th, out float ts, out float tv);
+            var o = Color.HSVToRGB(th, ts, Mathf.Clamp(v, tv * 0.8f, 1f)); o.a = c.a; return o;
+        }
+
+        /// A megacorp's magenta: a colour within MegacorpHueGap degrees of the Krew pink is turned (hue only) to the plum side, MegacorpHueGap + 14 degrees off; others are returned unchanged. Pure.
+        public static Color MegacorpHue(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (s < 0.25f || HueGap(c, KrewPink) >= MegacorpHueGap) return c;
+            var o = Color.HSVToRGB((HueDeg(KrewPink) - (MegacorpHueGap + 14f)) / 360f, s, v); o.a = c.a; return o;
         }
 
         /// Foundry 2's ink-to-colour table (tech-artist 2026-12-01; kr0 tunes the hex values here): dark gunmetal, grey, red, sodium orange, white; no teal

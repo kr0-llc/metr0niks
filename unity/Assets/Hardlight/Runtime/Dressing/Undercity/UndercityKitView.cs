@@ -151,7 +151,7 @@ namespace Hardlight.Runtime.Dressing
 
         public sealed class Bucket
         {
-            public int Lot, Chunk, Region;
+            public int Lot, Chunk, Region; public string Name;
             public Vector3 Centre;
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(), GV = new List<Vector3>(), GN = new List<Vector3>(), FV = new List<Vector3>(), FN = new List<Vector3>();
             public readonly List<Color> C = new List<Color>(), GC = new List<Color>(), FC = new List<Color>();
@@ -175,7 +175,7 @@ namespace Hardlight.Runtime.Dressing
             int common = Commonest(d, it);
             if (common <= District.GroundId) return 0;
             var byChunk = new Dictionary<int, Bucket>();
-            Bucket Of(int ch) { if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = it.Lot, Chunk = ch }; byChunk[ch] = bk; } return bk; }
+            Bucket Of(int ch) { if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = it.Lot, Name = it.Name, Chunk = ch }; byChunk[ch] = bk; } return bk; }
             var nm = it.M.inverse.transpose;
             int tris = Cut(d, it, it.Near, nm, common, Of, false);
             if (it.Far != null) Cut(d, it, it.Far, nm, common, Of, true);
@@ -335,15 +335,18 @@ namespace Hardlight.Runtime.Dressing
 
         /// A State or civic lot's glow faces are white and red, never pink, cyan or lime (the hospital's cross is a red cross on white): lime, cyan, blue and lilac go
         /// white, pink and magenta go State red, amber and the rest stay. Brightness (the peak channel) is kept. Pure: tests read it.
+        /// The cyan and teal band (degrees, linear-space hue) and the lowest saturation the civic recolour turns white.
+        public const float CyanLo = 150f, CyanHi = 205f, CyanSat = 0.08f;
         public static Color CivicGlow(Color c)
         {
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
             Color Out(float r, float g, float b) { return new Color(r * m, g * m, b * m, c.a); }
             Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float h, out float sat, out _);
             float deg = h * 360f;
+            if (deg >= CyanLo && deg < CyanHi && sat >= CyanSat) return Out(1f, 0.95f, 0.9f);   // w1 fix: a pale cyan or teal (from 0.08 saturation) goes white too
             if (sat < 0.25f) return c;                                   // whites and greys
             if (deg >= 65f && deg < 260f) return Out(1f, 0.95f, 0.9f);   // lime, green, teal, cyan and blue go white (the kit's lime strips too)
-            if (deg >= 260f && deg < 345f) return c.r >= 0.8f * c.b ? Out(1f, 0.04f, 0.07f) : Out(1f, 0.95f, 0.9f);   // magenta and pink go State red, lilac white
+            if (deg >= 260f) return c.r >= 0.8f * c.b ? Out(1f, 0.04f, 0.07f) : Out(1f, 0.95f, 0.9f);   // magenta, pink and the pink-reds up to 360 degrees go State red, lilac white (w1 fix: a 346 degree pink-red slipped past a 345 cap)
             return c;                                                    // amber, orange and red stay
         }
 
@@ -379,7 +382,12 @@ namespace Hardlight.Runtime.Dressing
             float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)); if (m < 1e-4f) return c;
             Color.RGBToHSV(new Color(c.r / m, c.g / m, c.b / m), out float h, out float sat, out _);
             float deg = h * 360f;
-            if (sat < 0.3f || deg < 65f || deg >= 345f) return c;
+            if (deg >= CyanLo && deg < CyanHi && sat >= CyanSat)   // w1 fix: a pale cyan or teal goes grey-white too
+            {
+                float l0 = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, g0 = l0 + (m - l0) * 0.5f;
+                return new Color(g0, g0 * 0.97f, g0 * 0.92f, c.a);
+            }
+            if (sat < 0.3f || deg < 65f) return c;
             if (deg >= 290f && c.r >= 0.8f * c.b) return new Color(m, m * 0.04f, m * 0.07f, c.a);   // pink and magenta: State red
             float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b, g = lum + (m - lum) * 0.5f;
             return new Color(g * 1.0f, g * 0.97f, g * 0.92f, c.a);
@@ -387,6 +395,9 @@ namespace Hardlight.Runtime.Dressing
         public static List<Color> CivicLit(List<Color> src) { var o = new List<Color>(src.Count); foreach (var c in src) o.Add(CivicLit1(c)); return o; }
 
         /// True for a State, megacorp or civic kit lot: the State annex, megablock strip and podium bands (3, 4 and 5), any megablock shape, and the hospital.
+        /// A kit mesh that is State or civic by its name (the hospital), for an instance that has no lot.
+        public static bool IsCivicMesh(string name) => !string.IsNullOrEmpty(name) && name.Contains("Hospital");
+
         public static bool IsCivic(UcLot l) => l != null && (l.Band >= 3 || (ShapeOf(l) != null && (ShapeOf(l).Role == UcKitRole.Megablock || (ShapeOf(l).Mesh != null && ShapeOf(l).Mesh.Contains("Hospital")))));
 
         /// The colour a kit vertex is drawn in (linear, as MeshB takes it): the kit's own, a red face terracotta.
@@ -523,7 +534,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var b in KitBuckets)
             {
                 if (!KitDraws(b, region)) continue;
-                var lots = district?.Level?.Under?.Lots; bool civic = lots != null && b.Lot >= 0 && b.Lot < lots.Count && UndercityKitView.IsCivic(lots[b.Lot]);
+                var lots = district?.Level?.Under?.Lots; bool civic = (lots != null && b.Lot >= 0 && b.Lot < lots.Count && UndercityKitView.IsCivic(lots[b.Lot])) || UndercityKitView.IsCivicMesh(b.Name);   // w1 fix: the authored map's hospital is a kit instance with no lot (the a6 pink sign)
                 // a State, civic or megablock lot's lit colours (the hospital's teal, blue and violet) go grey-white (S5, UndercityKitView.CivicLit); the wall flag in alpha stays
                 var nearC = civic && UndercityKitView.CivicLitTint ? UndercityKitView.CivicLit(b.C) : b.C;
                 var farC = civic && UndercityKitView.CivicLitTint && b.FV.Count > 0 ? UndercityKitView.CivicLit(b.FC) : b.FC;

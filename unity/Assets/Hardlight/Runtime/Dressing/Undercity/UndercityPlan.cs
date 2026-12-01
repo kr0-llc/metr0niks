@@ -89,8 +89,10 @@ namespace Hardlight.Runtime.Dressing
     {
         public const int Stream = 0x5C17;                // its own hash stream: no other placement moves when this one changes
         public const float LaneWidth = HlDressing.LaneWidth;   // the fight lane down a street's middle (16 m)
-        public const float StallLo = 2f, StallHi = 4f, BladeLo = 4f, BladeHi = 10f, RoofLo = 12f;
-        public const float StallProud = 0.6f, BladeProud = 1.2f;
+        public const float StallLo = 2f, StallHi = 4f, BladeLo = 8f, BladeHi = 14f, RoofLo = 12f;   // C1 (kr0 2026-12-01): blade signs and ads start at 8 m, above the shopfront band
+        public const float StallProud = 0.3f, BladeProud = 1.2f;
+        /// C1: nothing on a wall below WallLow metres stands more than LowProud proud (it is a metre of a mech's width: a unit walks through the kerb), from WallLow up BladeProud.
+        public const float WallLow = 8f, LowProud = 0.3f, AwningProud = 0.28f;
         public const float LineClear = 12f, LineGauge = 0.3f, SetBack = 2f;   // gauge 0.3 m (round 3, city-planner item 6: 0.15 m is under a pixel at the play camera)
         public const int Bay = 4;                          // shop bays along a ground floor
         public const int MouthShare = 50;                  // percent of street-facing shop bays that open (40 to 60)
@@ -99,7 +101,11 @@ namespace Hardlight.Runtime.Dressing
         /// K3 (kr0 2026-12-01: the blank grey hanging cloth reads as a missing texture): laundry cloths, tarp strips and plaza sails are off. The wires, the string
         /// lights and the red State banner stay. Task A1 of design/plans/2026-12-01-undercity-visual-plan.md brings cloth back as textured pieces: set this true (and
         /// give UndercityDressing's cloth a texture) and the planner places laundry, tarp and sail spans again, the builder draws them. Tests may flip it.
-        public static bool ClothOn;
+        public static bool ClothOn = true;
+
+        static readonly List<Vector2> laundrySpots = new List<Vector2>();   // A1: where a laundry line or tarp span hangs (one per 40 m: 1 to 2 a view)
+        public const float LaundryGap = 30f;
+        static bool LaundryFree(float x, float z) { foreach (var q in laundrySpots) if ((q.x - x) * (q.x - x) + (q.y - z) * (q.y - z) < LaundryGap * LaundryGap) return false; return true; }
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
 
@@ -162,6 +168,7 @@ namespace Hardlight.Runtime.Dressing
                         for (int x = Mathf.Max(0, l.KX - 1); x < Mathf.Min(c.G.W, l.KX + l.KW + 1); x++) c.Kit[z * c.G.W + x] = true;
                 }
             int first = list.Count;
+            laundrySpots.Clear();
             Street(c, list);
             Roofs(c, list);
             for (int i = first; i < list.Count; i++)

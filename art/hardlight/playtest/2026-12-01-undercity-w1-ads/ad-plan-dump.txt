@@ -1,0 +1,157 @@
+SEED 104729427
+AD wall-screen pos 423 19 13 5.5x13.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 438 20 76 5.5x16.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 439 20 179 5.5x16.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 429 18 246 4.2x12.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 461 19 403 5.5x13.5 n (-1.00, 0.00, 0.00)
+AD market-wall pos 162 17 179 3.2x10.5 n (0.00, 0.00, 1.00)
+AD market-wall pos 167 18 231 3.2x10.5 n (0.00, 0.00, -1.00)
+AD market-mast pos 183 17 228 3.2x9.0 n (-0.71, 0.00, -0.71)
+AD route-mast pos 116 15 198 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 252 15 198 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 84 15 426 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 223 15 411 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 361 15 426 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 443 15 376 3.6x5.0 n (0.00, 0.00, 1.00)
+AD route-mast pos 443 15 306 3.6x5.0 n (0.00, 0.00, 1.00)
+AD holo-projector liberation road pos 206 1 206 
+AD holo-projector uplink street pos 301 1 421 
+AD holo-projector avenue pos 471 1 263 
+AD holo-projector podium edge pos 533 21 241 
+AD podium-plate State pos 517 9 87 2.6x0.4 facing +z y 8.4-8.8
+AD podium-plate State pos 523 12 87 2.6x0.4 facing +z y 11.4-11.8
+AD podium-plate State pos 531 16 87 2.6x0.4 facing +z y 15.4-15.8
+AD podium-plate State pos 620 37 355 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 365 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 375 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 387 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 625 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 639 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD board PlazaScreen State Podium pos 619 37 372 16.0x9.0 facing -x y 32.0-41.0 cut f-eye-truss
+AD board AdTower Commerce Podium pos 646 40 483 12.0x9.0 facing -x y 35.0-44.0 cut b-pill-pack
+AD board Pole Commerce Undercity pos 151 33 432 7.0x3.5 facing -z y 31.0-34.5 cut b-holo-doctor
+AD board Wall State Civic pos 407 28 450 10.0x7.5 facing +z y 23.0-31.9 cut a-many-hands
+AD board Rooftop State Undercity pos 254 47 279 14.0x7.0 facing +x y 43.0-50.0 cut a-officer-drones
+AD board Rooftop State Undercity pos 228 33 483 12.0x6.0 facing +x y 30.0-36.0 cut a-officer-drones
+AD board Rooftop State Undercity pos 254 46 227 13.0x6.5 facing +x y 43.0-49.5 cut a-eye-crowd
+AD board Rooftop Commerce Podium pos 599 40 280 14.0x7.0 facing -z y 36.0-43.0 cut b-umbrella-family
+AD board Pole State Undercity pos 171 29 359 7.0x3.5 facing +x y 27.0-30.5 cut a-officer-drones
+AD board Pole State Undercity pos 287 36 43 7.0x3.5 facing +x y 34.0-37.5 cut f-eye-truss
+AD board Pole State Civic pos 387 17 283 7.0x3.5 facing -x y 15.0-18.5 cut a-brick-hands
+AD board Pole State Undercity pos 252 21 435 7.0x3.5 facing -x y 19.0-22.5 cut a-officer-drones
+AD board Pole State Undercity pos 107 17 299 7.0x3.5 facing -x y 15.0-18.5 cut f-eye-truss
+AD board Pole State Undercity pos 303 17 259 7.0x3.5 facing +x y 15.0-18.5 cut a-labor-tower
+STREET avenue x400-482: 9 :: wall-screen@423,13; wall-screen@438,76; wall-screen@439,179; wall-screen@429,246; wall-screen@461,403; route-mast@443,376; route-mast@443,306; board Wall State Civic@407,450; board Pole State Civic@387,283
+STREET x440 street: 6 :: wall-screen@438,76; wall-screen@439,179; wall-screen@429,246; wall-screen@461,403; route-mast@443,376; route-mast@443,306
+STREET z195 spine: 4 :: market-mast@183,228; route-mast@116,198; route-mast@252,198; board Rooftop State Undercity@254,227
+STREET z408 insertion: 6 :: wall-screen@461,403; route-mast@84,426; route-mast@223,411; route-mast@361,426; board Pole Commerce Undercity@151,432; board Pole State Undercity@252,435
+STREET z87: 1 :: wall-screen@438,76
+STREET z301: 2 :: route-mast@443,306; board Pole State Undercity@107,299
+STREET market 160,205: 3 :: market-wall@162,179; market-wall@167,231; market-mast@183,228
+STREET podium plaza: 2 :: board PlazaScreen State Podium@619,372; board Rooftop Commerce Podium@599,280
+SEED 4242
+AD wall-screen pos 423 19 13 5.5x13.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 438 20 76 5.5x16.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 439 20 179 5.5x16.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 429 18 246 4.2x12.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 461 19 403 5.5x13.5 n (-1.00, 0.00, 0.00)
+AD market-wall pos 162 17 179 3.2x10.5 n (0.00, 0.00, 1.00)
+AD market-wall pos 167 18 231 3.2x10.5 n (0.00, 0.00, -1.00)
+AD market-mast pos 183 17 228 3.2x9.0 n (-0.71, 0.00, -0.71)
+AD route-mast pos 116 15 198 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 252 15 198 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 84 15 426 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 223 15 411 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 361 15 426 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 443 15 376 3.6x5.0 n (0.00, 0.00, 1.00)
+AD route-mast pos 443 15 306 3.6x5.0 n (0.00, 0.00, 1.00)
+AD holo-projector liberation road pos 206 1 206 
+AD holo-projector uplink street pos 301 1 421 
+AD holo-projector avenue pos 471 1 263 
+AD holo-projector podium edge pos 533 21 241 
+AD podium-plate State pos 517 9 87 2.6x0.4 facing +z y 8.4-8.8
+AD podium-plate State pos 523 12 87 2.6x0.4 facing +z y 11.4-11.8
+AD podium-plate State pos 529 15 87 2.6x0.4 facing +z y 14.4-14.8
+AD podium-plate State pos 620 37 355 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 361 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 373 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 385 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 623 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 625 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 637 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 653 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD board PlazaScreen State Podium pos 619 37 372 16.0x9.0 facing -x y 32.0-41.0 cut f-eye-truss
+AD board AdTower Commerce Podium pos 646 40 495 12.0x9.0 facing -x y 35.0-44.0 cut b-holo-doctor
+AD board Pole Commerce Undercity pos 151 33 432 7.0x3.5 facing -z y 31.0-34.5 cut b-helper-bot
+AD board Rooftop State Undercity pos 254 46 287 13.0x6.5 facing +x y 43.0-49.5 cut a-labor-tower
+AD board Rooftop Commerce Podium pos 603 39 280 13.0x6.5 facing -z y 36.0-42.5 cut b-exec-smile
+AD board Rooftop State Undercity pos 254 46 227 13.0x6.5 facing +x y 43.0-49.5 cut a-many-hands
+AD board Rooftop State Undercity pos 228 33 483 12.0x6.0 facing +x y 30.0-36.0 cut f-eye-truss
+AD board Pole State Undercity pos 175 19 230 7.0x3.5 facing -z y 17.0-20.5 cut a-eye-crowd
+AD board Pole State Undercity pos 76 18 23 7.0x3.5 facing -x y 16.0-19.5 cut a-many-hands
+AD board Pole State Undercity pos 88 22 371 7.0x3.5 facing +x y 20.0-23.5 cut a-officer-drones
+AD board Pole State Civic pos 470 17 19 7.0x3.5 facing -x y 15.0-18.5 cut a-gear-heart
+AD board Pole State Undercity pos 115 35 297 7.0x3.5 facing +z y 33.0-36.5 cut a-brick-hands
+AD board Pole State Undercity pos 107 17 227 7.0x3.5 facing -x y 15.0-18.5 cut a-brick-hands
+AD board Rooftop State Undercity pos 139 59 462 12.0x6.0 facing -z y 56.0-62.0 cut f-eye-truss
+STREET avenue x400-482: 8 :: wall-screen@423,13; wall-screen@438,76; wall-screen@439,179; wall-screen@429,246; wall-screen@461,403; route-mast@443,376; route-mast@443,306; board Pole State Civic@470,19
+STREET x440 street: 7 :: wall-screen@438,76; wall-screen@439,179; wall-screen@429,246; wall-screen@461,403; route-mast@443,376; route-mast@443,306; board Pole State Civic@470,19
+STREET z195 spine: 5 :: market-mast@183,228; route-mast@116,198; route-mast@252,198; board Rooftop State Undercity@254,227; board Pole State Undercity@107,227
+STREET z408 insertion: 5 :: wall-screen@461,403; route-mast@84,426; route-mast@223,411; route-mast@361,426; board Pole Commerce Undercity@151,432
+STREET z87: 1 :: wall-screen@438,76
+STREET z301: 2 :: route-mast@443,306; board Pole State Undercity@115,297
+STREET market 160,205: 4 :: market-wall@162,179; market-wall@167,231; market-mast@183,228; board Pole State Undercity@175,230
+STREET podium plaza: 2 :: board PlazaScreen State Podium@619,372; board Rooftop Commerce Podium@603,280
+SEED 17
+AD wall-screen pos 423 19 13 5.5x13.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 438 20 76 5.5x16.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 439 20 179 5.5x16.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 429 18 246 4.2x12.5 n (1.00, 0.00, 0.00)
+AD wall-screen pos 461 19 403 5.5x13.5 n (-1.00, 0.00, 0.00)
+AD market-wall pos 162 17 179 3.2x10.5 n (0.00, 0.00, 1.00)
+AD market-wall pos 167 18 231 3.2x10.5 n (0.00, 0.00, -1.00)
+AD market-mast pos 183 17 228 3.2x9.0 n (-0.71, 0.00, -0.71)
+AD route-mast pos 116 15 198 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 252 15 198 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 84 15 426 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 223 15 411 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 361 15 426 3.6x5.0 n (-1.00, 0.00, 0.00)
+AD route-mast pos 443 15 376 3.6x5.0 n (0.00, 0.00, 1.00)
+AD route-mast pos 443 15 306 3.6x5.0 n (0.00, 0.00, 1.00)
+AD holo-projector liberation road pos 206 1 206 
+AD holo-projector uplink street pos 301 1 421 
+AD holo-projector avenue pos 471 1 263 
+AD holo-projector podium edge pos 533 21 241 
+AD podium-plate State pos 521 11 87 2.6x0.4 facing +z y 10.4-10.8
+AD podium-plate State pos 529 15 87 2.6x0.4 facing +z y 14.4-14.8
+AD podium-plate State pos 539 20 87 2.6x0.4 facing +z y 19.4-19.8
+AD podium-plate State pos 620 37 357 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 620 37 363 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 639 49 371 2.6x0.4 facing +x y 48.4-48.8
+AD podium-plate State pos 639 49 370 2.6x0.4 facing -z y 48.4-48.8
+AD podium-plate State pos 620 37 373 2.6x0.4 facing -x y 36.4-36.8
+AD podium-plate State pos 621 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 629 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 639 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD podium-plate State pos 649 37 389 2.6x0.4 facing +z y 36.4-36.8
+AD board PlazaScreen State Podium pos 619 37 372 16.0x9.0 facing -x y 32.0-41.0 cut f-eye-truss
+AD board AdTower Commerce Podium pos 646 40 463 12.0x9.0 facing -x y 35.0-44.0 cut b-exec-smile
+AD board Pole Commerce Undercity pos 151 33 432 7.0x3.5 facing -z y 31.0-34.5 cut b-umbrella-family
+AD board Rooftop State Undercity pos 254 47 287 14.0x7.0 facing +x y 43.0-50.0 cut a-feeds-all
+AD board Rooftop Commerce Podium pos 603 40 280 14.0x7.0 facing -z y 36.0-43.0 cut b-holo-doctor
+AD board Rooftop State Undercity pos 254 46 227 13.0x6.5 facing +x y 43.0-49.5 cut f-eye-truss
+AD board Rooftop State Undercity pos 228 33 483 13.0x6.5 facing +x y 30.0-36.5 cut a-feeds-all
+AD board Pole State Undercity pos 76 18 35 7.0x3.5 facing -x y 16.0-19.5 cut a-gear-heart
+AD board Pole State Undercity pos 143 21 111 7.0x3.5 facing +x y 19.0-22.5 cut f-eye-truss
+AD board Pole State Civic pos 483 17 88 7.0x3.5 facing +z y 15.0-18.5 cut a-eye-crowd
+AD board Pole Commerce Avenue pos 329 31 347 7.0x3.5 facing +x y 29.0-32.5 cut b-pill-pack
+AD board Pole State Undercity pos 79 17 401 7.0x3.5 facing +z y 15.0-18.5 cut a-brick-hands
+AD board Pole State Undercity pos 63 17 468 7.0x3.5 facing -z y 15.0-18.5 cut a-gear-heart
+STREET avenue x400-482: 8 :: wall-screen@423,13; wall-screen@438,76; wall-screen@439,179; wall-screen@429,246; wall-screen@461,403; route-mast@443,376; route-mast@443,306; board Pole State Civic@483,88
+STREET x440 street: 6 :: wall-screen@438,76; wall-screen@439,179; wall-screen@429,246; wall-screen@461,403; route-mast@443,376; route-mast@443,306
+STREET z195 spine: 4 :: market-mast@183,228; route-mast@116,198; route-mast@252,198; board Rooftop State Undercity@254,227
+STREET z408 insertion: 6 :: wall-screen@461,403; route-mast@84,426; route-mast@223,411; route-mast@361,426; board Pole Commerce Undercity@151,432; board Pole State Undercity@79,401
+STREET z87: 3 :: wall-screen@438,76; board Pole State Undercity@143,111; board Pole State Civic@483,88
+STREET z301: 1 :: route-mast@443,306
+STREET market 160,205: 3 :: market-wall@162,179; market-wall@167,231; market-mast@183,228
+STREET podium plaza: 2 :: board PlazaScreen State Podium@619,372; board Rooftop Commerce Podium@603,280

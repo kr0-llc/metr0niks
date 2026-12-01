@@ -352,7 +352,7 @@ namespace Hardlight.Runtime.Dressing
             SignGlyphs.SolidQuad(neon, fc, right, up, n, w - 0.1f, h - 0.1f, col * FieldGain, alpha);
             SignGlyphs.Ring(neon, fc + n * 0.01f, right, up, n, w - 0.1f, h - 0.1f, tube, 0f, RingOf(col), alpha);
             Say(neon, font, p, 0, fc + n * 0.016f, right, up, n, w - 6f * tube, h * 0.6f, false, GlyphInk, alpha, deadA, low);
-            halo.Quad(fc + n * 0.15f, rot, new Vector3(w + HaloGrow * 2f, h + HaloGrow * 2f, 0f), col, Unit, phase);
+            halo.Quad(fc + n * 0.05f, rot, new Vector3(w + HaloGrow * 2f, h + HaloGrow * 2f, 0f), col, Unit, phase);   // w1 fix: 0.05 m off the panel (was 0.15), so the glow card touches the panel on its legs (the float lint)
         }
 
         // Roof clutter, one mesh each (a roof's pieces share a region, so they merge into its lit mesh): a water tank on legs, a roof shack
@@ -636,8 +636,9 @@ namespace Hardlight.Runtime.Dressing
                     var fr = rot * Vector3.right;
                     foreach (float sd in Sides) lit.Box(m - Vector3.up * 1.2f + fr * (0.05f * sd), rot, new Vector3(0.04f, 0.55f, 1.1f), new Color(0.86f, 0.82f, 0.74f));
                 }
-                // K3: the laundry cloth on a market pole string is off with the rest
-                if (s == 2 && UndercityPlan.ClothOn) { var m = At(0.3f); lit.Box(m - Vector3.up * 0.9f, rot, new Vector3(0.05f, 1.2f, 1.8f), H(Laundry[(h >> 6) % (uint)Laundry.Length])); }
+                // A1: the market has no laundry (it is not a residential lane): MarketCloth stays false
+        const bool MarketCloth = false;
+                if (s == 2 && UndercityPlan.ClothOn && MarketCloth) { var m = At(0.3f); lit.Box(m - Vector3.up * 0.9f, rot, new Vector3(0.05f, 1.2f, 1.8f), H(Laundry[(h >> 6) % (uint)Laundry.Length])); }
             }
         }
 
@@ -751,7 +752,7 @@ namespace Hardlight.Runtime.Dressing
         // past SignGlyphs.LineFar), and on a laundry line, cloths hanging every metre or so on the lit material.
         public const float LaneBulbGain = StringGain * 0.7f;   // District 1 item 1: a fight lane's bulbs (UndercityPlan.IsLaneWire); market and plaza strings keep StringGain
         public const float StringGain = 1.7f;   // string-light bulbs glow harder than a shop bulb, so they read at night and under bloom
-        static readonly string[] Laundry = { "cfc4ad", "e6e1d6", "8d90a8", "a8786f", "c8a878", "9aa0a8" };   // muted: off-white, grey, faded red, ochre; no pink or cyan
+        static readonly string[] Laundry = { "cfc4ad", "e6e1d6", "8c8f94", "a8786f", "c8a878", "6f7da0", "b8b2a2" };   // A1: faded cream, white, State grey, brick, ochre, dull blue; never pink or cyan
 
         // A plaza sail: a sloping canvas panel from the wall edge out to Proud metres and down SailDrop, two poles from its outer corners to the
         // floor, and a string of lights along the outer edge.
@@ -798,10 +799,8 @@ namespace Hardlight.Runtime.Dressing
                 var d = b - a; float len = d.magnitude; if (len < 1e-3f) continue;
                 SignGlyphs.SolidBox(neon, (a + b) * 0.5f, Quaternion.LookRotation(d / len, Vector3.up), new Vector3(g, g, len + g * 0.5f), Cable, 2f, SignGlyphs.Line);
                 if (!tarp) continue;
-                // a tarp: cloth hanging from the line, a ragged lower edge, one colour per tarp
-                uint th = HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 79);
-                float drop = p.Size.y * (0.8f + ((th >> 3) & 3) * 0.1f);
-                lit.Box((a + b) * 0.5f - Vector3.up * (drop * 0.5f + g * 0.5f), Quaternion.LookRotation(d / len, Vector3.up), new Vector3(0.06f, drop, len + 0.02f), H(Tarps[p.Variant % Tarps.Length]));
+                // a tarp (A1): weathered canvas, a ragged lower edge, a darker stain band along it, a seam, a patch and grommets along the wire (vertex-colour pattern)
+                TarpPanel(lit, p, i, a, b, d / len, len, g);
             }
             if (p.Colour == UcColour.StateRed)
             {
@@ -809,6 +808,8 @@ namespace Hardlight.Runtime.Dressing
                 var mid = LineAt(p, 0.5f); var dir = (p.End - p.Pos); dir.y = 0f; dir.Normalize(); var brot = Quaternion.LookRotation(dir, Vector3.up); var bright = brot * Vector3.right;
                 float bh = p.Size.y;
                 lit.Box(mid - Vector3.up * (bh * 0.5f + g * 0.5f), brot, new Vector3(0.06f, bh, 2.0f), new Color(0.62f, 0.10f, 0.14f));
+                var bwhite = new Color(0.86f, 0.82f, 0.74f);   // A1: State red and white: a white band at the top and at the foot, the white eye between
+                lit.Box(mid - Vector3.up * (0.16f + g * 0.5f), brot, new Vector3(0.08f, 0.2f, 2.02f), bwhite); lit.Box(mid - Vector3.up * (bh + g * 0.5f - 0.1f), brot, new Vector3(0.08f, 0.2f, 2.02f), bwhite);
                 foreach (float sd in Sides) { var fn = bright * sd; lit.Box(mid - Vector3.up * (bh * 0.45f) + fn * 0.05f, brot, new Vector3(0.04f, 0.55f, 1.1f), new Color(0.86f, 0.82f, 0.74f)); lit.Box(mid - Vector3.up * (bh * 0.45f) + fn * 0.08f, brot, new Vector3(0.03f, 0.3f, 0.3f), new Color(0.62f, 0.10f, 0.14f)); }
             }
             if (lights)
@@ -822,18 +823,104 @@ namespace Hardlight.Runtime.Dressing
                     SignGlyphs.SolidBox(neon, at, Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
                 }
             }
-            if (p.Shape != UcShape.LaundryLine || !UndercityPlan.ClothOn) return;   // K3: the cloths on a laundry line are off until task A1 textures them (the wire stays)
+            if (p.Shape != UcShape.LaundryLine || !UndercityPlan.ClothOn) return;   // no cloth when ClothOn is false (the wire stays)
             var flat = p.End - p.Pos; flat.y = 0f; float span = flat.magnitude; if (span < 2f) return;
             var rot = Quaternion.LookRotation(Vector3.Cross(flat / span, Vector3.up), Vector3.up);   // a cloth faces across the line
-            int ck = Mathf.Clamp(Mathf.FloorToInt(span / 1.7f) - 1, 1, 16);
+            int ck = Mathf.Clamp(Mathf.FloorToInt(span / 1.7f) - 1, 1, 12);
             for (int i = 1; i <= ck; i++)
             {
                 uint h = HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 77);
                 if ((h & 3) == 0) continue;   // a gap now and then
-                float t = i / (ck + 1f), cw = 0.95f + ((h >> 2) & 3) * 0.2f, ch = 1.1f + ((h >> 4) & 3) * 0.25f;   // S7: cloth you can read from the chase camera
-                var at = LineAt(p, t);
-                lit.Box(at - Vector3.up * (ch * 0.5f + g * 0.5f), rot, new Vector3(cw, ch, 0.04f), H(Laundry[(h >> 6) % (uint)Laundry.Length]));
+                float t = i / (ck + 1f);
+                var at = LineAt(p, t) - Vector3.up * (g * 0.5f);   // the garment's top edge hangs from the wire
+                Garment(lit, at, rot, h, flat / span);
             }
+        }
+
+        // ---- A1: the overhead cloth with real faces, in vertex colour (the lit mesh carries a colour per box): garments, weathered tarps. Small, faded, never pink or cyan.
+
+        /// The garment kinds a laundry line carries (told apart by silhouette: sleeves, two legs, a stripe).
+        /// The hex colours the overhead cloth draws in (garments, tarps), for the palette test: none is Krew pink or cyan.
+        public static IEnumerable<string> ClothPalette() { foreach (var h in Laundry) yield return h; foreach (var h in Tarps) yield return h; foreach (var h in Cloth) yield return h; }
+
+        public enum GarmentKind : byte { Shirt, Trousers, Sheet, Towel }
+        public static GarmentKind ClothKind(uint h) { uint k = (h >> 8) % 100u; return k < 36 ? GarmentKind.Shirt : k < 68 ? GarmentKind.Trousers : k < 86 ? GarmentKind.Sheet : GarmentKind.Towel; }
+
+        // One garment hung by its top edge at `top` (centre of that edge), facing across the wire: its plane holds the wire's direction (right) and up. Depth 0.04.
+        static void Garment(HlDressing.MeshB lit, Vector3 top, Quaternion rot, uint h, Vector3 along)
+        {
+            var kind = ClothKind(h);
+            var body = H(Laundry[(h >> 12) % (uint)Laundry.Length]);
+            var trim = body * 0.78f; trim.a = 1f;
+            var back = (h >> 16 & 1) == 0 ? H("8c8f94") : H("6f7da0");   // a second cloth colour: a collar, a waistband, a stripe
+            float sway = (((h >> 18) & 7) - 3.5f) * 1.2f;               // a few degrees off plumb
+            var rs = rot * Quaternion.Euler(0f, 0f, sway);
+            var right = rs * Vector3.right; var up = rs * Vector3.up;
+            const float D = 0.04f;
+            // clothes pegs: two small dark blocks on the wire
+            foreach (float sx in Halves) lit.Box(top + right * (sx * 0.16f) - up * 0.04f, rs, new Vector3(0.06f, 0.12f, 0.07f), FrameInk);
+            switch (kind)
+            {
+                case GarmentKind.Shirt:
+                    {
+                        float sc = 0.85f + ((h >> 21) & 3) * 0.08f;
+                        lit.Box(top - up * (0.4f * sc), rs, new Vector3(0.62f * sc, 0.74f * sc, D), body);                                 // torso
+                        foreach (float sx in Sides)
+                        {
+                            var sl = rs * Quaternion.Euler(0f, 0f, -sx * 26f);                                                              // sleeves hang out from the shoulders
+                            lit.Box(top + right * (sx * 0.43f * sc) - up * (0.3f * sc), sl, new Vector3(0.24f * sc, 0.6f * sc, D * 1.1f), trim);
+                        }
+                        lit.Box(top - up * (0.03f * sc), rs, new Vector3(0.24f * sc, 0.09f * sc, D * 1.4f), back);                         // the collar
+                        lit.Box(top - up * (0.72f * sc), rs, new Vector3(0.62f * sc, 0.07f * sc, D * 1.2f), trim);                         // the hem
+                        break;
+                    }
+                case GarmentKind.Trousers:
+                    {
+                        float sc = 0.85f + ((h >> 21) & 3) * 0.08f;
+                        lit.Box(top - up * (0.06f * sc), rs, new Vector3(0.6f * sc, 0.12f * sc, D * 1.3f), back);                          // the waistband
+                        foreach (float sx in Sides)
+                            lit.Box(top + right * (sx * 0.16f * sc) - up * (0.48f * sc), rs * Quaternion.Euler(0f, 0f, sx * 2f), new Vector3(0.25f * sc, 0.84f * sc, D), sx > 0 ? body : trim);   // two legs, a gap between
+                        break;
+                    }
+                case GarmentKind.Sheet:
+                    {
+                        float w = 1.3f + ((h >> 21) & 3) * 0.12f, ht = 0.8f + ((h >> 23) & 3) * 0.08f;
+                        lit.Box(top - up * (ht * 0.5f), rs, new Vector3(w, ht, D), body);
+                        lit.Box(top - up * (ht * 0.9f), rs, new Vector3(w, 0.12f, D * 1.3f), back);                                        // a woven stripe near the hem
+                        lit.Box(top - up * (ht - 0.04f), rs, new Vector3(w, 0.08f, D * 1.3f), trim);                                       // the hem
+                        break;
+                    }
+                default:
+                    {
+                        float ht = 0.8f + ((h >> 21) & 3) * 0.08f;
+                        lit.Box(top - up * (ht * 0.5f), rs, new Vector3(0.5f, ht, D), body);
+                        lit.Box(top - up * (ht * 0.78f), rs, new Vector3(0.5f, 0.07f, D * 1.3f), back);
+                        lit.Box(top - up * (ht * 0.9f), rs, new Vector3(0.5f, 0.07f, D * 1.3f), back);                                     // two woven stripes
+                        break;
+                    }
+            }
+        }
+
+        // One tarp segment under the wire from a to b: canvas with a stain band, a seam, a patch and grommets, the lower edge ragged.
+        static void TarpPanel(HlDressing.MeshB lit, in UcPiece p, int i, Vector3 a, Vector3 b, Vector3 dir, float len, float g)
+        {
+            uint th = HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 79);
+            float drop = p.Size.y * (0.8f + ((th >> 3) & 3) * 0.1f);
+            var canvas = H(Tarps[p.Variant % Tarps.Length]);
+            var mid = (a + b) * 0.5f; var rot = Quaternion.LookRotation(dir, Vector3.up);
+            var topc = mid - Vector3.up * (g * 0.5f);
+            float stain = Mathf.Max(0.25f, drop * 0.22f);
+            lit.Box(topc - Vector3.up * (drop * 0.5f), rot, new Vector3(0.06f, drop, len + 0.02f), canvas);                                           // the sheet
+            lit.Box(topc - Vector3.up * (drop - stain * 0.5f), rot, new Vector3(0.075f, stain, len + 0.02f), canvas * 0.62f);                          // the weathered, stained lower band
+            lit.Box(topc - Vector3.up * 0.08f, rot, new Vector3(0.08f, 0.16f, len + 0.02f), canvas * 0.8f);                                           // the hemmed top edge
+            lit.Box(topc - Vector3.up * (drop * 0.5f), rot, new Vector3(0.08f, drop, 0.05f), canvas * 0.7f);                                          // a seam at the segment's middle
+            if (((th >> 6) & 3) != 0)
+            {
+                var patch = H(Tarps[(p.Variant + 3 + (int)((th >> 8) & 3)) % Tarps.Length]);                                                          // a patch in another canvas
+                float off = (((th >> 10) & 7) / 7f - 0.5f) * len * 0.5f;
+                lit.Box(topc + dir * off - Vector3.up * (drop * 0.45f), rot, new Vector3(0.09f, drop * 0.34f, Mathf.Min(0.9f, len * 0.4f)), patch);
+            }
+            for (int k = 0; k < 3; k++) lit.Box(topc + dir * ((k - 1) * len * 0.36f) - Vector3.up * 0.14f, rot, new Vector3(0.1f, 0.1f, 0.1f), FrameInk);   // grommets
         }
 
         // A flat puddle on the street (halo material, uv at its centre so the halo is flat): an irregular outer band and an inner band,

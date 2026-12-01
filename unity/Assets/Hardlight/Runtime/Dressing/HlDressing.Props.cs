@@ -19,6 +19,8 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<Hardlight.Gen.Rect2> BridgeSpans = new List<Hardlight.Gen.Rect2>();   // each skybridge's cells on the ground, grown by its half width (tests read it)
         /// <summary>The Foundry's glazed skybridges keep this far (metres) from the kit's conveyor bridge when the kit is off (fix round W, item a).</summary>
         public const int SkybridgeClear = 8;
+        /// <summary>C2: the lowest level (bottom of the tube, metres) an Undercity skybridge tube may hang at.</summary>
+        public const int UcBridgeMinY = 24;
         readonly HashSet<Vector3> tripoAc = new HashSet<Vector3>();
         readonly List<(GameObject go, int chunk, int chunk2)> props = new List<(GameObject, int, int)>();
         Material acMat, bridgeMat, dumpMat;
@@ -80,7 +82,9 @@ namespace Hardlight.Runtime.Dressing
             if (br == null) return;
             bridgeMat = PropMat(br, bridgeMat, 1.3f);
             var g = d.Grid; var cells = new HashSet<int>();
-            for (int y = (int)Headroom + 4; y < g.H - 6 && BridgeCount < MaxBridges; y += 2)
+            // C2 (kr0 2026-12-01): an Undercity tube is a 3.8 m slab over the street with no collision, so it stands from 23 m up (a mech and its camera pass under); the Foundry keeps its levels
+            bool ucTube = d.Level != null && d.Level.Profile == Hardlight.Gen.ProfileId.Undercity && LookProfile.Undercity;
+            for (int y = ucTube ? UcBridgeMinY : (int)Headroom + 4; y < g.H - 6 && BridgeCount < MaxBridges; y += 2)
                 for (int z = 3; z < g.D - 3 && BridgeCount < MaxBridges; z++)
                     for (int x = 3; x < g.W - 3 && BridgeCount < MaxBridges; x++)
                         for (int axis = 0; axis < 2; axis++)
