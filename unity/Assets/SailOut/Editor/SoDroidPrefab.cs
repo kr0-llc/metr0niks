@@ -13,7 +13,7 @@ namespace SailOut.EditorTools
         // Wires the droids for a scene: SoMaintDroid.Install at runtime needs the prefabs, so a scene builder keeps them on a holder.
         public static SoMaintDroidSet Holder(GameObject host)
         {
-            var h = host.GetComponent<SoMaintDroidSet>() ?? host.AddComponent<SoMaintDroidSet>();
+            var h = host.GetComponent<SoMaintDroidSet>(); if (!h) h = host.AddComponent<SoMaintDroidSet>();   // not ??: a missing component is a fake null in the Editor
             h.Repair = Repair; h.Overdrive = Overdrive; return h;
         }
     }

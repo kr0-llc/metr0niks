@@ -13,6 +13,7 @@ namespace SailOut.EditorTools
     public static class SoUplinkScene
     {
         public const string ScenePath = SoSceneBuilder.Root + "/Scenes/SailOutUplink.unity";
+        const string OrbPrefab = "Assets/Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/Orb 01/Prefabs/Orb_01.prefab";
 
         [MenuItem("Metr0niks/SailOut/Build Uplink Scene")]
         public static string Build()
@@ -38,6 +39,14 @@ namespace SailOut.EditorTools
                 m.Relays = spots.relays.Select(r => r.at).ToArray();
                 m.RelayNames = spots.relays.Select(r => r.name).ToArray();
                 m.Terminal = spots.terminal;
+
+                // kr0 2026-12-01: maintenance droids (repair, overdrive) and Orb drones on the rebuilt map
+                var set = SoDroidPrefab.Holder(levels.gameObject);
+                set.Mech = m.Mech;
+                set.Items = SoRebuild.DroidSpots().Select(d => new SoMaintDroidSet.Item
+                    { Pos = d.at, Kind = d.kind == "overdrive" ? SoMaintDroid.Kind.Overdrive : SoMaintDroid.Kind.Repair, Broken = d.broken }).ToArray();
+                var orb = AssetDatabase.LoadAssetAtPath<GameObject>(OrbPrefab);
+                if (orb && m.Mech) SoDrones.Install(m.Mech.transform.root.gameObject, SoRebuild.DroneSpots(), orb);
             }
             else
             {
@@ -52,9 +61,10 @@ namespace SailOut.EditorTools
             m.KrewScreens = krew.Where(p => !p.EndsWith("_holo.mat")).Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();
             m.KrewHolos = krew.Where(p => p.EndsWith("_holo.mat")).Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();
 
+            int droids = levels.GetComponent<SoMaintDroidSet>()?.Items.Length ?? 0;
             EditorSceneManager.SaveScene(scene, ScenePath, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            return $"built {ScenePath}: {m.Relays.Length} relays, terminal {m.Terminal}, {m.KrewScreens.Length} Krew screens";
+            return $"built {ScenePath}: {m.Relays.Length} relays, terminal {m.Terminal}, {m.KrewScreens.Length} Krew screens, {droids} droids";
         }
     }
 }
