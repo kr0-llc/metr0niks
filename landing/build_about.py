@@ -91,7 +91,7 @@ def li(name,who,what,link=None):
     n=f'<a href="{link}" target="_blank" rel="noopener"><b>{name}</b></a>' if link else f'<b>{name}</b>'
     return f'<li><span>{n}<br><span class="r">{who}</span></span><span class="r">{what}</span></li>'
 art('credits','Credits','Who made it, what we used and what helped.','cast-dao','Thank you. Paid packs are used under their licences and are never redistributed.',[
- ('Humans','','<ul class="credits"><li><span><a href="https://discord.com/users/448952446040145931" target="_blank" rel="noopener"><b>kr0</b></a><br><span class="r">A game by</span></span></li><li><a href="https://discord.com/users/234709625113411594" target="_blank" rel="noopener"><b>mushislove</b></a><span class="r">Play testing, Spanish language regionalization</span></li><li><a href="https://mylovemhz.bandcamp.com/" target="_blank" rel="noopener"><b>My Love Mhz</b></a><span class="r">Music and SFX</span></li></ul>'),
+ ('Humans','','<ul class="credits"><li><span><a href="https://discord.com/users/448952446040145931" target="_blank" rel="noopener"><b>kr0</b></a><br><span class="r">A game by</span></span></li><li><a href="https://discord.com/users/234709625113411594" target="_blank" rel="noopener"><b>mushislove</b></a><span class="r">Play testing, Spanish language regionalization</span></li><li><a href="https://mylovemhz.bandcamp.com/" target="_blank" rel="noopener"><b>My Love Mhz</b></a><span class="r">Music and SFX, including Finder Keeps</span></li></ul>'),
  ('Unity assets','','<p class="lede">Used under the Unity Asset Store licence or the packs\' own licences.</p><ul class="credits">'+
    li('FRAME Project','LPSF, Unity Asset Store','Mech models and animations: Bell-E in SailOut, and motion for the Krew mechs')+
    li('Neon City Bundle and Neon Ads','Daelonik Artworks, Unity Asset Store','The SailOut city, its buildings and its screens','https://dlnkworks.com/')+
@@ -126,7 +126,7 @@ def page(title,desc,body,cur,extra_js=False):
 <dialog id="lb"><img alt=""><p></p></dialog>
 <main>{body}</main>
 <div class="foot">Made by kr<span class="z0 sm" aria-hidden="true"></span> · <a href="/metr0niks/">Metr<span class="z0 sm" aria-hidden="true"></span>niks</a></div>
-<script>window.SITE_ITEMS={json.dumps(items)};</script><script src="{AS}site.js" defer></script>{f'<script src="{AS}stops.js" defer></script>' if extra_js else ''}
+<script>window.SITE_ITEMS={json.dumps(items)};</script><script src="{AS}site.js" defer></script><script src="{AS}music.js" defer></script>{f'<script src="{AS}stops.js" defer></script>' if extra_js else ''}
 </body></html>'''
 os.makedirs(A,exist_ok=True)
 # hub
@@ -148,9 +148,12 @@ for i,a in enumerate(ART):
 <div class="layout"><aside class="toc" aria-label="On this page"><div class="h">On this page</div>{toc}</aside><div><div class="mtoc">{toc}</div>{secs}</div></div>
 <div class="pn"><a href="{p["url"]}"><img src="{IMG}{p["img"]}.webp" alt=""><div class="t"><small>← Previous</small><b>{p["t"]}</b></div></a><a class="next" href="{n["url"]}"><img src="{IMG}{n["img"]}.webp" alt=""><div class="t"><small>Next →</small><b>{n["t"]}</b></div></a></div>'''
     open(f'{A}/{a["id"]}.html','w',encoding='utf8').write(page(f'{a["t"]} · Metr0niks',a['d'],body,a['id'],a['js']))
-shutil.copy(R+'/src/site.css',R+'/metr0niks/assets/site.css');shutil.copy(R+'/src/site.js',R+'/metr0niks/assets/site.js')
+shutil.copy(R+'/src/site.css',R+'/metr0niks/assets/site.css');shutil.copy(R+'/src/site.js',R+'/metr0niks/assets/site.js');shutil.copy(R+'/src/music.js',R+'/metr0niks/assets/music.js')
 print('built',len(ART),'articles')
 
+_ix=open(R+'/metr0niks/index.html',encoding='utf8').read()
+if 'assets/music.js' not in _ix:
+    _ix=_ix.replace('</body>','<script src="/metr0niks/assets/music.js" defer></script></body>',1);open(R+'/metr0niks/index.html','w',encoding='utf8').write(_ix)
 # ---- cache buster: stamp ?v=<content hash> on every /metr0niks/assets/ URL in the pages and site.css
 import hashlib,glob
 def _stamp(path):
