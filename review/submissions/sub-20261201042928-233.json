@@ -1,0 +1,100 @@
+{
+  "id": "sub-20261201042928-233",
+  "at": "2026-12-01T04:29:28.233Z",
+  "status": "new",
+  "via": "desk",
+  "count": 9,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "text-2026-11-23-convoy-radio",
+      "title": "2026-11-23-convoy-radio",
+      "mark": "",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "nothing (tags only)"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1",
+      "title": "2026-11-23-convoy-radio · bark.convoy-radio-clockstart.1",
+      "mark": "change",
+      "note": "\"...Ok i'm patched into the truck. This firewall won't hold long. Watch the timer before the state pulls the kill sw1tch.",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-left30-1",
+      "title": "2026-11-23-convoy-radio · bark.convoy-radio-left30.1",
+      "mark": "change",
+      "note": "I'll lose my hack in 30s. Buy me time or we're co0ked.",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-clampbolted-1",
+      "title": "2026-11-23-convoy-radio · bark.convoy-radio-clampbolted.1",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: move this line out of content/text/_proposed/"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-stopclear-1",
+      "title": "2026-11-23-convoy-radio · bark.convoy-radio-stopclear.1",
+      "mark": "change",
+      "note": "Stop cleared, we've got time on the clock!",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-11-23-convoy-radio--bark-convoy-radio-delivered-1",
+      "title": "2026-11-23-convoy-radio · bark.convoy-radio-delivered.1",
+      "mark": "change",
+      "note": "Good job out there. Spooky was right about you.",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "q-first-light-hints",
+      "title": "First Light hints: pick one line per wave",
+      "mark": "Other (note)",
+      "note": "use icons for wasd, right click, left click. let's not necessarily have the characters say what button to press. give hints to user in middle of screen if they don't do it. like if they don't move for a bit show wasd icon with \"move with wasd.\" follow progressive disclosure but allow player to disco",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    },
+    {
+      "id": "q-coop-rejoin-op-time",
+      "title": "Op timer: should a co-op guest who drops and gets the result later bank that mission's time?",
+      "mark": "see-note",
+      "note": "for co-op we should use the host's timer. when players resume the campaign all players must be available including the original host. keep this simple. co-op campaigns can't be played single player. adopt a slay the spire type of model.",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: kr0 answered in the note (no option picked); record that answer where it belongs; set the question answered in review/questions.json"
+    },
+    {
+      "id": "q-spanish-alert-names",
+      "title": "Spanish Alert Level names: machine-drafted, who checks them?",
+      "mark": "Lore-writer and critic",
+      "note": "do this for now when we change 1 language before release we should check for delta and update. keep it simple. human playtesters will eventually fix it later.",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    }
+  ]
+}
