@@ -331,15 +331,19 @@ namespace Hardlight.Tests
             StringAssert.Contains("arm", text.ToLowerInvariant());
         }
 
-        [Test] public void AnEmptyStall_SaysDaoHasNothing_AndOffersOnlyRepair()
+        // GDD-D240: every weapon owned leaves the Relink card and repair; once walked on, repair only
+        [Test] public void AnEmptyStall_OffersOnlyTheRelinkSpikeAndRepair()
         {
             var c = AtBazaar(); c.Progress.CarriedArmor = 40;
             foreach (var id in Stops.BazaarWeapons) if (!c.Owns(id)) c.Save.Owned.Add(new OwnedPart { Id = id });
             Assert.AreEqual(0, c.StallStock().Length);
             var sh = Open(c);
-            Assert.AreEqual(StopText.StallEmpty, sh.VowsLine.text); Assert.IsTrue(sh.VowsLine.gameObject.activeSelf);
-            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Prompt.gameObject.activeSelf);
-            Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.AreNotEqual(StopText.StallShut, sh.Note.text);
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsFalse(sh.Cards[1].gameObject.activeSelf);
+            StringAssert.Contains("RELINK SPIKE", sh.Cards[0].GetComponentInChildren<Text>().text);
+            Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.AreNotEqual(StopText.StallShut, sh.Note.text);
+            Assert.IsNull(sh.DoWalkOn());
+            Assert.IsFalse(sh.Cards[0].gameObject.activeSelf); Assert.AreEqual(StopText.StallEmpty, sh.VowsLine.text); Assert.IsTrue(sh.VowsLine.gameObject.activeSelf);
+            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf);
         }
 
         [Test] public void TheScreen_AfterWalkingOn_ShowsWhatWasBought()
