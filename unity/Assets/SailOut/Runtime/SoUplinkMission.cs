@@ -217,6 +217,7 @@ namespace SailOut
             if (terminal != null && terminal.Root) Destroy(terminal.Root.gameObject);
             beacons.Clear(); terminal = null; hold = 0f; hackT = 0f;
             if (Levels) Levels.Spawn();
+            SoMaintDroid.ResetAll();   // R brings the droids back
             Setup();
         }
 

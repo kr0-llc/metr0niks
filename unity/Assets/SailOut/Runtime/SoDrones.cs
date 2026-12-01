@@ -39,7 +39,7 @@ namespace SailOut
         public static SoDrones Install(GameObject rig, Vector3[] spots, GameObject orbPrefab)
         {
             var mech = rig.GetComponentInChildren<SoMech>(true);
-            var d = rig.GetComponent<SoDrones>() ?? rig.AddComponent<SoDrones>();
+            var d = rig.GetComponent<SoDrones>(); if (!d) d = rig.AddComponent<SoDrones>();
             d.Mech = mech;
             d.Spots = spots ?? new Vector3[0];
             if (mech && !mech.GetComponent<SoHealth>()) mech.gameObject.AddComponent<SoHealth>();

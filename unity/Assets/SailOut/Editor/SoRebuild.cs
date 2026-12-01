@@ -24,7 +24,7 @@ namespace SailOut.EditorTools
 
         // Several subtrees of one demo scene as one section. `clip` (in the demo's coordinates) drops the direct children of the
         // `clipped` subtrees whose bounds centre falls outside it: the demos hang ads and props a long way off.
-        public static (GameObject prefab, Look look) Section(string scene, string[] subtrees, string name, Rect clip, string[] clipped, System.Action<GameObject> prep = null)
+        public static (GameObject prefab, Look look) Section(string scene, string[] subtrees, string name, Rect clip, string[] clipped, System.Action<GameObject> prep = null, string[] extraHolders = null)
         {
             if (!AssetDatabase.IsValidFolder(SectionDir)) AssetDatabase.CreateFolder(SoSceneBuilder.LevelDir, "Sections");
             var sc = EditorSceneManager.OpenScene(Demos + scene + ".unity", OpenSceneMode.Single);
@@ -88,7 +88,7 @@ namespace SailOut.EditorTools
             foreach (var r in sc.GetRootGameObjects()) if (r != go && !go.transform.IsChildOf(r.transform)) r.SetActive(false);
             Physics.SyncTransforms();
             int dropped = 0;
-            foreach (var holder in go.GetComponentsInChildren<Transform>(true).Where(t => t.name == "DECO_StreetDeco" || t.name == "DECO_Vegetation" || t.name == "DECO_ADS Deco").ToArray())
+            foreach (var holder in go.GetComponentsInChildren<Transform>(true).Where(t => t.name == "DECO_StreetDeco" || t.name == "DECO_Vegetation" || t.name == "DECO_ADS Deco" || (extraHolders != null && extraHolders.Contains(t.name))).ToArray())
                 foreach (Transform prop in holder.Cast<Transform>().ToArray())
                 {
                     var cs = prop.GetComponentsInChildren<Collider>(true); if (cs.Length == 0) continue;
@@ -99,11 +99,64 @@ namespace SailOut.EditorTools
                     if (!hits.Any(h => !own.Contains(h.collider))) { Object.DestroyImmediate(prop.gameObject); dropped++; }
                 }
             if (dropped > 0) Debug.Log($"[SailOut] section {name}: {dropped} floating props dropped");
+            int cleared = ClearOverhead(go, new[] { "DECO_StreetDeco", "Street Deco", "DECO_ADS Deco" });
+            if (cleared > 0) Debug.Log($"[SailOut] section {name}: {cleared} overhead props lifted or trimmed for the mech");
             int merged = Merge(go, name);
             Debug.Log($"[SailOut] section {name}: {merged} renderers merged");
             string path = $"{SectionDir}/{name}.prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             return (prefab, look);
+        }
+
+        // Bell-E's controller stands 3.84 m with a 0.52 m step-up probe and a 0.1 m skin, so a street prop's board, bar or arm lower than
+        // about 4.7 m over the street stops it (kr0 2026-11-30: the slums billboard at (1.2, -15.7), RoadSign04's board bottom at 4.2 m). A
+        // pole-like prop (thin where it meets the ground) is lifted until its lowest overhead part clears, its base staying buried; a prop
+        // with no base on the street just loses the colliders that hang in the band (bullets pass a hanging board, nothing else changes).
+        // A solid body (kiosk, bin, shop front) is left alone: it blocks at ground level anyway. Demo coordinates, street at y 0.
+        static int ClearOverhead(GameObject go, string[] holders)
+        {
+            const float lo = 3.0f, hi = 4.7f;
+            int n = 0;
+            foreach (var holder in go.GetComponentsInChildren<Transform>(true).Where(t => holders.Contains(t.name)).ToArray())
+                foreach (Transform prop in holder.Cast<Transform>().ToArray())
+                {
+                    var cs = prop.GetComponentsInChildren<Collider>(true).Where(c => c.enabled && !c.isTrigger).ToArray();
+                    if (cs.Length == 0) continue;
+                    var verts = cs.SelectMany(ColliderVerts).ToList();
+                    var band = verts.Where(v => v.y >= lo && v.y < hi).Select(v => v.y).ToList();
+                    if (band.Count == 0) continue;
+                    var low = verts.Where(v => v.y < 1.2f).ToList();
+                    if (low.Count == 0)
+                    {
+                        foreach (var c in cs) if (c.bounds.min.y >= lo && c.bounds.min.y < hi) { c.enabled = false; n++; }
+                        continue;
+                    }
+                    float ex = low.Max(v => v.x) - low.Min(v => v.x), ez = low.Max(v => v.z) - low.Min(v => v.z);
+                    if (Mathf.Max(ex, ez) > 1.2f) continue;   // a solid body
+                    float lift = hi - band.Min();
+                    if (lift <= 0f || lift > 1.2f || verts.Min(v => v.y) + lift > 0.05f)
+                    {
+                        foreach (var c in cs) if (c.bounds.min.y >= lo && c.bounds.min.y < hi) { c.enabled = false; n++; }
+                        continue;
+                    }
+                    prop.position += Vector3.up * lift; n++;
+                }
+            Physics.SyncTransforms();
+            return n;
+        }
+
+        static IEnumerable<Vector3> ColliderVerts(Collider c)
+        {
+            if (c is MeshCollider mc && mc.sharedMesh)
+            {
+                var m = c.transform.localToWorldMatrix;
+                foreach (var v in mc.sharedMesh.vertices) yield return m.MultiplyPoint3x4(v);
+            }
+            else
+            {
+                var b = c.bounds;
+                for (int i = 0; i < 8; i++) yield return new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+            }
         }
 
         // The street cell nearest `near` with open sky over it (a ray from 400 m lands under 1.5 m).
@@ -188,7 +241,7 @@ namespace SailOut.EditorTools
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = "M1 slums: Neon City demo Low Town and High Town, lifted whole" };
         }
 
-        public const string M2Note = "M1 slums + M2 avenue: Neon High City's streets east of the slums";
+        public const string M2Note = "M1 slums, M2 avenue (Neon High City's streets) and M3 megablock row (Neon Buildings), west to east";
 
         // M2, the avenue: Neon High City's street grid (its streets, street-high fronts, bridge, decks, lights, plants and the ads its
         // artist hung over them), lifted whole and set east of the slums with its roads at the slums' street level. The kit ground
@@ -239,6 +292,71 @@ namespace SailOut.EditorTools
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
         }
 
+        // Neon Buildings' street grid (roads at y 0, x -110..104, z -55..155) placed east of the avenue, roads at -1 like the others.
+        static readonly Vector3 M3At = new Vector3(346f, -1f, -24f);
+        static readonly Rect M3Demo = new Rect(-112, -57, 220, 214);   // the demo's coordinates: what of its street props to keep
+        const float LinkZ = 50f;   // the world z of the kit road between the avenue and the megablock row
+
+        // M3, the megablock row: NeonBuildings00's Buildings Decorative (the fake-front corporate blocks and towers) and Buildings Showroom
+        // (the real-interior towers, concert hall and plaza), with the demo's own streets, yards, street deco and lights, set east of the
+        // avenue. Underground and basement floors are left out. A kit road and ground join it to the avenue, and its streets get traffic.
+        [MenuItem("Metr0niks/SailOut/Rebuild M3 Megablock Row")]
+        public static SoLevel M3()
+        {
+            M2();
+            var level = AddM3();
+            SoUplinkScene.Build();   // the Uplink run always plays the latest map
+            return level;
+        }
+
+        // M3 on top of the saved M2 scene (replaces an earlier M3 in it). Public so a build can iterate without redoing M1 and M2.
+        public static SoLevel AddM3()
+        {
+            var mb = Section("NeonBuildings00", new[]
+            {
+                "Buildings Decorative", "Buildings Showroom", "Streets", "Yards", "Street Deco", "[LIGHT] Street Lights", "[LIGHT] Buildings Extra Lights",
+            }, "M3_Megablock", M3Demo, new[] { "Street Deco" }, go =>
+            {
+                // no underground (kr0 2026-11-30): basement floors by name, and any leaf piece that lies wholly below the street
+                foreach (var t in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.Contains("Underground") || t.name.Contains("Basement")).ToArray())
+                    if (t) Object.DestroyImmediate(t.gameObject);
+                int under = 0;
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true).ToArray())
+                    if (r && r.transform.childCount == 0 && r.bounds.max.y < -2f) { Object.DestroyImmediate(r.gameObject); under++; }
+                Debug.Log($"[SailOut] M3: {under} underground pieces dropped");
+            }, new[] { "Street Deco" });
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            var old = root.Find("3 Megablock Row"); if (old) Object.DestroyImmediate(old.gameObject);
+            var row = new GameObject("3 Megablock Row").transform; row.SetParent(root);
+            var sec = new GameObject("Section").transform; sec.SetParent(row); sec.position = M3At;
+            PrefabUtility.InstantiatePrefab(mb.prefab, sec);
+            // kit ground under the whole row and across the seam from the avenue's ground (which ends at x 229)
+            var area = new Rect(M3At.x + M3Demo.xMin, M3At.z + M3Demo.yMin, M3Demo.width, M3Demo.height);
+            Fill(row, "Ground (megablock)", new Rect(229, area.yMin - 10, area.xMax + 10 - 229, area.height + 20), -1.05f);
+            // a two-lane kit road from the avenue's east edge to the row's west street
+            var link = new GameObject("Link road").transform; link.SetParent(row);
+            for (float x = 224; x < area.xMin + 4; x += 5)
+            { Fit(Road + "StreetRoad00.prefab", link, x, LinkZ - 2.5f, -1f, 0); Fit(Road + "StreetRoad01.prefab", link, x, LinkZ + 2.5f, -1f, 180); }
+            foreach (var t in link.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            int lanes = Traffic(scene, row, area);
+            var tr = row.GetComponentInChildren<SoTraffic>();
+            if (tr)
+            {
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(224, -0.9f, LinkZ - 2.5f), To = new Vector3(area.xMin + 6, -0.9f, LinkZ - 2.5f), Speed = 10, Cars = 1 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(area.xMin + 6, -0.9f, LinkZ + 2.5f), To = new Vector3(224, -0.9f, LinkZ + 2.5f), Speed = 10, Cars = 1 });
+            }
+            Debug.Log($"[SailOut] M3 traffic: {lanes} lanes");
+            // the city floor and the reflection probe cover the new row too
+            var floor = root.Find("City floor");
+            if (floor) { floor.position = new Vector3(150f, -1.2f, 10f); floor.localScale = new Vector3(100f, 1f, 60f); }
+            var probe = root.Find("Reflections");
+            if (probe) { probe.position = new Vector3(160f, 20f, 10f); probe.GetComponent<ReflectionProbe>().size = new Vector3(640f, 160f, 260f); }
+            foreach (var l in root.GetComponentsInChildren<Light>(true)) if (l.type != LightType.Directional) l.shadows = LightShadows.None;
+            EditorSceneManager.SaveScene(scene, M1Path);
+            return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
+        }
+
         // The Uplink run's relays and terminal on the rebuilt map (y is where the beacon search starts; it drops to the floor).
         public static ((string name, Vector3 at)[] relays, Vector3 terminal) UplinkSpots() => (new[]
         {
@@ -246,8 +364,32 @@ namespace SailOut.EditorTools
             ("Relay slums market", new Vector3(10f, 40f, 30f)),
             ("Relay link road", new Vector3(77f, 40f, 10f)),
             ("Relay avenue south", new Vector3(147f, 40f, -40f)),
-            ("Relay avenue north", new Vector3(157f, 40f, 70f)),
+            ("Relay megablock plaza", new Vector3(426f, 40f, 62f)),   // M3: the 32 m open square under the big ad structure (was avenue north)
         }, new Vector3(157f, -1f, 15f));
+
+        // Maintenance droid spots (plan 2026-12-01, workstream B): kind "repair" (TintBlue) or "overdrive" (Army), broken (slumped, to be
+        // fixed first) or idle (floating about its spot). `at` is on the street (checked with ray and sphere tests; the first two of
+        // each district have 10 m of open sky). Two repair to one overdrive, five broken and four idle: slums 3, avenue 3, megablock row 3.
+        public static (string name, Vector3 at, string kind, bool broken)[] DroidSpots() => new[]
+        {
+            ("Slums west alley", new Vector3(-40f, -0.67f, 45f), "repair", true),
+            ("Slums market", new Vector3(25f, 0.3f, 35f), "overdrive", false),
+            ("Slums crossing", new Vector3(-26f, 0.3f, 0f), "repair", true),
+            ("Avenue under the bridge", new Vector3(112.2f, -0.8f, -47.8f), "repair", true),
+            ("Avenue east street", new Vector3(170f, -0.8f, 25f), "overdrive", true),
+            ("Avenue south end", new Vector3(205f, -0.85f, -55f), "repair", false),
+            ("Megablock through street", new Vector3(290f, -0.8f, 50f), "repair", true),
+            ("Megablock plaza", new Vector3(415f, -0.85f, 62f), "overdrive", false),
+            ("Megablock south road", new Vector3(340f, -0.8f, -65f), "repair", false),
+        };
+
+        // Orb drone spawn spots (workstream A): in the air over the streets, 14 m up, clear of buildings (sphere check 2.5 m), a street below.
+        public static Vector3[] DroneSpots() => new[]
+        {
+            new Vector3(-8.2f, 14f, -29.2f), new Vector3(15f, 14f, 35f),      // slums
+            new Vector3(130f, 14f, -30f), new Vector3(170f, 14f, 40f), new Vector3(215f, 14f, -20f),   // avenue
+            new Vector3(290f, 14f, 50f), new Vector3(345f, 14f, -60f), new Vector3(420f, 14f, 40f),    // megablock row
+        };
 
         // Neon High City's streets (roads at y 0, grid x -44..90, z -60..128) placed east of the slums, roads at -1 like Low Town's.
         static readonly Vector3 AvenueAt = new Vector3(134f, -1f, -24f);
