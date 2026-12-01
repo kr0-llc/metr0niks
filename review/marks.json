@@ -6396,6 +6396,66 @@
       "rev": "69962863",
       "at": "2026-12-01T04:29:22.117Z",
       "done": false
+    },
+    "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-1": {
+      "mark": "change",
+      "note": "4 drones... Ha! they can't keep up with your dash and minigun.",
+      "keep": [],
+      "parent": "text-2026-12-01-first-light-wave-hints",
+      "submission": "sub-20261201044203-772",
+      "rev": "8af8263a",
+      "at": "2026-12-01T04:41:01.833Z",
+      "done": false
+    },
+    "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-3": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-12-01-first-light-wave-hints",
+      "submission": "sub-20261201044203-772",
+      "rev": "1694bf67",
+      "at": "2026-12-01T04:41:07.204Z",
+      "done": false
+    },
+    "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-5": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-12-01-first-light-wave-hints",
+      "submission": "sub-20261201044203-772",
+      "rev": "f85ad96e",
+      "at": "2026-12-01T04:41:10.940Z",
+      "done": false
+    },
+    "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-1": {
+      "mark": "change",
+      "note": "Two walkers, stun one of them with a perfect heavy weapon blast.",
+      "keep": [],
+      "parent": "text-2026-12-01-first-light-wave-hints",
+      "submission": "sub-20261201044203-772",
+      "rev": "a7a4a52f",
+      "at": "2026-12-01T04:41:50.276Z",
+      "done": false
+    },
+    "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-2": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-12-01-first-light-wave-hints",
+      "submission": "sub-20261201044203-772",
+      "rev": "82affed5",
+      "at": "2026-12-01T04:41:37.170Z",
+      "done": false
+    },
+    "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-5": {
+      "mark": "reject",
+      "note": "",
+      "keep": [],
+      "parent": "text-2026-12-01-first-light-wave-hints",
+      "submission": "sub-20261201044203-772",
+      "rev": "a9a6b204",
+      "at": "2026-12-01T04:41:52.812Z",
+      "done": false
     }
   }
 }
