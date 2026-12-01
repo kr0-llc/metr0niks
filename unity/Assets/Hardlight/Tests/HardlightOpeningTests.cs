@@ -40,7 +40,23 @@ namespace Hardlight.Tests
             Assert.IsFalse(c.MeetDao()); Assert.AreEqual(30, c.Save.Bank, "once a campaign");
         }
 
-        [Test] public void TabSkip_EquipsAndCalibrates_ButLeavesDaosGreeting()
+        // GDD-D249: CO-OP and a web join link open only once the onboarding is done; nothing a player does skips it
+        [Test] public void Coop_IsShut_ForNoCampaign_AFreshOne_AndOneTrainedInTheGarageOnly()
+        {
+            Assert.IsFalse(HlGame.CoopOpen(null), "no save: NEW CAMPAIGN first");
+            var c = Opening0(); Assert.IsFalse(HlGame.CoopOpen(c));
+            c.SkipOpening(); c.MarkOpening(Opening.DaoMet); Assert.IsFalse(HlGame.CoopOpen(c), "the garage done, First Light's training not");
+            c.MarkOpening(Opening.Trained); Assert.IsTrue(HlGame.CoopOpen(c));
+        }
+
+        [Test] public void Resume_ReplaysTheIntro_OnlyWhileDz33sContactNeverClosed()
+        {
+            var c = Opening0(); Assert.IsTrue(HlGame.ResumePlaysIntro(c), "quit during the contact: CONTINUE plays it again");
+            c.MarkOpening(Opening.Intro); Assert.IsFalse(HlGame.ResumePlaysIntro(c), "past it: the garage beats pick up where they were");
+            Assert.IsFalse(HlGame.ResumePlaysIntro(new Campaign(CampaignSave.NewCampaign(2))));
+        }
+
+        [Test] public void TheTestSkip_EquipsAndCalibrates_ButLeavesDaosGreeting()
         {
             var c = Opening0(); c.SkipOpening();
             Assert.IsTrue(c.OpeningGarageDone); Assert.IsFalse(c.OpeningHas(Opening.DaoMet));

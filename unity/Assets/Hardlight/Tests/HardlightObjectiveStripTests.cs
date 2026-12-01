@@ -443,15 +443,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(ReadoutKind.Bar, o.Kind); Assert.AreEqual(0f, o.Part);
         }
 
-        [Test] public void Training_TheSkipHint_ShowsForMovesFirst10Seconds()
-        {
-            var r = Training(TutStep.Move);
-            Assert.AreEqual(ObjectiveStrip.SkipTraining, ObjectiveStrip.SkipHint(r));
-            Run(r, TutTune.SkipHintFor);
-            Assert.IsNull(ObjectiveStrip.SkipHint(r));
-            Assert.IsNull(ObjectiveStrip.SkipHint(Training(TutStep.JetDash)), "MOVE only");
-        }
-
         [Test] public void Training_TheCameraPips_HideUntilTheBeatsEnd()
         {
             var r = Training(TutStep.Move);

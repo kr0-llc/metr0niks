@@ -72,8 +72,8 @@ namespace Metr0niks.Core
             Save.Bank = (int)Math.Min(Rules.MaxBank, (long)Save.Bank + Opening.DaoGift);
             return true;
         }
-        /// Tab at the start: skip the first garage visit (frame equipped with its defaults, powers calibrated). Dao's greeting still waits.
-        public void SkipOpening() { if (!OpeningHas(Opening.FrameEquipped)) EquipFirstFrame(); MarkOpening(Opening.SkipBits); }   // a refit made after EQUIP stays
+        /// Tests and the QA run only (GDD-D249, no player path): skip the first garage visit (frame equipped with its defaults, powers calibrated). Dao's greeting still waits.
+        public void SkipOpening() { if (!OpeningHas(Opening.FrameEquipped)) EquipFirstFrame(); MarkOpening(Opening.SkipBits); }   // tests and the QA run only, GDD-D249; a refit made after EQUIP stays
         public string FittedIn(Slot s) => Save.Fitted[(int)s];
 
         public Loadout ToLoadout()

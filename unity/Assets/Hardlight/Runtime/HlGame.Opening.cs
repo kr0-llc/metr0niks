@@ -2,7 +2,6 @@ using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using PInk = Hardlight.InkKit.Ink;
 
@@ -11,8 +10,8 @@ namespace Hardlight.Runtime
     // The new campaign's opening (GDD-D181; script https://claude.ai/artifact/P7ksu1cDwyWHa5xPBFDKiF). NEW CAMPAIGN goes dark and Dz33 makes
     // contact; the city map opens with only the Krew's garage open and Dao greets the pilot there from his feed (GDD-D222 (3), once; no scrap, kr0 2026-11-30);
     // in the garage Spooky J has the pilot pick a frame and EQUIP it, Dz33 has them calibrate each Netsight power; then TO METR0NIKS opens the
-    // city map with the Undercity next. Every Krew line is a Transmission. Each beat plays once a campaign (CampaignSave.Opening); Tab at the
-    // start skips the garage beats (Dao still greets). The lines are drafts in kr0's words (the lore writer owns them).
+    // city map with the Undercity next. Every Krew line is a Transmission. Each beat plays once a campaign (CampaignSave.Opening) and none
+    // can be skipped (GDD-D249: Esc only hurries a line). The lines are drafts in kr0's words (the lore writer owns them).
     public sealed partial class HlGame
     {
         public static class OpeningLines
@@ -23,7 +22,6 @@ namespace Hardlight.Runtime
             public const string Netsight = "Your AI implant is weak sauce. This is all I got for you. Equip all the powers you can — pick a slot on the left, then click a power to fit it. Press Tab in your mech to use them.";
             /// GDD-D222 (3): kr0's exact line (2026-11-30), on the first city map of a campaign.
             public const string Dao = "This is the city map, where we plan our operations against the oppress1ve State.";
-            public const string SkipHint = "TAB · SKIP THE GARAGE INTRO";
         }
 
         Transmission transmission;
@@ -64,8 +62,6 @@ namespace Hardlight.Runtime
         {
             DaoGreetTick();
             if (!introOn || transmission == null) return;
-            var k = Keyboard.current;
-            if (k != null && k.tabKey.wasPressedThisFrame) { SkipOpeningNow(); return; }
             if (introBlackUntil > 0f && Time.unscaledTime >= introBlackUntil)
             {
                 introBlackUntil = -1f;
@@ -82,20 +78,27 @@ namespace Hardlight.Runtime
             if (Phase == Phase.CityMap) cityMap.Refresh();
         }
 
-        /// Tab at the start (kr0 2026-11-23): skip the first garage visit; the frame is equipped, the powers calibrated, the Undercity opens.
-        public void SkipOpeningNow()
+        // ---- GDD-D249: the onboarding cannot be skipped or entered out of order
+
+        /// CO-OP (the title's word, a web ?join= link) opens once this pilot's onboarding is done: the garage beats and First Light's training.
+        public static bool CoopOpen(Metr0niks.Core.Campaign c) => c != null && Opening.Done(c.Save.Opening);
+        public const string CoopLockedNote = "Finish First Light's training to unlock CO-OP.";
+        public const string CoopLinkHeldNote = "Finish First Light's training to unlock CO-OP, then open the invite link again.";
+
+        /// The title's CO-OP: the lobby, or (onboarding not done) a note on the title saying why not.
+        public void TryOpenLobby()
         {
-            if (Campaign == null) return;
-            Campaign.SkipOpening(); Save(Campaign.Save);
-            introOn = false; introBlackUntil = -1f;
-            if (transmission != null) { while (transmission.Busy) transmission.Skip(); transmission.Black.color = new Color(0, 0, 0, 0); transmission.Black.raycastTarget = false; }
-            if (Phase == Phase.CityMap) cityMap.Refresh(); else if (Phase == Phase.Garage) garage.Refresh();
+            if (CoopOpen(Campaign)) { if (Toast == CoopLockedNote || Toast == CoopLinkHeldNote) Toast = null; OpenLobby(); return; }
+            Toast = CoopLockedNote; ShowTitle();
         }
+
+        /// CONTINUE or a loaded code on a campaign whose Dz33 contact never closed (the game quit during it) plays the opening from the contact.
+        public static bool ResumePlaysIntro(Metr0niks.Core.Campaign c) => c != null && !Opening.Has(c.Save.Opening, Opening.Intro);
 
         // ---- Dao's greeting on the city map (GDD-D222 (3))
 
         bool daoGreeting;
-        /// Dao greets now: the city map is up in a solo campaign, Dz33's contact is done (or Tab skipped it), Dao has not met the pilot this
+        /// Dao greets now: the city map is up in a solo campaign, Dz33's contact is done, Dao has not met the pilot this
         /// campaign, and no transmission is up. So it plays on the first city map, before the first garage visit, once a campaign.
         public static bool DaoGreetDue(bool cityMap, bool coop, int opening, bool introRunning, bool transmissionBusy) =>
             cityMap && !coop && Opening.Has(opening, Opening.Intro) && !Opening.Has(opening, Opening.DaoMet) && !introRunning && !transmissionBusy;

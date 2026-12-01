@@ -49,27 +49,18 @@ namespace Hardlight.Runtime
 
         // ---- GDD-D213: First Light's training (RaidTutorial)
 
-        /// The raid now trains and its beats are running (the pause's SKIP TRAINING row and the HUD's hint read it).
+        /// The raid now trains and its beats are running.
         public bool Training => Phase == Phase.Raid && run != null && run.Raid != null && run.Raid.TutActive && !run.NetLive;
 
-        /// SKIP TRAINING (the pause row): the beats end now (Raid.SkipTutorial, solo between ticks: co-op never trains), the Trained bit is
-        /// set and saved, and the raid resumes.
-        public void SkipTraining()
-        {
-            if (!Training) return;
-            run.Raid.SkipTutorial();
-            TrainedTick();
-            SetPaused(false);
-        }
-
-        /// Marks Opening.Trained once the beats ended or were skipped, or once a training raid ends any way (a loss plays the plain Liberation
-        /// next time, GDD-D213 (4)). Every frame of a raid; a no-op once the bit is set.
+        /// Marks Opening.Trained once the beats ended (the HOLD E beat). GDD-D249: there is no SKIP TRAINING, and a training run lost or
+        /// abandoned before then trains again next time. Every frame of a raid; a no-op once the bit is set.
         void TrainedTick()
         {
             var r = run != null ? run.Raid : null;
             if (Campaign == null || r == null || !r.TutOn || Campaign.OpeningHas(Opening.Trained)) return;
-            if (!r.TutFinished && !ended && r.State == Hardlight.Sim.RaidState.Playing) return;
+            if (!r.TutFinished) return;
             Campaign.MarkOpening(Opening.Trained); Save(Campaign.Save);
+            if (Toast == CoopLockedNote || Toast == CoopLinkHeldNote) Toast = null;   // GDD-D249: CO-OP is open now
         }
 
         // ---- solo: what Drop in plays

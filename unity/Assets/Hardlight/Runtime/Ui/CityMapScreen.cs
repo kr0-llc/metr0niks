@@ -184,7 +184,7 @@ namespace Hardlight.Runtime.Ui
         readonly Tag3[] markers = new Tag3[Ops.Count + 1];
         readonly Tag3[] nodeTags = new Tag3[MaxNodes];
         Tag3 insertionTag;
-        Image black; Text signal, hint, skipHint; RectTransform header, stepCard, orbitCard;
+        Image black; Text signal, hint; RectTransform header, stepCard, orbitCard;
         public Text BankText { get; private set; }
         public Text CrackText { get; private set; }
         public Image CrackFill { get; private set; }
@@ -240,7 +240,6 @@ namespace Hardlight.Runtime.Ui
 
             HlUi.Button(rootRt, "BACK TO GARAGE", new Vector2(-790, -500), new Vector2(240, 44), Cream, () => { if (game != null) game.ShowGarage(); }, 18, false);
             hint = HlUi.Label(rootRt, "", 18, Cream, HintDistrictAt, new Vector2(760, 28), TextAnchor.MiddleCenter, false, 1.5f);
-            skipHint = HlUi.Label(rootRt, "TAB · SKIP THE GARAGE INTRO", 20, Amber, new Vector2(760, -500), new Vector2(380, 28), TextAnchor.MiddleCenter, true, 1.5f);
 
             foreach (var s in new[] { new Vector2(-1, 1), new Vector2(1, 1), new Vector2(-1, -1), new Vector2(1, -1) })   // the pink corner brackets of every Netsight screen
             {
@@ -836,8 +835,6 @@ namespace Hardlight.Runtime.Ui
                 if (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) PressEnter();
                 else for (int i = 0; i < MaxNodes; i++) if (k[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) { PressDigit(i); break; }
             }
-            if (k != null && Opening && k.tabKey.wasPressedThisFrame && !game.Transmission.Busy && !game.KeysTaken) game.SkipOpeningNow();   // GDD-D181: Tab skips the garage intro
-            if (skipHint.gameObject.activeSelf != Opening) skipHint.gameObject.SetActive(Opening);
             ClickWorld();
             Tick(Time.unscaledDeltaTime);
         }

@@ -54,7 +54,7 @@ namespace Hardlight.Runtime.Ui
             row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = false;
             newWord = HlUi.Word(words, Loc.T("tt.newcampaign"), Vector2.zero, () => AskFirst(StartNewClimb), 44);
             newDot = Dot(words);
-            coopWord = HlUi.Word(words, Loc.T("tt.coop"), Vector2.zero, () => game.OpenLobby(), 44);
+            coopWord = HlUi.Word(words, Loc.T("tt.coop"), Vector2.zero, () => game.TryOpenLobby(), 44);   // GDD-D249: opens once the onboarding is done
             Dot(words);
             collectionWord = HlUi.Word(words, Loc.T("tt.collection"), Vector2.zero, () => game.ShowCollection(), 44); Dot(words);   // GDD-D140/D140: the posters and the bestiary
             settingsWord = HlUi.Word(words, Loc.T("tt.settings"), Vector2.zero, () => game.SettingsOpen = true, 44);
@@ -119,7 +119,8 @@ namespace Hardlight.Runtime.Ui
             if (!on) { if (Ask != null) Ask.Show(false); Backdrop.End(); return; }   // the loop stops and its RenderTexture is released
             if (!was || (!Backdrop.Playing && !Backdrop.Preparing)) Backdrop.Begin();   // every showing retries a loop that is not playing (verifier F3)
             var s = game.Campaign?.Save;
-            HlUi.SetText(cont, PrimaryLabelAt(s != null ? s.Level : 0, game.Campaign != null && game.Campaign.AtRestStop ? game.NextStepLabel() : null));
+            HlUi.SetText(cont, PrimaryLabelAt(s == null ? 0 : s.Level > 0 || !Metr0niks.Core.Opening.Done(s.Opening) ? System.Math.Max(1, s.Level) : 0,   // GDD-D249: mid-onboarding reads CONTINUE
+                 game.Campaign != null && game.Campaign.AtRestStop ? game.NextStepLabel() : null));
             newWord.gameObject.SetActive(s != null); newDot.SetActive(s != null);   // with no campaign the pink button is NEW CLIMB
             error.text = game.LoadError != null ? Loc.T("tt.cantload", game.LoadError) : "";
             reset.gameObject.SetActive(game.LoadError != null);
@@ -132,7 +133,15 @@ namespace Hardlight.Runtime.Ui
         public static string PrimaryLabelAt(int level, string next) => level > 0 && !string.IsNullOrEmpty(next) ? PrimaryLabel(level) + ": " + next : PrimaryLabel(level);
         public static string PrimaryLabel(int level) => Loc.T(level > 0 ? "tt.continue" : "tt.newcampaign");   // kr0 2026-11-23 (fc37fec1): just CONTINUE, no alert text on the button
 
-        void Primary_() { if (game.Campaign != null) { if (game.NextStepLabel() != null && !game.InCoop) game.ShowRestStop(); else game.ShowGarage(); } else StartNewClimb(); }   // an op waiting at a stop reopens that stop (kr0 2026-11-30)
+        void Primary_() { if (game.Campaign != null) Resume(); else StartNewClimb(); }
+
+        // An op waiting at a stop reopens that stop (kr0 2026-11-30); a campaign whose Dz33 contact never closed plays the opening from it (GDD-D249).
+        void Resume()
+        {
+            if (HlGame.ResumePlaysIntro(game.Campaign)) game.PlayIntro();
+            else if (game.NextStepLabel() != null && !game.InCoop) game.ShowRestStop();
+            else game.ShowGarage();
+        }
 
         /// NEW CLIMB and QUIT drop the campaign held in memory: with one, ask once (COPY SAVE CODE / GO ON / BACK).
         public void AskFirst(System.Action go)
@@ -156,7 +165,7 @@ namespace Hardlight.Runtime.Ui
         void Load()
         {
             var err = game.ResumeFromCode(resume.text);
-            if (err == null) { resumeError.text = ""; resume.text = ""; game.ShowGarage(); }
+            if (err == null) { resumeError.text = ""; resume.text = ""; Resume(); }
             else resumeError.text = err;
         }
 

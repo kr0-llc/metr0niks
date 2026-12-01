@@ -22,7 +22,7 @@ namespace Hardlight.Runtime
     {
         public sealed class Args
         {
-            public bool Host, HostLan, Autopilot, Solo, Map; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
+            public bool Host, HostLan, Autopilot, Solo, Map, FromUrl; public string Join = "", Ip = "", SaveDir = "", Name = "", Profile = "", CodeFile = "", Shot = "";
             public int Players = 2; public float ShotAfter = 20, QuitAfter; public ushort Port = NetSession.DefaultPort;
             public bool Any => Host || HostLan || Join.Length > 0 || Ip.Length > 0;
         }
@@ -61,7 +61,7 @@ namespace Hardlight.Runtime
                 if (q >= 0) foreach (var part in url.Substring(q + 1).Split('&'))
                     {
                         int eq = part.IndexOf('=');
-                        if (eq > 0 && part.Substring(0, eq).Equals("join", StringComparison.OrdinalIgnoreCase)) r.Join = Uri.UnescapeDataString(part.Substring(eq + 1));
+                        if (eq > 0 && part.Substring(0, eq).Equals("join", StringComparison.OrdinalIgnoreCase)) { r.Join = Uri.UnescapeDataString(part.Substring(eq + 1)); r.FromUrl = r.Join.Length > 0; }
                     }
             }
             return r;
@@ -105,6 +105,11 @@ namespace Hardlight.Runtime
                 Debug.Log("HLNET solo raid started");
             }
             if (a.Solo && game.Phase == Phase.Raid && run.Raid != null && run.Raid.Tick >= soloNext) { soloNext = run.Raid.Tick + 600; Debug.Log($"HLNET solo tick={run.Raid.Tick} wave={run.Raid.Wave} hash={run.Raid.StateHash()}"); }
+            if (!started && t > 2f && link != null && a.FromUrl && !HlGame.CoopOpen(game.Campaign))
+            {
+                started = true; game.Toast = HlGame.CoopLinkHeldNote; game.ShowTitle();   // GDD-D249: an invite link waits for the onboarding like CO-OP
+                Debug.Log("HLNET join link held: the onboarding is not done");
+            }
             if (!started && t > 2f && link != null)
             {
                 started = true;
