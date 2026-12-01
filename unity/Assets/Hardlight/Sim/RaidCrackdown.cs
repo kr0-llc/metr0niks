@@ -55,7 +55,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>The raid is past wave 4: the Uplink terminal is lit (or the raid has no wave before its last). Time weighs CrackLateMul here.</summary>
-        public bool CrackdownLate => Spec.Kind == RaidKind.Liberation ? LibWavesEnded >= LibTune.LateFromWave
+        public bool CrackdownLate => Spec.Kind == RaidKind.Liberation ? LibWavesEnded >= (LibFirstLight ? LibTune.FirstLightLateFromWave : LibTune.LateFromWave)
             : Responses ? UplinkLate                              // GDD-D209 (3): an Uplink raid's from its third splice (it was from wave 4's clear)
             : Phase != ExtractPhase.Waves || FinalClear;   // GDD-D208: Liberation's from wave 4's end
 

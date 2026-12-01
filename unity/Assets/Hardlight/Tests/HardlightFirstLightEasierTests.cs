@@ -80,6 +80,14 @@ namespace Hardlight.Tests
             r.DevLibJump(3); Assert.AreEqual(1f, r.LibCap, 1e-5f, "wave 3 is the whole bar");
         }
 
+        // kr0 2026-12-01 (D251, "yes"): the Alert Level's time counts double from wave 2's end in First Light (wave 4's end in a plain Liberation); the early cap lifts when wave 3 lands
+        [Test] public void FirstLight_CrackdownTimeCountsDoubleFromWave2sEnd_AndThePlainLiberationFromWave4sEnd()
+        {
+            var fl = Lib(true); fl.DevLibJump(2); Assert.IsFalse(fl.CrackdownLate, "wave 1 ended"); Assert.IsTrue(fl.PreClimax);
+            fl.DevLibJump(3); Assert.IsTrue(fl.CrackdownLate, "wave 2 ended: x2"); Assert.IsFalse(fl.PreClimax, "wave 3 landed: the early cap is lifted");
+            var plain = Lib(false); plain.DevLibJump(4); Assert.IsFalse(plain.CrackdownLate, "wave 3 ended"); plain.DevLibJump(5); Assert.IsTrue(plain.CrackdownLate, "wave 4 ended"); Assert.IsFalse(plain.PreClimax);
+        }
+
         [Test] public void FirstLight_DevWaveJump_ClampsTo3()
         {
             var r = Lib(true); r.DevLibJump(4); Assert.AreEqual(3, r.Wave); Assert.AreEqual(2, r.LibWavesEnded);
