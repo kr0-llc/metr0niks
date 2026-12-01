@@ -90,6 +90,8 @@ namespace Hardlight.Runtime.Dressing
             bool ucFloor = UndercityFloor.On(d);
             var grime = HlPalette.Hex("3d4866"); var patch = HlPalette.Hex("5a6e90"); var puddle = HlPalette.Hex("7f9fc2"); var crack = HlPalette.Hex("141425"); var kerb = HlPalette.Hex("1c1d33");
             var paint = HlPalette.Hex("e2d8bc");
+            // Foundry 2 (night): the raw navy grime, blue patch and light-blue puddle read as light-blue specks over the whole floor; they become dark greys
+            if (LookProfile.Foundry2) { grime = HlPalette.Hex("3a3b3e"); patch = HlPalette.Hex("4a4c4f"); puddle = HlPalette.Hex("45474a"); }
             var rubbleCells = new HashSet<int>();
             int maxY = Mathf.Min(g.H - 12, 60);
             for (int z = 1; z < g.D - 1; z++)

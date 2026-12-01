@@ -36,5 +36,17 @@ namespace Hardlight.LabTests
             Assert.IsFalse(LookProfile.Foundry2);
             Assert.AreNotEqual((Color)BoardPalette.Hex("3a3f45"), DistrictView.InkColour(Ink.Slate, Band.Avenue));
         }
+
+        [Test]
+        public void TheFloorIsDarkConcreteAndCyanSignsGoSodium()
+        {
+            District.FoundryMapName = "foundry2";
+            Assert.AreEqual((Color)BoardPalette.Hex("5a5c5f"), DistrictView.InkColour(Ink.Pave, Band.Avenue));
+            Assert.AreEqual((Color)BoardPalette.Hex("4e5053"), DistrictView.InkColour(Ink.Lane, Band.Avenue));
+            var w = BoardPalette.Foundry2Warm(BoardPalette.Hex("44e0ff"));
+            Color.RGBToHSV(w, out float h, out _, out _);
+            Assert.Less(h, 0.15f, "cyan becomes sodium orange");
+            Assert.AreEqual((Color)BoardPalette.Hex("ff4f9a"), BoardPalette.Foundry2Warm(BoardPalette.Hex("ff4f9a")), "pink untouched");
+        }
     }
 }

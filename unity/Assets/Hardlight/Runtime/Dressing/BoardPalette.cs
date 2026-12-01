@@ -64,13 +64,22 @@ namespace Hardlight.Runtime.Dressing
                 case RInk.Ochre: hex = "f2a94a"; break;      // light sodium
                 case RInk.AwnRed: hex = "b3231f"; break;     // red
                 case RInk.Deck: hex = "34363a"; break;       // dark grey
-                case RInk.Lane: case RInk.Pave: hex = "a4a6a8"; break;   // light grey floor
+                case RInk.Pave: hex = "5a5c5f"; break;       // worn concrete floor, below the buildings in value
+                case RInk.Lane: hex = "4e5053"; break;       // lane paint, a step darker than Pave
                 case RInk.Glass: case RInk.Indigo: hex = "2c3036"; break;   // no blue glass
                 case RInk.AwnTeal: hex = "5a5d61"; break;
                 case RInk.NeonCyan: case RInk.WinCyan: hex = "fff0d0"; break;   // warm white
                 case RInk.Cream: hex = "d9d6cf"; break;      // white
             }
             c = hex == null ? default : Hex(hex); return hex != null;
+        }
+
+        /// Foundry 2 only: a cyan or teal sign or glow colour becomes sodium orange (same value); every other colour is returned unchanged. Pure.
+        public static Color Foundry2Warm(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (s < 0.3f || h < 0.42f || h > 0.62f) return c;
+            var o = Color.HSVToRGB(0.075f, 0.9f, Mathf.Max(v, 0.85f)); o.a = c.a; return o;
         }
 
         public static Color District(byte i, Color raw, Band band)

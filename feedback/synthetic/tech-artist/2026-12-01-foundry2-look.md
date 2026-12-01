@@ -35,3 +35,10 @@ Bugs: (1) DistrictView.Init only recoloured on an Undercity change, so a Foundry
 (2) the old window cells ignored the facade switch: new global `_HlNoWin` (set in DistrictView.Init) zeroes `inWin` on Foundry 2.
 Init order is fine (FoundryLabApp is order -100, sets the map in Awake and Begin). The shots2 captures came from the Editor in worktree dazzling-mclaren-c8f927: check it recompiled before the capture.
 Test: Tests/Lab/FoundryTwoLookTests.cs. Still unseen in game: shader compile and the capture.
+
+## Polish 2026-12-01 (night captures apron/overview)
+- Floor: Foundry2Role Pave 5a5c5f, Lane 4e5053 (was a4a6a8), below the Slate/Stone buildings in value.
+- Light-blue specks: ground decals. Foundry 2 set `nu` false, so PlaceGround used the raw old colours (grime 3d4866 navy, patch 5a6e90, puddle 7f9fc2 light blue; the puddles are the light specks). On Foundry 2 they are now dark greys (3a3b3e, 4a4c4f, 45474a) in HlDressing.Ground.cs. Decal placement unchanged.
+- Cyan/teal signs: HlDressing.MeshB.Lin (every neon quad, panel and box colour) maps cyan/teal hues to sodium orange via BoardPalette.Foundry2Warm, Foundry 2 only. Pink, red, amber untouched.
+- Not covered: textured boards (Billboards.*, picture atlas) keep baked cyan; if a board still reads teal in the next capture, tint its glow material on Foundry 2. Unseen in game; tests only.
+- Test: FoundryTwoLookTests.TheFloorIsDarkConcreteAndCyanSignsGoSodium.

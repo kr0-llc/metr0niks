@@ -113,6 +113,13 @@ for x in range(410, 520, 14): B('Rust', x, 0, 408, 7, 5, 5)                    #
 
 # ---- assembly bay (mega factory at 70%: 62 x 80 x 95 m) beside the apron; the dock yard north of it
 LOTS.append({"shape": "iz/Mega_factory_assembly", "x": 538, "z": 215, "y": 0, "rot": 0})      # 62 x 80 x 95 m, x 538..600, z 215..295; its west face is the apron's east wall (63 m from the terminal)
+# the bay's apron face: pipe runs and gantries on its outer thirds (the Warden's disc cuts closer in the middle), a lit door frame on the face itself
+for (z0, z1) in ((216, 236), (274, 294)):
+    for y in (22, 28, 34): B('Rust', 536, y, z0, 2, 2, z1 - z0)                                  # three pipe runs, 2 m proud of the face
+for (za, zb) in ((216, 226), (284, 294)):
+    B('Slate', 532, 0, za, 4, 40, 2); B('Slate', 532, 0, zb - 2, 4, 40, 2); B('Slate', 532, 38, za, 6, 2, zb - za)   # a gantry: two legs and a 40 m beam
+    B('Ochre', 534, 28, (za + zb) // 2 - 1, 2, 10, 2)                                                # its crane hook, lit
+B('Ochre', 538, 0, 235, 2, 30, 2); B('Ochre', 538, 0, 273, 2, 30, 2); B('Ochre', 538, 28, 235, 2, 2, 40)   # the door frame, 40 m wide, 30 m tall
 B('Rust', 409, 26, 184, 129, 3, 6); B('Rust', 409, 0, 182, 3, 26, 10); B('Rust', 535, 0, 182, 3, 26, 10)   # the bridge crane at 26 m, kept south of the Warden's disc
 B('Slate', 520, 0, 318, 60, 12, 2); B('Slate', 520, 0, 350, 60, 12, 2)         # dock walls, north and south
 B('Slate', 578, 0, 318, 2, 12, 12); B('Slate', 578, 0, 344, 2, 12, 8)          # east wall, a gate z 330..344
