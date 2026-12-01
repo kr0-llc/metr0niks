@@ -47,6 +47,21 @@ namespace Hardlight.Runtime
             return old;
         }
 
+        /// WebGL only (kr0 2026-12-01, "all the frame rate we can get"): the Code Optimization setting of the WebGL build window, which the project never set,
+        /// so a build used whatever the Editor last had (Unity's default favours build time or size, not speed). Reads the current value (a string) and sets
+        /// `set` when given (an enum name, "RuntimeSpeed"); returns the value it found, which Build puts back in its finally. LTO ("RuntimeSpeedLTO") is faster
+        /// still but needs far more memory and minutes in the linker; not used here.
+        static string WebCodeOptimization(string set)
+        {
+            var t = Type.GetType("UnityEditor.WebGL.UserBuildSettings, UnityEditor.WebGL.Extensions");
+            var p = t?.GetProperty("codeOptimization", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (p == null) { Debug.LogWarning("HLBUILD WebGL code optimization setting not found; building with the Editor's default"); return null; }
+            var old = p.GetValue(null)?.ToString();
+            if (set != null) { try { p.SetValue(null, Enum.Parse(p.PropertyType, set)); } catch (Exception e) { Debug.LogWarning("HLBUILD WebGL code optimization " + set + ": " + e.Message); } }
+            Debug.Log($"HLBUILD WebGL code optimization: {old} -> {p.GetValue(null)}");
+            return old;
+        }
+
         /// Mac only (Mac performance plan, kr0 2026-11-15): Retina off, so a Retina MacBook draws the 1280x720 window at 1280x720 and not
         /// 2560x1440 through the ink, SSAO and bloom passes. Returns the setting it found, which Build puts back in its finally.
         public static bool MacRetinaOff(BuildTarget target)
@@ -78,6 +93,7 @@ namespace Hardlight.Runtime
             var buildTarget = target == BuildTarget.WebGL ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
             var stripping = PlayerSettings.GetManagedStrippingLevel(buildTarget);
             var il2cppArgs = PlayerSettings.GetAdditionalIl2CppArgs();
+            string webOptWas = null;
             var missingShaders = HlShaderRefs.Missing();
             if (missingShaders.Length > 0)
             {
@@ -100,6 +116,7 @@ namespace Hardlight.Runtime
                     PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli; PlayerSettings.WebGL.decompressionFallback = false;
                     PlayerSettings.WebGL.nameFilesAsHashes = true;
                     PlayerSettings.WebGL.template = "PROJECT:Metr0niks";   // the Metr0niks page (Assets/WebGLTemplates/Metr0niks): ink and paper look, loading screen, usage events; the hosted build only
+                    webOptWas = WebCodeOptimization("RuntimeSpeed");   // code optimised for speed, not size or build time
                 }
                 if (console && !dev)
                 {
@@ -126,6 +143,7 @@ namespace Hardlight.Runtime
                 PlayerSettings.SetManagedStrippingLevel(buildTarget, stripping);
                 PlayerSettings.SetScriptingDefineSymbols(buildTarget, definesWas ?? new string[0]);
                 PlayerSettings.SetAdditionalIl2CppArgs(il2cppArgs ?? "");
+                if (webOptWas != null) WebCodeOptimization(webOptWas);
                 PlayerSettings.runInBackground = background; PlayerSettings.WebGL.compressionFormat = compression; PlayerSettings.WebGL.decompressionFallback = fallback; PlayerSettings.WebGL.nameFilesAsHashes = hashNames; PlayerSettings.WebGL.template = webTemplate;
                 if (macArch != null) MacArchitecture(macArch);
                 PlayerSettings.macRetinaSupport = retina;

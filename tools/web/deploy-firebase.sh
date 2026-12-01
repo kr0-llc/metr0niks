@@ -4,18 +4,22 @@
 #   npm run web:deploy                    # build origin/main, stage it into webapp/public, print sizes; deploys NOTHING
 #   npm run web:deploy -- --go            # the same, then firebase deploy (only when kr0 has said go)
 #   npm run web:deploy -- --ref <sha>     # build another commit (default origin/main)
+#   npm run web:deploy -- --rebuild       # build even when no Unity input changed since the live build
 #   npm run web:deploy -- --no-build      # stage (and with --go deploy) the build already in the worktree
-# Env: HL_WEB_WORKTREE (default ~/Developer/Metr0niks-webdeploy, a detached worktree of this repo kept for its unity/Library),
+# Env: HL_WEB_WORKTREE (default ~/Developer/Metr0niks-web, the auto-deploy clone with a warm unity/Library; else ~/Developer/Metr0niks-webdeploy),
+#   HL_WEB_MANUAL=1 (required when a desktop session sets INVOCATION_ID),
 #   HL_FIREBASE_PROJECT (default metr0niks), HL_WEB_MIN_FREE_GB (default 16), DISPLAY (default :1; the batch build needs it).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
-wt="${HL_WEB_WORKTREE:-$HOME/Developer/Metr0niks-webdeploy}"
-ref=origin/main go=0 build=1
+# The default worktree is the auto-deploy clone when it exists: its unity/Library is warm (a cold first import takes 15 to 40 min).
+wt="${HL_WEB_WORKTREE:-$HOME/Developer/Metr0niks-web}"; [ -e "$wt/.git" ] || wt="$HOME/Developer/Metr0niks-webdeploy"
+ref=origin/main go=0 build=1 force=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --go) go=1; shift;;
     --ref) ref="$2"; shift 2;;
     --no-build) build=0; shift;;
+    --rebuild) force=1; shift;;
     *) echo "unknown argument $1 (see the header of $0)" >&2; exit 2;;
   esac
 done
@@ -27,6 +31,18 @@ git -C "$repo" fetch --quiet origin main
 sha="$(git -C "$repo" rev-parse --verify "$ref^{commit}")"
 live="$(curl -s --max-time 15 https://metr0niks.web.app/version.json || true)"
 echo "Web release of ${sha:0:9} ($ref). Live now: ${live:-unknown}"
+
+# Nothing under the Unity folders changed since the live build, and that build is still in the worktree: re-stage it (a web page or
+# shell-only change takes minutes, not a 7 minute build). --rebuild forces a build.
+liveShort="$(printf '%s' "$live" | sed -n 's/.*"buildId":"[^"]*\.\([0-9a-f]*\)".*/\1/p')"
+if [ "$build" = 1 ] && [ "$force" = 0 ] && [ -n "$liveShort" ] && liveFull="$(git -C "$repo" rev-parse --verify --quiet "$liveShort^{commit}")" &&
+   git -C "$repo" diff --quiet "$liveFull" "$sha" -- unity/Assets unity/Packages unity/ProjectSettings &&
+   [ "$(cat "$wt/unity/Builds/Hardlight-WebGL/build-id.txt" 2>/dev/null | sed 's/.*\.//')" = "$liveShort" ]; then
+  echo "No Unity change since the live build ($liveShort): re-staging it with the current web page, no rebuild (--rebuild forces one)."
+  build=0
+  git -C "$wt" fetch -q origin main 2>/dev/null || true
+  git -C "$wt" checkout -q "$sha" -- webapp   # the page and account layer come from the target commit; the Unity build stays the live one
+fi
 
 if [ "$build" = 1 ]; then
   if [ ! -e "$wt/.git" ]; then git -C "$repo" worktree add --detach "$wt" "$sha"
