@@ -1,0 +1,15 @@
+{
+    "name": "SailOut.Foundry.Editor",
+    "rootNamespace": "SailOut.Foundry",
+    "references": [
+        "SailOut",
+        "SailOut.Editor",
+        "Hardlight.Gen",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
