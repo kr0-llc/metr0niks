@@ -1,0 +1,285 @@
+{
+  "at": "2026-12-01T16:48:33.834Z",
+  "status": "new",
+  "note": "Written by the Project Desk. The coordinator passes each owner its groups, then sets \"status\": \"received\" (and received_at) here and pushes.",
+  "by_owner": [
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+      "title": "Playthrough QA and fix bugs for release",
+      "items": [
+        {
+          "id": "district-map-not-syncing-on-death",
+          "title": "District map doesn't show teammate's completed mission after I died",
+          "tier": "now",
+          "game": "desktop",
+          "scene": "",
+          "reports": [
+            "20261201164304-26453d84"
+          ]
+        },
+        {
+          "id": "first-light-liberation-difficulty",
+          "title": "First Light and Liberation missions feel too hard",
+          "tier": "next",
+          "game": "desktop",
+          "scene": "",
+          "reports": [
+            "20261201164304-879b0221"
+          ]
+        },
+        {
+          "id": "level-lighting-layout-performance",
+          "title": "Vertically cramped lighting, lag, and prop placement",
+          "tier": "next",
+          "game": "desktop",
+          "scene": "",
+          "reports": [
+            "20261201164304-e7a48c8d"
+          ]
+        },
+        {
+          "id": "onboarding-city-map-garage-sequence",
+          "title": "Dao's city-map-to-garage intro sequence",
+          "tier": "later",
+          "game": "hardlight",
+          "scene": "HardlightRaid",
+          "reports": [
+            "20261201164304-c486cf57"
+          ]
+        },
+        {
+          "id": "public-devconsole-limited-commands",
+          "title": "Limited dev console for public release",
+          "tier": "later",
+          "game": "desktop",
+          "scene": "",
+          "reports": [
+            "20261201164304-0bf967f1"
+          ]
+        },
+        {
+          "id": "esc-menu-host-join-code",
+          "title": "Host info and join code in esc menu",
+          "tier": "later",
+          "game": "desktop",
+          "scene": "",
+          "reports": [
+            "20261201164304-25f8d50f"
+          ]
+        },
+        {
+          "id": "f2-feedback-hint",
+          "title": "Show F2 feedback hint",
+          "tier": "later",
+          "game": "desktop",
+          "scene": "",
+          "reports": [
+            "20261201164304-93f5bd1f"
+          ]
+        }
+      ]
+    },
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqEa4fifNkWVTpc12DAWPAji",
+      "title": "Prototype SailOut with Neon City Bundle",
+      "items": [
+        {
+          "id": "toon-shader-ads-black",
+          "title": "Ads turn black in toon shader",
+          "tier": "next",
+          "game": "sailout",
+          "scene": "UndercityRebuild",
+          "reports": [
+            "20261201164304-3ce1b4ad"
+          ]
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "district-map-not-syncing-on-death",
+      "title": "District map doesn't show teammate's completed mission after I died",
+      "kind": "bug",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "now",
+      "reports": [
+        "20261201164304-26453d84"
+      ],
+      "count": 1,
+      "summary": "When a player dies mid-mission but their partner finishes it, the district map doesn't reflect the completion, blocking progress to the next stop.",
+      "suggested": {
+        "tier": "now",
+        "rank": 4,
+        "why": "Co-op progress stalls when the map doesn't reflect a completed mission after a death."
+      },
+      "agreed": true
+    },
+    {
+      "id": "toon-shader-ads-black",
+      "title": "Ads turn black in toon shader",
+      "kind": "bug",
+      "game": "sailout",
+      "scene": "UndercityRebuild",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqEa4fifNkWVTpc12DAWPAji",
+        "title": "Prototype SailOut with Neon City Bundle"
+      },
+      "tier": "next",
+      "reports": [
+        "20261201164304-3ce1b4ad"
+      ],
+      "count": 1,
+      "summary": "Undercity ads lose their texture and render black when the toon shader view is active.",
+      "suggested": {
+        "tier": "next",
+        "rank": 9,
+        "why": "Clear, reproducible shader bug breaking ad textures."
+      },
+      "agreed": true
+    },
+    {
+      "id": "first-light-liberation-difficulty",
+      "title": "First Light and Liberation missions feel too hard",
+      "kind": "rule",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "next",
+      "reports": [
+        "20261201164304-879b0221"
+      ],
+      "count": 1,
+      "summary": "Player asks for easier First Light missions and shorter/lower-health waves in Liberation.",
+      "suggested": {
+        "tier": "next",
+        "rank": 13,
+        "why": "Difficulty complaint on two named missions worth a tuning pass."
+      },
+      "agreed": true
+    },
+    {
+      "id": "level-lighting-layout-performance",
+      "title": "Vertically cramped lighting, lag, and prop placement",
+      "kind": "performance",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "next",
+      "reports": [
+        "20261201164304-e7a48c8d"
+      ],
+      "count": 1,
+      "summary": "Player likes the lights but finds the space cramped and laggy, and wants ads/hazard barrels placed more logically.",
+      "suggested": {
+        "tier": "next",
+        "rank": 10,
+        "why": "Cramped layout and lag plus illogical hazard placement hurt a specific level's feel and performance."
+      },
+      "agreed": true
+    },
+    {
+      "id": "onboarding-city-map-garage-sequence",
+      "title": "Dao's city-map-to-garage intro sequence",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "later",
+      "reports": [
+        "20261201164304-c486cf57"
+      ],
+      "count": 1,
+      "summary": "Player sketches a specific onboarding beat: Dao's first message, the simplified city-map zoom, garage pulse, and Dao's intro on first 'to metr0niks' click.",
+      "suggested": {
+        "tier": "later",
+        "rank": 21,
+        "why": "A design sketch for an onboarding beat, real but exploratory rather than a concrete fix."
+      },
+      "agreed": true
+    },
+    {
+      "id": "public-devconsole-limited-commands",
+      "title": "Limited dev console for public release",
+      "kind": "feature",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "later",
+      "reports": [
+        "20261201164304-0bf967f1"
+      ],
+      "count": 1,
+      "summary": "Player wants a trimmed dev console in the public build for map-clearing and jumping to specific ops or missions.",
+      "suggested": {
+        "tier": "later",
+        "rank": 24,
+        "why": "A legitimate feature idea for public release but not urgent pre-release."
+      },
+      "agreed": true
+    },
+    {
+      "id": "esc-menu-host-join-code",
+      "title": "Host info and join code in esc menu",
+      "kind": "ux",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "later",
+      "reports": [
+        "20261201164304-25f8d50f"
+      ],
+      "count": 1,
+      "summary": "Hosting players want their join code and host info surfaced in the esc menu.",
+      "suggested": {
+        "tier": "later",
+        "rank": 20,
+        "why": "Convenience feature for hosts, niche audience."
+      },
+      "agreed": true
+    },
+    {
+      "id": "f2-feedback-hint",
+      "title": "Show F2 feedback hint",
+      "kind": "ux",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "later",
+      "reports": [
+        "20261201164304-93f5bd1f"
+      ],
+      "count": 1,
+      "summary": "Player wants a small on-screen reminder that F2 opens the feedback form.",
+      "suggested": {
+        "tier": "later",
+        "rank": 18,
+        "why": "Small discoverability nicety for the feedback form."
+      },
+      "agreed": true
+    }
+  ]
+}
