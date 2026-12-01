@@ -101,6 +101,21 @@ Insertion (32, 80). Relays, exactly 3, one per kind of space: **R1 tank-farm cat
 
 **The apron:** a 63 m clear disc of slabs (zone 55 m). Nothing stands on it but the terminal at the foot of the Uplink mast. Round the edge: four crane-leg decks at 14 m (perches the jets reach, level with the rider platforms), tank cars on a siding to the south (bursts, a quarter damage to the Warden), forklifts and bottle racks as breakables. An overhead bridge crane crosses at 26 m, above the Warden's 22 m, carrying a hull plate: a drop hazard that staggers nothing but hits for a quarter of 600. The assembly bay's open door fills the east side with a half-built war machine; the cooling tower stands over the north. The Warden's 32 x 24 m footprint fits anywhere on the disc and a mech can walk under it. Adds and the trickle land in pockets outside the edge band: the north lane, the bay door, the hall's north door.
 
+## 3.9 Foundry v2 in SailOut with the pack's real meshes (kr0, 2026-12-01 12:41Z)
+
+kr0: "foundry v2 should use the industrial environment bundle pack i got from gumroad", after asking whether we were changing the Hardlight Foundry or "the new sailout foundry (foundry v2)" and expecting "way better quality". So **Foundry v2 is a SailOut level** built from the pack's real meshes and materials, the way SailOut's Neon levels use the Neon City packs. What sections 4 and 5 describe in Hardlight (the FoundryLab scene, `foundry2.json`, the `iz` voxel kit, the Foundry 2 view look) stays on main as the **layout and mission testbed**: its zones, Convoy route, stops, doors, hazards, relays, Sabotage sites and the Warden's floor are the blueprint the SailOut level follows. Hardlight's Foundry 1 is untouched throughout.
+
+| Id | Task | Where | Model | Accept |
+| --- | --- | --- | --- | --- |
+| V1 | Export every pack object (heroes, parts, ground, set dressing, cables) to FBX plus textures, full quality, origin at the footprint centre on the ground, with a manifest | `~/Downloads/industrial-zone/unity-export/` (outside git) | S | Every object exported; textures present or the gap named; manifest lists size and triangles |
+| V2 | Import into the shared SailOut Editor as `Assets/_IndustrialZone/` (gitignored, restore steps in `SailOut/SOURCES.md`), materials converted to URP and SailOut's toon look | shared SailOut worktree, agreed with the SailOut thread | S | No pink materials; one prefab per object; Editor compiles clean |
+| V3 | `SoFoundry` builder in `SailOut/Foundry/` (own assembly): reads `foundry2.json`, places each `iz/<piece>` lot as its pack prefab at the lot's footprint centre, each box prim as a plain toon box (later pack modular parts), the ground slabs; registers one level in SailOut's switcher | `unity/Assets/SailOut/Foundry/` | S | Pack pieces sit exactly on their voxel footprints (check against the top-down); Bell-E walks from the insertion to the Warden's floor |
+| V4 | Look pass in SailOut's toon look: night, haze, sodium light, section 3.0's targets | SailOut look files the SailOut thread agrees | S + tech-artist | Captures for kr0 against the references |
+| V5 | Replace the grey boxes zone by zone with pack modular parts (canyon walls, the casting hall, fillers) | V3's builder data | S | Before and after captures |
+| V6 | Missions in SailOut (Convoy, Sabotage, Uplink with the Warden): a later plan; Hardlight's FoundryLab keeps testing the layouts meanwhile | | Opus plan first | |
+
+Axis check for V3: the voxelizer maps Blender x to map x and Blender y to map z; the FBX export is Y-up, forward -Z, so a piece may come in mirrored or turned. V3 verifies one hero against its voxel footprint before placing the rest.
+
 ## 4. Architecture
 
 - **Kit provider `iz`.** `art/hardlight/kit/iz/blender/iz_census.py` (list every pack object: size, triangles, materials) and `iz_export.py` (pick list in `iz_pieces.json`: decimate to budget, drop textures, palette vertex colours, origin at the footprint centre on the ground, GLB out). `shape_bake.py` gains an `iz` target and writes `Gen/Kit/IzKitShapes.g.cs` (`iz/<set>/<piece>`, the same v1 runs format as `UcKitShapes.g.cs`). `KitShapeSet` adds the provider. Views mount `iz-bldg-<piece>` through `HlMeshRefs`, as the Undercity kit does.
