@@ -44,6 +44,7 @@ tailscale serve --bg --https=4317 http://127.0.0.1:4317      # tailnet only, nev
 | `DESK_HOSTS` | none | extra Host names to answer (the tunnel hostname, later) |
 | `DESK_ACCESS_TEAM`, `DESK_ACCESS_AUD`, `DESK_ACCESS_EMAILS` | off | Cloudflare Access (later) |
 | `DESK_TAILSCALE_USERS` | off | Tailscale logins allowed for `DESK_HOSTS` |
+| `DESK_RUN_URL` | off | the manual routine's claude.ai page; after Submit the page offers a link to it (tap Run now). The routine UI has no API trigger (checked 2026-12-01), so the desk cannot fire it itself |
 | `DESK_ASK`, `DESK_ASK_MODEL`, `DESK_CLAUDE_BIN` | on, `sonnet`, `claude` | the lore agent |
 
 ## kr0's PC (Ubuntu): install, run, start on boot
