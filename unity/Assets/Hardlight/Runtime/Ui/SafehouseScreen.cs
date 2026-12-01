@@ -200,7 +200,7 @@ namespace Hardlight.Runtime.Ui
             Faces = new VowCardFace[3];
             for (int i = 0; i < 3; i++) { Faces[i] = VowCardFace.Wide((RectTransform)Cards[i].transform); Faces[i].SetActive(false); }   // GDD-D233 (4): built after the label, so HlUi.SetText still finds the label first
             WalkOn = HlUi.Button(p, VowText.WalkOn, new Vector2(0, -82), new Vector2(420, 50), HlUi.Paper, () => DoWalkOn(), 22, false);
-            Info = HlUi.Label(p, StopFeel.SavedWords, 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(700, 32), TextAnchor.MiddleCenter);
+            Info = HlUi.Label(p, StopFeel.SavedWords, 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(StopFeel.InfoW, 32), TextAnchor.MiddleCenter);
             armour = HlUi.MakeBar(p, "ARMOUR", new Vector2(0, -165), 620);
             Note = HlUi.Label(p, "", 22, HlUi.Ink0, new Vector2(0, -207), new Vector2(700, 36), TextAnchor.MiddleCenter);
             Repair = HlUi.Button(p, "REPAIR", new Vector2(0, -252), new Vector2(700, 64), HlUi.Paper, () => DoRepair(), 24, false);   // kr0 2026-11-30: Repair is an option, drawn like the option cards

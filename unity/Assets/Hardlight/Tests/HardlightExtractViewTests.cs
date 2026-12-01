@@ -624,7 +624,7 @@ namespace Hardlight.Tests
                 dv.TickExtract(r, null, 0f); Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f);
                 r.Phase = ExtractPhase.Choose;
                 dv.TickExtract(r, null, 1f); dv.TickExtract(r, null, 1.5f);
-                Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f, "the flare"); Assert.LessOrEqual(dv.ColumnWidthShown, DistrictView.FlareWidth, "the flare (thinned while I stand at the point)");
+                Assert.AreEqual(260f, dv.ColumnHeightShown, 1e-3f, "the flare"); Assert.AreEqual(DistrictView.FlareWidth * DistrictView.ColumnThin(0f), dv.ColumnWidthShown, 1e-4f, "the flare, thinned while I stand at the point");
                 Assert.AreEqual(DistrictView.ReadyColour, dv.ColumnColourShown); Assert.AreEqual(1f, dv.ColumnPulseShown);
                 dv.TickExtract(r, null, 4f);
                 Assert.AreEqual(40f, dv.ColumnHeightShown, 1e-3f, "back to 40 m"); Assert.AreEqual(DistrictView.ReadyColour, dv.ColumnColourShown, "in ReadyColour");

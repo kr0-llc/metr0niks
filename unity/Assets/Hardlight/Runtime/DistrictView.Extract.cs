@@ -145,8 +145,8 @@ namespace Hardlight.Runtime
             bool flaring = Flaring(sinceReady, calm);
             var p = new Vector3(r.ExtractX, r.ExtractY, r.ExtractZ);
             float dist = cam != null ? Vector3.Distance(cam.transform.position, p) : 0f;
-            var mechHere = LocalMech(r);
-            float thin = mechHere != null && !mechHere.Dead ? ColumnThin(Mathf.Sqrt((mechHere.X - p.x) * (mechHere.X - p.x) + (mechHere.Z - p.z) * (mechHere.Z - p.z))) : 1f;
+            var local = LocalMech(r);
+            float thin = local != null && !local.Dead ? ColumnThin(Mathf.Sqrt((local.X - p.x) * (local.X - p.x) + (local.Z - p.z) * (local.Z - p.z))) : 1f;
             float w = ColumnWidth(dist, zoneOn, flaring) * thin, hgt = ColumnHeight(sinceZone, sinceReady, calm);
             ColumnHeightShown = hgt; ColumnWidthShown = w;
             beaconMat.SetFloat("_Base", p.y); beaconGhost.SetFloat("_Base", p.y);
@@ -164,7 +164,6 @@ namespace Hardlight.Runtime
             else { pulse = calm ? 0.8f : 0.65f + 0.35f * Mathf.Sin(t * 2f * Mathf.PI * BreathHz); if (paused) pulse *= 0.5f; }
             float drift = zoneOn || calm ? 0f : 1f;
             var col = BeaconColour(r);
-            var local = LocalMech(r);
             float ghostFade = zoneOn && local != null && r.InZone(local) ? 0f : 1f;   // standing in it: no ghost through the walls
             ColumnPulseShown = pulse; ColumnDriftShown = drift; GhostFadeShown = ghostFade; ColumnColourShown = col;
             foreach (var m in beaconMats) { m.SetColor("_Colour", col); m.SetFloat("_Pulse", pulse); m.SetFloat("_Drift", drift); }

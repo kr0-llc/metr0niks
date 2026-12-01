@@ -804,7 +804,7 @@ namespace Hardlight.Dev
         }
 
         string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
-        string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "crackdown " + r.CrackdownPts + " (tier " + r.CrackdownTier + ")"; }
+        string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "alert " + r.CrackdownPts + " (level " + r.CrackdownTier + ")"; }
 
         string Tp(string[] a)
         {
