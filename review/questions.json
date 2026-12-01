@@ -3089,6 +3089,56 @@
       "status": "answered",
       "answer": "kr0 (Review Desk 2026-11-30): \"1. yes 2. keep, add \\\"Spooky Johnson\\\" and \\\"Y-Hat\\\" to credits 3. keep. 4. updte. 5. add relink, keep it cheap. 6. fine as built.\" (1) dark rim on the pink 0 (built); (2) credits stay all caps, Spooky Johnson and Y-Hat added; (3) Collection keeps VOWS n OF 10; (4) the REST STOP button is renamed; (5) the Relink spike comes back at a cheap price (GDD-D233), its own slice; (6) DROP THE JUGGERNAUT stays.",
       "answered": "2026-11-30"
+    },
+    {
+      "id": "q-first-light-hints",
+      "kind": "question",
+      "title": "First Light hints: pick one line per wave",
+      "ask": "Waves 1 and 2 of First Light each get one Krew hint (GDD-D242). The critic kept 3 per wave; #1 plays in game as [Draft] until you pick. Wave 1 (4 drones, dash and shoot): 1 \"Four drones, four seconds till they fire: dash in, shoot.\" 2 \"Red eyes, four of them: Shift to dash, left mouse to shoot.\" 3 \"Security sent four drones, three too few: dash and shoot.\" Wave 2 (4 drones, 2 walkers, charged heavy): 1 \"Two walkers: hold right mouse, release on the ring.\" 2 \"Gun for the drones, heavy for walkers: release on the ring.\" 3 (Spooky J) \"Guns barely mark that plate: hold right mouse, then release.\"",
+      "options": [
+        "Wave 1 #1, wave 2 #1",
+        "Wave 1 #2, wave 2 #2",
+        "Other (note)"
+      ],
+      "links": [
+        "content/text/_proposed/2026-12-01-first-light-wave-hints.yaml"
+      ],
+      "from": "Undercity polish thread",
+      "added": "2026-12-01",
+      "status": "open"
+    },
+    {
+      "id": "q-coop-rejoin-op-time",
+      "kind": "question",
+      "title": "Op timer: should a co-op guest who drops and gets the result later bank that mission's time?",
+      "ask": "The Alert Level panel's whole-op timer banks each mission's time. A guest who drops mid-raid and gets the room's result later banks nothing for that mission, so their own timer runs one mission short when they next play solo or host. Fixing it puts the raid clock in the late result message (a protocol bump). In the room itself every machine shows the host's time either way.",
+      "options": [
+        "Fix it",
+        "Leave as built"
+      ],
+      "links": [
+        "feedback/synthetic/2026-12-01-op-timer-review.md"
+      ],
+      "from": "Undercity polish thread",
+      "added": "2026-12-01",
+      "status": "open"
+    },
+    {
+      "id": "q-spanish-alert-names",
+      "kind": "question",
+      "title": "Spanish Alert Level names: machine-drafted, who checks them?",
+      "ask": "The eight Alert Level names have Spanish lines in es.json, machine-drafted and marked as such. Should the lore-writer and critic check them, or do you want a native speaker?",
+      "options": [
+        "Lore-writer and critic",
+        "A native speaker",
+        "Leave for now"
+      ],
+      "links": [
+        "unity/Assets/Hardlight/Resources/Text/lang/es.json"
+      ],
+      "from": "Undercity polish thread",
+      "added": "2026-12-01",
+      "status": "open"
     }
   ]
 }
