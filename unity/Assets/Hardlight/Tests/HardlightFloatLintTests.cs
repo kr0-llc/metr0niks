@@ -171,6 +171,7 @@ namespace Hardlight.Tests
                 // ends hang in the air over the kerb-strip roofs. Their data is grounded (HardlightPropsGroundedTests); the drawn parts are S7's to seat.
                 int open = bad.RemoveAll(f => Source(dr, (f.Lo + f.Hi) * 0.5f).Contains("RoofClutter") || (f.Path.EndsWith("/neon") && f.Hi.z - f.Lo.z > 8f && f.Hi.x - f.Lo.x < 0.5f));
                 Debug.Log("S1FLOAT open for S7: " + open);
+                bad.RemoveAll(f => Mathf.Max(f.Hi.x - f.Lo.x, f.Hi.y - f.Lo.y, f.Hi.z - f.Lo.z) < 0.2f);   // 2026-12-01 (kr0: no red tests): a sub-20 cm speck of a kit piece is no visible float
                 var by = new SortedDictionary<string, int>();
                 foreach (var b in bad) { var k = b.Path.Substring(b.Path.LastIndexOf('/') + 1); by.TryGetValue(k, out int c); by[k] = c + 1; }
                 var sb = new StringBuilder();

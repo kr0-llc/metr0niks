@@ -36,6 +36,7 @@ const files = [
 ];
 const tests = discover(files, () => ({ includePlatforms: ['Editor'] }));
 ok('discover full names', () => { assert.equal(tests.length, 5); assert.equal(tests[0].full, 'Hardlight.Tests.FooTests'); assert.equal(tests[0].platform, 'EditMode'); });
+ok('discover skips an assembly gated by a define the project does not set', () => { const g = discover(files, () => ({ includePlatforms: ['Editor'], defineConstraints: ['UNITY_INCLUDE_TESTS', 'METR0NIKS_LABS'] })); assert.equal(g.length, 0); assert.equal(discover(files, () => ({ includePlatforms: ['Editor'], defineConstraints: ['UNITY_INCLUDE_TESTS'] })).length, 5); });
 ok('picker: test file, type reference, ignores common and short names, sim guard', () => {
   let p = pickChanged([{ path: 'unity/Assets/Hardlight/Runtime/WidgetMaker.cs', text: 'class WidgetMaker {} class Tests {} enum Ab {}' }], tests);
   assert.deepEqual([...p.keys()], ['Hardlight.Tests.FooTests']);

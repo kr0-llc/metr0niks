@@ -93,7 +93,8 @@ namespace Hardlight.Tests
             return sw.Elapsed.TotalMilliseconds / ticks;
         }
 
-        [Test]
+        // Nightly (kr0 2026-12-01: no red tests in the default tier): a wall-clock budget scaled by a calibration loop, red whenever other Editors share the machine.
+        [Test, Category("Nightly")]
         public void FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget()
         {
             RaidMsPerTick(300); CalibrationMs();   // warm up the JIT and the caches

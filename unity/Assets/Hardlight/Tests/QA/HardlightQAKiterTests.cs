@@ -8,6 +8,7 @@ namespace Hardlight.Tests.QA
     // The playtester's passes (2026-11-03): the kiter (never fires) and the ace, over seeds and levels from tools/qa/.qa-config.json
     // ({"seeds":[4,5],"levels":[1,3,5],"outDir":"...","personas":"kiter","capSec":240}).
     //   Unity -batchmode -runTests -testPlatform EditMode -testFilter HardlightQAKiter
+    [Explicit("QA harness: needs tools/qa/.qa-config.json, run by name")]
     public class HardlightQAKiterTests
     {
         [Serializable] class Cfg { public int[] seeds; public int[] levels; public string outDir; public string personas; public int capSec; public int aceCapSec; }

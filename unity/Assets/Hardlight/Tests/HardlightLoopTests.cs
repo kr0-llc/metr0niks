@@ -418,7 +418,8 @@ namespace Hardlight.Tests
 
         // ---- stats and replay
 
-        [Test]
+        // Nightly (kr0 2026-12-01: no red tests in the default tier): a 60-second autopilot raid, over the 180 s test timeout in the Editor; autopilot playthroughs are the Nightly tier.
+        [Test, Category("Nightly")]
         public void TheStats_MatchAScriptedRun()
         {
             var r = new Raid(HlTune.Seed, 1); var ap = new HlAutopilot(0); int kills = 0;

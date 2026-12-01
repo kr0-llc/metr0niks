@@ -18,7 +18,7 @@ namespace Metr0niks.Feedback
             new Regex(@"/Users/[^/\s""']+", RegexOptions.Compiled),
             new Regex(@"[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s""']+", RegexOptions.Compiled | RegexOptions.IgnoreCase),
         };
-        static readonly Regex Email = new Regex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", RegexOptions.Compiled);
+        static readonly Regex Email = new Regex(@"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,24}", RegexOptions.Compiled);
         static readonly Regex Secret = new Regex(@"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|auth)(\s*[=:]\s*)(""?)[^\s""&,;]+", RegexOptions.Compiled);
         static readonly Regex Bearer = new Regex(@"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+", RegexOptions.Compiled);
 

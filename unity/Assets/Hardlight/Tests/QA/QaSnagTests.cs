@@ -13,6 +13,7 @@ namespace Hardlight.Tests.QA
     // still (bait) or kites. Every enemy is tracked: first arrival within 20 m, snag windows (hunting, 6 s with under 1.5 m of travel, 25 m or more from a mech)
     // with position, teleports (a jump over 10 m in one tick = the unstick rule fired). Output: <outDir>/snag-<mode>-<seed>-L<level>.json
     //   Unity -batchmode -runTests -testPlatform EditMode -testFilter HardlightQASnag
+    [Explicit("QA harness: needs tools/qa/.qa-config.json, run by name")]
     public class QaSnagTests
     {
         [Serializable] class Cfg { public int[] seeds; public int[] levels; public string outDir; }

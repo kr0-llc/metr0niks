@@ -89,11 +89,26 @@ export function platformFor(file, asmdefAt) {
   return 'PlayMode';
 }
 
+// A test assembly whose defineConstraints name a scripting define the project does not set (METR0NIKS_LABS for Metro Lab and Voxel2,
+// METR0NIKS_LEGACY for the old labs) is not compiled, so Unity reports "no results" for its classes: leave them out instead of
+// listing them as failures (kr0 2026-12-01: no known-red tests). UTEST_GATED=1 keeps them for a run with the define on.
+const BUILTIN_DEFINES = new Set(['UNITY_INCLUDE_TESTS', 'UNITY_EDITOR']);
+export function gatedAt(file, asmdefAt) {
+  let dir = file.split('/').slice(0, -1).join('/');
+  while (dir) {
+    const a = asmdefAt(dir);
+    if (a) return (a.defineConstraints || []).some((d) => !d.startsWith('!') && !BUILTIN_DEFINES.has(d));
+    dir = dir.split('/').slice(0, -1).join('/');
+  }
+  return false;
+}
+
 // files: [{path, text}] -> [{full, short, file, platform, text}]
 export function discover(files, asmdefAt) {
   const out = [];
   for (const f of files) {
     if (!hasTests(f.text)) continue;
+    if (!process.env.UTEST_GATED && gatedAt(f.path, asmdefAt)) continue;
     const ns = parseNamespace(f.text);
     const platform = platformFor(f.path, asmdefAt);
     const expl = new Set(testClasses(f.text, { explicitOnly: true })); const only = testClasses(f.text, { liveMethods: true });
