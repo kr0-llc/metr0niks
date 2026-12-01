@@ -128,7 +128,7 @@ namespace SailOut
         {
             hit = Mathf.Min(1f, hit + 0.45f);
             var ch = Mech && Mech.View ? Mech.View.GetComponent<SoChaseCam>() : null;
-            if (ch) ch.Shake(0.12f, 0.12f);
+            SoDroneFx.CameraKick(ch, amount);
         }
 
         bool Running => Enabled && Mission && Mission.Running && Mech && SoHealth.Player;
@@ -523,6 +523,7 @@ namespace SailOut
             o.Pos = at; o.Vel = dir * OrbSpeed; o.Life = 3f; o.Live = true;
             o.Go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(dir));
             o.Go.SetActive(true); if (o.Trail) o.Trail.Clear();
+            SoDroneFx.Get().Muzzle(at, dir);
         }
 
         Orb MakeOrb()
@@ -570,10 +571,10 @@ namespace SailOut
                 var ab = b - a; float k = Mathf.Clamp01(Vector3.Dot(o.Pos - a, ab) / ab.sqrMagnitude);
                 if (Vector3.Distance(o.Pos, a + ab * k) < 1.7f && !SoHealth.Player.Down)
                 {
-                    SoHealth.Player.Damage(OrbDamage, o.Pos); Pop(o.Pos, true); Recycle(o); continue;
+                    SoHealth.Player.Damage(OrbDamage, o.Pos); Pop(o.Pos, true); SoDroneFx.Get().Impact(o.Pos, -o.Vel.normalized, true); Recycle(o); continue;
                 }
                 if (len > 0f && Physics.SphereCast(o.Pos, 0.3f, step / len, out var h, len, LevelMask, QueryTriggerInteraction.Ignore))
-                { Pop(h.point, true); Recycle(o); continue; }
+                { Pop(h.point, true); SoDroneFx.Get().Impact(h.point, h.normal, false); Recycle(o); continue; }
                 o.Pos += step; o.Go.transform.position = o.Pos;
                 if (o.Life <= 0f) Recycle(o);
             }

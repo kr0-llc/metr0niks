@@ -28,6 +28,9 @@ namespace SailOut
         Renderer[] rends;
         MaterialPropertyBlock mpb;
         Vector3 vel;
+        float wobT, wobAmp, humT;
+        Vector3 wobAxis;
+        Transform model;
         float orbit = 1f, orbitT, holdUntil, fireCd, tellT = -1f, flash, hitT, groundT, groundY = float.NaN, losT, glow;
         bool los, combat;
         float deathT, toIdleAt = -1f, combatT, spin;
@@ -42,7 +45,7 @@ namespace SailOut
 
         public void Setup(Animator anim, float modelYaw)
         {
-            Anim = anim; ModelYaw = modelYaw;
+            Anim = anim; ModelYaw = modelYaw; model = anim ? anim.transform : null;
             rends = GetComponentsInChildren<Renderer>(true);
             mpb = new MaterialPropertyBlock();
             holdUntil = Time.time + HoldFire;
@@ -64,13 +67,19 @@ namespace SailOut
         {
             if (Dead) return false;
             Wake();
-            Health -= dmg; flash = 0.12f;
-            vel += new Vector3(push.x, push.y * 0.3f, push.z) * 0.5f;
+            Health -= dmg; flash = 0.14f;
+            // knockback: the push Bell-E's weapon gave, at least 3 m/s away from the hit, at most 10; the hit side tips it over for 0.45 s
+            var kick = new Vector3(push.x, push.y * 0.3f, push.z) * 0.5f;
+            var away = transform.position - at; away.y = 0f;
+            if (kick.sqrMagnitude < 9f) kick = (away.sqrMagnitude > 0.01f ? away.normalized : transform.forward) * 3f + Vector3.up * 0.5f;
+            vel += Vector3.ClampMagnitude(kick, 10f);
+            wobAxis = Vector3.Cross(Vector3.up, new Vector3(kick.x, 0f, kick.z)).normalized; wobAmp = Mathf.Clamp(8f + dmg * 0.3f, 8f, 22f); wobT = 0.45f;
+            var fx = SoDroneFx.Get(); fx.Hit(at, kick, dmg); SoDroneFx.Hum(this, -1f);
             var l = transform.InverseTransformPoint(at); l.y = 0f;
             string side = Mathf.Abs(l.z) > Mathf.Abs(l.x) ? (l.z >= 0f ? "Front" : "Back") : (l.x >= 0f ? "Right" : "Left");
             Play("GetHit" + side + (combat ? "Combat" : "Normal"), 0.05f);
             hitT = 0.7f; toIdleAt = -1f;
-            if (Health <= 0f) { Die(); return true; }
+            if (Health <= 0f) { Die(); SoDroneFx.HitStop(0.05f); return true; }
             return false;
         }
 
@@ -98,9 +107,9 @@ namespace SailOut
             float dt = Time.deltaTime;
             if (Dead)
             {
-                deathT -= dt; vel.y -= 25f * dt;
+                deathT -= dt; vel.y -= 25f * dt; flash -= dt; ApplyLook(); TickWobble(dt);
                 transform.position += vel * dt; transform.Rotate(0f, spin * dt, 300f * dt, Space.Self);
-                if (deathT <= 0f) { SoDrones.Instance?.Pop(transform.position, false); Destroy(gameObject); }
+                if (deathT <= 0f) { SoDrones.Instance?.Pop(transform.position, false); SoDroneFx.Get().Death(transform.position, vel); Destroy(gameObject); }
                 return;
             }
             if (Lifting) { liftT -= dt; transform.position += Vector3.up * 30f * dt; if (liftT <= 0f) Destroy(gameObject); return; }
@@ -183,7 +192,8 @@ namespace SailOut
             fireCd -= dt;
             if (tellStarted)
             {
-                tellT += dt; glow = Mathf.Clamp01(tellT / Tell);
+                tellT += dt; glow = Mathf.Clamp01(tellT / Tell); glow *= glow;   // ramps late: the last 0.2 s is the readable part
+                SoDroneFx.Get().Charge(transform.position + dir * 0.8f, glow, dt); SoDroneFx.Hum(this, glow);
                 if (tellT >= Tell)
                 {
                     tellT = -1f; glow = 0f; fireCd = FireEvery;
@@ -203,15 +213,34 @@ namespace SailOut
             }
             else if (toIdleAt > 0f && Time.time >= toIdleAt) { toIdleAt = -1f; Play(combat ? "IdleFlyCombat" : "IdleFlyNormal", 0.15f); }
 
-            // hit flash and tell glow
             flash -= dt;
-            if (rends != null)
+            ApplyLook(); TickWobble(dt);
+        }
+
+        // hit flash (white-pink pulse that fades) over the tell glow, by property block: no material copies
+        void ApplyLook()
+        {
+            if (rends == null) return;
+            float f = Mathf.Clamp01(flash / 0.14f); f *= f;
+            var em = Color.Lerp(new Color(1f, 0.2f, 0.55f) * (1.5f + 4.5f * glow) * glow, Color.Lerp(new Color(1f, 0.35f, 0.7f), Color.white, f) * 3.5f, f);
+            mpb.SetColor("_EmissionColor", em);
+            // the pack's emission map only lights its lenses, so the whole-body pulse rides on an over-bright base colour (HDR, > 1)
+            mpb.SetColor("_BaseColor", Color.Lerp(Color.Lerp(Color.white, new Color(1.6f, 0.6f, 1f), glow), new Color(3.2f, 2.6f, 3f), f));
+            foreach (var r in rends) if (r) r.SetPropertyBlock(mpb);
+        }
+
+        // a damped tip over from the hit side, on the model so it does not fight the facing slerp
+        void TickWobble(float dt)
+        {
+            if (!model) return;
+            if (wobT > 0f)
             {
-                var em = flash > 0f ? Color.white * 3f : Color.Lerp(Color.black, new Color(1f, 0.2f, 0.55f) * 4f, glow);
-                mpb.SetColor("_EmissionColor", em);
-                mpb.SetColor("_BaseColor", flash > 0f ? Color.white : Color.Lerp(Color.white, new Color(1f, 0.55f, 0.8f), glow));
-                foreach (var r in rends) if (r) r.SetPropertyBlock(mpb);
+                wobT = Mathf.Max(0f, wobT - dt);
+                float t = 0.45f - wobT;
+                float a = wobAmp * Mathf.Exp(-7f * t) * Mathf.Sin(t * 30f);
+                model.localRotation = Quaternion.AngleAxis(a, transform.InverseTransformDirection(wobAxis));
             }
+            else if (model.localRotation != Quaternion.identity) model.localRotation = Quaternion.identity;
         }
     }
 }
