@@ -71,3 +71,39 @@ export function createTriage({ root, run = (p, o) => runClaude(p, { ...o, tools:
   fn.busy = () => busy;
   return fn;
 }
+
+// Presort (POST /api/priorities/suggest): Claude Sonnet reads the request groups and suggests a tier and a rank for each.
+// Suggestions are stored beside kr0's own tier (priorities.suggested), never in place of it.
+export const PRESORT_RULES = `You presort player feedback request groups for kr0, who decides priority. Suggest for each group one tier: "now" (blocks play or a common, obvious problem), "next" (clearly worth doing soon), "later" (real but minor or niche), or "none" (out of scope or unclear). Then rank all groups 1..N, most important first. Weigh: how many players reported it (count), whether it blocks play, how clear the fix is. Give one short sentence "why" per group. Answer as ONE JSON object only: {"suggestions":[{"id": group id, "tier": "now|next|later|none", "rank": number, "why": "one sentence"}]}. Use every group id exactly once.`;
+
+export function parseSuggestions(text, ids) {
+  const t = String(text || ''), a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('the presort answer had no JSON object');
+  const j = JSON.parse(t.slice(a, b + 1));
+  if (!Array.isArray(j.suggestions)) throw new Error('the presort answer had no "suggestions"');
+  const want = new Set(ids), out = [];
+  for (const s of j.suggestions) {
+    if (!s || !want.has(s.id)) continue;
+    out.push({ id: s.id, tier: ['now', 'next', 'later', 'none'].includes(s.tier) ? s.tier : 'later', rank: Number.isFinite(+s.rank) ? +s.rank : 999, why: String(s.why || '').slice(0, 300) });
+  }
+  if (!out.length) throw new Error('the presort answer named no known group');
+  return out;
+}
+
+export function createPresort({ root, store, run = (p, o) => runClaude(p, { ...o, tools: '' }), now = () => new Date() }) {
+  let busy = false;
+  return async function presort() {
+    if (busy) throw Object.assign(new Error('a presort is already running'), { status: 429 });
+    const groups = feedbackIndex(root).groups;
+    if (!groups.length) return { ok: true, count: 0, message: 'No request groups yet. Run triage first.' };
+    busy = true;
+    try {
+      const body = groups.map(g => `- id ${g.id} | kind ${g.kind} | ${g.count} reports | ${g.title} | ${g.summary || ''}`).join('\n');
+      const answer = await run(`${PRESORT_RULES}\n\n# Groups (${groups.length})\n\n${body}`, { cwd: root });
+      const sug = parseSuggestions(answer.text, groups.map(g => g.id));
+      const at = now().toISOString();
+      for (const s of sug) store.update('priorities', s.id, { suggested: { tier: s.tier, rank: s.rank, why: s.why, at, by: 'Claude Sonnet' } });
+      return { ok: true, count: sug.length, at };
+    } finally { busy = false; }
+  };
+}

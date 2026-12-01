@@ -1027,9 +1027,10 @@ function fbFileRow(f, extra) {
 }
 // A priority is kr0's: it lives in the desk's database (collection priorities), not in git. Unset = Unsorted.
 async function setTier(id, tier) {
-  PRI[id] = { tier, at: new Date().toISOString() };
+  const keep = PRI[id] && PRI[id].suggested ? { suggested: PRI[id].suggested } : {};
+  PRI[id] = { ...keep, tier, at: new Date().toISOString() };
   render(true);
-  try { if (tier) await db.collection('priorities').doc(id).set(PRI[id]); else await db.collection('priorities').doc(id).delete(); setStatus('Priority saved'); }
+  try { if (tier) await db.collection('priorities').doc(id).set(PRI[id]); else await db.collection('priorities').doc(id).set(keep); setStatus('Priority saved'); }
   catch (e) { setStatus('Priority not saved: ' + (e.message || e)); }
 }
 function feedbackPage() {
@@ -1053,12 +1054,16 @@ function feedbackPage() {
   box.append(tabsEl);
   if (fbTab === 'requests') {
     const groups = FB.groups || [];
+    const presortBtn = el('button', { type: 'button', class: 'btn small', id: 'fbpresort', disabled: !!fbBusy || !groups.length, title: 'Claude Sonnet suggests a tier and a rank for each group. Your priorities stay yours.',
+      onclick: async e => { const b = e.currentTarget; fbBusy = 'presort'; b.disabled = true; b.textContent = 'Sonnet is sorting…'; setStatus('Sonnet is presorting the groups (about 30 s)…');
+        try { const r = await fetch('/api/priorities/suggest', { method: 'POST', headers: { 'X-Desk': 'triage' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); setStatus(`Sonnet suggested tiers for ${j.count} groups`); }
+        catch (err) { setStatus('Presort failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Presort with Sonnet'; } }, 'Presort with Sonnet');
     const trig = el('button', { type: 'button', class: 'btn primary small', id: 'fbtriage', disabled: !!fbBusy || !c.unrouted, title: c.unrouted ? 'Read the new reports, write the triage and its request groups, and commit them to main' : 'No new reports to triage',
       onclick: async e => { const b = e.currentTarget; fbBusy = 'triage'; b.disabled = true; b.textContent = 'Triaging…'; setStatus('Triaging the new reports (about a minute)…');
         try { const r = await fetch('/api/triage/run', { method: 'POST', headers: { 'X-Desk': 'triage' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
           setStatus(j.count ? `Triaged ${j.count} reports into ${j.groups} groups (${j.file})` : (j.message || 'Nothing new to triage')); FB = null; loadFeedback(true); }
         catch (err) { setStatus('Triage failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Run triage'; } }, c.unrouted ? `Run triage (${c.unrouted} new)` : 'Run triage');
-    box.append(el('div', { class: 'bar' }, trig, el('span', { class: 'how' }, 'Groups of player requests, with the priority you give each one. Priorities are kept on the desk (not in git).')));
+    box.append(el('div', { class: 'bar' }, trig, presortBtn, el('span', { class: 'how' }, 'Your priority is set with the buttons. Sonnet\'s suggestion shows beside it; Accept copies it into your priority.')));
     if (!groups.length) { box.append(el('div', { class: 'empty' }, 'No request groups yet. Run triage to create them.')); return box; }
     const total = groups.reduce((n, g) => n + (g.count || 0), 0) || 1;
     const byTier = TIERS.map(([id, label, col]) => [id, label, col, groups.filter(g => tierOf(g) === id)]);
@@ -1066,7 +1071,8 @@ function feedbackPage() {
     box.append(el('div', { class: 'stack', role: 'img', 'aria-label': 'Reports per priority' }, byTier.map(([id, label, col, gs]) => { const n = gs.reduce((k, g) => k + (g.count || 0), 0); return n ? el('span', { title: `${label}: ${n} reports`, style: `flex:${n};background:${col};min-width:4px` }, n > 4 ? `${label} ${n}` : '') : null; })));
     box.append(el('div', { class: 'how' }, byTier.filter(([, , , gs]) => gs.length).map(([, label, , gs]) => `${label} ${gs.reduce((k, g) => k + (g.count || 0), 0)} (${gs.length} groups)`).join(' · ') || 'Nothing prioritized yet'));
     const order = id => TIERS.findIndex(t => t[0] === id);
-    const sorted = [...groups].sort((a, b) => order(tierOf(a)) - order(tierOf(b)) || (b.count || 0) - (a.count || 0));
+    const sRank = g => (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.rank) || 999;
+    const sorted = [...groups].sort((a, b) => order(tierOf(a)) - order(tierOf(b)) || sRank(a) - sRank(b) || (b.count || 0) - (a.count || 0));
     for (const g of sorted) {
       const tier = tierOf(g), col = (TIERS.find(t => t[0] === tier) || TIERS[4])[2];
       const pct = Math.max(3, Math.round(100 * (g.count || 0) / Math.max(...groups.map(x => x.count || 0), 1)));
@@ -1074,6 +1080,8 @@ function feedbackPage() {
         el('div', { class: 'top' }, el('span', { class: 'chip k' }, g.kind || 'other'), el('h2', { style: 'flex:1;min-width:0' }, g.title || g.id), el('span', { class: 'how' }, (g.count || 0) + ' reports')),
         el('div', { style: `height:8px;border-radius:4px;background:${col};width:${pct}%;margin:6px 0` }),
         g.summary ? el('p', { style: 'margin:4px 0' }, g.summary) : null,
+        (() => { const sg = PRI[g.id] && PRI[g.id].suggested; if (!sg) return null; const lab = (TIERS.find(t => t[0] === sg.tier) || TIERS[4])[1];
+          return el('div', { class: 'how', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, el('span', {}, `Sonnet: ${lab}, rank ${sg.rank}. ${sg.why || ''}`), tier !== sg.tier ? el('button', { type: 'button', class: 'btn small', onclick: () => setTier(g.id, sg.tier) }, 'Accept ' + lab) : null); })(),
         el('div', { class: 'bar' }, TIERS.map(([id, label]) => el('button', { type: 'button', class: 'btn small' + (tier === id ? ' primary' : ''), 'aria-pressed': String(tier === id), onclick: () => setTier(g.id, id) }, label))),
         el('p', { class: 'how', style: 'margin:0' }, (g.triage || '') + ' · ' + (g.reports || []).slice(0, 6).map(x => x.slice(-8)).join(', ') + ((g.reports || []).length > 6 ? ' …' : ''))));
     }

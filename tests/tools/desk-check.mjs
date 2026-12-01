@@ -13,7 +13,7 @@ import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } f
 import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
 import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
-import { createTriage, parseTriage } from '../../tools/desk/triage.mjs';
+import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
 import { buildData, collect } from '../../tools/review/build.mjs';
@@ -410,6 +410,16 @@ try {
   wr2('feedback/human/web/20261201020000-cccc3333z/report.md', rr('c', 'more'));
   await assert.rejects(bad(), /no JSON/); n++;
   ok(fs.readFileSync(path.join(tclone, 'feedback/human/web/routed.json'), 'utf8').indexOf('cccc3333z') < 0, 'a failed triage marks nothing routed');
+  // Sonnet presort: suggestions are stored beside kr0's own tier
+  assert.throws(() => parseSuggestions('nothing', ['a']), /no JSON/); n++;
+  const sg = parseSuggestions('```json\n{"suggestions":[{"id":"hud-and-map","tier":"now","rank":1,"why":"blocks"},{"id":"ghost","tier":"now","rank":2,"why":"x"},{"id":"other","tier":"weird","rank":3}]}\n```', ['hud-and-map', 'other']);
+  ok(sg.length === 2 && sg[0].tier === 'now' && sg[1].tier === 'later' && sg.every(x => x.id !== 'ghost'), 'presort: JSON read, unknown ids dropped, bad tiers fall to later');
+  const pst0 = createStore(path.join(tr, 'data/presort.json'));
+  pst0.set('priorities', 'hud-and-map', { tier: 'next', at: 'mine' });
+  const presort = createPresort({ root: tclone, store: pst0, run: async () => ({ text: '{"suggestions":[{"id":"hud-and-map","tier":"now","rank":1,"why":"two players"}]}' }) });
+  const pr = await presort();
+  const hm = pst0.get('priorities', 'hud-and-map');
+  ok(pr.count === 1 && hm.suggested.tier === 'now' && hm.suggested.rank === 1 && hm.tier === 'next', 'presort: stored as a suggestion, kr0 tier untouched');
   // priorities live in the store
   const pst = createStore(path.join(tr, 'data/p.json'));
   pst.set('priorities', 'hud-and-map', { tier: 'now', at: 'x' });
