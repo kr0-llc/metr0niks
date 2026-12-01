@@ -2,7 +2,7 @@
 
 kr0's ask (2026-12-01): a visual critique of the Hardlight Undercity. Are the ads placed logically, are height clearances good, does the map edge make sense, do the roads look like roads and connect, using best practices. Then a plan with new models, updated models, better textures and better lighting.
 
-**Status: proposed, waiting for kr0.** No game file changed. The plan is split into small tasks that one Sonnet agent each can do, with before and after captures at fixed stations.
+**Status: revised 2026-12-01 after kr0's "continue" (14:40Z): build starts with wave 0 and wave 1.** kr0's rulings in that message: new models are built in Blender (skill `metr0niks-blender`, `art/hardlight/kit/`); reduce clutter and bad dressing; Sonnet agents build, an Opus agent critiques art and fit; **no generated maps, the Undercity stays one hand-made, well-crafted map** (edits go through the hand composer `tools/maps/undercity_compose.py` and `undercity.json`, never a generator); **ads are placed by street logic, not by camera view**. The plan is split into small tasks that one Sonnet agent each can do, with before and after captures at fixed stations.
 
 Evidence:
 - 40 fresh captures on main build 1dfd5808 (night is the default, plus 6 by day): [art/hardlight/playtest/2026-12-01-undercity-critique/](../../art/hardlight/playtest/2026-12-01-undercity-critique/), start with [contact.jpg](../../art/hardlight/playtest/2026-12-01-undercity-critique/contact.jpg) and the annotated map [map-roads-edges.png](../../art/hardlight/playtest/2026-12-01-undercity-critique/map-roads-edges.png).
@@ -41,7 +41,7 @@ Clearances are mostly fine for play: every solid overhead structure leaves at le
 What works: every board, screen and mast faces open air and a street or plaza. No ad faces a blank wall, points backwards or sits inside a building. Shop fascia signs over lit fronts are right (r1, e1 "SOUP").
 
 Problems:
-- **Height.** The default camera is now Shoulder (pitch about 12 degrees). State messaging sits above its frame: "UNITY IS MANDATORY" is cut by the top edge on the podium approach and the plaza (r6, a6). The three x440 wall screens span y 11 to 37 m; two are 25 to 27 m tall, so most of each face is never seen while playing. Rooftop boards sit at 28 to 66 m. The readable band from the Shoulder lens is about 6 to 15 m up at 20 to 40 m ahead.
+- **Height (camera framing is no longer the test; kr0 2026-12-01).** Kept as data only: the default camera is Shoulder (pitch about 12 degrees). State messaging sits above its frame: "UNITY IS MANDATORY" is cut by the top edge on the podium approach and the plaza (r6, a6). The three x440 wall screens span y 11 to 37 m; two are 25 to 27 m tall, so most of each face is never seen while playing. Rooftop boards sit at 28 to 66 m. The readable band from the Shoulder lens is about 6 to 15 m up at 20 to 40 m ahead.
 - **Spread.** 8 of the 17 placed landmark ads (3 market masts, 4 route masts, 1 hologram) are on the z 195 Liberation street. The x440 avenue has 3 screens, all between z 117 and z 178, two facing each other 24 m apart; 330 m of it is bare. The z 87 and z 301 streets have none. The Uplink drop street (z 408) has one hologram, 199 m from the next ad, because `MaxRouteMasts` = 4 is used up on the Liberation route.
 - **Edge-on screens.** The x440 screens face east or west across a north-south street, so a player walking the street sees them edge-on. Real cities put screens on the wall at the end of a street or on corners at junctions.
 - **Inside the fight zone.** Market mast 6 at (156.5, 9, 221.5) stands inside the Liberation ring (centre 160, 205, radius 25). The market mast ring is centred on (140, 205), not on the ring.
@@ -125,10 +125,14 @@ Models: the kit buildings are good. Missing: a megablock ground floor (plinth, m
 - Wall-mounted items below 8 m: at most 0.3 m proud, or breakable. From 8 m up: up to 1.2 m proud.
 - Masts and legs in a lane: bottom at 11 m, or the foot at least 5 m outside the lane.
 
-**Ads:**
-- Readable band: 6 to 15 m up, within 20 to 60 m of where players walk, facing along the approach (end walls of streets, corners at junctions, plaza edges).
-- Spread: every arterial and every plaza gets at least one ad; at most one large ad per 60 m of street; none inside an objective ring.
+**Ads (street logic, kr0 2026-12-01; the camera is not a placement rule):**
+- An ad belongs to a wall or a structure and faces the street or plaza it serves. Normal along the street axis (end wall of a street, corner at a junction, wall facing a plaza) beats a wall that only faces across a street.
+- Mount it as a real city would: above the shopfront band (about 8 to 14 m on a wall, never over a door or window run), flush or on a visible bracket, fixed to a wall that is solid and tall enough for it; rooftop boards stand on the roof edge they face; mast and pole ads stand on a footing at a kerb or plaza edge, never in a lane or an objective ring.
+- Size follows the wall: no board wider than 70% of its wall face, none that overhangs the wall edge, none that crosses a window run.
+- Scale by street class: arterials and plazas get large screens, side streets get small boards, alleys get shop signs only. At most one large ad per 60 m of street, no two facing each other across a street.
+- Every arterial and every plaza has at least one ad that serves it; a street with none is a fix, a street with many is a cut.
 - Faction colour: State is red, white, gunmetal, grey and sodium; pink and cyan never on State pieces.
+- Hologram and landmark placement follows the same logic (sited on the plaza or street it advertises); whether it shows in a given camera is not a rule.
 
 **Roads:** one marking set everywhere (kerb, sidewalk, centre line, stop line, crossing, arrow only where there are lanes); no line crosses a crossing; arterials get a double centre line; every X junction gets a stop line and a signal pole.
 
@@ -144,14 +148,24 @@ Every task is one Sonnet agent, quick-fix track, view only, unless marked **sim*
 
 The harness's station list can gain new stations; never rename the existing ones.
 
+### Wave 0: cut clutter and bad dressing (view only, runs first, kr0 2026-12-01)
+
+Rule: fewer, better pieces. A prop earns its place by serving the street (a stall at a kerb, a lamp on a corner), not by filling space. Each task counts the dressing it removes and reports draw calls before and after.
+
+| Id | Task | Files | Stations | Accept |
+| --- | --- | --- | --- | --- |
+| K1 | Measure and list what is on the streets: counts per class (props, boards, signs, strings, awnings, roof shacks) per 100 m of street, from the run log and the dressing plan code; mark every class that blocks a lane, floats, repeats more than 3 times in view or sits on nothing | read only, notes in `design/reports/2026-12-01-undercity-clutter-audit.md` | all | Audit file with a cut list |
+| K2 | Apply the cut list: remove or thin the bad classes, keep lanes at least 6 m clear of props, cap repeats, drop anything the float lint flags | `Undercity/UndercityPlan*.cs`, `UndercityDressing.cs`, `HlDressing*.cs`, `StreetProps.cs` | a1 to a7, r1 to r7, c6 to c8 | Counts per 100 m drop by the audit's target; float lint green; frames read calmer |
+| K3 | Remove the blank grey cloth panels now and re-add them as textured pieces in A1 only | `Undercity/UndercityPlan.Street.cs` | a2, r1, c6 | No grey square in any frame |
+
 ### Wave 1: biggest visible wins, view only (can run in parallel; one file owner each)
 
 | Id | Task | Files | Stations | Accept |
 | --- | --- | --- | --- | --- |
 | A1 | Give the overhead cloth real faces: laundry, tarp and banner textures in the district palette (State banners red and white, slum cloth faded), so no grey square is left | `Undercity/UndercityPlan.Street.cs`, its material or atlas | a2, r1, c6, c7, c8 | No untextured panel in any frame |
-| A2 | Lift and respread ad masts: `RouteMastLow` 6 to 11 m; masts per route instead of 4 in total (3 per route), so the Uplink street, deck and avenue get some; market masts centred on the Liberation ring and kept out of it; `MastScreenLow` 3.5 to 11 m or drop the fallback | `Undercity/UndercityLandmark.Screens.cs`, `UndercityLandmark.cs` | a2, c8, e1, r4, r5 | Masts clear 11 m; Uplink route shows at least 2; none in the ring |
-| A3 | Re-place the x440 wall screens: at most 14 m tall with the bottom at 9 m, at most one per 60 m, prefer end walls and junction corners facing along the street; spread down the whole avenue | `Undercity/UndercityLandmark.Screens.cs` | a1, r2, e5, e6 | At least one screen in frame on each 120 m of x440 |
-| A4 | Bring State messaging into the readable band: podium banners and plaza signs between 8 and 15 m, facing the approach | `Undercity/UndercityState.cs` | r6, a6, e3 | "UNITY IS MANDATORY" whole in frame on the approach |
+| A2 | Re-site ad masts by street logic (footings at kerbs and plaza edges, facing along the street they serve, out of lanes and objective rings, per-route cap instead of one cap for the map); lift their lowest point to 11 m for clearance: `RouteMastLow` 6 to 11 m; masts per route instead of 4 in total (3 per route), so the Uplink street, deck and avenue get some; market masts centred on the Liberation ring and kept out of it; `MastScreenLow` 3.5 to 11 m or drop the fallback | `Undercity/UndercityLandmark.Screens.cs`, `UndercityLandmark.cs` | a2, c8, e1, r4, r5 | Masts clear 11 m; Uplink route shows at least 2; none in the ring |
+| A3 | Re-place the x440 wall screens by wall logic: on end walls and junction corners facing along the street, above the shopfront band, sized to the wall, at most one per 60 m, spread down the whole avenue | `Undercity/UndercityLandmark.Screens.cs` | a1, r2, e5, e6 | At least one screen in frame on each 120 m of x440 |
+| A4 | State messaging by wall logic: podium banners and plaza signs fixed to the podium and State faces they belong to, whole on their wall, facing the approach street | `Undercity/UndercityState.cs` | r6, a6, e3 | Each State notice sits whole on a State wall facing a street, none cut by its own wall edge |
 | A5 | Palette pass on signs: no pink or cyan on State pieces; megacorp magenta at least 35 degrees off Krew pink (rule from the street kit) | `Undercity/UndercityPlan.Signs.cs`, `BoardPalette.cs` | r1, a2, a6 | No pink or cyan on any State piece in the set |
 | C1 | Wall dressing projection: below 8 m at most 0.3 m proud (mouth and kerb awnings, blade signs start at 8 m), or tie them to break when a unit overlaps | `Undercity/UndercityPlan.Street.cs`, `UndercityPlan.Signs.cs` | a5, r1, e1, r3 | Measured projection list in the task notes |
 | C2 | Overhead strings: `HangLow` to an absolute 12 (11 m clear), `MarketLow` to 10.5; lift or remove the 6 skybridge tube props (above 23 m); roof frame panels 8 m over reachable roofs | `Undercity/UndercityPlan.Street.cs`, `UndercityPlan.Roofs.cs`, `HlDressing.Props.cs` | a2, c6, c7, c8 | Lowest string 11 m (market 9.5 m) in the notes |
@@ -177,7 +191,7 @@ The harness's station list can gain new stations; never rename the existing ones
 
 ### Wave 4: new and updated models and textures (art)
 
-All through `art/README.md`: a spec in `art/specs/`, drafts in `art/drafts/`, kr0's marks on the Review Desk, then canon. Blender kitbash from the existing kit first (0 credits); Scenario only on a budget kr0 OKs.
+All new models are built in headless Blender (skill `metr0niks-blender`: kit pipeline, frame, UV contract, budgets, deterministic builds, GLB checks, preview sheets; scripts under `art/hardlight/kit/`), from the existing kit first, at 0 credits. A spec in `art/specs/` first; drafts and preview sheets on the Review Desk for kr0's marks; canon only by kr0. Scenario only on a budget kr0 OKs.
 
 | Id | What | Kind | Used by |
 | --- | --- | --- | --- |
@@ -198,9 +212,16 @@ All through `art/README.md`: a spec in `art/specs/`, drafts in `art/drafts/`, kr
 | S1 | Raise the transit deck cap beams from y 11 to y 13 (12 m clear) and the skybridge hump underside to 19 m; check the under-deck braces | `Gen/RaidGen.cs`, nav tests, goldens | c1, c2 |
 | S2 | Open the sealed alley at x 222 to 236, z 385 to 403 (or dress it as a closed yard, view only, if the roof route must stay) | `Resources/Maps/undercity.json`, `tools/maps/undercity_compose.py` | new station at (229, 1, 370) |
 
-Order: wave 1 now (9 tasks, no shared files except where two tasks list the same file; run A1, C1 and C2 one after the other because they share `UndercityPlan.Street.cs`). Wave 2 after kr0 picks the edge concept (question 1). Wave 3 any time. Wave 4 specs can start at once; meshes wait for kr0's keeps. S1 and S2 only on kr0's go. One re-tour with the full station set at the end.
+Order: wave 0 first (K1, then K2 and K3), then wave 1 now (9 tasks, no shared files except where two tasks list the same file; run A1, C1 and C2 one after the other because they share `UndercityPlan.Street.cs`). Wave 2 after kr0 picks the edge concept (question 1). Wave 3 any time. Wave 4 specs can start at once; meshes wait for kr0's keeps. S1 and S2 only on kr0's go. One re-tour with the full station set at the end.
 
 Budget: wave 1 to 3 add dressing only; each task notes draw calls from the run log (the harness logs them per shot) and keeps the night frames within 10% of today's.
+
+## 4b. How it runs (kr0 2026-12-01)
+
+- Builders: Sonnet agents, one per task or per file owner, working in a scratch checkout on kr0-linux (never the SailOut worktree, never while kr0 is in Play, Editor slot rules from CLAUDE.md).
+- Critic: one Opus agent (the tech-artist and visual-critic briefs) judges art and fit per wave against the canon art, the palette rule and the standards above, using the before and after frames; its report goes to `feedback/synthetic/tech-artist/`. One review round per wave: one critic pass, one fix pass, one verify.
+- Tests: light, per wave: `npm test`, `utest --changed` for the touched view classes; no nightly runs.
+- Pushes: small commits to main after each wave, `npm test` first.
 
 ## 5. What SailOut's Undercity rebuild should inherit
 
