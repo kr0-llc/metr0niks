@@ -2,7 +2,7 @@
    hover for volume + track info, pauses when the tab is hidden, remembers mute and volume. */
 (function(){
 if(window.__m0music)return;window.__m0music=true;
-var SRC=window.M0_MUSIC_SRC||'/metr0niks/assets/music/finder-keeps.mp3',COVER=window.M0_MUSIC_COVER||'/metr0niks/assets/music/finder-keeps-cover.jpg',KEY='m0music',VKEY='m0vol',TITLE='Finder Keeps',ARTIST='My Love Mhz',LINK='https://mylovemhz.bandcamp.com/',FADE=2800;
+var SRC=window.M0_MUSIC_SRC||'/metr0niks/assets/music/finder-keeps.mp3',COVER=window.M0_MUSIC_COVER||'/metr0niks/assets/music/finder-keeps-cover.jpg',KEY='m0music',VKEY='m0vol',TITLE='Finder Keeps',ARTIST='My Love Mhz',LINK='https://mylovemhz.bandcamp.com/album/finder-keeps',FADE=2800;
 function get(k,s){try{return(s?sessionStorage:localStorage).getItem(k)}catch(e){return null}}
 function set(k,v,s){try{(s?sessionStorage:localStorage).setItem(k,v)}catch(e){}}
 var vol=parseFloat(get(VKEY));if(!(vol>=0&&vol<=1))vol=.3;
@@ -18,13 +18,13 @@ var css='.m0w{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom
 +'.m0w:hover .m0p,.m0w:focus-within .m0p,.m0w.open .m0p{opacity:1;visibility:visible;transform:none}'
 +'.m0c{width:min(280px,calc(100vw - 28px));display:grid;grid-template-columns:56px 1fr;gap:4px 12px;align-items:center;background:rgba(13,13,16,.94);border:2px solid #ff4f9a;border-radius:10px;padding:12px;box-shadow:4px 4px 0 #000;font:13px/1.35 system-ui,-apple-system,sans-serif;color:#e8e6e1}'
 +'.m0c img{width:56px;height:56px;border-radius:6px;object-fit:cover;border:2px solid #000;grid-row:span 2}'
-+'.m0c .t{font:400 22px/1 "Bangers","Impact",sans-serif;letter-spacing:.06em;color:#f4ecdc}.m0c .a{color:#9a98a6}.m0c .a a{color:#ff4f9a;text-decoration:none;border-bottom:1px solid #ff4f9a}.m0c .a a:hover{color:#38e1ff;border-color:#38e1ff}'
++'.m0c .t{font:400 22px/1 "Bangers","Impact",sans-serif;letter-spacing:.06em;color:#f4ecdc}.m0c .t a{color:inherit;text-decoration:none}.m0c .t a:hover{color:#38e1ff}.m0c .a{color:#9a98a6}.m0c .a a{color:#ff4f9a;text-decoration:none;border-bottom:1px solid #ff4f9a}.m0c .a a:hover{color:#38e1ff;border-color:#38e1ff}'
 +'.m0c .vr{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:8px}.m0c .vr button{flex:none;font:400 15px/1 "Bangers","Impact",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#0d0d10;background:#f4ecdc;border:2px solid #000;border-radius:5px;padding:6px 10px 4px;cursor:pointer}.m0c .vr button:hover{background:#ff4f9a}'
 +'.m0c input[type=range]{flex:1;min-width:0;accent-color:#ff4f9a;height:22px}.m0c .vp{flex:none;width:34px;text-align:right;color:#9a98a6;font-variant-numeric:tabular-nums}'
 +'@media(prefers-reduced-motion:reduce){.m0.on .w1,.m0.on .w2,.m0.wait{animation:none}.m0,.m0p{transition:none}}';
 var st=document.createElement('style');st.setAttribute('data-m0keep','');st.textContent=css;document.head.appendChild(st);
 var w=document.createElement('div');w.className='m0w';w.setAttribute('data-m0keep','');
-w.innerHTML='<div class="m0p"><div class="m0c"><img src="'+COVER+'" width="56" height="56" alt="" loading="lazy"><div><div class="t">'+TITLE+'</div><div class="a">by <a href="'+LINK+'" target="_blank" rel="noopener">'+ARTIST+'</a></div></div><div class="vr"><button type="button" class="mu">Mute</button><input type="range" min="0" max="100" step="1" aria-label="Music volume"><span class="vp"></span></div></div></div>'
+w.innerHTML='<div class="m0p"><div class="m0c"><img src="'+COVER+'" width="56" height="56" alt="" loading="lazy"><div><div class="t"><a href="'+LINK+'" target="_blank" rel="noopener">'+TITLE+'</a></div><div class="a">by <a href="'+LINK+'" target="_blank" rel="noopener">'+ARTIST+'</a></div></div><div class="vr"><button type="button" class="mu">Mute</button><input type="range" min="0" max="100" step="1" aria-label="Music volume"><span class="vp"></span></div></div></div>'
 +'<button type="button" class="m0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>';
 document.body.appendChild(w);
 var b=w.querySelector('.m0'),mu=w.querySelector('.mu'),rg=w.querySelector('input'),vp=w.querySelector('.vp');
