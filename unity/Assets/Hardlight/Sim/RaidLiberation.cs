@@ -11,9 +11,11 @@ namespace Hardlight.Sim
         public const int Segments = 5;               // one segment a wave
         public const float SegmentTime = 20f;        // seconds of the whole team inside to fill one segment (100 s in all; GDD-D227, kr0 2026-11-30: was 30, 150 s)
         public const float ContestFor = 15f;         // EX-3: a wave unit stops contesting once it has stood this long inside
-        public const float Breather = 8f;            // after a wave ends
+        public const float Breather = 8f;            // after a wave ends, from wave 3 on
+        public const float EarlyBreather = 5f;       // GDD-D242: after waves 1 and 2 (the lessons), shorter
+        public const int EarlyWaves = 2;             // ... the waves it follows
         public const float CallAhead = 3f;           // GF-8: a wave's sector is called this long before it lands
-        public const float StartAfter = 20f;         // wave 1 is called on the first zone entry, or this long after the drop
+        public const float StartAfter = 12f;         // wave 1 is called on the first zone entry, or this long after the drop or the training (GDD-D242: was 20)
         public const float RingLo = 55f, RingHi = 80f;    // a wave lands this far from the zone's centre (GDD-D227: was 60 to 100; the cameras at 30 to 55 m stay inside)
         public const int Sectors = 3;                // 120 degree sectors; each wave from another than the last
         public const float CallR = 80f;              // the called point (LibIncoming's X, Z): the sector's middle this far out
@@ -34,7 +36,7 @@ namespace Hardlight.Sim
     // GDD-D208 Liberation (King of the Hill): a hand-placed zone (the map's Liberation mark) held through five waves. Each wave is called 3 s
     // ahead from another 120 degree sector and lands 60 to 100 m round the zone. The zone fills in five 30 s segments at the share of living
     // mechs inside (as the Uplink charge), pauses with nobody inside or while a wave unit on the ground contests it, and never drains. Wave n
-    // ends only when its kill count is met AND segment n is full (the fill stops at the segment's end until then), then an 8 s breather.
+    // ends only when its kill count is met AND segment n is full (the fill stops at the segment's end until then), then a breather (5 s after waves 1 and 2, GDD-D242; 8 s from wave 3).
     // At 100% with wave 5 ended AND every State camera by the zone down (GDD-D214, checked every tick) the block is LIBERATED: the bounty, no
     // more patrols, the usual 6 s Extract prompt. The cameras break any time (one hit, as a vault camera: RaidVaults.camRay and camBlast); a full
     // bar with a camera standing holds full, needs nobody inside, and the Crackdown keeps landing patrols (counting double, as after wave 4). No relays (initRelays is the
@@ -133,7 +135,7 @@ namespace Hardlight.Sim
             if (!LibStarted)
             {
                 if (TutActive) return;   // GDD-D213 (3): no wave is called while First Light's beats run
-                float since = TutDoneTick >= 0 ? (Tick - TutDoneTick) * FixedClock.Dt : Clock;   // ... and the 20 s count from their end
+                float since = TutDoneTick >= 0 ? (Tick - TutDoneTick) * FixedClock.Dt : Clock;   // ... and the StartAfter (12 s) count from their end
                 if (since >= LibTune.StartAfter || LibInside > 0) { LibStarted = true; libCall(1); }
                 return;
             }
@@ -247,7 +249,7 @@ namespace Hardlight.Sim
                 return;
             }
             reviveCheck();   // G: a down partner comes back at a wave's end, as at the Uplink's clears
-            Breather = LibTune.Breather;
+            Breather = Wave <= LibTune.EarlyWaves ? LibTune.EarlyBreather : LibTune.Breather;   // GDD-D242
         }
 
         // 100% and wave 5 ended: the bounty once (to every living pilot, into mission scrap: the Sweep share applies when the mission banks),

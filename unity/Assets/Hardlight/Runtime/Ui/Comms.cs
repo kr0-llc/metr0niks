@@ -31,6 +31,7 @@ namespace Hardlight.Runtime.Ui
         ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
         LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
         LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
+        LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
         // GDD-D213: First Light's beats, Dz33, in story order (a later beat drops a waiting earlier one); each beat's line, its 30 s help line, the
@@ -150,6 +151,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
                 case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
+                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
                 default: return KrewSpeaker.None;
             }
         }
@@ -311,6 +313,7 @@ namespace Hardlight.Runtime.Ui
                         var lb = Hardlight.Runtime.Feel.LibCamFeel.Beat((int)e.V, Raid != null && Raid.LibCameras.Count > 0 ? Raid.LibCameras.Count : LibTune.Cameras);
                         return lb == CommsBeat.LibCamNext ? lb : Once(lb);
                     }
+                case HlEv.LibIncoming: return HintFor(e.A);   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
@@ -335,6 +338,14 @@ namespace Hardlight.Runtime.Ui
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;
             }
+        }
+
+        /// GDD-D242 (3): the hint for a called wave: wave 1's and wave 2's lesson in First Light (the training's Liberation), once each; none
+        /// for a later wave or another Liberation (its waves grow with the alert, so "four drones" would not hold).
+        CommsBeat HintFor(int wave)
+        {
+            if (Raid == null || !Raid.Spec.Tutorial || Raid.Spec.Kind != RaidKind.Liberation) return CommsBeat.None;
+            return wave == 1 ? Once(CommsBeat.LibWave1Hint) : wave == 2 ? Once(CommsBeat.LibWave2Hint) : CommsBeat.None;
         }
 
         /// GDD-D228: a splice's response carries no wave index, so the bark keys on the splice count: the response of splice k is roster k + 1

@@ -1,0 +1,19 @@
+{
+  "request_id": "2026-12-01-first-light-wave-hints",
+  "round": 1,
+  "verdicts": [
+    { "id": "dialogue.first-light-wave1-hint.1", "status": "pass", "score": 0.85, "note": "Dz33 at her best: number first, then the seconds left (char.dz33 Behavior: always says how many seconds are left). The 4 s hold-fire is true (design/gdd.md:66) but counts from each drone's landing, not from the call, so at the call it is a little more than four; harmless. Names no keys, unlike the training lines." },
+    { "id": "dialogue.first-light-wave1-hint.2", "status": "pass", "score": 0.6, "note": "True to canon (enemy.riot-drone Facts: backs off when a mech closes in), but a full 'X, so Y' sentence where Dz33 'never says a full sentence when half will do' (char.dz33 Speech); 'They' names no enemy at the call; no keys." },
+    { "id": "dialogue.first-light-wave1-hint.3", "status": "pass", "score": 0.8, "note": "Keys right (design/gdd.md:208 left mouse light gun, :212 Shift dash). Four red eyes reads as four one-eyed drones (enemy.riot-drone Facts), shown through a thing, per lore/style.md Voice. Clipped, matches the TutJetDash and TutShoot lines." },
+    { "id": "dialogue.first-light-wave1-hint.4", "status": "pass", "score": 0.65, "note": "Leans on the riot-drone codex ('built to be replaced') almost word for word; the mechanic's read of the machine fits his proposed comms lines. Spooky J's canon Voice is still open, so the score is capped; no keys." },
+    { "id": "dialogue.first-light-wave1-hint.5", "status": "pass", "score": 0.7, "note": "Number, then a dry aside at security (char.dz33 Speech). 'three too few' takes a beat to parse on a comms card at the start of a fight; no keys." }
+    ,
+    { "id": "dialogue.first-light-wave2-hint.1", "status": "pass", "score": 0.8, "note": "Keys and timing exactly per design/gdd.md:209 and :236-240 (press and hold right mouse, release on the ring). Close to TutHeavy ('State walker. Hold right mouse. Let go on the ring.'), which helps the lesson stick but repeats it for pilots who just did training." },
+    { "id": "dialogue.first-light-wave2-hint.2", "status": "pass", "score": 0.6, "note": "Grounded: light guns do half damage to walkers (design/gdd.md Light weapons) and the police-walker codex ('Light guns barely mark the plate'). But 'then release' drops the ring, so it does not teach when to release (the Perfect lesson of GDD-D242 (2)); 'that plate' names no walker at the call." },
+    { "id": "dialogue.first-light-wave2-hint.3", "status": "pass", "score": 0.55, "note": "Numbers right (ring target 1.0 s after the press, design/gdd.md:239; Perfect 1.0 s +- 0.086). Ends on 'wait' and never says release: a new pilot who only waits holds past 1.31 s and gets a Miss (design/gdd.md:239). Clarity cost, not a contradiction. Names no walker." },
+    { "id": "dialogue.first-light-wave2-hint.4", "status": "pass", "score": 0.5, "note": "Uses the codex window (walker stands still while its legs reset, 0.8 s recovery, enemy.police-walker Facts). But the ring takes 1.0 s from the press (design/gdd.md:239), so 'as it stops' only works if the pilot pressed mid-charge, which the line does not say, and 'let the walker charge' invites eating the plow; a Perfect also stops a charge outright (stagger, design/gdd.md:256). No keys for pilots who skipped training." },
+    { "id": "dialogue.first-light-wave2-hint.5", "status": "pass", "score": 0.75, "note": "Splits wave 2's roster by tool (GDD-D242 (2): 4 drones and 2 walkers), true to the half-damage light gun rule, and names the ring. No right-mouse key." }
+  ],
+  "regenerate": false,
+  "avoid": []
+}

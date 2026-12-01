@@ -749,7 +749,7 @@ namespace Hardlight.Sim
                 for (int k = 0; k < extra; k++) Held.Add(extraCode);   // GDD-D158 (3): wave 4's Crackdown extras join its last group
                 return;
             }
-            bool ticksFirst = n == 2;   // GDD-D171 (kr0 2026-11-22): wave 2 opens with its tick pack (the Krew's first dash tip rides on it)
+            bool ticksFirst = n == WaveTable.FirstTickWave(Rules);   // GDD-D171 (kr0 2026-11-22): the first wave with ticks opens with its pack (the Krew's first dash tip rides on it); GDD-D242: wave 2 on the shared table, wave 3 in a Liberation
             if (ticksFirst) for (int k = 0; k < ticks; k++) Queue.Add(4);
             if (boss) Queue.Add(6);
             for (int k = 0; k < elites; k++) Queue.Add(2);

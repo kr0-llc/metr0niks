@@ -48,7 +48,7 @@ kr0 put these on the board from the dashboard's Feedback view (Board tab). Sourc
 
 ## Hardlight thread coordination (kr0 2026-11-30)
 
-- GDD-D241..D244 reserved by kr0 tuning answers 2026-12-01 (D241 Night Bazaar 75%, D242 First Light waves, D243 Alert Level strip, D244 Swarm vow); next new decision row GDD-D245. Protocols 120 (D242 First Light waves) and 121 (D244 Swarm) reserved: both change the sim (main 119).
+- GDD-D241..D244 reserved by kr0 tuning answers 2026-12-01 (D241 Night Bazaar 75%, D242 First Light waves, D243 Alert Level strip, D244 Swarm vow); next new decision row GDD-D245. Protocols 121 (D242 First Light waves) and 122 (D244 Swarm) reserved: both change the sim (main 120).
 
 Detail and the audit: [design/handoffs/2026-11-30-hardlight-thread-coordination.md](design/handoffs/2026-11-30-hardlight-thread-coordination.md). Merge to main as soon as ready; no itch or web push until kr0 says "cut release".
 
