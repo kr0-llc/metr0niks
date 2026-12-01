@@ -4,16 +4,16 @@
 
 kr0, 2026-12-01: overhaul the Foundry level completely with the Big Medium Small "Industrial Zone" pack; a Unity scene to open the level directly and start any mission from a panel; careful level design for Convoy, Sabotage and an Uplink raid that ends at the Warden in an open area; a plan smaller models can execute. Status: **plan, waiting for kr0's review. Nothing is built.** Level design page: linked from the thread and from BOARD.md.
 
-Proposed decisions (rows in the logs): [GDD-D238](../../decisions/gdd-decisions.md) the new Foundry layout, [GDD-D239](../../decisions/gdd-decisions.md) Sabotage is capture then blow, [TDD-D57](../../decisions/tdd-decisions.md) the pack as the `iz` kit, [TDD-D58](../../decisions/tdd-decisions.md) the Foundry level scene.
+Proposed decisions (rows in the logs): [GDD-D238](../../decisions/gdd-decisions.md) the new Foundry layout, [GDD-D239](../../decisions/gdd-decisions.md) Sabotage is taking zones (Accepted), [TDD-D57](../../decisions/tdd-decisions.md) the pack as Foundry 2's `iz` kit only (Accepted with a change), [TDD-D58](../../decisions/tdd-decisions.md) the Foundry 2 scene (Accepted).
 
 ## 1. What stays and what goes
 
 | Stays | Goes |
 | --- | --- |
-| Voxels are the only truth for collision, sight, nav, breaking and hashes (TDD-D52). Pack meshes are a skin over stamped voxels | The current `foundry.json` layout (archived to `archive/maps/foundry-2026-11-30.json`) |
-| The authored map format and loader (`Gen/Maps/MapSpec.cs`, `AuthoredMap.cs`, `FoundryMapLevel.cs`, `FoundryMapMissions.cs`): lots, prims, relays, landmarks, `ext.*` | The Blender-scripted Foundry kit as the level's main look (`foundry/...` shapes stay in code until the last zone is swapped, then retire) |
-| Every mission rule in `Sim/` except Sabotage's capture step (section 4) | `FoundryGen` and the bake tool (already historical) |
-| Bounds 600 x 480 x 96 m, insertion in the west, terminal 70% of the length away | The 1,248 m Convoy route with two long doubling-back legs |
+| Voxels are the only truth for collision, sight, nav, breaking and hashes (TDD-D52). Pack meshes are a skin over stamped voxels | Nothing of Foundry 1: the current map, `foundry.json`, goldens and the scripted kit all stay and stay playable in Hardlight |
+| The authored map format and loader (`Gen/Maps/MapSpec.cs`, `AuthoredMap.cs`, `FoundryMapLevel.cs`, `FoundryMapMissions.cs`): lots, prims, relays, landmarks, `ext.*` | (nothing: the pack is for Foundry 2 only; Foundry 1 keeps its kitbash) |
+| Every mission rule in `Sim/` except Sabotage's capture step (section 4) | (nothing: `FoundryGen` and the bake tool stay as they are) |
+| Bounds 600 x 480 x 96 m, insertion in the west, terminal 70% of the length away | (Foundry 2 only: no doubling-back Convoy route; Foundry 1 keeps its route) |
 | The Undercity's kit path, reused: `shape_bake.py` (mesh to voxel runs), `KitStamp`, `HlMeshRefs`, a compose script as the map's one writer | Hand edits to `foundry.json` |
 
 ## 2. The pack
@@ -74,11 +74,11 @@ Lane widths: canyon 16 m, hall 20 m, north lane 24 m, the pinch (10 m) at the ha
 
 Usable hazards (existing kinds only: pour, drop, burst, live): H1 tank-car burst in the canyon (190, 92); H2 pipe-section drop (265, 80); H3 slag pour at the furnace gate (318, 96); H4 ladle drop in the hall (400, 140); H5 slag pour at the hall's north door (392, 195); H6 hopper dump under tower 3 (410, 300); H7 transformer live floor on the north lane (470, 352); H8 tank burst before the dock (540, 350). One hazard every 80 to 120 m, each in front of a door.
 
-### 3.2 Sabotage: three zones, capture then blow
+### 3.2 Sabotage: three zones to take
 
-Sites form a triangle across the whole map so any order works: **A tank farm** (85, 250): low maze of bunds, the catwalk deck above. **B blast furnace** (300, 200): the chimney's base on the casting floor, slag pools round it. **C reactor block** (445, 415): the transformer yard, pump house roof as the alternate entry. Insertion in the west (32, 80), pickup pad in the south-east worker blocks (520, 70), so the last run crosses the map.
+Sites form a triangle across the whole map so any order works: **A tank farm** (85, 250): low maze of bunds, the catwalk deck above. **B blast furnace** (300, 200): the chimney's base on the casting floor, slag pools round it. **C generator hall** (460, 420): under the cooling tower, the hall roof as the alternate entry. Insertion in the west (32, 80), pickup pad in the south-east worker blocks (520, 70), so the last run crosses the map.
 
-Rule change ([GDD-D239](../../decisions/gdd-decisions.md), kr0 2026-12-01: "sabotage as capture. we won't support exploding the site right now"): a Sabotage is **capturing zones**. At each site a pilot captures the zone (a 20 m ring fills in 25 s with a living pilot inside, pauses while a guard contests it, never drains) and the site turns Krew. No charge, fuse or blast: the plant step, the support break and the pickup run are not part of Foundry 2's Sabotage for now (a later slice adds the blast; the sites keep their supports and hazard spots for it). Guards and the quiet bonus stay; the mission ends when all three zones are held (the exact end beat, a short hold or an immediate extract, is the builder's default: immediate, with the pickup pad as the exit). Today's Foundry keeps its charge rules.
+Rule change ([GDD-D239](../../decisions/gdd-decisions.md), Accepted by kr0 2026-12-01: "keep it simple for the sake of visuals. we don't want to show explosions"): in Foundry 2 a Sabotage is **taking zones**. At each site a pilot takes the zone (a 20 m ring fills in 25 s with a living pilot inside, pauses while a guard contests it, never drains) and the site turns Krew: lamps and marker go pink. Nothing is planted or set off, and no player text says so: the objective reads TAKE THE ZONES, a site reads TAKE then HELD. Guards and the quiet bonus stay; the mission ends when all three are held (default: an immediate extract at the pickup pad). Foundry 1 keeps its own Sabotage.
 
 ### 3.3 Uplink raid and the Warden
 
@@ -115,12 +115,12 @@ One task is one commit (or one zone). Each names its files, so two tasks never s
 | M2 | Blockout: ground, perimeter, the nine zones and filler as prims | `design/levels/foundry/zones/*.json` | M1 | S | Lint green (walk, headroom, widths); top-down matches section 3; protocol + 1. **Gate G1** |
 | M3 | Convoy data: route, stops, doors, ambush pockets, cover, H1 to H8 | `design/levels/foundry/convoy.json` | M2 | S | Route 780 to 860 m; lane and pinch widths; cover spacing; doors ahead only; Convoy suites green |
 | M4 | Sabotage data: sites, supports, posts, entries, pickup | `design/levels/foundry/sabotage.json` | M2 | H | M7 plant lints green on the new sites |
-| M5 | Sabotage as capture (GDD-D239, accepted) | `Sim/RaidStrike*.cs` (Foundry 2 profile only), `MissionTune`, `Runtime/MissionViews/StrikeView.cs`, `StrikeHud.cs`, tests | M4 | S, full crew | A rule test per line of 3.2; no blast; Foundry 1 Sabotage hashes unchanged; protocol + 1 |
+| M5 | Sabotage as zone-taking (GDD-D239, accepted) | `Sim/RaidStrike*.cs` (Foundry 2 profile only), `MissionTune`, `Runtime/MissionViews/StrikeView.cs`, `StrikeHud.cs`, tests | M4 | S, full crew | A rule test per line of 3.2; Foundry 1 Sabotage hashes unchanged; protocol + 1 |
 | M6 | Uplink data: relays, terminal, clear disc, edge band, perches, pockets, crane drop | `design/levels/foundry/uplink.json` | M2 | H | Relay, disc and Warden lints green; walk about 770 m. **Gate G2: all three missions in grey box** |
 | Z1 to Z8 | Swap one zone's prims for `iz` lots (depot, tank farm, canyon, furnace, hall, conveyor yard, reactor, apron and bay) | that zone's file only | K4, G2 | S | Lint still green; before and after capture; visual-critic pass has no broken item |
 | D1 | Set dressing, cables, sodium lamps | `design/levels/foundry/dressing.json` | Z1 to Z8 | H | Props grounded test; frame time within budget on kr0-linux |
 | D2 | Look pass | tech-artist claims | D1 | tech-artist | Flat palette only; **Gate G3** |
-| M9 | Close out: retire `foundry/...` shapes, re-record goldens, protocol, GDD fold (gdd-keeper), INDEX, BOARD | as listed | G3 | S | `npm test`, simtest, `utest --final` once |
+| M9 | Close out: re-record goldens, protocol, GDD fold (gdd-keeper), INDEX, BOARD | as listed | G3 | S | `npm test`, simtest, `utest --final` once |
 
 Order: S1 to S4 and M1 to M6 need no pack and start at once; K0 to K4 run beside them once the download is in. Three workers at most at a time (scene, map, kit), one Unity Editor each.
 
@@ -132,9 +132,6 @@ Order: S1 to S4 and M1 to M6 need no pack and start at once; K0 to K4 run beside
 - Every map task attaches a top-down and two street-level captures; the level design page is updated at each gate.
 - No release, no nightly runs, no Scenario spend in this plan.
 
-## 7. Open for kr0
+## 7. Settled
 
-1. Sabotage as capture, then blow, at three sites (GDD-D239)?
-2. The Convoy a third shorter with the dock inside the assembly bay?
-3. Hero structures unbreakable, so the big silhouettes always stand?
-4. Retire the scripted Foundry kit and the code-built heroes once the pack covers their zones?
+All four calls are settled (kr0, page comments and Review Desk, 2026-12-01): zones are taken, never blown (GDD-D239, wording included); the Convoy is shorter; hero structures are unbreakable (architect's call); the pack is for Foundry 2 only and Foundry 1 keeps its kitbash and stays playable in Hardlight (TDD-D57).
