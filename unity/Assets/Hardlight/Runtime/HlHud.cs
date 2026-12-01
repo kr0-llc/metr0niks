@@ -327,6 +327,7 @@ namespace Hardlight.Runtime
             Gate(0, heat.rectTransform.parent); Gate(0, heatLabel); Gate(0, heatNum);                     // GDD-D250: HEAT from JET AND DASH
             Gate(2, atb.rectTransform.parent);                                                              // the heavy's line from HEAVY
             Gate(3, bw.rectTransform.parent); Gate(3, bwLabel); Gate(3, bwNum); Gate(3, hintRoot); Gate(3, castWrap);   // Bandwidth, the cast list and TAB when the beats end
+            BuildHintIcons();
             effects = Ui.EffectsRow.Create(combatRoot);          // active effects under the vitals (GDD-D107)
             { var ht = (RectTransform)heat.rectTransform.parent; heatGlow = Img(ht, "OverclockGlow", border, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0)); var g = heatGlow.rectTransform; g.anchorMin = Vector2.zero; g.anchorMax = Vector2.one; g.offsetMin = new Vector2(-9, -9); g.offsetMax = new Vector2(9, 9); heatGlow.enabled = false; }
             Partner = Ui.PartnerCard.Create(combatRoot);
@@ -460,6 +461,52 @@ namespace Hardlight.Runtime
         // GDD-D250: the pieces First Light's beats reveal one by one (Ui.TrainingReveal); a CanvasGroup per piece, alpha 0 until its beat
         readonly System.Collections.Generic.List<CanvasGroup>[] revealGroups = { new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>() };
         RectTransform castWrap; int shownReveal = -1;
+        // GDD-D245: the control-hint icons: key caps and a word in the middle of the screen, only while a hint is called for
+        const int HintCaps = 4; const float HintCapW = 92f, HintGap = 14f, HintY = 150f;
+        RectTransform hintIcons; readonly Image[] hintCap = new Image[HintCaps]; readonly Text[] hintKey = new Text[HintCaps]; Text hintWords; int hintSig = -1; float hintClock;
+        /// <summary>Tests: the control-hint icons' caps on screen now, as their labels joined by a space (null: none up), and the words under them.</summary>
+        public string HintCapsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? CapLabels() : null;
+        public string HintWordsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? hintWords.text : null;
+        string CapLabels() { var sb = new System.Text.StringBuilder(); for (int i = 0; i < HintCaps; i++) if (hintCap[i].gameObject.activeSelf) { if (sb.Length > 0) sb.Append(' '); sb.Append(hintKey[i].text); } return sb.ToString(); }
+        void BuildHintIcons()
+        {
+            hintIcons = Node(combatRoot, "HintIcons"); hintIcons.anchorMin = hintIcons.anchorMax = new Vector2(0.5f, 0.5f); hintIcons.sizeDelta = Vector2.zero; hintIcons.anchoredPosition = new Vector2(0f, HintY);
+            for (int i = 0; i < HintCaps; i++)
+            {
+                hintCap[i] = Img(hintIcons, "Cap" + i, panel, Color.white, Vector2.zero, new Vector2(HintCapW, HintCapW), new Vector2(0.5f, 0.5f));
+                hintKey[i] = Label(hintCap[i].rectTransform, "", shout, 34, PInk.Ink0, Vector2.zero, 0f);
+                hintKey[i].rectTransform.sizeDelta = new Vector2(HintCapW, HintCapW);
+            }
+            hintWords = Label(hintIcons, "", shout, 38, Color.white, new Vector2(0f, -HintCapW * 0.5f - 34f), 3f);
+            hintIcons.gameObject.SetActive(false);
+        }
+        void TickHintIcons(Raid r, Mech m, float dt)
+        {
+            TipId? id = r.TutActive ? Ui.ControlHint.TrainingTip(r) : tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null;
+            var caps = id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
+            if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
+            int sig = (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
+            if (sig != hintSig)
+            {
+                hintSig = sig; hintClock = 0f;
+                float w = caps.Length * HintCapW + (caps.Length - 1) * HintGap, x0 = -w * 0.5f + HintCapW * 0.5f;
+                for (int i = 0; i < HintCaps; i++)
+                {
+                    bool on = i < caps.Length; hintCap[i].gameObject.SetActive(on);
+                    if (!on) continue;
+                    hintCap[i].rectTransform.anchoredPosition = new Vector2(x0 + i * (HintCapW + HintGap), 0f);
+                    hintKey[i].text = Ui.ControlHint.Label(caps[i]);
+                    bool mouse = caps[i] == Ui.ControlHint.Cap.Lmb || caps[i] == Ui.ControlHint.Cap.Rmb;
+                    hintCap[i].color = mouse ? PInk.Pink : Color.white; hintKey[i].color = mouse ? Color.white : PInk.Ink0;
+                    hintKey[i].fontSize = caps[i] == Ui.ControlHint.Cap.Space || caps[i] == Ui.ControlHint.Cap.Shift ? 26 : 34;
+                }
+                hintWords.text = Ui.ControlHint.Words(id.Value, tips.Jetted, tips.Dashed, tips.CanDash);
+            }
+            if (!hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(true);
+            hintClock += dt;
+            float k = Feel.FeelSettings.Reduced ? 1f : 1f + 0.05f * Mathf.Sin(hintClock * 5f);   // a gentle breath; steady with reduced effects
+            hintIcons.localScale = Vector3.one * k;
+        }
         static readonly int[] revealBits = { Ui.TrainingReveal.Heat, Ui.TrainingReveal.Scrap, Ui.TrainingReveal.Heavy, Ui.TrainingReveal.Power };
         void Gate(int piece, Component c)
         {
@@ -1482,6 +1529,7 @@ namespace Hardlight.Runtime
             bool drawn = tipCard.Visible;
             if (drawn) tips.ConfirmShown();
             tips.Tick(drawn && KeysLive ? dt : 0f);
+            TickHintIcons(r, m, dt);
         }
 
         // The R cap or the TAB cap wiggles while its nudge is drawn (UI build S2: the GDD-D106 wiggles moved with the keys into the vitals): a short

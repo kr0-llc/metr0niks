@@ -370,6 +370,32 @@ namespace Hardlight.Tests
             Assert.AreEqual(TrainingReveal.All, TrainingReveal.Mask(new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null)));
         }
 
+        // GDD-D245: the icon hints show a beat's verb only after a stall, and never for a verb already done
+        [Test] public void Training_NoIconBeforeTheStall_ThenTheBeatsVerb()
+        {
+            var r = Training(TutStep.Move);
+            Assert.IsNull(ControlHint.TrainingTip(r), "a pilot who just arrived is not stalled");
+            Run(r, ControlHint.TrainingStall + 0.5f);
+            Assert.AreEqual(TipId.Move, ControlHint.TrainingTip(r));
+            CollectionAssert.AreEqual(new[] { ControlHint.Cap.W, ControlHint.Cap.A, ControlHint.Cap.S, ControlHint.Cap.D }, ControlHint.CapsFor(TipId.Move, false, false, true));
+            Assert.AreEqual(TipId.Fire, ControlHint.TrainingTip(Stalled(TutStep.Shoot)));
+            Assert.AreEqual(TipId.Heavy, ControlHint.TrainingTip(Stalled(TutStep.Heavy)));
+            Assert.AreEqual(TipId.JumpDash, ControlHint.TrainingTip(Stalled(TutStep.JetDash)));
+            Assert.IsNull(ControlHint.TrainingTip(Stalled(TutStep.Box)), "HOLD E has its own ring");
+        }
+
+        static Raid Stalled(TutStep s) { var r = Training(s); Run(r, ControlHint.TrainingStall + 0.5f); return r; }
+
+        [Test] public void TheJumpDashIcon_NamesOnlyWhatIsLeft_AndLegsWithNoDashShowTheJetsAlone()
+        {
+            CollectionAssert.AreEqual(new[] { ControlHint.Cap.Space, ControlHint.Cap.Shift }, ControlHint.CapsFor(TipId.JumpDash, false, false, true));
+            CollectionAssert.AreEqual(new[] { ControlHint.Cap.Shift }, ControlHint.CapsFor(TipId.JumpDash, true, false, true));
+            CollectionAssert.AreEqual(new[] { ControlHint.Cap.Space }, ControlHint.CapsFor(TipId.JumpDash, false, true, true));
+            CollectionAssert.AreEqual(new[] { ControlHint.Cap.Space }, ControlHint.CapsFor(TipId.JumpDash, false, false, false));
+            Assert.IsNull(ControlHint.CapsFor(TipId.Trace, false, false, true), "only the four basic controls get icons");
+            StringAssert.DoesNotContain("SHIFT", ControlHint.Words(TipId.JumpDash, false, false, true), "the words never name a key");
+        }
+
         [Test] public void Training_EachBeat_HasItsLine_NamingItsKey()
         {
             Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(Training(TutStep.Move)));

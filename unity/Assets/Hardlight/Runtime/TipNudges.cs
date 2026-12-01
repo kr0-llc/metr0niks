@@ -60,6 +60,8 @@ namespace Hardlight.Runtime
         bool jetted, dashed, wasInMap, confirmed, bwDue;
         TipId? current;
 
+        /// GDD-D245: what the control-hint icons read: the legs dash, the jets and dash used so far.
+        public bool CanDash => canDash; public bool Jetted => jetted; public bool Dashed => dashed;
         public bool Enabled = true, Hidden;
         public TipId? CurrentId => Hidden || !Enabled ? null : current;
         public string Current => CurrentId.HasValue ? TextOf(current.Value) : null;

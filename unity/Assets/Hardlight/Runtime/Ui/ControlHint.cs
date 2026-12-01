@@ -1,0 +1,63 @@
+using Hardlight.Sim;
+
+namespace Hardlight.Runtime.Ui
+{
+    /// <summary>GDD-D245: control hints as icons in the middle of the screen, shown only when the pilot needs them. Engine-free: which caps and words a
+    /// moment calls for. Outside the training the TipNudges clocks decide the moment (a move nudge after 8 s still, a fire nudge with an enemy in
+    /// view and no shot...); in First Light's beats the beat decides, after a short stall (before the Krew's first help line at 15 s).</summary>
+    public static class ControlHint
+    {
+        public const float TrainingStall = 6f;   // a beat's hint shows this long into the beat, if its verb is still undone
+
+        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb }
+
+        public static readonly Cap[] Move = { Cap.W, Cap.A, Cap.S, Cap.D };
+        public static readonly Cap[] Jet = { Cap.Space }, Dash = { Cap.Shift }, JetDash = { Cap.Space, Cap.Shift };
+        public static readonly Cap[] Fire = { Cap.Lmb }, Heavy = { Cap.Rmb };
+
+        /// <summary>The caps a tip draws as icons (null: this tip has no icon).</summary>
+        public static Cap[] CapsFor(TipId id, bool jetted, bool dashed, bool canDash)
+        {
+            switch (id)
+            {
+                case TipId.Move: return Move;
+                case TipId.JumpDash: return !canDash ? Jet : !jetted && !dashed ? JetDash : !jetted ? Jet : Dash;
+                case TipId.Fire: return Fire;
+                case TipId.Heavy: return Heavy;
+            }
+            return null;
+        }
+
+        public static string Label(Cap c)
+        {
+            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; default: return c.ToString(); }
+        }
+
+        /// <summary>The words under the caps (no key names: the icons carry them).</summary>
+        public static string Words(TipId id, bool jetted, bool dashed, bool canDash)
+        {
+            switch (id)
+            {
+                case TipId.Move: return "MOVE";
+                case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : "DASH";
+                case TipId.Fire: return "FIRE";
+                case TipId.Heavy: return "HEAVY · HOLD, LET GO ON THE RING";
+            }
+            return "";
+        }
+
+        /// <summary>The training beat in play, as the tip whose icon it wants, or null: nothing before TrainingStall seconds into the beat, none for a verb already done.</summary>
+        public static TipId? TrainingTip(Raid r)
+        {
+            if (r == null || !r.TutActive || r.TutT < TrainingStall) return null;
+            switch (r.TutStage)
+            {
+                case TutStep.Move: return TipId.Move;
+                case TutStep.JetDash: return r.TutJetDone && r.TutDashDone ? (TipId?)null : TipId.JumpDash;
+                case TutStep.Shoot: return TipId.Fire;
+                case TutStep.Heavy: return TipId.Heavy;
+            }
+            return null;
+        }
+    }
+}
