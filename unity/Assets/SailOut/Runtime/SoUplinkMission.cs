@@ -26,7 +26,8 @@ namespace SailOut
         readonly List<Beacon> beacons = new List<Beacon>();
         Beacon terminal;
         float hold, zoneT, charge, extractT, runT, msgT, zoneR;
-        LineRenderer ring; string summary;
+        LineRenderer ring; string summary, sumTime, sumDrones, sumArmour;
+        SoUplinkFx fx; readonly Vector3[] ringPts = new Vector3[97]; float cascadeAt = -1f, finishAt; const float Cascade = 1.6f;
 
         // The drones' hooks (SoDrones): a run counter that grows at every (re)start, the splice count, whether the run is on, and Fail.
         public int RunId { get; private set; }
@@ -55,15 +56,15 @@ namespace SailOut
             return best != null ? best.Base : TerminalBase;
         }
 
-        sealed class Beacon { public Transform Root; public Vector3 Base; public Renderer Beam; public Light Light; public bool Done; public string Name; public float Progress; public Renderer[] Segs; }
-        sealed class Screen { public Renderer R; public Material[] Own, Krew; public float Next, Until; public bool OnKrew; }
+        sealed class Beacon { public Transform Root; public Vector3 Base; public Renderer Beam; public Light Light; public bool Done; public string Name; public float Progress; public Renderer[] Segs; public int Pad = -1; }
+        sealed class Screen { public Renderer R; public Material[] Own, Krew; public float Next, Until, Dist, KrewAt; public bool OnKrew, Cut; }
         readonly List<Screen> screens = new List<Screen>();
-        readonly List<(Light l, float i)> zoneLights = new List<(Light, float)>();
+        readonly List<(Light l, float i, float d)> zoneLights = new List<(Light, float, float)>();
         MaterialPropertyBlock mpb;
 
         static readonly Color Cyan = new Color(0.36f, 0.95f, 1f), Pink = new Color(1f, 0.31f, 0.6f), Done = new Color(0.35f, 1f, 0.55f);
 
-        void Update()
+        [Unity.Pipeline.MethodReload.MethodReload] public void Update()
         {
             if (phase == Phase.Waiting)
             {
@@ -100,11 +101,16 @@ namespace SailOut
             }
             foreach (var b in beacons) Pulse(b);
             if (terminal != null) Pulse(terminal);
+            if (cascadeAt >= 0f) StepCascade();
+            if (fx) for (int i = 0; i < beacons.Count; i++) fx.PadSet(beacons[i].Pad, beacons[i].Done ? 1f : beacons[i].Progress / SpliceSeconds, Holding == i, !beacons[i].Done);
+            if (fx && terminal != null && phase != Phase.Charging && !Over) fx.PadSet(terminal.Pad, phase == Phase.Ready ? Mathf.Clamp01(hold / ActivateSeconds) : 0f, phase == Phase.Ready && hold > 0f, phase == Phase.Ready);
         }
 
         void Setup()
         {
             mpb = new MaterialPropertyBlock();
+            if (!fx) fx = gameObject.AddComponent<SoUplinkFx>();
+            fx.Init(Mech); fx.ClearPads(); fx.ResetAll();
             for (int i = 0; i < Relays.Length; i++)
                 beacons.Add(MakeBeacon(Relays[i], RelayNames != null && i < RelayNames.Length ? RelayNames[i] : "relay " + (i + 1), Cyan));
             terminal = MakeBeacon(Terminal, "Uplink terminal", Pink);
@@ -118,7 +124,7 @@ namespace SailOut
                 var sr = sg.GetComponent<Renderer>(); sr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.25f, 0.2f, 0.3f, 0.8f) };
                 sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; terminal.Segs[i] = sr;
             }
-            terminal.Light.intensity = 3f;
+            terminal.Light.intensity = 3f; fx.SetSegments(terminal.Segs);
             phase = Phase.Relays; RunId++;
             Say($"Splice the {Relays.Length} relays: fly or climb to each cyan beam and hold E.");
         }
@@ -144,7 +150,7 @@ namespace SailOut
             var l = new GameObject("light").AddComponent<Light>();
             l.transform.SetParent(root, false); l.transform.localPosition = new Vector3(0, 6f, 0);
             l.type = LightType.Point; l.range = 30f; l.intensity = 12f; l.color = c; l.shadows = LightShadows.None;
-            return new Beacon { Root = root, Base = root.position, Beam = r, Light = l, Name = name };
+            return new Beacon { Root = root, Base = root.position, Beam = r, Light = l, Name = name, Pad = fx ? fx.AddPad(root, SpliceReach * 0.75f, c) : -1 };
         }
 
         void Pulse(Beacon b)
@@ -185,10 +191,18 @@ namespace SailOut
             b.Beam.sharedMaterial.color = Done * new Color(1, 1, 1, 0.55f); b.Light.color = Done;
             int left = beacons.FindAll(x => !x.Done).Count;
             OnSpliced?.Invoke(Spliced, Mech ? Mech.transform.position : b.Base);
+            if (fx)
+            {
+                int n = Spliced, pn = n - 1; var pilot = Mech ? Mech.transform.position : b.Base;
+                fx.PadDone(b.Pad); fx.SegPop(pn);
+                if (left == 0) for (int i = 0; i < terminal.Segs.Length; i++) if (i != pn) fx.SegPop(i);
+                fx.Spliced(b.Base, beacons.IndexOf(b) + 1, n, beacons.Count, pilot, NextGoal(pilot));
+            }
             if (left > 0) { Say($"{b.Name} spliced. {left} to go."); return; }
             phase = Phase.Ready;
             terminal.Beam.sharedMaterial.color = Pink * new Color(1, 1, 1, 0.55f); terminal.Light.intensity = 12f;
             foreach (var sr in terminal.Segs) sr.sharedMaterial.color = Pink;
+            if (fx) for (int i = 0; i < terminal.Segs.Length; i++) fx.SegPop(i);
             Say("All relays spliced. The Uplink terminal is open: go to the pink beam on the podium and hold E for 2 s to activate it.");
         }
 
@@ -223,15 +237,16 @@ namespace SailOut
                             if (pool != null && pool.Length > 0) krew[i] = pool[Random.Range(0, pool.Length)];
                         }
                     }
-                    if (screen) screens.Add(new Screen { R = r, Own = own, Krew = krew, Next = Random.Range(0f, 1.5f) });
+                    if (screen) screens.Add(new Screen { R = r, Own = own, Krew = krew, Next = Random.Range(0f, 1.5f), Dist = Vector2.Distance(new Vector2(p.x, p.z), c) });
                 }
                 foreach (var l in root.GetComponentsInChildren<Light>())
                 {
                     var p = l.transform.position;
-                    if (Vector2.Distance(new Vector2(p.x, p.z), c) <= ZoneMax) zoneLights.Add((l, l.intensity));
+                    if (Vector2.Distance(new Vector2(p.x, p.z), c) <= ZoneMax) zoneLights.Add((l, l.intensity, Vector2.Distance(new Vector2(p.x, p.z), c)));
                 }
             }
             MakeRing();
+            if (fx) { fx.Activated(TerminalBase); fx.PadHide(terminal.Pad); }
             Say($"UPLINK ACTIVATED. The zone is growing: stay inside it to charge ({ChargeSeconds:0} s). {screens.Count} screens in the zone.");
         }
 
@@ -241,11 +256,12 @@ namespace SailOut
             if (ring) Destroy(ring.gameObject);
             var go = new GameObject("Uplink zone ring"); go.transform.SetParent(transform);
             ring = go.AddComponent<LineRenderer>();
-            ring.loop = true; ring.positionCount = 96; ring.useWorldSpace = true; ring.widthMultiplier = 0.9f;
+            ring.loop = false; ring.positionCount = 97; ring.useWorldSpace = true; ring.widthMultiplier = 0.9f;
             ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ring.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { color = Pink };
             ring.startColor = ring.endColor = Pink;
             ring.enabled = false;
+            if (fx) fx.DecorateRing(ring);
         }
 
         void UpdateRing()
@@ -260,10 +276,12 @@ namespace SailOut
                 var p = new Vector3(c.x + Mathf.Cos(a) * zoneR, c.y + 2f, c.z + Mathf.Sin(a) * zoneR);
                 float y = c.y;
                 if (Physics.Raycast(p + Vector3.up * 30f, Vector3.down, out var h, 90f, SoDrones.LevelMask, QueryTriggerInteraction.Ignore)) y = h.point.y;
-                ring.SetPosition(i, new Vector3(p.x, y + 0.35f, p.z));
+                ringPts[i] = new Vector3(p.x, y + 0.35f, p.z);
             }
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 5f);
-            ring.startColor = ring.endColor = Pink * new Color(1, 1, 1, pulse);
+            ringPts[96] = ringPts[0];
+            ring.positionCount = 97; ring.SetPositions(ringPts);
+            if (fx) fx.ZoneFrame(ringPts, zoneT >= ZoneGrow, Mech && Inside(Mech.transform.position, Airborne()), charge);
+            else ring.startColor = ring.endColor = Pink * new Color(1, 1, 1, 0.75f + 0.25f * Mathf.Sin(Time.time * 5f));
         }
 
         // GDD, Inside the zone: within the radius in plan and 12 m above or below the terminal's floor, or in the air up to 24 m above it.
@@ -302,7 +320,7 @@ namespace SailOut
             float t = Time.time;
             foreach (var s in screens)
             {
-                if (!s.R) continue;
+                if (!s.R || s.Cut) continue;
                 if (t >= s.Next)
                 {
                     if (s.OnKrew) { s.R.sharedMaterials = s.Own; s.OnKrew = false; s.Next = t + Random.Range(0.4f, 2.5f) * (1.2f - progress); }
@@ -313,17 +331,37 @@ namespace SailOut
                 mpb.Clear(); mpb.SetFloat("_Boost", flick);
                 s.R.SetPropertyBlock(mpb);
             }
-            foreach (var (l, i) in zoneLights) if (l) l.intensity = i * (Random.value < 0.1f ? 0.1f : Random.Range(0.7f, 1.4f));
+            foreach (var (l, i, d) in zoneLights) if (l && !(cascadeAt >= 0f && Time.time - cascadeAt >= d / ZoneMax * Cascade)) l.intensity = i * (Random.value < 0.1f ? 0.1f : Random.Range(0.7f, 1.4f));
         }
 
         // 100%: the Uplink goes Krew (screens, lights, UPL1NK TAKEN) and the extract prompt runs.
         void Charged()
         {
             phase = Phase.Extract; extractT = ExtractSeconds; charge = 1f;
-            foreach (var s in screens) { if (!s.R) continue; s.R.sharedMaterials = s.Krew; mpb.Clear(); mpb.SetFloat("_Boost", 1.4f); s.R.SetPropertyBlock(mpb); }
-            foreach (var (l, i) in zoneLights) if (l) { l.intensity = i; l.color = Pink; }
+            cascadeAt = Time.time;   // screens and lights go Krew outward from the terminal over 1.6 s (StepCascade)
             terminal.Done = true;
+            if (fx) { fx.ZoneFull(ringPts); fx.Taken(TerminalBase, ZoneMax, Cascade); }
             Say("UPLINK TAKEN. The Krew owns the Undercity's signal. Press Enter to extract.", 999f);
+        }
+
+        // The takeover wave: each screen cuts to Krew (with a bright flash) and each light sweeps pink when the wave reaches its distance from the terminal.
+        void StepCascade()
+        {
+            float el = Time.time - cascadeAt, spread = el / Cascade * ZoneMax;
+            Glitch(1f);   // what the wave has not reached yet keeps flickering
+            foreach (var s in screens)
+            {
+                if (!s.R) continue;
+                if (!s.Cut && s.Dist <= spread) { s.Cut = true; s.KrewAt = Time.time; s.R.sharedMaterials = s.Krew; mpb.Clear(); mpb.SetFloat("_Boost", SoDroneFx.Reduced ? 2f : 3.4f); s.R.SetPropertyBlock(mpb); }
+                else if (s.Cut && Time.time - s.KrewAt > 0.22f && Time.time - s.KrewAt < 0.5f) { mpb.Clear(); mpb.SetFloat("_Boost", 1.4f); s.R.SetPropertyBlock(mpb); s.KrewAt -= 1f; }
+            }
+            foreach (var (l, i, d) in zoneLights)
+            {
+                if (!l || d > spread) continue;
+                float k = Mathf.Clamp01((spread - d) / 12f);   // a bright pink flash that settles over the next 12 m of the wave
+                l.color = Pink; l.intensity = i * (1f + 1.8f * (1f - k));
+            }
+            if (el > Cascade + 0.6f) { cascadeAt = -1f; foreach (var (l, i, d) in zoneLights) if (l) l.intensity = i; }
         }
 
         // Enter or the 6 s running out: the run ends with its summary.
@@ -332,6 +370,8 @@ namespace SailOut
             phase = Phase.Taken;
             var dr = SoDrones.Instance;
             int m = (int)runT / 60;
+            finishAt = Time.unscaledTime; sumTime = $"{m}:{runT - m * 60f:00.0}"; sumDrones = (dr ? dr.Kills : 0).ToString();
+            sumArmour = (SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-") + " / " + (SoHealth.Player ? SoHealth.Player.Max.ToString("0") : "-");
             summary = $"Time {m}:{runT - m * 60f:00.0}    Drones downed {(dr ? dr.Kills : 0)}    Armour left {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")} / {(SoHealth.Player ? SoHealth.Player.Max.ToString("0") : "-")}";
             Say("EXTRACTED. " + summary + ". R: run it again.", 999f);
         }
@@ -354,7 +394,8 @@ namespace SailOut
         void Restart()
         {
             foreach (var s in screens) if (s.R) { s.R.sharedMaterials = s.Own; s.R.SetPropertyBlock(null); }
-            foreach (var (l, i) in zoneLights) if (l) l.intensity = i;
+            foreach (var (l, i, d) in zoneLights) if (l) l.intensity = i;
+            cascadeAt = -1f; if (fx) { fx.ClearPads(); fx.ResetAll(); }
             screens.Clear(); zoneLights.Clear();
             foreach (var b in beacons) if (b.Root) Destroy(b.Root.gameObject);
             if (terminal != null && terminal.Root) Destroy(terminal.Root.gameObject);
@@ -410,17 +451,52 @@ namespace SailOut
                 var bar = new Rect(box.x + 20, box.yMax + 6, (box.width - 40) * charge, 6);
                 GUI.DrawTexture(bar, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Pink, 0, 0);
             }
-            if (phase == Phase.Taken && summary != null)
-            {
-                var b2 = new Rect(w * 0.5f - 420, UnityEngine.Screen.height / sc * 0.38f, 840, 150);
-                GUI.DrawTexture(b2, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.02f, 0.06f, 0.85f), 0, 0);
-                GUI.Label(new Rect(b2.x, b2.y + 14, b2.width, 50), "<color=#ff4f9a>UPL1NK TAKEN</color>", big);
-                GUI.Label(new Rect(b2.x, b2.y + 76, b2.width, 30), summary, small);
-                GUI.Label(new Rect(b2.x, b2.y + 106, b2.width, 30), "R: run it again", small);
-            }
+            if (phase == Phase.Extract) DrawExtractRing(box);
             DrawBeamLabels(sc);
             if (msgT > 0f && !string.IsNullOrEmpty(msg))
                 GUI.Label(new Rect(w * 0.5f - 500, box.yMax + 20, 1000, 30), msg, small);
+            if (phase == Phase.Taken && summary != null) DrawSummary(sc);
+        }
+
+        // The extract prompt's countdown: 48 ticks around the number that go dark one by one over the 6 s; the last 2 s the ring pulses.
+        void DrawExtractRing(Rect box)
+        {
+            var c = new Vector2(box.xMax + 62f, box.y + 48f);
+            float left = Mathf.Clamp01(extractT / ExtractSeconds), pulse = extractT < 2f ? 0.5f + 0.5f * Mathf.Sin(Time.time * 14f) : 0f;
+            SoUi.Fill(new Rect(c.x - 48f, c.y - 48f, 96f, 96f), new Color(0.04f, 0.03f, 0.08f, 0.8f));
+            var m = GUI.matrix;
+            for (int i = 0; i < 48; i++)
+            {
+                bool on = i < Mathf.CeilToInt(left * 48f);
+                GUI.matrix = m; GUIUtility.RotateAroundPivot(i * 7.5f, c);
+                SoUi.Fill(new Rect(c.x - 2f, c.y - 44f, 4f, on ? 12f + 4f * pulse : 6f), on ? Color.Lerp(Pink, Color.white, pulse) : new Color(0.3f, 0.25f, 0.4f, 0.8f));
+            }
+            GUI.matrix = m;
+            GUI.Label(new Rect(c.x - 30f, c.y - 22f, 60f, 44f), Mathf.Max(0f, Mathf.Ceil(extractT)).ToString("0"), big);
+        }
+
+        // The end summary: a paper card in the SoUi style that slides in, with the run's three numbers.
+        void DrawSummary(float sc)
+        {
+            var keep = GUI.matrix; var keepC = GUI.color;
+            var sz = SoUi.Begin();
+            float k = Mathf.Clamp01((Time.unscaledTime - finishAt) / 0.35f), e = 1f - (1f - k) * (1f - k);
+            GUI.color = new Color(1f, 1f, 1f, e);
+            var r = new Rect(sz.x * 0.5f - 380f, 330f + (1f - e) * 40f, 760f, 300f);
+            SoUi.Card(r);
+            SoUi.Fill(new Rect(r.x, r.y, r.width, 10f), Pink);
+            GUI.Label(new Rect(r.x, r.y + 24f, r.width, 80f), "UPL<color=#ff4f9a>1</color>NK TAKEN", SoUi.Big);
+            SoUi.Text(new Rect(r.x + 40f, r.y + 112f, r.width - 80f, 26f), "Extracted. The Krew owns the signal.", SoUi.Small, SoUi.Dark);
+            string[] heads = { "TIME", "DRONES DOWNED", "ARMOUR LEFT" }, vals = { sumTime, sumDrones, sumArmour };
+            for (int i = 0; i < 3; i++)
+            {
+                var c = new Rect(r.x + 30f + i * 240f, r.y + 152f, 220f, 90f);
+                SoUi.Fill(c, SoUi.Hex("efe6d2"));
+                SoUi.Text(new Rect(c.x + 12f, c.y + 6f, c.width - 12f, 24f), heads[i], SoUi.Small, SoUi.Dark);
+                SoUi.Text(new Rect(c.x + 12f, c.y + 32f, c.width - 12f, 52f), "<b>" + vals[i] + "</b>", SoUi.Label, SoUi.Ink);
+            }
+            SoUi.Text(new Rect(r.x + 40f, r.y + 256f, r.width - 80f, 30f), "R: run it again", SoUi.Small, SoUi.Dark);
+            GUI.matrix = keep; GUI.color = keepC;
         }
 
         // Each beam's label stands in the sky with its name and distance, until it is spliced (the locked terminal's too).
