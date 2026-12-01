@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // The co-op city map on the wire (GDD-D232, TDD-D56, protocol 119; plan "Ops Orbit city map", slice D): the host's map state reaches every
+    // The co-op city map on the wire (GDD-D232, TDD-D56, protocol 120; plan "Ops Orbit city map", slice D): the host's map state reaches every
     // guest (on change, each second, right after a Welcome), a guest's intent reaches the host with its slot, and cursors go both ways at most
     // 10 a second per pilot, last value wins. Loopback wire, fake clock.
     public class NetMapSyncTests
@@ -32,7 +32,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheProtocol_IsBumpedForTheMapMessages()
         {
-            Assert.AreEqual(119, HlBuild.Protocol, "MapState (with the room view), MapIntent and Cursor are a message change (TDD-D56)");
+            Assert.AreEqual(120, HlBuild.Protocol, "MapState (with the room view), MapIntent and Cursor are a message change (TDD-D56)");
             Assert.AreEqual(16, (int)MsgKind.MapState); Assert.AreEqual(17, (int)MsgKind.MapIntent); Assert.AreEqual(18, (int)MsgKind.Cursor);   // appended after Pause (15)
         }
 
