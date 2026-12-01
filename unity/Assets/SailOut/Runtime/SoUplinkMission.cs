@@ -38,7 +38,7 @@ namespace SailOut
         public bool ChargeOn => phase == Phase.Charging && zoneT >= ZoneGrow;   // the charge (and the trickle) runs once the zone is full
         public float Charge => charge;
         public float ZoneRadiusNow => zoneR;
-        public void Fail(string why) { if (!Running) return; phase = Phase.Failed; hold = 0f; Say(why + ". R: run it again.", 999f); }
+        public void Fail(string why) { if (!Running) return; phase = Phase.Failed; hold = 0f; Say(why + ". R: run it again.", 999f, true); }
         string msg;
         // Test hooks (Editor/SoUplinkCheck): E held as if from the keyboard, and read-outs for the timeline.
         [System.NonSerialized] public bool TestE;
@@ -91,7 +91,7 @@ namespace SailOut
                     bool ok = b != null && e && !(SoHealth.Player && SoHealth.Player.Down);
                     if (ok) { Holding = beacons.IndexOf(b); b.Progress += Time.deltaTime; hold = b.Progress; if (b.Progress >= SpliceSeconds) Splice(b); }
                     else hold = b != null ? b.Progress : 0f;
-                    if (k != null && k.eKey.wasPressedThisFrame && Mech && Mech.Controlled && Near(terminal, ActivateReach, ActivateHeight)) Say(LockedText(), 5f);
+                    if (k != null && k.eKey.wasPressedThisFrame && Mech && Mech.Controlled && Near(terminal, ActivateReach, ActivateHeight)) Say(LockedText(), 5f, true);
                     break;
                 }
                 case Phase.Ready:
@@ -411,7 +411,9 @@ namespace SailOut
             Setup();
         }
 
-        void Say(string s, float secs = 6f) { msg = s; msgT = secs; }
+        // keep: only lines the strip and banners do not already say are shown under the strip.
+        bool msgKeep;
+        void Say(string s, float secs = 6f, bool keep = false) { msg = s; msgT = secs; msgKeep = keep; }
 
         GUIStyle big, small;
         void OnGUI()
@@ -422,9 +424,8 @@ namespace SailOut
                 big = new GUIStyle { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, normal = { textColor = Color.white } };
                 small = new GUIStyle(big) { fontSize = 16, fontStyle = FontStyle.Normal };
             }
-            float sc = Mathf.Max(1f, UnityEngine.Screen.height / 1080f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
-            float w = UnityEngine.Screen.width / sc;
+            float sc = Mathf.Max(0.5f, UnityEngine.Screen.height / 1080f);
+            float w = SoUi.Begin().x;
             var box = new Rect(w * 0.5f - 330, 18, 660, 96);
             GUI.DrawTexture(box, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.03f, 0.08f, 0.8f), 0, 0);
             string title, line;
@@ -458,8 +459,8 @@ namespace SailOut
             }
             if (phase == Phase.Extract) DrawExtractRing(box);
             DrawBeamLabels(sc);
-            if (msgT > 0f && !string.IsNullOrEmpty(msg))
-                GUI.Label(new Rect(w * 0.5f - 500, box.yMax + 20, 1000, 30), msg, small);
+            if (msgKeep && msgT > 0f && !string.IsNullOrEmpty(msg))
+                GUI.Label(new Rect(w * 0.5f - 500, box.yMax + 14, 1000, 30), msg, small);
             if (phase == Phase.Taken && summary != null) DrawSummary(sc);
         }
 
