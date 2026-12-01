@@ -255,15 +255,16 @@ let db = null, col = null, dcol = null, scol = null, view = 'home', onlyOpen = t
 // A group with `views` shows them as sub-items (hash #group/view); a group without is a single page.
 // `browse` views are canon/gallery (Only flagged); the others are to-do style (Only unmarked).
 const is = (kind, group) => it => it.kind === kind && (group == null || it.group === group);
+// kr0 2026-12-01: four screens serve the goal (Release, Inbox, Review, Crew); everything else sits under Browse.
 const NAV = [
-  { id: 'home', label: 'Home' },
-  { id: 'project', label: 'Project' },
-  { id: 'todo', label: 'To do' },
-  { id: 'staged', label: 'Staged marks' },
-  { id: 'search', label: 'Search and tags' },
-  { id: 'board', label: 'Board' },
+  { id: 'home', label: 'Release', main: true },
+  { id: 'feedback', label: 'Inbox', main: true },
+  { id: 'todo', label: 'Review', main: true },
+  { id: 'staged', label: 'Staged marks', main: true },
+  { id: 'board', label: 'Crew', main: true },
   { id: 'backlog', label: 'Backlog' },
-  { id: 'feedback', label: 'Player feedback' },
+  { id: 'project', label: 'Project' },
+  { id: 'search', label: 'Search and tags' },
   { id: 'ask', label: 'Ask the lore agent' },
   { id: 'art', label: 'Concept art', views: [
     { id: 'review', label: 'In review', filter: is('art') },
@@ -309,6 +310,7 @@ for (const g of NAV) {
   if (g.views) for (const v of g.views) VIEWS.push({ id: g.id + '/' + v.id, group: g, label: v.label, title: g.label + ' · ' + v.label, filter: v.filter, browse: v.browse ?? g.browse ?? false });
   else VIEWS.push({ id: g.id, group: g, label: g.label, title: g.label, filter: g.filter, browse: g.browse ?? false });
 }
+let browseOpen = false; try { browseOpen = localStorage.getItem('rd-browse') === '1'; } catch (e) {}
 const findView = id => (id === 'submit' && (id = 'staged'), VIEWS.find(v => v.id === id) || VIEWS.find(v => v.id.split('/')[0] === id));   // a bare group id opens its first view; old #submit links open Staged marks
 const isActionable = it => !BROWSE.includes(it.kind);
 const itemsOf = v => v.filter ? D.items.filter(it => !it.parent && v.filter(it)) : [];
@@ -381,7 +383,12 @@ const count = v => ['home', 'library', 'project', 'ask', 'search', 'feedback', '
 function tabs() {   // keeps the old name: redraws the sidebar, counts and header
   const side = document.getElementById('side'); side.replaceChildren();
   const link = (v, cls, label) => { const n = count(v); return el('a', { class: cls, href: '#' + v.id, 'aria-current': view === v.id ? 'page' : null, onclick: e => { e.preventDefault(); go(v.id); } }, el('span', { class: 'lbl' }, label), n == null ? null : typeof n === 'object' ? el('span', { class: 'n dim' }, String(n.dim)) : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))); };
+  const inBrowse = !NAV.filter(g => !g.main).some(g => g.id === view.split('/')[0]);
+  let browseHead = false;
   for (const g of NAV) {
+    if (g.id === 'staged' && !Object.keys(drafts).length && view !== 'staged') continue;   // Staged shows up only while marks wait
+    if (!g.main && !browseHead) { browseHead = true; side.append(el('button', { type: 'button', class: 'grp', style: 'background:none;border:0;cursor:pointer;text-align:left;width:100%', 'aria-expanded': String(browseOpen || !inBrowse), onclick: () => { browseOpen = !browseOpen; try { localStorage.setItem('rd-browse', browseOpen ? '1' : ''); } catch (e) {} tabs(); } }, (browseOpen || !inBrowse ? '▾ ' : '▸ ') + 'Browse')); }
+    if (!g.main && !browseOpen && inBrowse) continue;
     if (!g.views) { side.append(link(VIEWS.find(v => v.id === g.id), '', g.label)); continue; }
     side.append(el('div', { class: 'grp' }, g.label));
     for (const v of VIEWS.filter(v => v.group === g)) side.append(link(v, 'sub', v.label));
@@ -773,35 +780,69 @@ function library() {
 const matches = (it, t) => t.startsWith('#') ? (t.length > 1 && ([...tagsOf(it), ...(it.tags_suggested || [])].some(x => x === t.slice(1)) || (it.title + ' ' + it.id).toLowerCase().includes(t.slice(1))))
   : (it.title + ' ' + it.id + ' ' + (it.lore_ids || []).join(' ') + ' ' + (it.ask || '') + ' ' + tagsOf(it).map(x => '#' + x).join(' ') + ' ' + partsOf(it).map(p => p.text).join(' ')).toLowerCase().includes(t);
 
+// ---------- Release (home): the goal as a meter, and only what needs kr0 (kr0 2026-12-01: "redesign the desk so it serves our goal") ----------
+// Goal items are the numbered rows of BOARD.md "Next for the crew"; their state is read from the row's words.
+// Player feedback groups are matched to a goal item by keywords, so each item shows the bugs players hit there.
+const GOAL_KEYS = [[/breaker/i, /breaker|minigun/i], [/foundry/i, /foundry|convoy|factory/i], [/hazard/i, /hazard|barrel/i], [/crackdown/i, /crackdown|clock|alert/i],
+  [/\?\s*node/i, /\?\s*(node|stop)|unknown stop|chapel|bazaar|defector|relink/i], [/garage/i, /garage|equip|frame|loadout|collection/i], [/uplink|first district/i, /uplink|relay|vault|liberat|first light|undercity/i], [/release/i, /crash|launch|install|itch|build|black screen|loading|splash/i]];
+const plain = s => String(s || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').trim();
+function goalState(r) {
+  const w = (r.who + ' ' + r.notes).toLowerCase(), head = (r.who + ' ' + r.notes.slice(0, 90)).toLowerCase();
+  if (/on hold/.test(head)) return ['On hold', 'var(--muted)'];
+  if (/waiting on kr0|sign-off|kr0's call|needs kr0/.test(w)) return ['Waiting on you', 'var(--fix)'];
+  if (/\b(built|done)\b/.test(head) && !/\bnext:/.test(w)) return ['Built', 'var(--keep)'];
+  if (/^last: /i.test(plain(r.notes))) return ['Shipping', 'var(--cyan)'];
+  return ['In progress', 'var(--cyan)'];
+}
+function goalGroups(r) {
+  const k = GOAL_KEYS.find(([t]) => t.test(r.item)); if (!k || !FB || !FB.groups) return [];
+  return FB.groups.filter(g => k[1].test(`${g.title} ${g.summary || ''} ${g.scene || ''}`)).map(g => ({ g, tier: tierOf(g) || (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.tier) || '' })).filter(x => x.tier !== 'none');
+}
+const unroutedSubs = () => subs.filter(s => s.status === 'transcribed');
 function home() {
   const box = el('div', { class: 'home', style: 'display:grid;gap:14px;min-width:0' });
-  const todo = todoItems(), cnt = k => todo.filter(it => it.kind === k).length;
-  const byGroup = TODO_GROUPS.map(([g, l]) => [l, todo.filter(it => todoGroup(it) === g).length]).filter(x => x[1]);
-  const tile = (n, label, to, cls = '', sub = '') => el('button', { type: 'button', class: 'tile ' + cls, onclick: () => go(to) }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
-  box.append(el('h2', { class: 'vh' }, 'Project desk'));
-  box.append(el('div', { class: 'tiles' },
-    tile(todo.length, 'Needs you', 'todo', 'big', byGroup.map(([l, n]) => `${l} ${n}`).join(' · ') || 'Nothing waiting'),
-    tile(cnt('question'), 'Open questions', 'decide/questions'),
-    tile(cnt('decision'), 'Proposed decisions', 'decide/decisions'),
-    tile(cnt('art'), 'Art in review', 'art/review'),
-    tile(cnt('lore') + cnt('text'), 'Lore and text proposals', cnt('lore') || !cnt('text') ? 'story/lore' : 'story/text', '', `${cnt('lore')} lore · ${cnt('text')} text`)));
-  const staged = Object.keys(drafts).length;
-  if (staged) box.append(el('button', { type: 'button', class: 'tile big', onclick: () => go('staged') }, el('b', {}, String(staged)), el('span', {}, 'Staged, not sent yet'), el('span', {}, 'Open Staged marks to send them')));
+  loadFeedback(); loadBoard();
+  box.append(el('h2', { class: 'vh' }, 'Release'));
+  if (BDJ && BDJ.goal) box.append(el('div', { class: 'card', style: 'border-left:4px solid var(--pink)' }, mdIn('ask', BDJ.goal.split(/(?<=\*\*)\s*\(/)[0])));
+  // Needs you: every item is a real blocker with one button.
+  const todo = todoItems(), cnt = k => todo.filter(it => it.kind === k).length, staged = Object.keys(drafts).length;
+  const need = [];
+  const add = (n, label, sub, btn, fn, cls) => { if (n) need.push(el('div', { class: 'row', style: 'cursor:default;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, el('b', { style: 'font:800 22px/1 var(--display);min-width:34px' }, String(n)), el('span', { style: 'flex:1;min-width:180px' }, el('b', {}, label), sub ? el('span', { class: 'how' }, ' · ' + sub) : null), el('button', { type: 'button', class: 'btn small' + (cls ? ' ' + cls : ''), onclick: fn }, btn))); };
+  add(staged, 'marks staged, not sent', 'nothing reaches the crew until you submit', 'Submit', () => go('staged'), 'primary');
+  for (const s of unroutedSubs()) add(s.count || (s.ids || []).length, 'submitted marks not routed yet', String(s.at || '').slice(0, 16).replace('T', ' ') + ', paste the note in the project chat', 'Copy routing note', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(routingText(s)); b.textContent = 'Copied'; } catch (err) { b.textContent = 'Could not copy'; } });
+  if (FB && FB.counts) {
+    const ls = (FB.sends || [])[0];
+    if (ls && ls.status === 'new') add(ls.count, 'sent priorities not routed yet', 'paste the note in the project chat', 'Open Inbox', () => go('feedback'));
+    add(FB.counts.unrouted, 'new player reports', 'Analyze triages and presorts them', 'Open Inbox', () => go('feedback'));
+    const open = (FB.groups || []).filter(g => !tierOf(g) && PRI[g.id] && PRI[g.id].suggested).length;
+    add(open, 'request groups without your tier', 'approve Sonnet\'s tiers or set your own, then send', 'Open Inbox', () => go('feedback'));
+    const unsent = (FB.groups || []).filter(g => tierOf(g) && !(PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tierOf(g))).length;
+    if (!open) add(unsent, 'priorities set but not sent', '', 'Open Inbox', () => go('feedback'));
+  }
+  add(cnt('question'), 'open questions', '', 'Answer', () => go('decide/questions'));
+  add(cnt('decision'), 'proposed decisions', '', 'Decide', () => go('decide/decisions'));
+  add(todo.length - cnt('question') - cnt('decision'), 'items to mark', ['art', 'lore', 'text', 'backlog', 'sound', 'audio', 'mesh', 'sheet'].map(k => cnt(k) ? cnt(k) + ' ' + k : '').filter(Boolean).join(' · '), 'Review', () => go('todo'));
+  if (BDJ && BDJ.openForKr0) add(BDJ.openForKr0.length, 'calls open for you on the board', 'Open for kr0', 'Open Crew', () => go('board'));
+  box.append(el('h3', { class: 'sh' }, 'Needs you'), need.length ? el('div', { class: 'panel' }, need) : el('div', { class: 'empty' }, 'Nothing is waiting on you.'));
+  // The goal meter
+  box.append(el('h3', { class: 'sh' }, 'The goal, item by item'));
+  if (!BDJ) box.append(el('div', { class: 'empty' }, 'Loading BOARD.md…'));
+  else if (BDJ.error) box.append(el('div', { class: 'banner' }, 'Could not load the board: ' + BDJ.error));
+  else {
+    const goals = (BDJ.next || []).filter(r => /^\*\*\d+\./.test(r.item));
+    const states = goals.map(goalState), built = states.filter(s => s[0] === 'Built').length;
+    box.append(el('div', { style: 'display:flex;gap:3px;height:12px' }, states.map(s => el('div', { title: s[0], style: `flex:1;border-radius:3px;background:${s[1]}` }))));
+    box.append(el('p', { class: 'how', style: 'margin:0' }, `${built} of ${goals.length} built · ${states.filter(s => s[0] === 'Waiting on you').length} waiting on you · ${states.filter(s => s[0] === 'In progress').length} in progress`));
+    box.append(el('div', { class: 'panel' }, goals.map((r, i) => {
+      const [st, color] = states[i], gs = goalGroups(r), now = gs.filter(x => x.tier === 'now').length;
+      return el('div', { class: 'row', style: `cursor:default;border-left:4px solid ${color}` },
+        el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, el('b', { style: 'flex:1;min-width:180px' }, plain(r.item)), el('span', { class: 'chip', style: `color:${color}` }, st),
+          gs.length ? el('button', { type: 'button', class: 'chip', style: 'cursor:pointer;border:0' + (now ? ';color:var(--drop)' : ''), title: gs.map(x => x.g.title).join('\n'), onclick: () => { fbTab = 'requests'; go('feedback'); } }, `${gs.length} player request${gs.length > 1 ? 's' : ''}${now ? ' · ' + now + ' now' : ''}`) : null),
+        el('span', { class: 'how' }, 'Who: ' + plain(r.who)), el('span', {}, plain(r.notes).slice(0, 220) + (plain(r.notes).length > 220 ? '…' : '')));
+    })));
+  }
   const tg = allTags();
   if (tg.length) box.append(el('h3', { class: 'sh' }, 'Your tags'), el('div', { class: 'tags' }, tg.map(([t, n]) => el('span', { class: 'tag' }, el('button', { type: 'button', onclick: () => filterTag(t) }, `#${t} · ${n}`)))));
-  if (D.board && D.board.length) {
-    box.append(el('h3', { class: 'sh' }, 'Next for the crew'), el('div', { class: 'panel' }, D.board.map(r => el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, r.task), el('span', {}, 'Who: ' + r.who + (r.notes ? ' · ' + r.notes : ''))))));
-  }
-  const qs = todo.filter(it => it.kind === 'question');
-  box.append(el('h3', { class: 'sh' }, 'Open questions'));
-  box.append(qs.length ? el('div', { class: 'panel' }, qs.slice(0, 5).map(it => el('button', { type: 'button', class: 'row', onclick: () => go(viewOf(it), it.id) }, el('b', {}, it.title), el('span', {}, fmt(it.ask).slice(0, 140))))) : el('div', { class: 'empty' }, 'No open questions.'));
-  const arts = D.items.filter(it => it.kind === 'art');
-  const thumb = (it, to, label) => { const p = (it.images || [])[0]; return p ? el('button', { type: 'button', onclick: () => go(to, it.id) }, el('img', { src: src(p), alt: '', loading: 'lazy' }), el('span', {}, label || it.title)) : null; };
-  box.append(el('h3', { class: 'sh' }, 'In review'));
-  box.append(el('div', { class: 'thumbs' }, arts.map(it => thumb(it, 'art/review')).filter(Boolean)));
-  if (arts.length && !arts.some(it => (it.images || []).length)) box.lastChild.append(el('span', { class: 'how' }, 'No drafts yet.'));
-  box.append(el('h3', { class: 'sh' }, 'Quick look'));
-  box.append(el('div', { class: 'thumbs' }, VIEWS.filter(v => v.group.id === 'ref' && v.browse).map(v => { const it = itemsOf(v).find(i => (i.images || []).length); return it ? thumb(it, v.id, v.label) : null; }).filter(Boolean)));
   return box;
 }
 
@@ -1023,7 +1064,7 @@ async function loadFeedback(force) {
   if (fbLoading || (FB && !force)) return;
   fbLoading = true;
   try { const r = await fetch('/api/feedback'); if (!r.ok) throw new Error('HTTP ' + r.status); FB = await r.json(); } catch (e) { FB = { error: e.message || String(e) }; }
-  fbLoading = false; if (view === 'feedback') render(true);
+  fbLoading = false; if (view === 'feedback' || view === 'home') render(true);
 }
 const fbAgo = iso => { const t = Date.parse(iso); if (isNaN(t)) return ''; const m = Math.round((Date.now() - t) / 60e3); return m < 90 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
 function fbDoc(path, tail) {   // a repo file shown inline (Markdown rendered, JSON as text; tail: a log, its last 20000 characters)
@@ -1045,8 +1086,8 @@ function fbFileRow(f, extra) {
     el('span', { class: 'how' }, f.path), open);
 }
 // ---------- Board (BOARD.md as a picture, with Triage and Clean up like the weekly housekeeping routine) ----------
-let BDJ = null, bdLoading = false, bdAll = false;
-async function loadBoard() { if (bdLoading || BDJ) return; bdLoading = true; try { const r = await fetch('/api/board'); if (!r.ok) throw new Error('HTTP ' + r.status); BDJ = await r.json(); } catch (e) { BDJ = { error: e.message }; } bdLoading = false; if (view === 'board') render(true); }
+let BDJ = null, bdLoading = false, bdAll = false, HZ = null;
+async function loadBoard() { if (bdLoading || BDJ) return; bdLoading = true; try { const r = await fetch('/api/board'); if (!r.ok) throw new Error('HTTP ' + r.status); BDJ = await r.json(); } catch (e) { BDJ = { error: e.message }; } bdLoading = false; if (view === 'board' || view === 'home') render(true); }
 async function startBoardRun(kind) {
   const r = await fetch('/api/board/run', { method: 'POST', headers: { 'X-Desk': 'triage', 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
@@ -1055,8 +1096,15 @@ async function startBoardRun(kind) {
 const BD_STEP = { facts: 'Facts', analyze: 'Analyze', plans: 'Pick finished plans', archive: 'Archive', rows: 'Board rows', docs: 'Docs (gdd-keeper)', verify: 'Tests', push: 'Push' };
 function boardPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
-  box.append(el('h2', { class: 'vh' }, 'Board'));
+  box.append(el('h2', { class: 'vh' }, 'Crew'));
   if (!SERVER) { box.append(el('div', { class: 'empty' }, 'The Board view is on the desk service (kr0-linux).')); return box; }
+  // Health: is the desk current, is intake running, what the crew works from.
+  if (!HZ) { HZ = {}; fetch('/healthz').then(r => r.json()).then(j => { HZ = j; if (view === 'board') render(true); }).catch(() => {}); }
+  const P = HZ.pull || {};
+  box.append(el('div', { class: 'bar' }, el('span', { class: 'chip', style: 'border-color:' + (P.ok === false ? 'var(--drop)' : 'var(--keep)') }, P.ok === false ? 'Pull failing' : 'Desk on main ' + (P.head || HZ.commit || '')),
+    AUTO ? el('span', { class: 'chip' }, AUTO.enabled === false ? 'Intake off' : 'Intake every ' + (AUTO.everyMin || 5) + ' min') : null,
+    el('button', { type: 'button', class: 'btn small', onclick: () => go('backlog') }, 'Backlog'),
+    el('button', { type: 'button', class: 'btn small', onclick: () => go('project') }, 'Project docs')));
   loadBoard();
   if (!BDJ) { box.append(el('div', { class: 'empty' }, 'Loading BOARD.md…')); return box; }
   if (BDJ.error) { box.append(el('div', { class: 'banner' }, 'Could not load the board: ' + BDJ.error)); return box; }
@@ -1367,7 +1415,7 @@ function render(keepScroll) {
   const total = list.length;
   main.append(el('h2', { class: 'vh' }, title, el('small', {}, String(total))));
   if (V.id !== 'todo' && V.id !== 'home' && V.id !== 'search') main.append(el('div', { class: 'bar' }, el('label', { for: 'only-open' }, cb, browse ? 'Only flagged' : 'Only unmarked')));
-  else if (V.id === 'todo') main.append(el('div', { class: 'bar' }, el('label', { for: 'only-open' }, cb, 'Only unmarked')));
+  else if (V.id === 'todo') main.append(el('div', { class: 'bar' }, el('label', { for: 'only-open' }, cb, 'Only unmarked'), Object.keys(drafts).length ? el('button', { type: 'button', class: 'btn primary', onclick: () => go('staged') }, `Submit ${Object.keys(drafts).length} staged marks`) : null, el('span', { class: 'how' }, 'Everything waiting on your mark: art, lore, text, decisions, questions and backlog rows.')));
   if (V.id === 'todo') cb.checked = onlyOpen;
   const filterOn = V.id === 'todo' || V.id === 'home' || V.id === 'search' ? false : browse ? onlyFlagged : onlyOpen;
   if (V.id === 'todo' && !onlyOpen) list = D.items.filter(it => !it.parent && isActionable(it));
@@ -1473,7 +1521,7 @@ hh(); render(); trayButton(); hh();
     const bd = snap.docs.find(x => x.id === 'board'), pb = BRUN; BRUN = bd ? bd.data() : null;
     if (pb && BRUN && pb.state === 'running' && BRUN.state !== 'running') { BDJ = null; if (view === 'board') loadBoard(); }   // a finished run changes the board
     if (prev && PULSE && prev.state === 'running' && PULSE.state !== 'running') { FB = null; loadFeedback(true); }   // a finished pulse changes the reports and groups
-    if (view === 'feedback' && !typingNow()) render(true);
+    if ((view === 'feedback' || view === 'home') && !typingNow()) render(true);
   }, () => {});
   db.collection('priorities').onSnapshot(snap => {
     PRI = {}; for (const d of snap.docs) PRI[d.id] = d.data();
@@ -1481,7 +1529,7 @@ hh(); render(); trayButton(); hh();
   }, () => {});
   scol.onSnapshot(snap => {
     subs = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    if (view === 'staged' && !typingNow()) render(true);
+    if ((view === 'staged' || view === 'home') && !typingNow()) render(true);
   }, () => {});
 })();
 </script>

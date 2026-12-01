@@ -32,7 +32,10 @@ export function parseBoard(md) {
     }
   });
   const plans = (secs.find(s => /^Plans\b/.test(s.title)) || {}).plans || [];
-  return { refreshed, lines: lines.length, kb: Math.round(Buffer.byteLength(md) / 1024), sections: secs.map(s => ({ title: s.title, lines: s.lines, rows: s.rows.length })),
+  // The goal: the first paragraph under ## Goal (the Release screen's headline).
+  const gi = lines.findIndex(l => /^## Goal\b/.test(l)); let goal = '';
+  if (gi >= 0) { const para = []; for (let i = gi + 1; i < lines.length && !/^## /.test(lines[i]); i++) { if (lines[i].trim()) para.push(lines[i].trim()); else if (para.length) break; } goal = clip(para.join(' '), 700); }
+  return { refreshed, goal, lines: lines.length, kb: Math.round(Buffer.byteLength(md) / 1024), sections: secs.map(s => ({ title: s.title, lines: s.lines, rows: s.rows.length })),
     next: (secs.find(s => /^Next for the crew/.test(s.title)) || { rows: [] }).rows, inFlight: (secs.find(s => /^In flight/.test(s.title)) || { rows: [] }).rows,
     openForKr0: (secs.find(s => /^Open for kr0/.test(s.title)) || { rows: [] }).rows, issues: (secs.find(s => /^Known issues/.test(s.title)) || { rows: [] }).rows.length,
     decisions: (secs.find(s => /^Last 5 decisions/.test(s.title)) || { rows: [] }).rows,
