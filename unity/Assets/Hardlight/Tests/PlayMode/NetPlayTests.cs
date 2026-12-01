@@ -149,7 +149,7 @@ namespace Hardlight.Tests
             yield return Until(() => game.Phase == Phase.Report, 4, guest, "the report");
             Assert.AreEqual(NetPhase.Lobby, host.Phase, "the room is still open on the report");
             game.ShowGarage();                                            // the report's Continue
-            Assert.IsTrue(game.InCoop, "Continue leads to the co-op garage (BACK TO LOBBY)");
+            Assert.IsTrue(game.InCoop, "Continue leads to the co-op garage (TO METR0NIKS: the room's map)");
             game.ReturnToLobby();
             Assert.AreEqual(Phase.Lobby, game.Phase);
             yield return Until(() => client.Pilots.Count == 2, 3, guest, "the guest sees the lobby again");

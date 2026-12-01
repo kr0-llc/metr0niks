@@ -72,6 +72,45 @@ namespace Hardlight.Tests
             Assert.AreEqual(HlAim.TopFar, FloorHit(o, deck).z, 0.01f, "a pitch under the range (a deck's clamp) keeps the far reach");
         }
 
+        // kr0 2026-11-30 ("we should be able to move the mouse around and shoot things it shouldn't be stuck to the character"): in Top-down the
+        // mouse moves a free cursor on the screen (kept on it, scaled by the mouse setting), and the aim is the lens ray through it.
+        [Test]
+        public void TopDown_TheMouseMovesAFreeCursor_KeptOnScreen_AndScaledByTheMouseSetting()
+        {
+            var screen = new Vector2(1920, 1080);
+            var px = HlInput.MoveTopCursor(new Vector2(960, 540), new Vector2(100, -50), ChaseCamera.DefaultSensitivity, screen);
+            Assert.AreEqual(new Vector2(1060, 490), px, "1:1 at the default mouse setting");
+            px = HlInput.MoveTopCursor(new Vector2(960, 540), new Vector2(100, 0), ChaseCamera.DefaultSensitivity * 2f, screen);
+            Assert.AreEqual(1160f, px.x, 0.01f, "the mouse setting scales it");
+            px = HlInput.MoveTopCursor(new Vector2(1900, 10), new Vector2(300, -300), ChaseCamera.DefaultSensitivity, screen);
+            Assert.AreEqual(new Vector2(1920, 0), px, "kept on the screen");
+            px = HlInput.MoveTopCursor(new Vector2(960, 540), new Vector2(float.NaN, 5), ChaseCamera.DefaultSensitivity, screen);
+            Assert.AreEqual(new Vector2(960, 540), px, "a bad pointer frame is dropped");
+        }
+
+        [Test]
+        public void TopDown_TheAimIsTheLensRayThroughTheCursor_AndTheCrosshairLeavesTheCentre()
+        {
+            var go = new GameObject("top cursor test"); var camGo = new GameObject("top cursor cam");
+            try
+            {
+                var cc = go.AddComponent<ChaseCamera>(); cc.Cam = camGo.AddComponent<Camera>(); cc.View = CameraView.TopDown; cc.Pitch = 54f;
+                cc.Follow(Vector3.zero, null, 1f);
+                var input = new HlInput { Chase = cc };
+                Assert.IsTrue(input.AimOffCentre && input.TopDownCursor);
+                input.ResetTopCursor();
+                var px = input.TopCursor;
+                Assert.Greater(px.y, Screen.height * 0.5f, "the cursor starts over the screen centre, ahead of the mech");
+                var raid = new Raid(HlTune.Seed, 1);
+                var m = raid.Mechs[0]; cc.Follow(new Vector3(m.X, m.Y, m.Z), raid.District, 1f);
+                var aim = input.FrameAim(raid, 0);
+                var back = cc.Cam.WorldToScreenPoint(aim);
+                Assert.Greater(back.z, 0f);
+                Assert.AreEqual(px.x, back.x, 1f, "the aim is drawn under the cursor"); Assert.AreEqual(px.y, back.y, 1f);
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
+        }
+
         [Test]
         public void TheSetting_IsSavedAsHlCamera_AndClamped()
         {

@@ -458,7 +458,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(PlayerWords.UnknownStopCaps, GarageScreen.DropLabel(false, false, true), "an Unknown stop keeps its route (its button reads UNKNOWN STOP, not the retired REST STOP)");
             Assert.AreEqual("UNKNOWN STOP", PlayerWords.UnknownStopCaps);
             Assert.AreEqual("DROP IN", GarageScreen.DropLabel(false, true, true));
-            Assert.AreEqual("BACK TO LOBBY", GarageScreen.DropLabel(true, true, false));
+            Assert.AreEqual(PlayerWords.ToMetr0niks, GarageScreen.DropLabel(true, true, false), "GDD-D232: the co-op garage goes to the room's shared map");
         }
 
         [Test]

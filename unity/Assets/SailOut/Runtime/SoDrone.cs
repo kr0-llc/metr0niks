@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SailOut
+{
+    // One Orb_01 riot drone (GDD: Enemies, the Riot drone; First shots): hovers about 8 m over Bell-E, keeps 18 to 26 m off, strafes,
+    // holds still for a 0.45 s tell, then fires one orb (SoDrones.Fire) every 1.7 s while it sees her within 40 m.
+    // Health 60. Keeps 2.5 m from other drones. Holds fire for 4 s after it arrives. Hit by Bell-E's weapons through Hit().
+    public class SoDrone : MonoBehaviour
+    {
+        public const int Layer = 30;                 // its own layer: Bell-E's shots hit it, its line of sight and sweeps pass it, the mech ignores it
+        public static readonly List<SoDrone> All = new List<SoDrone>();
+        static float lastTell = -9f;                  // squad rule: no two wind-ups closer than 0.2 s
+
+        public float Health = 60f, Max = 60f;
+        public float Hover = 8f, Speed = 11f, Engage = 40f, Near = 18f, Far = 26f, Tell = 0.45f, FireEvery = 1.7f, Keep = 2.5f, HoldFire = 4f;
+        public bool Response;                          // from a splice's burst: not counted by the stream's cap
+        public bool Dead { get; private set; }
+        public Animator Anim;
+        public float ModelYaw;
+
+        Renderer[] rends;
+        MaterialPropertyBlock mpb;
+        Vector3 vel;
+        float orbit = 1f, orbitT, holdUntil, fireCd, tellT = -1f, flash, hitT, groundT, groundY = float.NaN, losT, glow;
+        bool los, combat;
+
+        void OnEnable() { All.Add(this); }
+        void OnDisable() { All.Remove(this); }
+
+        public void Setup(Animator anim, float modelYaw)
+        {
+            Anim = anim; ModelYaw = modelYaw;
+            rends = GetComponentsInChildren<Renderer>(true);
+            mpb = new MaterialPropertyBlock();
+            holdUntil = Time.time + HoldFire;
+            fireCd = Random.Range(0.3f, FireEvery);
+            orbit = Random.value < 0.5f ? -1f : 1f; orbitT = Random.Range(1f, 3f);
+            groundY = float.NaN;
+            Play("IdleFlyNormal", 0f);
+        }
+
+        void Play(string state, float fade)
+        {
+            if (!Anim || !Anim.isActiveAndEnabled) return;
+            int h = Animator.StringToHash(state);
+            if (Anim.HasState(0, h)) Anim.CrossFadeInFixedTime(h, fade, 0);
+        }
+
+        // Called by Bell-E's saw, rockets and artillery. Returns true when this hit killed it.
+        public bool Hit(float dmg, Vector3 at, Vector3 push)
+        {
+            if (Dead) return false;
+            Health -= dmg; flash = 0.12f;
+            vel += new Vector3(push.x, push.y * 0.3f, push.z) * 0.5f;
+            var l = transform.InverseTransformPoint(at); l.y = 0f;
+            string side = Mathf.Abs(l.z) > Mathf.Abs(l.x) ? (l.z >= 0f ? "Front" : "Back") : (l.x >= 0f ? "Right" : "Left");
+            Play("GetHit" + side + (combat ? "Combat" : "Normal"), 0.05f);
+            hitT = 0.7f;
+            if (Health <= 0f) { Die(); return true; }
+            return false;
+        }
+
+        public void Die()
+        {
+            if (Dead) return;
+            Dead = true;
+            SoDrones.Instance?.Pop(transform.position, false);
+            Destroy(gameObject);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            var d = SoDrones.Instance;
+            var mech = d ? d.Mech : null;
+            if (!mech) return;
+            var tgt = mech.transform.position + Vector3.up * 2.2f;
+            var to = tgt - transform.position;
+            var flat = new Vector3(to.x, 0f, to.z);
+            float dist = flat.magnitude;
+            var dir = dist > 0.01f ? flat / dist : transform.forward;
+            bool playerDown = SoHealth.Player && SoHealth.Player.Down;
+            var tellStarted = tellT >= 0f;
+
+            // line of sight, a few times a second
+            losT -= dt;
+            if (losT <= 0f) { losT = 0.15f; los = !Physics.Linecast(transform.position, tgt, SoDrones.LevelMask, QueryTriggerInteraction.Ignore); }
+
+            // ground under it, to clear roofs
+            groundT -= dt;
+            if (groundT <= 0f)
+            {
+                groundT = 0.25f;
+                groundY = Physics.Raycast(transform.position + Vector3.up * 60f, Vector3.down, out var gh, 200f, SoDrones.LevelMask, QueryTriggerInteraction.Ignore) ? gh.point.y : float.NaN;
+            }
+
+            // horizontal wish
+            orbitT -= dt;
+            if (orbitT <= 0f) { orbitT = Random.Range(2.5f, 5f); orbit = -orbit; }
+            Vector3 wish = Vector3.zero;
+            float speed = Speed * (dist > 40f ? 2f : 1f);   // catch-up: a stray more than 40 m off moves at double speed
+            if (!playerDown)
+            {
+                var side = Vector3.Cross(Vector3.up, dir) * orbit;
+                if (dist > Far || !los) wish = dir * speed + side * 0.25f * Speed;
+                else if (dist < Near) wish = -dir * Speed * 0.8f + side * 0.5f * Speed;
+                else wish = side * 0.6f * Speed;
+            }
+            else wish = transform.right * Speed * 0.2f;
+            // keep 2.5 m from the others
+            foreach (var o in All)
+            {
+                if (o == this || !o) continue;
+                var away = transform.position - o.transform.position; away.y = 0f;
+                float m = away.magnitude;
+                if (m < Keep) wish += (m > 0.05f ? away / m : Vector3.right) * Speed * (1f - m / Keep) * 1.5f;
+            }
+            if (tellStarted) wish *= 0.1f;
+            vel.x = Mathf.Lerp(vel.x, wish.x, 1f - Mathf.Exp(-3f * dt));
+            vel.z = Mathf.Lerp(vel.z, wish.z, 1f - Mathf.Exp(-3f * dt));
+
+            // altitude: about 8 m over Bell-E, never lower than 5 m over what is under it, and over any wall in its way
+            float want = mech.transform.position.y + Hover;
+            if (!float.IsNaN(groundY)) want = Mathf.Max(want, groundY + 5f);
+            var hv = new Vector3(vel.x, 0f, vel.z);
+            if (hv.sqrMagnitude > 1f && Physics.SphereCast(transform.position, 1f, hv.normalized, out var wall, hv.magnitude * 0.6f + 2f, SoDrones.LevelMask, QueryTriggerInteraction.Ignore))
+            {
+                want = Mathf.Max(want, wall.collider.bounds.max.y + 3f);
+                if (transform.position.y < wall.collider.bounds.max.y) { var n = wall.normal; n.y = 0f; if (n.sqrMagnitude > 0.01f) hv -= Vector3.Project(hv, n.normalized) * 0.9f; vel.x = hv.x; vel.z = hv.z; }
+            }
+            vel.y = Mathf.Lerp(vel.y, Mathf.Clamp((want - transform.position.y) * 1.6f, -7f, 12f) + Mathf.Sin(Time.time * 2f + GetHashCode()) * 0.4f, 1f - Mathf.Exp(-3f * dt));
+            transform.position += vel * dt;
+
+            // face Bell-E
+            if (dist > 0.1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir) * Quaternion.Euler(0f, ModelYaw, 0f), 1f - Mathf.Exp(-6f * dt));
+
+            // firing: wind-up, orb, repeat
+            fireCd -= dt;
+            if (tellStarted)
+            {
+                tellT += dt; glow = Mathf.Clamp01(tellT / Tell);
+                if (tellT >= Tell)
+                {
+                    tellT = -1f; glow = 0f; fireCd = FireEvery;
+                    if (!playerDown) d.Fire(this, transform.position + dir * 0.8f, mech.transform.position + Vector3.up * 2.2f, mech.Velocity);
+                }
+            }
+            else if (!playerDown && los && dist <= Engage && Time.time >= holdUntil && fireCd <= 0f && Time.time - lastTell >= 0.2f)
+            {
+                lastTell = Time.time; tellT = 0f;
+                if (!combat) { combat = true; Play("FlyNormalToFlyCombat", 0.15f); }
+            }
+            if (combat && tellT < 0f && (dist > Engage + 5f || playerDown)) { combat = false; Play("IdleFlyCombatToFlyNormal", 0.2f); }
+            if (hitT > 0f) { hitT -= dt; if (hitT <= 0f) Play(combat ? "IdleFlyCombat" : "IdleFlyNormal", 0.15f); }
+
+            // hit flash and tell glow
+            flash -= dt;
+            if (rends != null)
+            {
+                var em = flash > 0f ? Color.white * 3f : Color.Lerp(Color.black, new Color(1f, 0.2f, 0.55f) * 4f, glow);
+                mpb.SetColor("_EmissionColor", em);
+                mpb.SetColor("_BaseColor", flash > 0f ? Color.white : Color.Lerp(Color.white, new Color(1f, 0.55f, 0.8f), glow));
+                foreach (var r in rends) if (r) r.SetPropertyBlock(mpb);
+            }
+        }
+    }
+}

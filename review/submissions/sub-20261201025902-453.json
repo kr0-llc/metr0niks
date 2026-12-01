@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201025902-453",
   "at": "2026-12-01T02:59:02.453Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 3,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -36,5 +36,9 @@
       "owner": "Build Hardlight master plan workstreams",
       "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
     }
+  ],
+  "received_at": "2026-12-01T03:08:00Z",
+  "routed": [
+    "coordinator (reported in the Run the Review Desk thread; owner thread cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A)"
   ]
 }

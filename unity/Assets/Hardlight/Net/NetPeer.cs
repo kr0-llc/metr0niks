@@ -106,6 +106,21 @@ namespace Hardlight.Netplay
         protected string MathId => Cfg.MathTag ?? HlBuild.MathTag;
         protected string MapId => Cfg.MapTag ?? HlBuild.MapTag;
 
+        // ---- the co-op city map (protocol 117, GDD-D232, TDD-D56; MapSync): every pilot's last map pointer, by slot
+        public const int CursorSlots = 4;
+        public readonly MapCursor[] Cursors = new MapCursor[CursorSlots];
+        protected readonly double[] CursorAt = new double[CursorSlots];
+        /// Slot's pointer is on the map and fresh (a pilot sends Off when it leaves the map; a silent one goes stale after MapSync.CursorStale s).
+        public bool CursorLive(int slot) => slot >= 0 && slot < CursorSlots && slot != LocalSlot && Cursors[slot].OnMap && Clock() - CursorAt[slot] < MapSync.CursorStale;
+        protected bool TakeCursor(MapCursor c)
+        {
+            if (c.Slot >= CursorSlots || c.Space > MapCursor.Card) return false;
+            Cursors[c.Slot] = c; CursorAt[c.Slot] = Clock(); return true;
+        }
+        protected void ClearCursors() { for (int i = 0; i < CursorSlots; i++) { Cursors[i] = default; CursorAt[i] = 0; } }
+        /// This pilot's pointer (the caller rate-caps it with a CursorGate): the host sends it to every guest, a guest to the host. Lobby phase only.
+        public abstract void SendCursor(MapCursor c);
+
         public abstract void Pump();
         public abstract void AfterStep(int tick, Func<ulong> hash);
         public abstract void Leave(NetErr reason = NetErr.None);

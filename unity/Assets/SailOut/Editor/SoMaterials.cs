@@ -10,7 +10,7 @@ namespace SailOut.EditorTools
 {
     public static class SoMaterials
     {
-        static readonly string[] PackRoots = { "Assets/_DLNK" };
+        static readonly string[] PackRoots = { "Assets/_DLNK", "Assets/Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1" };   // the robots: maintenance droids and Orb drones (2026-12-01)
         const string MechMats = SoSceneBuilder.Root + "/Materials";
 
         [MenuItem("Metr0niks/SailOut/Convert Pack Materials")]

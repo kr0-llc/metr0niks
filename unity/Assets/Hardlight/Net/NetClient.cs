@@ -71,6 +71,17 @@ namespace Hardlight.Netplay
                 .B((byte)(Dev ? 1 : 0)).I(CrackOp).I(Crack).Done());   // TDD-D50 (c): the trailing dev byte; GDD-D158: then the op and its meter
         }
 
+        // ---- the co-op city map (protocol 117, GDD-D232, TDD-D56): the host's map state, this pilot's intents and cursor (MapSync)
+
+        byte[] mapBytes; bool mapNew; ushort intentSeq;
+        /// The newest map state the host sent (null until one came).
+        public byte[] MapBytes => mapBytes;
+        /// A map state newer than the last one taken; false when none came since.
+        public bool TakeMapState(out byte[] encoded) { encoded = mapBytes; if (!mapNew) return false; mapNew = false; return true; }
+        /// A click on the shared map: the host applies it (last action wins) and answers with the new state.
+        public void SendMapIntent(byte kind, byte arg) { if (Welcomed && Phase == NetPhase.Lobby) Send(0, MapSync.IntentMsg(++intentSeq, kind, arg)); }
+        public override void SendCursor(MapCursor c) { if (!Welcomed || Phase != NetPhase.Lobby) return; c.Slot = (byte)Math.Max(0, LocalSlot); Send(0, MapSync.CursorMsg(c)); }
+
         public void CancelReady() { Ready = false; if (Welcomed) Send(0, new W(MsgKind.Cancel).Done()); }
 
         public override void Pump()
@@ -112,6 +123,18 @@ namespace Hardlight.Netplay
                     LocalSlot = r.I(); r.Str(); Welcomed = true; roomEnd = 0;   // round 5: every Welcome replaces the last one's result, so none outlives it
                     if (r.More) { byte e = r.B(); int op = r.I(), step = r.I(), crack = r.More ? r.I() : 0; if (e == NetHost.EndExtracted || e == NetHost.EndLost) { roomEnd = e; roomEndOp = op; roomEndStep = step; roomEndCrack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, crack)); } }   // protocol 33 (round 4, the meter round 5)
                     SendSet(); break;
+                case MsgKind.MapState:   // protocol 117: the host's map; an older one (seq) is dropped
+                    {
+                        var b = new byte[Metr0niks.Core.CityMapState.EncodedSize]; for (int i = 0; i < b.Length; i++) b[i] = r.B();
+                        if (mapBytes == null || MapSync.Newer(MapSync.SeqOf(b), MapSync.SeqOf(mapBytes))) { mapBytes = b; mapNew = true; }
+                        break;
+                    }
+                case MsgKind.Cursor:     // protocol 117: a partner's pointer, relayed by the host (or the host's own)
+                    {
+                        var c = MapSync.ReadCursor(r);
+                        if (c.Slot != LocalSlot) TakeCursor(c);
+                        break;
+                    }
                 case MsgKind.Lobby:
                     HostInLobby = true; InStartHandoff = false;
                     if (Phase == NetPhase.Raid)
@@ -131,7 +154,7 @@ namespace Hardlight.Netplay
                         try { PendingSetup = r.Setup(); }
                         catch (InvalidDataException) { Rejected = NetErr.VersionMismatch; RejectedBuild = "another tune layout"; Say(Rejected.Value, RejectedBuild, BuildId); End(Rejected.Value); T.Shutdown(); break; }   // a tune this build cannot read: refuse, do not sit in the lobby
                         Players = PendingSetup.Players; HostInLobby = false; lobbyInRaidSince = -1;
-                        Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0; ClearPause();
+                        Frames.Reset(); Phase = NetPhase.Raid; LastFrameAt = now; lastHashSent = 0; ClearPause(); ClearCursors();
                         InStartHandoff = true; handoffSince = now;   // QA-1: the host builds the raid now; its first Frame ends the wait
                         break;
                     }
@@ -199,11 +222,14 @@ namespace Hardlight.Netplay
 
         void AskResync() { Frames.Reset(); Say(NetErr.Desync); Send(0, new W(MsgKind.Hash).I(-1).U(0).Done()); }
 
-        public int HostOpId, HostOpStep, HostOpAlert; public byte HostOpKind;   // the op step the host's room plays (0: none)
+        public int HostOpId, HostOpStep, HostOpAlert; public byte HostOpKind;
+        double countdownAt;
+        /// The host's countdown run on by this machine's clock since the last Lobby message said it (they come once a second; -1 none).
+        public double CountdownNow => CountdownShown < 0 ? -1 : Math.Max(0, CountdownShown - (Clock() - countdownAt));   // the op step the host's room plays (0: none)
 
         void ReadLobby(R r)
         {
-            EffectiveLevelShown = r.I(); HostLevelShown = r.I(); SeedShown = r.I(); CountdownShown = r.F();
+            EffectiveLevelShown = r.I(); HostLevelShown = r.I(); SeedShown = r.I(); CountdownShown = r.F(); countdownAt = Clock();
             int n = r.B();
             PilotList.Clear();
             for (int i = 0; i < n; i++)
