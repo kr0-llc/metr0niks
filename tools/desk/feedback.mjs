@@ -12,6 +12,16 @@ const field = (md, name) => (md.match(new RegExp(`^- ${name}: (.*)$`, 'm')) || [
 const textOf = md => ((md.split('## Text')[1] || '').match(/```\n([\s\S]*?)\n```/) || [])[1] ?? '';
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 const firstHeading = (f, fallback) => { try { const m = fs.readFileSync(f, 'utf8').slice(0, 2000).match(/^#\s+(.+)$/m); return m ? m[1].trim() : fallback; } catch (e) { return fallback; } };
+// Owner routes (feedback/routes.json, written by the coordinator): { "routes": [ { "game", "scene"?, "thread", "title" } ] }.
+// A route with a scene wins over the game's own route. Missing file = no owners yet (the page says so).
+export function loadRoutes(root) {
+  const j = readJson(path.join(root, 'feedback/routes.json'), null);
+  const list = Array.isArray(j) ? j : Array.isArray(j?.routes) ? j.routes : [];
+  return list.filter(r => r && typeof r.game === 'string').map(r => ({ game: r.game, scene: r.scene || '', thread: r.thread || '', title: r.title || '' }));
+}
+export function ownerOf(routes, game, scene) {
+  return routes.find(r => r.game === game && r.scene && r.scene === scene) || routes.find(r => r.game === game && !r.scene) || null;
+}
 const dateOf = name => (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
 
 function listMd(root, rel, { deep = false, skip = () => false } = {}) {
@@ -39,10 +49,13 @@ export function feedbackIndex(root) {
     const f = path.join(web, id, 'report.md');
     if (!fs.existsSync(f)) continue;
     const md = fs.readFileSync(f, 'utf8');
-    reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface: field(md, 'Surface'), level: field(md, 'Level'), box: field(md, 'Box'),
-      text: textOf(md).trim(), shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
+    const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked');
+    reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface, game, scene, kind, marked, level: field(md, 'Level'), box: field(md, 'Box'),
+      text: textOf(md).trim(), owner: null, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
   }
   reports.sort((a, b) => (b.received || b.id).localeCompare(a.received || a.id));
+  const routes = loadRoutes(root);
+  for (const r of reports) { const o = ownerOf(routes, r.game, r.scene); r.owner = o ? { thread: o.thread, title: o.title || o.game } : null; }
   const triage = listMd(root, 'feedback/human/web').filter(x => /triage\.md$/.test(x.name));
   const sumFile = path.join(root, 'feedback/triage.json');
   const summary = fs.existsSync(sumFile) ? readJson(sumFile, null) : null;
@@ -60,7 +73,7 @@ export function feedbackIndex(root) {
   const unrouted = reports.filter(r => !r.routed).length;
   return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
     groups,
-    lastReport: reports[0]?.received || null, summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
+    lastReport: reports[0]?.received || null, routes: routes.length, games: [...new Set(reports.map(r => r.game).filter(Boolean))].sort(), summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
 }
 
 // Cached for a few seconds: the page asks once per visit.

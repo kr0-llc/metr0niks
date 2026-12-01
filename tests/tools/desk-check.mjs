@@ -12,7 +12,7 @@ import { createAccessVerifier, teamOrigin } from '../../tools/desk/access.mjs';
 import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } from '../../tools/desk/server.mjs';
 import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
-import { feedbackIndex } from '../../tools/desk/feedback.mjs';
+import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
 import { createTriage, parseTriage } from '../../tools/desk/triage.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
@@ -361,12 +361,19 @@ try {
   ok(fx.counts.reports === 2 && fx.counts.unrouted === 1 && fx.counts.withShot === 1 && fx.reports[0].id.startsWith('20261201') && fx.reports[0].text === 'new one\nsecond line', 'feedback: reports newest first, text and unrouted count');
   ok(fx.reports[1].routed.triage === '2026-11-30-triage.md' && fx.reports[1].shot === 'feedback/human/web/20261130100000-aaaa1111/shot.png' && fx.reports[1].surface === 'web' && fx.reports[1].level === '2', 'feedback: routed state, screenshot path, fields');
   ok(fx.triage.length === 1 && fx.summary.text === 'two themes' && fx.notes.some(n => n.kind === 'marks') && fx.notes.some(n => n.kind === 'note' && n.title === 'A verdict') && fx.crew.length === 3 && fx.crew.some(c => c.kind === 'playtest'), 'feedback: triage, notes (desk marks apart) and crew reports');
+  wf('feedback/human/web/20261201090000-dddd4444/report.md', rep('d', 'the scene is wrong', '2026-12-01T09:00:00Z').replace('- Surface: web', '- Surface: web\n- Game: sailout\n- Scene: Convoy.unity\n- Kind: bug\n- Marked: yes'));
+  wf('feedback/routes.json', JSON.stringify({ routes: [{ game: 'sailout', thread: 'cmsg_sail', title: 'SailOut owner' }, { game: 'sailout', scene: 'Convoy.unity', thread: 'cmsg_convoy', title: 'Convoy owner' }] }));
+  const fx2 = feedbackIndex(fr);
+  const d = fx2.reports.find(r => r.id.startsWith('20261201090000'));
+  ok(d.game === 'sailout' && d.scene === 'Convoy.unity' && d.kind === 'bug' && d.marked === 'yes' && d.owner.thread === 'cmsg_convoy', 'feedback: Game, Scene, Kind parsed; a scene route wins over the game route');
+  const oldR = fx2.reports.find(r => r.id.startsWith('20261130100000')); ok(oldR.game === 'web' && oldR.owner === null && fx2.routes === 2, 'feedback: old reports fall back to Surface; no route, no owner');
+  ok(loadRoutes(path.join(tmp, 'none')).length === 0 && ownerOf([{ game: 'x', scene: '', thread: 't' }], 'x', 'y').thread === 't', 'feedback: no routes file is fine; a game route catches any scene');
   ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
   const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
   await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
   ok((await get(fsrv, '/api/feedback/pull', { method: 'POST' })).status === 403, 'pull needs X-Desk');
   ok((await get(fsrv, '/api/feedback/pull')).status === 405, 'pull is POST only');
-  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 2 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
+  try { const g = await get(fsrv, '/api/feedback'); ok(g.status === 200 && JSON.parse(g.body).counts.reports === 3 && /json/.test(g.headers['content-type']), 'api: GET /api/feedback'); ok((await get(fsrv, '/api/feedback', { method: 'POST' })).status === 405, 'api: feedback is read only'); } finally { fsrv.close(); }
 }
 
 // ---------- triage and the priorities store ----------

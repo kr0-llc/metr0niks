@@ -1080,23 +1080,23 @@ function feedbackPage() {
     return box;
   }
   if (fbTab === 'reports') {
-    const surfaces = [...new Set(FB.reports.map(r => r.surface).filter(Boolean))];
+    const surfaces = FB.games || [...new Set(FB.reports.map(r => r.game).filter(Boolean))];
     const q = el('input', { type: 'search', placeholder: 'Filter reports…', value: fbQ, 'aria-label': 'Filter reports', style: 'flex:1;min-width:140px', oninput: e => { fbQ = e.target.value; clearTimeout(window._fq); window._fq = setTimeout(() => render(true), 250); } });
-    const sel = el('select', { 'aria-label': 'Surface', onchange: e => { fbSurface = e.target.value; render(true); } }, el('option', { value: '' }, 'All surfaces'), surfaces.map(s => el('option', { value: s, selected: s === fbSurface }, s)));
+    const sel = el('select', { 'aria-label': 'Game', onchange: e => { fbSurface = e.target.value; render(true); } }, el('option', { value: '' }, 'All games'), surfaces.map(s => el('option', { value: s, selected: s === fbSurface }, s)));
     const chk = el('label', { class: 'how' }, el('input', { type: 'checkbox', checked: fbOnlyNew, onchange: e => { fbOnlyNew = e.target.checked; render(true); } }), ' Only not routed');
     box.append(el('div', { class: 'bar' }, q, sel, chk));
     const t = fbQ.toLowerCase();
-    const list = FB.reports.filter(r => (!fbOnlyNew || !r.routed) && (!fbSurface || r.surface === fbSurface) && (!t || (r.text + ' ' + r.id + ' ' + r.build + ' ' + r.surface).toLowerCase().includes(t)));
+    const list = FB.reports.filter(r => (!fbOnlyNew || !r.routed) && (!fbSurface || r.game === fbSurface) && (!t || (r.text + ' ' + r.id + ' ' + r.build + ' ' + r.game + ' ' + r.scene + ' ' + r.kind).toLowerCase().includes(t)));
     box.append(el('p', { class: 'how', style: 'margin:0' }, `${list.length} shown`));
     for (const r of list.slice(0, 120)) {
       const detail = el('div');
       box.append(el('article', { class: 'card' },
-        el('div', { class: 'top' }, el('span', { class: 'chip k' }, r.surface || 'report'), r.build ? el('span', { class: 'chip' }, r.build) : null, r.level ? el('span', { class: 'chip' }, 'level ' + r.level) : null,
+        el('div', { class: 'top' }, el('span', { class: 'chip k' }, r.game || 'report'), r.scene ? el('span', { class: 'chip' }, r.scene) : null, r.kind ? el('span', { class: 'chip' }, r.kind) : null, r.build ? el('span', { class: 'chip' }, r.build) : null, r.level ? el('span', { class: 'chip' }, 'level ' + r.level) : null,
           el('span', { class: 'chip' }, r.routed ? 'routed · ' + String(r.routed.triage || '').replace(/-triage\.md$/, '') : 'not routed'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, (r.received || '').slice(0, 16).replace('T', ' ') + ' · ' + fbAgo(r.received))),
         el('p', { style: 'white-space:pre-wrap;margin:6px 0' }, r.text || '(no text)'),
         r.shot ? el('a', { href: '/media/' + r.shot, target: '_blank', rel: 'noopener', title: 'Open the screenshot full size' }, el('img', { src: '/media/' + r.shot + '?w=640', alt: 'Screenshot of report ' + r.id, loading: 'lazy', style: 'max-width:100%;max-height:260px;border-radius:4px' })) : null,
         r.box ? el('p', { class: 'how' }, 'Box: ' + r.box) : null,
-        el('div', { class: 'bar' }, el('span', { class: 'how', style: 'flex:1' }, r.id), el('button', { type: 'button', class: 'btn small', onclick: e => { const on = !detail.firstChild; detail.replaceChildren(on ? fbDoc(r.report) : ''); e.currentTarget.textContent = on ? 'Hide full report' : 'Full report'; } }, 'Full report')), detail));
+        el('div', { class: 'bar' }, el('span', { class: 'how', style: 'flex:1' }, r.owner ? 'Owner: ' + r.owner.title : (FB.routes ? 'No owner for this game' : 'Owners: feedback/routes.json not written yet')), el('span', { class: 'how' }, r.id), el('button', { type: 'button', class: 'btn small', onclick: e => { const on = !detail.firstChild; detail.replaceChildren(on ? fbDoc(r.report) : ''); e.currentTarget.textContent = on ? 'Hide full report' : 'Full report'; } }, 'Full report')), detail));
     }
     if (list.length > 120) box.append(el('p', { class: 'how' }, `${list.length - 120} older reports not shown: filter to narrow.`));
   } else if (fbTab === 'triage') {
