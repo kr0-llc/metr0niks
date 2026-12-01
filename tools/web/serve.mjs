@@ -52,9 +52,11 @@ function body(req, max) {
 }
 
 // The game scrubs its log (FeedbackLogText.Scrub); this is the second net for older builds and the web: home folders, emails, secrets.
+// The email pattern starts only at the start of a run (lookbehind): unanchored, a 300 KB run of word characters with no @ backtracked
+// quadratically and held the server for about 100 s (it was 92% of npm test, 2026-12-01).
 export function scrubLogs(t) {
   return String(t ?? '').replace(/\/home\/[^/\s"']+/g, '~').replace(/\/Users\/[^/\s"']+/g, '~').replace(/[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"']+/gi, '~')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>').replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer ***')
+    .replace(/(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>').replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer ***')
     .replace(/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|auth)(\s*[=:]\s*)("?)[^\s"&,;]+/gi, '$1$2$3***');
 }
 // Keeps the head and the newest tail of a log over max characters.
