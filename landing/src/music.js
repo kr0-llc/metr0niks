@@ -76,7 +76,9 @@ function media(){if('mediaSession' in navigator){try{navigator.mediaSession.meta
 function announce(){if(announced||!wready||!want)return;announced=true;if(get('m0tx',1)==='1')return;set('m0tx','1',1);
  txnp.textContent='Now playing · '+TITLE+' · '+ARTIST;txhint.textContent=silent?'Click or tap anywhere for sound':(playing?'':'Music ready · click anywhere to start');txhint.style.display=txhint.textContent?'block':'none';
  tx.classList.remove('on');void tx.offsetWidth;tx.classList.add('on');setTimeout(function(){tx.classList.remove('on')},6200)}
-setTimeout(function(){w.classList.add('show');wready=true;if(playing||waiting)setTimeout(announce,900)},1000);
+/* on the landing the title glitches first, so the music button waits a few seconds */
+var LAND=!!document.querySelector('[data-m0land]');
+setTimeout(function(){w.classList.add('show');wready=true;if(playing||waiting)setTimeout(announce,900)},LAND?4500:1000);
 window.M0Music={audio:a,state:function(){return{playing:playing,want:want,vol:vol,t:a.currentTime}}};
 ui();
 if(want){a.load();start()}

@@ -100,8 +100,11 @@ html{scroll-behavior:smooth}
 @keyframes pillin{0%{opacity:0;transform:translateX(-10px)}12%{opacity:1;transform:translateX(8px);filter:hue-rotate(80deg) saturate(2)}24%{opacity:.2;transform:translateX(-5px)}38%{opacity:1;transform:translateX(4px);clip-path:inset(0 0 50% 0)}52%{opacity:.4;transform:none;clip-path:inset(0)}66%{opacity:1;transform:translateX(-2px);filter:contrast(1.5)}100%{opacity:1;transform:none;filter:none;clip-path:none}}
 @media(max-width:640px){.pill.side{left:auto;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));transform:none}.pill.side:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.pill.side.show{animation:none}}
+h1.tg{animation:tgl .5s steps(1) 1}
+@keyframes tgl{0%{transform:translate(-6px,1px);text-shadow:7px 0 var(--pink),-7px 0 var(--cyan);clip-path:inset(0 0 60% 0)}14%{transform:translate(8px,-2px);text-shadow:-6px 0 var(--pink),6px 0 var(--cyan);clip-path:inset(35% 0 10% 0)}28%{transform:translate(-3px,0);clip-path:inset(0);filter:hue-rotate(70deg)}42%{transform:translate(5px,1px);text-shadow:4px 2px var(--pink),-4px -2px var(--cyan);filter:none}56%{transform:none;clip-path:inset(0 0 45% 0)}70%{transform:translate(-2px,0);clip-path:inset(0);filter:contrast(1.5)}100%{transform:none;text-shadow:5px 5px 0 #000;clip-path:none;filter:none}}
+@media(prefers-reduced-motion:reduce){h1.tg{animation:none}}
 </style><noscript><style>.in2{opacity:1}.down{opacity:.85}</style></noscript></head><body>
-<main class="hero">
+<main class="hero" data-m0land>
   <div class="scene"></div><div class="neon a"></div><div class="neon b"></div><div class="neon c"></div><div class="fog"></div><canvas id="fx"></canvas><div class="flash"></div><div class="shade"></div>
   <div class="in">
     <h1 aria-label="Metr0niks">Metr<span class="z0" aria-hidden="true"></span>niks</h1>
@@ -150,4 +153,4 @@ var r=s.getBoundingClientRect();if(msg&&r.top<v*.6&&r.bottom>0)show();if(r.botto
 addEventListener('scroll',f,{passive:true});f();
 var t=setTimeout(function(){if(scrollY<8&&cue)cue.classList.add('show')},4500);
 if(msg){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show();io.disconnect()}})},{threshold:.35});io.observe(s)}
-})();</script><script src="/metr0niks/assets/music.js?v=428a0350" defer></script><script src="/metr0niks/assets/nav.js?v=9f85fb91" defer></script></body></html>
+})();</script><script src="/metr0niks/assets/music.js?v=3b552477" defer></script><script src="/metr0niks/assets/nav.js?v=9f85fb91" defer></script><script>(function(){var h=document.querySelector('.hero h1');if(!h||matchMedia('(prefers-reduced-motion: reduce)').matches)return;function g(){h.classList.remove('tg');void h.offsetWidth;h.classList.add('tg')}setTimeout(g,900);setTimeout(g,1900);setTimeout(g,2500)})();</script></body></html>
