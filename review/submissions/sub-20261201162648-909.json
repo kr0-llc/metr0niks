@@ -1,7 +1,9 @@
 {
   "id": "sub-20261201162648-909",
   "at": "2026-12-01T16:26:48.909Z",
-  "status": "new",
+  "status": "received",
+  "received_at": "2026-12-01",
+  "routed": {"q-undercity-visual-plan": "coordinator: answer recorded in review/questions.json and BOARD.md"},
   "via": "desk",
   "count": 1,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
