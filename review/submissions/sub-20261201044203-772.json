@@ -1,14 +1,14 @@
 {
   "id": "sub-20261201044203-772",
   "at": "2026-12-01T04:42:03.772Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 6,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
   "items": [
     {
       "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-1",
-      "title": "2026-12-01-first-light-wave-hints · dialogue.first-light-wave1-hint.1",
+      "title": "2026-12-01-first-light-wave-hints \u00b7 dialogue.first-light-wave1-hint.1",
       "mark": "change",
       "note": "4 drones... Ha! they can't keep up with your dash and minigun.",
       "tags": [],
@@ -18,7 +18,7 @@
     },
     {
       "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-3",
-      "title": "2026-12-01-first-light-wave-hints · dialogue.first-light-wave1-hint.3",
+      "title": "2026-12-01-first-light-wave-hints \u00b7 dialogue.first-light-wave1-hint.3",
       "mark": "reject",
       "note": "",
       "tags": [],
@@ -28,7 +28,7 @@
     },
     {
       "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-5",
-      "title": "2026-12-01-first-light-wave-hints · dialogue.first-light-wave1-hint.5",
+      "title": "2026-12-01-first-light-wave-hints \u00b7 dialogue.first-light-wave1-hint.5",
       "mark": "reject",
       "note": "",
       "tags": [],
@@ -38,7 +38,7 @@
     },
     {
       "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-1",
-      "title": "2026-12-01-first-light-wave-hints · dialogue.first-light-wave2-hint.1",
+      "title": "2026-12-01-first-light-wave-hints \u00b7 dialogue.first-light-wave2-hint.1",
       "mark": "change",
       "note": "Two walkers, stun one of them with a perfect heavy weapon blast.",
       "tags": [],
@@ -48,7 +48,7 @@
     },
     {
       "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-2",
-      "title": "2026-12-01-first-light-wave-hints · dialogue.first-light-wave2-hint.2",
+      "title": "2026-12-01-first-light-wave-hints \u00b7 dialogue.first-light-wave2-hint.2",
       "mark": "reject",
       "note": "",
       "tags": [],
@@ -58,12 +58,45 @@
     },
     {
       "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-5",
-      "title": "2026-12-01-first-light-wave-hints · dialogue.first-light-wave2-hint.5",
+      "title": "2026-12-01-first-light-wave-hints \u00b7 dialogue.first-light-wave2-hint.5",
       "mark": "reject",
       "note": "",
       "tags": [],
       "thread": "coordinator",
       "owner": "Project coordinator (routes it)",
+      "next": "lore-writer: drop this line"
+    }
+  ],
+  "received_at": "2026-12-01T00:00:00Z",
+  "routed": [
+    {
+      "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-1",
+      "thread": "coordinator",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-3",
+      "thread": "coordinator",
+      "next": "lore-writer: drop this line"
+    },
+    {
+      "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave1-hint-5",
+      "thread": "coordinator",
+      "next": "lore-writer: drop this line"
+    },
+    {
+      "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-1",
+      "thread": "coordinator",
+      "next": "lore-writer: revise this line with the note"
+    },
+    {
+      "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-2",
+      "thread": "coordinator",
+      "next": "lore-writer: drop this line"
+    },
+    {
+      "id": "text-2026-12-01-first-light-wave-hints--dialogue-first-light-wave2-hint-5",
+      "thread": "coordinator",
       "next": "lore-writer: drop this line"
     }
   ]
