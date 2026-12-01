@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201205654-355",
   "at": "2026-12-01T20:56:54.355Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 1,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -16,5 +16,7 @@
       "owner": "Project coordinator (routes it)",
       "next": "art-director: move the starred images to canon (art/README.md section 5), status canon, npm run index:build"
     }
-  ]
+  ],
+  "received_at": "2026-12-01T21:11:25.160Z",
+  "routed": "sent to the coordinator by the desk-fix thread, 2026-12-01"
 }

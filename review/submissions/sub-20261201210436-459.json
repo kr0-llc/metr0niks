@@ -1,7 +1,7 @@
 {
   "id": "sub-20261201210436-459",
   "at": "2026-12-01T21:04:36.459Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 2,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -26,5 +26,7 @@
       "owner": "Build Hardlight master plan workstreams",
       "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
     }
-  ]
+  ],
+  "received_at": "2026-12-01T21:11:25.164Z",
+  "routed": "sent to the coordinator by the desk-fix thread, 2026-12-01"
 }
