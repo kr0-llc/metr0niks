@@ -7,7 +7,7 @@
   kind: "bark"
   speaker: "Dz33"
   context: "Convoy race radio, comms card: the FIREWALL clock starts (truck leaves the depot; Dz33 holds the hacked truck's firewall, at 0:00 the State fires its kill switch)"
-  text: "I'm in the truck, but the State's firewall is fighting me. Three minutes to the dock before they fire the kill switch."
+  text: "I'm in the truck, but my firewall won't hold long. You have three minutes to the dock before the State fires its kill switch."
   grounded_in: [char.dz33, faction.government]
   status: "proposed"
   source: "lore-writer, 2026-11-30, 2026-11-23-convoy-radio (revision)"
