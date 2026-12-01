@@ -289,7 +289,13 @@ namespace Hardlight.Tests
                 var v = EnemyView.Make(root, e); v.Capture(e); v.Capture(e); v.Render(1f);
                 var bv = v.GetComponent<BossView>(); bv.Animate(0.02f, 0f);
                 Assert.IsTrue(bv.CoreWorld(out var core));
-                EnemyView.LensAt = core;                                         // the lens right on the chest core, inside the torso
+                // the lens inside the torso, halfway from the chest core to the torso's centre (kr0 2026-12-01, cae739d3: a part hides only for a lens
+                // in its inner 70% box, EnemyView.LensInnerShare, so a lens on the core at the torso's face no longer hides it)
+                Renderer torso = null;
+                foreach (var r in v.GetComponentsInChildren<Renderer>(true))
+                    if (r.bounds.Contains(core) && (torso == null || r.bounds.size.sqrMagnitude > torso.bounds.size.sqrMagnitude)) torso = r;
+                Assert.IsNotNull(torso, "a body part holds the core");
+                EnemyView.LensAt = Vector3.Lerp(core, torso.bounds.center, 0.5f);
                 v.Render(1f);
                 Assert.IsTrue(v.LensHidden, "the torso round the lens is not drawn");
                 foreach (var r in v.GetComponentsInChildren<Renderer>(true))

@@ -59,13 +59,17 @@ namespace Hardlight.Tests
         {
             var r = With(Uplink(), HazardKind.Burst); var v = View(r); v.Tick(1f / 60f, r, 0);
             Assert.IsNotNull(v.Tells); Assert.AreEqual(1, v.Tells.HazardViews);
-            Assert.IsTrue(v.Tells.MarkerShown(0)); Assert.IsTrue(v.Tells.DiscShown(0), "a burst's area is its disc");
+            Assert.IsTrue(v.Tells.MarkerShown(0)); Assert.IsFalse(v.Tells.DiscShown(0), "GDD-D247 (2): no floor zone while armed");
+            Assert.IsTrue(r.DevTripHazard(0)); v.Tick(1f / 60f, r, 0);
+            Assert.IsTrue(v.Tells.DiscShown(0), "a burst's area is its disc, drawn through the tell");
         }
 
         [Test] public void Tells_AreBuilt_InASabotage()
         {
             var r = With(Sabotage(), HazardKind.Drop); var v = View(r); v.Tick(1f / 60f, r, 0);
-            Assert.IsNotNull(v.Tells); Assert.IsTrue(v.Tells.FootShown(0));
+            Assert.IsNotNull(v.Tells); Assert.IsFalse(v.Tells.FootShown(0), "GDD-D247 (2): no floor zone while armed");
+            Assert.IsTrue(r.DevTripHazard(0)); v.Tick(1f / 60f, r, 0);
+            Assert.IsTrue(v.Tells.FootShown(0), "the footprint through the tell");
         }
 
         [Test] public void NoView_WithoutRecords_OrInAConvoy()

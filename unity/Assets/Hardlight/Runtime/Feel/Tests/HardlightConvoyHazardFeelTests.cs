@@ -98,11 +98,11 @@ namespace Hardlight.Tests
 
         // ---- the views
 
-        [Test] public void ArmedHazard_ShowsItsMarkerAndFootprint_NearThePilot()
+        [Test] public void ArmedHazard_ShowsItsMarker_NotItsFootprint_NearThePilot()
         {
             var r = WithRecords(HazardKind.Pour); var v = NewView(r); v.Tick(1f / 60f, r, 0);
             Assert.IsNotNull(v.Tells);
-            Assert.IsTrue(v.Tells.MarkerShown(0)); Assert.IsTrue(v.Tells.FootShown(0));
+            Assert.IsTrue(v.Tells.MarkerShown(0)); Assert.IsFalse(v.Tells.FootShown(0), "GDD-D247 (2): no floor zone while armed, only through the tell");
             Assert.AreEqual(ConvoyLook.Sodium, v.Tells.MarkerColour(0), "amber while armed");
         }
 
@@ -274,7 +274,7 @@ namespace Hardlight.Tests
         [Test] public void Radio_TheHazardDoorAndRunnerCalls_AreSilent()
         {
             var w = RaceWords.Load();
-            Assert.IsTrue(w.Proposed);
+            Assert.IsFalse(w.Proposed, "kr0 accepted the lines on the Review Desk 2026-12-01 (as HardlightConvoyRaceFeelTests)");
             foreach (var b in new[] { RaceBeat.HazardNear, RaceBeat.HazardPour, RaceBeat.HazardCrush, RaceBeat.HazardSwing, RaceBeat.DoorAhead, RaceBeat.DoorSealed, RaceBeat.RunnerSeen })
                 Assert.IsFalse(w.Has(b), b.ToString());
         }

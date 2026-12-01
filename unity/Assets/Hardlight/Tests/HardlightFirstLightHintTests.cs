@@ -27,10 +27,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.LibWave2Hint, p.Note(Ev(HlEv.LibIncoming, 2)));
         }
 
-        [Test] public void Wave3Called_SaysNoHint()
+        [Test] public void Wave3Called_SaysNoHint_OnlyTheCameraNudge()
         {
             var p = Picker(RaidSpec.FirstLightTraining());
-            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.LibIncoming, 3)));
+            // kr0 2026-12-01 (aef55fec): First Light's wave 3 call with no State camera down brings Dz33's LibCamsNudge, never a control hint
+            Assert.AreEqual(CommsBeat.LibCamsNudge, p.Note(Ev(HlEv.LibIncoming, 3)));
         }
 
         [Test] public void AnotherLiberation_SaysNoHint()
