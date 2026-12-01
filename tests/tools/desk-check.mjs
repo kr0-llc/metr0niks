@@ -14,6 +14,8 @@ import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
 import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
 import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
+import { createPulse } from '../../tools/desk/pulse.mjs';
+import { parseBacklog, backlogIndex } from '../../tools/desk/backlog.mjs';
 import { createSubmitter, gitIn, fireFromEnv, seedMarks, syncSubmissionFiles } from '../../tools/desk/submit.mjs';
 import { execFileSync } from 'node:child_process';
 import { buildData, collect } from '../../tools/review/build.mjs';
@@ -425,6 +427,34 @@ try {
   pst.set('priorities', 'hud-and-map', { tier: 'now', at: 'x' });
   ok(pst.get('priorities', 'hud-and-map').tier === 'now' && pst.list('priorities').docs['hud-and-map'], 'store: priorities collection');
   fs.rmSync(tr, { recursive: true, force: true });
+}
+
+// ---------- the pulse and the backlog ----------
+{
+  const bl = parseBacklog('# B\n\nUpdated Dec 1, 2026 · @kr0\n\n## Ranked against the goal (2026-11-29)\n\n| Rank | Item (section) | Serves | Why here |\n| --- | --- | --- | --- |\n| 1 | Shootable hazards (Paused branches) | Hazards | Unpause when kr0 lifts the hold, paused |\n| 2 | Loadout views (Players) | New garage, Breaker looks nice | Deprioritized by kr0 |\n| 3 | Everything else | none directly | after release |\n\n## Parts\n\n| Item | Rule |\n| --- | --- |\n| Armor | blocks |\n| Legs | run |\n\n## Foundry (on hold)\n\n| Item | Rule |\n| --- | --- |\n| Hall | big |\n');
+  ok(bl.updated === 'Dec 1, 2026' && bl.ranked.length === 3 && bl.ranked[0].section === 'Paused branches' && bl.ranked[0].status === 'paused' && bl.ranked[1].serves.join() === 'New garage,Breaker looks' && bl.ranked[1].status === 'deprioritized' && bl.ranked[2].serves.length === 0 && bl.ranked[2].status === 'later', 'backlog: ranked rows, sections, goals and statuses');
+  ok(bl.sections.length === 2 && bl.sections[0].rows === 2 && bl.sections[1].status === 'on hold' && bl.goals.join() === 'Hazards,New garage,Breaker looks', 'backlog: sections count rows; a heading can say on hold');
+  const real = backlogIndex(ROOT); ok(real.ranked.length >= 8 && real.sections.length >= 5 && real.goals.length >= 3, 'backlog: the real design/backlog.md parses');
+  const pr = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-'));
+  fs.mkdirSync(path.join(pr, 'feedback/human/web'), { recursive: true });
+  fs.writeFileSync(path.join(pr, 'feedback/human/web/2026-12-01-triage-desk-groups.json'), JSON.stringify({ triage: 't.md', at: 'x', groups: [{ id: 'g1', title: 'G1', kind: 'ux', reports: ['r1'], summary: 's' }] }));
+  const ps = createStore(path.join(pr, 'p.json')); const calls = []; const prompts = [];
+  const mk = o => createPulse({ root: pr, store: ps, steps: { pull: async () => { calls.push('pull'); if (o.pullFails) throw new Error('no login'); }, triage: async () => { calls.push('triage'); if (o.triageFails) throw new Error('boom'); return { count: 3, groups: 1 }; }, presort: async () => { calls.push('presort'); ps.update('priorities', 'g1', { suggested: { tier: 'now', rank: 1, why: 'x', at: 'x' } }); return { count: 1 }; } }, run: async p => { prompts.push(p); return { text: '**What changed**\nthree new.' }; }, now: () => new Date('2026-12-01T08:00:00Z') });
+  const waitDone = async () => { for (let i = 0; i < 100; i++) { const s = ps.get('pulse', 'latest'); if (s && s.state !== 'running') return s; await new Promise(r => setTimeout(r, 20)); } throw new Error('pulse did not finish'); };
+  const p1 = mk({ pullFails: true });
+  const st0 = p1.start({ pull: true }); ok(st0.state === 'running' && p1.busy() && p1.start({ pull: true }).already === true, 'pulse: start returns at once and a second start is refused while running');
+  const done = await waitDone();
+  ok(done.state === 'done' && calls.join() === 'pull,triage,presort' && done.steps.find(s => s.name === 'pull').state === 'failed' && done.steps.find(s => s.name === 'triage').detail === '3 reports into 1 groups' && done.steps.find(s => s.name === 'presort').state === 'done' && /three new/.test(done.summary), 'pulse: pull failure is noted and the run goes on; triage, presort, summary done');
+  ok(prompts.length === 1 && /"groups"/.test(prompts[0]) && /"suggested":\{"tier":"now"/.test(prompts[0]) && !p1.busy(), 'pulse: the summary prompt carries the groups and Sonnet\'s suggestions');
+  calls.length = 0; ps.delete('pulse', 'latest');
+  const p2 = mk({}); p2.start({ pull: false }); const d2 = await waitDone();
+  ok(d2.steps[0].state === 'skipped' && d2.steps.find(s => s.name === 'presort').state === 'done' && !calls.includes('pull'), 'pulse: without pull the pull step is skipped');
+  const p3 = createPulse({ root: pr, store: ps, steps: { pull: async () => {}, triage: async () => ({ count: 0 }), presort: async () => { calls.push('NOPE'); return { count: 0 }; } }, run: async () => ({ text: 'ok' }) });
+  p3.start({ pull: false }); const d3 = await waitDone();
+  ok(d3.steps.find(s => s.name === 'triage').state === 'skipped' && d3.steps.find(s => s.name === 'presort').state === 'skipped' && !calls.includes('NOPE') && d3.state === 'done', 'pulse: nothing new and suggestions current means triage and presort are skipped');
+  const p4 = mk({ triageFails: true }); p4.start({ pull: false }); const d4 = await waitDone();
+  ok(d4.state === 'failed' && /boom/.test(d4.error) && d4.steps.find(s => s.name === 'triage').state === 'failed' && !p4.busy(), 'pulse: a failing step fails the run and frees it');
+  fs.rmSync(pr, { recursive: true, force: true });
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });

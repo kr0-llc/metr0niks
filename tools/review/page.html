@@ -261,6 +261,7 @@ const NAV = [
   { id: 'todo', label: 'To do' },
   { id: 'staged', label: 'Staged marks' },
   { id: 'search', label: 'Search and tags' },
+  { id: 'backlog', label: 'Backlog' },
   { id: 'feedback', label: 'Player feedback' },
   { id: 'ask', label: 'Ask the lore agent' },
   { id: 'art', label: 'Concept art', views: [
@@ -375,7 +376,7 @@ function setStatus(s) { document.getElementById('status').textContent = s; }
 
 const todoItems = () => D.items.filter(it => !it.parent && isActionable(it) && isOpen(it));
 const todoShown = () => D.items.filter(it => !it.parent && isActionable(it) && (isOpen(it) || sticky.has(it.id)));
-const count = v => ['home', 'library', 'project', 'ask', 'search', 'feedback'].includes(v.id) ? null : v.id === 'staged' ? Object.keys(drafts).length : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
+const count = v => ['home', 'library', 'project', 'ask', 'search', 'feedback', 'backlog'].includes(v.id) ? null : v.id === 'staged' ? Object.keys(drafts).length : v.id === 'todo' ? todoItems().length : v.browse ? { dim: itemsOf(v).length } : itemsOf(v).filter(it => isActionable(it) && isOpen(it)).length;
 function tabs() {   // keeps the old name: redraws the sidebar, counts and header
   const side = document.getElementById('side'); side.replaceChildren();
   const link = (v, cls, label) => { const n = count(v); return el('a', { class: cls, href: '#' + v.id, 'aria-current': view === v.id ? 'page' : null, onclick: e => { e.preventDefault(); go(v.id); } }, el('span', { class: 'lbl' }, label), n == null ? null : typeof n === 'object' ? el('span', { class: 'n dim' }, String(n.dim)) : el('span', { class: 'n' + (n ? '' : ' zero') }, String(n))); };
@@ -1003,7 +1004,8 @@ async function askAgent(q, out) {
   return { text: st.text, tags: st.tags, sources: [...used.keys()].slice(0, 8), model: res.modelApplied ? 'Sonnet' : '' };
 }
 // ---------- Player feedback (server mode): every kind of feedback in the repo, read only (tools/desk/feedback.mjs) ----------
-let FB = null, fbLoading = false, fbTab = 'requests', fbQ = '', fbOnlyNew = false, fbSurface = '', PRI = {}, fbBusy = '';
+let PULSE = null, FBL = null;
+let FB = null, fbLoading = false, fbTab = 'pulse', fbQ = '', fbOnlyNew = false, fbSurface = '', PRI = {}, fbBusy = '';
 const TIERS = [['now', 'Now', 'var(--text-danger)'], ['next', 'Next', 'var(--text-warning)'], ['later', 'Later', 'var(--text-accent)'], ['none', 'Not planned', 'var(--text-muted)'], ['', 'Unsorted', 'var(--border)']];
 const tierOf = g => (PRI[g.id] && PRI[g.id].tier) || '';
 async function loadFeedback(force) {
@@ -1025,6 +1027,46 @@ function fbFileRow(f, extra) {
       el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; open.replaceChildren(shown ? fbDoc(f.path) : ''); e.currentTarget.textContent = shown ? 'Hide' : 'Read'; } }, 'Read')),
     el('span', { class: 'how' }, f.path), open);
 }
+// ---------- Backlog (design/backlog.md as a picture): the ranked list, the goals, the sections ----------
+let BL = null, blLoading = false, blTab = 'ranked';
+async function loadBacklog() { if (blLoading || BL) return; blLoading = true; try { const r = await fetch('/api/backlog'); if (!r.ok) throw new Error('HTTP ' + r.status); BL = await r.json(); } catch (e) { BL = { error: e.message }; } blLoading = false; if (view === 'backlog') render(true); }
+const BL_STATUS = { 'on hold': 'var(--text-muted)', paused: 'var(--text-warning)', deprioritized: 'var(--text-muted)', deferred: 'var(--text-muted)', later: 'var(--text-accent)' };
+function backlogPage() {
+  const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
+  box.append(el('h2', { class: 'vh' }, 'Backlog'));
+  if (!SERVER) { box.append(el('div', { class: 'empty' }, 'The backlog view is on the desk service (kr0-linux).')); return box; }
+  loadBacklog();
+  if (!BL) { box.append(el('div', { class: 'empty' }, 'Loading the backlog…')); return box; }
+  if (BL.error) { box.append(el('div', { class: 'banner' }, 'Could not load the backlog: ' + BL.error)); return box; }
+  box.append(el('p', { class: 'how', style: 'margin:0' }, `design/backlog.md, updated ${BL.updated || '?'}. Designed, not built. ${BL.goal ? 'Goal: ' + BL.goal.replace(/\*\*|`/g, '').slice(0, 300) : ''}`));
+  box.append(el('div', { class: 'bar' }, [['ranked', `Ranked (${BL.ranked.length})`], ['goals', 'By goal'], ['sections', `Sections (${BL.sections.length})`]].map(([id, label]) => el('button', { type: 'button', class: 'btn small' + (blTab === id ? ' primary' : ''), onclick: () => { blTab = id; render(true); } }, label)),
+    el('button', { type: 'button', class: 'btn small', onclick: () => { BL = null; loadBacklog(); render(true); } }, 'Reload')));
+  const statusChip = s => s ? el('span', { class: 'chip', style: 'border-color:' + (BL_STATUS[s] || 'var(--border)') }, s) : null;
+  if (blTab === 'ranked') {
+    const n = BL.ranked.length || 1;
+    for (const r of BL.ranked) box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + (BL_STATUS[r.status] || 'var(--text-success)') },
+      el('div', { class: 'top' }, el('b', { style: 'font-size:22px;min-width:34px' }, '#' + r.rank), el('h2', { style: 'flex:1;min-width:0' }, r.item), statusChip(r.status || 'live goal'), r.section ? el('span', { class: 'chip' }, r.section) : null),
+      el('div', { style: `height:6px;border-radius:3px;background:var(--text-accent);width:${Math.max(4, Math.round(100 * (n - r.rank + 1) / n))}%;margin:6px 0` }),
+      r.serves.length ? el('div', { class: 'bar' }, r.serves.map(g => el('span', { class: 'chip k' }, g))) : null,
+      mdIn('detail', r.why)));
+  } else if (blTab === 'goals') {
+    const lanes = [...BL.goals, ''].map(g => [g, BL.ranked.filter(r => g ? r.serves.includes(g) : !r.serves.length)]).filter(x => x[1].length);
+    box.append(el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start' }, lanes.map(([g, rs]) => el('div', { class: 'panel' },
+      el('div', { class: 'row', style: 'cursor:default' }, el('b', {}, g || 'Serves no goal directly'), el('span', { class: 'how' }, rs.length + ' items · best rank #' + Math.min(...rs.map(r => r.rank)))),
+      rs.map(r => el('div', { class: 'row', style: 'cursor:default' }, el('div', { class: 'top' }, el('span', { class: 'chip' }, '#' + r.rank), el('span', { style: 'flex:1;min-width:0' }, r.item), statusChip(r.status)),
+        el('span', { class: 'how' }, (r.why || '').replace(/`/g, '').slice(0, 120))))))));
+  } else {
+    const mx = Math.max(...BL.sections.map(s => s.rows), 1);
+    for (const s of BL.sections) {
+      const open = el('div'); let shown = false;
+      box.append(el('div', { class: 'panel' }, el('div', { class: 'row', style: 'cursor:default' },
+        el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, s.title), statusChip(s.status), el('span', { class: 'how' }, s.rows + ' rows'),
+          el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; open.replaceChildren(shown ? el('ul', {}, s.items.map(i => el('li', {}, el('b', {}, i.item), i.rule ? ' · ' + i.rule : ''))) : ''); e.currentTarget.textContent = shown ? 'Hide' : 'Items'; } }, 'Items')),
+        el('div', { style: `height:8px;border-radius:4px;background:${BL_STATUS[s.status] || 'var(--text-accent)'};width:${Math.max(3, Math.round(100 * s.rows / mx))}%;margin:6px 0` }), open)));
+    }
+  }
+  return box;
+}
 // A priority is kr0's: it lives in the desk's database (collection priorities), not in git. Unset = Unsorted.
 async function setTier(id, tier) {
   const keep = PRI[id] && PRI[id].suggested ? { suggested: PRI[id].suggested } : {};
@@ -1032,6 +1074,46 @@ async function setTier(id, tier) {
   render(true);
   try { if (tier) await db.collection('priorities').doc(id).set(PRI[id]); else await db.collection('priorities').doc(id).set(keep); setStatus('Priority saved'); }
   catch (e) { setStatus('Priority not saved: ' + (e.message || e)); }
+}
+// The pulse: pull (optional), triage, Sonnet presort and a summary, run by the desk; the page polls its state (collection pulse).
+async function startPulse(pull) {
+  const r = await fetch('/api/pulse/run', { method: 'POST', headers: { 'X-Desk': 'triage', 'Content-Type': 'application/json' }, body: JSON.stringify({ pull }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  PULSE = j; setStatus(j.already ? 'A pulse is already running' : 'Pulse started: ' + (pull ? 'pull, ' : '') + 'triage, presort, summary'); render(true);
+}
+async function acceptAllSuggestions() {
+  const todo = (FB.groups || []).filter(g => !tierOf(g) && PRI[g.id] && PRI[g.id].suggested);
+  for (const g of todo) await setTier(g.id, PRI[g.id].suggested.tier);
+  setStatus(`Committed to Sonnet's recommendation for ${todo.length} groups`);
+}
+const STEP_LABEL = { pull: 'Pull', triage: 'Triage', presort: 'Presort', summary: 'Summary' };
+function fbPulse(box, c) {
+  const P = PULSE || { state: 'idle' }, running = P.state === 'running';
+  const groups = FB.groups || [], open = groups.filter(g => !tierOf(g) && PRI[g.id] && PRI[g.id].suggested).length;
+  box.append(el('div', { class: 'bar' },
+    el('button', { type: 'button', class: 'btn primary', disabled: running, title: 'Pull the latest reports, triage them, let Sonnet presort the groups and write the summary', onclick: async e => { e.currentTarget.disabled = true; try { await startPulse(true); } catch (err) { setStatus('Pulse failed to start: ' + err.message); e.currentTarget.disabled = false; } } }, running ? 'Pulse running…' : 'Kick off the pulse'),
+    el('button', { type: 'button', class: 'btn small', disabled: !open, title: 'Copy every Sonnet suggestion into your priority for groups you have not sorted', onclick: () => acceptAllSuggestions() }, open ? `Commit to the recommendation (${open})` : 'Recommendation committed'),
+    el('span', { class: 'how' }, 'Claude does the work. You pull more feedback, commit to the recommendation, and adjust priorities.')));
+  if (P.state !== 'idle') {
+    box.append(el('div', { class: 'bar' }, (P.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--text-danger)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${STEP_LABEL[s.name] || s.name}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
+      el('span', { class: 'how' }, running ? 'running since ' + fbAgo(P.startedAt) : P.state === 'failed' ? 'failed: ' + (P.error || '') : 'finished ' + fbAgo(P.finishedAt))));
+  }
+  if (P.summary) { const card = el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Pulse summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, 'Claude Sonnet · ' + fbAgo(P.finishedAt))), mdIn('body', P.summary)); box.append(card); }
+  else if (P.state === 'idle') box.append(el('div', { class: 'empty' }, 'No pulse yet. Kick it off and Claude pulls, triages, presorts and writes a summary here.'));
+  const tile = (n, label, sub) => el('div', { class: 'tile' }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
+  const week = FB.reports.filter(r => Date.now() - Date.parse(r.received) < 7 * 864e5).length;
+  const nowN = groups.filter(g => (tierOf(g) || (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.tier)) === 'now').length;
+  box.append(el('div', { class: 'tiles' }, tile(c.reports, 'Reports', c.withShot + ' with screenshots'), tile(week, 'This week'), tile(c.unrouted, 'Not triaged yet'), tile(groups.length, 'Request groups'), tile(nowN, 'Now-tier groups', open ? open + ' awaiting your yes' : 'you have sorted them')));
+  // reports per day, last 14 days
+  const days = []; for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+  const per = Object.fromEntries(days.map(d => [d, 0])); for (const r of FB.reports) { const d = (r.received || '').slice(0, 10); if (d in per) per[d]++; }
+  const peak = Math.max(...Object.values(per), 1);
+  box.append(el('h3', { class: 'sh' }, 'Reports per day, last 14 days'));
+  box.append(el('div', { style: 'display:flex;gap:4px;align-items:flex-end;height:90px' }, days.map(d => el('div', { title: `${d}: ${per[d]}`, style: 'flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;font-size:10px;color:var(--muted)' }, per[d] ? String(per[d]) : '', el('div', { style: `width:100%;height:${Math.max(2, Math.round(70 * per[d] / peak))}px;background:var(--text-accent);border-radius:2px` })))));
+  const bars = (title, counts) => { const ent = Object.entries(counts).sort((a, b) => b[1] - a[1]), mx = ent[0] ? ent[0][1] : 1; return el('div', {}, el('h3', { class: 'sh' }, title), ent.map(([k, n]) => el('div', { style: 'display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0' }, el('span', { style: 'width:120px;flex:none;overflow:hidden;text-overflow:ellipsis' }, k), el('div', { style: `height:10px;border-radius:3px;background:var(--text-accent);width:${Math.max(3, Math.round(100 * n / mx))}%` }), el('span', { class: 'how' }, String(n))))); };
+  const cnt = k => FB.reports.reduce((m, r) => { const v = r[k] || 'n/a'; m[v] = (m[v] || 0) + 1; return m; }, {});
+  box.append(el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px' }, bars('By game', cnt('game')), bars('By kind', cnt('kind')),
+    bars('Groups by priority', Object.fromEntries(TIERS.map(([id, label]) => [label, groups.filter(g => tierOf(g) === id).length]).filter(x => x[1])))));
 }
 function feedbackPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
@@ -1042,7 +1124,7 @@ function feedbackPage() {
   if (FB.error) { box.append(el('div', { class: 'banner' }, 'Could not load feedback: ' + FB.error)); return box; }
   const c = FB.counts;
   box.append(el('p', { class: 'how', style: 'margin:0' }, `${c.reports} reports from the game's feedback button (web and desktop), ${c.unrouted} not routed to a thread yet. Last one ${FB.lastReport ? fbAgo(FB.lastReport) : 'never'}. Reports reach the repo from Firebase and the local server every 15 minutes. Read only: to act on one, tell this thread or the coordinator.`));
-  const tabsEl = el('div', { class: 'bar' }, [['requests', `Requests (${(FB.groups || []).length})`], ['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
+  const tabsEl = el('div', { class: 'bar' }, [['pulse', 'Pulse'], ['requests', `Requests (${(FB.groups || []).length})`], ['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
     el('button', { type: 'button', class: 'btn small' + (fbTab === id ? ' primary' : ''), onclick: () => { fbTab = id; render(true); } }, label)),
     el('button', { type: 'button', class: 'btn small', onclick: () => { FB = null; loadFeedback(true); render(true); } }, 'Reload'),
     el('button', { type: 'button', class: 'btn small primary', id: 'fbpull', title: 'Fetch the latest player reports from Firebase into the repo, then reload this list', onclick: async e => {
@@ -1052,6 +1134,7 @@ function feedbackPage() {
       catch (err) { setStatus('Pull failed: ' + err.message); b.disabled = false; b.textContent = 'Pull latest'; }
     } }, 'Pull latest'));
   box.append(tabsEl);
+  if (fbTab === 'pulse') { fbPulse(box, c); return box; }
   if (fbTab === 'requests') {
     const groups = FB.groups || [];
     const presortBtn = el('button', { type: 'button', class: 'btn small', id: 'fbpresort', disabled: !!fbBusy || !groups.length, title: 'Claude Sonnet suggests a tier and a rank for each group. Your priorities stay yours.',
@@ -1060,9 +1143,7 @@ function feedbackPage() {
         catch (err) { setStatus('Presort failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Presort with Sonnet'; } }, 'Presort with Sonnet');
     const trig = el('button', { type: 'button', class: 'btn primary small', id: 'fbtriage', disabled: !!fbBusy || !c.unrouted, title: c.unrouted ? 'Read the new reports, write the triage and its request groups, and commit them to main' : 'No new reports to triage',
       onclick: async e => { const b = e.currentTarget; fbBusy = 'triage'; b.disabled = true; b.textContent = 'Triaging…'; setStatus('Triaging the new reports (about a minute)…');
-        try { const r = await fetch('/api/triage/run', { method: 'POST', headers: { 'X-Desk': 'triage' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
-          setStatus(j.count ? `Triaged ${j.count} reports into ${j.groups} groups (${j.file})` : (j.message || 'Nothing new to triage')); FB = null; loadFeedback(true); }
-        catch (err) { setStatus('Triage failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Run triage'; } }, c.unrouted ? `Run triage (${c.unrouted} new)` : 'Run triage');
+        try { await startPulse(false); } catch (err) { setStatus('Triage failed: ' + err.message); } fbBusy = ''; b.disabled = false; b.textContent = 'Run triage'; } }, c.unrouted ? `Run triage (${c.unrouted} new)` : 'Run triage');
     box.append(el('div', { class: 'bar' }, trig, presortBtn, el('span', { class: 'how' }, 'Your priority is set with the buttons. Sonnet\'s suggestion shows beside it; Accept copies it into your priority.')));
     if (!groups.length) { box.append(el('div', { class: 'empty' }, 'No request groups yet. Run triage to create them.')); return box; }
     const total = groups.reduce((n, g) => n + (g.count || 0), 0) || 1;
@@ -1168,6 +1249,7 @@ function render(keepScroll) {
   if (V.id === 'project') { page(projectPage); return; }
   if (V.id === 'ask') { page(askPage); return; }
   if (V.id === 'feedback') { page(feedbackPage); return; }
+  if (V.id === 'backlog') { page(backlogPage); return; }
   if (V.id === 'listen') main.append(radioBar());
   const t = q.toLowerCase();
   if (V.id === 'search' && !t) { page(tagCloud); return; }
@@ -1267,6 +1349,11 @@ hh(); render(); trayButton(); hh();
     for (const k of Object.keys(drafts)) delete drafts[k];
     for (const d of snap.docs) drafts[d.id] = d.data();
     redraw();
+  }, () => {});
+  db.collection('pulse').onSnapshot(snap => {
+    const prev = PULSE; const d = snap.docs.find(x => x.id === 'latest'); PULSE = d ? d.data() : null;
+    if (prev && PULSE && prev.state === 'running' && PULSE.state !== 'running') { FB = null; loadFeedback(true); }   // a finished pulse changes the reports and groups
+    if (view === 'feedback' && !typingNow()) render(true);
   }, () => {});
   db.collection('priorities').onSnapshot(snap => {
     PRI = {}; for (const d of snap.docs) PRI[d.id] = d.data();
