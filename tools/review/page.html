@@ -1006,7 +1006,7 @@ async function askAgent(q, out) {
 // ---------- Player feedback (server mode): every kind of feedback in the repo, read only (tools/desk/feedback.mjs) ----------
 let PULSE = null, FBL = null;
 let FB = null, fbLoading = false, fbTab = 'pulse', fbQ = '', fbOnlyNew = false, fbSurface = '', PRI = {}, fbBusy = '';
-const TIERS = [['now', 'Now', 'var(--text-danger)'], ['next', 'Next', 'var(--text-warning)'], ['later', 'Later', 'var(--text-accent)'], ['none', 'Not planned', 'var(--text-muted)'], ['', 'Unsorted', 'var(--border)']];
+const TIERS = [['now', 'Now', 'var(--drop)'], ['next', 'Next', 'var(--fix)'], ['later', 'Later', 'var(--cyan)'], ['none', 'Not planned', 'var(--muted)'], ['', 'Unsorted', 'var(--line)']];
 const tierOf = g => (PRI[g.id] && PRI[g.id].tier) || '';
 async function loadFeedback(force) {
   if (fbLoading || (FB && !force)) return;
@@ -1030,7 +1030,7 @@ function fbFileRow(f, extra) {
 // ---------- Backlog (design/backlog.md as a picture): the ranked list, the goals, the sections ----------
 let BL = null, blLoading = false, blTab = 'ranked';
 async function loadBacklog() { if (blLoading || BL) return; blLoading = true; try { const r = await fetch('/api/backlog'); if (!r.ok) throw new Error('HTTP ' + r.status); BL = await r.json(); } catch (e) { BL = { error: e.message }; } blLoading = false; if (view === 'backlog') render(true); }
-const BL_STATUS = { 'on hold': 'var(--text-muted)', paused: 'var(--text-warning)', deprioritized: 'var(--text-muted)', deferred: 'var(--text-muted)', later: 'var(--text-accent)' };
+const BL_STATUS = { 'on hold': 'var(--muted)', paused: 'var(--fix)', deprioritized: 'var(--muted)', deferred: 'var(--muted)', later: 'var(--cyan)' };
 function backlogPage() {
   const box = el('div', { style: 'display:grid;gap:14px;min-width:0' });
   box.append(el('h2', { class: 'vh' }, 'Backlog'));
@@ -1041,12 +1041,12 @@ function backlogPage() {
   box.append(el('p', { class: 'how', style: 'margin:0' }, `design/backlog.md, updated ${BL.updated || '?'}. Designed, not built. ${BL.goal ? 'Goal: ' + BL.goal.replace(/\*\*|`/g, '').slice(0, 300) : ''}`));
   box.append(el('div', { class: 'bar' }, [['ranked', `Ranked (${BL.ranked.length})`], ['goals', 'By goal'], ['sections', `Sections (${BL.sections.length})`]].map(([id, label]) => el('button', { type: 'button', class: 'btn small' + (blTab === id ? ' primary' : ''), onclick: () => { blTab = id; render(true); } }, label)),
     el('button', { type: 'button', class: 'btn small', onclick: () => { BL = null; loadBacklog(); render(true); } }, 'Reload')));
-  const statusChip = s => s ? el('span', { class: 'chip', style: 'border-color:' + (BL_STATUS[s] || 'var(--border)') }, s) : null;
+  const statusChip = s => s ? el('span', { class: 'chip', style: 'border-color:' + (BL_STATUS[s] || 'var(--line)') }, s) : null;
   if (blTab === 'ranked') {
     const n = BL.ranked.length || 1;
-    for (const r of BL.ranked) box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + (BL_STATUS[r.status] || 'var(--text-success)') },
+    for (const r of BL.ranked) box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + (BL_STATUS[r.status] || 'var(--keep)') },
       el('div', { class: 'top' }, el('b', { style: 'font-size:22px;min-width:34px' }, '#' + r.rank), el('h2', { style: 'flex:1;min-width:0' }, r.item), statusChip(r.status || 'live goal'), r.section ? el('span', { class: 'chip' }, r.section) : null),
-      el('div', { style: `height:6px;border-radius:3px;background:var(--text-accent);width:${Math.max(4, Math.round(100 * (n - r.rank + 1) / n))}%;margin:6px 0` }),
+      el('div', { style: `height:6px;border-radius:3px;background:var(--cyan);width:${Math.max(4, Math.round(100 * (n - r.rank + 1) / n))}%;margin:6px 0` }),
       r.serves.length ? el('div', { class: 'bar' }, r.serves.map(g => el('span', { class: 'chip k' }, g))) : null,
       mdIn('detail', r.why)));
   } else if (blTab === 'goals') {
@@ -1062,7 +1062,7 @@ function backlogPage() {
       box.append(el('div', { class: 'panel' }, el('div', { class: 'row', style: 'cursor:default' },
         el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, s.title), statusChip(s.status), el('span', { class: 'how' }, s.rows + ' rows'),
           el('button', { type: 'button', class: 'btn small', onclick: e => { shown = !shown; open.replaceChildren(shown ? el('ul', {}, s.items.map(i => el('li', {}, el('b', {}, i.item), i.rule ? ' · ' + i.rule : ''))) : ''); e.currentTarget.textContent = shown ? 'Hide' : 'Items'; } }, 'Items')),
-        el('div', { style: `height:8px;border-radius:4px;background:${BL_STATUS[s.status] || 'var(--text-accent)'};width:${Math.max(3, Math.round(100 * s.rows / mx))}%;margin:6px 0` }), open)));
+        el('div', { style: `height:8px;border-radius:4px;background:${BL_STATUS[s.status] || 'var(--cyan)'};width:${Math.max(3, Math.round(100 * s.rows / mx))}%;margin:6px 0` }), open)));
     }
   }
   return box;
@@ -1095,7 +1095,7 @@ function fbPulse(box, c) {
     el('button', { type: 'button', class: 'btn small', disabled: !open, title: 'Copy every Sonnet suggestion into your priority for groups you have not sorted', onclick: () => acceptAllSuggestions() }, open ? `Commit to the recommendation (${open})` : 'Recommendation committed'),
     el('span', { class: 'how' }, 'Claude does the work. You pull more feedback, commit to the recommendation, and adjust priorities.')));
   if (P.state !== 'idle') {
-    box.append(el('div', { class: 'bar' }, (P.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--text-danger)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${STEP_LABEL[s.name] || s.name}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
+    box.append(el('div', { class: 'bar' }, (P.steps || []).map(s => el('span', { class: 'chip', title: s.detail || '', style: s.state === 'failed' ? 'border-color:var(--drop)' : '' }, `${s.state === 'done' ? '✓' : s.state === 'running' ? '…' : s.state === 'failed' ? '✕' : s.state === 'skipped' ? '–' : '·'} ${STEP_LABEL[s.name] || s.name}${s.detail && s.state !== 'pending' ? ': ' + s.detail : ''}`)),
       el('span', { class: 'how' }, running ? 'running since ' + fbAgo(P.startedAt) : P.state === 'failed' ? 'failed: ' + (P.error || '') : 'finished ' + fbAgo(P.finishedAt))));
   }
   if (P.summary) { const card = el('article', { class: 'card' }, el('div', { class: 'top' }, el('span', { class: 'chip k' }, 'Pulse summary'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, 'Claude Sonnet · ' + fbAgo(P.finishedAt))), mdIn('body', P.summary)); box.append(card); }
@@ -1109,8 +1109,8 @@ function fbPulse(box, c) {
   const per = Object.fromEntries(days.map(d => [d, 0])); for (const r of FB.reports) { const d = (r.received || '').slice(0, 10); if (d in per) per[d]++; }
   const peak = Math.max(...Object.values(per), 1);
   box.append(el('h3', { class: 'sh' }, 'Reports per day, last 14 days'));
-  box.append(el('div', { style: 'display:flex;gap:4px;align-items:flex-end;height:90px' }, days.map(d => el('div', { title: `${d}: ${per[d]}`, style: 'flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;font-size:10px;color:var(--muted)' }, per[d] ? String(per[d]) : '', el('div', { style: `width:100%;height:${Math.max(2, Math.round(70 * per[d] / peak))}px;background:var(--text-accent);border-radius:2px` })))));
-  const bars = (title, counts) => { const ent = Object.entries(counts).sort((a, b) => b[1] - a[1]), mx = ent[0] ? ent[0][1] : 1; return el('div', {}, el('h3', { class: 'sh' }, title), ent.map(([k, n]) => el('div', { style: 'display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0' }, el('span', { style: 'width:120px;flex:none;overflow:hidden;text-overflow:ellipsis' }, k), el('div', { style: `height:10px;border-radius:3px;background:var(--text-accent);width:${Math.max(3, Math.round(100 * n / mx))}%` }), el('span', { class: 'how' }, String(n))))); };
+  box.append(el('div', { style: 'display:flex;gap:4px;align-items:flex-end;height:90px' }, days.map(d => el('div', { title: `${d}: ${per[d]}`, style: 'flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;font-size:10px;color:var(--muted)' }, per[d] ? String(per[d]) : '', el('div', { style: `width:100%;height:${Math.max(2, Math.round(70 * per[d] / peak))}px;background:var(--cyan);border-radius:2px` })))));
+  const bars = (title, counts) => { const ent = Object.entries(counts).sort((a, b) => b[1] - a[1]), mx = ent[0] ? ent[0][1] : 1; return el('div', {}, el('h3', { class: 'sh' }, title), ent.map(([k, n]) => el('div', { style: 'display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0' }, el('span', { style: 'width:120px;flex:none;overflow:hidden;text-overflow:ellipsis' }, k), el('div', { style: `height:10px;border-radius:3px;background:var(--cyan);width:${Math.max(3, Math.round(100 * n / mx))}%` }), el('span', { class: 'how' }, String(n))))); };
   const cnt = k => FB.reports.reduce((m, r) => { const v = r[k] || 'n/a'; m[v] = (m[v] || 0) + 1; return m; }, {});
   box.append(el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px' }, bars('By game', cnt('game')), bars('By kind', cnt('kind')),
     bars('Groups by priority', Object.fromEntries(TIERS.map(([id, label]) => [label, groups.filter(g => tierOf(g) === id).length]).filter(x => x[1])))));
