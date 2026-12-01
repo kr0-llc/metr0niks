@@ -362,6 +362,8 @@ namespace SailOut.EditorTools
                 tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(area.xMin + 6, -0.9f, LinkZ + 2.5f), To = new Vector3(224, -0.9f, LinkZ + 2.5f), Speed = 10, Cars = 1 });
             }
             Debug.Log($"[SailOut] M3 traffic: {lanes} lanes");
+            AddOverpass(root);
+            NoCableColliders(root);
             // the city floor and the reflection probe cover the new row too
             var floor = root.Find("City floor");
             if (floor) { floor.position = new Vector3(150f, -1.2f, 10f); floor.localScale = new Vector3(100f, 1f, 60f); }
@@ -536,15 +538,87 @@ namespace SailOut.EditorTools
             return reached;
         }
 
-        // The Uplink run's relays and terminal on the rebuilt map (y is where the beacon search starts; it drops to the floor).
+        // The Uplink run's relays and terminal on the rebuilt map (y is where the beacon search starts; it drops to the floor). Exactly 3
+        // relays as the GDD places them (plan 2026-12-01 task M-1), west to east along the route, spread so they pull the Krew across the map:
+        //  1. a slum roof: the 7.4 to 8.7 m roof of the building at (-34..-28, -8..6), one jet-jump (3.75 m jump + 4.8 m burst = 8.5 m)
+        //     up from the street cell (-26, 0.1, 0) beside it; the roof is also walkable (the controller climbs it from the street);
+        //  2. the overpass: the elevated deck over the avenue's east-west artery at (160, 7.0, 41), reached by a kit-concrete ramp
+        //     from the south (z 13 to 29) or the north (z 53 to 69) and clear of the street under it (6.2 m under the deck);
+        //  3. the megablock row's plaza: the 32 m open square at (426, -1, 62) on the road to the podium.
+        // Splice reach is 7 m across, 4 m up or down, so each is spliced from its own deck or roof and not from the street under it.
         public static ((string name, Vector3 at)[] relays, Vector3 terminal) UplinkSpots() => (new[]
         {
-            ("Relay slums south", new Vector3(-10f, 40f, -40f)),
-            ("Relay slums market", new Vector3(10f, 40f, 30f)),
-            ("Relay link road", new Vector3(77f, 40f, 10f)),
-            ("Relay avenue south", new Vector3(147f, 40f, -40f)),
-            ("Relay megablock plaza", new Vector3(426f, 40f, 62f)),   // M3: the 32 m open square under the big ad structure (was avenue north)
+            ("Relay slum roof", new Vector3(-31f, 40f, -1f)),
+            ("Relay overpass", new Vector3(OverpassX, 40f, OverpassZ)),
+            ("Relay megablock plaza", new Vector3(426f, 40f, 62f)),
         }, new Vector3(485f, 40f, 62f));   // M4: the podium's top deck (floor 5.2 m; 9 m of open deck round it)
+
+        // The overpass (task M-1): a kit-concrete deck 7 m over the avenue's artery (z 36 to 46) with a ramp at each end. Where the demo
+        // has no walkable elevated street at jump height (its High Street is at 18.9 m), this is the one built piece of the route:
+        // slabs and piers with the avenue's own ground material, 6.2 m of headroom under the deck so the mech still walks the artery.
+        public const float OverpassX = 160f, OverpassZ = 41f;
+        const float DeckTop = 7f, DeckHalf = 12f, DeckWidth = 8f, StreetY = -1f, RampRun = 16f;
+
+        // Cables and wires (task M-2): the demos' cable bundles carry mesh colliders, and Bell-E's controller walks up them and along them
+        // in the air 5 m over the avenue (the walk test found a route over one). They are thin props: no collision at all.
+        public static int NoCableColliders(Transform root)
+        {
+            int n = 0;
+            foreach (var c in root.GetComponentsInChildren<Collider>(true).ToArray())
+            {
+                bool cable = false;
+                for (var t = c.transform; t != null && t != root; t = t.parent)
+                    if (t.name.StartsWith("Cable") || t.name.StartsWith("Wire") || t.name.StartsWith("Line0")) { cable = true; break; }
+                if (cable) { Object.DestroyImmediate(c); n++; }
+            }
+            Physics.SyncTransforms();
+            Debug.Log($"[SailOut] NoCableColliders: {n} cable colliders removed");
+            return n;
+        }
+
+        [MenuItem("Metr0niks/SailOut/Remove Cable Colliders (needs M2 scene)")]
+        static void NoCableMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            NoCableColliders(scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform);
+            EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        [MenuItem("Metr0niks/SailOut/Add Overpass (needs M2 scene)")]
+        static void AddOverpassMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            AddOverpass(scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform);
+            EditorSceneManager.SaveScene(scene, M1Path);
+        }
+
+        public static void AddOverpass(Transform root)
+        {
+            var old = root.Find("Overpass"); if (old) Object.DestroyImmediate(old.gameObject);
+            var op = new GameObject("Overpass").transform; op.SetParent(root);
+            var tile = AssetDatabase.LoadAssetAtPath<GameObject>(Terrain + "CityTerrain_Base_10x10.prefab");
+            var mat = tile ? tile.GetComponentInChildren<Renderer>().sharedMaterial : null;
+            GameObject Box(string name, Vector3 centre, Vector3 size, Quaternion rot)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = name; g.transform.SetParent(op);
+                g.transform.SetPositionAndRotation(centre, rot); g.transform.localScale = size; g.isStatic = true;
+                if (mat) g.GetComponent<Renderer>().sharedMaterial = mat;
+                return g;
+            }
+            float z0 = OverpassZ - DeckHalf, z1 = OverpassZ + DeckHalf, t = 0.8f, rise = DeckTop - StreetY;
+            Box("Deck", new Vector3(OverpassX, DeckTop - t / 2, OverpassZ), new Vector3(DeckWidth, t, 2 * DeckHalf), Quaternion.identity);
+            float ang = Mathf.Atan2(rise, RampRun) * Mathf.Rad2Deg, len = Mathf.Sqrt(rise * rise + RampRun * RampRun), s = Mathf.Sin(ang * Mathf.Deg2Rad), c = Mathf.Cos(ang * Mathf.Deg2Rad);
+            // south ramp rises toward +z, north ramp toward -z; each slab's top surface runs from the street to the deck's edge
+            Box("Ramp south", new Vector3(OverpassX, (StreetY + DeckTop) / 2, z0 - RampRun / 2) + new Vector3(0, -c, s) * (t / 2), new Vector3(DeckWidth, t, len + 0.4f), Quaternion.Euler(-ang, 0, 0));
+            Box("Ramp north", new Vector3(OverpassX, (StreetY + DeckTop) / 2, z1 + RampRun / 2) + new Vector3(0, -c, -s) * (t / 2), new Vector3(DeckWidth, t, len + 0.4f), Quaternion.Euler(ang, 0, 0));
+            // piers under the deck's corners, clear of the street, and a low kerb along both deck edges
+            foreach (var px in new[] { -1f, 1f }) foreach (var pz in new[] { z0 + 2.5f, z1 - 2.5f })
+                Box("Pier", new Vector3(OverpassX + px * (DeckWidth / 2 - 0.7f), (DeckTop - t + StreetY - 0.5f) / 2, pz), new Vector3(1.2f, DeckTop - t - StreetY + 0.5f, 1.2f), Quaternion.identity);
+            foreach (var px in new[] { -1f, 1f })
+                Box("Kerb", new Vector3(OverpassX + px * (DeckWidth / 2 - 0.15f), DeckTop + 0.4f, OverpassZ), new Vector3(0.3f, 0.8f, 2 * DeckHalf), Quaternion.identity);
+            Physics.SyncTransforms();
+            Debug.Log($"[SailOut] Overpass: deck {DeckTop} m at ({OverpassX}, {OverpassZ}), ramps {RampRun} m, {ang:0.0} degrees");
+        }
 
         // Maintenance droid spots (plan 2026-12-01, workstream B): kind "repair" (TintBlue) or "overdrive" (Army), broken (slumped, to be
         // fixed first) or idle (floating about its spot). `at` is on the street (checked with ray and sphere tests; the first two of
