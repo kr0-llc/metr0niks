@@ -1,0 +1,265 @@
+{
+ "file": "Wires_and_Cables.blend",
+ "unit_scale": 1.0,
+ "unit_system": "METRIC",
+ "scenes": [
+  "Scene"
+ ],
+ "collections": {
+  "name": "Scene Collection",
+  "objects": 11,
+  "children": []
+ },
+ "objects": 11,
+ "tris": 682180,
+ "unique_meshes": 11,
+ "materials": [
+  "Material",
+  "Pipes_trim",
+  "Wires_trim"
+ ],
+ "assets": [],
+ "rows": [
+  {
+   "name": "Wires_02",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    15.02,
+    0.64,
+    3.77
+   ],
+   "min": [
+    -4.68,
+    5.84,
+    0.25
+   ],
+   "tris": 164684,
+   "mesh": "Wires_02",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_03",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    24.18,
+    3.1,
+    0.38
+   ],
+   "min": [
+    -10.79,
+    1.09,
+    -0.01
+   ],
+   "tris": 184916,
+   "mesh": "Wires_03",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_01",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    11.02,
+    0.42,
+    3.76
+   ],
+   "min": [
+    -4.68,
+    8.36,
+    0.29
+   ],
+   "tris": 81884,
+   "mesh": "Wires_01",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_05",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    4.23,
+    0.53,
+    7.36
+   ],
+   "min": [
+    -0.05,
+    -8.89,
+    0.26
+   ],
+   "tris": 62622,
+   "mesh": "Wires_05",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_04",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    11.4,
+    6.05,
+    0.21
+   ],
+   "min": [
+    -2.85,
+    -6.07,
+    -0.03
+   ],
+   "tris": 79324,
+   "mesh": "Wires_04",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_07",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    4.04,
+    0.21,
+    6.85
+   ],
+   "min": [
+    -0.28,
+    -10.83,
+    -0.0
+   ],
+   "tris": 53286,
+   "mesh": "Wires_07",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_06",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    4.11,
+    0.53,
+    2.44
+   ],
+   "min": [
+    -4.14,
+    -8.89,
+    0.27
+   ],
+   "tris": 23526,
+   "mesh": "Wires_06",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_08",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    3.89,
+    0.23,
+    0.83
+   ],
+   "min": [
+    -4.15,
+    -10.85,
+    0.26
+   ],
+   "tris": 18528,
+   "mesh": "Wires_08",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_06_utility",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    0.56,
+    0.19,
+    0.29
+   ],
+   "min": [
+    -4.7,
+    -8.54,
+    1.98
+   ],
+   "tris": 6896,
+   "mesh": "Wires_06_utility",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Wires_08_utility",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    0.56,
+    0.19,
+    0.24
+   ],
+   "min": [
+    -4.71,
+    -10.83,
+    0.82
+   ],
+   "tris": 6512,
+   "mesh": "Wires_08_utility",
+   "materials": [
+    "Wires_trim",
+    "Pipes_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Plane",
+   "collection": "Scene Collection",
+   "parent": "",
+   "size": [
+    40.0,
+    40.0,
+    0.0
+   ],
+   "min": [
+    -20.0,
+    -20.0,
+    0.0
+   ],
+   "tris": 2,
+   "mesh": "Plane",
+   "materials": [
+    "Material"
+   ],
+   "in_scene": true
+  }
+ ]
+}

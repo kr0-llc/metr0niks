@@ -21,7 +21,21 @@ Proposed decisions (rows in the logs): [GDD-D238](../../decisions/gdd-decisions.
 - **No AI use** (the listing): no pack model or render ever goes to Scenario, Gemini, Trellis or any image or 3D model. Blender and Unity only. The ban on automated migration of AI meshes does not apply: these are bought, hand-made meshes.
 - **Look:** flat shader, palette red, gunmetal, white, grey, sodium orange. The PBR textures are dropped; each pack material name maps to one palette ink in `iz_palette.json`.
 
+### 2.1 Census findings (2026-12-01, `art/hardlight/kit/iz/census/*.json`, Blender 5.3, real-world metres)
+
+The Blender set is on kr0-linux (`~/Downloads/industrial-zone/`, `buildings`, `set`, `wires`, `library`; the library file has no assembled scene, only the same pieces as an asset library). The demo is a catalogue laid out on a plane, not a level. `iz_census.py` lists every object; `iz_sheet.py` renders one flat still each with a 4 m post beside it.
+
+- **Scale is big.** 10 hero assemblies and 47 parts, 26.2M triangles in all (heroes 0.3M to 2.9M each). Steel refinery assembly 117 x 172 x 91 m; mega factory 88 x 115 x 136 m (a whole-hall variant is 351 m long); cooling tower 55 x 76 x 74 m; mega pipes assembly 283 x 24 x 13 m; clarifier assembly 150 x 103 x 23 m; generator B 132 x 50 x 74 m; warehouse 01-02 134 x 76 x 26 m; crane 9 x 60 x 20 m.
+- **The 96 m height limit:** the mega factory (136 m) exports at 70% (62 x 80 x 95 m). Every other hero fits at 100%.
+- **Set dressing:** 38 props, 0.3 to 28 m (barriers, barrels, crates, lights, vents, pipe supports, a crane); cheap, 1k to 134k triangles each. **Cables:** 11 sets, 682k triangles in all: skip for now, rebuild as simple tubes if wanted.
+- **Ground slabs** (Ground_01 to 08, up to 215 x 215 m, 12 to 35 m of relief with pits and ramps, 0.1M to 3.5M triangles): not used in the first pass; their relief does not match a flat voxel street. Decision for K1.
+- **Materials:** 273 names with a clear suffix (`rust_panel`, `metal_panel`, `yellow_panel`, `red_panel`, `concrete_main`, `details_trim`, `basic_*`), so `iz_palette.json` maps about 10 classes to palette inks, not 273.
+- **Risk:** decimating a 2.9M-triangle hero to 40k loses thin pipes. K2 starts with a pilot on the steel refinery, then fixes the budgets (heroes may need 80k).
+- **Layout v2 (this plan, section 3 and the page) is redrawn to these sizes:** pipe canyon 283 m (the pack's own run), furnace zone 117 x 172 m, cooling tower 55 m, bay a 70% mega factory, hall the warehouse assembly (76 x 134 m), tank farm two 54 m clarifier basins. Convoy about 770 m.
+
 ## 3. The layout ("The Works")
+
+Numbers below are the first sketch; where section 2.1 and the page (v2) differ, they win.
 
 One map, seven zones, three missions that each own a spine and share the landmarks. x runs west to east (0 to 600), z south to north (0 to 480). Numbers are the design intent; the compose source is the truth once M2 lands.
 
