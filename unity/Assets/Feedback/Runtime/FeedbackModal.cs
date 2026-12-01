@@ -233,8 +233,8 @@ namespace Metr0niks.Feedback
 
         void Done(string word, bool card)
         {
+            if (card) Close();                             // Close clears Status, so the outcome is set after it
             Status = word; ShowToast(word);
-            if (card) Close();
         }
 
         /// Reads the posts in flight (every frame; tests call it after Send).
