@@ -1,0 +1,95 @@
+{
+  "triage": "2026-12-01-triage-desk-2.md",
+  "at": "2026-12-01T16:46:28.259Z",
+  "summary": "8 new reports: one likely co-op progression blocker on desktop, a SailOut shader bug, a batch of desktop UX/tooling asks, and a difficulty-balance ask kr0 needs to weigh in on.",
+  "groups": [
+    {
+      "id": "onboarding-city-map-garage-sequence",
+      "title": "Dao's city-map-to-garage intro sequence",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261201164304-c486cf57"
+      ],
+      "summary": "Player sketches a specific onboarding beat: Dao's first message, the simplified city-map zoom, garage pulse, and Dao's intro on first 'to metr0niks' click."
+    },
+    {
+      "id": "toon-shader-ads-black",
+      "title": "Ads turn black in toon shader",
+      "kind": "bug",
+      "game": "sailout",
+      "scene": "UndercityRebuild",
+      "reports": [
+        "20261201164304-3ce1b4ad"
+      ],
+      "summary": "Undercity ads lose their texture and render black when the toon shader view is active."
+    },
+    {
+      "id": "public-devconsole-limited-commands",
+      "title": "Limited dev console for public release",
+      "kind": "feature",
+      "game": "desktop",
+      "scene": "",
+      "reports": [
+        "20261201164304-0bf967f1"
+      ],
+      "summary": "Player wants a trimmed dev console in the public build for map-clearing and jumping to specific ops or missions."
+    },
+    {
+      "id": "esc-menu-host-join-code",
+      "title": "Host info and join code in esc menu",
+      "kind": "ux",
+      "game": "desktop",
+      "scene": "",
+      "reports": [
+        "20261201164304-25f8d50f"
+      ],
+      "summary": "Hosting players want their join code and host info surfaced in the esc menu."
+    },
+    {
+      "id": "district-map-not-syncing-on-death",
+      "title": "District map doesn't show teammate's completed mission after I died",
+      "kind": "bug",
+      "game": "desktop",
+      "scene": "",
+      "reports": [
+        "20261201164304-26453d84"
+      ],
+      "summary": "When a player dies mid-mission but their partner finishes it, the district map doesn't reflect the completion, blocking progress to the next stop."
+    },
+    {
+      "id": "first-light-liberation-difficulty",
+      "title": "First Light and Liberation missions feel too hard",
+      "kind": "rule",
+      "game": "desktop",
+      "scene": "",
+      "reports": [
+        "20261201164304-879b0221"
+      ],
+      "summary": "Player asks for easier First Light missions and shorter/lower-health waves in Liberation."
+    },
+    {
+      "id": "level-lighting-layout-performance",
+      "title": "Vertically cramped lighting, lag, and prop placement",
+      "kind": "performance",
+      "game": "desktop",
+      "scene": "",
+      "reports": [
+        "20261201164304-e7a48c8d"
+      ],
+      "summary": "Player likes the lights but finds the space cramped and laggy, and wants ads/hazard barrels placed more logically."
+    },
+    {
+      "id": "f2-feedback-hint",
+      "title": "Show F2 feedback hint",
+      "kind": "ux",
+      "game": "desktop",
+      "scene": "",
+      "reports": [
+        "20261201164304-93f5bd1f"
+      ],
+      "summary": "Player wants a small on-screen reminder that F2 opens the feedback form."
+    }
+  ]
+}
