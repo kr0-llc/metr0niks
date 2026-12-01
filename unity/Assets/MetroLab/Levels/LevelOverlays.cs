@@ -6,7 +6,7 @@ namespace Metr0niks.MetroLab.Levels
 {
     // Overlays for the levels that have no overlay code of their own (Hardlight's and the sandbox): the level's bounds as an
     // outline box and its labelled marks (insertion, uplink, pillars, extraction; the sandbox's crates). The city keeps
-    // MetroOverlays. Both are off until the F2 panel turns them on, so a capture shows the level as it is.
+    // MetroOverlays. Both are off until the F3 panel turns them on, so a capture shows the level as it is.
     public sealed class LevelOverlays : MonoBehaviour
     {
         public bool ShowBounds, ShowLabels;

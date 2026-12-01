@@ -29,11 +29,11 @@ Updated Nov 7, 2026 · architect, for kr0 · A lab, not a build of the GDD's rul
 
 A picker of whole levels (Slice 2, built). P opens the list (click, or Up, Down, Enter). Every level gets the same fly camera, the 6.5 m mech marker (M) and overlays. Nothing is played: no raid runs, no enemies, no driving.
 
-| Level | What loads | Seed | F2 | Look |
+| Level | What loads | Seed | F3 | Look |
 | --- | --- | --- | --- | --- |
 | Hardlight's level (default, loads on Play) | The real district: Hardlight's own generator, views, dressing and ink, through a real `HlRunner` held still, with no title or HUD. Hardlight itself does not change. The Breaker stands at the insertion. The district is Hardlight's one fixed layout (seed 4; `HlRunner.Restart` always builds it), so there is no seed key | none | Overlays (bounds, labelled marks) | Hardlight's |
 | FrameMech sandbox | The test range of `FrameMechPrototype`: floor, blocks, ramp, 8 crates, sun. No mech or guns, so it loads without the FRAME pack | none | Overlays | URP Lit, as in that scene |
-| Procedural city | The generator, kept and maintained: the whole map from a seed, with F2 knobs and presets below, and overlays for networks, zones, labels and the graph | `[` `]`, R | All knobs and presets | Metro Lab's ink |
+| Procedural city | The generator, kept and maintained: the whole map from a seed, with F3 knobs and presets below, and overlays for networks, zones, labels and the graph | `[` `]`, R | All knobs and presets | Metro Lab's ink |
 | Showcase Street *(Slice 3)* | Hand-laid Stage 1, see below; last in the picker | none (`[` `]` step stops) | Row list and labels | Metro Lab's ink |
 
 City settings and seed survive a swap to another level and back.
@@ -79,14 +79,15 @@ Model-drawn words are never cut (`lore/style.md`, Banned; `design/city-planning.
 | `[` `]`, R | Previous, next, random seed (city only; Hardlight's district and the sandbox are fixed) |
 | M, Shift+M | M drops the 6.5 m mech marker where the screen centre meets the level's ground (a pink belt and a pink ground ring make it read among grey crates). It stays put while you fly; M again moves it. Shift+M hides it (Shift is also the fly camera's x4 speed, so a hide while flying fast speeds you up for that frame; harmless). A ground hit more than 60 m along the ray is not used: the marker lands on the ground 40 m ahead of the camera. Once dropped it stays on through level swaps and is re-dropped on each new level's ground. A loading card shows while a level builds (Hardlight's takes about 3 s). The status line under every level names its shots 1 to 5 |
 | K | Skyline on and off (city) |
-| F2 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays. Hardlight and sandbox: bounds and labels |
+| F2 | Feedback: the shared card (screenshot, marks, note), sent as game `metrolab`. |
+| F3 | The level's panel. City: knobs, presets, settings string (Copy, Paste), seed lock, overlays. Hardlight and sandbox: bounds and labels |
 | Tab | Hide the stats panel |
 | P | Level picker |
 | F1, F8, F9, F11 | Hardlight's own keys, live in its level and not changed: F1 flips `TripoKit`, F8 writes the Reduced effects setting, F9 Autopilot (nothing moves while held), F11 flips the ink look v2 (stays on after Play). Open for kr0. The raid's ambience beds and cues are muted in the lab (there is no music: no `HlGame`) (also open) |
 | J, L, V | Showcase: jump list, labels, walk *(Slice 3)* |
 | `[` `]`, 1, 2 | Showcase: previous and next stop, eye shot, hero shot *(Slice 3)* |
 
-## F2 knobs
+## F3 knobs
 
 Source of truth: `MetroSettings.cs`. All integers; flags are 0 or 1, weights 0 to 100. The settings string is `seed=4` plus every knob that differs from Default.
 
@@ -159,7 +160,7 @@ Handoff decision 4, settled by kr0 on 2026-11-07: "A only ... do not change how 
 ## Limits and open questions
 
 - The CLI cannot press keys, so keys are exercised through scripted calls; a person has to feel the walk.
-- Paused review items (2026-11-02): H1 built ends, H2 hard height caps and palettes, H3 a real slum, H4 base ring and spire, H5 colour roles, plus the interchange underside, the city edge, F2 preset clipping and warning UAC1001 (`MetroLabRunner.cs:26`). Slice 3 covers H1, H4 and H5 for what the Showcase shows; Slice 4 tests H3.
+- Paused review items (2026-11-02): H1 built ends, H2 hard height caps and palettes, H3 a real slum, H4 base ring and spire, H5 colour roles, plus the interchange underside, the city edge, F3 preset clipping and warning UAC1001 (`MetroLabRunner.cs:26`). Slice 3 covers H1, H4 and H5 for what the Showcase shows; Slice 4 tests H3.
 - Open for kr0: TDD-D33, Magenta, who leads the State.
 
 ## Tests

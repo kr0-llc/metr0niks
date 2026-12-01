@@ -4,6 +4,7 @@
     "references": [
         "Metr0niks.MetroLab.Gen",
         "Metr0niks.MetroLab.Rendering",
+        "Metr0niks.Feedback",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"

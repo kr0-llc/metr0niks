@@ -22,7 +22,7 @@ namespace Metr0niks.MetroLab
     public sealed class MetroLabRunner : MonoBehaviour
     {
         public int Seed = 4;
-        public MetroSettings Settings = MetroSettings.Default();   // plan knobs (MetroControlsPanel edits them, F2)
+        public MetroSettings Settings = MetroSettings.Default();   // plan knobs (MetroControlsPanel edits them, F3)
         public bool ShowSkyline = true, ShowChunks = true, ShowMetro;   // view knobs: redraw only
         public bool OverlayNetworks, OverlayZones, OverlayLabels, OverlayGraph;
         public float LoadRadius = 320, UnloadRadius = 384;
@@ -30,7 +30,7 @@ namespace Metr0niks.MetroLab
         public Camera Cam;                // Slice 2: set by CityLevel before Start; empty = Camera.main (the scene run on its own)
         public Light Sun;                 // likewise; empty = any directional light, or a new Moon
         public System.Func<MetroPlan> PlanSource;   // a hand-laid plan (Showcase Street); empty = the generator on Settings and Seed
-        public bool NoPanel;              // no F2 controls and no status box (the level draws its own)
+        public bool NoPanel;              // no F3 controls and no status box (the level draws its own)
 
         public MetroPlan Plan { get; private set; }
         public double PlanMs, RegenMs;   // the plan alone; the plan plus the 512 m skyline tiles
@@ -72,6 +72,7 @@ namespace Metr0niks.MetroLab
             if (GetComponent<MetroStreetLights>() == null) gameObject.AddComponent<MetroStreetLights>();
             if (!NoPanel) { panel = GetComponent<MetroControlsPanel>(); if (panel == null) panel = gameObject.AddComponent<MetroControlsPanel>(); }
             if (GetComponent<MetroOverlays>() == null) gameObject.AddComponent<MetroOverlays>();
+            MetroLabFeedback.Ensure(gameObject, this);   // F2: the shared feedback modal
             SetupLook();
             root = new GameObject("chunks").transform; root.SetParent(transform, false);   // under the runner, so a level swap is one destroy
             skyRoot = new GameObject("skyline").transform; skyRoot.SetParent(transform, false);
@@ -348,7 +349,7 @@ namespace Metr0niks.MetroLab
             GUILayout.Label($"Metro Lab  seed {Seed}  {Plan.SizeX} x {Plan.SizeZ} m   {fpsAvg:0} fps");
             GUILayout.Label($"plan {PlanMs:0} ms   chunk {ChunkMedianMs:0.0} ms median, {ChunkMaxMs:0.0} max");
             GUILayout.Label($"{live.Count} live chunks ({pending.Count} queued)   {Triangles:N0} chunk triangles");
-            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M drop 6.5 m marker (Shift+M hide), P levels, K skyline, F2 controls, Tab hide",
+            GUILayout.Label("WASD fly, right-drag look, Q/E down/up, Shift x4, scroll speed. 1 overview, 2 avenue, 3 plaza, 4 interchange, 5 street. [ ] seed, R random, M drop 6.5 m marker (Shift+M hide), P levels, K skyline, F3 controls, F2 feedback, Tab hide",
                 hint ?? (hint = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 }));
             GUILayout.EndArea();
         }

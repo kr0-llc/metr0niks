@@ -6,7 +6,7 @@ namespace Metr0niks.MetroLab.Levels
 {
     // Showcase Street (metrolab-tdd.md section 7, city-planning.md section 8): Stage 1, a hand-laid street of every building type,
     // landmark and point of interest at true scale. A MetroLabRunner given MetroShowcase.Build as its plan source, with its own
-    // F2 panel and status box off. No seed: the level reads its own keys in Frame(): [ ] previous and next stop, J the jump list,
+    // F3 panel and status box off. No seed: the level reads its own keys in Frame(): [ ] previous and next stop, J the jump list,
     // L the labels, V the walk (a mech's eye, 5.8 m, 8 m/s on the macro nav). Shots: 1 eye shot of the stop (48 m out, 16 m up),
     // 2 hero shot (pulled back until the top fits), 3 overview, 4 and 5 the street's ends.
     public sealed class ShowcaseLevel : IMetroLevel
