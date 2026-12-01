@@ -353,7 +353,7 @@ namespace Hardlight.Sim
         bool orbHitsTruck(Orb o)
         {
             if (Truck == null || !Truck.Alive || TruckGap(o.X, o.Z) > 0.5f || o.Y < Truck.Y - 1f || o.Y > Truck.Y + Tune.TruckH) return false;   // the box (web feedback 2026-11-23), was the TruckR cylinder
-            hitTruck(o.Dmg, o.From, o.X, o.Y, o.Z);
+            hitTruck(OrbDamage(o), o.From, o.X, o.Y, o.Z);
             return true;
         }
 

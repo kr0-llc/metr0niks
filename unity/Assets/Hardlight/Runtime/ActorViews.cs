@@ -278,7 +278,7 @@ namespace Hardlight.Runtime
                     tr.rotation = Quaternion.LookRotation(dir); tr.localScale = TracerScale; tr.position -= dir * TracerScale.z * 0.45f;
                 }
                 else if (o.Red) { tr.rotation = Quaternion.LookRotation(new Vector3(o.Vx, o.Vy, o.Vz)); tr.localScale = BoltScale; }   // GDD-D105: a ricochet bolt is a streak
-                else { tr.rotation = Quaternion.identity; tr.localScale = Vector3.one * 1.1f; }
+                else { tr.rotation = Quaternion.identity; tr.localScale = Vector3.one * (1.1f * (1f - 0.8f * Raid.OrbFade(o))); }   // kr0 2026-12-01 (543ed50c): a drone orb shrinks away over the end of its range
             }
             // drop pods (M2): a beam marks where one lands, then the crate falls in over the 3 s marker
             Sync(podCrates, raid.Pods.Count, podRepairMat, cube, 2.6f);
