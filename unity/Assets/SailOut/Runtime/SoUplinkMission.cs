@@ -15,22 +15,28 @@ namespace SailOut
         public Vector3[] Relays;              // map x, y, z (y unused: the beacon drops onto the roof or street below)
         public string[] RelayNames;
         public Vector3 Terminal;              // the Uplink terminal, map metres (y = the podium floor)
-        public float ZoneRadius = 220f, HackSeconds = 60f, HoldSeconds = 2f, Reach = 12f;
+        // GDD, Activate / Charge / Extract: the zone grows from nothing to 55 m over 8 s; with every living mech inside the charge fills in 90 s; the extract prompt runs 6 s.
+        public float ZoneMax = 55f, ZoneGrow = 8f, ChargeSeconds = 90f, ExtractSeconds = 6f, ZoneDown = 12f, ZoneAir = 24f, FarLift = 160f;
         // GDD, The Uplink raid: a splice needs a living mech within 7 m in plan and 4 m up or down, a clear line from its chest, and E held 2.5 s; progress is kept.
         public float SpliceReach = 7f, SpliceHeight = 4f, SpliceSeconds = 2.5f, ActivateReach = 7f, ActivateHeight = 8f, ActivateSeconds = 2f;
         public Material[] KrewScreens, KrewHolos;
 
-        enum Phase { Waiting, Relays, Ready, Hacking, Taken, Failed }
+        enum Phase { Waiting, Relays, Ready, Charging, Extract, Taken, Failed }
         Phase phase = Phase.Waiting;
         readonly List<Beacon> beacons = new List<Beacon>();
         Beacon terminal;
-        float hold, hackT, msgT;
+        float hold, zoneT, charge, extractT, runT, msgT, zoneR;
+        LineRenderer ring; string summary;
 
         // The drones' hooks (SoDrones): a run counter that grows at every (re)start, the splice count, whether the run is on, and Fail.
         public int RunId { get; private set; }
         public int Spliced => beacons.FindAll(b => b.Done).Count;
-        public bool Running => phase == Phase.Relays || phase == Phase.Ready || phase == Phase.Hacking;
-        public bool Over => phase == Phase.Taken || phase == Phase.Failed;
+        public bool Running => phase == Phase.Relays || phase == Phase.Ready || phase == Phase.Charging;
+        public bool Over => phase == Phase.Extract || phase == Phase.Taken || phase == Phase.Failed;
+        public bool Charging => phase == Phase.Charging;
+        public bool ChargeOn => phase == Phase.Charging && zoneT >= ZoneGrow;   // the charge (and the trickle) runs once the zone is full
+        public float Charge => charge;
+        public float ZoneRadiusNow => zoneR;
         public void Fail(string why) { if (!Running) return; phase = Phase.Failed; hold = 0f; Say(why + ". R: run it again.", 999f); }
         string msg;
 
@@ -67,6 +73,7 @@ namespace SailOut
             var k = Keyboard.current;
             if (k != null && !SoInput.Blocked && k.rKey.wasPressedThisFrame) { Restart(); return; }
             msgT -= Time.deltaTime;
+            if (Running) runT += Time.deltaTime;
             bool e = k != null && k.eKey.isPressed && Mech && Mech.Controlled;
             Holding = -1;
 
@@ -82,13 +89,13 @@ namespace SailOut
                     break;
                 }
                 case Phase.Ready:
-                    if (Near(terminal, ActivateReach, ActivateHeight) && e && !(SoHealth.Player && SoHealth.Player.Down)) { hold += Time.deltaTime; if (hold >= ActivateSeconds) StartHack(); }
+                    if (Near(terminal, ActivateReach, ActivateHeight) && e && !(SoHealth.Player && SoHealth.Player.Down)) { hold += Time.deltaTime; if (hold >= ActivateSeconds) Activate(); }
                     else hold = 0f;
                     break;
-                case Phase.Hacking:
-                    hackT += Time.deltaTime;
-                    Glitch(hackT / HackSeconds);
-                    if (hackT >= HackSeconds) Take();
+                case Phase.Charging: StepCharging(Time.deltaTime); break;
+                case Phase.Extract:
+                    extractT -= Time.deltaTime;
+                    if (extractT <= 0f || (k != null && !SoInput.Blocked && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame))) Finish();
                     break;
             }
             foreach (var b in beacons) Pulse(b);
@@ -182,21 +189,26 @@ namespace SailOut
             phase = Phase.Ready;
             terminal.Beam.sharedMaterial.color = Pink * new Color(1, 1, 1, 0.55f); terminal.Light.intensity = 12f;
             foreach (var sr in terminal.Segs) sr.sharedMaterial.color = Pink;
-            Say("All relays spliced. The Uplink terminal is open: go to the pink beam on the podium and hold E to start the hack.");
+            Say("All relays spliced. The Uplink terminal is open: go to the pink beam on the podium and hold E for 2 s to activate it.");
         }
 
-        void StartHack()
+        void Activate()
         {
-            hold = 0f; hackT = 0f; phase = Phase.Hacking;
+            hold = 0f; zoneT = 0f; charge = 0f; zoneR = 0f; phase = Phase.Charging;
+            var dr = SoDrones.Instance;
+            if (dr)
+            {
+                dr.ClearGuards(); dr.StopStream(); dr.CancelResponses(); dr.LiftFarResponses(FarLift);
+            }
             screens.Clear(); zoneLights.Clear();
-            var c = new Vector2(Terminal.x, Terminal.z);
+            var c = new Vector2(TerminalBase.x, TerminalBase.z);
             var level = Levels ? UnityEngine.SceneManagement.SceneManager.GetActiveScene() : default;
             foreach (var root in level.GetRootGameObjects())
             {
                 foreach (var r in root.GetComponentsInChildren<Renderer>())
                 {
                     var p = r.bounds.center;
-                    if (Vector2.Distance(new Vector2(p.x, p.z), c) > ZoneRadius) continue;
+                    if (Vector2.Distance(new Vector2(p.x, p.z), c) > ZoneMax) continue;
                     var own = r.sharedMaterials;
                     bool screen = false;
                     var krew = new Material[own.Length];
@@ -216,10 +228,72 @@ namespace SailOut
                 foreach (var l in root.GetComponentsInChildren<Light>())
                 {
                     var p = l.transform.position;
-                    if (Vector2.Distance(new Vector2(p.x, p.z), c) <= ZoneRadius) zoneLights.Add((l, l.intensity));
+                    if (Vector2.Distance(new Vector2(p.x, p.z), c) <= ZoneMax) zoneLights.Add((l, l.intensity));
                 }
             }
-            Say($"UPLINK HACK STARTED. {screens.Count} screens in the zone. Hold the area for {HackSeconds:0} s.");
+            MakeRing();
+            Say($"UPLINK ACTIVATED. The zone is growing: stay inside it to charge ({ChargeSeconds:0} s). {screens.Count} screens in the zone.");
+        }
+
+        // The zone's ring on the ground: 96 points, each dropped onto whatever is under it near the terminal's floor.
+        void MakeRing()
+        {
+            if (ring) Destroy(ring.gameObject);
+            var go = new GameObject("Uplink zone ring"); go.transform.SetParent(transform);
+            ring = go.AddComponent<LineRenderer>();
+            ring.loop = true; ring.positionCount = 96; ring.useWorldSpace = true; ring.widthMultiplier = 0.9f;
+            ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ring.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { color = Pink };
+            ring.startColor = ring.endColor = Pink;
+            ring.enabled = false;
+        }
+
+        void UpdateRing()
+        {
+            if (!ring) return;
+            ring.enabled = zoneR > 0.5f;
+            if (!ring.enabled) return;
+            var c = TerminalBase;
+            for (int i = 0; i < 96; i++)
+            {
+                float a = i / 96f * Mathf.PI * 2f;
+                var p = new Vector3(c.x + Mathf.Cos(a) * zoneR, c.y + 2f, c.z + Mathf.Sin(a) * zoneR);
+                float y = c.y;
+                if (Physics.Raycast(p + Vector3.up * 30f, Vector3.down, out var h, 90f, SoDrones.LevelMask, QueryTriggerInteraction.Ignore)) y = h.point.y;
+                ring.SetPosition(i, new Vector3(p.x, y + 0.35f, p.z));
+            }
+            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 5f);
+            ring.startColor = ring.endColor = Pink * new Color(1, 1, 1, pulse);
+        }
+
+        // GDD, Inside the zone: within the radius in plan and 12 m above or below the terminal's floor, or in the air up to 24 m above it.
+        public bool Inside(Vector3 p, bool airborne)
+        {
+            var b = TerminalBase;
+            if (new Vector2(p.x - b.x, p.z - b.z).magnitude > zoneR) return false;
+            float dy = p.y - b.y;
+            return Mathf.Abs(dy) <= ZoneDown || (airborne && dy > 0f && dy <= ZoneAir);
+        }
+
+        bool Airborne()
+        {
+            if (!Mech) return false;
+            var cc = Mech.GetComponent<CharacterController>();
+            return cc ? !cc.isGrounded : false;
+        }
+
+        void StepCharging(float dt)
+        {
+            zoneT += dt;
+            zoneR = ZoneMax * Mathf.Clamp01(zoneT / ZoneGrow);
+            UpdateRing();
+            Glitch(charge);
+            if (zoneT < ZoneGrow) return;
+            // the charge: the share of living mechs inside; nobody inside pauses it, it never drains
+            int living = 0, inside = 0;
+            if (Mech && !(SoHealth.Player && SoHealth.Player.Down)) { living = 1; if (Inside(Mech.transform.position, Airborne())) inside = 1; }
+            if (living > 0) charge = Mathf.Min(1f, charge + dt / ChargeSeconds * inside / living);
+            if (charge >= 1f) Charged();
         }
 
         // Flicker every screen in the zone and cut it to Krew content for a moment, more often as the hack climbs.
@@ -242,13 +316,39 @@ namespace SailOut
             foreach (var (l, i) in zoneLights) if (l) l.intensity = i * (Random.value < 0.1f ? 0.1f : Random.Range(0.7f, 1.4f));
         }
 
-        void Take()
+        // 100%: the Uplink goes Krew (screens, lights, UPL1NK TAKEN) and the extract prompt runs.
+        void Charged()
         {
-            phase = Phase.Taken;
+            phase = Phase.Extract; extractT = ExtractSeconds; charge = 1f;
             foreach (var s in screens) { if (!s.R) continue; s.R.sharedMaterials = s.Krew; mpb.Clear(); mpb.SetFloat("_Boost", 1.4f); s.R.SetPropertyBlock(mpb); }
             foreach (var (l, i) in zoneLights) if (l) { l.intensity = i; l.color = Pink; }
             terminal.Done = true;
-            Say("UPLINK TAKEN. The Krew owns the Undercity's signal. Mission complete. R: run it again.", 999f);
+            Say("UPLINK TAKEN. The Krew owns the Undercity's signal. Press Enter to extract.", 999f);
+        }
+
+        // Enter or the 6 s running out: the run ends with its summary.
+        void Finish()
+        {
+            phase = Phase.Taken;
+            var dr = SoDrones.Instance;
+            int m = (int)runT / 60;
+            summary = $"Time {m}:{runT - m * 60f:00.0}    Drones downed {(dr ? dr.Kills : 0)}    Armour left {(SoHealth.Player ? SoHealth.Player.Hp.ToString("0") : "-")} / {(SoHealth.Player ? SoHealth.Player.Max.ToString("0") : "-")}";
+            Say("EXTRACTED. " + summary + ". R: run it again.", 999f);
+        }
+
+        // Dev (console `uplink activate`, `uplink charge`): activate from anywhere once the relays are done; set the charge.
+        public string DevActivate()
+        {
+            if (phase == Phase.Relays) foreach (var b in beacons.ToArray()) if (!b.Done) Splice(b);
+            if (phase == Phase.Ready) Activate();
+            return "phase " + phase;
+        }
+        public string DevCharge(float f)
+        {
+            if (phase != Phase.Charging) return "not charging (phase " + phase + ")";
+            charge = Mathf.Clamp01(f);
+            if (charge >= 1f) Charged();
+            return $"charge {charge * 100f:0}%";
         }
 
         void Restart()
@@ -258,7 +358,8 @@ namespace SailOut
             screens.Clear(); zoneLights.Clear();
             foreach (var b in beacons) if (b.Root) Destroy(b.Root.gameObject);
             if (terminal != null && terminal.Root) Destroy(terminal.Root.gameObject);
-            beacons.Clear(); terminal = null; hold = 0f; hackT = 0f;
+            beacons.Clear(); terminal = null; hold = 0f; zoneT = 0f; charge = 0f; zoneR = 0f; runT = 0f; extractT = 0f; summary = null;
+            if (ring) Destroy(ring.gameObject);
             if (Levels) Levels.Spawn();
             SoMaintDroid.ResetAll();   // R brings the droids back
             Setup();
@@ -284,13 +385,18 @@ namespace SailOut
             int done = beacons.FindAll(b => b.Done).Count;
             switch (phase)
             {
-                case Phase.Relays: title = $"<color=#5cf2ff>RELAYS {done} / {beacons.Count}</color>"; line = NextHint(); break;
-                case Phase.Ready: title = "<color=#ff4f9a>UPLINK OPEN</color>"; line = $"Terminal {Dist(terminal):0} m: hold E in the pink ring ({ActivateSeconds:0} s)"; break;
-                case Phase.Hacking:
-                    float left = Mathf.Max(0f, HackSeconds - hackT);
-                    title = $"<color=#ff4f9a>UPLINK HACK  {(int)left / 60}:{(int)left % 60:00}</color>"; line = $"Krew signal {hackT / HackSeconds * 100f:0}%"; break;
+                case Phase.Relays: title = $"<color=#5cf2ff>SPLICE {done} OF {beacons.Count}</color>"; line = NextHint(); break;
+                case Phase.Ready: title = "<color=#ff4f9a>ACTIVATE THE UPLINK</color>"; line = $"Terminal {Dist(terminal):0} m: hold E in the pink ring ({ActivateSeconds:0} s)"; break;
+                case Phase.Charging:
+                {
+                    title = $"<color=#ff4f9a>HOLD THE ZONE  {charge * 100f:0}%</color>";
+                    bool grown = zoneT >= ZoneGrow, inZone = Mech && Inside(Mech.transform.position, Airborne());
+                    line = !grown ? $"The zone is growing ({zoneR:0} / {ZoneMax:0} m)" : inZone ? "Charging: stay in the ring, drones are coming" : "Paused: get back inside the ring";
+                    break;
+                }
+                case Phase.Extract: title = $"<color=#ff4f9a>EXTRACT  {Mathf.Max(0f, extractT):0}</color>"; line = "UPL1NK TAKEN. Press Enter to go now"; break;
                 case Phase.Failed: title = "<color=#ff4f9a>RUN FAILED</color>"; line = "Bell-E is down. R: run it again"; break;
-                default: title = "<color=#ff4f9a>UPL1NK TAKEN</color>"; line = "Mission complete. R: run it again"; break;
+                default: title = "<color=#ff4f9a>UPL1NK TAKEN</color>"; line = "Extracted. R: run it again"; break;
             }
             GUI.Label(new Rect(box.x, box.y + 8, box.width, 40), title, big);
             GUI.Label(new Rect(box.x, box.y + 50, box.width, 30), line, small);
@@ -299,10 +405,18 @@ namespace SailOut
                 var bar = new Rect(box.x + 80, box.yMax - 10, (box.width - 160) * Mathf.Clamp01(hold / (phase == Phase.Ready ? ActivateSeconds : SpliceSeconds)), 5);
                 GUI.DrawTexture(bar, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Pink, 0, 0);
             }
-            if (phase == Phase.Hacking)
+            if (phase == Phase.Charging)
             {
-                var bar = new Rect(box.x + 20, box.yMax + 6, (box.width - 40) * hackT / HackSeconds, 6);
+                var bar = new Rect(box.x + 20, box.yMax + 6, (box.width - 40) * charge, 6);
                 GUI.DrawTexture(bar, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Pink, 0, 0);
+            }
+            if (phase == Phase.Taken && summary != null)
+            {
+                var b2 = new Rect(w * 0.5f - 420, UnityEngine.Screen.height / sc * 0.38f, 840, 150);
+                GUI.DrawTexture(b2, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0.04f, 0.02f, 0.06f, 0.85f), 0, 0);
+                GUI.Label(new Rect(b2.x, b2.y + 14, b2.width, 50), "<color=#ff4f9a>UPL1NK TAKEN</color>", big);
+                GUI.Label(new Rect(b2.x, b2.y + 76, b2.width, 30), summary, small);
+                GUI.Label(new Rect(b2.x, b2.y + 106, b2.width, 30), "R: run it again", small);
             }
             DrawBeamLabels(sc);
             if (msgT > 0f && !string.IsNullOrEmpty(msg))
@@ -312,7 +426,7 @@ namespace SailOut
         // Each beam's label stands in the sky with its name and distance, until it is spliced (the locked terminal's too).
         void DrawBeamLabels(float sc)
         {
-            var cam = Camera.main; if (!cam || phase == Phase.Hacking || Over) return;
+            var cam = Camera.main; if (!cam || phase == Phase.Charging || Over) return;
             var all = new List<Beacon>(beacons); if (terminal != null) all.Add(terminal);
             foreach (var b in all)
             {

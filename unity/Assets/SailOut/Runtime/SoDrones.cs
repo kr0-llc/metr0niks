@@ -58,6 +58,13 @@ namespace SailOut
         // R-5 calls this at the activation: every response group not yet landed is cancelled (the units on the ground fight on; R-5 lifts the far ones).
         public void CancelResponses() { foreach (var r in responses) r.Cancelled = true; }
 
+        // R-5 calls this at the activation, after CancelResponses: every response unit this far or farther from the mech lifts off paying nothing; the nearer ones fight on.
+        public void LiftFarResponses(float metres)
+        {
+            if (!Mech) return;
+            foreach (var r in responses) foreach (var u in r.Units) if (Live(u) && Vector3.Distance(u.transform.position, Mech.transform.position) >= metres) u.LiftOff();
+        }
+
         // R-5 calls this at the activation: relay guards and their response drones leave (lift off), waking nothing as they go, and none come back this run.
         public void ClearGuards()
         {
@@ -143,6 +150,7 @@ namespace SailOut
 
             StepResponses(dt);
             StepGuards(dt);
+            StepTrickle(dt);
 
             if (!StreamOn || StreamHeld) return;   // a held stream sends no group and earns no credit
             Credits = Mathf.Min(CreditCap, Credits + CreditRate * dt);
@@ -154,7 +162,7 @@ namespace SailOut
         {
             runId = Mission.RunId; failText = null; banner = 0f; Kills = 0;
             ClearDrones(false);
-            responses.Clear(); guards.Clear(); guardsOff = false;
+            responses.Clear(); guards.Clear(); guardsOff = false; trickleT = 0f; trickleNext = TrickleEvery; trickle.Clear(); TrickleLanded = 0;
             foreach (var o in orbs) if (o.Live) Recycle(o);
             SoHealth.Player.Hp = SoHealth.Player.Max;
             StreamOn = true; Credits = StartCredits; NextTry = FirstTry; opener = true;
@@ -476,6 +484,32 @@ namespace SailOut
             if (response) d.HoldFire = 0f;
             d.Setup(anim, ModelYaw);
             return d;
+        }
+
+        // ------------------------------------------------------------------ the charge trickle (R-5): the stream's return while the zone charges, riot drones only (no walkers, no boss adds)
+
+        // GDD, Charge: drones land 80 to 120 m from the terminal every 8 s, one more a drop for every 20 s since it started, at most 4 of its own alive.
+        public const float TrickleEvery = 8f, TrickleStep = 20f, TrickleLo = 80f, TrickleHi = 120f;
+        public const int TrickleAlive = 4;
+        readonly List<SoDrone> trickle = new List<SoDrone>();
+        float trickleT, trickleNext;
+        public float TrickleSeconds => trickleT;
+        public int TrickleLanded { get; private set; }
+
+        void StepTrickle(float dt)
+        {
+            if (!Mission || !Mission.ChargeOn) return;
+            trickleT += dt; trickleNext -= dt;
+            if (trickleNext > 0f) return;
+            trickleNext = TrickleEvery;
+            trickle.RemoveAll(u => !Live(u));
+            int n = Mathf.Min(1 + Mathf.FloorToInt(trickleT / TrickleStep), TrickleAlive - trickle.Count);
+            if (n <= 0) return;
+            var origin = Mission.TerminalBase;
+            var all = Sample(origin, Vector3.forward, 180f, TrickleLo, TrickleHi, origin + Vector3.up * 2.6f).FindAll(c => Flat(c.Pos, Mech.transform.position) >= 30f);
+            var spot = all.Count > 0 ? all[Random.Range(0, all.Count)].Pos : origin + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * 100f + Vector3.up * 12f;
+            LandGroup(spot, n, false, false, trickle);
+            TrickleLanded += n;
         }
 
         // ------------------------------------------------------------------ the drones' orbs (the pack's missile mesh, pink)

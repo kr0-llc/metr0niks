@@ -254,12 +254,12 @@ namespace SailOut
             SoSettings.Mouse = f; return "sens " + SoSettings.Mouse.ToString("0.##", Inv);
         }
 
-        [SoCommand("uplink", "drive the Uplink mission: relays (splice all), splice <n>, start (hack), win, reset", Args = "relays|splice|start|win|reset")]
+        [SoCommand("uplink", "drive the Uplink mission: relays (splice all), splice <n>, activate, charge <0-1>, win, reset", Args = "relays|splice|activate|charge|win|reset")]
         static string Uplink(string[] a)
         {
             var m = UnityEngine.Object.FindFirstObjectByType<SoUplinkMission>();
             if (!m) return "no SoUplinkMission here (load the SailOutUplink scene)";
-            if (a.Length == 0) return "uplink relays|start|win|reset";
+            if (a.Length == 0) return "uplink relays|activate|charge|win|reset";
             const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic;
             var t = typeof(SoUplinkMission);
             object Get(string n) => t.GetField(n, F).GetValue(m);
@@ -282,10 +282,15 @@ namespace SailOut
                     if (phase() == "Relays" && !(bool)l[n - 1].GetType().GetField("Done").GetValue(l[n - 1])) Call("Splice", l[n - 1]);
                     return "phase " + phase();
                 }
-                case "start": Relays(); if (phase() == "Ready") Call("StartHack"); return "phase " + phase();
-                case "win": Relays(); if (phase() == "Ready") Call("StartHack"); if (phase() == "Hacking") Call("Take"); return "phase " + phase();
+                case "start": case "activate": return m.DevActivate();
+                case "charge":
+                {
+                    if (a.Length < 2 || !Num(a[1], out float c)) return "uplink charge <0-1>";
+                    return m.DevCharge(c);
+                }
+                case "win": m.DevActivate(); return m.DevCharge(1f);
             }
-            return "uplink relays|start|win|reset";
+            return "uplink relays|activate|charge|win|reset";
         }
 
         // ---------------------------------------------------------------- set and get
