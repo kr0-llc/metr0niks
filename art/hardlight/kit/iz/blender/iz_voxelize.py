@@ -16,11 +16,12 @@ maxgap = int(argv[3]) if len(argv) > 3 else 6
 
 INKS = ["Slate", "Rust", "Ochre", "Stone", "Podium", "AwnRed", "Indigo"]   # indices 1..: gunmetal, sodium orange, sodium light, grey, trim, red, (spare)
 def klass(mat):
+    # Foundry palette: gunmetal Slate is the mass; Rust only for pipes and rust_basic; Ochre for yellow; Stone concrete; AwnRed red and barrels; Podium trims and beams
     n = (mat.name if mat else "").lower()
     if "red" in n or "barrel_b" in n: return "AwnRed"
     if "yellow" in n: return "Ochre"
-    if "rust" in n: return "Rust"
-    if "trim" in n or "details" in n or "beams" in n: return "Podium"
+    if "rust_basic" in n or ("pipe" in n and "support" not in n and "trim" not in n and "rust" in n): return "Rust"
+    if "trim" in n or "details" in n or "beams" in n or "support" in n: return "Podium"
     if "concrete" in n or "ground" in n: return "Stone"
     return "Slate"
 
@@ -79,4 +80,5 @@ for z in range(D):
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 json.dump(shape, open(out, "w"), separators=(",", ":"))
 filled = int((grid > 0).sum())
-print("iz_voxelize:", name, "grid", int(W), int(D), int(H), "voxels", filled, "bytes", os.path.getsize(out))
+share = {INKS[i - 1]: round(100.0 * int((grid == i).sum()) / max(filled, 1)) for i in range(1, len(INKS) + 1)}
+print("iz_voxelize:", name, "grid", int(W), int(D), int(H), "voxels", filled, "bytes", os.path.getsize(out), "ink%", share)

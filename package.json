@@ -10,6 +10,7 @@
     "firebase:pull": "node tools/web/firebase-pull.mjs",
     "feedback:route": "node tools/web/feedback-route.mjs",
     "utest": "node tools/utest/utest.mjs",
+    "iz:bake": "python3 tools/maps/iz_bake.py",
     "simtest": "node tools/simtest/simtest.mjs",
     "editor:slot": "node tools/editors/slot.mjs",
     "web:deploy": "bash tools/web/deploy-firebase.sh",

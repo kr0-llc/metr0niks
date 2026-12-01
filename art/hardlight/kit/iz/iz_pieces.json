@@ -1,0 +1,135 @@
+[
+ {
+  "piece": "Steel_refinery_assembly",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "furnace"
+ },
+ {
+  "piece": "Cooling_tower_assembly",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "reactor"
+ },
+ {
+  "piece": "Mega_pipes_01-06_assembly",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "canyon"
+ },
+ {
+  "piece": "Warehouse_01-02_assembly",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "hall"
+ },
+ {
+  "piece": "Generator_B_assembly",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "generator hall"
+ },
+ {
+  "piece": "Clarifier_assembly",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "tank farm"
+ },
+ {
+  "piece": "Mega_factory_assembly",
+  "file": "buildings",
+  "scale": 0.68,
+  "maxgap": 6,
+  "zone": "bay"
+ },
+ {
+  "piece": "Crane",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "apron"
+ },
+ {
+  "piece": "Grain_terminal_02",
+  "file": "buildings",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "conveyor yard"
+ },
+ {
+  "piece": "Barrier_01",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Barrier_02",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Barrels_A_02",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Barrels_B_01",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Crates_01",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Lights_C_02",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Vents_04",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Greeble_A_02",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Greeble_B_02",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ },
+ {
+  "piece": "Crane",
+  "file": "set",
+  "scale": 1,
+  "maxgap": 6,
+  "zone": "props"
+ }
+]
