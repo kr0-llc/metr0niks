@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 
 export const DEFAULT_SECS = 15;
 export const SHARD_OVERHEAD = 22;
-export const ALWAYS_SIM = ['HardlightGoldenHashTests', 'HardlightCoopReplayTests', 'NetCoreTests'];
+export const ALWAYS_SIM = ['HardlightGoldenHashTests', 'HardlightCoopReplayTests', 'NetCoreTests', 'NetCoreRaidTests', 'NetCoreRaidPauseTests'];   // NetCoreTests split 2026-12-01 (d4e9013fc)
 // A changed type that this many test classes name (HlTune, Raid, HlGame) picks only the tests that name a member that changed
 // (kr0 2026-12-01, "can these tests be faster?": one hazard constant in HlTune picked ~140 classes, 45 minutes).
 export const WIDE_TYPE = 25;

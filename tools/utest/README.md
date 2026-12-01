@@ -19,7 +19,7 @@ time without running anything. Other flags: `--since <ref>`, `--jobs N`
 `--changed` picks a class when its file changed, when it mentions (whole word)
 a type declared in a changed non-test file, or, for changes under `Sim/`,
 `Net/` or `Assets/Core/`, the guards HardlightGoldenHashTests,
-HardlightCoopReplayTests and NetCoreTests. Each pick prints its reason.
+HardlightCoopReplayTests and the three NetCore classes (NetCoreTests, NetCoreRaidTests, NetCoreRaidPauseTests). Each pick prints its reason.
 Changes to assets, shaders or scenes are not mapped: it warns, use `--class`.
 
 **Wide types pick by member** (kr0 2026-12-01, "can these tests be faster?"). A changed type that 25 or more test classes name
