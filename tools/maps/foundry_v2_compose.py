@@ -27,8 +27,39 @@ def deck(id, x0, z0, x1, z1, y, zone, ang=0):
     decks.append(d)
 def ramp(id, kind, a, b, w, zone):
     ramps.append({"id": id, "kind": kind, "zone": zone, "from": list(a), "to": list(b), "w": w})
+IZ = "_IndustrialZone/Meshes/"
+PF1 = "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/"
+PF2 = "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/"
+BLD, PRT, GND = IZ + "HERO_Buildings_2K/", IZ + "HERO_Buildings_Parts_2K/", IZ + "HERO_Ground_Assts_2K/"
+# real asset path (relative to Assets, in kr0's packs) for every piece name; verified on disk
+PATHS = {
+    "AssaultMech": PF1 + "Assault Robot/Prefab/AssaultMech.prefab",
+    "MechBiped_AllInOne": PF1 + "Mech Biped/Prefabs/AllInOneVersion/MechBiped_AllInOne.prefab",
+    "TransportMech": PF1 + "Transport Mech/Prefabs/TransportMech.prefab",
+    "QuadrapedMech_Army": PF2 + "QuadrapedMech_Army.prefab",
+    "QuadrapedMech_DesertDamo": PF2 + "QuadrapedMech_DesertDamo.prefab",
+    "QuadrapedMechAllWeapons_Army": PF2 + "QuadrapedMechAllWeapons_Army.prefab",
+    "MissileRackRight_Army": PF2 + "MissileRackRight_Army.prefab",
+    "Evaporator_01": GND + "Evaporator_01.fbx", "Evaporator_02": GND + "Evaporator_02.fbx",
+    "Generator_A_01": PRT + "Generator_A_01.fbx",
+    "Steel_refinery_01-02": PRT + "Steel_refinery_01-02.fbx",
+    "Mega_pipes_01-06_assembly": BLD + "Mega_pipes_01-06_assembly.fbx",
+    "Lights_C_02": IZ + "Lights_C/Lights_C_02.fbx", "Crates_01": IZ + "Crates/Crates_01.fbx", "Barrels_B_01": IZ + "Barrels_B/Barrels_B_01.fbx",
+    "Antenna_": GND + "Antenna_.fbx", "Crane": GND + "Crane.fbx", "Oil_plant": GND + "Oil_plant.fbx", "Ground_04_a": GND + "Ground_04_a.fbx",
+    "Mega_pipes_01": PRT + "Mega_pipes_01.fbx",
+}
+for _n in ("Mega_factory_assembly", "Mega_factory_assembly_02", "Steel_refinery_assembly", "Grain_terminal_assembly", "Generator_B_assembly", "Clarifier_assembly", "Cooling_tower_assembly"):
+    PATHS[_n] = BLD + _n + ".fbx"
+for _n in ("Steel_refinery_03", "Steel_refinery_04", "Steel_refinery_05", "Steel_refinery_06", "Steel_refinery_07"):
+    PATHS[_n] = PRT + _n + ".fbx"
+# guessed names -> real piece (Tank_car, Stack_tall and the pipe assemblies have no exact asset in the packs)
+RENAME = {"Steel_refinery_01": "Steel_refinery_01-02", "Steel_refinery_02": "Steel_refinery_01-02", "Antenna": "Antenna_",
+          "Tank_car": "Evaporator_01", "Stack_tall": "Evaporator_02", "Generator_A_part": "Generator_A_01", "Weapon_rack": "MissileRackRight_Army",
+          "ProtoFactor_Quadruped": "QuadrapedMechAllWeapons_Army"}
+for _i in range(1, 7): RENAME["Mega_pipes_0%d_assembly" % _i] = "Mega_pipes_01-06_assembly"
 def piece(name, x, z, fw, fd, zone, rot=0, y=0, role="", tint=None):
-    p = {"piece": name, "zone": zone, "x": x, "z": z, "y": y, "rot": rot, "fp": [fw, fd]}
+    name = RENAME.get(name, name)
+    p = {"piece": name, "path": PATHS[name], "zone": zone, "x": x, "z": z, "y": y, "rot": rot, "fp": [fw, fd]}
     if role: p["role"] = role
     if tint: p["tint"] = tint
     pieces.append(p)
@@ -86,12 +117,12 @@ for side, (z8a, z8b, z16a, z16b, zst) in {"s": (300, 306, 306, 312, 303), "n": (
     ramp("hall_stair_w_" + side, "stairs", (554, zst, 0), (570, zst, 8), 4, "war_works"); ramp("hall_stair_e_" + side, "stairs", (886, zst, 0), (870, zst, 8), 4, "war_works")
     ramp("hall_stair16_w_" + side, "stairs", (590, zst, 8), (606, zi, 16), 4, "war_works"); ramp("hall_stair16_e_" + side, "stairs", (850, zst, 8), (834, zi, 16), 4, "war_works")
 STATIONS = [
-    (595, "1 frame jigs", "ProtoFactor_Frame", "bare ProtoFactor frames, armour and weapons hidden"),
-    (645, "2 armour crane", "ProtoFactor_Frame", "a crane lowering armour plates onto a frame"),
-    (695, "3 weapon fitting", "ProtoFactor_Frame", "cannon, missile-rack and gatling prefabs on racks beside half-armed mechs"),
-    (745, "4 paint and inspection", "ProtoFactor_Quadruped", "red light"),
-    (795, "5 test bay", "ProtoFactor_Quadruped", "a finished quadruped under lights"),
-    (845, "6 rollout", "ProtoFactor_Quadruped", "rows of finished machines rolling out through the north doors"),
+    (595, "1 frame jigs", "AssaultMech", "bare ProtoFactor frames, armour and weapons hidden"),
+    (645, "2 armour crane", "MechBiped_AllInOne", "a crane lowering armour plates onto a frame"),
+    (695, "3 weapon fitting", "TransportMech", "cannon, missile-rack and gatling prefabs on racks beside half-armed mechs"),
+    (745, "4 paint and inspection", "QuadrapedMech_Army", "red light"),
+    (795, "5 test bay", "QuadrapedMechAllWeapons_Army", "a finished quadruped under lights"),
+    (845, "6 rollout", "QuadrapedMech_DesertDamo", "rows of finished machines rolling out through the north doors"),
 ]
 war_line = []
 for x, name, prefab, note in STATIONS:
