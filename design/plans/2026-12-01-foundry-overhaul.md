@@ -59,6 +59,17 @@ One map, seven zones, three missions that each own a spine and share the landmar
 
 Filler between zones (warehouses west of the furnace, worker blocks in the south-east, the scrap yard in the north-west) keeps every street 20 m and every lane the width its mission asks for.
 
+### 3.0 Look targets (kr0's references, 2026-12-01)
+
+kr0's picks, links only (no image is copied into the repo or sent to any image model): Daniel Sklar's [foundry hall](https://cdnb.artstation.com/p/assets/images/images/003/634/643/large/daniel-sklar-foundry.jpg?1475846635) and [projects](https://danielskl.artstation.com/projects) ([The Core Must Fall](https://danielskl.artstation.com/projects/JrLg1D), [Corridor A113](https://danielskl.artstation.com/projects/rlnyyL)), Oleg Zherebin's [refinery depths](https://cdna.artstation.com/p/assets/images/images/050/052/482/large/oleg-zherebin-frame10.jpg?1653956054) and [casting floor](https://cdnb.artstation.com/p/assets/images/images/050/053/089/large/oleg-zherebin-highres3.jpg?1653957911), the [pack's own key art](https://blenderartists.org/uploads/default/original/4X/d/3/5/d35badfa7a8cc22b0b778db13e536692ed9237e1.jpeg), an [industrial canyon](https://media.fab.com/image_previews/gallery_images/cc94a0e8-8b2c-4503-a569-0f855c59c30e/756c0819-dae2-4e2b-9273-ba508afd62ab.jpg), a [stack skyline](https://media.craiyon.com/2025-07-21/WyJhhME7QeObhyy4b20T8A.webp) and a [Pinterest pin](https://www.pinterest.com/pin/88453580157363868/). Mining reads right; space-station gleam does not ("too spacey").
+
+What that means for Foundry 2, in our flat palette and 1 m voxels:
+- **Skyline:** a forest of tall thin stacks and chimneys receding into haze on every horizon, smoke columns from some; nothing cleaner than gunmetal and grey. Build: 60 to 90 m stack prims along the map's inner edge and in the filler blocks, the existing smog and fog for depth.
+- **Pipe canyon:** a deep slot, not an open lane: walls 30 to 50 m on both sides, pipes crossing overhead at several heights (14, 22, 32 m), cold grey light with warm sodium points. Build: raise the canyon fillers, add crossing pipe prims above the 12 m headroom.
+- **Casting hall and furnace:** a dark gunmetal interior lit by molten sodium orange from below: hanging ladles and crane hooks, catwalks at two levels, light shafts from a clerestory, vehicles and props at mech scale. Build: ladle and hook prims under the hall roof, two catwalk decks, the slag pours as the hall's light.
+- **Refinery depths:** dense layered decks round round vessels, warm light down in the gaps, dark tops. The voxelized refinery already has the decks; the look pass adds the warm glow.
+- **Avoid:** teal or neon light strips, clean white panels, sci-fi gloss, open empty plazas outside the Warden's floor.
+
 ### 3.1 Convoy: "The Slag Run", about 820 m (today 1,248 m)
 
 Route: depot (60, 80), east through the pipe canyon to (400, 80), north through the casting hall to (400, 340), east along the north lane to (578, 340), south into the assembly bay dock (578, 305). Three legs, two turns, no doubling back. At 3 m/s the truck rolls for 4:35; with five stops the target is the GDD's 10 to 12 minutes.
