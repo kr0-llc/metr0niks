@@ -94,6 +94,12 @@ html{scroll-behavior:smooth}
 .hero2 h2{margin-bottom:14px!important}
 .pill.side{position:absolute;right:max(16px,3vw);bottom:20px;z-index:3}
 @media(max-width:640px){.pill.side{right:auto;left:50%;transform:translateX(-50%);bottom:56px}.pill.side:hover{transform:translateX(-50%)}}
+.pill.side{position:fixed;right:auto;left:calc(max(14px,env(safe-area-inset-left,0px)) + 56px);bottom:max(14px,env(safe-area-inset-bottom,0px));height:44px;padding:0 18px;font-size:19px;z-index:79;opacity:0;pointer-events:none;transform:none}
+.pill.side.show{opacity:1;pointer-events:auto;animation:pillin .9s steps(1) 1}
+.pill.side:hover,.pill.side:focus-visible{transform:translateX(3px)}
+@keyframes pillin{0%{opacity:0;transform:translateX(-10px)}12%{opacity:1;transform:translateX(8px);filter:hue-rotate(80deg) saturate(2)}24%{opacity:.2;transform:translateX(-5px)}38%{opacity:1;transform:translateX(4px);clip-path:inset(0 0 50% 0)}52%{opacity:.4;transform:none;clip-path:inset(0)}66%{opacity:1;transform:translateX(-2px);filter:contrast(1.5)}100%{opacity:1;transform:none;filter:none;clip-path:none}}
+@media(max-width:640px){.pill.side{left:calc(max(14px,env(safe-area-inset-left,0px)) + 56px);bottom:max(14px,env(safe-area-inset-bottom,0px));transform:none}.pill.side:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.pill.side.show{animation:none}}
 </style><noscript><style>.in2{opacity:1}.down{opacity:.85}</style></noscript></head><body>
 <main class="hero">
   <div class="scene"></div><div class="neon a"></div><div class="neon b"></div><div class="neon c"></div><div class="fog"></div><canvas id="fx"></canvas><div class="flash"></div><div class="shade"></div>
@@ -138,7 +144,7 @@ html{scroll-behavior:smooth}
 })();
 </script>
 <script>(function(){var s=document.getElementById('play'),b=document.getElementById('bg2'),cue=document.getElementById('cue'),by=document.getElementById('by1'),msg=document.querySelector('.in2'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-var shown=false;function show(){if(shown||!msg)return;shown=true;msg.classList.add('vis');if(!reduce)setTimeout(function(){msg.classList.add('gl2')},1600)}
+var pill=document.querySelector('.pill.side');var shown=false;function show(){if(shown||!msg)return;shown=true;msg.classList.add('vis');if(!reduce)setTimeout(function(){msg.classList.add('gl2')},1600);setTimeout(function(){if(pill)pill.classList.add('show')},reduce?0:2600)}
 function f(){var y=scrollY,v=innerHeight,fade=Math.max(0,1-y/(v*.18));if(by)by.style.opacity=fade;if(cue){if(y>8){cue.classList.add('gone');cue.classList.remove('show')}}
 var r=s.getBoundingClientRect();if(msg&&r.top<v*.6&&r.bottom>0)show();if(r.bottom<0||r.top>v)return;if(!reduce)b.style.transform='translateY('+((r.top-v*.2)*-.18)+'px)'}
 addEventListener('scroll',f,{passive:true});f();
