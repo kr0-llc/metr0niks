@@ -62,6 +62,8 @@
   "pz.none": "Ninguna",
   "pz.pausedby": "PAUSA DE {0}",
   "pz.keepsrunning": "La misión sigue · blindaje {0}",
+  "pz.roomcode": "Código de sala {0}",
+  "pz.f2hint": "F2 · enviar comentarios",
   "pz.savecode": "CÓDIGO",
   "pz.copied": "COPIADO",
   "pz.copiedline": "copiado {0}",

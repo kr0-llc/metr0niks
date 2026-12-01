@@ -61,6 +61,8 @@
   "pz.none": "None",
   "pz.pausedby": "PAUSED BY {0}",
   "pz.keepsrunning": "The mission keeps running · armour {0}",
+  "pz.roomcode": "Room code {0}",
+  "pz.f2hint": "F2 · send feedback",
   "pz.savecode": "SAVE CODE",
   "pz.copied": "COPIED",
   "pz.copiedline": "copied {0}",

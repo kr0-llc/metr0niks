@@ -18,7 +18,7 @@ namespace Hardlight.Runtime.Ui
         HlGame game;
         public RectTransform Root { get; private set; }     // the juicer slides this in
         public RectTransform Card { get; private set; }     // the mission note
-        public Text LevelLine, Warning, NetLine, CodeLine;
+        public Text LevelLine, Warning, NetLine, CodeLine, RoomLine;
         /// GDD-D185 (6): the mission's condition and twist under the mission note, each a name and its line. The twist row hides on a Convoy or a Sabotage.
         public Text ConditionName, ConditionDesc, TwistName, TwistDesc;
         public RectTransform Modifiers { get; private set; }
@@ -65,6 +65,8 @@ namespace Hardlight.Runtime.Ui
             var menu = HlUi.Img(Root, "Menu", HlUi.Panel, HlUi.Paper, new Vector2(-600, 70), new Vector2(560, 700), Mid).rectTransform;
             LocBind.Bind(HlUi.Label(menu, Loc.T("pz.paused"), 110, HlUi.Ink0, new Vector2(0, 250), new Vector2(520, 130), TextAnchor.MiddleCenter, true), "pz.paused");
             NetLine = HlUi.Label(menu, "", 26, PInk.Pink, new Vector2(0, 172), new Vector2(520, 36), TextAnchor.MiddleCenter, true);
+            LocBind.Bind(HlUi.Label(Root, Loc.T("pz.f2hint"), 24, HlUi.Paper, new Vector2(0, -470), new Vector2(520, 34), TextAnchor.MiddleCenter, false, 1.5f), "pz.f2hint");   // kr0 2026-12-01 (93f5bd1f): a small F2 reminder
+            RoomLine = HlUi.Label(menu, "", 26, PInk.Cyan, new Vector2(0, -328), new Vector2(520, 34), TextAnchor.MiddleCenter, true);   // kr0 2026-12-01 (25f8d50f): the host sees the room's join code in the pause menu
             resume = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.resume"), new Vector2(0, 90), new Vector2(440, 96), PInk.Pink, () => game?.SetPaused(false), 52), "pz.resume");
             settings = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.settings"), new Vector2(0, -26), new Vector2(440, 84), HlUi.Dark, () => { if (game != null) game.SettingsOpen = true; }, 44), "pz.settings");
             abandon = LocBind.Bind(HlUi.Button(menu, Loc.T("pz.abandon"), new Vector2(0, -136), new Vector2(440, 84), HlUi.Dark, () => SetConfirm(true), 44), "pz.abandon");
@@ -137,6 +139,14 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).
+        /// The host's join code in the pause menu (kr0 2026-12-01, 25f8d50f); empty for a guest or a solo pause. A LAN room shows its address as it is.
+        public static string RoomLineFor(Hardlight.Netplay.NetLink link)
+        {
+            if (link == null || link.Host == null || link.Session == null || string.IsNullOrEmpty(link.Session.Code)) return "";
+            string code = link.Session.Code;
+            return Loc.T("pz.roomcode", link.Lan ? code : Hardlight.Netplay.NetCode.Spaced(code));
+        }
+
         public static string NetLineFor(string pausedBy) => string.IsNullOrEmpty(pausedBy) ? "" : Loc.T("pz.pausedby", pausedBy);
 
         public static string TipsLabel(bool on) => Loc.T(on ? "pz.tipson" : "pz.tipsoff");
@@ -181,6 +191,7 @@ namespace Hardlight.Runtime.Ui
             { bool sk = !Confirming && !net && r.TutActive; if (SkipTraining.gameObject.activeSelf != sk) SkipTraining.gameObject.SetActive(sk); }   // GDD-D213: solo, while the beats run
             var sc = Shade.color; sc.a = net ? ShadeNet : ShadeSolo; Shade.color = sc;
             NetLine.text = net ? Loc.T("pz.keepsrunning", r.Mechs[me].Armor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)) : NetLineFor(pausedBy);
+            RoomLine.text = RoomLineFor(game != null ? game.Link : null);
             string where = WhereLine(r, game != null ? game.RaidOp : OpStamp.None);   // canon pause-v1: no seed
             LevelLine.text = where;
             if (r.Plan != null)

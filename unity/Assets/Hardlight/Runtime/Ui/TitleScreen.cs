@@ -71,6 +71,7 @@ namespace Hardlight.Runtime.Ui
             loadBtn = HlUi.Button(card, Loc.T("tt.load"), new Vector2(240, -4), new Vector2(150, 66), PInk.Pink, Load, 30);
             resumeError = HlUi.Label(card, "", 24, PInk.Pink, new Vector2(0, -74), new Vector2(600, 56));
 
+            LocBind.Bind(HlUi.Label(root, Loc.T("pz.f2hint"), 24, HlUi.Paper, new Vector2(0, -500), new Vector2(520, 34), TextAnchor.MiddleCenter, false, 1.5f), "pz.f2hint");   // kr0 2026-12-01 (93f5bd1f): a small F2 reminder
             error = HlUi.Label(root, "", 30, PInk.Pink, new Vector2(0, 400), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);
             reset = HlUi.Button(root, Loc.T("tt.resetsave"), new Vector2(0, 320), new Vector2(460, 80), PInk.Pink, () => game.ResetBrokenSave(), 36);
             toast = HlUi.Label(root, "", 32, HlUi.Paper, new Vector2(0, 480), new Vector2(1400, 60), TextAnchor.MiddleCenter, false, 2f);

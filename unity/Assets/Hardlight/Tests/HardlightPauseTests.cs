@@ -143,5 +143,14 @@ namespace Hardlight.Tests
             StringAssert.Contains("no dash or jets", s); StringAssert.DoesNotContain("Shift", s);
             StringAssert.Contains("Shift", PauseScreen.ControlsLine(Loadout.Starter()));
         }
+
+        // kr0 2026-12-01 (25f8d50f, 93f5bd1f): the host's join code in the pause menu; the F2 reminder is in the menu.
+        [Test]
+        public void ThePauseMenu_ShowsTheHostsRoomCode_NotSoloAndNotAGuest_AndTheF2Hint()
+        {
+            Assert.AreEqual("", PauseScreen.RoomLineFor(null), "solo: no room line");
+            Assert.AreEqual("F2 · send feedback", Hardlight.Runtime.Loc.T("pz.f2hint"));
+            Assert.AreEqual("Room code ABCD 1234", Hardlight.Runtime.Loc.T("pz.roomcode", "ABCD 1234"));
+        }
     }
 }
