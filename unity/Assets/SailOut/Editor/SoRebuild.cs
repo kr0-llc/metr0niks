@@ -369,6 +369,8 @@ namespace SailOut.EditorTools
             if (floor) { floor.position = new Vector3(150f, -1.2f, 10f); floor.localScale = new Vector3(100f, 1f, 60f); }
             var probe = root.Find("Reflections");
             if (probe) { probe.position = new Vector3(160f, 20f, 10f); probe.GetComponent<ReflectionProbe>().size = new Vector3(640f, 160f, 260f); }
+            AddSeams(root);
+            StripTopDown(root);
             Lean(root);
             LightAds();
             TrimStuckLanes(root);
@@ -458,6 +460,8 @@ namespace SailOut.EditorTools
             if (floor) { floor.position = new Vector3(500f, -1.2f, 0f); floor.localScale = new Vector3(170f, 1f, 90f); }
             var probe = root.Find("Reflections");
             if (probe) { probe.position = new Vector3(270f, 20f, 40f); probe.GetComponent<ReflectionProbe>().size = new Vector3(880f, 160f, 300f); }
+            AddSeams(root);
+            StripTopDown(root);
             Lean(root);
             LightAds();
             TrimStuckLanes(root);
@@ -606,7 +610,8 @@ namespace SailOut.EditorTools
                 return g;
             }
             float z0 = OverpassZ - DeckHalf, z1 = OverpassZ + DeckHalf, t = 0.8f, rise = DeckTop - StreetY;
-            Box("Deck", new Vector3(OverpassX, DeckTop - t / 2, OverpassZ), new Vector3(DeckWidth, t, 2 * DeckHalf), Quaternion.identity);
+            var deck = Box("Deck", new Vector3(OverpassX, DeckTop - t / 2, OverpassZ), new Vector3(DeckWidth, t, 2 * DeckHalf), Quaternion.identity);
+            if (KitDeck(op)) deck.GetComponent<Renderer>().enabled = false;   // M-3: the kit slab is the surface; the box stays as the collider
             float ang = Mathf.Atan2(rise, RampRun) * Mathf.Rad2Deg, len = Mathf.Sqrt(rise * rise + RampRun * RampRun), s = Mathf.Sin(ang * Mathf.Deg2Rad), c = Mathf.Cos(ang * Mathf.Deg2Rad);
             // south ramp rises toward +z, north ramp toward -z; each slab's top surface runs from the street to the deck's edge
             Box("Ramp south", new Vector3(OverpassX, (StreetY + DeckTop) / 2, z0 - RampRun / 2) + new Vector3(0, -c, s) * (t / 2), new Vector3(DeckWidth, t, len + 0.4f), Quaternion.Euler(-ang, 0, 0));
@@ -618,6 +623,114 @@ namespace SailOut.EditorTools
                 Box("Kerb", new Vector3(OverpassX + px * (DeckWidth / 2 - 0.15f), DeckTop + 0.4f, OverpassZ), new Vector3(0.3f, 0.8f, 2 * DeckHalf), Quaternion.identity);
             Physics.SyncTransforms();
             Debug.Log($"[SailOut] Overpass: deck {DeckTop} m at ({OverpassX}, {OverpassZ}), ramps {RampRun} m, {ang:0.0} degrees");
+        }
+
+        // M-3: the overpass deck's visible surface from Neon High City's PlatformBridge00_5x5 (the floating platform bridge: concrete tile
+        // top, white trim, panelled sides). Only its two slab layers are used (its crystal fence and colliders are left out): 5 tiles along
+        // the deck, three 2.5 m slab columns across it stretched to the 8 m width, top at the deck's height. The box under it keeps the
+        // collider (and the deck's height) as built.
+        const string BridgePiece = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/1_Premade/High City/Platform Floating/PlatformBridge00_5x5.prefab";
+        static bool KitDeck(Transform op)
+        {
+            var pf = AssetDatabase.LoadAssetAtPath<GameObject>(BridgePiece);
+            if (!pf) return false;
+            var holder = new GameObject("Kit deck").transform; holder.SetParent(op);
+            float lenScale = 2 * DeckHalf / 25f, widScale = DeckWidth / 7.5f;
+            var rot = Quaternion.Euler(0, 90, 0);   // the piece's length runs along x; the deck's along z
+            int n = 0;
+            for (int tile = 0; tile < 5; tile++)
+                for (int col = 0; col < 3; col++)
+                    foreach (var top in new[] { true, false })
+                    {
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, holder);
+                        go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); go.transform.localScale = Vector3.one;
+                        PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                        // keep one slab child: top layer ("...b_5") or bottom layer, the +z or -z column of the piece (col 1 reuses -z)
+                        Transform keep = null;
+                        foreach (var r in go.GetComponentsInChildren<Renderer>())
+                            if (r.name.StartsWith(top ? "PlatformBorder00b_5" : "PlatformBorder00_5") && (keep == null || (col == 0 ? r.bounds.center.z > keep.GetComponent<Renderer>().bounds.center.z : r.bounds.center.z < keep.GetComponent<Renderer>().bounds.center.z)))
+                                keep = r.transform;
+                        if (!keep) { Object.DestroyImmediate(go); continue; }
+                        var c0 = keep.GetComponent<Renderer>().bounds.center;   // piece root at identity: centre of the slab in root space
+                        foreach (var ch in go.GetComponentsInChildren<Transform>(true).Where(x => x != go.transform && x != keep && !keep.IsChildOf(x) && !x.IsChildOf(keep)).ToArray())
+                            if (ch) Object.DestroyImmediate(ch.gameObject);
+                        foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                        go.transform.localScale = new Vector3(lenScale, 1f, widScale);
+                        go.transform.rotation = rot;
+                        // slab centre -> target: tile along the deck (z), column across it (x), top layer top at DeckTop (centre -0.5 below), bottom under it
+                        float z = OverpassZ - DeckHalf + (tile + 0.5f) * 2 * DeckHalf / 5f, x = OverpassX + (col - 1) * DeckWidth / 3f, y = DeckTop - (top ? 0.5f : 1.5f);
+                        go.transform.position = new Vector3(x, y, z) - rot * Vector3.Scale(c0, go.transform.localScale);
+                        foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+                        n++;
+                    }
+            Debug.Log($"[SailOut] Overpass kit deck: {n} slab pieces");
+            return n > 0;
+        }
+
+        // M-3 seams (visual critic along the route, 2026-12-01). (1) The slums island's floor is the demo's pool: "Water 1", 116 m of
+        // near-black stylized water at -0.87 that the mech walks on (collider) and that read as a hole in the street; it gets a lit
+        // dark-teal colour. (2) A one-tile band of kit ground just inside the island's ring (under the island's own floor) closes the
+        // 1 to 2 m crack between the island's edge and the ring ground where the city floor (-1.2) showed through along the north and
+        // west edges. Idempotent.
+        const string WaterMat = "Assets/_DLNK/Neon City/Source/Materials/Special/Misc/Water 1.mat";
+        public static void AddSeams(Transform root)
+        {
+            var w = AssetDatabase.LoadAssetAtPath<Material>(WaterMat);
+            if (w)
+            {
+                var c = new Color(0.025f, 0.06f, 0.09f);
+                foreach (var prop in new[] { "_BaseColor", "_Color" }) if (w.HasProperty(prop)) w.SetColor(prop, c);
+                if (w.HasProperty("_ColorDim")) w.SetColor("_ColorDim", new Color(0.03975f, 0.03625f, 0.09125f, 0.725f));
+                if (w.HasProperty("_EmissionColor")) { w.SetColor("_EmissionColor", new Color(0.004f, 0.012f, 0.02f)); w.EnableKeyword("_EMISSION"); w.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
+                EditorUtility.SetDirty(w); AssetDatabase.SaveAssets();
+            }
+            var old = root.Find("Seam ground"); if (old) Object.DestroyImmediate(old.gameObject);
+            var holder = new GameObject("Seam ground").transform; holder.SetParent(root);
+            var ring = new Rect(-76, -60, 140, 140); float reach = 30f;   // as M1(): Ground(root, ring, -1.05, 30)
+            var outer = new Rect(ring.xMin - reach, ring.yMin - reach, ring.width + 2 * reach, ring.height + 2 * reach);
+            var inner = new Rect(ring.xMin + 6, ring.yMin + 6, ring.width - 12, ring.height - 12);
+            var deep = new Rect(ring.xMin + 16, ring.yMin + 16, ring.width - 32, ring.height - 32);
+            int tiles = 0;
+            for (float x = outer.xMin; x < outer.xMax; x += 10)
+                for (float z = outer.yMin; z < outer.yMax; z += 10)
+                {
+                    var ctr = new Vector2(x + 5, z + 5);
+                    if (!inner.Contains(ctr) || deep.Contains(ctr)) continue;
+                    var go = Fit(Terrain + "CityTerrain_Base_10x10.prefab", holder, ctr.x, ctr.y, -1.05f, 0);
+                    if (go) { go.isStatic = true; tiles++; }
+                }
+            Physics.SyncTransforms();
+            Debug.Log($"[SailOut] AddSeams: water lit, {tiles} band tiles");
+        }
+
+        // Every TopDown Wizard script left in the built level is removed (Play logged a NullReferenceException from
+        // TDZoneTrigger.OnTriggerEnter: the demos' zone logic needs its scene manager, and Section() only disabled the scripts on lifted
+        // sections, not on kit pieces placed by Fit or the skyline). Components, not just enabled flags.
+        public static int StripTopDown(Transform root)
+        {
+            int n = 0;
+            foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true).ToArray())
+            {
+                if (!mb) continue;
+                var s = MonoScript.FromMonoBehaviour(mb);
+                bool td = (s && AssetDatabase.GetAssetPath(s).Contains("TopDown Wizard")) || mb.GetType().Name.StartsWith("TDZone") || mb.GetType().Name == "TDScene";
+                if (!td) continue;
+                mb.enabled = false;
+                try { Object.DestroyImmediate(mb); n++; } catch { }
+            }
+            // a script that went missing leaves an empty slot that also logs
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) { try { GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject); } catch { } }
+            Debug.Log($"[SailOut] StripTopDown: {n} TopDown Wizard scripts removed");
+            return n;
+        }
+
+        [MenuItem("Metr0niks/SailOut/Add Overpass and Seams (needs M4 scene)")]
+        static void AddSeamsMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(M1Path, OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
+            AddOverpass(root); AddSeams(root); StripTopDown(root);
+            EditorSceneManager.SaveScene(scene, M1Path);
         }
 
         // Maintenance droid spots (plan 2026-12-01, workstream B): kind "repair" (TintBlue) or "overdrive" (Army), broken (slumped, to be
