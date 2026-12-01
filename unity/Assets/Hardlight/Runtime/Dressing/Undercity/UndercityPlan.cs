@@ -96,6 +96,11 @@ namespace Hardlight.Runtime.Dressing
         public const int MouthShare = 50;                  // percent of street-facing shop bays that open (40 to 60)
         public const float VaultKeep = 8f, CameraKeep = 4f, PerchKeep = 6f;
 
+        /// K3 (kr0 2026-12-01: the blank grey hanging cloth reads as a missing texture): laundry cloths, tarp strips and plaza sails are off. The wires, the string
+        /// lights and the red State banner stay. Task A1 of design/plans/2026-12-01-undercity-visual-plan.md brings cloth back as textured pieces: set this true (and
+        /// give UndercityDressing's cloth a texture) and the planner places laundry, tarp and sail spans again, the builder draws them. Tests may flip it.
+        public static bool ClothOn;
+
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
 
         /// The hex of a colour role (no '#').
@@ -169,7 +174,7 @@ namespace Hardlight.Runtime.Dressing
             return c.ShopBays;
         }
 
-        public const float SignsPer8Max = 2.95f;
+        public const float SignsPer8Max = 2.5f;   // K2: was 2.95
         /// S1: shop signs (stalls and blades, not a corner stack's) stay at or under SignsPer8Max per 8 m of shop frontage (2 per bay); a map over
         /// it loses its least visible signs first: the smallest face, then the highest, ties by position. One rule, no list of places.
         static void TrimSigns(List<UcPiece> list, int first, int bays)
@@ -197,6 +202,7 @@ namespace Hardlight.Runtime.Dressing
             public RaidLevel Lv; public VoxelGrid G; public ushort[] ChunkOf; public int Seed, MaxX, ShopBays; public UcSignFont Font;
             public bool[] Kit;   // pass C: columns of whole kit buildings (and 1 m round them), which pass A leaves bare
             public bool InKit(int x, int z) => Kit != null && x >= 0 && z >= 0 && x < G.W && z < G.D && Kit[z * G.W + x];
+            public readonly List<Vector2> Piles = new List<Vector2>();   // K2: where the kerb piles stand (one an 8 m)
             public readonly List<Vector2> Vaults = new List<Vector2>(), Cameras = new List<Vector2>(), Perches = new List<Vector2>();
         }
 

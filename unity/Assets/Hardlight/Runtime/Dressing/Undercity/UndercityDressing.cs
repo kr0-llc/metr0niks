@@ -636,7 +636,8 @@ namespace Hardlight.Runtime.Dressing
                     var fr = rot * Vector3.right;
                     foreach (float sd in Sides) lit.Box(m - Vector3.up * 1.2f + fr * (0.05f * sd), rot, new Vector3(0.04f, 0.55f, 1.1f), new Color(0.86f, 0.82f, 0.74f));
                 }
-                if (s == 2) { var m = At(0.3f); lit.Box(m - Vector3.up * 0.9f, rot, new Vector3(0.05f, 1.2f, 1.8f), H(Laundry[(h >> 6) % (uint)Laundry.Length])); }
+                // K3: the laundry cloth on a market pole string is off with the rest
+                if (s == 2 && UndercityPlan.ClothOn) { var m = At(0.3f); lit.Box(m - Vector3.up * 0.9f, rot, new Vector3(0.05f, 1.2f, 1.8f), H(Laundry[(h >> 6) % (uint)Laundry.Length])); }
             }
         }
 
@@ -789,8 +790,8 @@ namespace Hardlight.Runtime.Dressing
             float g = Mathf.Max(p.Size.x, UndercityPlan.IsOverhead(p) ? UndercityPlan.OverheadGauge : UndercityPlan.LineGauge);   // S7: an overhead wire is thinner than a roof line
             float span3 = (p.End - p.Pos).magnitude;
             int segs = Mathf.Clamp(Mathf.CeilToInt(span3 / 2.5f), 4, LineSegments);   // S7: a short span needs fewer boxes
-            bool tarp = UndercityPlan.IsTarp(p) && p.Colour != UcColour.StateRed, lights = UndercityPlan.IsLights(p);
-            if (UndercityPlan.IsSail(p)) { Sail(p, lit, neon); return; }
+            bool tarp = UndercityPlan.ClothOn && UndercityPlan.IsTarp(p) && p.Colour != UcColour.StateRed, lights = UndercityPlan.IsLights(p);
+            if (UndercityPlan.IsSail(p)) { if (UndercityPlan.ClothOn) Sail(p, lit, neon); return; }   // K3: the sail is cloth (off until task A1 textures it)
             for (int i = 0; i < segs; i++)
             {
                 var a = LineAt(p, i / (float)segs); var b = LineAt(p, (i + 1f) / segs);
@@ -821,7 +822,7 @@ namespace Hardlight.Runtime.Dressing
                     SignGlyphs.SolidBox(neon, at, Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f), bulb, 2f, SignGlyphs.Line);
                 }
             }
-            if (p.Shape != UcShape.LaundryLine) return;
+            if (p.Shape != UcShape.LaundryLine || !UndercityPlan.ClothOn) return;   // K3: the cloths on a laundry line are off until task A1 textures them (the wire stays)
             var flat = p.End - p.Pos; flat.y = 0f; float span = flat.magnitude; if (span < 2f) return;
             var rot = Quaternion.LookRotation(Vector3.Cross(flat / span, Vector3.up), Vector3.up);   // a cloth faces across the line
             int ck = Mathf.Clamp(Mathf.FloorToInt(span / 1.7f) - 1, 1, 16);

@@ -98,7 +98,8 @@ namespace Hardlight.Tests
             int before = items.Count;
             int dropped = HlDressing.SeatAll(g, items, Billboards.Place(d, 92776168, HlDressing.Place(d, 92776168)), out int lowered);
             Assert.GreaterOrEqual(lowered, floating - dropped, "most come down onto their wall rather than go");
-            Assert.Less(dropped, floating / 4 + 1, "few go");
+            int acGone = 0; foreach (var it in items) if (it.Kind == HlDressing.Kind.AcUnit && it.Hidden) acGone++;   // K2 (2026-12-01): the seat pass also hides trim bands and pipes; the Undercity now places fewer of every kind, so the AC units are counted alone
+            Assert.Less(acGone, floating / 4 + 1, "few go");
             Assert.AreEqual(before, items.Count, "the list keeps its order and count (the undrawn ones stay in it, hidden)");
             int flagged = 0; foreach (var it in items) if (it.Hidden) flagged++;
             Assert.AreEqual(dropped, flagged, "the hidden flag rides the piece itself (no key another piece could share)");

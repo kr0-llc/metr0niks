@@ -19,13 +19,13 @@ namespace Hardlight.Runtime.Dressing
     {
         public static readonly PropRow[] Rows =
         {
-            new PropRow { Kind = StreetPropKind.Bollard, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.4f, 1.1f, 0.4f), Cap = 40, Where = "rows of 3 to 5 at avenue kerbs and plaza edges; trampled like crates" },
+            new PropRow { Kind = StreetPropKind.Bollard, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.4f, 1.1f, 0.4f), Cap = 20, Where = "rows of 3 to 5 at avenue kerbs and plaza edges; trampled like crates" },
             new PropRow { Kind = StreetPropKind.StencilPlate, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.9f, 0.32f, 0.03f), Cap = HlWeather.MaxBarricades, Where = "on HlWeather's grey concrete barricades" },
             new PropRow { Kind = StreetPropKind.Vending, Source = PropSource.TripoGlb, Ref = "street-vending", Size = new Vector3(1.7f, 2.5f, 1.4f), Cap = 8, Where = "undercity and plaza; gunmetal, a Commerce picture panel" },
             new PropRow { Kind = StreetPropKind.Kiosk, Source = PropSource.TripoGlb, Ref = "street-kiosk", Size = new Vector3(3.4f, 4.0f, 3.7f), Cap = 6, Where = "undercity and plaza" },
-            new PropRow { Kind = StreetPropKind.NewsBox, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.6f, 1.1f, 0.5f), Cap = 10, Where = "civic band; State red and gunmetal" },
+            new PropRow { Kind = StreetPropKind.NewsBox, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.6f, 1.1f, 0.5f), Cap = 5, Where = "civic band; State red and gunmetal" },
             new PropRow { Kind = StreetPropKind.Mast, Source = PropSource.TripoGlb, Ref = "street-mast", Size = new Vector3(2.8f, 14f, 5.9f), Cap = 6, Where = "avenue kerbs and plaza edges; a 14 m sodium mast whose arm reaches over the street above the 11 m headroom (the lamp head is dark by day; BoardLook-style schedule later)" },
-            new PropRow { Kind = StreetPropKind.Barrel, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.7f, 1.0f, 0.7f), Cap = 6, Where = "undercity; an emissive flicker, no light" },
+            new PropRow { Kind = StreetPropKind.Barrel, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.7f, 1.0f, 0.7f), Cap = 3, Where = "undercity; an emissive flicker, no light" },
             // The size is the hulk laid along the wall (x along, z out): 10 m long, 5 m deep, the taller hulk's 4.4 m. Ref is the first variant; Wrecks lists both.
             new PropRow { Kind = StreetPropKind.Wreck, Source = PropSource.TripoGlb, Ref = "street-patrol-car-derelict", Size = new Vector3(10f, 4.4f, 5f), Cap = 3, Where = "undercity and under the avenue deck, against a back wall off the walk lane, never on the podium or in the uplink's clear disc; a rusted hulk, background only (not a breakable, not trampled)" },
         };

@@ -611,12 +611,14 @@ namespace Hardlight.Runtime.Dressing
         static void PasteUps(Ctx c)
         {
             var cells = new HashSet<long>(); int groups = 0, posters = 0;
+            bool uc = c.Lv != null && c.Lv.Profile == ProfileId.Undercity && LookProfile.Undercity;   // K2: the Undercity's paste-ups are thinned (kr0 2026-12-01); the Foundry keeps its caps
+            int maxPosters = uc ? UcMaxPosters : MaxPosters, maxGroups = uc ? Mathf.Min(PasteCap, UcMaxPasteGroups) : PasteCap;
             foreach (var k in c.Cands)
             {
-                if (groups >= PasteCap || posters >= MaxPosters) break;
+                if (groups >= maxGroups || posters >= maxPosters) break;
                 long cell = ((long)k.Dir << 48) ^ ((long)(k.X / 16) << 32) ^ ((long)(k.Z / 16) << 16) ^ (k.Y / 4);
                 if (cells.Contains(cell)) continue;
-                var made = TryGroup(c, k, Mathf.Min(1 + (int)((k.H >> 4) % 3), MaxPosters - posters), groups, false);
+                var made = TryGroup(c, k, Mathf.Min(1 + (int)((k.H >> 4) % 3), maxPosters - posters), groups, false);
                 if (made == null) continue;
                 cells.Add(cell);
                 foreach (var b in made) Commit(c, b);

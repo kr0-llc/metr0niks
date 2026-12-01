@@ -32,6 +32,7 @@ namespace Hardlight.Runtime.Dressing
     public static partial class Billboards
     {
         public const int Salt = 0x0B0A2D;                 // this list's hash salt, apart from the dressing's
+        public const int UcMaxPasteGroups = 25, UcMaxPosters = 45;   // K2: the Undercity's caps (the Foundry keeps the two below)
         public const int MaxPasteGroups = 40, MaxPosters = 90, MaxWall = 12, MaxRoof = 8, MaxPole = 6, MaxStandalone = MaxRoof + MaxPole;
         public const float FactionGap = 40f;              // no megacorp face this close to a State face on the same street side or across it
         public const float KeepOut = 6f, CornerGap = 15f;                  // from a sniper perch, an enemy spawn or a landing point

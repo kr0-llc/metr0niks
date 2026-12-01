@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Dressing
     // shop-neon allowance; a wall the allowance does not cover gets an unlit State notice now and then (white on red), never neon.
     public static partial class UndercityPlan
     {
-        public const int ExtraShare = 25, NoticeShare = 18;
+        public const int ExtraShare = 15, NoticeShare = 18;   // K2: the second sign on a bay, was 25
 
         /// The shop kinds by share (orchestrator round 3): food 35, repair 25, bar 30, crew-friendly 10 percent of fronts.
         public const int FoodShare = 35, RepairShare = 25, BarShare = 30, CrewShare = 10;
@@ -200,8 +200,7 @@ namespace Hardlight.Runtime.Dressing
             var p = new UcPiece { Shape = shape, Band = UcBand.Blade, Size = size, Colour = colour, Lit = true, Flicker = FlickerOf(h >> 11) };
             Hang(c, b, ref p, y, InBay(along, size.x));
             PickWords(c, ref p, colour, h >> 6);
-            list.Add(p);
-            Puddle(c, b, p, h >> 14, list);
+            list.Add(p);   // K2: no puddle under a blade (only a stall sign's lit puddle stays)
             return true;
         }
     }

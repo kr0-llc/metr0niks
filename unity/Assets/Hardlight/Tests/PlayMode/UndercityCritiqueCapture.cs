@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Dressing;
 using NUnit.Framework;
@@ -10,7 +12,8 @@ using UnityEngine.TestTools;
 namespace Hardlight.Tests
 {
     // Undercity critique captures (thread "Critique and plan Hardlight Undercity visuals", 2026-12-01; run by hand, never in a suite). Env: UCCR_OUT
-    // (folder). Read-only on the game: the raid is paused, waves off, the camera free. Shoots the stations below at night (the Undercity default) and a
+    // (folder; if empty, the first line of Temp/uccr-out.txt), UCCR_ONLY or Temp/uccr-only.txt (comma list of station name prefixes, e.g. a2,r1,t0; a line `noday`
+    // there, or UCCR_NODAY=1, skips the day pass). Every UCCR line also goes to <out>/run.log; a dressing census is logged once after the night pass. Read-only on the game: the raid is paused, waves off, the camera free. Shoots the stations below at night (the Undercity default) and a
     // few by day: shoulder lens (the default camera, rebuilt from CameraViews: 12.6 m back, 7.6 m up, 6.6 m right, pitch 12, FOV 60), eye-level frames
     // for clearances and sign reading, high corner views for the edges and roads, and an orthographic top-down. The plan's tasks
     // (design/plans/2026-12-01-undercity-visual-plan.md) reuse these stations for their before and after frames: keep the names stable.
@@ -64,6 +67,210 @@ namespace Hardlight.Tests
 
         static readonly string[] DayToo = { "h1-high-sw", "h3-high-ne", "r1-spine-junction", "c1-under-deck-relay", "a7-kerb-strip-boards" };
 
+
+        // The raid seed is pinned (the dressing is rebuilt on it after the drop-in: the campaign's own seed is random) so before and after frames and counts see the same dressing: UCCR_SEED, or the first line of Temp/uccr-seed.txt, or 4242.
+        static string PinSeed() { var e = System.Environment.GetEnvironmentVariable("UCCR_SEED"); if (string.IsNullOrWhiteSpace(e)) e = FirstLine(TempFile("uccr-seed.txt")); return string.IsNullOrWhiteSpace(e) ? "4242" : e.Trim(); }
+
+        static string outDirG;
+        static void Log(string line)
+        {
+            Debug.Log(line);
+            try { if (outDirG != null) File.AppendAllText(Path.Combine(outDirG, "run.log"), line + "\n"); } catch { }
+        }
+
+        static string TempFile(string name)
+        {
+            try { var f = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Temp", name); return File.Exists(f) ? f : null; } catch { return null; }
+        }
+
+        static string FirstLine(string f) { if (f == null) return ""; foreach (var l in File.ReadAllLines(f)) if (l.Trim().Length > 0) return l.Trim(); return ""; }
+
+        static List<string> only = new List<string>(); static bool noDay;
+        static void ReadFilter()
+        {
+            only.Clear(); noDay = System.Environment.GetEnvironmentVariable("UCCR_NODAY") == "1";
+            var list = new List<string>();
+            var env = System.Environment.GetEnvironmentVariable("UCCR_ONLY"); if (!string.IsNullOrWhiteSpace(env)) list.Add(env);
+            var f = TempFile("uccr-only.txt"); if (f != null) foreach (var l in File.ReadAllLines(f)) if (l.Trim().Length > 0) list.Add(l.Trim());
+            foreach (var l in list)
+                foreach (var tok in l.Split(','))
+                {
+                    var t = tok.Trim().ToLowerInvariant();
+                    if (t == "noday") noDay = true; else if (t.Length > 0) only.Add(t);
+                }
+        }
+        static bool Wanted(string name) { if (only.Count == 0) return true; foreach (var o in only) if (name.StartsWith(o)) return true; return false; }
+
+
+        // The finer class of a placed piece: CableLine and Counter are unions (UndercityPlan.Street.cs encodes the sub-kind in Group, Colour and Size).
+        public static string ClassOf(in UcPiece p)
+        {
+            if (p.Band == UcBand.Line)
+            {
+                if (UndercityPlan.IsGroundMark(p)) return "ground mark " + UndercityPlan.MarkOf(p);
+                if (UndercityPlan.IsLaneWall(p)) return "lane wall " + (p.Group - UndercityPlan.LaneGroup);
+                if (UndercityPlan.IsMarketStall(p)) { int sub = (p.Group - UndercityPlan.MarketGroup) >> 16; string[] n = { "market stall (canvas awning)", "market cart", "market kiosk", "market vehicle", "market barrels", "market pole pair" }; return n[Mathf.Clamp(sub, 0, 5)]; }
+                if (p.Group != 0) return "roof line " + p.Shape;
+                if (UndercityPlan.IsSail(p)) return "plaza sail (cloth)";
+                string pre = p.Dir >= 0 ? "swag " : "span ";
+                if (UndercityPlan.IsLaneWire(p)) return "lane wire";
+                if (UndercityPlan.IsTarp(p)) return pre + (p.Colour == UcColour.StateRed ? "banner (cloth)" : "tarp (cloth)");
+                if (UndercityPlan.IsLights(p)) return pre + "string lights";
+                return pre + (p.Shape == UcShape.LaundryLine ? "laundry" : "cable");
+            }
+            if (UndercityPlan.IsKerbAwning(p)) return "kerb awning";
+            if (UndercityPlan.IsPile(p)) return "kerb pile (counter canvas)";
+            if (p.Shape == UcShape.SignBlade && p.Big) return "corner stack blade (unlit)";
+            return p.Shape + " " + p.Band;
+        }
+
+        static bool Solid(Hardlight.Gen.VoxelGrid g, float x, float y, float z) => g.Get(Mathf.FloorToInt(x), Mathf.FloorToInt(y), Mathf.FloorToInt(z)) != 0;
+
+        // an approximate support test: wall pieces need wall at their height behind them, roof pieces a roof under, ground pieces ground; flat marks and lines are skipped
+        static bool Floats(Hardlight.Gen.VoxelGrid g, in UcPiece p)
+        {
+            if (p.Band == UcBand.Line || p.Band == UcBand.Ground) return false;
+            if (p.Band == UcBand.RoofClutter || p.Shape == UcShape.RoofFrame) return !Solid(g, p.Pos.x, Mathf.Max(0f, (p.Band == UcBand.RoofClutter ? p.Floor : p.Base) - 1.5f), p.Pos.z);
+            if (p.Dir < 0) return false;
+            var n = p.Normal; var back = p.Pos - n * (p.Size.z * 0.5f + 0.35f);
+            float y0 = p.Bottom + 0.15f, y1 = p.Top - 0.15f;
+            if (p.Band == UcBand.Mouth && p.Shape == UcShape.Counter) return !Solid(g, p.Pos.x, p.Floor - 1f, p.Pos.z);
+            return !(Solid(g, back.x, y0, back.z) && Solid(g, back.x, y1, back.z) && Solid(g, back.x, p.Pos.y, back.z));
+        }
+
+        // the distance of a ground point from the middle of its street (the lane centre): the free run each side across the narrower axis
+        static float LaneOffset(Hardlight.Gen.VoxelGrid g, Vector3 at, out float width)
+        {
+            int x = Mathf.FloorToInt(at.x), z = Mathf.FloorToInt(at.z); const int Max = 60;
+            int fe = HlDressing.FreeRun(g, x, 1, z, 0, Max), fw = HlDressing.FreeRun(g, x, 1, z, 1, Max), fn = HlDressing.FreeRun(g, x, 1, z, 2, Max), fs = HlDressing.FreeRun(g, x, 1, z, 3, Max);
+            int wx = fe + fw + 1, wz = fn + fs + 1;
+            if (wx <= wz) { width = wx; return Mathf.Abs(fe - fw) * 0.5f; }
+            width = wz; return Mathf.Abs(fn - fs) * 0.5f;
+        }
+
+        static List<(string Cls, Vector3 At)> viewPieces = new List<(string, Vector3)>();
+        static void LogView(string file, Camera cam)
+        {
+            var planes = GeometryUtility.CalculateFrustumPlanes(cam); var cnt = new SortedDictionary<string, int>();
+            foreach (var (cls, at) in viewPieces)
+            {
+                if ((at - cam.transform.position).sqrMagnitude > 110f * 110f) continue;
+                if (!GeometryUtility.TestPlanesAABB(planes, new Bounds(at, Vector3.one * 2f))) continue;
+                cnt[cls] = cnt.TryGetValue(cls, out var n) ? n + 1 : 1;
+            }
+            foreach (var kv in cnt) Log($"UCCR view {file} {kv.Key} n {kv.Value}");
+        }
+
+        static string Strip(string n) => Regex.Replace(n ?? "", "[0-9]+", "#");
+
+        // the dressing census: every renderer grouped by its top two ancestors and its own name (digits stripped), the placed pieces by class
+        static void Census(HlRunner run, Hardlight.Sim.District d)
+        {
+            var rend = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude);
+            var cls = new SortedDictionary<string, long[]>(); long tr = 0, tv = 0; int draws = 0;
+            foreach (var r in rend)
+            {
+                if (!r.enabled || r.gameObject == null) continue;
+                var chain = new List<string>(); for (var t = r.transform; t != null; t = t.parent) chain.Add(Strip(t.name)); chain.Reverse();
+                string key = chain.Count <= 3 ? string.Join("/", chain) : chain[0] + "/" + chain[1] + "/.../" + chain[chain.Count - 1];
+                long v = 0;
+                if (r is SkinnedMeshRenderer smr && smr.sharedMesh != null) v = smr.sharedMesh.vertexCount;
+                else if (r is MeshRenderer) { var mf = r.GetComponent<MeshFilter>(); if (mf != null && mf.sharedMesh != null) v = mf.sharedMesh.vertexCount; }
+                else if (r is LineRenderer lr) v = lr.positionCount;
+                if (!cls.TryGetValue(key, out var a)) cls[key] = a = new long[2];
+                a[0]++; a[1] += v; tr++; tv += v;
+            }
+            foreach (var kv in cls) Log($"UCCR census {kv.Key} renderers {kv.Value[0]} verts {kv.Value[1]}");
+            Log($"UCCR census total renderers {tr} verts {tv} classes {cls.Count}");
+            int lights = 0; foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l.enabled) lights++;
+            Log($"UCCR census lights {lights}");
+
+            // the planned pieces, straight from the pure placement (what Place returns), by shape and band
+            var dr = run.FeelLayer.Dressing;
+            var plan = UndercityPlan.Place(d, run.Seed);
+            var pc = new SortedDictionary<string, int>();
+            foreach (var p in plan) { var k = p.Shape + " " + p.Band; pc[k] = pc.TryGetValue(k, out var n) ? n + 1 : 1; }
+            foreach (var kv in pc) Log($"UCCR plan {kv.Key} n {kv.Value}");
+            Log($"UCCR plan total n {plan.Count}");
+            var live = new SortedDictionary<string, int>();
+            foreach (var p in dr.Uc) { var k = p.Shape + " " + p.Band; live[k] = live.TryGetValue(k, out var n) ? n + 1 : 1; }
+            foreach (var kv in live) Log($"UCCR drawn {kv.Key} n {kv.Value}");
+            Log($"UCCR drawn total n {dr.Uc.Count}");
+            var ic = new SortedDictionary<string, int>();
+            foreach (var it in dr.Items) { var k = it.Kind + (it.Hidden ? " hidden" : "") + (dr.UcHidesItem(it) ? " ucHidden" : ""); ic[k] = ic.TryGetValue(k, out var n) ? n + 1 : 1; }
+            foreach (var kv in ic) Log($"UCCR items {kv.Key} n {kv.Value}");
+            var sc = new SortedDictionary<string, int>();
+            foreach (var p in dr.StreetPropList) { var k = p.Kind.ToString(); sc[k] = sc.TryGetValue(k, out var n) ? n + 1 : 1; }
+            foreach (var kv in sc) Log($"UCCR streetprop {kv.Key} n {kv.Value}");
+            var bc = new SortedDictionary<string, int>();
+            foreach (var b in dr.Boards) { var k = b.Kind + " " + b.Fac + (b.Torn ? " torn" : ""); bc[k] = bc.TryGetValue(k, out var n) ? n + 1 : 1; }
+            foreach (var kv in bc) Log($"UCCR board {kv.Key} n {kv.Value}");
+            var st = UndercityState.Plan(d);
+            foreach (StKind k in System.Enum.GetValues(typeof(StKind))) Log($"UCCR state {k} n {st.Count(k)}");
+            Log($"UCCR state cams {st.Cams.Count} clad {st.Clad.Count}");
+            int mast = 0, route = 0, market = 0, wall = 0; foreach (var s in UndercityLandmark.PlanScreens(d)) { if (s.Mast) mast++; if (s.Route) route++; if (s.Market) market++; if (!s.Mast) wall++; }
+            Log($"UCCR screens wall {wall} mast {mast} route {route} market {market}");
+            Log($"UCCR holos n {UndercityLandmark.PlanHolos(d).Count}");
+
+            // the finer classes of the drawn pieces: counts, by x band (0 to 153, 153 to 306, 306 to 388, 388 to 515, 515 up), floating, ground pieces within 6 m of a street's middle
+            var g = d.Grid; var bandAt = new[] { 153f, 306f, 388f, 515f };
+            var cc = new SortedDictionary<string, int[]>(); var fl = new SortedDictionary<string, int>(); var ln = new SortedDictionary<string, int[]>();
+            viewPieces.Clear();
+            foreach (var p in dr.Uc)
+            {
+                var k = ClassOf(p);
+                if (!cc.TryGetValue(k, out var a)) cc[k] = a = new int[6];
+                a[0]++; int b = 0; while (b < 4 && p.Pos.x >= bandAt[b]) b++; a[1 + b]++;
+                if (Floats(g, p)) fl[k] = fl.TryGetValue(k, out var f0) ? f0 + 1 : 1;
+                bool ground = p.Band == UcBand.Mouth || UndercityPlan.IsMarketStall(p);
+                if (ground)
+                {
+                    float off = LaneOffset(g, p.Pos, out float wid);
+                    if (!ln.TryGetValue(k, out var l)) ln[k] = l = new int[4];   // n, within 6 m of the middle, min offset x10, narrowest width
+                    l[0]++; if (off <= 6f && wid >= 14f) l[1]++; l[2] = l[0] == 1 ? Mathf.RoundToInt(off * 10f) : Mathf.Min(l[2], Mathf.RoundToInt(off * 10f)); l[3] = l[0] == 1 ? (int)wid : Mathf.Min(l[3], (int)wid);
+                }
+                var at = p.Band == UcBand.Line && p.End != Vector3.zero && p.Group == 0 ? (p.Pos + p.End) * 0.5f : p.Pos;
+                viewPieces.Add((k, at));
+            }
+            foreach (var kv in cc) Log($"UCCR class {kv.Key} n {kv.Value[0]} bands {kv.Value[1]} {kv.Value[2]} {kv.Value[3]} {kv.Value[4]} {kv.Value[5]} floats {(fl.TryGetValue(kv.Key, out var ff) ? ff : 0)}");
+            foreach (var kv in ln) Log($"UCCR lane {kv.Key} ground n {kv.Value[0]} within6 {kv.Value[1]} minoffset_dm {kv.Value[2]} narrowest {kv.Value[3]}");
+
+            // street props and State masts one by one: where they stand, how far from the street's middle, whether the wall or floor holds them
+            foreach (var sp in dr.StreetPropList)
+            {
+                float off = LaneOffset(g, sp.Pos, out float wid);
+                Log($"UCCR sprop {sp.Kind} pos {sp.Pos.x:F0} {sp.Pos.y:F0} {sp.Pos.z:F0} offset {off:F1} width {wid:F0} stands {HlDressing.StreetPropStands(g, sp)}");
+            }
+            foreach (var sp in st.Pieces)
+                if (sp.Kind == StKind.Mast || sp.Kind == StKind.Banner || sp.Kind == StKind.Screen)
+                {
+                    float off = LaneOffset(g, sp.Pos, out float wid);
+                    Log($"UCCR stpiece {sp.Kind} pos {sp.Pos.x:F0} {sp.Pos.y:F0} {sp.Pos.z:F0} offset {off:F1} width {wid:F0}");
+                }
+
+            // the hanging cloth the builder draws (UndercityDressing.Line/Sail): laundry cloths, tarp strips, sail strips, banners (K3 removes these flat panels)
+            int lp = 0, lc = 0, tp = 0, tb = 0, sp2 = 0, sb = 0, bp = 0;
+            foreach (var p in dr.Uc)
+            {
+                if (p.Band != UcBand.Line || p.Group != 0) continue;
+                float spn3 = (p.End - p.Pos).magnitude;
+                if (UndercityPlan.IsSail(p)) { sp2++; sb += Mathf.Clamp(Mathf.CeilToInt(spn3 / 2f), 3, 8); continue; }
+                if (UndercityPlan.IsTarp(p)) { if (p.Colour == UcColour.StateRed) bp++; else { tp++; tb += Mathf.Clamp(Mathf.CeilToInt(spn3 / 2.5f), 4, UndercityDressing.LineSegments); } }
+                if (p.Shape != UcShape.LaundryLine) continue;
+                var flat = p.End - p.Pos; flat.y = 0f; float span = flat.magnitude; if (span < 2f) continue;
+                lp++; int ck = Mathf.Clamp(Mathf.FloorToInt(span / 1.7f) - 1, 1, 16);
+                for (int i = 1; i <= ck; i++) if ((HlDressing.Hash(p.Cx, p.Cz, i, p.Variant, 77) & 3) != 0) lc++;
+            }
+            Log($"UCCR cloth laundry lines {lp} cloths {lc}"); Log($"UCCR cloth tarp lines {tp} strips {tb}"); Log($"UCCR cloth sail pieces {sp2} strips {sb}"); Log($"UCCR cloth banner pieces {bp}");
+            var hc = new SortedDictionary<string, int>();
+            foreach (var h in dr.Housing) { var k = h.Shape + " " + h.Course; hc[k] = hc.TryGetValue(k, out var n) ? n + 1 : 1; }
+            foreach (var kv in hc) Log($"UCCR housing {kv.Key} n {kv.Value}");
+            Log($"UCCR housing total n {dr.Housing.Count}");
+            int cells = 0, mx = Mathf.Min(g.W, 768);
+            for (int z = 0; z < g.D; z++) for (int x = 0; x < mx; x++) { if (g.Get(x, 0, z) == 0) continue; bool open = true; for (int y = 1; y <= 10 && open; y++) if (g.Get(x, y, z) != 0) open = false; if (open) cells++; }
+            Log($"UCCR streetcells open {cells} grid {g.W}x{g.D}");
+        }
+
         // the shoulder lens (CameraViews.For Shoulder on the play defaults: 21 x 0.6 back, 9.5 x 0.8 up, 4.2 + 2.4 right)
         static void ShoulderLens(Vector3 mech, float yaw, out Vector3 pos, out Quaternion rot)
         {
@@ -75,18 +282,23 @@ namespace Hardlight.Tests
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
         {
-            var outDir = System.Environment.GetEnvironmentVariable("UCCR_OUT"); Assert.IsNotEmpty(outDir);
-            Directory.CreateDirectory(outDir);
+            var outDir = System.Environment.GetEnvironmentVariable("UCCR_OUT");
+            if (string.IsNullOrEmpty(outDir)) outDir = FirstLine(TempFile("uccr-out.txt"));
+            Assert.IsNotEmpty(outDir);
+            LogAssert.ignoreFailingMessages = true;   // a capture run: another worktree's method-reload watcher may log an error mid-run
+            Directory.CreateDirectory(outDir); outDirG = outDir; ReadFilter();
+            File.WriteAllText(Path.Combine(outDir, "run.log"), "");
             HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
             yield return null; yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
-            game.NewCampaign(); game.ShowGarage(); game.DropIn(); yield return null;
+            game.NewCampaign();  game.ShowGarage(); game.DropIn(); yield return null;
             run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true; Time.timeScale = 0f;
             for (int i = 0; i < 20; i++) yield return null;
             var cam = run.Cam; var rt = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 };
             var d = run.Raid.District;
-            Debug.Log("UCCR district " + d.Level.Profile + " t " + Time.timeSinceLevelLoad);
+            run.Seed = int.Parse(PinSeed()); run.FeelLayer.Dressing.Build(d, run.Seed); for (int i = 0; i < 10; i++) yield return null;
+            Log("UCCR district " + d.Level.Profile + " t " + Time.timeSinceLevelLoad + " only " + string.Join(",", only) + " noday " + noDay + " seed " + PinSeed() + " raidSeed " + game.RaidSeed + " runSeed " + run.Seed + " raid.Seed " + run.Raid.Seed);
             float far0 = cam.farClipPlane;
 
             IEnumerator Render(string file)
@@ -98,7 +310,8 @@ namespace Hardlight.Tests
                 var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply(); RenderTexture.active = old;
                 cam.targetTexture = prev;
                 File.WriteAllBytes(Path.Combine(outDir, file + ".jpg"), tex.EncodeToJPG(85)); Object.Destroy(tex);
-                Debug.Log($"UCCR shot {file} cam {cam.transform.position} rot {cam.transform.eulerAngles} fov {cam.fieldOfView} draws {dc} tris {tr}");
+                if (viewPieces.Count > 0 && file.StartsWith("night")) LogView(file, cam);
+                Log($"UCCR shot {file} cam {cam.transform.position} rot {cam.transform.eulerAngles} fov {cam.fieldOfView} draws {dc} tris {tr}");
             }
 
             IEnumerator Shot(string prefix, (string Name, Lens Lens, Vector3 Mech, float Yaw, Vector3 Cam, float Pitch, float Fov) v)
@@ -128,19 +341,24 @@ namespace Hardlight.Tests
             }
 
             LookProfile.SetNight(NightMode.On); for (int i = 0; i < 30; i++) yield return null;
-            foreach (var v in Views) yield return Shot("night", v);
-            yield return TopDown("night");
+            Census(run, d);
+            foreach (var v in Views) if (Wanted(v.Name)) yield return Shot("night", v);
+            if (Wanted("t0")) yield return TopDown("night");
 
             LookProfile.SetNight(NightMode.Off); for (int i = 0; i < 30; i++) yield return null;
-            foreach (var v in Views) if (System.Array.IndexOf(DayToo, v.Name) >= 0) yield return Shot("day", v);
-            yield return TopDown("day");
+            if (!noDay)
+            {
+                foreach (var v in Views) if (System.Array.IndexOf(DayToo, v.Name) >= 0 && Wanted(v.Name)) yield return Shot("day", v);
+                if (Wanted("t0")) yield return TopDown("day");
+            }
 
             // the planned screens and holograms, for the ad placement check
-            foreach (var h in UndercityLandmark.PlanHolos(d)) Debug.Log($"UCCR holo {h.Name} at {h.Foot}");
-            foreach (var s in UndercityLandmark.PlanScreens(d)) Debug.Log($"UCCR screen look {s.Look} route {s.Route} market {s.Market} mast {s.Mast} pos {s.Pos} n {s.N} {s.W}x{s.H} cant {s.Cant}");
+            foreach (var h in UndercityLandmark.PlanHolos(d)) Log($"UCCR holo {h.Name} at {h.Foot}");
+            foreach (var s in UndercityLandmark.PlanScreens(d)) Log($"UCCR screen look {s.Look} route {s.Route} market {s.Market} mast {s.Mast} pos {s.Pos} n {s.N} {s.W}x{s.H} cant {s.Cant}");
 
             LookProfile.SetNight(NightMode.Auto);
             cam.orthographic = false; cam.farClipPlane = far0;
+            Log("UCCR done"); outDirG = null;
             rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
         }
     }

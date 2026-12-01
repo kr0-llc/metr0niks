@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Dressing
     // No colliders: jets pass through and the roof-lurk rule is unchanged. Nothing within 6 m of a sniper perch, a turret, a spawn pocket or the drop.
     public static partial class UndercityPlan
     {
-        public const int MinRoof = 24, MaxClusters = 4, MinClusters = 2;
+        public const int MinRoof = 24, MaxClusters = 2, MinClusters = 1;   // K2: was 2 to 4 a roof
         public const int FrameShare = 30, LineShare = 100;   // round 3 (city-planner item 6): every pair that clears 12 m gets a line
         public const float FrameLegsMax = 12f, RoofAnchor = 1.25f;   // RoofAnchor: a roof line's end, metres over the top voxel's floor
 
@@ -165,17 +165,19 @@ namespace Hardlight.Runtime.Dressing
                 float sink = ks != null && ks.Key != null && (ks.Key.Contains("Izakaya") || ks.Key.Contains("Ramen")) ? 1.1f : 0.6f;
                 bool route = Near(c.Perches, ox + w * 0.5f, oz + d * 0.5f, Mathf.Max(w, d) * 0.5f + PerchKeep);
                 uint h = H(ox, T, oz, 740, c.Seed);
-                int want = route ? 1 : NoR5 ? (area >= 16 ? 2 + (int)(h % 2u) : 1) : area >= 36 ? 3 + (int)(h % 2u) : area >= 16 ? 2 + (int)(h % 2u) : 1;
-                var taken = new List<Rect>();
+                int want = route ? 1 : NoR5 ? (area >= 16 ? 2 + (int)(h % 2u) : 1) : area >= 36 ? 1 + (int)(h % 2u) : area >= 16 ? (int)(h % 3u == 0u ? 0u : 1u) : (int)(h % 4u == 0u ? 1u : 0u);   // K2: 1 to 2 on a big roof, one on two mid roofs in three, one on a small roof in four (was 3 to 4, 2 to 3 and 1)
+                var taken = new List<Rect>(); bool placedAntenna = false;
                 for (int t = 0; t < 20 && taken.Count < want; t++)
                 {
                     uint k = H(ox + t, T, oz, 741, c.Seed);
                     uint roll = k % 100u;
                     UcShape shape; Vector3 size;
+                    if (!NoR5 && roll >= 28 && roll < 40 && placedAntenna) continue;   // K2: at most one antenna a roof
                     bool flat = false; UcColour flatCol = UcColour.Structure;
                     if (!NoR5 && roll >= 80) { shape = UcShape.RoofShack; size = new Vector3(2.6f, sink + 0.45f, 1.8f); flat = true; flatCol = roll < 90 ? UcColour.Warm : UcColour.Canvas; if (flatCol == UcColour.Canvas) size = new Vector3(3.4f, sink + 0.6f, 2.4f); }
                     else if (roll < 28) { shape = UcShape.Dish; size = new Vector3(2.6f + ((k >> 4) & 3) * 0.3f, 1.5f, 1.7f); }
-                    else if (roll < 50) { shape = UcShape.Antenna; size = new Vector3(1.5f, 6f + ((k >> 4) & 3), 1.5f); }
+                    else if (roll < 40 || (NoR5 && roll < 50)) { shape = UcShape.Antenna; size = new Vector3(1.5f, 6f + ((k >> 4) & 3), 1.5f); }
+                    else if (roll < 50) continue;   // K2: a gap roll (was an antenna: 22 to 12 percent of the pieces)
                     else if (roll < 66) { shape = UcShape.WaterTank; size = new Vector3(2.4f, 4.4f, 2.4f); }
                     else if (roll < 80) { shape = UcShape.RoofShack; size = ((k >> 6) & 1) == 0 ? new Vector3(3.6f, 2.8f, 2.8f) : new Vector3(2.8f, 2.8f, 3.6f); }
                     else { shape = UcShape.Dish; size = new Vector3(2.2f, 2.6f, 2.2f); }
@@ -194,8 +196,8 @@ namespace Hardlight.Runtime.Dressing
                             if (x - ox < 0 || z - oz < 0 || x - ox >= w || z - oz >= d || top[(z - oz) * w + (x - ox)] != T || g.Get(x, T + 1, z) != 0) fits = false;
                     if (!fits) continue;
                     foreach (var q in taken) if (q.Overlaps(new Rect(f.x - 1f, f.y - 1f, f.width + 2f, f.height + 2f))) fits = false;
-                    if (!fits) continue;
-                    taken.Add(f);
+                    if (!fits || !Seated(g, f, T)) continue;   // K2: nothing over a footprint without roof under it
+                    taken.Add(f); if (shape == UcShape.Antenna) placedAntenna = true;
                     int cx = Mathf.FloorToInt(f.center.x), cz = Mathf.FloorToInt(f.center.y);
                     list.Add(new UcPiece
                     {
@@ -234,14 +236,28 @@ namespace Hardlight.Runtime.Dressing
             return r;
         }
 
+        /// K2: a roof piece's footprint stands on roof: the middle and the four corners each have a solid voxel at the roof's top and one under it.
+        public static bool Seated(Hardlight.Gen.VoxelGrid g, Rect f, int top)
+        {
+            const float e = 0.02f;
+            foreach (var q in new[] { f.center, new Vector2(f.xMin + e, f.yMin + e), new Vector2(f.xMax - e, f.yMin + e), new Vector2(f.xMin + e, f.yMax - e), new Vector2(f.xMax - e, f.yMax - e) })
+            {
+                int x = Mathf.FloorToInt(q.x), z = Mathf.FloorToInt(q.y);
+                if (g.Get(x, top, z) == 0 || g.Get(x, top - 1, z) == 0) return false;
+            }
+            return true;
+        }
+
         static void Clusters(Ctx c, RoofAt r, int[] lab, int W, uint h, List<UcPiece> list)
         {
-            int want = MinClusters + (int)((h >> 8) % (uint)(MaxClusters - MinClusters + 1));
+            int want = r.Big ? MaxClusters : ((h >> 8) % 4u == 0u ? 0 : MinClusters);   // K2: one piece on a roof (a quarter of the roofs stay bare), two on a block's biggest roof (was 2 to 4 everywhere)
+            if (want == 0) return;
             var mine = new List<UcPiece>();
             for (int t = 0; t < 24 && mine.Count < want; t++)
             {
                 uint k = H(r.X0 + t, r.Top, r.Z0, 710, c.Seed);
                 var shape = (UcShape)((int)UcShape.WaterTank + (int)(k % 4u));
+                if (shape == UcShape.Antenna && (mine.Exists(q => q.Shape == UcShape.Antenna) || ((k >> 14) & 1) == 0)) continue;   // K2: at most one antenna a roof
                 Vector3 size;   // footprint x, z; height y
                 switch (shape)
                 {
@@ -259,7 +275,7 @@ namespace Hardlight.Runtime.Dressing
                 if (sx < 0f || sz < 0f) continue;
                 float x0 = r.X0 + SetBack + Mathf.Floor(((k >> 12) & 1023) / 1023f * sx), z0 = r.Z0 + SetBack + Mathf.Floor(((k >> 22) & 1023) / 1023f * sz);
                 var f = new Rect(x0, z0, size.x, size.z);
-                if (!Fits(c, r, lab, W, f)) continue;
+                if (!Fits(c, r, lab, W, f) || !Seated(c.G, f, r.Top)) continue;   // K2: no piece over a footprint without roof under it
                 r.Taken.Add(f);
                 int cx = Mathf.FloorToInt(f.center.x), cz = Mathf.FloorToInt(f.center.y);
                 mine.Add(new UcPiece
@@ -360,6 +376,7 @@ namespace Hardlight.Runtime.Dressing
                     }
                     if (Mathf.Min(a.y, b.y) - sag - under < LineClear) continue;
                     bool laundry = ((h >> 8) & 1) == 0;
+                    if (laundry && !ClothOn) continue;   // K3 and K2: a roof laundry line is a wire with cloth on it; with the cloth off it is dropped, which halves the roof wires
                     list.Add(new UcPiece
                     {
                         Shape = laundry ? UcShape.LaundryLine : UcShape.CableLine, Band = UcBand.Line, Pos = a, End = b, Sag = sag, Size = new Vector3(LineGauge, 0f, 0f), Dir = -1,

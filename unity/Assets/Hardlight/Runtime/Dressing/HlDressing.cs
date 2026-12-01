@@ -79,6 +79,8 @@ namespace Hardlight.Runtime.Dressing
         public const float LaneWidth = 16f;
         public const int MaxStartRubble = 20;
         public const int CrateChance = 36, MaxCrates = 170;
+        /// K2: the Undercity's slot thresholds (of 256) for the old wall items, thinned from 200 / 150 / 140 / 80 and 36 (the Foundry keeps them).
+        public const int UcCorniceShare = 110, UcBandShare = 70, UcAcShare = 70, UcPipeShare = 40, UcCrateChance = 10;
         static int crateCount;
 
         // Free metres from the wall face across the street along direction dir, at the height of a crate (stops at the first solid cell).
@@ -281,6 +283,7 @@ namespace Hardlight.Runtime.Dressing
             if (!vault && band == Band.Civic && wall >= 12 && BuildingKinds.IsVault(ctx.Lv, x, z)) bk = BuildingKind.StateAnnex;
             bool pillar = wb == RInk.Pillar;
             bool rule = ctx.Rule;
+            bool uc = ctx.Lv != null && ctx.Lv.Profile == Hardlight.Gen.ProfileId.Undercity && LookProfile.Undercity;   // K2 (kr0 2026-12-01: fewer, better pieces): the Undercity's old shop-neon dressing is thinned; the Foundry's is not
             long bkey = rule ? ctx.BuildingKey(g, band, y + 2, x, z) : 0;
             Item Mk(Item it)
             {
@@ -291,9 +294,9 @@ namespace Hardlight.Runtime.Dressing
             Color Trim1(uint hh) => ctx.Kinds ? BuildingKinds.TrimOf(bk) : TrimTone(hh);
 
             // look 5: cornice above the mech's headroom, and a trim band over the shutters (the boards' walls are never plain boxes)
-            if (wall >= 12 && ((h >> 5) & 255) < 200 && Slot(8, 2))
+            if (wall >= 12 && ((h >> 5) & 255) < (uc ? UcCorniceShare : 200) && Slot(8, 2))
                 list.Add(Mk(new Item { Kind = Kind.Trim, Chunk = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall - 0.35f), Size = new Vector3(2.2f, 0.7f, 0.8f), Dir = dir, Colour = Trim1(h) }));
-            if (wall >= 7 && ((h >> 7) & 255) < 150 && Slot(9, 2))
+            if (wall >= 7 && ((h >> 7) & 255) < (uc ? UcBandShare : 150) && Slot(9, 2))
                 list.Add(Mk(new Item { Kind = Kind.Trim, Chunk = At(y + 5.5f + ((h >> 20) & 1) * 4f), Pos = face + n * 0.08f + Vector3.up * (5.5f + ((h >> 20) & 1) * 4f), Size = new Vector3(2.1f, 0.3f, 0.3f), Dir = dir, Colour = Trim1(h >> 3) * 0.8f }));
             // the State annex: a red stripe two floors up and a cream stencil block now and then (government red lives here and nowhere else)
             // S1: the authored map's civic band has no Indigo walls; its State fabric (Slate and Stone) of 12 m and over is the annex quarter and carries the
@@ -392,7 +395,7 @@ namespace Hardlight.Runtime.Dressing
                     ctx.Ads++; ctx.LastAd = new Vector3(x, 0, z);
                 }
             }
-            if (wall >= 13 && ((h >> 11) & 255) < 140 && Slot(3, 5))
+            if (wall >= 13 && ((h >> 11) & 255) < (uc ? UcAcShare : 140) && Slot(3, 5))
             {
                 var ac = Mk(new Item { Kind = Kind.AcUnit, Chunk = At(y + Headroom + 1f + ((h >> 15) & 7) * 1.1f), Pos = face + n * 0.6f + Vector3.up * (Headroom + 1f + ((h >> 15) & 7) * 1.1f), Size = new Vector3(1.8f, 1.3f, 1.2f), Dir = dir, Colour = HlPalette.Hex("8d90a8") });
                 // S1 (lead 2026-11-24: an AC unit that cannot be seated is not drawn): on the stacked, stepped authored roofs most units hang over a lower
@@ -400,9 +403,9 @@ namespace Hardlight.Runtime.Dressing
                 // seated. Pieces that hang over a lower roof but can come down stay, so Place alone still hangs units (the seat test's premise).
                 if (Supported(g, ac) || CanSeatAc(g, ac)) list.Add(ac);
             }
-            if (wall >= 12 && ((h >> 13) & 255) < 80 && Slot(4, 7))
+            if (wall >= 12 && ((h >> 13) & 255) < (uc ? UcPipeShare : 80) && Slot(4, 7))
                 list.Add(Mk(new Item { Kind = Kind.Pipe, Chunk = anchor, Chunk2 = At(y + wall - 1), Pos = face + n * 0.3f + Vector3.up * (wall * 0.5f), Size = new Vector3(0.45f, wall, 0.45f), Dir = dir, Colour = HlPalette.Hex("3a3c58") }));
-            if (((h >> 17) & 255) < CrateChance && crateCount < MaxCrates && FreeRun(g, x, y, z, dir) >= LaneWidth + 2 && Slot(5, 6))
+            if (((h >> 17) & 255) < (uc ? UcCrateChance : CrateChance) && crateCount < MaxCrates && FreeRun(g, x, y, z, dir) >= LaneWidth + 2 && Slot(5, 6))
             {
                 crateCount++;
                 bool bin = ((h >> 25) & 1) == 0;
