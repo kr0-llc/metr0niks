@@ -1,0 +1,2820 @@
+{
+ "file": "IndustrialZone_ALLBUILDINGS_2K.blend",
+ "unit_scale": 1.0,
+ "unit_system": "METRIC",
+ "scenes": [
+  "Scene"
+ ],
+ "collections": {
+  "name": "Scene Collection",
+  "objects": 0,
+  "children": [
+   {
+    "name": "HERO Buildings 2K",
+    "objects": 10,
+    "children": []
+   },
+   {
+    "name": "HERO Buildings Parts 2K",
+    "objects": 47,
+    "children": []
+   },
+   {
+    "name": "HERO Ground Assts 2K",
+    "objects": 15,
+    "children": []
+   }
+  ]
+ },
+ "objects": 72,
+ "tris": 26247323,
+ "unique_meshes": 72,
+ "materials": [
+  "Antenna_basic_yellow",
+  "Antenna_metal_panel",
+  "Antenna_metal_panel_large",
+  "Antenna_rust-chrome_panel",
+  "Antenna_yellow_panel",
+  "Barrel_B",
+  "Beams_trim",
+  "Clarifier_01_concrete_main",
+  "Clarifier_01_details_trim",
+  "Clarifier_01_metal_panel",
+  "Clarifier_01_metal_panel_large",
+  "Clarifier_01_rust_panel",
+  "Clarifier_01_yellow_panel",
+  "Clarifier_02_concrete_main",
+  "Clarifier_02_metal_panel",
+  "Clarifier_02_metal_panel_large",
+  "Clarifier_02_rust_panel",
+  "Clarifier_03_concrete_main",
+  "Clarifier_03_details_trim",
+  "Clarifier_03_metal_panel",
+  "Clarifier_03_rust_panel",
+  "Concrete_main",
+  "Cooling_tower_01_concrete_main",
+  "Cooling_tower_01_main",
+  "Cooling_tower_02_concrete_main",
+  "Cooling_tower_02_details_trim",
+  "Cooling_tower_02_metal_panel",
+  "Cooling_tower_02_rust_panel",
+  "Cooling_tower_02_yellow_panel",
+  "Crane_beams_trim",
+  "Crane_metal_panel_large",
+  "Crane_rust-chrome_panel",
+  "Crane_rust_basic",
+  "Crane_yellow_panel",
+  "Details_trim",
+  "Electric_utility",
+  "Elevator",
+  "Evaporator_01-02_metal_panel",
+  "Evaporator_01-02_metal_panel_large",
+  "Evaporator_01-02_rust-chrome_panel",
+  "Evaporator_01-02_yellow_panel",
+  "Generator_A_01_concrete_main",
+  "Generator_A_01_metal_panel",
+  "Generator_A_01_metal_panel_large",
+  "Generator_A_01_rust_panel",
+  "Generator_A_01_yellow_panel",
+  "Generator_A_02_concrete_main",
+  "Generator_A_02_metal_panel",
+  "Generator_A_02_metal_panel_large",
+  "Generator_A_02_rust_panel",
+  "Generator_A_02_yellow_panel",
+  "Generator_A_03_concrete_main",
+  "Generator_A_03_metal_panel",
+  "Generator_A_03_rust_panel",
+  "Generator_A_04_concrete_main",
+  "Generator_A_04_rust_panel",
+  "Generator_A_04_yellow_panel",
+  "Generator_B_01_concrete_main",
+  "Generator_B_01_details_trim",
+  "Generator_B_01_metal_panel",
+  "Generator_B_01_red_panel",
+  "Generator_B_01_rust_panel",
+  "Generator_B_01_yellow_panel",
+  "Generator_B_02_concrete_main",
+  "Generator_B_02_rust_panel",
+  "Generator_B_02_yellow_panel",
+  "Generator_B_03_concrete_main",
+  "Generator_B_03_red_panel",
+  "Generator_B_03_rust_panel",
+  "Generator_B_03_yellow_panel",
+  "Generator_B_04_beams_trim",
+  "Generator_B_04_concrete_main",
+  "Generator_B_04_details_trim",
+  "Generator_B_04_metal_panel",
+  "Generator_B_04_rust_panel",
+  "Generator_B_04_yellow_panel",
+  "Generator_B_05_rust_panel",
+  "Grain_terminal_01_concrete_main",
+  "Grain_terminal_01_metal_panel",
+  "Grain_terminal_01_metal_panel_large",
+  "Grain_terminal_01_rust_basic",
+  "Grain_terminal_01_rust_panel",
+  "Grain_terminal_01_yellow_panel",
+  "Grain_terminal_02_concrete_main",
+  "Grain_terminal_02_metal_panel",
+  "Grain_terminal_02_metal_panel_large",
+  "Grain_terminal_02_rust_panel",
+  "Greeble_A",
+  "Greeble_B",
+  "Greeble_large_concrete_main",
+  "Greeble_large_red_panel",
+  "Greeble_large_rust-chrome_panel",
+  "Greeble_large_yellow_panel",
+  "Ground_01_concrete_ground",
+  "Ground_01_metal_panel_large",
+  "Ground_01_rust-chrome_panel",
+  "Ground_01_yellow_panel",
+  "Ground_02_concrete_ground",
+  "Ground_02_metal_panel_large",
+  "Ground_02_rust-chrome_panel",
+  "Ground_02_yellow_panel",
+  "Ground_03_concrete_ground",
+  "Ground_03_metal_panel_large",
+  "Ground_03_rust-chrome_panel",
+  "Ground_03_yellow_panel",
+  "Ground_04_a_concrete_ground",
+  "Ground_04_b_rust-chrome_panel",
+  "Ground_05_a_concrete_ground",
+  "Ground_05_b_rust-chrome_panel",
+  "Ground_06_concrete_ground",
+  "Ground_06_concrete_main",
+  "Ground_06_metal_panel",
+  "Ground_06_metal_panel_large",
+  "Ground_07_beams_trim",
+  "Ground_07_concrete_ground",
+  "Ground_07_metal_panel",
+  "Ground_07_metal_panel_large",
+  "Ground_07_rust-chrome_panel",
+  "Ground_07_yellow_panel",
+  "Ground_08_beams_trim",
+  "Ground_08_concrete_main",
+  "Ground_08_details_trim",
+  "Ground_08_metal_panel",
+  "Ground_08_rust-chrome_panel",
+  "Ground_08_yellow_panel",
+  "Ground_decal",
+  "Lights_A",
+  "Lights_B",
+  "Lights_C",
+  "Mega_factory_01_metal_panel_large",
+  "Mega_factory_01_rust_panel",
+  "Mega_factory_01_yellow_panel",
+  "Mega_factory_02_metal_panel",
+  "Mega_factory_02_metal_panel_large",
+  "Mega_factory_02_rust_panel",
+  "Mega_factory_02_yellow_panel",
+  "Mega_factory_03_beams_trim",
+  "Mega_factory_03_concrete_main",
+  "Mega_factory_03_metal_panel",
+  "Mega_factory_03_metal_panel_large",
+  "Mega_factory_03_rust_panel",
+  "Mega_factory_03_yellow_basic",
+  "Mega_factory_03_yellow_panel",
+  "Mega_factory_04_basic_rust",
+  "Mega_factory_04_beams_trim",
+  "Mega_factory_04_concrete_main",
+  "Mega_factory_04_metal_panel",
+  "Mega_factory_04_metal_panel_large",
+  "Mega_factory_04_rust_panel",
+  "Mega_factory_04_yellow_panel",
+  "Mega_factory_05_metal_panel",
+  "Mega_factory_05_metal_panel_large",
+  "Mega_factory_05_rust_panel",
+  "Mega_factory_05_yellow_panel",
+  "Mega_factory_06_beams_trim",
+  "Mega_factory_06_concrete_main",
+  "Mega_factory_06_metal_panel_large",
+  "Mega_factory_06_red_panel",
+  "Mega_factory_06_rust_panel",
+  "Mega_factory_06_yellow_panel",
+  "Mega_factory_07_concrete_main",
+  "Mega_factory_07_metal_panel",
+  "Mega_factory_07_rust_panel",
+  "Mega_factory_07_yellow_panel",
+  "Mega_pipes_01-02_beams_trim",
+  "Mega_pipes_01-02_blue_basic",
+  "Mega_pipes_01-02_concrete_main",
+  "Mega_pipes_01-02_metal_panel",
+  "Mega_pipes_01-02_red_panel",
+  "Mega_pipes_01-02_rust_panel",
+  "Mega_pipes_01-02_yellow_panel",
+  "Mega_pipes_03-04_red_panel",
+  "Mega_pipes_03-04_rust_panel",
+  "Mega_pipes_05-06_concrete_main",
+  "Mega_pipes_05-06_metal_panel",
+  "Mega_pipes_05-06_red_panel",
+  "Mega_pipes_05-06_rust_panel",
+  "Mega_pipes_05-06_yellow_panel",
+  "Mega_pipes_07-08_beams_trim",
+  "Mega_pipes_07-08_concrete_main",
+  "Mega_pipes_07-08_metal_panel",
+  "Mega_pipes_07-08_red_panel",
+  "Mega_pipes_07-08_rust_panel",
+  "Mega_pipes_07-08_yellow_panel",
+  "Mega_pipes_09-10_beams_trim",
+  "Mega_pipes_09-10_concrete_main",
+  "Mega_pipes_09-10_metal_panel",
+  "Mega_pipes_09-10_red_panel",
+  "Mega_pipes_09-10_rust_panel",
+  "Mega_pipes_09-10_yellow_panel",
+  "Metal_panel",
+  "Metal_panel_large",
+  "Oil_plant_beams_trim",
+  "Oil_plant_concrete_ground",
+  "Oil_plant_concrete_main",
+  "Oil_plant_details_trim",
+  "Oil_plant_metal_panel",
+  "Oil_plant_metal_panel_large",
+  "Oil_plant_rust-chrome_panel",
+  "Oil_plant_yellow_panel",
+  "Pipe_support",
+  "Pipe_warehouse_concrete_main",
+  "Pipe_warehouse_details_trim",
+  "Pipe_warehouse_metal_panel",
+  "Pipe_warehouse_rust_basic",
+  "Pipe_warehouse_rust_panel",
+  "Red_panel",
+  "Rust_panel",
+  "Steel_refinery_01_concrete_main",
+  "Steel_refinery_01_metal_panel",
+  "Steel_refinery_01_rust_panel",
+  "Steel_refinery_01_yellow_panel",
+  "Steel_refinery_02_concrete_main",
+  "Steel_refinery_02_metal_panel",
+  "Steel_refinery_02_metal_panel_large",
+  "Steel_refinery_02_rust_basic",
+  "Steel_refinery_02_rust_panel",
+  "Steel_refinery_03_concrete_main",
+  "Steel_refinery_03_metal_panel_main",
+  "Steel_refinery_03_rust_panel",
+  "Steel_refinery_03_yellow_panel",
+  "Steel_refinery_04_metal_panel",
+  "Steel_refinery_04_metal_panel_main",
+  "Steel_refinery_04_red_panel",
+  "Steel_refinery_04_rust_basic",
+  "Steel_refinery_04_rust_panel",
+  "Steel_refinery_04_yellow_panel",
+  "Steel_refinery_05_concrete_main",
+  "Steel_refinery_05_metal_panel",
+  "Steel_refinery_05_metal_panel_large",
+  "Steel_refinery_05_rust_panel",
+  "Steel_refinery_05_yellow_panel",
+  "Steel_refinery_06_concrete_main",
+  "Steel_refinery_06_metal_panel_main",
+  "Steel_refinery_07_concrete_main",
+  "Steel_refinery_07_metal_panel_main",
+  "Steel_refinery_08_concrete_main",
+  "Steel_refinery_08_metal_panel",
+  "Steel_refinery_08_yellow_panel",
+  "Steel_refinery_09_concrete_main",
+  "Steel_refinery_09_metal_panel",
+  "Steel_refinery_09_rust_basic",
+  "Steel_refinery_09_rust_panel",
+  "Steel_refinery_09_yellow_basic",
+  "Steel_refinery_09_yellow_panel",
+  "Vents",
+  "Warehouse_01_details_trim",
+  "Warehouse_01_metal_panel",
+  "Warehouse_01_rust_panel",
+  "Warehouse_01_yellow_panel",
+  "Warehouse_02_concrete_main",
+  "Warehouse_02_details_trim",
+  "Warehouse_02_metal_panel",
+  "Warehouse_02_red_panel",
+  "Warehouse_02_rust_panel",
+  "Warehouse_02_yellow_panel",
+  "Warehouse_03-04_beams_trim",
+  "Warehouse_03-04_details_trim",
+  "Warehouse_03-04_metal_panel",
+  "Warehouse_03-04_rust_panel",
+  "Warehouse_05-06_beams_trim",
+  "Warehouse_05-06_details_trim",
+  "Warehouse_05-06_metal_panel",
+  "Warehouse_05-06_rust_basic",
+  "Warehouse_05-06_rust_panel",
+  "Yellow_panel",
+  "blue_basic",
+  "glass_basic",
+  "plastic_basic",
+  "red_basic",
+  "rust_basic",
+  "water_clarifier",
+  "yellow_basic"
+ ],
+ "assets": [],
+ "rows": [
+  {
+   "name": "Mega_factory_assembly_02",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    351.21,
+    114.55,
+    135.78
+   ],
+   "min": [
+    -375.72,
+    482.63,
+    -0.46
+   ],
+   "tris": 1844706,
+   "mesh": "Mega_factory_assembly_02",
+   "materials": [
+    "Mega_factory_05_rust_panel",
+    "Mega_factory_05_metal_panel_large",
+    "Mega_factory_05_yellow_panel",
+    "Mega_factory_05_metal_panel",
+    "Rust_panel",
+    "yellow_basic",
+    "Mega_factory_01_yellow_panel",
+    "Mega_factory_01_rust_panel",
+    "Mega_factory_01_metal_panel_large",
+    "Rust_panel",
+    "Elevator",
+    "Ground_decal",
+    "Mega_factory_02_rust_panel",
+    "Mega_factory_02_metal_panel_large",
+    "Mega_factory_02_metal_panel",
+    "Mega_factory_02_yellow_panel",
+    "Mega_factory_03_concrete_main",
+    "Mega_factory_03_rust_panel",
+    "Mega_factory_03_beams_trim",
+    "Mega_factory_03_yellow_panel",
+    "Mega_factory_03_yellow_basic",
+    "Mega_factory_03_metal_panel",
+    "Mega_factory_03_metal_panel_large",
+    "Details_trim",
+    "Mega_factory_04_basic_rust",
+    "Mega_factory_04_rust_panel",
+    "Mega_factory_04_yellow_panel",
+    "Mega_factory_04_metal_panel_large",
+    "Mega_factory_04_metal_panel",
+    "Mega_factory_04_beams_trim",
+    "Mega_factory_04_concrete_main",
+    "Mega_factory_06_rust_panel",
+    "Mega_factory_06_metal_panel_large",
+    "Mega_factory_06_yellow_panel",
+    "Mega_factory_06_red_panel",
+    "Mega_factory_06_beams_trim",
+    "Mega_factory_06_concrete_main",
+    "Mega_factory_07_metal_panel",
+    "Mega_factory_07_concrete_main",
+    "Mega_factory_07_rust_panel",
+    "Mega_factory_07_yellow_panel",
+    "Pipe_warehouse_rust_panel",
+    "Pipe_warehouse_details_trim",
+    "Pipe_warehouse_metal_panel",
+    "Pipe_warehouse_concrete_main",
+    "Pipe_warehouse_rust_basic",
+    "rust_basic",
+    "Mega_pipes_07-08_rust_panel",
+    "Mega_pipes_07-08_metal_panel",
+    "Mega_pipes_07-08_concrete_main",
+    "Mega_pipes_07-08_red_panel",
+    "Mega_pipes_07-08_beams_trim",
+    "Mega_pipes_07-08_yellow_panel",
+    "plastic_basic",
+    "Yellow_panel",
+    "Electric_utility",
+    "Lights_B",
+    "Mega_pipes_09-10_rust_panel",
+    "Mega_pipes_09-10_concrete_main",
+    "Mega_pipes_09-10_yellow_panel",
+    "Mega_pipes_09-10_metal_panel",
+    "Mega_pipes_09-10_red_panel",
+    "Mega_pipes_09-10_beams_trim",
+    "Metal_panel",
+    "Red_panel",
+    "Beams_trim",
+    "Mega_pipes_03-04_rust_panel",
+    "Mega_pipes_03-04_red_panel",
+    "Mega_pipes_01-02_concrete_main",
+    "Mega_pipes_01-02_rust_panel",
+    "Mega_pipes_01-02_metal_panel",
+    "Mega_pipes_01-02_yellow_panel",
+    "Mega_pipes_01-02_blue_basic",
+    "Mega_pipes_01-02_beams_trim",
+    "Mega_pipes_01-02_red_panel",
+    "Concrete_main",
+    "Mega_pipes_05-06_rust_panel",
+    "Mega_pipes_05-06_red_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    116.74,
+    172.04,
+    90.87
+   ],
+   "min": [
+    -44.77,
+    406.6,
+    -0.07
+   ],
+   "tris": 2944564,
+   "mesh": "Steel_refinery_assembly",
+   "materials": [
+    "Steel_refinery_02_metal_panel_large",
+    "Steel_refinery_02_rust_panel",
+    "Steel_refinery_02_metal_panel",
+    "Steel_refinery_02_rust_basic",
+    "Steel_refinery_02_concrete_main",
+    "Lights_C",
+    "Lights_A",
+    "rust_basic",
+    "Rust_panel",
+    "yellow_basic",
+    "Yellow_panel",
+    "Metal_panel",
+    "Metal_panel_large",
+    "Red_panel",
+    "Concrete_main",
+    "plastic_basic",
+    "Details_trim",
+    "Steel_refinery_01_concrete_main",
+    "Steel_refinery_01_yellow_panel",
+    "Steel_refinery_01_rust_panel",
+    "Steel_refinery_01_metal_panel",
+    "Steel_refinery_05_rust_panel",
+    "Steel_refinery_05_metal_panel",
+    "Steel_refinery_05_yellow_panel",
+    "Steel_refinery_05_concrete_main",
+    "Steel_refinery_05_metal_panel_large",
+    "Steel_refinery_04_rust_panel",
+    "Steel_refinery_04_rust_basic",
+    "Steel_refinery_04_metal_panel_main",
+    "Steel_refinery_04_red_panel",
+    "Steel_refinery_04_metal_panel",
+    "Steel_refinery_04_yellow_panel",
+    "red_basic",
+    "Pipe_warehouse_rust_panel",
+    "Pipe_warehouse_details_trim",
+    "Pipe_warehouse_metal_panel",
+    "Pipe_warehouse_concrete_main",
+    "Pipe_warehouse_rust_basic",
+    "Steel_refinery_03_concrete_main",
+    "Steel_refinery_03_metal_panel_main",
+    "Steel_refinery_03_yellow_panel",
+    "Steel_refinery_03_rust_panel",
+    "Beams_trim",
+    "Greeble_A",
+    "Steel_refinery_06_metal_panel_main",
+    "Steel_refinery_06_concrete_main",
+    "Steel_refinery_07_metal_panel_main",
+    "Steel_refinery_07_concrete_main",
+    "Vents",
+    "Elevator",
+    "Steel_refinery_08_yellow_panel",
+    "Steel_refinery_08_concrete_main",
+    "Steel_refinery_08_metal_panel",
+    "Steel_refinery_09_concrete_main",
+    "Steel_refinery_09_yellow_panel",
+    "Steel_refinery_09_rust_panel",
+    "Steel_refinery_09_metal_panel",
+    "Steel_refinery_09_rust_basic",
+    "Steel_refinery_09_yellow_basic",
+    "blue_basic",
+    "Pipe_support",
+    "Electric_utility"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_04-08",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    215.17,
+    215.08,
+    35.19
+   ],
+   "min": [
+    -404.95,
+    -1.5,
+    -0.65
+   ],
+   "tris": 3454010,
+   "mesh": "Ground_04_a.001",
+   "materials": [
+    "Ground_04_a_concrete_ground",
+    "Ground_decal",
+    "Barrel_B",
+    "Rust_panel",
+    "Metal_panel",
+    "yellow_basic",
+    "Yellow_panel",
+    "Beams_trim",
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Greeble_A",
+    "Greeble_B",
+    "Vents",
+    "Ground_01_yellow_panel",
+    "Ground_01_metal_panel_large",
+    "Ground_01_concrete_ground",
+    "Ground_01_rust-chrome_panel",
+    "Metal_panel_large",
+    "Lights_C",
+    "Details_trim",
+    "Concrete_main",
+    "Red_panel",
+    "red_basic",
+    "plastic_basic",
+    "Oil_plant_beams_trim",
+    "Oil_plant_concrete_ground",
+    "Oil_plant_concrete_main",
+    "Oil_plant_metal_panel_large",
+    "Oil_plant_metal_panel",
+    "Oil_plant_details_trim",
+    "Oil_plant_rust-chrome_panel",
+    "Oil_plant_yellow_panel",
+    "Ground_08_yellow_panel",
+    "Ground_08_concrete_main",
+    "Ground_08_rust-chrome_panel",
+    "Ground_08_beams_trim",
+    "Ground_08_details_trim",
+    "Ground_08_metal_panel",
+    "Pipe_support",
+    "Ground_04_b_rust-chrome_panel",
+    "rust_basic",
+    "Ground_05_a_concrete_ground",
+    "Ground_05_b_rust-chrome_panel",
+    "Ground_06_concrete_ground",
+    "Ground_06_metal_panel",
+    "Ground_06_metal_panel_large",
+    "Ground_06_concrete_main",
+    "Ground_07_concrete_ground",
+    "Ground_07_beams_trim",
+    "Ground_07_metal_panel",
+    "Ground_07_rust-chrome_panel",
+    "Ground_07_yellow_panel",
+    "Ground_07_metal_panel_large"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    88.24,
+    114.55,
+    135.78
+   ],
+   "min": [
+    -374.97,
+    319.29,
+    -0.01
+   ],
+   "tris": 1076940,
+   "mesh": "Mega_factory_assembly",
+   "materials": [
+    "Mega_factory_03_concrete_main",
+    "Mega_factory_03_rust_panel",
+    "Mega_factory_03_beams_trim",
+    "Mega_factory_03_yellow_panel",
+    "Mega_factory_03_yellow_basic",
+    "Mega_factory_03_metal_panel",
+    "Mega_factory_03_metal_panel_large",
+    "Ground_decal",
+    "yellow_basic",
+    "Rust_panel",
+    "Details_trim",
+    "Elevator",
+    "Yellow_panel",
+    "Lights_C",
+    "Mega_factory_07_metal_panel",
+    "Mega_factory_07_concrete_main",
+    "Mega_factory_07_rust_panel",
+    "Mega_factory_07_yellow_panel",
+    "Mega_factory_06_rust_panel",
+    "Mega_factory_06_metal_panel_large",
+    "Mega_factory_06_yellow_panel",
+    "Mega_factory_06_red_panel",
+    "Mega_factory_06_beams_trim",
+    "Mega_factory_06_concrete_main",
+    "Mega_factory_05_rust_panel",
+    "Mega_factory_05_metal_panel_large",
+    "Mega_factory_05_yellow_panel",
+    "Mega_factory_05_metal_panel",
+    "Mega_factory_04_rust_panel",
+    "Mega_factory_04_yellow_panel",
+    "Mega_factory_04_metal_panel_large",
+    "Mega_factory_04_metal_panel",
+    "Mega_factory_04_beams_trim",
+    "Mega_factory_04_concrete_main",
+    "Mega_factory_02_rust_panel",
+    "Mega_factory_02_metal_panel_large",
+    "Mega_factory_02_metal_panel",
+    "Mega_factory_02_yellow_panel",
+    "Mega_factory_01_yellow_panel",
+    "Mega_factory_01_rust_panel",
+    "Mega_factory_01_metal_panel_large"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_01-02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    82.15,
+    149.03,
+    90.87
+   ],
+   "min": [
+    69.74,
+    45.64,
+    -0.07
+   ],
+   "tris": 1043915,
+   "mesh": "Steel_refinery_01-02",
+   "materials": [
+    "Steel_refinery_02_metal_panel_large",
+    "Steel_refinery_02_rust_panel",
+    "Steel_refinery_02_metal_panel",
+    "Steel_refinery_02_rust_basic",
+    "Steel_refinery_02_concrete_main",
+    "Lights_C",
+    "Lights_A",
+    "rust_basic",
+    "Rust_panel",
+    "yellow_basic",
+    "Yellow_panel",
+    "Metal_panel",
+    "Metal_panel_large",
+    "Red_panel",
+    "Concrete_main",
+    "plastic_basic",
+    "Details_trim",
+    "Steel_refinery_01_concrete_main",
+    "Steel_refinery_01_yellow_panel",
+    "Steel_refinery_01_rust_panel",
+    "Steel_refinery_01_metal_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_04_a",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    215.08,
+    144.72,
+    31.47
+   ],
+   "min": [
+    -640.47,
+    -37.02,
+    -0.65
+   ],
+   "tris": 437118,
+   "mesh": "Ground_04_a",
+   "materials": [
+    "Ground_04_a_concrete_ground",
+    "Yellow_panel",
+    "Rust_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Pipe_support",
+    "red_basic",
+    "Metal_panel",
+    "Red_panel",
+    "Ground_decal",
+    "Ground_04_b_rust-chrome_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_04_b",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    215.08,
+    144.72,
+    31.47
+   ],
+   "min": [
+    -640.46,
+    -198.66,
+    -0.65
+   ],
+   "tris": 2835469,
+   "mesh": "Ground_04_b",
+   "materials": [
+    "Ground_04_a_concrete_ground",
+    "Ground_decal",
+    "Barrel_B",
+    "Rust_panel",
+    "Metal_panel",
+    "yellow_basic",
+    "Yellow_panel",
+    "Beams_trim",
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Greeble_A",
+    "Greeble_B",
+    "Vents",
+    "Ground_01_yellow_panel",
+    "Ground_01_metal_panel_large",
+    "Ground_01_concrete_ground",
+    "Ground_01_rust-chrome_panel",
+    "Metal_panel_large",
+    "Lights_C",
+    "Details_trim",
+    "Concrete_main",
+    "Red_panel",
+    "red_basic",
+    "plastic_basic",
+    "Oil_plant_beams_trim",
+    "Oil_plant_concrete_ground",
+    "Oil_plant_concrete_main",
+    "Oil_plant_metal_panel_large",
+    "Oil_plant_metal_panel",
+    "Oil_plant_details_trim",
+    "Oil_plant_rust-chrome_panel",
+    "Oil_plant_yellow_panel",
+    "Ground_08_yellow_panel",
+    "Ground_08_concrete_main",
+    "Ground_08_rust-chrome_panel",
+    "Ground_08_beams_trim",
+    "Ground_08_details_trim",
+    "Ground_08_metal_panel",
+    "Pipe_support",
+    "Ground_04_b_rust-chrome_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Grain_terminal_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    86.08,
+    284.97,
+    38.33
+   ],
+   "min": [
+    112.24,
+    318.34,
+    -0.07
+   ],
+   "tris": 282152,
+   "mesh": "Grain_terminal_assembly",
+   "materials": [
+    "Grain_terminal_01_rust_panel",
+    "Grain_terminal_01_concrete_main",
+    "Grain_terminal_01_rust_basic",
+    "Grain_terminal_01_yellow_panel",
+    "Grain_terminal_01_metal_panel",
+    "Grain_terminal_01_metal_panel_large",
+    "Concrete_main",
+    "Metal_panel",
+    "rust_basic",
+    "Red_panel",
+    "yellow_basic",
+    "Vents",
+    "Elevator",
+    "Grain_terminal_02_metal_panel_large",
+    "Grain_terminal_02_metal_panel",
+    "Grain_terminal_02_rust_panel",
+    "Grain_terminal_02_concrete_main"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_B_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    132.2,
+    49.7,
+    74.42
+   ],
+   "min": [
+    -286.3,
+    337.19,
+    -1.02
+   ],
+   "tris": 972471,
+   "mesh": "Generator_B_assembly",
+   "materials": [
+    "Generator_B_02_concrete_main",
+    "Generator_B_02_rust_panel",
+    "Generator_B_02_yellow_panel",
+    "Beams_trim",
+    "Rust_panel",
+    "Metal_panel",
+    "Yellow_panel",
+    "Concrete_main",
+    "Greeble_B",
+    "yellow_basic",
+    "Generator_B_04_concrete_main",
+    "Generator_B_04_rust_panel",
+    "Generator_B_04_yellow_panel",
+    "Generator_B_04_beams_trim",
+    "Generator_B_04_metal_panel",
+    "Generator_B_04_details_trim",
+    "Generator_B_01_details_trim",
+    "Generator_B_01_rust_panel",
+    "Generator_B_01_yellow_panel",
+    "Generator_B_01_concrete_main",
+    "Generator_B_01_red_panel",
+    "Generator_B_01_metal_panel",
+    "red_basic",
+    "Generator_B_03_yellow_panel",
+    "Generator_B_03_red_panel",
+    "Generator_B_03_concrete_main",
+    "Generator_B_03_rust_panel",
+    "Elevator",
+    "Greeble_A",
+    "Lights_C",
+    "Generator_B_05_rust_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_03",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    115.85,
+    109.8,
+    29.5
+   ],
+   "min": [
+    -404.84,
+    -128.08,
+    0.09
+   ],
+   "tris": 100907,
+   "mesh": "Ground_03",
+   "materials": [
+    "Ground_03_metal_panel_large",
+    "Ground_03_yellow_panel",
+    "Ground_03_rust-chrome_panel",
+    "Ground_03_concrete_ground",
+    "Metal_panel",
+    "Rust_panel",
+    "Yellow_panel",
+    "yellow_basic",
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Greeble_A",
+    "Greeble_B",
+    "Pipe_support",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    55.88,
+    63.41,
+    105.68
+   ],
+   "min": [
+    -67.86,
+    174.55,
+    -0.01
+   ],
+   "tris": 512486,
+   "mesh": "Mega_factory_03",
+   "materials": [
+    "Mega_factory_03_concrete_main",
+    "Mega_factory_03_rust_panel",
+    "Mega_factory_03_beams_trim",
+    "Mega_factory_03_yellow_panel",
+    "Mega_factory_03_yellow_basic",
+    "Mega_factory_03_metal_panel",
+    "Mega_factory_03_metal_panel_large",
+    "Ground_decal",
+    "yellow_basic",
+    "Rust_panel",
+    "Details_trim",
+    "Elevator",
+    "Yellow_panel",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Clarifier_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    150.04,
+    103.05,
+    23.45
+   ],
+   "min": [
+    -236.61,
+    442.16,
+    -0.05
+   ],
+   "tris": 654872,
+   "mesh": "Clarifier_assembly",
+   "materials": [
+    "Clarifier_03_rust_panel",
+    "Clarifier_03_metal_panel",
+    "Clarifier_03_concrete_main",
+    "Clarifier_03_details_trim",
+    "Rust_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "yellow_basic",
+    "Red_panel",
+    "Yellow_panel",
+    "Details_trim",
+    "Metal_panel",
+    "red_basic",
+    "Greeble_B",
+    "Lights_C",
+    "Clarifier_01_details_trim",
+    "Clarifier_01_concrete_main",
+    "Clarifier_01_metal_panel_large",
+    "Clarifier_01_metal_panel",
+    "Clarifier_01_yellow_panel",
+    "Clarifier_01_rust_panel",
+    "water_clarifier",
+    "Lights_A",
+    "Clarifier_02_concrete_main",
+    "Clarifier_02_metal_panel_large",
+    "Clarifier_02_rust_panel",
+    "Clarifier_02_metal_panel",
+    "Vents",
+    "Elevator"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_B_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    91.08,
+    46.68,
+    73.6
+   ],
+   "min": [
+    187.02,
+    -30.28,
+    -0.2
+   ],
+   "tris": 478182,
+   "mesh": "Generator_B_01",
+   "materials": [
+    "Generator_B_01_details_trim",
+    "Generator_B_01_rust_panel",
+    "Generator_B_01_yellow_panel",
+    "Generator_B_01_concrete_main",
+    "Generator_B_01_red_panel",
+    "Generator_B_01_metal_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Rust_panel",
+    "Metal_panel",
+    "Yellow_panel",
+    "red_basic",
+    "yellow_basic",
+    "Generator_B_02_concrete_main",
+    "Generator_B_02_rust_panel",
+    "Generator_B_02_yellow_panel",
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Cooling_tower_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    55.34,
+    76.12,
+    73.81
+   ],
+   "min": [
+    -104.35,
+    349.28,
+    -0.26
+   ],
+   "tris": 648096,
+   "mesh": "Cooling_tower_assembly",
+   "materials": [
+    "Cooling_tower_01_main",
+    "Cooling_tower_01_concrete_main",
+    "Concrete_main",
+    "Metal_panel",
+    "Rust_panel",
+    "rust_basic",
+    "yellow_basic",
+    "Yellow_panel",
+    "Details_trim",
+    "Lights_C",
+    "Lights_A",
+    "Cooling_tower_02_metal_panel",
+    "Cooling_tower_02_details_trim",
+    "Cooling_tower_02_rust_panel",
+    "Cooling_tower_02_yellow_panel",
+    "Cooling_tower_02_concrete_main",
+    "plastic_basic",
+    "red_basic",
+    "Red_panel",
+    "Pipe_support",
+    "Electric_utility"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_05",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    215.08,
+    51.51,
+    25.44
+   ],
+   "min": [
+    -640.28,
+    122.24,
+    0.1
+   ],
+   "tris": 228201,
+   "mesh": "Ground_05",
+   "materials": [
+    "Ground_05_a_concrete_ground",
+    "Rust_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Yellow_panel",
+    "Red_panel",
+    "red_basic",
+    "rust_basic",
+    "Metal_panel",
+    "Ground_05_b_rust-chrome_panel",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Warehouse_01-02_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    133.93,
+    76.1,
+    25.68
+   ],
+   "min": [
+    24.94,
+    335.75,
+    -0.1
+   ],
+   "tris": 352002,
+   "mesh": "Warehouse_01-02_assembly",
+   "materials": [
+    "Warehouse_01_rust_panel",
+    "Warehouse_01_yellow_panel",
+    "Warehouse_01_metal_panel",
+    "Warehouse_01_details_trim",
+    "Rust_panel",
+    "Beams_trim",
+    "Yellow_panel",
+    "Metal_panel",
+    "plastic_basic",
+    "Concrete_main",
+    "yellow_basic",
+    "glass_basic",
+    "Warehouse_02_rust_panel",
+    "Warehouse_02_details_trim",
+    "Warehouse_02_yellow_panel",
+    "Warehouse_02_red_panel",
+    "Warehouse_02_concrete_main",
+    "Warehouse_02_metal_panel",
+    "Red_panel",
+    "rust_basic",
+    "red_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Grain_terminal_02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    24.77,
+    268.15,
+    35.75
+   ],
+   "min": [
+    358.34,
+    -216.97,
+    -0.07
+   ],
+   "tris": 54154,
+   "mesh": "Grain_terminal_02",
+   "materials": [
+    "Grain_terminal_02_metal_panel_large",
+    "Grain_terminal_02_metal_panel",
+    "Grain_terminal_02_rust_panel",
+    "Grain_terminal_02_concrete_main",
+    "rust_basic",
+    "yellow_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Cooling_tower_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    55.34,
+    55.63,
+    73.81
+   ],
+   "min": [
+    -87.06,
+    -30.73,
+    -0.26
+   ],
+   "tris": 340518,
+   "mesh": "Cooling_tower_01",
+   "materials": [
+    "Cooling_tower_01_main",
+    "Cooling_tower_01_concrete_main",
+    "Concrete_main",
+    "Metal_panel",
+    "Rust_panel",
+    "rust_basic",
+    "yellow_basic",
+    "Yellow_panel",
+    "Details_trim",
+    "Lights_C",
+    "Lights_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Clarifier_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    99.23,
+    103.05,
+    21.96
+   ],
+   "min": [
+    -85.38,
+    -168.86,
+    -0.05
+   ],
+   "tris": 387830,
+   "mesh": "Clarifier_03",
+   "materials": [
+    "Clarifier_03_rust_panel",
+    "Clarifier_03_metal_panel",
+    "Clarifier_03_concrete_main",
+    "Clarifier_03_details_trim",
+    "Rust_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "yellow_basic",
+    "Red_panel",
+    "Yellow_panel",
+    "Details_trim",
+    "Metal_panel",
+    "red_basic",
+    "Greeble_B",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_06",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    215.08,
+    22.7,
+    25.44
+   ],
+   "min": [
+    -640.5,
+    192.78,
+    0.1
+   ],
+   "tris": 91116,
+   "mesh": "Ground_06",
+   "materials": [
+    "Ground_06_concrete_ground",
+    "Ground_06_metal_panel",
+    "Ground_06_metal_panel_large",
+    "Ground_06_concrete_main",
+    "Metal_panel",
+    "Yellow_panel",
+    "Rust_panel",
+    "Red_panel",
+    "yellow_basic",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_02",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    76.29,
+    109.85,
+    11.71
+   ],
+   "min": [
+    -269.98,
+    -127.27,
+    -0.02
+   ],
+   "tris": 234814,
+   "mesh": "Ground_02",
+   "materials": [
+    "Ground_02_concrete_ground",
+    "Ground_02_metal_panel_large",
+    "Ground_02_rust-chrome_panel",
+    "Ground_02_yellow_panel",
+    "yellow_basic",
+    "Rust_panel",
+    "Yellow_panel",
+    "Beams_trim",
+    "Metal_panel",
+    "Barrel_B",
+    "Vents",
+    "Greeble_B",
+    "Greeble_A",
+    "Ground_decal",
+    "Greeble_large_concrete_main",
+    "Greeble_large_red_panel",
+    "Greeble_large_rust-chrome_panel",
+    "Greeble_large_yellow_panel",
+    "red_basic",
+    "Concrete_main",
+    "Red_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_05",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    30.16,
+    43.88,
+    72.88
+   ],
+   "min": [
+    -21.64,
+    69.24,
+    3.69
+   ],
+   "tris": 144020,
+   "mesh": "Mega_factory_05",
+   "materials": [
+    "Mega_factory_05_rust_panel",
+    "Mega_factory_05_metal_panel_large",
+    "Mega_factory_05_yellow_panel",
+    "Mega_factory_05_metal_panel",
+    "Rust_panel",
+    "yellow_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_A_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    56.25,
+    43.52,
+    38.09
+   ],
+   "min": [
+    95.49,
+    483.52,
+    -0.06
+   ],
+   "tris": 746024,
+   "mesh": "Generator_A_assembly",
+   "materials": [
+    "Generator_A_02_rust_panel",
+    "Generator_A_02_metal_panel_large",
+    "Generator_A_02_yellow_panel",
+    "Generator_A_02_metal_panel",
+    "Generator_A_02_concrete_main",
+    "Lights_A",
+    "Pipe_support",
+    "plastic_basic",
+    "Rust_panel",
+    "Metal_panel",
+    "rust_basic",
+    "yellow_basic",
+    "red_basic",
+    "Lights_C",
+    "Generator_A_01_concrete_main",
+    "Generator_A_01_yellow_panel",
+    "Generator_A_01_metal_panel_large",
+    "Generator_A_01_metal_panel",
+    "Generator_A_01_rust_panel",
+    "Electric_utility",
+    "Greeble_B",
+    "Vents",
+    "Elevator",
+    "Concrete_main",
+    "Yellow_panel",
+    "Red_panel",
+    "Ground_decal",
+    "Generator_A_03_concrete_main",
+    "Generator_A_03_rust_panel",
+    "Generator_A_03_metal_panel",
+    "Lights_B",
+    "Ground_decal",
+    "Generator_A_04_rust_panel",
+    "Generator_A_04_concrete_main",
+    "Generator_A_04_yellow_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_01-06_assembly",
+   "collection": "HERO Buildings 2K",
+   "parent": "",
+   "size": [
+    283.38,
+    23.83,
+    13.27
+   ],
+   "min": [
+    -149.64,
+    315.43,
+    -0.02
+   ],
+   "tris": 354440,
+   "mesh": "Mega_pipes_01-06_assembly",
+   "materials": [
+    "Mega_pipes_05-06_rust_panel",
+    "Mega_pipes_05-06_concrete_main",
+    "Mega_pipes_05-06_yellow_panel",
+    "Mega_pipes_05-06_metal_panel",
+    "Mega_pipes_05-06_red_panel",
+    "Mega_pipes_03-04_rust_panel",
+    "Mega_pipes_03-04_red_panel",
+    "Mega_pipes_01-02_concrete_main",
+    "Mega_pipes_01-02_rust_panel",
+    "Mega_pipes_01-02_metal_panel",
+    "Mega_pipes_01-02_yellow_panel",
+    "Mega_pipes_01-02_blue_basic",
+    "yellow_basic",
+    "Rust_panel",
+    "Mega_pipes_01-02_beams_trim",
+    "Mega_pipes_01-02_red_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Metal_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Grain_terminal_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    81.6,
+    25.82,
+    38.28
+   ],
+   "min": [
+    227.95,
+    -209.06,
+    -0.02
+   ],
+   "tris": 227998,
+   "mesh": "Grain_terminal_01",
+   "materials": [
+    "Grain_terminal_01_rust_panel",
+    "Grain_terminal_01_concrete_main",
+    "Grain_terminal_01_rust_basic",
+    "Grain_terminal_01_yellow_panel",
+    "Grain_terminal_01_metal_panel",
+    "Grain_terminal_01_metal_panel_large",
+    "Concrete_main",
+    "Metal_panel",
+    "rust_basic",
+    "Red_panel",
+    "yellow_basic",
+    "Vents",
+    "Elevator"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Cooling_tower_02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    40.95,
+    76.12,
+    25.0
+   ],
+   "min": [
+    -8.57,
+    -42.16,
+    -0.05
+   ],
+   "tris": 307578,
+   "mesh": "Cooling_tower_02",
+   "materials": [
+    "Cooling_tower_02_metal_panel",
+    "Cooling_tower_02_details_trim",
+    "Cooling_tower_02_rust_panel",
+    "Cooling_tower_02_yellow_panel",
+    "Cooling_tower_02_concrete_main",
+    "plastic_basic",
+    "yellow_basic",
+    "red_basic",
+    "Details_trim",
+    "Concrete_main",
+    "Yellow_panel",
+    "rust_basic",
+    "Rust_panel",
+    "Metal_panel",
+    "Red_panel",
+    "Lights_A",
+    "Pipe_support",
+    "Lights_C",
+    "Electric_utility"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_01",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    38.17,
+    109.89,
+    18.47
+   ],
+   "min": [
+    -173.3,
+    -127.64,
+    -0.02
+   ],
+   "tris": 175425,
+   "mesh": "Ground_01",
+   "materials": [
+    "Ground_01_yellow_panel",
+    "Ground_01_metal_panel_large",
+    "Ground_01_concrete_ground",
+    "Ground_01_rust-chrome_panel",
+    "Rust_panel",
+    "Metal_panel",
+    "yellow_basic",
+    "Beams_trim",
+    "Yellow_panel",
+    "Barrel_B",
+    "Greeble_A",
+    "Greeble_B",
+    "Vents",
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_09",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    57.62,
+    54.41,
+    24.34
+   ],
+   "min": [
+    240.65,
+    75.69,
+    -0.04
+   ],
+   "tris": 494420,
+   "mesh": "Steel_refinery_09",
+   "materials": [
+    "Steel_refinery_09_concrete_main",
+    "Steel_refinery_09_yellow_panel",
+    "Steel_refinery_09_rust_panel",
+    "Steel_refinery_09_metal_panel",
+    "Steel_refinery_09_rust_basic",
+    "Steel_refinery_09_yellow_basic",
+    "Elevator",
+    "Yellow_panel",
+    "Rust_panel",
+    "Concrete_main",
+    "Beams_trim",
+    "yellow_basic",
+    "Red_panel",
+    "blue_basic",
+    "Metal_panel",
+    "Greeble_A",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_04",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    17.27,
+    46.3,
+    87.91
+   ],
+   "min": [
+    -69.12,
+    68.4,
+    -0.0
+   ],
+   "tris": 85212,
+   "mesh": "Mega_factory_04",
+   "materials": [
+    "Mega_factory_04_rust_panel",
+    "Mega_factory_04_yellow_panel",
+    "Mega_factory_04_metal_panel_large",
+    "Mega_factory_04_metal_panel",
+    "Mega_factory_04_beams_trim",
+    "Mega_factory_04_concrete_main",
+    "yellow_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    55.75,
+    82.29,
+    15.28
+   ],
+   "min": [
+    169.7,
+    47.31,
+    -0.03
+   ],
+   "tris": 86462,
+   "mesh": "Steel_refinery_03",
+   "materials": [
+    "Steel_refinery_03_concrete_main",
+    "Steel_refinery_03_metal_panel_main",
+    "Steel_refinery_03_yellow_panel",
+    "Steel_refinery_03_rust_panel",
+    "Rust_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Greeble_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_06",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    51.68,
+    63.46,
+    20.34
+   ],
+   "min": [
+    142.54,
+    152.53,
+    -0.01
+   ],
+   "tris": 103232,
+   "mesh": "Steel_refinery_06",
+   "materials": [
+    "Steel_refinery_06_metal_panel_main",
+    "Steel_refinery_06_concrete_main",
+    "Rust_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    27.28,
+    18.81,
+    125.58
+   ],
+   "min": [
+    -16.68,
+    136.28,
+    0.27
+   ],
+   "tris": 131528,
+   "mesh": "Mega_factory_01",
+   "materials": [
+    "Mega_factory_01_yellow_panel",
+    "Mega_factory_01_rust_panel",
+    "Mega_factory_01_metal_panel_large",
+    "yellow_basic",
+    "Rust_panel",
+    "Elevator",
+    "Yellow_panel",
+    "Lights_C",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_B_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    66.78,
+    49.7,
+    18.97
+   ],
+   "min": [
+    89.21,
+    -8.69,
+    -0.03
+   ],
+   "tris": 222861,
+   "mesh": "Generator_B_03",
+   "materials": [
+    "Generator_B_03_yellow_panel",
+    "Generator_B_03_red_panel",
+    "Generator_B_03_concrete_main",
+    "Generator_B_03_rust_panel",
+    "yellow_basic",
+    "Yellow_panel",
+    "Rust_panel",
+    "Metal_panel",
+    "Concrete_main",
+    "Elevator",
+    "Greeble_A",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Clarifier_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    53.76,
+    53.76,
+    16.87
+   ],
+   "min": [
+    -69.58,
+    -224.2,
+    -0.05
+   ],
+   "tris": 98512,
+   "mesh": "Clarifier_01",
+   "materials": [
+    "Clarifier_01_details_trim",
+    "Clarifier_01_concrete_main",
+    "Clarifier_01_metal_panel_large",
+    "Clarifier_01_metal_panel",
+    "Clarifier_01_yellow_panel",
+    "Clarifier_01_rust_panel",
+    "yellow_basic",
+    "Details_trim",
+    "water_clarifier",
+    "Rust_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Yellow_panel",
+    "Lights_A"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Oil_plant",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    23.17,
+    117.82,
+    15.49
+   ],
+   "min": [
+    -159.11,
+    91.78,
+    6.57
+   ],
+   "tris": 714880,
+   "mesh": "Oil_plant",
+   "materials": [
+    "Oil_plant_beams_trim",
+    "Oil_plant_concrete_ground",
+    "Oil_plant_concrete_main",
+    "Oil_plant_metal_panel_large",
+    "Oil_plant_metal_panel",
+    "Oil_plant_details_trim",
+    "Oil_plant_rust-chrome_panel",
+    "Oil_plant_yellow_panel",
+    "Ground_decal",
+    "Metal_panel_large",
+    "Rust_panel",
+    "Yellow_panel",
+    "yellow_basic",
+    "Metal_panel",
+    "Lights_C",
+    "Details_trim",
+    "Concrete_main",
+    "Red_panel",
+    "red_basic",
+    "Beams_trim",
+    "plastic_basic",
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_07",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    27.46,
+    32.45,
+    31.78
+   ],
+   "min": [
+    279.18,
+    156.87,
+    0.0
+   ],
+   "tris": 94896,
+   "mesh": "Steel_refinery_07",
+   "materials": [
+    "Steel_refinery_07_metal_panel_main",
+    "Steel_refinery_07_concrete_main",
+    "Vents",
+    "Elevator",
+    "yellow_basic",
+    "Greeble_A",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_A_02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    32.19,
+    24.38,
+    35.56
+   ],
+   "min": [
+    229.12,
+    -57.29,
+    -0.04
+   ],
+   "tris": 369790,
+   "mesh": "Generator_A_02",
+   "materials": [
+    "Generator_A_02_rust_panel",
+    "Generator_A_02_metal_panel_large",
+    "Generator_A_02_yellow_panel",
+    "Generator_A_02_metal_panel",
+    "Generator_A_02_concrete_main",
+    "Lights_A",
+    "Pipe_support",
+    "plastic_basic",
+    "Rust_panel",
+    "Metal_panel",
+    "rust_basic",
+    "yellow_basic",
+    "red_basic",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    17.77,
+    25.67,
+    58.31
+   ],
+   "min": [
+    -78.88,
+    135.21,
+    0.35
+   ],
+   "tris": 56086,
+   "mesh": "Mega_factory_02",
+   "materials": [
+    "Mega_factory_02_rust_panel",
+    "Mega_factory_02_metal_panel_large",
+    "Mega_factory_02_metal_panel",
+    "Mega_factory_02_yellow_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Ground_07",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    22.67,
+    50.7,
+    22.52
+   ],
+   "min": [
+    -158.04,
+    3.01,
+    -0.1
+   ],
+   "tris": 149612,
+   "mesh": "Ground_07",
+   "materials": [
+    "Ground_07_concrete_ground",
+    "Ground_07_beams_trim",
+    "Ground_07_metal_panel",
+    "Ground_07_rust-chrome_panel",
+    "Ground_07_yellow_panel",
+    "Ground_07_metal_panel_large",
+    "Greeble_A",
+    "Rust_panel",
+    "Yellow_panel",
+    "yellow_basic",
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Greeble_B",
+    "red_basic",
+    "Metal_panel",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_A_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    31.71,
+    20.01,
+    38.07
+   ],
+   "min": [
+    231.26,
+    -165.01,
+    -0.04
+   ],
+   "tris": 195818,
+   "mesh": "Generator_A_01",
+   "materials": [
+    "Generator_A_01_concrete_main",
+    "Generator_A_01_yellow_panel",
+    "Generator_A_01_metal_panel_large",
+    "Generator_A_01_metal_panel",
+    "Generator_A_01_rust_panel",
+    "Lights_C",
+    "Lights_A",
+    "Electric_utility",
+    "Greeble_B",
+    "Vents",
+    "Elevator",
+    "Concrete_main",
+    "Metal_panel",
+    "Rust_panel",
+    "rust_basic",
+    "yellow_basic",
+    "Yellow_panel",
+    "Red_panel",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_A_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    21.35,
+    37.07,
+    28.33
+   ],
+   "min": [
+    285.49,
+    -61.43,
+    -0.05
+   ],
+   "tris": 149518,
+   "mesh": "Generator_A_03",
+   "materials": [
+    "Generator_A_03_concrete_main",
+    "Generator_A_03_rust_panel",
+    "Generator_A_03_metal_panel",
+    "Greeble_B",
+    "Electric_utility",
+    "Lights_C",
+    "Vents",
+    "Lights_B",
+    "Lights_A",
+    "Rust_panel",
+    "Concrete_main",
+    "Metal_panel",
+    "rust_basic",
+    "red_basic",
+    "yellow_basic",
+    "Ground_decal"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    152.6,
+    15.27,
+    9.43
+   ],
+   "min": [
+    160.04,
+    -124.91,
+    0.02
+   ],
+   "tris": 153730,
+   "mesh": "Mega_pipes_03",
+   "materials": [
+    "Mega_pipes_03-04_rust_panel",
+    "Mega_pipes_01-02_rust_panel",
+    "Mega_pipes_01-02_beams_trim",
+    "Mega_pipes_01-02_red_panel",
+    "Rust_panel",
+    "yellow_basic",
+    "Mega_pipes_01-02_concrete_main",
+    "Mega_pipes_01-02_metal_panel",
+    "Mega_pipes_01-02_yellow_panel",
+    "Mega_pipes_01-02_blue_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_04",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    11.09,
+    29.02,
+    45.06
+   ],
+   "min": [
+    109.86,
+    -64.96,
+    1.61
+   ],
+   "tris": 264086,
+   "mesh": "Steel_refinery_04",
+   "materials": [
+    "Steel_refinery_04_rust_panel",
+    "Steel_refinery_04_rust_basic",
+    "Steel_refinery_04_metal_panel_main",
+    "Steel_refinery_04_red_panel",
+    "Steel_refinery_04_metal_panel",
+    "Steel_refinery_04_yellow_panel",
+    "red_basic",
+    "Rust_panel",
+    "yellow_basic",
+    "Lights_C"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_A_04",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    26.52,
+    26.89,
+    19.52
+   ],
+   "min": [
+    304.44,
+    -8.8,
+    -0.06
+   ],
+   "tris": 30898,
+   "mesh": "Generator_A_04",
+   "materials": [
+    "Generator_A_04_rust_panel",
+    "Generator_A_04_concrete_main",
+    "Generator_A_04_yellow_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_04",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    68.3,
+    15.27,
+    13.26
+   ],
+   "min": [
+    70.57,
+    -124.94,
+    -0.0
+   ],
+   "tris": 165372,
+   "mesh": "Mega_pipes_04",
+   "materials": [
+    "Mega_pipes_03-04_rust_panel",
+    "Mega_pipes_03-04_red_panel",
+    "Mega_pipes_01-02_concrete_main",
+    "Mega_pipes_01-02_rust_panel",
+    "Mega_pipes_01-02_metal_panel",
+    "Mega_pipes_01-02_yellow_panel",
+    "Mega_pipes_01-02_blue_basic",
+    "yellow_basic",
+    "Rust_panel",
+    "Mega_pipes_01-02_beams_trim",
+    "Mega_pipes_01-02_red_panel",
+    "Beams_trim",
+    "Concrete_main",
+    "Metal_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_08",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    31.27,
+    28.69,
+    14.01
+   ],
+   "min": [
+    219.12,
+    158.02,
+    -0.01
+   ],
+   "tris": 33345,
+   "mesh": "Steel_refinery_08",
+   "materials": [
+    "Steel_refinery_08_yellow_panel",
+    "Steel_refinery_08_concrete_main",
+    "Steel_refinery_08_metal_panel",
+    "rust_basic",
+    "Rust_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinrey_pipes_A",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    10.43,
+    109.0,
+    10.48
+   ],
+   "min": [
+    328.58,
+    47.58,
+    -0.04
+   ],
+   "tris": 87350,
+   "mesh": "Steel_refinrey_pipes_A",
+   "materials": [
+    "Yellow_panel",
+    "red_basic",
+    "yellow_basic",
+    "rust_basic",
+    "Red_panel",
+    "Rust_panel",
+    "Concrete_main",
+    "Beams_trim",
+    "Pipe_support",
+    "Metal_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Warehouse_04",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    36.97,
+    36.98,
+    8.55
+   ],
+   "min": [
+    160.35,
+    -209.88,
+    -0.0
+   ],
+   "tris": 19344,
+   "mesh": "Warehouse_04",
+   "materials": [
+    "Warehouse_03-04_rust_panel",
+    "Warehouse_03-04_metal_panel",
+    "Warehouse_03-04_details_trim",
+    "Warehouse_03-04_beams_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Pipe_warehouse",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    28.42,
+    18.79,
+    21.42
+   ],
+   "min": [
+    19.78,
+    179.2,
+    -0.02
+   ],
+   "tris": 88900,
+   "mesh": "Pipe_warehouse",
+   "materials": [
+    "Pipe_warehouse_rust_panel",
+    "Pipe_warehouse_details_trim",
+    "Pipe_warehouse_metal_panel",
+    "Pipe_warehouse_concrete_main",
+    "Pipe_warehouse_rust_basic",
+    "Rust_panel",
+    "yellow_basic",
+    "Details_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Crane",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    9.17,
+    60.13,
+    20.35
+   ],
+   "min": [
+    -278.06,
+    -208.83,
+    0.02
+   ],
+   "tris": 317988,
+   "mesh": "Crane",
+   "materials": [
+    "Crane_rust_basic",
+    "Crane_metal_panel_large",
+    "Crane_rust-chrome_panel",
+    "Crane_yellow_panel",
+    "Crane_beams_trim",
+    "plastic_basic",
+    "Barrel_B",
+    "Metal_panel",
+    "rust_basic",
+    "yellow_basic",
+    "Rust_panel",
+    "Yellow_panel",
+    "Beams_trim",
+    "Metal_panel_large",
+    "Pipe_support"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_B_04",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    9.95,
+    56.33,
+    18.94
+   ],
+   "min": [
+    330.83,
+    -102.39,
+    -1.02
+   ],
+   "tris": 74444,
+   "mesh": "Generator_B_04",
+   "materials": [
+    "Generator_B_04_concrete_main",
+    "Generator_B_04_rust_panel",
+    "Generator_B_04_yellow_panel",
+    "Generator_B_04_beams_trim",
+    "Generator_B_04_metal_panel",
+    "Generator_B_04_details_trim",
+    "Metal_panel",
+    "Concrete_main",
+    "Rust_panel",
+    "Beams_trim",
+    "yellow_basic",
+    "Yellow_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_07",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    32.86,
+    14.64,
+    16.55
+   ],
+   "min": [
+    22.44,
+    19.26,
+    0.0
+   ],
+   "tris": 59284,
+   "mesh": "Mega_factory_07",
+   "materials": [
+    "Mega_factory_07_metal_panel",
+    "Mega_factory_07_concrete_main",
+    "Mega_factory_07_rust_panel",
+    "Mega_factory_07_yellow_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Antenna ",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    9.64,
+    15.0,
+    50.47
+   ],
+   "min": [
+    -226.76,
+    -177.18,
+    0.0
+   ],
+   "tris": 77526,
+   "mesh": "Antenna ",
+   "materials": [
+    "Antenna_metal_panel",
+    "Antenna_basic_yellow",
+    "Antenna_metal_panel_large",
+    "Antenna_rust-chrome_panel",
+    "Antenna_yellow_panel",
+    "Metal_panel_large",
+    "Rust_panel",
+    "Yellow_panel",
+    "yellow_basic",
+    "red_basic",
+    "Beams_trim",
+    "Lights_B",
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinrey_pipes_B",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    18.49,
+    39.88,
+    9.61
+   ],
+   "min": [
+    357.03,
+    91.59,
+    -0.04
+   ],
+   "tris": 68042,
+   "mesh": "Steel_refinrey_pipes_B",
+   "materials": [
+    "Yellow_panel",
+    "Rust_panel",
+    "Concrete_main",
+    "red_basic",
+    "yellow_basic",
+    "Electric_utility",
+    "Pipe_support",
+    "rust_basic",
+    "Metal_panel",
+    "Red_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_factory_06",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    8.46,
+    90.03,
+    8.68
+   ],
+   "min": [
+    40.05,
+    59.69,
+    -0.01
+   ],
+   "tris": 88324,
+   "mesh": "Mega_factory_06",
+   "materials": [
+    "Mega_factory_06_rust_panel",
+    "Mega_factory_06_metal_panel_large",
+    "Mega_factory_06_yellow_panel",
+    "Mega_factory_06_red_panel",
+    "Mega_factory_06_beams_trim",
+    "Mega_factory_06_concrete_main"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_05",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    20.01,
+    22.49,
+    12.71
+   ],
+   "min": [
+    28.2,
+    -123.6,
+    -0.02
+   ],
+   "tris": 32310,
+   "mesh": "Mega_pipes_05.002",
+   "materials": [
+    "Mega_pipes_05-06_rust_panel",
+    "Mega_pipes_05-06_concrete_main",
+    "Mega_pipes_05-06_yellow_panel",
+    "Mega_pipes_05-06_metal_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Clarifier_02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    18.11,
+    12.35,
+    23.45
+   ],
+   "min": [
+    -73.54,
+    -115.17,
+    -0.05
+   ],
+   "tris": 70018,
+   "mesh": "Clarifier_02",
+   "materials": [
+    "Clarifier_02_concrete_main",
+    "Clarifier_02_metal_panel_large",
+    "Clarifier_02_rust_panel",
+    "Clarifier_02_metal_panel",
+    "yellow_basic",
+    "red_basic",
+    "Lights_A",
+    "Vents",
+    "Rust_panel",
+    "Concrete_main",
+    "Red_panel",
+    "Metal_panel",
+    "Elevator",
+    "Greeble_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Greeble_large",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    38.14,
+    19.03,
+    6.99
+   ],
+   "min": [
+    -173.92,
+    -177.17,
+    -0.01
+   ],
+   "tris": 46360,
+   "mesh": "Greeble_large",
+   "materials": [
+    "Greeble_large_concrete_main",
+    "Greeble_large_red_panel",
+    "Greeble_large_rust-chrome_panel",
+    "Greeble_large_yellow_panel",
+    "red_basic",
+    "Rust_panel",
+    "Yellow_panel",
+    "Concrete_main",
+    "Red_panel",
+    "Metal_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_06",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    43.11,
+    9.65,
+    10.49
+   ],
+   "min": [
+    30.08,
+    -159.22,
+    1.42
+   ],
+   "tris": 3028,
+   "mesh": "Mega_pipes_06",
+   "materials": [
+    "Mega_pipes_05-06_rust_panel",
+    "Mega_pipes_05-06_red_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_08",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    14.19,
+    19.9,
+    15.37
+   ],
+   "min": [
+    160.28,
+    -89.91,
+    -0.0
+   ],
+   "tris": 77948,
+   "mesh": "Mega_pipes_08",
+   "materials": [
+    "Mega_pipes_07-08_rust_panel",
+    "Mega_pipes_07-08_metal_panel",
+    "Mega_pipes_07-08_concrete_main",
+    "Mega_pipes_07-08_red_panel",
+    "Mega_pipes_07-08_beams_trim",
+    "Mega_pipes_07-08_yellow_panel",
+    "plastic_basic",
+    "Rust_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_09",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    78.27,
+    3.6,
+    11.67
+   ],
+   "min": [
+    60.23,
+    -88.16,
+    -0.01
+   ],
+   "tris": 109478,
+   "mesh": "Mega_pipes_09",
+   "materials": [
+    "Mega_pipes_09-10_rust_panel",
+    "Mega_pipes_09-10_concrete_main",
+    "Mega_pipes_09-10_yellow_panel",
+    "Mega_pipes_09-10_metal_panel",
+    "Mega_pipes_09-10_red_panel",
+    "Mega_pipes_09-10_beams_trim",
+    "plastic_basic",
+    "Yellow_panel",
+    "Rust_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Warehouse_03",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    18.43,
+    20.16,
+    8.58
+   ],
+   "min": [
+    110.69,
+    -209.63,
+    0.0
+   ],
+   "tris": 13440,
+   "mesh": "Warehouse_03",
+   "materials": [
+    "Warehouse_03-04_rust_panel",
+    "Warehouse_03-04_metal_panel",
+    "Warehouse_03-04_details_trim",
+    "Warehouse_03-04_beams_trim"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_07",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    78.27,
+    3.6,
+    9.52
+   ],
+   "min": [
+    203.43,
+    -89.88,
+    -0.0
+   ],
+   "tris": 140908,
+   "mesh": "Mega_pipes_07",
+   "materials": [
+    "Mega_pipes_07-08_rust_panel",
+    "Mega_pipes_07-08_metal_panel",
+    "Mega_pipes_07-08_concrete_main",
+    "Mega_pipes_07-08_red_panel",
+    "Mega_pipes_07-08_beams_trim",
+    "Mega_pipes_07-08_yellow_panel",
+    "plastic_basic",
+    "Rust_panel",
+    "Yellow_panel",
+    "yellow_basic",
+    "Electric_utility",
+    "Lights_B"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Evaporator_02",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    8.39,
+    17.31,
+    18.01
+   ],
+   "min": [
+    -326.13,
+    -177.19,
+    0.0
+   ],
+   "tris": 43948,
+   "mesh": "Evaporator_02",
+   "materials": [
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Evaporator_01-02_metal_panel",
+    "rust_basic",
+    "Yellow_panel",
+    "yellow_basic",
+    "Rust_panel",
+    "Metal_panel_large"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_02",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    12.55,
+    15.27,
+    13.02
+   ],
+   "min": [
+    100.4,
+    -165.62,
+    -0.0
+   ],
+   "tris": 63233,
+   "mesh": "Mega_pipes_02",
+   "materials": [
+    "Mega_pipes_01-02_concrete_main",
+    "Mega_pipes_01-02_rust_panel",
+    "Mega_pipes_01-02_metal_panel",
+    "Mega_pipes_01-02_yellow_panel",
+    "Mega_pipes_01-02_blue_basic",
+    "yellow_basic",
+    "Rust_panel",
+    "Mega_pipes_01-02_beams_trim",
+    "Mega_pipes_01-02_red_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_10",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    7.39,
+    19.23,
+    17.53
+   ],
+   "min": [
+    30.04,
+    -88.21,
+    -0.01
+   ],
+   "tris": 67524,
+   "mesh": "Mega_pipes_10",
+   "materials": [
+    "Mega_pipes_09-10_rust_panel",
+    "Mega_pipes_09-10_concrete_main",
+    "Mega_pipes_09-10_yellow_panel",
+    "Mega_pipes_09-10_metal_panel",
+    "Mega_pipes_09-10_red_panel",
+    "Mega_pipes_09-10_beams_trim",
+    "plastic_basic",
+    "Rust_panel",
+    "Yellow_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Evaporator_01",
+   "collection": "HERO Ground Assts 2K",
+   "parent": "",
+   "size": [
+    8.39,
+    17.31,
+    12.93
+   ],
+   "min": [
+    -373.99,
+    -177.19,
+    0.0
+   ],
+   "tris": 34666,
+   "mesh": "Evaporator_01",
+   "materials": [
+    "Evaporator_01-02_yellow_panel",
+    "Evaporator_01-02_rust-chrome_panel",
+    "Evaporator_01-02_metal_panel_large",
+    "Rust_panel",
+    "Yellow_panel",
+    "yellow_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Generator_B_05",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    24.28,
+    7.56,
+    9.75
+   ],
+   "min": [
+    292.04,
+    -93.7,
+    0.26
+   ],
+   "tris": 48096,
+   "mesh": "Generator_B_05",
+   "materials": [
+    "Generator_B_05_rust_panel"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Mega_pipes_01",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    8.62,
+    15.27,
+    9.43
+   ],
+   "min": [
+    140.92,
+    -165.58,
+    -0.0
+   ],
+   "tris": 54218,
+   "mesh": "Mega_pipes_01",
+   "materials": [
+    "Mega_pipes_01-02_concrete_main",
+    "Mega_pipes_01-02_rust_panel",
+    "Mega_pipes_01-02_metal_panel",
+    "Mega_pipes_01-02_yellow_panel",
+    "Mega_pipes_01-02_blue_basic",
+    "Mega_pipes_01-02_beams_trim",
+    "Mega_pipes_01-02_red_panel",
+    "Rust_panel",
+    "yellow_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Warehouse_06",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    14.39,
+    14.39,
+    5.88
+   ],
+   "min": [
+    69.95,
+    -204.42,
+    0.0
+   ],
+   "tris": 7780,
+   "mesh": "Warehouse_06",
+   "materials": [
+    "Warehouse_05-06_metal_panel",
+    "Warehouse_05-06_details_trim",
+    "Warehouse_05-06_rust_panel",
+    "Warehouse_05-06_beams_trim",
+    "Warehouse_05-06_rust_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Warehouse_05",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    14.02,
+    11.45,
+    5.87
+   ],
+   "min": [
+    30.18,
+    -201.42,
+    -0.0
+   ],
+   "tris": 5652,
+   "mesh": "Warehouse_05",
+   "materials": [
+    "Warehouse_05-06_metal_panel",
+    "Warehouse_05-06_details_trim",
+    "Warehouse_05-06_rust_panel",
+    "Warehouse_05-06_beams_trim",
+    "Warehouse_05-06_rust_basic"
+   ],
+   "in_scene": true
+  },
+  {
+   "name": "Steel_refinery_05",
+   "collection": "HERO Buildings Parts 2K",
+   "parent": "",
+   "size": [
+    3.86,
+    11.03,
+    11.52
+   ],
+   "min": [
+    183.37,
+    -60.67,
+    0.0
+   ],
+   "tris": 17248,
+   "mesh": "Steel_refinery_05",
+   "materials": [
+    "Steel_refinery_05_rust_panel",
+    "Steel_refinery_05_metal_panel",
+    "Steel_refinery_05_yellow_panel",
+    "Steel_refinery_05_concrete_main",
+    "Steel_refinery_05_metal_panel_large"
+   ],
+   "in_scene": true
+  }
+ ]
+}

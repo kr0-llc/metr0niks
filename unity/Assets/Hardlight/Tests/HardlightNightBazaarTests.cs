@@ -255,7 +255,7 @@ namespace Hardlight.Tests
         {
             var c = AtBazaar(); c.Progress.CarriedArmor = 40; var sh = Open(c);
             Assert.AreEqual("NIGHT BAZAAR", sh.Title.text);
-            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsFalse(sh.Cards[1].gameObject.activeSelf, "one weapon, one card");
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsTrue(sh.Cards[1].gameObject.activeSelf, "GDD-D240: the Relink card beside the weapon"); Assert.IsFalse(sh.Cards[2].gameObject.activeSelf, "one weapon and the spike, two cards");
             StringAssert.DoesNotContain("Dao", sh.Prompt.text, "GDD-D222: the stall is not Dao's");
             StringAssert.Contains(Stops.GoodName(c.StallStock()[0]).ToUpperInvariant(), sh.Cards[0].GetComponentInChildren<Text>().text);
             Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.IsTrue(sh.Repair.interactable);
@@ -263,11 +263,23 @@ namespace Hardlight.Tests
             Assert.AreEqual(10 + (int)StopType.Bazaar, sh.ChapelScene, "the ASSET-083 stall art");
         }
 
-        // review 2026-11-30 (5): the one weapon card sits centred in the three-card band, no empty band under it
-        [Test] public void TheScreen_CentresTheOneCard()
+        // review 2026-11-30 (5): the cards sit centred in the three-card band, no empty band under them (GDD-D240: the weapon and the Relink spike)
+        [Test] public void TheScreen_CentresTheTwoCards()
         {
             var sh = Open(AtBazaar());
-            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), ((RectTransform)sh.Cards[0].transform).anchoredPosition.y, 1e-3f);
+            Assert.AreEqual(SafehouseScreen.CardYFor(0, 2), ((RectTransform)sh.Cards[0].transform).anchoredPosition.y, 1e-3f);
+            Assert.AreEqual(SafehouseScreen.CardYFor(1, 2), ((RectTransform)sh.Cards[1].transform).anchoredPosition.y, 1e-3f);
+        }
+
+        // GDD-D240: the Relink card buys a spike (CARRIED after), and a second press refuses
+        [Test] public void TheScreen_RelinkCard_BuysASpike_ThenReadsCarried()
+        {
+            var c = AtBazaar(); var sh = Open(c); int bank = c.Save.Bank;
+            StringAssert.Contains("RELINK SPIKE", sh.Cards[1].GetComponentInChildren<Text>().text);
+            Assert.IsNull(sh.DoTake(1));
+            Assert.IsTrue(c.CarriesRelink); Assert.AreEqual(bank - c.RelinkPrice, c.Save.Bank);
+            StringAssert.Contains("CARRIED", sh.Cards[1].GetComponentInChildren<Text>().text); Assert.IsFalse(sh.Cards[1].interactable);
+            Assert.IsNotNull(sh.DoTake(1));
         }
 
         [Test] public void TheScreen_MarksABoughtGoodSold()
@@ -319,15 +331,19 @@ namespace Hardlight.Tests
             StringAssert.Contains("arm", text.ToLowerInvariant());
         }
 
-        [Test] public void AnEmptyStall_SaysDaoHasNothing_AndOffersOnlyRepair()
+        // GDD-D240: every weapon owned leaves the Relink card and repair; once walked on, repair only
+        [Test] public void AnEmptyStall_OffersOnlyTheRelinkSpikeAndRepair()
         {
             var c = AtBazaar(); c.Progress.CarriedArmor = 40;
             foreach (var id in Stops.BazaarWeapons) if (!c.Owns(id)) c.Save.Owned.Add(new OwnedPart { Id = id });
             Assert.AreEqual(0, c.StallStock().Length);
             var sh = Open(c);
-            Assert.AreEqual(StopText.StallEmpty, sh.VowsLine.text); Assert.IsTrue(sh.VowsLine.gameObject.activeSelf);
-            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Prompt.gameObject.activeSelf);
-            Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.AreNotEqual(StopText.StallShut, sh.Note.text);
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf); Assert.IsFalse(sh.Cards[1].gameObject.activeSelf);
+            StringAssert.Contains("RELINK SPIKE", sh.Cards[0].GetComponentInChildren<Text>().text);
+            Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf); Assert.AreNotEqual(StopText.StallShut, sh.Note.text);
+            Assert.IsNull(sh.DoWalkOn());
+            Assert.IsFalse(sh.Cards[0].gameObject.activeSelf); Assert.AreEqual(StopText.StallEmpty, sh.VowsLine.text); Assert.IsTrue(sh.VowsLine.gameObject.activeSelf);
+            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf); Assert.IsTrue(sh.Repair.gameObject.activeSelf);
         }
 
         [Test] public void TheScreen_AfterWalkingOn_ShowsWhatWasBought()

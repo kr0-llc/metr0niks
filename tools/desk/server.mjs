@@ -14,6 +14,7 @@
 //   DESK_TAILSCALE_USERS  Tailscale logins allowed through `tailscale serve` (the Tailscale-User-Login header), comma separated
 //   DESK_DATA         folder for the desk's database (drafts, marks, submissions; default ~/.local/share/metr0niks-desk)
 //   DESK_FIRE_URL, DESK_FIRE_TOKEN  optional HTTP fire of a routine after Submit (tools/desk/submit.mjs)
+//   DESK_RUN_URL      the manual routine's claude.ai page; after Submit the page links to it (tap Run now)
 //   DESK_ASK=0        turn the lore agent (POST /api/ask, `claude -p` on this PC) off
 import http from 'node:http';
 import fs from 'node:fs';
@@ -102,7 +103,7 @@ export function watchTree(root, names, onChange, rearmMs = 30e3) {
   return { close: () => { closed = true; for (const x of live.values()) try { x.close(); } catch (e) {} }, live: () => [...live.keys()], watcherOf: w => live.get(w) };
 }
 
-export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null } = {}) {
+export function createDesk({ root = ROOT, access = null, tailscale = null, hosts = [], thumbs = null, watch = true, data = buildData, pullState = () => null, ask = createAsk({ root }), store = null, submitter = null, runUrl = null } = {}) {
   checkExposure(hosts, access, tailscale);
   const boot = Date.now().toString(36);
   const th = thumbs || createThumbs(path.join(root, '.cache/desk/thumbs'), { log });
@@ -115,6 +116,7 @@ export function createDesk({ root = ROOT, access = null, tailscale = null, hosts
     const D = data({ images: 'urls' });
     D.pull = pullState();
     D.readonly = !store; D.sync = null; D.notify = null;   // with a store the page marks and submits through /api/db
+    D.runUrl = runUrl;     // the manual routine's page: the page offers a one-tap link to run it after Submit
     D.ask = !!ask;          // the page's Ask view posts to /api/ask   // the page shows a banner when pulls fail
     page = { html: renderPage(D), etag: `"d-${t0.toString(36)}"`, items: D.items.length, commit: D.commit };
     builtAt = Date.now(); stats.builds++; stats.lastBuildMs = builtAt - t0;
@@ -274,7 +276,7 @@ async function main() {
   after();
   const submitter = createSubmitter({ root: repo, store, fire: fireFromEnv(env), log, onDone: after });
   if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy());
-  server = createDesk({ root: repo, store, submitter, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
+  server = createDesk({ root: repo, store, submitter, runUrl: /^https:\/\/claude\.ai\//.test(env.DESK_RUN_URL || '') ? env.DESK_RUN_URL : null, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });
   server.listen(port, host, () => {
     log(`desk: http://${host}:${port}  repo ${repo}  access ${access ? 'Cloudflare' : tailscale ? 'Tailscale (' + tailscale.size + ' login)' : 'off (localhost)'}  pull ${env.DESK_PULL === '1' ? 'every 60 s' : 'off'}`);
     server.desk.getPage().catch(e => log('desk: first build failed:', e.message));

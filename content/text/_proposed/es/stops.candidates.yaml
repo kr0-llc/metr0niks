@@ -207,8 +207,13 @@
   status: proposed
 - id: "stopcard.bazaar.intro"
   src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
-  en: "Dao's stall under the El. Dao stepped out; the prices didn't.\nWhat you buy is fitted now. Or walk on."
-  es: "El puesto de Dao bajo el El. Dao salió; los precios no.\nLo que compres se instala ya. O sigue."
+  en: "A Night Bazaar stall under the El. One weapon on the rack, twice the garage price, and a Relink spike under the counter.\nWhat you buy is yours now. Or walk on."
+  es: "Un puesto del Night Bazaar bajo el El. Un arma en el estante, al doble del precio del taller, y un Relink spike bajo el mostrador.\nLo que compres es tuyo ya. O sigue."
+  status: proposed
+- id: "stopcard.bazaar.relink"
+  src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"
+  en: "RELINK SPIKE   {price} scrap (CARRIED)\nOnce, solo: when you go down, reboot 1.5 s and stand up with half armour. Burns out when it fires. One carried."
+  es: "RELINK SPIKE   {price} chatarra (LLEVADO)\nUna vez, en solitario: cuando caes, te reinicias 1,5 s y te levantas con la mitad del blindaje. Se quema al activarse. Solo uno a la vez."
   status: proposed
 - id: "stopcard.bazaar.closed"
   src: "unity/Assets/Hardlight/Runtime/Ui/SafehouseScreen.cs"

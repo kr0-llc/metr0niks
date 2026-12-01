@@ -249,7 +249,7 @@ namespace Hardlight.Sim
         BailDark,        // retired (GDD-D182): never emitted
         BailOut,         // retired (GDD-D182): never emitted
         RaceTimePay,     // A scrap paid to each pilot with the truck at the delivery; V the seconds left on the clock
-        Relinked,        // Slice B (reserved): A the mech, B the spike's owner; X..Z where it stands; V its armour
+        Relinked,        // GDD-D162, GDD-D240 (the Relink spike, solo): A the mech, B 0 the reboot starts (V the armour it will stand with) / 1 it stands up (V its armour); X..Z where it stands
         RelinkHold,      // Slice B (reserved): A the partner, B the downed mech; V share 0 to 1
         // ---- Foundry hazards (slice 8, RaidHazards); appended at the end, never renumber. A slag burn on a mech is a MechHit with B 8
         PoolStart,       // A pool, B vat; X..Z the square's centre on its floor; V seconds it burns (PoolTime); X2 its side (PoolSize). Raid.Pools holds the square

@@ -375,6 +375,8 @@ namespace Hardlight.Runtime
             return err;
         }
         /// The Night Bazaar: walk on; the stall closes for this visit, repair stays open.
+        /// GDD-D240: the Night Bazaar's Relink spike card: pay and carry one (solo only).
+        public string BuyRelink() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.BuyRelink(); if (err == null) Save(Campaign.Save); return err; }
         public string WalkOnFromStall() { if (StopIsCoop) return "the stall is closed"; var err = Campaign.WalkOnFromStall(); if (err == null) Save(Campaign.Save); return err; }
 
         // The rules a solo raid plays under (DropIn): the vows this save holds, over the dev profile when one is set (GDD-D144), then the

@@ -76,7 +76,10 @@ namespace Metr0niks.Core
         // The campaign's ops (TDD-D40): done and unlocked ops, and the place in the op being played. The op table is code data (Ops.All).
         public OpProgress OpState = OpProgress.Fresh();
         // GDD-D144, TDD-D49 (Proposed): the Chapel vows held, a bit per Vows.All id; lasts the whole campaign, a new campaign clears it.
+        // Bit 30 (RelinkSpikeBit) is not a vow: it is the Relink spike the pilot carries (GDD-D162, GDD-D240), kept here so the save and the
+        // code need no new field (as I3's owed bonuses ride the poster int); it also lasts until it fires or a new campaign.
         public int Vows;
+        public const int RelinkSpikeBit = 1 << 30;
         // TDD-D50 (Accepted, kr0 2026-11-19; exploit-hunter EX-1): a dev console command edited this campaign. A dev campaign banks nothing
         // from a raid (HlGame.EndDevRaid) and the resume code carries the mark (op flag bit 2). Set by Campaign.MarkDev; only a new
         // campaign starts clean. A JSON save without the field reads false, so no version bump.
@@ -105,7 +108,7 @@ namespace Metr0niks.Core
             if ((Opening & ~Metr0niks.Core.Opening.All) != 0) return "an unknown opening beat is marked";
             var opBad = OpState.Validate(rules);
             if (opBad != null) return opBad;
-            if ((Vows & ~Metr0niks.Core.Vows.AllMask) != 0) return "a vow is held that does not exist";
+            if ((Vows & ~(Metr0niks.Core.Vows.AllMask | RelinkSpikeBit)) != 0) return "a vow is held that does not exist";
             if (Bank < 0 || Bank > rules.MaxBank) return $"scrap {Bank} is out of range";
             if (ClimbCrack < 0 || ClimbCrack > MaxCrack) return $"climb Crackdown {ClimbCrack} is out of range";
             if (Records != null && (Records.PlansLore & ~Stops.ExposedMaskAll) != 0) return "the Stolen plans lore holds an unknown unit type";
