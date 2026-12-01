@@ -184,7 +184,8 @@ function warnStep() {
         </div>
       </div>
       <div class="acct-opts"><button type="button" class="acct-opt" data-k="ok"><b>I'M OK WITH LESS</b><span>Play in the browser anyway.</span></button></div>`);
-  c.querySelector('[data-k="ok"]').onclick = () => { HlAccount.ready.then(loginStep); };
+  // the sign-in state needs Firebase's SDK from gstatic: wait for it, but never longer than 5 s (then guest only, as when it is blocked)
+  c.querySelector('[data-k="ok"]').onclick = () => { Promise.race([HlAccount.ready, new Promise((r) => setTimeout(r, 5000))]).then(loginStep); };
   c.querySelector('[data-k="ok"]').focus();
 }
 function loginStep() {

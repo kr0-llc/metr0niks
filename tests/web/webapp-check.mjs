@@ -40,6 +40,7 @@ assert.ok(!/if \(!fb \|\| st\.mode === "google"\) return;/.test(acct), "the warn
 assert.match(acct, /I'M OK WITH LESS/); ok();
 assert.ok(!/sessionStorage/.test(acct), "every load walks the warning and the sign-in choice again"); ok();
 assert.match(acct, /if \(gate\) gate\.open\(\)/, "the gate opens only after the choice"); ok();
+assert.match(acct, /Promise\.race\(\[HlAccount\.ready, new Promise\(\(r\) => setTimeout\(r, 5000\)\)\]\)/, "a slow Firebase SDK never holds the sign-in card back"); ok();
 const gateJs = fs.readFileSync(path.join(app, "shell/gate.js"), "utf8");
 assert.match(gateJs, /window\.HlGate = gate/); ok();
 assert.match(gateJs, /if \(!gate\.claimed\)/, "a page without a working account layer still loads"); ok();

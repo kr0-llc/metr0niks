@@ -50,7 +50,8 @@ fi
 out="$wt/unity/Builds/Hardlight-WebGL"
 [ -f "$out/build-id.txt" ] || { echo "no WebGL build in $out" >&2; exit 1; }
 buildId="$(cat "$out/build-id.txt")"
-[ "$build" = 0 ] || [ "${buildId##*.}" = "${sha:0:${#buildId##*.}}" ] || { echo "build $buildId is not ${sha:0:9}" >&2; exit 1; }
+short="${buildId##*.}"
+[ "$build" = 0 ] || [ "$short" = "${sha:0:${#short}}" ] || { echo "build $buildId is not ${sha:0:9}" >&2; exit 1; }
 node "$wt/webapp/stage.mjs" "$out"
 echo "Download (Brotli, what a first visit fetches): $(du -sm "$out/Build" | cut -f1) MB"
 if [ "$go" != 1 ]; then
