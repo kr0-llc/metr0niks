@@ -1220,7 +1220,7 @@ function feedbackPage() {
   if (!FB) { box.append(el('div', { class: 'empty' }, 'Loading feedback…')); return box; }
   if (FB.error) { box.append(el('div', { class: 'banner' }, 'Could not load feedback: ' + FB.error)); return box; }
   const c = FB.counts;
-  box.append(el('p', { class: 'how', style: 'margin:0' }, `${c.reports} reports from the game's feedback button (web and desktop), ${c.unrouted} not routed to a thread yet. Last one ${FB.lastReport ? fbAgo(FB.lastReport) : 'never'}. Reports reach the repo from Firebase and the local server every 15 minutes. Read only: to act on one, tell this thread or the coordinator.`));
+  box.append(el('p', { class: 'how', style: 'margin:0' }, `${c.reports} reports from the game's feedback button (web and desktop), ${c.unrouted} not routed to a thread yet. Last one ${FB.lastReport ? fbAgo(FB.lastReport) : 'never'}. The desk pulls new reports every 5 minutes; Analyze triages them. To act on one, tell the coordinator.`));
   const tabsEl = el('div', { class: 'bar' }, [['pulse', 'Overview'], ['requests', `Requests (${(FB.groups || []).length})`], ['reports', `Reports (${c.reports})`], ['triage', `Triage (${c.triage})`], ['notes', `Your notes (${c.notes})`], ['crew', `Crew reports (${c.crew})`]].map(([id, label]) =>
     el('button', { type: 'button', class: 'btn small' + (fbTab === id ? ' primary' : ''), onclick: () => { fbTab = id; render(true); } }, label)),
     el('button', { type: 'button', class: 'btn small', onclick: () => { FB = null; loadFeedback(true); render(true); } }, 'Reload'),
