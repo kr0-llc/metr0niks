@@ -7,7 +7,10 @@ namespace SailOut
     // The toon look in one asset (kr0 2026-11-30: an easy way to adjust the shader, in the Inspector or in the scene).
     // Every pack material SailOut turned toon is listed here; editing a value re-tones all of them at once, plus Flat Kit's
     // outline and fog passes. Select Assets/SailOut/Rendering/SoToonProfile.asset and drag the sliders (Edit or Play mode),
-    // or press K in play for the same sliders in game (SoLookLab). Values are saved in the asset, so a tune you like stays.
+    // or press K in play for the same sliders in game (SoLookLab).
+    // Nothing saves by itself (kr0 2026-12-01): the sliders are a live preview, Save look keeps them (SavedLook), Revert goes
+    // back to the saved look, Reset to default goes back to the field defaults below. Every Play start and every return to
+    // Edit mode loads the saved look, so an unsaved tweak never sticks.
     [CreateAssetMenu(menuName = "Metr0niks/SailOut/Toon Profile")]
     public class SoToonProfile : ScriptableObject
     {
@@ -16,23 +19,28 @@ namespace SailOut
         [Range(0, 0.5f)] public float ShadowEdge = 0.04f;
         [Range(0, 1)] public float Flatness = 0.75f;
         [Tooltip("The shadow side: the base colour darkened and pushed toward this")] public Color ShadowTint = new Color(0.07f, 0.05f, 0.16f);
-        [Range(0, 1)] public float ShadowTintAmount = 0.55f;
-        [Range(0, 1)] public float ShadowDarken = 0.35f;
+        [Range(0, 1)] public float ShadowTintAmount = 0.45f;
+        [Range(0, 1)] public float ShadowDarken = 0.5f;
         public bool SecondBand = true;
         public Color SecondBandColor = new Color(0.03f, 0.02f, 0.08f);
         [Range(0, 1)] public float SecondBandSize = 0.8f;
-        [Range(0, 1)] public float LightContribution = 0.7f;
+        [Tooltip("How much the street lights tint the bands with their own colour (0 = white light)")]
+        [Range(0, 1)] public float LightContribution = 1f;
+        [Tooltip("Street light pools: 0 floods a light's whole range at full strength, higher fades it toward its edge")]
+        [Range(0, 1)] public float LightFalloff = 0.15f;
         [Range(0, 1)] public float ShadowsFromLights = 0.35f;
 
         [Header("Rim and shine")]
         public bool Rim = true;
         [ColorUsage(false, true)] public Color RimColor = new Color(0.18f, 0.77f, 0.9f);
-        [Range(0, 1)] public float RimSize = 0.18f;
+        [Range(0, 1)] public float RimSize = 0.25f;
         [Range(0, 1)] public float RimLightAlign = 0.4f;
         public bool Shine = true;
         [ColorUsage(false, true)] public Color ShineColor = new Color(0.8f, 0.44f, 0.68f);
         [Range(0, 1)] public float ShineSize = 0.06f;
-        [Range(0, 4)] public float GlowBoost = 1f;
+        [Range(0, 4)] public float GlowBoost = 2.5f;
+        [Tooltip("Bloom under toon: lower threshold = more signs bloom")] [Range(0.3f, 3)] public float BloomThreshold = 1.1f;
+        [Range(0, 5)] public float BloomIntensity = 1.6f;
 
         [Header("Outline (Flat Kit screen pass)")]
         public bool Outline = true;
@@ -51,6 +59,8 @@ namespace SailOut
         public Color GroundMist = new Color(0.08f, 0.14f, 0.26f, 0.4f);
         [Range(0, 1)] public float GroundMistAmount = 0.35f;
 
+        [HideInInspector] public string SavedLook;   // the tuning fields as JSON, written only by Save()
+
         [Header("Wiring (filled by the material converter)")]
         public List<Material> Materials = new List<Material>();
         public ScriptableObject OutlineSettings, FogSettings;
@@ -60,7 +70,51 @@ namespace SailOut
 
         static readonly int[] none = { };
 
-        void OnValidate() => Apply();
+        void OnValidate() { if (Materials != null && Materials.Count > 0) Apply(); }
+
+        // ---- save, revert, reset (the wiring below Materials is never part of a look) ----
+        static readonly string[] wiring = { "Materials", "OutlineSettings", "FogSettings", "Presets", "GlowMats", "GlowBase", "SavedLook" };
+
+        static IEnumerable<FieldInfo> Tuning() { foreach (var f in typeof(SoToonProfile).GetFields(BindingFlags.Public | BindingFlags.Instance)) if (System.Array.IndexOf(wiring, f.Name) < 0) yield return f; }
+
+        // a copy of this profile with only the tuning fields, for JSON
+        string Json()
+        {
+            var t = CreateInstance<SoToonProfile>();
+            foreach (var f in Tuning()) f.SetValue(t, f.GetValue(this));
+            t.Materials = null; t.GlowMats = null; t.GlowBase = null; t.Presets = null;
+            var j = Strip(JsonUtility.ToJson(t)); DestroyImmediate(t); return j;
+        }
+
+        void Load(SoToonProfile from) { foreach (var f in Tuning()) f.SetValue(this, f.GetValue(from)); }
+
+        public bool Unsaved => Json() != SavedLook;
+        static string Strip(string j) { int i = j.IndexOf(",\"Materials\""); return i < 0 ? j : j.Substring(0, i) + "}"; }
+
+        public void Save()
+        {
+            SavedLook = Json();
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssetIfDirty(this);
+#endif
+        }
+
+        public void Revert()
+        {
+            if (string.IsNullOrEmpty(SavedLook)) { ResetToDefault(); return; }
+            var t = CreateInstance<SoToonProfile>();
+            JsonUtility.FromJsonOverwrite(SavedLook, t);
+            Load(t); DestroyImmediate(t);
+            Apply();
+        }
+
+        public void ResetToDefault()
+        {
+            var t = CreateInstance<SoToonProfile>();
+            Load(t); DestroyImmediate(t);
+            Apply();
+        }
 
         public void Apply()
         {
@@ -68,9 +122,19 @@ namespace SailOut
             Passes();
         }
 
+        // The whole recipe, so a Flat Kit preset tried in the Look Lab is undone by the next Apply (Revert, Reset).
         public void Tone(Material m)
         {
             var col = m.GetColor("_BaseColor");
+            m.SetFloat("_CelPrimaryMode", 1);
+            m.EnableKeyword("_CELPRIMARYMODE_SINGLE"); m.DisableKeyword("_CELPRIMARYMODE_STEPS"); m.DisableKeyword("_CELPRIMARYMODE_CURVE");
+            m.SetFloat("_GradientEnabled", 0); m.DisableKeyword("DR_GRADIENT_ON");
+            m.SetFloat("_ShadowEdgeSizeExtra", 0.03f);
+            m.SetFloat("_FlatnessExtra", 1f);
+            m.SetFloat("_FlatRimEdgeSmoothness", 0.02f);
+            m.SetFloat("_FlatSpecularEdgeSmoothness", 0.05f);
+            m.SetFloat("_UnityShadowMode", 1); m.EnableKeyword("_UNITYSHADOWMODE_MULTIPLY"); m.DisableKeyword("_UNITYSHADOWMODE_NONE"); m.DisableKeyword("_UNITYSHADOWMODE_COLOR");
+            m.SetFloat("_OutlineEnabled", 0); m.DisableKeyword("DR_OUTLINE_ON");   // the screen pass draws the outline
             m.SetColor("_ColorDim", Color.Lerp(col * ShadowDarken, ShadowTint, ShadowTintAmount));
             m.SetFloat("_SelfShadingSize", ShadowSize);
             m.SetFloat("_ShadowEdgeSize", ShadowEdge);
@@ -79,6 +143,7 @@ namespace SailOut
             m.SetColor("_ColorDimExtra", SecondBandColor);
             m.SetFloat("_SelfShadingSizeExtra", SecondBandSize);
             m.SetFloat("_LightContribution", LightContribution);
+            m.SetFloat("_LightFalloffSize", LightFalloff);
             m.SetFloat("_UnityShadowPower", ShadowsFromLights);
             Key(m, "_RimEnabled", "DR_RIM_ON", Rim); m.SetFloat("_FlatRimEnabled", Rim ? 1 : 0);
             m.SetColor("_FlatRimColor", RimColor);
@@ -133,6 +198,7 @@ namespace SailOut
                 Changed(FogSettings);
             }
             SoLook.ToonPasses(Outline, Fog);
+            SoLook.ToonBloom(BloomThreshold, BloomIntensity);
         }
 
         static void Set(object o, string field, object v) => o.GetType().GetField(field, BindingFlags.Public | BindingFlags.Instance)?.SetValue(o, v);
