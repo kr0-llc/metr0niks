@@ -532,7 +532,7 @@ namespace Hardlight.Netplay
             switch (r.Kind)
             {
                 case MsgKind.PilotSet:
-                    p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); bool rdy = r.Bool(); if (!MapVotes) p.Ready = rdy; p.Summary = r.Str();   // fix pass S4: in a map room the map's votes are the only ready p.Loadout = r.Loadout();
+                    p.Name = PilotNames.ForSlot(r.Str(), slot); p.Level = r.I(); p.Highest = r.I(); bool rdy = r.Bool(); if (!MapVotes) p.Ready = rdy; p.Summary = r.Str(); p.Loadout = r.Loadout();   // fix pass S4: in a map room the map's votes are the only ready
                     p.Dev = r.More && r.B() != 0;   // TDD-D50 (c): the trailing dev byte; a guest without it is clean
                     if (r.More) { p.CrackOp = r.I(); p.Crack = Math.Max(0, Math.Min(CampaignSave.MaxCrack, r.I())); } else { p.CrackOp = 0; p.Crack = 0; }   // GDD-D158 (protocol 32): the guest's op and its meter
                     if (p.CrackOp < 0 || p.CrackOp > Ops.Count) { p.CrackOp = 0; p.Crack = 0; }   // only the host's own pilot speaks for the climb (-1)
