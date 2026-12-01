@@ -1,0 +1,84 @@
+using UnityEngine;
+
+namespace SailOut
+{
+    // The factory values of the named looks (art: tech-artist 2026-12-01, kr0: "too dark, textures not cartoony").
+    // Current is the field defaults of SoToonProfile, kept exactly as it was (time of day off: the scene's own light).
+    // The four candidates each set a time of day and re-tune the toon recipe around it; Mobs and Player get their own
+    // rim and ink so drones (government red) and Bell-E (crew cyan) read against every light.
+    public static class SoLookPresets
+    {
+        public const string Default = "Neon dusk";
+        public static readonly string[] Titles = { "Current", "Night neon", "Neon dusk", "Golden hour", "Overcast day" };
+
+        static Color C(float r, float g, float b, float a = 1f) => new Color(r, g, b, a);
+
+        public static string Note(string title)
+        {
+            switch (title)
+            {
+                case "Night neon": return "Cyberpunk night, lifted: moonlit blue ambient, hazy violet fog, signs bloom hard.";
+                case "Neon dusk": return "Magenta-orange horizon, violet streets, neon still the loudest light. The recommended default.";
+                case "Golden hour": return "Low warm sun, peach haze, long toon bands; neon turns into accents.";
+                case "Overcast day": return "Flat bright daylight, cool blue shadows, thick ink: the most cartoon.";
+                default: return "The look as it was: scene light, dark violet fog.";
+            }
+        }
+
+        /// <summary>Writes a look's values onto a fresh profile (the field defaults are Current).</summary>
+        public static void Fill(SoToonProfile p, string title)
+        {
+            if (title == "Current" || string.IsNullOrEmpty(title)) return;
+            p.TimeOfDay = true;
+            p.OutlineFade = true; p.OutlineFadeStart = 15f; p.OutlineFadeEnd = 90f; p.OutlineDepth = 0.04f;   // the ink must fade out by 90 m or far blocks fill black p.SecondBandSize = 0.55f; p.LightContribution = 0.6f;
+            p.Mobs.Mode = SoLookShader.OwnToon; p.Player.Mode = SoLookShader.OwnToon;
+            p.Mobs.Outline = 1f; p.Mobs.OutlineColor = C(0.03f, 0.01f, 0.04f); p.Mobs.Rim = 0.4f; p.Mobs.RimColor = C(1.6f, 0.25f, 0.3f); p.Mobs.Shade = 0.6f; p.Mobs.Glow = 2.5f;
+            p.Player.Outline = 0.8f; p.Player.OutlineColor = C(0.02f, 0.01f, 0.05f); p.Player.Rim = 0.4f; p.Player.RimColor = C(0.2f, 1.1f, 1.3f); p.Player.Shade = 0.6f; p.Player.Glow = 2.5f;
+            switch (title)
+            {
+                case "Night neon":
+                    p.TextureImpact = 0.75f;
+                    p.ShadowDarken = 0.68f; p.ShadowTint = C(0.1f, 0.07f, 0.24f); p.ShadowTintAmount = 0.4f; p.SecondBandColor = C(0.2f, 0.17f, 0.4f);
+                    p.SunColor = C(0.6f, 0.7f, 1.2f); p.SunIntensity = 1.0f; p.SunPitch = 52f; p.SunYaw = 150f;
+                    p.AmbientSky = C(0.38f, 0.4f, 0.72f); p.AmbientEquator = C(0.3f, 0.28f, 0.52f); p.AmbientGround = C(0.16f, 0.12f, 0.26f); p.AmbientIntensity = 1.2f;
+                    p.SkyTop = C(0.04f, 0.03f, 0.16f); p.SkyHorizon = C(0.3f, 0.12f, 0.46f); p.SkyExponent = 0.6f;
+                    p.FogNear = C(0.12f, 0.08f, 0.24f, 0f); p.FogMid = C(0.3f, 0.2f, 0.55f, 0.4f); p.FogFar = C(0.45f, 0.26f, 0.72f, 0.65f); p.FogStart = 30f; p.FogEnd = 420f;
+                    p.GroundMist = C(0.12f, 0.2f, 0.36f, 0.4f); p.GroundMistAmount = 0.3f;
+                    p.PostExposure = 0.95f; p.PostSaturation = 18f; p.PostContrast = 4f; p.BloomThreshold = 0.9f; p.BloomIntensity = 2f;
+                    break;
+                case "Neon dusk":
+                    p.TextureImpact = 0.7f;
+                    p.ShadowDarken = 0.7f; p.ShadowTint = C(0.32f, 0.2f, 0.42f); p.ShadowTintAmount = 0.3f; p.SecondBandColor = C(0.3f, 0.2f, 0.42f);
+                    p.SunColor = C(1.3f, 0.7f, 0.55f); p.SunIntensity = 1.0f; p.SunPitch = 20f; p.SunYaw = 205f;
+                    p.AmbientSky = C(0.55f, 0.46f, 0.66f); p.AmbientEquator = C(0.46f, 0.36f, 0.5f); p.AmbientGround = C(0.24f, 0.18f, 0.26f); p.AmbientIntensity = 0.85f;
+                    p.SkyTop = C(0.1f, 0.07f, 0.34f); p.SkyHorizon = C(1f, 0.46f, 0.52f); p.SkyExponent = 0.45f;
+                    p.FogNear = C(0.3f, 0.16f, 0.42f, 0f); p.FogMid = C(0.55f, 0.32f, 0.55f, 0.35f); p.FogFar = C(0.95f, 0.5f, 0.6f, 0.6f); p.FogStart = 30f; p.FogEnd = 420f;
+                    p.GroundMist = C(0.3f, 0.2f, 0.45f, 0.4f); p.GroundMistAmount = 0.25f;
+                    p.PostExposure = 0.7f; p.PostSaturation = 16f; p.PostContrast = 6f; p.BloomThreshold = 1.0f; p.BloomIntensity = 1.5f;
+                    break;
+                case "Golden hour":
+                    p.TextureImpact = 0.65f;
+                    p.ShadowDarken = 0.64f; p.ShadowTint = C(0.3f, 0.14f, 0.32f); p.ShadowTintAmount = 0.45f; p.SecondBandColor = C(0.34f, 0.2f, 0.3f);
+                    p.RimColor = C(1.2f, 0.62f, 0.3f); p.ShineColor = C(1.2f, 0.8f, 0.5f);
+                    p.SunColor = C(1.3f, 0.78f, 0.45f); p.SunIntensity = 1.3f; p.SunPitch = 24f; p.SunYaw = 140f;
+                    p.AmbientSky = C(0.62f, 0.52f, 0.58f); p.AmbientEquator = C(0.5f, 0.38f, 0.38f); p.AmbientGround = C(0.28f, 0.2f, 0.2f); p.AmbientIntensity = 1.05f;
+                    p.SkyTop = C(0.36f, 0.5f, 0.86f); p.SkyHorizon = C(1f, 0.72f, 0.42f); p.SkyExponent = 0.7f;
+                    p.FogNear = C(0.7f, 0.5f, 0.4f, 0f); p.FogMid = C(0.92f, 0.62f, 0.46f, 0.35f); p.FogFar = C(1f, 0.74f, 0.5f, 0.6f); p.FogStart = 35f; p.FogEnd = 450f;
+                    p.GroundMist = C(0.9f, 0.6f, 0.4f, 0.35f); p.GroundMistAmount = 0.2f;
+                    p.PostExposure = 0.4f; p.PostSaturation = 14f; p.PostContrast = 6f; p.BloomThreshold = 1.3f; p.BloomIntensity = 1.0f; p.GlowBoost = 2f;
+                    break;
+                case "Overcast day":
+                    p.TextureImpact = 0.6f;
+                    p.ShadowDarken = 0.66f; p.ShadowTint = C(0.25f, 0.26f, 0.5f); p.ShadowTintAmount = 0.45f; p.SecondBandColor = C(0.4f, 0.42f, 0.6f);
+                    p.OutlineThickness = 2; p.OutlineNormals = 0.2f;
+                    p.SunColor = C(1.05f, 1f, 0.92f); p.SunIntensity = 1.1f; p.SunPitch = 55f; p.SunYaw = 40f;
+                    p.AmbientSky = C(0.72f, 0.8f, 0.92f); p.AmbientEquator = C(0.56f, 0.6f, 0.68f); p.AmbientGround = C(0.32f, 0.32f, 0.36f); p.AmbientIntensity = 1.0f;
+                    p.SkyTop = C(0.42f, 0.64f, 0.95f); p.SkyHorizon = C(0.86f, 0.93f, 1f); p.SkyExponent = 0.8f;
+                    p.FogNear = C(0.7f, 0.78f, 0.9f, 0f); p.FogMid = C(0.76f, 0.84f, 0.96f, 0.35f); p.FogFar = C(0.84f, 0.9f, 1f, 0.6f); p.FogStart = 40f; p.FogEnd = 480f;
+                    p.GroundMist = C(0.72f, 0.74f, 0.8f, 0.3f); p.GroundMistAmount = 0.15f;
+                    p.PostExposure = 0.1f; p.LightContribution = 0.3f; p.PostSaturation = 20f; p.PostContrast = 8f; p.BloomThreshold = 1.6f; p.BloomIntensity = 0.8f; p.GlowBoost = 1.6f;
+                    break;
+            }
+        }
+    }
+}

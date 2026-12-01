@@ -28,6 +28,7 @@ namespace SailOut
         {
             Toon = toon; IsToon = toon;
             Features(toon);
+            if (Profile) SoLookWorld.Apply(Profile, toon);   // time of day only in the toon look
             OnLook?.Invoke(toon);
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
@@ -37,7 +38,20 @@ namespace SailOut
                     foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                         foreach (var m in r.sharedMaterials) Swap(m, toon);
             }
+            SoLookActors.Dirty = true;   // Mobs and Player re-apply their own shader after the swap
         }
+
+        /// <summary>The pause menu's LOOK button: lit, then each named look in turn, then lit again. Returns the label.</summary>
+        public string Cycle()
+        {
+            if (!Profile || Profile.Looks == null || Profile.Looks.Length == 0) { Set(!Toon); return Label; }
+            if (!Toon) { Profile.SelectLook(0); Set(true); }
+            else if (Profile.ActiveLook + 1 >= Profile.Looks.Length) Set(false);
+            else Profile.SelectLook(Profile.ActiveLook + 1);
+            return Label;
+        }
+
+        public string Label => !Toon ? "LIT" : Profile ? Profile.ActiveTitle.ToUpperInvariant() : "TOON";
 
         void Swap(Material m, bool toon)
         {
@@ -92,10 +106,11 @@ namespace SailOut
         void Start()
         {
             // the toon profile (Assets/SailOut/Rendering/SoToonProfile.asset, set by the scene builder) and its in-game sliders, K
-            if (Profile) Profile.Revert();   // every run starts from the saved look
+            if (Profile) Profile.SelectStartLook();   // every run starts from the saved copy of the look kr0 last picked (PlayerPrefs)
             if (Profile && !GetComponent<SoLookLab>()) gameObject.AddComponent<SoLookLab>().Profile = Profile;
+            if (Profile && !GetComponent<SoLookActors>()) gameObject.AddComponent<SoLookActors>().Profile = Profile;
             Set(Toon);
         }
-        void OnDisable() { bool keep = Toon; if (!Toon) Set(true); Toon = keep; Features(false); packThr = -1; }   // the field keeps the scene's choice   // the assets stay toon in the Editor (the builder's state)
+        void OnDisable() { bool keep = Toon; if (!Toon) Set(true); Toon = keep; Features(false); packThr = -1; SoLookWorld.Restore(); }   // the field keeps the scene's choice   // the assets stay toon in the Editor (the builder's state)
     }
 }
