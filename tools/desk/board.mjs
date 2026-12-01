@@ -129,7 +129,16 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
   const ROWS_RULES = (f) => `Weekly Metr0niks housekeeping, the board rows (the Project Desk runs it for kr0). You are in the repository root; edit BOARD.md directly; do not run git (the desk commits). Read CLAUDE.md and BOARD.md first. The desk already refreshed the Refreshed line and moved the finished plans to the archive: do not touch the Plans section or the Refreshed line. Do only this: move finished rows (in Next for the crew and In flight, built and landed with nothing open for kr0) to the board's Done list, word for word, and fix rows that name stale branches, protocol numbers (main is protocol ${f.protocol || 'see unity/Assets/Hardlight/Net/HlBuild.cs'}) or parked work that is gone. Edit ONLY BOARD.md. Never change a rule or accept a decision. Finish with 3 to 6 lines for kr0: what you moved or fixed.`;
   const DOCS_RULES = (f) => `Weekly Metr0niks housekeeping, the docs (the Project Desk runs it for kr0). Read .claude/agents/gdd-keeper.md and follow it exactly: run gdd-keeper in trim mode then lint mode, then docs mode on the rules docs. Keep the 10 newest rows per decision log (moving older rows to archive/), fold Accepted rows into the GDD/TDD, drop stale In progress and Planned tags, and write feedback/synthetic/gdd-keeper/${f.date}-trim-lint.md. Never change a rule kr0 has not accepted and never mark a decision Accepted. You may edit only: design/gdd.md, design/backlog.md, design/tdd.md, decisions/*.md, archive/*.md, INDEX.md, tuning-runs/README.md, feedback/synthetic/gdd-keeper/*. Do not run git. Finish with 3 to 6 lines for kr0: what you folded, trimmed and linted, and any open call for kr0.`;
 
-  function parseJson(text) { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('the answer had no JSON object'); return JSON.parse(text.slice(a, b + 1)); }
+  function parseJson(text) { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('the answer had no JSON object' + (text.trim() ? ': ' + clip(text, 140) : ' (it was empty)')); return JSON.parse(text.slice(a, b + 1)); }
+  // A judgment step that must answer in JSON: one retry with a stricter ask when the first answer was prose or empty (first live clean-up, 2026-12-01 21:38, failed on that).
+  async function runJson(prompt, opts) {
+    let a = await run(prompt, opts);
+    try { return parseJson(a.text); } catch (e) {
+      log('desk: board answer was not JSON, asking again:', e.message);
+      a = await run(prompt + '\n\nYour last answer was not a JSON object. Reply with the JSON object only: no text before or after it, no code fence.', opts);
+      return parseJson(a.text);
+    }
+  }
 
   async function go(kind, st) {
     const mark = (name, patch) => { const s = st.steps.find(x => x.name === name); Object.assign(s, patch); st.step = name; save(st); };
@@ -140,8 +149,8 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
       if (kind === 'triage') {
         await timed('analyze', async () => {
           const board = fs.readFileSync(path.join(root, 'BOARD.md'), 'utf8');
-          const a = await run(`${TRIAGE_RULES}\n\nFacts: main ${f.sha}, protocol ${f.protocol}, BOARD.md ${f.lines} lines, ${parseBoard(board).plans.length} plans.\n\nBOARD.md follows.\n\n${board.slice(0, 150000)}`, { cwd: root, model, tools: 'Read,Grep,Glob', maxTurns: 6, timeoutMs: 600e3 });
-          const j = parseJson(a.text); st.findings = (Array.isArray(j.findings) ? j.findings : []).slice(0, 25).map(x => ({ type: String(x.type || 'other'), where: clip(x.where, 160), what: clip(x.what, 300), action: clip(x.action, 300) })); st.summary = String(j.summary || '');
+          const j = await runJson(`${TRIAGE_RULES}\n\nFacts: main ${f.sha}, protocol ${f.protocol}, BOARD.md ${f.lines} lines, ${parseBoard(board).plans.length} plans.\n\nBOARD.md follows.\n\n${board.slice(0, 150000)}`, { cwd: root, model, tools: 'Read,Grep,Glob', maxTurns: 6, timeoutMs: 600e3 });
+          st.findings = (Array.isArray(j.findings) ? j.findings : []).slice(0, 25).map(x => ({ type: String(x.type || 'other'), where: clip(x.where, 160), what: clip(x.what, 300), action: clip(x.action, 300) })); st.summary = String(j.summary || '');
           return { text: `${st.findings.length} findings` };
         });
       } else {
@@ -150,8 +159,8 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
           const board = fs.readFileSync(path.join(root, 'BOARD.md'), 'utf8'), bi = parseBoard(board);
           const lines = board.split('\n'); const ps = planSections(lines);
           const desc = ps.map(p => `### ${p.title} [${p.end - p.start} lines]\n` + lines.slice(p.start + 1, p.end).filter(l => l.trim()).slice(0, 4).map(l => '  ' + clip(l, 220)).join('\n')).join('\n\n');
-          const a = await run(`${PLANS_RULES}\n\n# Plans (${ps.length})\n\n${desc}`, { cwd: root, model, tools: '', maxTurns: 3, timeoutMs: 6 * 60e3 });
-          const known = new Set(ps.map(p => p.title)); const j = parseJson(a.text);
+          const j = await runJson(`${PLANS_RULES}\n\n# Plans (${ps.length})\n\n${desc}`, { cwd: root, model, tools: '', maxTurns: 3, timeoutMs: 6 * 60e3 });
+          const known = new Set(ps.map(p => p.title));
           st.archiveTitles = (Array.isArray(j.archive) ? j.archive : []).map(String).filter(t => known.has(t));
           return { text: `${st.archiveTitles.length} of ${ps.length} plans finished` };
         });
