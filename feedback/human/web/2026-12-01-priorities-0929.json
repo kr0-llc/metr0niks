@@ -1,0 +1,348 @@
+{
+  "at": "2026-12-01T09:29:50.608Z",
+  "items": [
+    {
+      "id": "esc-opens-settings-not-home",
+      "title": "esc should open settings, not kick to home screen",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "now",
+      "reports": [
+        "20261201055000-d954c83d"
+      ],
+      "count": 1,
+      "summary": "Pressing esc during a raid currently exits to the home screen instead of opening the regular settings menu.",
+      "suggested": {
+        "tier": "now",
+        "rank": 4,
+        "why": "Esc should pause into settings, not silently kick the player out of a raid, risking lost runs."
+      },
+      "agreed": true
+    },
+    {
+      "id": "elite-invisibility-bug",
+      "title": "elite sometimes turns invisible mid-fight",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "now",
+      "reports": [
+        "20261201055000-cae739d3"
+      ],
+      "count": 1,
+      "summary": "The elite enemy intermittently becomes invisible to the player during combat.",
+      "suggested": {
+        "tier": "next",
+        "rank": 7,
+        "why": "An enemy turning invisible mid-fight breaks fair combat even though the repro is intermittent."
+      },
+      "agreed": false
+    },
+    {
+      "id": "to-metroniks-button-blocked-unclear",
+      "title": "\"To Metr0niks\" button unclickable and the reason is hidden at some aspect ratios",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "now",
+      "reports": [
+        "20261201055000-4696b607"
+      ],
+      "count": 1,
+      "summary": "The button is disabled until onboarding and all powers are equipped, but the explanatory message is obscured behind another menu at certain aspect ratios.",
+      "suggested": {
+        "tier": "now",
+        "rank": 2,
+        "why": "Progression button stays unclickable and the explanation is hidden at some aspect ratios, blocking play with no visible cause."
+      },
+      "agreed": true
+    },
+    {
+      "id": "crosshair-stuck-to-character",
+      "title": "crosshair won't move, stuck to the character",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "now",
+      "reports": [
+        "20261130174148-63bdc5cb"
+      ],
+      "count": 1,
+      "summary": "Player cannot move the crosshair, which stays locked to the character position.",
+      "suggested": {
+        "tier": "now",
+        "rank": 1,
+        "why": "Crosshair locked to the character blocks aiming entirely, a core-loop breaker."
+      },
+      "agreed": true
+    },
+    {
+      "id": "juggernaut-respawn-on-death",
+      "title": "a new juggernaut appears right after the old one dies",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "now",
+      "reports": [
+        "20261130174148-5116769f"
+      ],
+      "count": 1,
+      "summary": "Spanish-language report: the Juggernaut ran out of health and another one immediately appeared when its health bar ended, suggesting an unintended spawn loop.",
+      "suggested": {
+        "tier": "now",
+        "rank": 3,
+        "why": "A new Juggernaut spawning the instant the old one dies looks like an unintended infinite-spawn loop breaking the encounter."
+      },
+      "agreed": true
+    },
+    {
+      "id": "hazard-clarity-and-feel",
+      "title": "hazards need to read as hazards, be easier to destroy, and feel better",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261201055000-bb87ab33",
+        "20261201055000-5f156e16",
+        "20261201055000-09508d2a"
+      ],
+      "count": 3,
+      "summary": "Three reports on the same district's hazards: they need visible models, should be obviously destroyable without a floor-drawn zone, and should have more juice when destroyed.",
+      "suggested": {
+        "tier": "next",
+        "rank": 5,
+        "why": "Three reports agree hazards are hard to read, destroy, and feel flat, a common and clearly describable fix."
+      },
+      "agreed": true
+    },
+    {
+      "id": "mission-identity-on-splash-loading",
+      "title": "splash and loading screens show the wrong mission, op, and district",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261201055000-933941eb",
+        "20261201055000-7c982cdf"
+      ],
+      "count": 2,
+      "summary": "Splash and loading screens don't reflect the mission actually being played (e.g. showing First Light during the Liberate mission), and the loading screen stays black too long before the splash/loading content shows.",
+      "suggested": {
+        "tier": "next",
+        "rank": 6,
+        "why": "Two reports of splash/loading showing the wrong mission plus an overlong black screen hurt first impressions each run."
+      },
+      "agreed": true
+    },
+    {
+      "id": "camera-objective-nudge",
+      "title": "give players a nudge to go destroy the cameras",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261201055000-aef55fec"
+      ],
+      "count": 1,
+      "summary": "It isn't clear to the player that they're meant to explore and destroy cameras in the level.",
+      "suggested": {
+        "tier": "next",
+        "rank": 9,
+        "why": "Players don't realize they should hunt and destroy cameras, a clear discoverability gap on a core objective."
+      },
+      "agreed": true
+    },
+    {
+      "id": "default-camera-and-cycle-key",
+      "title": "default to shoulder/chase camera, not top-down, and let 'T' cycle cameras",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261201055000-8b22bd88"
+      ],
+      "count": 1,
+      "summary": "Player wants the default camera changed from top-down to shoulder or chase view, plus a 'T' keybind to cycle camera modes.",
+      "suggested": {
+        "tier": "later",
+        "rank": 11,
+        "why": "Wanting shoulder/chase as default plus a cycle key is a real preference but a design call, not urgent."
+      },
+      "agreed": false
+    },
+    {
+      "id": "power-slot-selection-conflict",
+      "title": "an equipped power shouldn't be selectable for another slot",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261201055000-b811d079"
+      ],
+      "count": 1,
+      "summary": "If a power is already assigned to a slot, it should be excluded from selection for the next slot, and this should be intuitive.",
+      "suggested": {
+        "tier": "next",
+        "rank": 10,
+        "why": "Letting an already-equipped power be picked again for another slot is confusing but has a straightforward fix."
+      },
+      "agreed": true
+    },
+    {
+      "id": "spooky-j-tick-perfect-hit-reminder",
+      "title": "spooky J should teach and remind the perfect-hit dodge for ticks",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261130174148-44dfcb32"
+      ],
+      "count": 1,
+      "summary": "Spooky J currently repeats the dash tip instead of teaching the hold-and-release RMB perfect hit when ticks first approach, and should remind players who keep getting hit by ticks.",
+      "suggested": {
+        "tier": "next",
+        "rank": 8,
+        "why": "Spooky J teaching the wrong tip instead of the perfect-hit dodge leaves players repeatedly eating tick damage."
+      },
+      "agreed": true
+    },
+    {
+      "id": "garage-lighting-mech-half-dark",
+      "title": "garage lighting leaves the mech half dark",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "next",
+      "reports": [
+        "20261130174148-014190d2"
+      ],
+      "count": 1,
+      "summary": "In the garage screen, the mech model appears half unlit, reported as looking bad.",
+      "suggested": {
+        "tier": "later",
+        "rank": 13,
+        "why": "Half-lit mech in the garage is a visible but purely cosmetic lighting issue."
+      },
+      "agreed": false
+    },
+    {
+      "id": "drone-bullet-falloff",
+      "title": "drone bullets should fade out, not travel forever",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "later",
+      "reports": [
+        "20261201055000-543ed50c"
+      ],
+      "count": 1,
+      "summary": "Player wants drone bullets to decay in speed and damage over distance instead of traveling and hitting at full force indefinitely.",
+      "suggested": {
+        "tier": "later",
+        "rank": 16,
+        "why": "Bullet falloff is a niche balance/design request from a single report, worth considering later."
+      },
+      "agreed": true
+    },
+    {
+      "id": "vault-reminder-prompt",
+      "title": "remind player to visit a vault when hurt or overdue",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "later",
+      "reports": [
+        "20261201055000-4cb4305d"
+      ],
+      "count": 1,
+      "summary": "Player wants a nudge (with suggested line) to seek out a vault/repair pod after a while without one or when hurt.",
+      "suggested": {
+        "tier": "later",
+        "rank": 12,
+        "why": "A nudge to visit a vault when hurt or overdue is a nice QoL touch but not pressing."
+      },
+      "agreed": true
+    },
+    {
+      "id": "art-gallery-click-to-enlarge",
+      "title": "click new art to see an enlarged preview without leaving the screen",
+      "kind": "ux",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "later",
+      "reports": [
+        "20261201055000-239269dd"
+      ],
+      "count": 1,
+      "summary": "Player wants to click a thumbnail in the art/new-items screen and get an enlarged inline preview.",
+      "suggested": {
+        "tier": "later",
+        "rank": 14,
+        "why": "Click-to-enlarge in the art gallery is a minor convenience request, low impact."
+      },
+      "agreed": true
+    },
+    {
+      "id": "kr0-easter-egg-sizing",
+      "title": "kr0 easter egg can appear smaller and hidden",
+      "kind": "content",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "later",
+      "reports": [
+        "20261201055000-68c5cafd"
+      ],
+      "count": 1,
+      "summary": "Player notes the kr0 branding easter egg can render smaller and hidden than expected.",
+      "suggested": {
+        "tier": "later",
+        "rank": 15,
+        "why": "The kr0 easter egg rendering smaller/hidden is a tiny cosmetic branding nit."
+      },
+      "agreed": true
+    },
+    {
+      "id": "unspecified-render-glitch",
+      "title": "something is rendering weird",
+      "kind": "bug",
+      "game": "",
+      "scene": "",
+      "owner": null,
+      "tier": "none",
+      "reports": [
+        "20261201055000-21b90244"
+      ],
+      "count": 1,
+      "summary": "Player flagged a visual rendering issue with no further detail; needs a repro or follow-up.",
+      "suggested": {
+        "tier": "none",
+        "rank": 17,
+        "why": "No detail or repro was given, so there's nothing actionable until the player follows up."
+      },
+      "agreed": true
+    }
+  ]
+}
