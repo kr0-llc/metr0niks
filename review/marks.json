@@ -6473,7 +6473,8 @@
       "submission": "sub-20261201205654-355",
       "rev": "dd41a31e",
       "at": "2026-12-01T20:56:46.424Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-12-01: ASSET-114 canon (sheet to art/levels/megacity/canon/, spec status canon); edge builder uses the kit."
     },
     "dec-gdd-d252": {
       "mark": "accept",

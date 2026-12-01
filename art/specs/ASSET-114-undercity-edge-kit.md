@@ -2,7 +2,7 @@
 id: ASSET-114
 name: Undercity edge kit (State shutter gate, checkpoint gantry 24 and 32 m, jersey barrier, mesh fence, podium parapet and corner, rubble plug, podium freight door)
 category: level
-status: review
+status: canon
 owner: art-director
 lore_ids: [place.the-city, faction.government]
 target: mesh
@@ -13,6 +13,9 @@ model: "Blender 5.3 bpy script (art/hardlight/kit/undercity/blender/build_edge.p
 credit_budget: 0
 reference_images: [art/levels/foundry-belt/canon/kit-landmarks-sheet-v1.png, art/levels/megacity/canon/undercity-fight-street-v1.jpg]
 reference_approved_by: kr0
+canon: [art/levels/megacity/canon/undercity-edge-kit-sheet-v1.png]
+canon_tags:
+  - "art/levels/megacity/canon/undercity-edge-kit-sheet-v1.png | undercity edge kit sheet state shutter gate checkpoint gantry jersey barrier mesh fence podium parapet rubble plug freight door lod0 lod1"
 tags: [undercity, edge, kit, state, checkpoint, gantry, shutter, barrier, fence, parapet, rubble, podium-door, blender, mesh, hardlight]
 updated: 2026-12-01
 ---
@@ -77,4 +80,4 @@ The build exits 1 on a vertex outside its box, a GLB without COLOR_0, TEXCOORD_0
 
 ## kr0's marks
 
-None yet.
+- 2026-12-01 (Review Desk, sub-20261201205654-355, art-asset-114): keep, no note, no images starred. The edge kit is canon: the preview sheet moved to `art/levels/megacity/canon/undercity-edge-kit-sheet-v1.png`; the GLB pieces stay in `art/drafts/ASSET-114/meshes/edge/` (source of the Unity copies) and the Blender scripts under `art/hardlight/kit/undercity/blender/`.
