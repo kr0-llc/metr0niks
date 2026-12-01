@@ -6,9 +6,9 @@
 //   3. write review/submissions/<id>.json: each item with the thread that owns it and what the crew does next
 //   4. commit and push to main; a rejected push re-fetches, resets and re-applies (apply is idempotent), up to 5 times
 //   5. only then mark the submission `transcribed` in the store (the page shows "saved to the repo, commit abc")
-//   6. optionally fire a routine over HTTP so a Claude thread passes each mark to its owner thread (DESK_FIRE_URL and
-//      DESK_FIRE_TOKEN in secrets.env). Without it, the marks wait in git: `npm run review:list` prints unrouted
-//      submissions and any thread that reads the desk routes them.
+//   6. optionally fire a routine over HTTP (DESK_FIRE_URL and DESK_FIRE_TOKEN in secrets.env). A cloud routine cannot message
+//      project threads (verified 2026-12-01): it notifies kr0 and leaves status new. The owner thread or the coordinator
+//      routes: `npm run review:list` prints unrouted submissions.
 // A Claude thread that has routed a submission sets "status": "received" in review/submissions/<id>.json and pushes;
 // the next pull copies that status back to the store (syncSubmissionFiles), so the page shows it.
 import fs from 'node:fs';
