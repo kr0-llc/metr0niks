@@ -128,7 +128,7 @@ namespace Hardlight.Runtime.Feel
             public float HitSeen, SinceHit = -1f;   // kr0 2026-12-01: the trip progress last drawn, and the seconds since its last hit (-1 none)
             public GroundShape[] Foot; public GroundShape[] Close; public Transform[] Lamps; public Renderer[] LampR;
             public Transform Sheet, Slab; public Transform[] Haze; public float SheetT = -1f, SlabT = -1f, CoolT = -1f, SlabY0, SlabY1;
-            public Vector3 Centre, AreaC; public float AreaY;
+            public Vector3 Centre, AreaC; public float AreaY;  public ConvoyHazardProp Prop;   // kr0 2026-12-01: the 3D prop at the trigger (ConvoyHazardProps.cs)
             // GDD-D206 (ConvoyHazardTells.Crew.cs): a burst's disc and its countdown ring, the fireball and shock rings, a live floor's arcs, the warning latch
             public GroundShape Disc, DiscClose, Fireball, Shock; public LineRenderer[] Arc; public float DiscR, BurstT = -1f, LiveT = -1f; public int ArcShown = -1; public bool Warned;
         }
@@ -188,7 +188,7 @@ namespace Hardlight.Runtime.Feel
 
         public void Destroy()
         {
-            foreach (var h in hazards) { foreach (var g in h.Foot) g.Destroy(); foreach (var g in h.Close) g.Destroy(); DestroyCrew(h); }
+            foreach (var h in hazards) { h.Prop?.Destroy(); foreach (var g in h.Foot) g.Destroy(); foreach (var g in h.Close) g.Destroy(); DestroyCrew(h); }
             Kill(hazeMat); Kill(tagMat); Kill(arcMat);
             if (root != null) Kill(root.gameObject);
         }
@@ -242,6 +242,7 @@ namespace Hardlight.Runtime.Feel
             v.AreaC = n > 0 ? new Vector3(ax / n, ay / n, az / n) : new Vector3(rec.CX, rec.TY, rec.CZ); v.AreaY = v.AreaC.y;
             if (CrewHazardFeel.IsDisc(rec)) MakeDisc(r, v, lamps, red);   // a burst's area is its disc (GDD-D206)
             MakeCrew(r, v);
+            v.Prop = ConvoyHazardProp.Build(v.Root, rec, mat);   // seen from any range; the amber marker stays the in-range tell
             v.Lamps = lamps.ToArray(); v.LampR = new Renderer[v.Lamps.Length];
             for (int i = 0; i < v.Lamps.Length; i++) { v.LampR[i] = v.Lamps[i].GetComponent<Renderer>(); v.Lamps[i].gameObject.SetActive(false); }
             // the pour's sheet and haze, the drop's slab: hidden until it fires
@@ -564,6 +565,7 @@ namespace Hardlight.Runtime.Feel
             if (v.SinceHit >= 0f) { v.SinceHit += dt; if (v.SinceHit >= ConvoyHazardFeel.HitPopTime) v.SinceHit = -1f; }
             float metres = lm != null ? Mathf.Sqrt((lm.X - v.Centre.x) * (lm.X - v.Centre.x) + (lm.Z - v.Centre.z) * (lm.Z - v.Centre.z)) : 0f;
             // the trigger: amber armed, red blinking in the tell, dark once fired (and kept dark: the prop is wrecked)
+            v.Prop?.Tick(s, clock, reduced);
             bool markOn = s != HazardState.Armed || metres <= ConvoyHazardFeel.MarkerR;
             if (s == HazardState.Live || s == HazardState.Spent) markOn = metres <= ConvoyHazardFeel.MarkerR * 0.5f;
             if (v.Marker.gameObject.activeSelf != markOn) v.Marker.gameObject.SetActive(markOn);
