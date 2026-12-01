@@ -405,7 +405,7 @@ namespace Hardlight.Runtime
                 if (!run.Cam.enabled) run.Cam.enabled = true;   // a raid always renders (the title loop turns the camera off)
                 if (MissedTheEnd(run.NetLive, run.Raid.State, ended)) { if (run.Raid.State == RaidState.Extracted) OnExtracted(); else EndByDeath(); }
                 float nowT = Time.unscaledTime; bool live = !ended && run.Raid.State == RaidState.Playing;
-                if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
+                if (k != null && k.escapeKey.wasPressedThisFrame && !ended && !Metr0niks.Feedback.FeedbackModal.OwnsKeys) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
                 if (k != null && k.tKey.wasPressedThisFrame && live && !IsPaused && !SettingsOpen && !run.DevMuted && !KeyMap.Current.Uses(Key.T)) CycleCamera();   // kr0 2026-12-01 (8b22bd88): T changes the camera
                 if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
@@ -435,9 +435,9 @@ namespace Hardlight.Runtime
             {
                 var cur = es.currentSelectedGameObject;
                 if (cur == null || !cur.activeInHierarchy) { var d = DefaultButton(); if (d != null) es.SetSelectedGameObject(d); }
-                if (k != null && k.tabKey.wasPressedThisFrame) StepFocus(es, k.shiftKey.isPressed ? -1 : 1);
+                if (k != null && k.tabKey.wasPressedThisFrame && !Metr0niks.Feedback.FeedbackModal.OwnsKeys) StepFocus(es, k.shiftKey.isPressed ? -1 : 1);
             }
-            if (k != null && k.escapeKey.wasPressedThisFrame && !(transmission != null && (transmission.Busy || transmission.EscFrame == Time.frameCount)) && !introRunning)   // GDD-D181: Esc skips a transmission first
+            if (k != null && k.escapeKey.wasPressedThisFrame && !Metr0niks.Feedback.FeedbackModal.OwnsKeys && !(transmission != null && (transmission.Busy || transmission.EscFrame == Time.frameCount)) && !introRunning)   // GDD-D181: Esc skips a transmission first
             {
                 if (SettingsOpen) SettingsOpen = false;                // Esc closes Settings first (and saves)
                 else if (Phase == Phase.Title && title.Confirming) title.CancelAsk();

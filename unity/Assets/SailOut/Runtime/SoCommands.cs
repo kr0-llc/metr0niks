@@ -226,32 +226,18 @@ namespace SailOut
             return "lights shadows on|off | lights on|off";
         }
 
-        [SoCommand("shot", "save a screenshot (with context) to the feedback folder", Args = "")]
-        static string Shot(string[] a) { Later(Capture(string.Join(" ", a), "")); return "grabbing..."; }
+        [SoCommand("shot", "send a screenshot (with context) to the feedback intake", Args = "")]
+        static string Shot(string[] a) { Metr0niks.Feedback.FeedbackModal.SendNow(string.Join(" ", a), ""); return "grabbing..."; }
 
-        [SoCommand("feedback", "save a screenshot and a note: feedback [look|level|mech|bug|idea] <note>", Args = "@categories")]
+        [SoCommand("feedback", "send a screenshot and a note: feedback [look|level|mech|bug|idea] <note>; no note opens the card", Args = "@categories")]
         static string Feedback(string[] a)
         {
             string cat = "";
             int skip = 0;
             if (a.Length > 0 && SoFeedback.Categories.Contains(a[0])) { cat = a[0]; skip = 1; }
             string note = string.Join(" ", a.Skip(skip));
-            if (note.Length == 0 && cat.Length == 0) { SoConsole.Instance.SetOpen(false); SoFeedback.Begin(); return null; }
-            Later(Capture(note, cat)); return "saving feedback...";
-        }
-
-        static void Later(IEnumerator r) => SoConsole.Instance.StartCoroutine(r);
-        static IEnumerator Capture(string note, string cat)
-        {
-            SoInput.HideUi = true;
-            yield return null;
-            yield return new WaitForEndOfFrame();
-            var t = SoFeedback.Fit(SoFeedback.Capture());
-            SoInput.HideUi = false;
-            string p = null;
-            try { p = SoFeedback.Save(t, note, cat, "console"); } catch (Exception e) { SoConsole.Print("<color=#ff5577>" + e.Message + "</color>"); }
-            if (t) UnityEngine.Object.Destroy(t);
-            if (p != null) { SoConsole.Print("saved <color=#5cf2ff>" + p + "</color>"); SoFeedback.Toast("Saved: " + p); }
+            if (note.Length == 0 && cat.Length == 0) { SoConsole.Instance.SetOpen(false); Metr0niks.Feedback.FeedbackModal.Begin(); return null; }
+            Metr0niks.Feedback.FeedbackModal.SendNow(note, cat); return "sending feedback (the toast says where it went)...";
         }
 
         [SoCommand("fov", "camera field of view (50 to 100)", Args = "60|70|80|90")]

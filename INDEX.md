@@ -223,6 +223,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [design/plans/2026-11-30-sailout-undercity-rebuild.md](design/plans/2026-11-30-sailout-undercity-rebuild.md) | SailOut: plan to rebuild the Undercity section by section from the Neon demo scenes, milestones M1 to M5 (proposed) |
 | [design/sailout-neon-levels.md](design/sailout-neon-levels.md) | SailOut: three Undercity-style level plans from the Neon packs (proposed), with the kit-scale call |
 | [design/prototypes/sailout-tdd.md](design/prototypes/sailout-tdd.md) | SailOut technical design: assemblies, render swap, pack conversion |
+| [unity/Assets/Feedback/README.md](unity/Assets/Feedback/README.md) | The shared feedback modal (`Metr0niks.Feedback`) every Unity scene uses: F2 or ?, screenshot with pen marks, kind, note, posted to the intake tagged with game and scene; how a scene adopts it |
+| [feedback/routes.json](feedback/routes.json) | Feedback routing: game (and optional scene) to the owner thread; read by `npm run feedback:route` and the Review Desk |
 | [tools/sailout-feedback/README.md](tools/sailout-feedback/README.md) | SailOut feedback reader: `npm run sailout:feedback` lists F2 screenshots and notes from the game, `--mark <id> done` |
 | [tools/foundrylab-feedback/README.md](tools/foundrylab-feedback/README.md) | FoundryLab feedback reader: `npm run foundrylab:feedback` lists F2 screenshots and notes from the FoundryLab scene, `--mark <id> done` |
 | [design/prototypes/hardlight.md](design/prototypes/hardlight.md) | Hardlight prototype spec: stack, scale, controls, dev tools |

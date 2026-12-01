@@ -86,7 +86,7 @@ namespace SailOut
                 y += bh + gap;
                 if (SoUi.Button(new Rect(bx, y, bw, bh), "SETTINGS", SoUi.Dark, 38)) page = Page.Settings;
                 y += bh + gap;
-                if (SoUi.Button(new Rect(bx, y, bw, bh), "SEND FEEDBACK", SoUi.Dark, 34)) { Show(false); SoFeedback.Begin(); }
+                if (SoUi.Button(new Rect(bx, y, bw, bh), "SEND FEEDBACK", SoUi.Dark, 34)) { Show(false); Metr0niks.Feedback.FeedbackModal.Begin(); }
                 y += bh + gap;
                 if (SoUi.Button(new Rect(bx, y, bw, bh), "QUIT TO DESKTOP", SoUi.Dark, 34)) confirmQuit = true;
             }

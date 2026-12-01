@@ -12,7 +12,8 @@
         "Unity.RenderPipelines.Core.Runtime",
         "UnityEngine.UI",
         "Unity.RenderPipelines.Universal.Runtime",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Metr0niks.Feedback"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

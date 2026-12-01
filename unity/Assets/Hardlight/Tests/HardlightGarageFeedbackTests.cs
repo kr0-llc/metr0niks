@@ -134,12 +134,12 @@ namespace Hardlight.Tests
         {
             int w = 2560, h = 1140; var src = new byte[w * h * 4];
             for (int i = 0; i < w * h; i++) { src[i * 4] = 255; src[i * 4 + 1] = 126; src[i * 4 + 2] = 219; src[i * 4 + 3] = 255; }
-            ShotSize.Fit(w, h, out int ow, out int oh);
-            var dst = ShotSize.Downscale(src, w, h, ow, oh);
+            Metr0niks.Feedback.FeedbackShot.Fit(w, h, out int ow, out int oh);
+            var dst = Metr0niks.Feedback.FeedbackShot.Downscale(src, w, h, ow, oh);
             Assert.AreEqual(ow * oh * 4, dst.Length);
             for (int i = 0; i < ow * oh; i += 997) { Assert.AreEqual(255, dst[i * 4]); Assert.AreEqual(126, dst[i * 4 + 1], "not washed to 186"); Assert.AreEqual(219, dst[i * 4 + 2]); }
             var two = new byte[] { 0, 0, 0, 255, 200, 100, 50, 255 };
-            var one = ShotSize.Downscale(two, 2, 1, 1, 1);
+            var one = Metr0niks.Feedback.FeedbackShot.Downscale(two, 2, 1, 1, 1);
             CollectionAssert.AreEqual(new byte[] { 100, 50, 25, 255 }, one, "a 2:1 box average");
         }
     

@@ -4,7 +4,8 @@
     "references": [
         "Hardlight.Sim",
         "Hardlight.Gen",
-        "Hardlight.Net"
+        "Hardlight.Net",
+        "Metr0niks.Feedback"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

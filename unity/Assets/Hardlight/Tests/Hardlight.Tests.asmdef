@@ -12,7 +12,8 @@
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "Hardlight.Kitbash.Editor"
+        "Hardlight.Kitbash.Editor",
+        "Metr0niks.Feedback"
     ],
     "includePlatforms": [
         "Editor"

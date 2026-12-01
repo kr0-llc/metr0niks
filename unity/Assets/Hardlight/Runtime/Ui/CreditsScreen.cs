@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Ui
     // with unfinished content. Invite them to submit feedback with ? key."). After the report of the first solo, own-step extract that takes
     // op 1 (not a Sweep, not co-op) the city map opens with this over it: a short roll (about 20 s; Space, Enter or Esc skips to the end), then
     // one card: UNDERCITY TAKEN, a line that the next districts are still being built, CONTINUE (the city map with the Foundry Belt selected)
-    // and FEEDBACK (the in-game form); "Press ? to tell us what you think" (the ? key opens the form through FeedbackHotkey, as everywhere).
+    // and FEEDBACK (the in-game form); "Press ? to tell us what you think" (the ? key opens the feedback modal through FeedbackHotkey, as everywhere).
     // Transient: nothing is saved, so a quit on the report misses it. View and flow only; HlGame.Ops arms it and rolls it (2 lines).
     public sealed class CreditsScreen : MonoBehaviour
     {
@@ -178,19 +178,15 @@ namespace Hardlight.Runtime.Ui
             if (map != null) map.Select(Ops.FirstLight + 1);
         }
 
-        /// FEEDBACK: the in-game form (Settings' report page, as its own button opens it); the card stays under it.
+        /// FEEDBACK: the shared feedback modal (FeedbackModal, as F2 opens it); the card stays under it.
         public void PressFeedback() => OpenForm?.Invoke(game);
 
-        /// What FEEDBACK does (a seam for EditMode tests, which have no Settings screen or report panel).
-        public static System.Action<HlGame> OpenForm = g =>
-        {
-            if (g != null) g.SettingsOpen = true;
-            var b = Diag.BugReportPanel.Instance; if (b != null) b.Begin();
-        };
+        /// What FEEDBACK does (a seam for EditMode tests).
+        public static System.Action<HlGame> OpenForm = g => Metr0niks.Feedback.FeedbackModal.Begin();
 
         void Update()
         {
-            if (game != null && game.SettingsOpen) return;   // the form is up: the ? key and its typing belong to it
+            if ((game != null && game.SettingsOpen) || Metr0niks.Feedback.FeedbackModal.OwnsKeys) return;   // Settings or the feedback modal is up: the keys and their typing belong to it
             if (!onCard)
             {
                 t += Time.unscaledDeltaTime; Place(t);

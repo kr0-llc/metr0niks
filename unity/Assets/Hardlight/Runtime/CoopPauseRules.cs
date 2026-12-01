@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Hardlight.Runtime
 {
-    // The local side of the co-op pause (GDD-D139) as plain decisions HlGame and BugReportPanel act on, so EditMode tests can read them.
+    // The local side of the co-op pause (GDD-D139) as plain decisions HlGame and the feedback modal's pause (HardlightFeedback) act on, so EditMode tests can read them.
     public static class CoopPauseRules
     {
         /// Closing my pause menu asks the room to resume only while the room is Paused (my pause, or my partner's that my pause screen

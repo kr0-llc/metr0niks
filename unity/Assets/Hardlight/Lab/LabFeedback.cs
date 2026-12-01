@@ -1,51 +1,57 @@
 using Hardlight.Runtime;
-using Hardlight.Runtime.Diag;
 using Hardlight.Sim;
 using Hardlight.Web;
+using Metr0niks.Feedback;
 using UnityEngine;
 
 namespace Hardlight.Lab
 {
-    // Feedback from the Lab through the web build's intake (Lab redesign L5, TDD-D44, D48): the game's own BugReportPanel takes the screenshot on
-    // F2 and posts text, box and screenshot to /api/feedback with surface "lab" plus a "lab" object (what the Lab was doing). The Lab has no
-    // HlGame, so there is no ink Settings form: this draws the same form in the Lab's IMGUI over the panel's state (BugReportPanel.OwnForm).
-    // Send always works: with no address, or a failed send, the post is queued in the FeedbackOutbox and says "Saved, sends when online" (kr0 2026-11-18).
-    // While it is open the raid pauses and the mech holds still.
+    // Feedback from the Lab on the shared feedback modal (unity/Assets/Feedback; Lab redesign L5, TDD-D44, D48): F2 or a typed ? grabs the frame
+    // (the Lab's panel hidden), the card takes marks, a kind and a note, and SEND posts to the intake as game "hardlight-lab" with what the Lab
+    // is doing as the report's context. Send always works: with no address, or a failed send, the post is queued in the outbox and says
+    // "Saved, sends when online" (kr0 2026-11-18). While it is open the raid pauses and the mech holds still. Usage events keep surface "lab".
     public sealed class LabFeedback : MonoBehaviour
     {
         public LabPanel Panel;
-        public BugReportPanel Report { get; private set; }
-        public const string SurfaceId = "lab";
-        public const string SendLine = "Sends the screenshot, your box, the text and what the Lab is doing (mode, preset, changed sliders, spawned units). If it cannot be sent now it is kept and sent when it can.";
+        public const string Game = "hardlight-lab", SurfaceId = "lab";
+        public const string SendLine = "Sends the screenshot, your marks, the text and what the Lab is doing (mode, preset, changed sliders, spawned units). If it cannot be sent now it is kept and sent when it can.";
 
-        bool wasOpen, pausedByUs, prevPaused; Vector2 dragFrom; bool dragging;
+        bool pausedByUs, prevPaused;
 
         void Awake()
         {
             HlWeb.Surface = SurfaceId;
-            BugReportPanel.OwnForm = true; BugReportPanel.LabJson = Json; FeedbackHotkey.ExtraFocus = () => GUIUtility.keyboardControl != 0;
-            Report = GetComponent<BugReportPanel>(); if (Report == null) Report = gameObject.AddComponent<BugReportPanel>();
+            FeedbackSource.Register(Game, build: () => Hardlight.Netplay.HlBuild.Id, level: Level, context: Json, textFocus: () => GUIUtility.keyboardControl != 0,
+                opened: Opened, closed: Closed, cameraFor: () => HlRunner.Instance != null ? HlRunner.Instance.Cam : null, systemText: Hardlight.Runtime.Diag.BugReport.SystemText);
+            FeedbackSource.Uid = () => HlWeb.Uid;
+            FeedbackModal.Ensure();
         }
 
         void OnDestroy()
         {
-            if (BugReportPanel.LabJson == (System.Func<string>)Json) { BugReportPanel.OwnForm = false; BugReportPanel.LabJson = null; }
-            HlWeb.Surface = null; FeedbackHotkey.ExtraFocus = null;
+            if (FeedbackSource.Game == Game) FeedbackSource.Reset();
+            HlWeb.Surface = null;
             if (Panel != null) Panel.Modal = false;
         }
 
-        void Update()
+        void Opened()
         {
-            if (Report == null || Panel == null) return;
-            bool open = Report.Open || Report.Holding;
-            if (open == wasOpen) return;
-            wasOpen = open; Panel.Modal = open;
+            if (Panel != null) Panel.Modal = true;
             var run = HlRunner.Instance;
-            if (open) { if (run != null) { prevPaused = run.Paused; run.Paused = true; pausedByUs = true; } }
-            else if (pausedByUs) { if (run != null) run.Paused = prevPaused; pausedByUs = false; }
+            if (run != null) { prevPaused = run.Paused; run.Paused = true; pausedByUs = true; }
         }
 
-        // ---- the context (the "lab" object of the post)
+        void Closed()
+        {
+            if (Panel != null) Panel.Modal = false;
+            var run = HlRunner.Instance;
+            if (pausedByUs && run != null) run.Paused = prevPaused;
+            pausedByUs = false;
+        }
+
+        string Level() => Panel == null ? "" : (Panel.Mode == LabMode.Arena ? "arena" : "tuning") + (string.IsNullOrEmpty(Panel.Session.PresetName) ? "" : " · " + Panel.Session.PresetName);
+
+        // ---- the context (the report's context object)
         string Json() => Json(Panel.Session, Panel.Mode, Panel.Possess != null && Panel.Possess.Body != null ? LabPossess.KindName(Panel.Possess.Body) : null,
                               Panel.CombatOn, Panel.Spawner, HlRunner.Instance != null ? HlRunner.Instance.Raid : null);
 
@@ -69,65 +75,5 @@ namespace Hardlight.Lab
             }
             return j.EndObj().ToString();
         }
-
-        // ---- the form
-        void OnGUI()
-        {
-            if (Report == null || BugReportPanel.Capturing || !(Report.Open || Report.Holding)) return;
-            LabUi.Begin(out float w, out float h);
-            if (!Report.Open) { var t = new Rect(w / 2 - 200, h / 2 - 30, 400, 60); GUI.Box(t, GUIContent.none); GUI.Label(new Rect(t.x + 12, t.y + 16, t.width - 24, 30), Report.Status, LabUi.Heading); return; }
-
-            var r = new Rect(40, 40, w - 80, h - 80);
-            GUI.Box(r, GUIContent.none);
-            GUILayout.BeginArea(new Rect(r.x + 14, r.y + 10, r.width - 28, r.height - 20));
-            GUILayout.Label("FEEDBACK  (F2)", LabUi.Heading);
-            GUILayout.Label(SendLine, LabUi.Small);
-
-            float room = r.height - 20 - 270;
-            var imgBox = GUILayoutUtility.GetRect(10, Mathf.Max(120, room), GUILayout.ExpandWidth(true));
-            DrawShot(imgBox);
-
-            GUILayout.Label("Drag a box on the picture round what you mean (a second drag replaces it). Then say what you saw.", LabUi.Small);
-            Report.Description = GUILayout.TextArea(Report.Description, GUILayout.Height(96));
-            GUILayout.Label(Report.CountLine + (string.IsNullOrEmpty(Report.Status) ? "" : "   ·   " + Report.Status), LabUi.Small);
-            GUILayout.BeginHorizontal();
-            GUI.enabled = !Report.Sending;
-            if (GUILayout.Button("Send", GUILayout.Height(34))) Report.Save();
-            GUI.enabled = true;
-            if (GUILayout.Button("Cancel (F2)", GUILayout.Height(34))) Report.Cancel();
-            if (GUILayout.Button("Clear box", GUILayout.Width(110), GUILayout.Height(34))) Report.Box = default;
-            GUILayout.EndHorizontal();
-            GUILayout.EndArea();
-        }
-
-        // The screenshot fitted into the area, with the dragged box over it in orange.
-        void DrawShot(Rect area)
-        {
-            var tex = Report.ShotTexture;
-            if (tex == null) { GUI.Label(area, Report.HasShot ? "(screenshot attached; no preview)" : "(no screenshot)", LabUi.Small); return; }
-            float s = Mathf.Min(area.width / tex.width, area.height / tex.height);
-            var img = new Rect(area.x + (area.width - tex.width * s) / 2, area.y, tex.width * s, tex.height * s);
-            GUI.DrawTexture(img, tex, ScaleMode.StretchToFill, false);
-            var e = Event.current;
-            if (e.type == EventType.MouseDown && img.Contains(e.mousePosition)) { dragging = true; dragFrom = e.mousePosition; e.Use(); }
-            else if (dragging && (e.type == EventType.MouseDrag || e.type == EventType.MouseUp))
-            {
-                var a = Clamp(dragFrom, img); var b = Clamp(e.mousePosition, img);
-                Report.Box = FeedbackBox.Normalise(a.x - img.x, a.y - img.y, b.x - img.x, b.y - img.y, img.width, img.height);
-                if (e.type == EventType.MouseUp) dragging = false;
-                e.Use();
-            }
-            var bx = Report.Box;
-            if (bx.Valid)
-            {
-                var br = new Rect(img.x + bx.X * img.width, img.y + bx.Y * img.height, bx.W * img.width, bx.H * img.height);
-                var c = GUI.color; GUI.color = LabUi.Accent;
-                GUI.DrawTexture(new Rect(br.x, br.y, br.width, 3), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(br.x, br.yMax - 3, br.width, 3), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(br.x, br.y, 3, br.height), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(br.xMax - 3, br.y, 3, br.height), Texture2D.whiteTexture);
-                GUI.color = c;
-            }
-        }
-
-        static Vector2 Clamp(Vector2 p, Rect r) => new Vector2(Mathf.Clamp(p.x, r.x, r.xMax), Mathf.Clamp(p.y, r.y, r.yMax));
     }
 }

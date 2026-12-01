@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace Hardlight.Web
+namespace Metr0niks.Feedback
 {
-    /// Feedback that could not be sent yet: one JSON file per post under feedback-outbox (kr0 2026-11-18). Written silently when there is no address
+    /// Feedback that could not be sent yet (moved here from Hardlight.Web): one JSON file per post under feedback-outbox (kr0 2026-11-18). Written silently when there is no address
     /// or a send fails; OutboxSender sends them later and deletes each once sent. At most Cap files: the oldest are dropped. Plain System.IO, so
     /// EditMode tests point it at a temp folder.
     public sealed class FeedbackOutbox
@@ -59,7 +59,7 @@ namespace Hardlight.Web
         public bool Busy => inflight != null;
 
         /// url: the full feedback intake URL, or empty when none is set.
-        public void Tick(float now, IWebSink sink, string url)
+        public void Tick(float now, IFeedbackSink sink, string url)
         {
             if (inflight != null)
             {
@@ -80,7 +80,7 @@ namespace Hardlight.Web
         }
     }
 
-    /// Runs the outbox on desktop builds from the first scene on. Off the web player only; the web build never queues.
+    /// Runs the outbox on desktop builds from the first scene on, in every Metr0niks scene. Off the web player only; the web build never queues.
     public sealed class FeedbackOutboxHost : MonoBehaviour
     {
         OutboxSender sender;
@@ -96,8 +96,7 @@ namespace Hardlight.Web
         void Update()
         {
             if (sender == null) sender = new OutboxSender(FeedbackOutbox.Default);
-            string url = HlWeb.BaseUrl.Length > 0 ? HlWeb.Url(HlWeb.FeedbackRoute) : "";
-            try { sender.Tick(Time.realtimeSinceStartup, HlWeb.Sink, url); } catch (Exception e) { Debug.LogWarning("[Hardlight.Web] outbox: " + e.Message); }
+            try { sender.Tick(Time.realtimeSinceStartup, FeedbackIntake.Sink, FeedbackIntake.Url); } catch (Exception e) { Debug.LogWarning("[Feedback] outbox: " + e.Message); }
         }
     }
 }

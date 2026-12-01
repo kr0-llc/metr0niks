@@ -9,7 +9,8 @@
         "Hardlight.Runtime",
         "Metr0niks.Core",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Metr0niks.Feedback"
     ],
     "includePlatforms": [
         "Editor"

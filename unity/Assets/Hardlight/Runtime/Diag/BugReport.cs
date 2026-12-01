@@ -7,11 +7,11 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Diag
 {
-    // Helpers of "Report a bug" (BugReportPanel posts it to the feedback intake, or queues it in the FeedbackOutbox; there is no zip any more, kr0 2026-11-18):
-    // the description cap, the device text (no device name, no unique id), the hl.* settings, the log paths for Open logs folder, and Redact for a log line.
+    // Hardlight's helpers around the shared feedback modal (unity/Assets/Feedback; HardlightFeedback registers it): the device text a report
+    // carries (no device name, no unique id), the hl.* settings, the log paths and Settings' Open logs folder, and Redact for a log line.
     public static class BugReport
     {
-        public const int MaxDescription = 500;
+        public const int MaxDescription = Metr0niks.Feedback.FeedbackReport.MaxText;
 
         /// The settings a report may carry: hl.* prefs that describe how the game is set up. Never hl.name, hl.nettoken or hl.lastsession.
         public static readonly string[] SettingKeys =
@@ -105,6 +105,15 @@ namespace Hardlight.Runtime.Diag
                 d[k] = isFloat ? PlayerPrefs.GetFloat(k, 0f).ToString("0.###", CultureInfo.InvariantCulture) : PlayerPrefs.GetInt(k, 0).ToString(CultureInfo.InvariantCulture);
             }
             return d;
+        }
+
+        /// Settings > Display > Open logs folder: the folder Player.log is in (persistentDataPath where the platform has none).
+        public static void OpenLogsFolder()
+        {
+            var p = PlayerLogPath; var d = p != null ? Path.GetDirectoryName(p) : null;
+            string dir = !string.IsNullOrEmpty(d) && Directory.Exists(d) ? d : Application.persistentDataPath;
+            try { Directory.CreateDirectory(dir); Application.OpenURL(new Uri(dir).AbsoluteUri); }
+            catch (Exception e) { Debug.LogWarning("[Hardlight] could not open " + dir + ": " + e.Message); }
         }
 
         /// Player.log and Player-prev.log, from Unity's log path (null where the platform has none).

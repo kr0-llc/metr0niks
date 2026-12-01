@@ -1,16 +1,14 @@
 using System;
 using System.Runtime.InteropServices;
+using Metr0niks.Feedback;
 using UnityEngine;
 
 namespace Hardlight.Web
 {
-    /// Where a web post goes. HlWeb.Sink is the WebGL fetch bridge; tests swap in a recorder.
-    public interface IWebSink
+    /// Where a web post goes. HlWeb.Sink is the WebGL fetch bridge; tests swap in a recorder. Post and Status come from the shared feedback
+    /// intake's sink (Metr0niks.Feedback), so the web player's feedback rides the same bridge (HardlightFeedback sets FeedbackIntake.Sink to it).
+    public interface IWebSink : IFeedbackSink
     {
-        /// Starts a POST of json to route and returns a request id (see Status).
-        int Post(string route, string json, bool keepalive);
-        /// 0 pending, 1 ok, 2 failed.
-        int Status(int id);
         /// Esc-like events since the last call (fullscreen left, pointer lock lost with focus) and clears them; the browser ate the Esc key.
         int TakeEscLike() => 0;
         /// The game itself is about to release the pointer (dev console, raid end, a menu): the browser's pointer-lock loss is not an Esc.
@@ -84,10 +82,10 @@ namespace Hardlight.Web
 
         /// Where posts go: empty = relative to the page (the web build). Order: HL_FEEDBACK_URL, then the PlayerPrefs key hl.web.baseUrl, then DefaultBaseUrl.
         public const string BaseUrlKey = "hl.web.baseUrl", BaseUrlEnv = "HL_FEEDBACK_URL";
-        /// The intake for desktop builds: Firestore (HlFirestore, the same create-only intake/{id} collection the web page writes; the self-hosted server
-        /// and its Tailscale Funnel were turned off 2026-11-23). HL_FEEDBACK_URL or hl.web.baseUrl still point a build at a serve.mjs-style http(s) URL.
-        /// It only gives a desktop build somewhere to send feedback; Enabled still needs a Surface (the Lab), so no telemetry.
-        public const string DefaultBaseUrl = HlFirestore.BaseUrl;
+        /// The intake for desktop builds: Firestore (FeedbackFirestore, the same create-only intake/{id} collection the web page writes). HL_FEEDBACK_URL
+        /// or hl.web.baseUrl still point a build at a serve.mjs-style http(s) URL. Enabled still needs a Surface (the Lab), so no telemetry.
+        /// Feedback itself goes through FeedbackIntake (unity/Assets/Feedback), which resolves the same address.
+        public const string DefaultBaseUrl = FeedbackFirestore.BaseUrl;
         static string baseUrl;
         public static string BaseUrl
         {
@@ -124,7 +122,7 @@ namespace Hardlight.Web
             try { Sink.GameReleased(); } catch (Exception) { }
         }
 
-        public const string EventRoute = "/api/event", RaidRoute = "/api/raid", FeedbackRoute = "/api/feedback";
+        public const string EventRoute = "/api/event", RaidRoute = "/api/raid";
 
         public static string Uid => Guest.Uid();
 
@@ -138,17 +136,6 @@ namespace Hardlight.Web
         }
 
         public static void PostRaid(string json) { if (Enabled) Send(RaidRoute, json, false); }
-
-        /// Returns the request id (poll Sink.Status), or 0 when nothing was sent.
-        /// Feedback is for every build (kr0 2026-11-18: hit submit, pull it later): the web player posts relative to the page; a desktop build posts when a base
-        /// URL is set, else 0 and the caller queues it in FeedbackOutbox. Events and raids stay silent on desktop (Enabled).
-        public static int PostFeedback(string json) => Enabled || BaseUrl.Length > 0 ? Send(FeedbackRoute, json, false) : 0;
-
-        /// True off the web player: a feedback post that fails or has no address is kept in FeedbackOutbox and sent later.
-        public static bool FeedbackQueues => Override != true && Application.platform != RuntimePlatform.WebGLPlayer;
-
-        /// The surface a feedback post carries: the Lab's own, "web" on the web player, "desktop" on a desktop build.
-        public static string FeedbackSurface => SurfaceSet || !FeedbackQueues ? Surface : "desktop";
 
         static int Send(string route, string json, bool keepalive)
         {
@@ -195,58 +182,13 @@ namespace Hardlight.Web
 #endif
         }
 
-        // Off WebGL: a plain HTTP POST (or a Firestore REST commit for a firestore:// URL), used only when a surface configured itself (Enabled)
-        // or for user-pressed feedback. Status is polled like the fetch bridge.
+        // Off WebGL: the shared feedback assembly's HTTP sink (a plain POST, or a Firestore REST commit for a firestore:// URL), used only when
+        // a surface configured itself (Enabled). Status is polled like the fetch bridge.
         sealed class DesktopSink : IWebSink
         {
-            readonly System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest> live = new System.Collections.Generic.Dictionary<int, UnityEngine.Networking.UnityWebRequest>();
-            readonly System.Collections.Generic.Dictionary<int, float> doneAt = new System.Collections.Generic.Dictionary<int, float>();
-            readonly System.Collections.Generic.List<int> drop = new System.Collections.Generic.List<int>();
-            readonly System.Collections.Generic.HashSet<int> unsendable = new System.Collections.Generic.HashSet<int>();
-            int next = 1;
-            // A fire-and-forget event is never polled: dispose a finished request 30 s after it finished (a poller has long read it by then).
-            void Sweep()
-            {
-                float now = UnityEngine.Time.realtimeSinceStartup; drop.Clear();
-                foreach (var kv in live)
-                {
-                    if (!kv.Value.isDone) continue;
-                    if (!doneAt.TryGetValue(kv.Key, out float t)) doneAt[kv.Key] = now; else if (now - t > 30f) drop.Add(kv.Key);
-                }
-                foreach (int id in drop) { live[id].Dispose(); live.Remove(id); doneAt.Remove(id); }
-            }
-            public int Post(string url, string json, bool keepalive)
-            {
-                Sweep();
-                if (HlFirestore.IsFirestore(url))
-                {
-                    string route = HlFirestore.RouteOf(url), commit = HlFirestore.Request(route, json);
-                    if (commit == null)
-                    {
-                        // Over its cap even without the shot, or an unknown route: the rules would refuse it for good, so report it done (the outbox drops it) instead of retrying forever.
-                        Debug.LogWarning("[Hardlight.Web] " + route + " dropped: not sendable to Firestore");
-                        int bad = next++; unsendable.Add(bad); return bad;
-                    }
-                    url = HlFirestore.CommitUrl; json = commit;
-                }
-                else if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return 0;   // a relative route means nothing off the web
-                var r = new UnityEngine.Networking.UnityWebRequest(url, "POST")
-                {
-                    uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json ?? "")),
-                    downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer(),
-                };
-                r.SetRequestHeader("Content-Type", "application/json");
-                r.SendWebRequest();
-                int id = next++; live[id] = r; return id;
-            }
-            public int Status(int id)
-            {
-                if (unsendable.Remove(id)) return 1;
-                if (!live.TryGetValue(id, out var r)) return 2;
-                if (!r.isDone) return 0;
-                int st = r.result == UnityEngine.Networking.UnityWebRequest.Result.Success ? 1 : 2;
-                r.Dispose(); live.Remove(id); doneAt.Remove(id); return st;
-            }
+            readonly FeedbackHttpSink http = new FeedbackHttpSink();
+            public int Post(string url, string json, bool keepalive) => http.Post(url, json, keepalive);
+            public int Status(int id) => http.Status(id);
         }
     }
 }

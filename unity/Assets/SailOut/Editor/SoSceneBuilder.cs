@@ -57,7 +57,7 @@ namespace SailOut.EditorTools
             { var look = rig.AddComponent<SoLook>(); look.Toon = false; look.Profile = SoMaterials.Profile(); }
             rig.AddComponent<SoHud>().Director = dir;
             rig.AddComponent<SoMenu>().Director = dir;   // Esc: pause menu (levels, look, settings, controls, feedback, quit)
-            rig.AddComponent<SoFeedback>();              // F2: screenshot + note to ~/.local/share/metr0niks-sailout/feedback
+            rig.AddComponent<SoFeedback>();              // F2: the shared feedback modal (unity/Assets/Feedback) tagged "sailout"
             rig.AddComponent<SoConsole>();               // `: dev console with autocomplete
 
             EditorSceneManager.SaveScene(scene, ScenePath);

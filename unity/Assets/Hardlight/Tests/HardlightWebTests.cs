@@ -10,8 +10,8 @@ using UnityEngine;
 
 namespace Hardlight.Tests
 {
-    // TDD-D44: the game half of web telemetry and feedback. Pure parts (JSON writer, heat grid, box, shot size, recorder) and the
-    // bridge with a recording sink; nothing here touches the network.
+    // TDD-D44: the game half of web telemetry. Pure parts (JSON writer, heat grid, recorder) and the bridge with a recording sink; nothing
+    // here touches the network. The feedback modal, report, outbox and intake are tested in unity/Assets/Feedback/Tests.
     public class HardlightWebTests
     {
         sealed class FakeSink : IWebSink
@@ -77,36 +77,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(5f, g.Total, 1e-4); Assert.AreEqual(3, g.Filled);
             var j = new HlJson(); g.Write(j);
             Assert.AreEqual("[[0,0,2],[1,0,2],[9,4,1]]", j.ToString());
-        }
-
-        [Test] public void FeedbackBox_NormalisesToFractionsClampedAndSmallDragIsNoBox()
-        {
-            var b = FeedbackBox.Normalise(300, 200, 100, 50, 1000, 500);   // any corner order
-            Assert.IsTrue(b.Valid); Assert.AreEqual(0.1f, b.X, 1e-4); Assert.AreEqual(0.1f, b.Y, 1e-4); Assert.AreEqual(0.2f, b.W, 1e-4); Assert.AreEqual(0.3f, b.H, 1e-4);
-            var c = FeedbackBox.Normalise(-50, -50, 2000, 900, 1000, 500);
-            Assert.IsTrue(c.Valid); Assert.AreEqual(0f, c.X); Assert.AreEqual(1f, c.W, 1e-4); Assert.AreEqual(1f, c.H, 1e-4);
-            Assert.IsFalse(FeedbackBox.Normalise(100, 100, 105, 300, 1000, 500).Valid, "under 2% of a side is a click");
-            Assert.IsFalse(FeedbackBox.Normalise(0, 0, 10, 10, 0, 0).Valid);
-            var j = new HlJson(); FeedbackBox.Normalise(0, 0, 10, 10, 1000, 500).Write(j); Assert.AreEqual("null", j.ToString());
-        }
-
-        [Test] public void ShotSize_CapsWidthAt1280KeepingAspect()
-        {
-            ShotSize.Fit(3840, 2160, out int w, out int h); Assert.AreEqual(1280, w); Assert.AreEqual(720, h);
-            ShotSize.Fit(1280, 800, out w, out h); Assert.AreEqual(1280, w); Assert.AreEqual(800, h);
-            ShotSize.Fit(1000, 500, out w, out h); Assert.AreEqual(1000, w); Assert.AreEqual(500, h);
-        }
-
-        [Test] public void FeedbackPost_CarriesTheServersFieldsAndEscapesText()
-        {
-            var box = FeedbackBox.Normalise(0, 0, 500, 250, 1000, 500);
-            var ctx = new FeedbackPost.Context { InRaid = true, Level = 3, RaidSeed = 7, DistrictSeed = 9, Tick = 600, MechX = 12.34f, MechZ = 5f };
-            var j = FeedbackPost.Build("2026-11-18.abc", "u1", "say \"hi\"", box, "OS: x\n", ctx, "QUJD");
-            AssertJson(j);
-            StringAssert.Contains("\"build\":\"2026-11-18.abc\"", j); StringAssert.Contains("\"shot\":\"QUJD\"", j);
-            StringAssert.Contains("\"text\":\"say \\\"hi\\\"\"", j); StringAssert.Contains("\"raidSeed\":7", j); StringAssert.Contains("\"x\":12.3", j);
-            var none = FeedbackPost.Build("b", "u", "t", default, "", default, "");
-            AssertJson(none); StringAssert.Contains("\"box\":null", none); StringAssert.DoesNotContain("raidSeed", none);
         }
 
         static Raid Playing(out List<HlEvent> events, int ticks)
@@ -182,19 +152,18 @@ namespace Hardlight.Tests
         [Test] public void HlWeb_DisabledOffTheWebSendsNothing()
         {
             Assert.IsFalse(HlWeb.Enabled, "the Editor is not a WebGL player");
-            HlWeb.PostEvent("session_start"); HlWeb.PostRaid("{}"); Assert.AreEqual(0, HlWeb.PostFeedback("{}"));
+            HlWeb.PostEvent("session_start"); HlWeb.PostRaid("{}");
             Assert.AreEqual(0, sink.Posts.Count);
         }
 
-        [Test] public void HlWeb_EnabledPostsEventsWithKeepaliveAndRaidsAndFeedbackWithout()
+        [Test] public void HlWeb_EnabledPostsEventsWithKeepaliveAndRaidsWithout()
         {
             HlWeb.Override = true; Guest.Uid = () => "u-test";
-            HlWeb.PostEvent("raid_start", j => j.Prop("level", 2)); HlWeb.PostRaid("{\"a\":1}"); HlWeb.PostFeedback("{\"b\":2}");
-            Assert.AreEqual(3, sink.Posts.Count);
+            HlWeb.PostEvent("raid_start", j => j.Prop("level", 2)); HlWeb.PostRaid("{\"a\":1}");
+            Assert.AreEqual(2, sink.Posts.Count);
             Assert.AreEqual("/api/event", sink.Posts[0].route); Assert.IsTrue(sink.Posts[0].keepalive);
             AssertJson(sink.Posts[0].json); StringAssert.Contains("\"event\":\"raid_start\"", sink.Posts[0].json); StringAssert.Contains("\"uid\":\"u-test\"", sink.Posts[0].json);
             Assert.AreEqual("/api/raid", sink.Posts[1].route); Assert.IsFalse(sink.Posts[1].keepalive);
-            Assert.AreEqual("/api/feedback", sink.Posts[2].route); Assert.IsFalse(sink.Posts[2].keepalive);
         }
 
         [Test] public void PilotNames_WebUserAndBlankAreUnsetAndLongNamesCutTo20()
@@ -277,17 +246,6 @@ namespace Hardlight.Tests
 
         // ---- the surface id and a configurable base URL (the Hardlight Lab posts from desktop)
 
-        [Test] public void FeedbackPost_LabSurface()
-        {
-            HlWeb.Surface = "lab";
-            string lab = "{\"mode\":\"tuning\",\"preset\":\"say \\\"hi\\\"\",\"changed\":[{\"key\":\"GunDmg\",\"value\":7,\"default\":4,\"live\":true}],\"possessing\":null}";
-            var j = FeedbackPost.Build("b", "u", "t", default, "sys", default, "QUJD", lab);
-            AssertJson(j);
-            StringAssert.Contains("\"surface\":\"lab\"", j); StringAssert.Contains("\"lab\":" + lab, j); StringAssert.Contains("\"shot\":\"QUJD\"", j);
-            var none = FeedbackPost.Build("b", "u", "t", default, "sys", default, ""); AssertJson(none); StringAssert.DoesNotContain("\"lab\":", none);
-            Assert.IsTrue(FeedbackPost.Build("b", "u", "t", default, "sys", default, "", "").IndexOf("\"lab\":") < 0, "an empty lab object is left out");
-        }
-
         [Test] public void Surface_DefaultDesktopSendsNothing_EvenWithABaseUrl()
         {
             HlWeb.PostEvent("session_start"); Assert.AreEqual(0, sink.Posts.Count, "itch build: no surface, no URL");
@@ -310,7 +268,6 @@ namespace Hardlight.Tests
             HlWeb.Override = true;
             Assert.AreEqual("web", HlWeb.Surface);
             HlWeb.PostEvent("raid_start"); StringAssert.Contains("\"surface\":\"web\"", sink.Posts[0].json); Assert.AreEqual("/api/event", sink.Posts[0].route);
-            var fb = FeedbackPost.Build("b", "u", "t", default, "sys", default, ""); StringAssert.Contains("\"surface\":\"web\"", fb);
             var r = new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
             var rec = new RaidRecorder(r, HlTune.Seed, "b", "u");
             Assert.IsTrue(WebHost.Send(r, rec)); StringAssert.Contains("\"surface\":\"web\"", sink.Posts[sink.Posts.Count - 1].json);
@@ -324,31 +281,7 @@ namespace Hardlight.Tests
             PlayerPrefs.DeleteKey(Guest.Key); Guest.ResetCache();
         }
 
-        [Test] public void FeedbackPanel_SendsOnSaveAndReportsSentOrNotSent()
-        {
-            HlWeb.Override = true; Guest.Uid = () => "u-test";
-            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
-            try
-            {
-                p.Description = "the deck snapped";
-                p.Save();
-                Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("/api/feedback", sink.Posts[0].route);
-                AssertJson(sink.Posts[0].json); StringAssert.Contains("\"text\":\"the deck snapped\"", sink.Posts[0].json); StringAssert.Contains("\"build\":", sink.Posts[0].json);
-                Assert.IsTrue(p.Sending); Assert.AreEqual("Sending...", p.Status);
-                p.Save(); Assert.AreEqual(1, sink.Posts.Count, "no second post while one is in flight");
-                sink.Result = 2; p.Poll();
-                Assert.AreEqual("Not sent (text kept)", p.Status); Assert.IsFalse(p.Sending); Assert.AreEqual("the deck snapped", p.Description);
-                p.Save(); sink.Result = 1; p.Poll();
-                Assert.AreEqual("Sent", p.Status); Assert.IsFalse(p.Open);
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-    
-        // ---- desktop feedback: always submit, queue when it cannot go (kr0 2026-11-18)
-
-        string outDir;
-        [SetUp] public void OutboxSetUp() { outDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hl-outbox-" + System.Guid.NewGuid().ToString("N")); FeedbackOutbox.DirOverride = outDir; }
-        [TearDown] public void OutboxTearDown() { FeedbackOutbox.DirOverride = null; try { if (System.IO.Directory.Exists(outDir)) System.IO.Directory.Delete(outDir, true); } catch (System.Exception) { } }
+        // ---- the desktop address (feedback itself moved to Metr0niks.Feedback: unity/Assets/Feedback/Tests)
 
         [Test] public void BaseUrl_ResolvesEnvThenPrefThenDefault()
         {
@@ -368,87 +301,6 @@ namespace Hardlight.Tests
         {
             HlWeb.Override = null; HlWeb.Surface = null; HlWeb.BaseUrl = HlWeb.DefaultBaseUrl;
             Assert.IsFalse(HlWeb.Enabled, "a desktop build with an address but no surface stays silent");
-        }
-
-        [Test] public void Outbox_EnqueueWritesOneJsonFilePerPostOldestFirst()
-        {
-            var box = new FeedbackOutbox(outDir);
-            var a = box.Enqueue("{\"n\":1}", new System.DateTime(2026, 11, 18, 10, 0, 0)); var b = box.Enqueue("{\"n\":2}", new System.DateTime(2026, 11, 18, 10, 0, 0));
-            Assert.AreNotEqual(a, b, "two posts in the same millisecond are two files");
-            CollectionAssert.AreEqual(new[] { a, b }, box.Pending()); Assert.AreEqual("{\"n\":1}", System.IO.File.ReadAllText(a));
-        }
-
-        [Test] public void Outbox_PastTheCapTheOldestAreDropped()
-        {
-            var box = new FeedbackOutbox(outDir, 3); var t = new System.DateTime(2026, 11, 18, 10, 0, 0);
-            for (int i = 0; i < 5; i++) box.Enqueue("{\"n\":" + i + "}", t.AddSeconds(i));
-            var left = box.Pending(); Assert.AreEqual(3, left.Count);
-            Assert.AreEqual("{\"n\":2}", System.IO.File.ReadAllText(left[0])); Assert.AreEqual("{\"n\":4}", System.IO.File.ReadAllText(left[2]));
-            Assert.AreEqual(50, FeedbackOutbox.Cap);
-        }
-
-        [Test] public void Outbox_SenderSendsOnTheFirstTickDeletesEachSentFileAndChainsToTheNext()
-        {
-            var box = new FeedbackOutbox(outDir); box.Enqueue("A", new System.DateTime(2026, 11, 18, 10, 0, 0)); box.Enqueue("B", new System.DateTime(2026, 11, 18, 10, 0, 1));
-            var snd = new OutboxSender(box);
-            snd.Tick(0f, sink, "http://x/api/feedback");
-            Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("A", sink.Posts[0].json); Assert.AreEqual(2, box.Pending().Count, "kept until it is sent");
-            snd.Tick(0.1f, sink, "http://x/api/feedback");
-            Assert.AreEqual(2, sink.Posts.Count); Assert.AreEqual("B", sink.Posts[1].json); Assert.AreEqual(1, box.Pending().Count, "A is deleted once sent, B goes straight after");
-            snd.Tick(0.2f, sink, "http://x/api/feedback");
-            Assert.AreEqual(0, box.Pending().Count); Assert.AreEqual(2, sink.Posts.Count);
-        }
-
-        [Test] public void Outbox_AFailedSendKeepsTheFileAndRetriesEveryFiveMinutes()
-        {
-            var box = new FeedbackOutbox(outDir); box.Enqueue("A", new System.DateTime(2026, 11, 18, 10, 0, 0));
-            var snd = new OutboxSender(box); sink.Result = 2;
-            snd.Tick(0f, sink, "http://x/api/feedback"); snd.Tick(0.1f, sink, "http://x/api/feedback");
-            Assert.AreEqual(1, box.Pending().Count, "a failed send keeps the file");
-            snd.Tick(200f, sink, "http://x/api/feedback"); Assert.AreEqual(1, sink.Posts.Count, "not before five minutes");
-            sink.Result = 1; snd.Tick(OutboxSender.RetrySeconds + 1f, sink, "http://x/api/feedback");
-            snd.Tick(OutboxSender.RetrySeconds + 1.1f, sink, "http://x/api/feedback");
-            Assert.AreEqual(2, sink.Posts.Count); Assert.AreEqual(0, box.Pending().Count);
-        }
-
-        [Test] public void Outbox_WithNoAddressNothingIsSentAndTheFileStays()
-        {
-            var box = new FeedbackOutbox(outDir); box.Enqueue("A", new System.DateTime(2026, 11, 18, 10, 0, 0));
-            var snd = new OutboxSender(box); snd.Tick(0f, sink, ""); snd.Tick(400f, sink, "");
-            Assert.AreEqual(0, sink.Posts.Count); Assert.AreEqual(1, box.Pending().Count);
-        }
-
-        [Test] public void FeedbackPanel_DesktopWithNoAddressQueuesAndSaysSavedSendsWhenOnline()
-        {
-            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
-            try
-            {
-                Assert.IsFalse(HlWeb.Enabled); p.Description = "no address yet"; p.Save();
-                Assert.AreEqual(0, sink.Posts.Count); Assert.AreEqual("Saved, sends when online", p.Status); Assert.IsFalse(p.Open); Assert.IsTrue(p.Holding);
-                var files = FeedbackOutbox.Default.Pending(); Assert.AreEqual(1, files.Count);
-                var j = System.IO.File.ReadAllText(files[0]); AssertJson(j); StringAssert.Contains("\"surface\":\"desktop\"", j); StringAssert.Contains("\"text\":\"no address yet\"", j);
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test] public void FeedbackPanel_DesktopWithAnAddressSendsWithoutASurfaceAndQueuesOnAFailure()
-        {
-            HlWeb.BaseUrl = "http://example.test";
-            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
-            try
-            {
-                p.Save(); Assert.AreEqual(1, sink.Posts.Count); Assert.AreEqual("http://example.test/api/feedback", sink.Posts[0].route);
-                sink.Result = 2; p.Poll();
-                Assert.AreEqual("Saved, sends when online", p.Status); Assert.AreEqual(1, FeedbackOutbox.Default.Pending().Count);
-                HlWeb.PostEvent("session_start"); Assert.AreEqual(1, sink.Posts.Count, "events stay silent on a desktop build without a surface");
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test] public void FeedbackForm_HasNoZipPath()
-        {
-            Assert.IsNull(typeof(BugReportPanel).GetField("ZipLine"));
-            Assert.IsNull(typeof(Hardlight.Runtime.Diag.BugReport).GetMethod("Build"));
         }
 
         [Test] public void RaidRecorder_OutcomeEventsKeepTheLastSlotsWhenKillsFillTheCap()
@@ -481,44 +333,7 @@ namespace Hardlight.Tests
             Assert.IsFalse(WebHost.Send(r, rec)); Assert.AreEqual(0, sink.Posts.Count);
         }
 
-        [Test] public void FeedbackPanel_HoldsTheSentResultForAMomentBeforeTheFormCloses()
-        {
-            HlWeb.Override = true;
-            var go = new GameObject("panel"); var p = go.AddComponent<BugReportPanel>();
-            try { p.Save(); Assert.IsFalse(p.Holding); p.Poll(); Assert.IsTrue(p.Holding, "WatchHotkey leaves Settings open while this is true"); Assert.AreEqual("Sent", p.Status); }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        // ---- GDD-D139: ? opens the feedback form (and pauses), never while typing
-
-        [TestCase('?', false, false, false, true)]
-        [TestCase('?', true, false, false, false)]    // a text field has focus (seed, name, the form's own box)
-        [TestCase('?', false, true, false, false)]    // the dev console is open
-        [TestCase('?', false, false, true, false)]    // the form is already open
-        [TestCase('/', false, false, false, false)]   // only the typed ? counts, whatever key made it
-        public void FeedbackHotkey_WantsOnlyAQuestionMarkTypedOutsideAField(char ch, bool field, bool console, bool form, bool want)
-            => Assert.AreEqual(want, FeedbackHotkey.Wants(ch, field, console, form));
-
-        // kr0 2026-12-01: F2 opens the form anywhere, the co-op lobby included; only the dev console holds it back
-        [Test]
-        public void FeedbackF2_OpensEvenWithATextFieldFocused_NotOverTheDevConsole()
-        {
-            Assert.IsTrue(FeedbackHotkey.WantsF2(true, false));
-            Assert.IsFalse(FeedbackHotkey.WantsF2(true, true), "the dev console takes every key");
-            Assert.IsFalse(FeedbackHotkey.WantsF2(false, false));
-        }
-
-        [Test]
-        public void FeedbackHotkey_LetsGoOfAnOpenThatNeverReachedTheForm()
-        {
-            float late = FeedbackHotkey.StuckAfter + 1f;
-            Assert.IsTrue(FeedbackHotkey.Stuck(true, false, false, false, late), "a stopped open frees F2 again");
-            Assert.IsFalse(FeedbackHotkey.Stuck(true, false, false, false, 0.5f), "a grab still on its way");
-            Assert.IsFalse(FeedbackHotkey.Stuck(true, true, false, false, late), "still capturing");
-            Assert.IsFalse(FeedbackHotkey.Stuck(true, false, true, false, late), "the form is up");
-            Assert.IsFalse(FeedbackHotkey.Stuck(true, false, false, true, late), "watching the form close (a sent hold)");
-            Assert.IsFalse(FeedbackHotkey.Stuck(false, false, false, false, late));
-        }
+        // ---- GDD-D139: ? is the feedback key (the hotkey's guards are tested in unity/Assets/Feedback/Tests)
 
         [Test] public void KeyMap_SlashCannotBeBound()
         {
@@ -539,55 +354,6 @@ namespace Hardlight.Tests
             Assert.AreEqual("RESUMING 3", Hardlight.Runtime.Ui.NetOverlay.ResumingText(2.01));
             Assert.AreEqual("RESUMING 1", Hardlight.Runtime.Ui.NetOverlay.ResumingText(0.4));
             Assert.AreEqual("RESUMING 1", Hardlight.Runtime.Ui.NetOverlay.ResumingText(0), "never 0 on screen");
-        }
-
-        // ---- the F2 form on a small browser canvas (kr0's web run, 2026-11-18: 960 x 600 CSS at devicePixelRatio 2)
-
-        [Test] public void ReportPage_WebLayoutStaysInsideTheCard()
-        {
-            HlWeb.Override = true;
-            var s = Hardlight.Runtime.Ui.SettingsScreen.Create(null);
-            try
-            {
-                s.gameObject.SetActive(true); s.ShowPage(Hardlight.Runtime.Ui.SettingsScreen.Page.Report);
-                Assert.IsNotNull(s.ShotView, "the web form has the screenshot");
-                var card = s.Card; var cr = card.rect; var corners = new Vector3[4]; int checkedN = 0;
-                foreach (var rt in card.Find("Report").GetComponentsInChildren<RectTransform>(false))
-                {
-                    if (rt.name == "Report") continue;
-                    rt.GetWorldCorners(corners);
-                    foreach (var wc in corners)
-                    {
-                        var p = card.InverseTransformPoint(wc);
-                        Assert.That(p.x, Is.InRange(cr.xMin - 0.5f, cr.xMax + 0.5f), rt.name + " runs off the card sideways");
-                        Assert.That(p.y, Is.InRange(cr.yMin - 0.5f, cr.yMax + 0.5f), rt.name + " runs off the card top or bottom");
-                    }
-                    checkedN++;
-                }
-                Assert.Greater(checkedN, 8);
-            }
-            finally { Object.DestroyImmediate(s.gameObject); }
-        }
-
-        [Test] public void ShotBoxView_ShowsTheFrozenFrame()
-        {
-            var parent = new GameObject("p", typeof(RectTransform)); var tex = new Texture2D(1280, 800);
-            try
-            {
-                var v = ShotBoxView.Create(parent.transform, Vector2.zero, new Vector2(640, 360));
-                v.Show(tex, default);
-                var img = v.GetComponent<UnityEngine.UI.RawImage>();
-                Assert.AreSame(tex, img.texture); Assert.IsTrue(img.enabled);
-                var size = ((RectTransform)v.transform).sizeDelta; Assert.AreEqual(576, size.x, 0.5f); Assert.AreEqual(360, size.y, 0.5f);
-            }
-            finally { Object.DestroyImmediate(parent); Object.DestroyImmediate(tex); }
-        }
-
-        [Test] public void ShotCheck_AFlatPictureIsNoScreenshot()
-        {
-            var flat = new Color32[25]; for (int i = 0; i < flat.Length; i++) flat[i] = new Color32(255, 255, 255, 255);
-            Assert.IsTrue(ShotCheck.Flat(flat));
-            flat[12] = new Color32(20, 30, 40, 255); Assert.IsFalse(ShotCheck.Flat(flat));
         }
     }
 }

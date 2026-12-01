@@ -1253,16 +1253,6 @@ namespace Hardlight.Tests
             Assert.AreEqual("", HlPodHud.DistText(float.NaN));
         }
 
-        [Test]
-        public void Settings_SavedPath_ClearsTheButtons()
-        {
-            var st = SettingsScreen.Create(g); st.Open(false); st.ShowPage(SettingsScreen.Page.Display);
-            st.StatusPath.gameObject.SetActive(true);
-            var path = Corners((RectTransform)st.StatusPath.transform);
-            foreach (var b in new[] { st.Back, st.GameTab, st.ReportBug, st.OpenLogs })
-                Assert.IsFalse(Overlap(path, Corners((RectTransform)b.transform)), "the saved path box over " + b.name);
-        }
-
         // Review round 3, G1: the submit guard turns the same EventSystem back on, when the key is up and when HlGame is disabled.
         [Test]
         public void SubmitGuard_RestoresTheSameEventSystem_OnDisable()

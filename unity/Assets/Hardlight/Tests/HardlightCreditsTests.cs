@@ -129,7 +129,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheQuestionKey_IsNotSwallowed_TheFeedbackHotkeyStillTakesIt()
         {
-            Assert.IsTrue(Hardlight.Runtime.Diag.FeedbackHotkey.Wants('?', false, false, false), "the credits read no ? key: the hotkey opens the form as everywhere");
+            Assert.IsTrue(Metr0niks.Feedback.FeedbackHotkey.Wants('?', false, false, false), "the credits read no ? key: the hotkey opens the form as everywhere");
         }
     }
 }

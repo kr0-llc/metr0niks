@@ -128,7 +128,7 @@ namespace Hardlight.Lab
         // ---- IMGUI
         void OnGUI()
         {
-            if (runner == null || runner.Raid == null || BugReportPanel.Capturing) return;   // the feedback screenshot is taken with the Lab's panel hidden
+            if (runner == null || runner.Raid == null || Metr0niks.Feedback.FeedbackModal.Capturing) return;   // the feedback screenshot is taken with the Lab's panel hidden
             LabUi.Begin(out float w, out float h);
             DrawTop(w);
             DrawStrip(w, h);

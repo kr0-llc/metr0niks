@@ -12,8 +12,8 @@ namespace Hardlight.Runtime.Ui
     // default), invert Y, show tips, reduced effects (the same switch as F8). Values read as percents or words. Every change writes its
     // PlayerPrefs key at once; Esc (HlGame) and BACK close it and flush. In a raid the pause keeps SettingsModal's dim and HUD rules.
     // A second page, DISPLAY (merge of main, Mac performance plan kr0 2026-11-15, f1035ff5): VSync (hl.vsync), render scale (hl.renderScale),
-    // the FPS monitor (hl.diag.overlay), the performance log with its consent line (hl.diag.log), Report a bug (BugReportPanel: the frame
-    // is grabbed with this screen hidden, then the description form takes the card until SAVE or CANCEL) and Open logs folder.
+    // the FPS monitor (hl.diag.overlay), the performance log with its consent line (hl.diag.log), Report a bug (the shared feedback modal,
+    // FeedbackModal: the frame is grabbed with this screen hidden, then the modal opens over it) and Open logs folder.
     public sealed class SettingsScreen : MonoBehaviour
     {
         HlGame game;
@@ -30,7 +30,7 @@ namespace Hardlight.Runtime.Ui
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
         /// GDD-D192: the two language chips (ENGLISH, ESPAÑOL), in Lang order.
         public readonly Button[] LangChips = new Button[2];
-        // the DISPLAY page and the bug report form
+        // the DISPLAY page
         public Button DisplayTab { get; private set; }
         public Button GameTab { get; private set; }
         public Button VSync { get; private set; }
@@ -40,15 +40,11 @@ namespace Hardlight.Runtime.Ui
         public Button PerfLog { get; private set; }
         public Button ReportBug { get; private set; }
         public Button OpenLogs { get; private set; }
-        public InputField StatusPath => statusPath;
-        public Button SaveReport { get; private set; }
-        public Button CancelReport { get; private set; }
-        public InputField Description { get; private set; }
-        public enum Page { Game, Display, Report }
+        public enum Page { Game, Display }
         public Page Shown { get; private set; }
         bool built;
-        RectTransform gamePage, displayPage, reportPage;
-        Diag.ShotBoxView shotView; Text statusHead, reportCount, reportLog; InputField statusPath; string shownStatus; Canvas canvas;
+        RectTransform gamePage, displayPage;
+        Canvas canvas;
         Text masterV, musicV, effectsV, mouseV;
         bool filling;
         public System.Action Closed;          // the screen that opened it takes the focus back
@@ -73,8 +69,8 @@ namespace Hardlight.Runtime.Ui
             Card = card;
             LocBind.Bind(HlUi.Label(card, Loc.T("set.title"), 84, HlUi.Ink0, new Vector2(0, 390), new Vector2(1200, 100), TextAnchor.MiddleCenter, true), "set.title");
 
-            gamePage = HlUi.Node(card, "Game"); displayPage = HlUi.Node(card, "Display"); reportPage = HlUi.Node(card, "Report");
-            BuildDisplay(displayPage); BuildReport(reportPage);
+            gamePage = HlUi.Node(card, "Game"); displayPage = HlUi.Node(card, "Display");
+            BuildDisplay(displayPage);
             DisplayTab = LocBind.Bind(HlUi.Button(card, Loc.T("set.display"), new Vector2(430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Display), 34), "set.display");
             GameTab = LocBind.Bind(HlUi.Button(card, Loc.T("set.game"), new Vector2(-430, -390), new Vector2(300, 80), HlUi.Dark, () => ShowPage(Page.Game), 34), "set.game");
             var frame = card; card = gamePage;
@@ -108,80 +104,21 @@ namespace Hardlight.Runtime.Ui
             y -= 72; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
             HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 62), new Vector2(1100, 66), TextAnchor.MiddleLeft);
             y -= 132;   // verifier F4: the saved path box sat on the GAME and BACK buttons
-            ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 72), HlUi.Dark, BeginReport, 34);
-            OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 72), HlUi.Dark, () => Diag.BugReportPanel.Instance?.OpenLogs(), 30);
-            statusHead = HlUi.Label(card, "", 26, PInk.Pink, new Vector2(0, y - 54), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            statusPath = HlUi.Field(card, "", new Vector2(0, y - 96), new Vector2(1100, 52), 24); statusPath.readOnly = true;   // selectable, to copy; never widens the card
-            statusPath.gameObject.SetActive(false);
+            ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 72), HlUi.Dark, Metr0niks.Feedback.FeedbackModal.Begin, 34);
+            OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 72), HlUi.Dark, Diag.BugReport.OpenLogsFolder, 30);
         }
 
         /// The paper card every page sits on.
         public RectTransform Card { get; private set; }
-        public Diag.ShotBoxView ShotView => shotView;
 
-        void BuildReport(Transform card)
-        {
-            // Every build (TDD-D44, kr0 2026-11-18): the frozen screenshot sits under the title with the one box the player drags, the text box
-            // shrinks to make room, and one line says what is sent.
-            const bool web = true;
-            HlUi.Label(card, "REPORT A BUG", 56, PInk.Pink, new Vector2(0, web ? 395 : 300), new Vector2(1200, 80), TextAnchor.MiddleCenter, true);
-            if (web) shotView = Diag.ShotBoxView.Create(card, new Vector2(0, 175), new Vector2(640, 360));
-            HlUi.Label(card, web ? "What happened? Drag a box on the picture around it." : "What happened? What were you doing just before?", web ? 30 : 34, HlUi.Ink0, new Vector2(0, web ? -40 : 230), new Vector2(1100, 50), TextAnchor.MiddleLeft);
-            Description = HlUi.Field(card, "Type it here", new Vector2(0, web ? -140 : 70), new Vector2(1100, web ? 120 : 250), 30);
-            Description.lineType = InputField.LineType.MultiLineNewline; Description.characterLimit = Diag.BugReport.MaxDescription;
-            { var t = Description.textComponent; t.alignment = TextAnchor.UpperLeft; t.horizontalOverflow = HorizontalWrapMode.Wrap; ((Text)Description.placeholder).alignment = TextAnchor.UpperLeft; }
-            Description.onValueChanged.AddListener(v => { var b = Diag.BugReportPanel.Instance; if (b != null) { b.Description = v; reportCount.text = b.CountLine; } });
-            reportCount = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -225 : -80), new Vector2(1100, 40), TextAnchor.MiddleRight);
-            HlUi.Label(card, Diag.BugReportPanel.SendLine, 22, HlUi.Ink0, new Vector2(0, web ? -270 : -135), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            reportLog = HlUi.Label(card, "", 26, HlUi.Ink0, new Vector2(0, web ? -315 : -185), new Vector2(1100, 40), TextAnchor.MiddleLeft);
-            SaveReport = HlUi.Button(card, web ? "SEND" : "SAVE", new Vector2(-230, -390), new Vector2(420, 90), PInk.Pink, () => { Diag.BugReportPanel.Instance?.Save(); SyncReport(); }, 44);
-            CancelReport = HlUi.Button(card, "CANCEL", new Vector2(230, -390), new Vector2(420, 90), HlUi.Dark, () => { Diag.BugReportPanel.Instance?.Cancel(); SyncReport(); }, 44);
-        }
-
-        /// Shows one page: GAME (the play rows), DISPLAY (display and diagnostics) or the bug report form (no BACK and no tabs under it).
+        /// Shows one page: GAME (the play rows) or DISPLAY (display and diagnostics).
         public void ShowPage(Page p)
         {
             Shown = p;
-            gamePage.gameObject.SetActive(p == Page.Game); displayPage.gameObject.SetActive(p == Page.Display); reportPage.gameObject.SetActive(p == Page.Report);
+            gamePage.gameObject.SetActive(p == Page.Game); displayPage.gameObject.SetActive(p == Page.Display);
             DisplayTab.gameObject.SetActive(p == Page.Game); GameTab.gameObject.SetActive(p == Page.Display);
-            if (Back != null) Back.gameObject.SetActive(p != Page.Report);
             var es = UnityEngine.EventSystems.EventSystem.current;
-            if (es != null && built && gameObject.activeInHierarchy) es.SetSelectedGameObject(p == Page.Game ? Default : p == Page.Display ? VSync.gameObject : Description.gameObject);
-        }
-
-        void BeginReport() { var b = Diag.BugReportPanel.Instance; if (b != null) b.Begin(); }
-
-        // The form follows BugReportPanel: open after the grab, closed after SAVE or CANCEL (back on DISPLAY, the status under the buttons).
-        void SyncReport()
-        {
-            var b = Diag.BugReportPanel.Instance;
-            bool open = b != null && b.Open;
-            if (open && Shown != Page.Report) { FillReport(b); ShowPage(Page.Report); }
-            else if (open && formShown != b.FormId) FillReport(b);   // Open() already showed the page (F2 or ?): the form still needs its text and picture
-            if (open && shotView != null) reportLog.text = b.Status ?? "";   // web: Sending... or Not sent (text kept)
-            else if (!open && Shown == Page.Report) ShowPage(Page.Display);
-            string st = b != null ? b.Status : null;
-            if (!ReferenceEquals(st, shownStatus))
-            {
-                shownStatus = st;
-                statusHead.text = b != null ? b.StatusHead : "";
-                string path = b != null ? b.StatusPath : "";
-                statusPath.gameObject.SetActive(path.Length > 0); statusPath.SetTextWithoutNotify(path);
-            }
-        }
-
-        int formShown = -1;
-        // The form's text and the frozen screenshot (web) for the report BugReportPanel just opened.
-        void FillReport(Diag.BugReportPanel b)
-        {
-            formShown = b.FormId;
-            Description.SetTextWithoutNotify(b.Description); reportCount.text = b.CountLine; reportLog.text = Diag.BugReportPanel.LogLine;
-            if (shotView != null)
-            {
-                shotView.Show(b.ShotTexture, b.Box);
-                if (Hardlight.Web.HlWeb.Enabled)   // evidence for the browser check: what the form was laid out on
-                    Debug.Log($"[Hardlight] feedback form: screen {Screen.width}x{Screen.height}, canvas {((RectTransform)transform).rect.size}, scale {(canvas != null ? canvas.scaleFactor : 0f):0.###}, card {Card.rect.size}, shot {(b.ShotTexture != null ? b.ShotTexture.width + "x" + b.ShotTexture.height : "none")}");
-            }
+            if (es != null && built && gameObject.activeInHierarchy) es.SetSelectedGameObject(p == Page.Game ? Default : VSync.gameObject);
         }
 
         static void Row(Transform card, string key, float y) => LocBind.Bind(HlUi.Label(card, Loc.T(key), 38, HlUi.Ink0, new Vector2(LabelX, y), new Vector2(380, 60), TextAnchor.MiddleLeft), key);
@@ -203,9 +140,7 @@ namespace Hardlight.Runtime.Ui
             gameObject.SetActive(true);
             Shade.color = SettingsModal.DimFor(netLive);
             Refresh();
-            var bp = Diag.BugReportPanel.Instance;
-            if (bp != null && bp.Open) FillReport(bp);   // F2 or ?: the page opens straight on the form, with its picture
-            ShowPage(bp != null && bp.Open ? Page.Report : Page.Game);
+            ShowPage(Page.Game);
             var es = UnityEngine.EventSystems.EventSystem.current;
             if (es != null) es.SetSelectedGameObject(Default);
         }
@@ -247,9 +182,8 @@ namespace Hardlight.Runtime.Ui
         {
             if (shownReduced != FeelSettings.Reduced) { shownReduced = FeelSettings.Reduced; Refresh(); }
             if (canvas == null) canvas = GetComponent<Canvas>();
-            bool show = !Diag.BugReportPanel.Capturing;   // the bug report's screenshot is taken without this screen
+            bool show = !Metr0niks.Feedback.FeedbackModal.Capturing;   // the feedback screenshot is taken without this screen
             if (canvas.enabled != show) canvas.enabled = show;
-            SyncReport();
         }
 
         // ---- each row writes its key at once (flushed on close)

@@ -15,7 +15,7 @@ How the browser build is built, deployed, watched and triaged. Since 2026-11-23 
 
 ## Firebase only since 2026-11-23
 
-kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the local server". `metr0niks-web.service` (serve.mjs on 8377) is stopped and disabled, and the Tailscale Funnel on 443 (`https://kr0-home.tail0245a1.ts.net`) is off. The auto deploy below still builds each release into `deploy/current` (now only a staging folder) and deploys it to https://metr0niks.web.app; players' reports come back through Firestore and `npm run firebase:pull`. Desktop and Lab F2 feedback now goes to the same Firestore `intake` collection over the REST API (`HlFirestore.cs`, `HlWeb.DefaultBaseUrl` = `firestore://metr0niks`; the Firebase API key is public), so `npm run firebase:pull` reads it too; `HL_FEEDBACK_URL` / `hl.web.baseUrl` still point a build at a serve.mjs-style http(s) server. To bring the local server back: `systemctl --user enable --now metr0niks-web.service && tailscale funnel --bg 8377`.
+kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the local server". `metr0niks-web.service` (serve.mjs on 8377) is stopped and disabled, and the Tailscale Funnel on 443 (`https://kr0-home.tail0245a1.ts.net`) is off. The auto deploy below still builds each release into `deploy/current` (now only a staging folder) and deploys it to https://metr0niks.web.app; players' reports come back through Firestore and `npm run firebase:pull`. Desktop F2 feedback from every scene (the shared modal in `unity/Assets/Feedback`) now goes to the same Firestore `intake` collection over the REST API (`FeedbackFirestore.cs`, `FeedbackIntake.DefaultBaseUrl` = `firestore://metr0niks`; the Firebase API key is public), so `npm run firebase:pull` reads it too; `HL_FEEDBACK_URL` / `hl.web.baseUrl` still point a build at a serve.mjs-style http(s) server. To bring the local server back: `systemctl --user enable --now metr0niks-web.service && tailscale funnel --bg 8377`.
 
 ## Web release (by hand, kr0's go only)
 
@@ -93,7 +93,7 @@ Look: the Metr0niks look (ink, cream panels, hot pink, halftone, the display fon
 
 ## feedback:pull
 
-`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with text, level, build, surface, tick, box and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
+`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with Game, Scene, Kind, Marked, text, level, build, surface, tick, box, the scene's Context as a JSON block and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
 
 ## feedback:push and feedback:route
 
@@ -101,7 +101,7 @@ Feedback lands only on kr0-linux (the data folder is never served), so cloud thr
 
 **Install** (once, on kr0-linux): `cp tools/web/feedback-push.sh ~/.local/share/metr0niks-web/deploy/bin/ && cp tools/web/systemd/metr0niks-feedback-push.* ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now metr0niks-feedback-push.timer`. Stop: `systemctl --user disable --now metr0niks-feedback-push.timer`. Check: `journalctl --user -u metr0niks-feedback-push -n 20`. All units and how to start and stop them: [tools/SERVICES.md](../SERVICES.md).
 
-`npm run feedback:route [-- --json]` lists reports in `feedback/human/web/<id>/` that no triage has routed yet (state in `feedback/human/web/routed.json`). The "Metr0niks Review Desk submit" scheduled task (fired by the desk's Submit, and twice a day) triages them into `feedback/human/web/<date>-triage.md`, routes them through the coordinator, then records them with `npm run feedback:route -- --mark <date>-triage.md <id>...`.
+`npm run feedback:route [-- --json]` lists reports in `feedback/human/web/<id>/` that no triage has routed yet (state in `feedback/human/web/routed.json`), each as `[game/scene, build, level] kind -> owner`. Owners come from `feedback/routes.json` (`{ "routes": [ { "game", "scene"?, "thread", "title" } ] }`, the same file the Review Desk reads): a route naming the report's game and scene wins over the game's own route, no match goes to the coordinator. Reports from the shared feedback modal (`unity/Assets/Feedback`) carry `source {game, scene, build, level, platform}`, `kind`, `marked` and `context`; `surface` is the game id. The "Metr0niks Review Desk submit" scheduled task (fired by the desk's Submit, and twice a day) triages them into `feedback/human/web/<date>-triage.md`, routes them through the coordinator, then records them with `npm run feedback:route -- --mark <date>-triage.md <id>...`.
 
 ## Exposure model (public tunnel; the tunnel is off since 2026-11-23)
 

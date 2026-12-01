@@ -1,18 +1,17 @@
 using System;
 using System.Text;
-using UnityEngine;
 
-namespace Hardlight.Web
+namespace Metr0niks.Feedback
 {
-    /// The Firestore intake for desktop and Lab builds (TDD-D53): the same create-only intake/{id} collection the web page writes
-    /// (webapp/firestore.rules, webapp/shell/account.js sendReport), reached over the Firestore REST API with no SDK. The Tailscale
-    /// Funnel it replaces was turned off 2026-11-23. Pure builders here; DesktopSink does the HTTP.
-    public static class HlFirestore
+    /// The Firestore intake for desktop builds of every scene (TDD-D53; moved here from Hardlight.Web's HlFirestore): the same create-only
+    /// intake/{id} collection the web page writes (webapp/firestore.rules, webapp/shell/account.js sendReport), reached over the Firestore
+    /// REST API with no SDK. Pure builders here; FeedbackHttpSink does the HTTP (Hardlight's events and raids go through it too).
+    public static class FeedbackFirestore
     {
         /// The Firebase web config values are public (webapp/shell/firebase-config.js ships them to every browser); they name the project,
         /// they do not grant access. The rules only allow a create of a well-formed intake document.
         public const string ApiKey = "AIzaSyBvjneQ-6xFpS0SSiaUnrnB3xcsuTAY4pM", ProjectId = "metr0niks";
-        /// HlWeb.BaseUrl value that means "Firestore"; HlWeb.Url(route) gives scheme + route and DesktopSink reads the route back.
+        /// The base URL that means "Firestore"; base + route is what a sink is handed, and FeedbackHttpSink reads the route back.
         public const string Scheme = "firestore://";
         public const string BaseUrl = Scheme + ProjectId;
         public const string CommitUrl = "https://firestore.googleapis.com/v1/projects/" + ProjectId + "/databases/(default)/documents:commit?key=" + ApiKey;
@@ -41,11 +40,11 @@ namespace Hardlight.Web
         }
 
         /// Shrinks a base64 PNG to fit; null when it cannot. Tests swap it.
-        public static Func<string, int, string> Shrink = ShrinkPng;
+        public static Func<string, int, string> Shrink = FeedbackShot.ShrinkPng;
 
         /// Fits a feedback body under its cap: a shot over ShotMaxBase64 is shrunk (or dropped), then the body is checked. Returns null when the
         /// body still does not fit or is not a JSON object for feedback. Other routes pass unchanged if within their cap. The body is
-        /// parsed only for feedback; "shot":"..." is a plain string field written by FeedbackPost.
+        /// parsed only for feedback; "shot":"..." is a plain string field written by FeedbackReport.
         public static string FitBody(string route, string body)
         {
             int cap = Cap(route);
@@ -57,7 +56,7 @@ namespace Hardlight.Web
         static string FitShot(string body)
         {
             const string key = "\"shot\":\"";
-            int s = body.IndexOf(key, StringComparison.Ordinal);
+            int s = body.LastIndexOf(key, StringComparison.Ordinal);   // the report writes shot last; a context may carry its own "shot" key earlier
             if (s < 0) return body;
             int a = s + key.Length, e = body.IndexOf('"', a);
             if (e < 0 || e - a <= ShotMaxBase64) return body;
@@ -71,7 +70,7 @@ namespace Hardlight.Web
         /// set by the server to the request time, as the rules require. currentDocument.exists=false makes it a create.
         public static string BuildCommit(string route, string body, string id)
         {
-            var j = new HlJson().Obj().Key("writes").Arr().Obj();
+            var j = new FeedbackJson().Obj().Key("writes").Arr().Obj();
             j.Key("update").Obj()
                 .Prop("name", "projects/" + ProjectId + "/databases/(default)/documents/intake/" + id)
                 .Key("fields").Obj()
@@ -90,31 +89,6 @@ namespace Hardlight.Web
         {
             string fit = FitBody(route, body);
             return fit == null ? null : BuildCommit(route, fit, id ?? NewId());
-        }
-
-        static string ShrinkPng(string b64, int maxLen)
-        {
-            Texture2D t = null;
-            try
-            {
-                t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                if (!ImageConversion.LoadImage(t, Convert.FromBase64String(b64))) return null;
-                int w = t.width, h = t.height;
-                for (int n = 0; n < 4; n++)
-                {
-                    w = Math.Max(1, (int)(w * 0.7)); h = Math.Max(1, (int)(h * 0.7));
-                    var bytes = ShotSize.Downscale(t.GetRawTextureData(), t.width, t.height, w, h);
-                    if (bytes == null) return null;
-                    var s = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                    s.LoadRawTextureData(bytes); s.Apply(false);
-                    string o = Convert.ToBase64String(ImageConversion.EncodeToPNG(s));
-                    UnityEngine.Object.DestroyImmediate(s);
-                    if (o.Length <= maxLen) return o;
-                }
-                return null;
-            }
-            catch (Exception) { return null; }
-            finally { if (t != null) UnityEngine.Object.DestroyImmediate(t); }
         }
     }
 }
