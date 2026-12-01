@@ -1,0 +1,55 @@
+UCCR district Undercity t 0.3533333
+UCCR shot night--e1-west-insertion cam (42.60, 8.60, 424.60) rot (12.00, 270.00, 0.00) fov 60 draws 28 tris 994
+UCCR shot night--e1b-west-spine-end cam (37.60, 8.60, 211.60) rot (12.00, 270.00, 0.00) fov 60 draws 312 tris 612902
+UCCR shot night--e2-north-edge cam (206.60, 8.60, 457.40) rot (12.00, 0.00, 0.00) fov 60 draws 312 tris 669412
+UCCR shot night--e3-east-edge-podium cam (717.40, 28.60, 255.40) rot (12.00, 90.00, 0.00) fov 60 draws 412 tris 726891
+UCCR shot night--e4-south-edge cam (153.40, 8.60, 52.60) rot (12.00, 180.00, 0.00) fov 60 draws 863 tris 381163
+UCCR shot night--e5-avenue-south-end cam (443.40, 8.60, 52.60) rot (12.00, 180.00, 0.00) fov 60 draws 344 tris 801534
+UCCR shot night--e6-avenue-north-end cam (456.60, 8.60, 457.40) rot (12.00, 0.00, 0.00) fov 60 draws 320 tris 518260
+UCCR shot night--h1-high-sw cam (-80.00, 150.00, -80.00) rot (32.00, 45.00, 0.00) fov 60 draws 344 tris 560317
+UCCR shot night--h2-high-se cam (850.00, 150.00, -80.00) rot (32.00, 315.00, 0.00) fov 60 draws 4872 tris 2164512
+UCCR shot night--h3-high-ne cam (850.00, 150.00, 590.00) rot (32.00, 225.00, 0.00) fov 60 draws 5304 tris 1844426
+UCCR shot night--h4-high-nw cam (-80.00, 150.00, 590.00) rot (32.00, 135.00, 0.00) fov 60 draws 5281 tris 1593052
+UCCR shot night--r1-spine-junction cam (257.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 4726 tris 2102898
+UCCR shot night--r2-avenue-junction cam (456.60, 8.60, 67.40) rot (12.00, 0.00, 0.00) fov 60 draws 4402 tris 1558210
+UCCR shot night--r3-row-street-87 cam (107.40, 8.60, 90.40) rot (12.00, 90.00, 0.00) fov 60 draws 4013 tris 1425827
+UCCR shot night--r4-west-ramp cam (306.40, 8.60, 412.60) rot (12.00, 180.00, 0.00) fov 60 draws 5037 tris 2482693
+UCCR shot night--r5-deck-top cam (353.60, 22.60, 317.40) rot (12.00, 0.00, 0.00) fov 60 draws 3790 tris 1916445
+UCCR shot night--r6-podium-approach cam (467.40, 8.60, 255.40) rot (12.00, 90.00, 0.00) fov 60 draws 1130 tris 781273
+UCCR shot night--r7-slum-lane cam (146.60, 8.60, 267.40) rot (12.00, 0.00, 0.00) fov 60 draws 2514 tris 1087088
+UCCR shot night--c1-under-deck-relay cam (330.00, 4.55, 440.00) rot (4.00, 0.00, 0.00) fov 70 draws 1392 tris 1343961
+UCCR shot night--c2-under-deck-mid cam (347.00, 4.55, 270.00) rot (4.00, 0.00, 0.00) fov 70 draws 600 tris 670611
+UCCR shot night--c3-walled-gateway cam (244.00, 4.55, 205.00) rot (6.00, 0.00, 0.00) fov 70 draws 1769 tris 981852
+UCCR shot night--c4-skybridge-262 cam (269.00, 4.55, 130.00) rot (6.00, 0.00, 0.00) fov 70 draws 2456 tris 1681156
+UCCR shot night--c5-bridge-158 cam (167.00, 4.55, 140.00) rot (6.00, 0.00, 0.00) fov 70 draws 3493 tris 1808457
+UCCR shot night--c6-lane-cables cam (140.00, 4.55, 270.00) rot (8.00, 0.00, 0.00) fov 70 draws 2865 tris 2036494
+UCCR shot night--c7-market-overhead cam (145.00, 4.55, 212.00) rot (8.00, 90.00, 0.00) fov 70 draws 1505 tris 1320188
+UCCR shot night--c8-street-banners cam (70.00, 4.55, 205.00) rot (8.00, 90.00, 0.00) fov 70 draws 5768 tris 2368345
+UCCR shot night--a1-screen-street-x440 cam (464.90, 8.60, 92.40) rot (12.00, 0.00, 0.00) fov 60 draws 5319 tris 2408092
+UCCR shot night--a2-market-screens cam (107.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 3689 tris 1265414
+UCCR shot night--a3-hologram-from-avenue cam (465.76, 8.60, 216.42) rot (12.00, 45.00, 0.00) fov 60 draws 5302 tris 2396604
+UCCR shot night--a4-megablock-state-screens cam (407.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 2348 tris 924615
+UCCR shot night--a5-slum-signs-eye cam (100.00, 4.55, 265.00) rot (6.00, 0.00, 0.00) fov 70 draws 3060 tris 1200104
+UCCR shot night--a6-podium-plaza cam (592.39, 28.60, 187.98) rot (12.00, 60.00, 0.00) fov 60 draws 1468 tris 1216589
+UCCR shot night--a7-kerb-strip-boards cam (257.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 1664 tris 690212
+UCCR shot night--t0-topdown cam (384.00, 400.00, 256.00) rot (90.00, 0.00, 0.00) fov 60 draws 4546 tris 1553015
+UCCR shot day--h1-high-sw cam (-80.00, 150.00, -80.00) rot (32.00, 45.00, 0.00) fov 60 draws 7644 tris 2454028
+UCCR shot day--h3-high-ne cam (850.00, 150.00, 590.00) rot (32.00, 225.00, 0.00) fov 60 draws 4868 tris 2141508
+UCCR shot day--r1-spine-junction cam (257.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 5277 tris 1570048
+UCCR shot day--c1-under-deck-relay cam (330.00, 4.55, 440.00) rot (4.00, 0.00, 0.00) fov 70 draws 4398 tris 1535206
+UCCR shot day--a7-kerb-strip-boards cam (257.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 597 tris 659415
+UCCR shot day--t0-topdown cam (384.00, 400.00, 256.00) rot (90.00, 0.00, 0.00) fov 60 draws 4542 tris 1530011
+UCCR holo liberation road at (205.50, 1.00, 205.50)
+UCCR holo uplink street at (300.50, 1.00, 420.50)
+UCCR holo avenue at (470.50, 1.00, 262.50)
+UCCR holo podium edge at (532.50, 21.00, 240.50)
+UCCR screen look 0 route False market False mast False pos (440.30, 18.00, 117.50) n (1.00, 0.00, 0.00) 5.5x14.5 cant 12
+UCCR screen look 1 route False market False mast False pos (460.70, 23.50, 129.50) n (-1.00, 0.00, 0.00) 5.5x25.5 cant 9.024846
+UCCR screen look 2 route False market False mast False pos (439.30, 24.00, 177.50) n (1.00, 0.00, 0.00) 5.5x26.5 cant 8.681602
+UCCR screen look 6 route False market True mast True pos (156.50, 9.00, 221.50) n (-0.71, 0.00, -0.71) 3.2x9 cant -18
+UCCR screen look 7 route False market True mast True pos (124.50, 9.00, 221.50) n (0.71, 0.00, -0.71) 3.2x9 cant -18
+UCCR screen look 8 route False market True mast True pos (124.50, 9.00, 189.50) n (0.71, 0.00, 0.71) 3.2x9 cant -18
+UCCR screen look 9 route True market False mast True pos (224.50, 9.50, 189.50) n (-0.86, 0.00, 0.51) 3.6x5 cant -18
+UCCR screen look 10 route True market False mast True pos (294.50, 9.50, 221.50) n (-0.86, 0.00, -0.51) 3.6x5 cant -18
+UCCR screen look 11 route True market False mast True pos (368.50, 9.50, 189.50) n (-0.86, 0.00, 0.51) 3.6x5 cant -18
+UCCR screen look 12 route True market False mast True pos (498.50, 9.50, 221.50) n (-0.86, 0.00, -0.51) 3.6x5 cant -18
