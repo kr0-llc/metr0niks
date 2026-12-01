@@ -12,7 +12,7 @@ export const TRIAGE_RULES = `You triage player feedback for the Metr0niks projec
 Write the triage as ONE JSON object and nothing else, with keys:
 "summary": one sentence on the new reports.
 "md": the triage as Markdown with these sections in this order: "## Blocker" (or "None."), "## Bugs" (a table: Item | Id | Player's words | Notes), "## UX" (same table), "## Rule asks (kr0 decides; flagged, not decided)" (bullets), "## Duplicates" (bullets, which ids are one theme). Quote the player's words exactly. Use the short id (last 8 characters) as Id.
-"groups": a list of request groups for prioritization. Each: {"id": kebab-case slug, "title": a short phrase in the player's terms, "kind": one of "feature", "bug", "ux", "blocker", "rule", "performance", "content", "other", "reports": [the full report ids], "summary": one sentence}. Group the reports that are one theme together; a report can belong to one group only. Group within one game: never mix games in a group unless one fix serves both, and then say so in the summary. Give every group a "game" (the game its reports share) and, when they all share one, a "scene"; the owner thread is found from them. Use scene and platform to tell a real bug from a one-off (the same bug on several platforms is stronger). Name the game in the md tables' Notes column.
+"groups": a list of request groups for prioritization. Each: {"id": kebab-case slug, "title": a short phrase in the player's terms, "kind": one of "feature", "bug", "ux", "blocker", "rule", "performance", "content", "other", "reports": [the full report ids], "summary": one sentence}. Group the reports that are one theme together; a report can belong to one group only. Group within one game: never mix games in a group unless one fix serves both, and then say so in the summary. Give every group a "game" (the game its reports share) and, when they all share one, a "scene"; the owner thread is found from them. Use scene and platform to tell a real bug from a one-off (the same bug on several platforms is stronger). A report may carry the error lines of its session log: use them to name the likely cause in Notes (an exception's type and where it was thrown), and to join reports that hit the same exception; a report whose log shows no error is weaker evidence of a crash. Name the game in the md tables' Notes column.
 Write kr0 and Metr0niks with a zero.`;
 
 // Pulls the JSON object out of Claude's answer (it may wrap it in a code fence).
@@ -35,7 +35,7 @@ export function parseTriage(text) {
 }
 
 export function triagePrompt(reports) {
-  const body = reports.map(r => `--- report ${r.id} | game ${r.game || r.surface || '?'} | scene ${r.scene || '?'} | kind ${r.kind || 'n/a'} | platform ${r.platform || '?'} | build ${r.build || '?'} | level ${r.level || '?'} | box ${r.box || 'none'}\n${String(r.text || '').slice(0, 1200)}`).join('\n\n');
+  const body = reports.map(r => `--- report ${r.id} | game ${r.game || r.surface || '?'} | scene ${r.scene || '?'} | kind ${r.kind || 'n/a'} | platform ${r.platform || '?'} | build ${r.build || '?'} | level ${r.level || '?'} | box ${r.box || 'none'}${r.logs ? ` | log ${r.logErrors || 0} error line(s)` : ''}\n${String(r.text || '').slice(0, 1200)}${r.logExcerpt ? '\nLog errors:\n' + r.logExcerpt.slice(0, 1500) : ''}`).join('\n\n');
   return `${TRIAGE_RULES}\n\n# New reports (${reports.length})\n\n${body}`;
 }
 

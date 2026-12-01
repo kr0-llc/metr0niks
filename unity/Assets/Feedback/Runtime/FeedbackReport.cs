@@ -2,12 +2,13 @@ namespace Metr0niks.Feedback
 {
     // The body POSTed to /api/feedback (the intake: Firestore intake/{id}, or serve.mjs). Engine-free. surface is the game id, so the existing
     // intake and the desk's surface filter keep working; source tags where it came from, so feedback/routes.json can route it to the owning
-    // thread (tools/web/feedback-route.mjs). context is the scene's own JSON object, passed through as is; shot is a base64 PNG or "".
+    // thread (tools/web/feedback-route.mjs). context is the scene's own JSON object, passed through as is; logs is the scrubbed session log
+    // (FeedbackLogs, left out when empty); shot is a base64 PNG or "", written last (FeedbackFirestore.FitShot reads it from the end).
     public struct FeedbackReport
     {
         public const int MaxText = 500;
 
-        public string Game, Scene, Build, Level, Platform, Uid, Kind, Text, SystemText, Context, Shot;
+        public string Game, Scene, Build, Level, Platform, Uid, Kind, Text, SystemText, Context, Shot, Logs;
         public bool Marked, IncludeShot;
 
         public static string Trim(string text)
@@ -32,6 +33,7 @@ namespace Metr0niks.Feedback
             j.Prop("kind", Kind ?? "").Prop("text", Trim(Text)).Prop("marked", Marked && IncludeShot).Prop("includeShot", IncludeShot);
             j.Prop("system", SystemText ?? "");
             if (IsObject(Context)) j.Key("context").Raw(Context.Trim());
+            if (!string.IsNullOrEmpty(Logs)) j.Prop("logs", Logs);
             j.Prop("shot", IncludeShot ? Shot ?? "" : "");
             return j.EndObj().ToString();
         }

@@ -434,4 +434,61 @@ namespace Metr0niks.Feedback.Tests
             Assert.IsNotNull(small); Assert.LessOrEqual(small.Length, FeedbackFirestore.ShotMaxBase64);
         }
     }
+    // kr0 2026-12-01: every report arrives with its logs, scrubbed of home folders and secrets, under a cap, and never in the way of the shot.
+    public class FeedbackLogTests
+    {
+        [Test] public void Scrub_HidesHomeFoldersEmailsAndSecrets()
+        {
+            string s = FeedbackLogText.Scrub("at /home/kr0/Developer/x.cs C:\\Users\\Kel\\AppData mail me@example.com token=abc123 Authorization: Bearer eyJhbGciOi.x password: \"hunter2\"");
+            StringAssert.DoesNotContain("kr0", s); StringAssert.DoesNotContain("Kel", s); StringAssert.DoesNotContain("me@example.com", s);
+            StringAssert.DoesNotContain("abc123", s); StringAssert.DoesNotContain("eyJhbGciOi", s); StringAssert.DoesNotContain("hunter2", s);
+            StringAssert.Contains("~/Developer/x.cs", s); StringAssert.Contains("token=***", s);
+        }
+
+        [Test] public void Fit_KeepsTheHeadAndTheNewestTail_UnderTheCap()
+        {
+            var sb = new System.Text.StringBuilder("GPU: test device\n");
+            for (int i = 0; i < 5000; i++) sb.Append("line ").Append(i).Append(" of the run\n");
+            string f = FeedbackLogText.Fit(sb.ToString(), 4000, 500);
+            Assert.LessOrEqual(f.Length, 4000); StringAssert.StartsWith("GPU: test device", f); StringAssert.Contains("line 4999 of the run", f); StringAssert.Contains("KB of log cut", f);
+            Assert.AreEqual("short", FeedbackLogText.Fit("short", 4000, 500));
+        }
+
+        [Test] public void Line_ErrorsKeepTheirStack_LogsDoNot()
+        {
+            string e = FeedbackLogText.Line(new DateTime(2026, 12, 1, 12, 3, 4), "Exception", "NullReferenceException: x", "A.B()\nC.D()\n");
+            StringAssert.StartsWith("[12:03:04] [Exception] NullReferenceException: x\n    A.B()", e);
+            Assert.AreEqual("[12:03:04] hello", FeedbackLogText.Line(new DateTime(2026, 12, 1, 12, 3, 4), "Log", "hello", "A.B()"));
+            Assert.AreEqual(1, FeedbackLogText.CountErrors(e + "\n[12:00:00] fine"));
+        }
+
+        [Test] public void Body_CarriesLogsBeforeTheShot_AndLeavesThemOutWhenEmpty()
+        {
+            string j = FeedbackModal.Build("n", "bug", "QUJD", true, false, "[12:00:00] [Error] \"shot\":\"x\" boom"); Json.Check(j);
+            StringAssert.Contains("\"logs\":\"[12:00:00] [Error] \\\"shot\\\":\\\"x\\\" boom\"", j);
+            StringAssert.EndsWith("\"shot\":\"QUJD\"}", j);
+            StringAssert.DoesNotContain("\"logs\"", FeedbackModal.Build("n", "", "", false, false));
+        }
+
+        [Test] public void Firestore_DropsTheLogsBeforeTheReport_WhenTheBodyIsOverTheCap()
+        {
+            string logs = new string('x', FeedbackFirestore.FeedbackCap);
+            string body = FeedbackModal.Build("keep me", "bug", "", false, false, logs);
+            string fit = FeedbackFirestore.FitBody("/api/feedback", body);
+            Assert.IsNotNull(fit, "the report still goes"); Json.Check(fit);
+            StringAssert.Contains(FeedbackFirestore.LogsDropped, fit); StringAssert.Contains("keep me", fit);
+        }
+
+        [Test] public void Collect_ScrubsAndCapsWhatTheSourceGives()
+        {
+            var old = FeedbackLogs.Source;
+            try
+            {
+                FeedbackLogs.Source = () => "/home/someone/game.log\n" + new string('y', FeedbackLogText.MaxChars * 2);
+                string c = FeedbackLogs.Collect();
+                Assert.LessOrEqual(c.Length, FeedbackLogText.MaxChars); StringAssert.DoesNotContain("someone", c);
+            }
+            finally { FeedbackLogs.Source = old; }
+        }
+    }
 }

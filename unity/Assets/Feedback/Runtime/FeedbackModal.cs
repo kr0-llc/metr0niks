@@ -9,7 +9,7 @@ namespace Metr0niks.Feedback
 {
     // The one feedback modal of every Metr0niks scene (kr0 2026-12-01: SailOut's card, shared). F2 on any keyboard or a typed ? (FeedbackHotkey's
     // guards), or a button calling Begin(), grabs the frame as shown (the scene hides its own tool overlays while Capturing), then opens the
-    // card: the screenshot with an include toggle, pen marks in pink, cyan or yellow, optional kind chips, a 500-character note, SEND and
+    // card: the screenshot with an include toggle, pen marks in pink, cyan or yellow, an INCLUDE LOGS toggle (on: the scrubbed session log goes along), optional kind chips, a 500-character note, SEND and
     // CANCEL. While open the scene's Opened hook pauses it and uGUI input under the card is switched off. SEND posts a FeedbackReport through
     // FeedbackIntake: "Sent", or on desktop "Saved, sends when online" (the outbox), or on the web "Not sent (text kept)". Esc, F2 or CANCEL close it.
     public sealed class FeedbackModal : MonoBehaviour
@@ -24,6 +24,7 @@ namespace Metr0niks.Feedback
 
         public const string SentLine = "Sent with the screenshot, your note, build, scene and system info.";
         public const string SentLineNoShot = "Sent with your note, build, scene and system info.";
+        public const string LogsLine = " Logs too.";
         public const string Sent = "Sent", Saved = "Saved, sends when online", NotSent = "Not sent (text kept)", NotSaved = "Not saved (text kept)", Sending = "Sending...";
         public const float ToastSeconds = 4f;
         static readonly Color32[] Inks = { new Color32(255, 79, 154, 255), new Color32(92, 242, 255, 255), new Color32(255, 214, 64, 255) };
@@ -32,6 +33,8 @@ namespace Metr0niks.Feedback
         // the open card
         Texture2D shot; Color32[] orig, pixels;
         public bool IncludeShot = true;
+        /// INCLUDE LOGS (on by default, kr0 2026-12-01): the session log (FeedbackLogs) goes with the report.
+        public bool IncludeLogs = true;
         public string Note = "", Kind = "";
         public int Ink;
         public bool Marked { get; private set; }
@@ -161,7 +164,7 @@ namespace Metr0niks.Feedback
             KillShot();
             shot = picture;
             orig = shot != null ? shot.GetPixels32() : null; pixels = orig != null ? (Color32[])orig.Clone() : null;
-            Note = ""; Kind = ""; IncludeShot = true; Marked = false; hasLast = false; Status = null; openId++;
+            Note = ""; Kind = ""; IncludeShot = true; IncludeLogs = true; Marked = false; hasLast = false; Status = null; openId++;
             sourceLine = FeedbackSource.SourceLine(FeedbackSource.GameId, FeedbackSource.Scene, FeedbackSource.LevelNow, FeedbackSource.BuildNow);
             IsOpen = true;
             MuteUgui(true);
@@ -208,17 +211,17 @@ namespace Metr0niks.Feedback
             if (!IsOpen || CardSending) return;
             string png = null;
             if (IncludeShot && shot != null) { try { png = Convert.ToBase64String(shot.EncodeToPNG()); } catch (Exception) { png = null; } }
-            Post(Build(Note, Kind, png, IncludeShot && png != null, Marked), true);
+            Post(Build(Note, Kind, png, IncludeShot && png != null, Marked, IncludeLogs ? FeedbackLogs.Collect() : null), true);
         }
 
         /// The report body as SEND would post it now.
-        public static string Build(string note, string kind, string pngBase64, bool includeShot, bool marked)
+        public static string Build(string note, string kind, string pngBase64, bool includeShot, bool marked, string logs = null)
         {
             return new FeedbackReport
             {
                 Game = FeedbackSource.GameId, Scene = FeedbackSource.Scene, Build = FeedbackSource.BuildNow, Level = FeedbackSource.LevelNow,
                 Platform = Application.platform.ToString(), Uid = FeedbackSource.UidNow, Kind = kind ?? "", Text = note ?? "",
-                SystemText = FeedbackSource.SystemNow, Context = FeedbackSource.ContextNow, Shot = pngBase64 ?? "", IncludeShot = includeShot, Marked = marked,
+                SystemText = FeedbackSource.SystemNow, Context = FeedbackSource.ContextNow, Shot = pngBase64 ?? "", IncludeShot = includeShot, Marked = marked, Logs = logs ?? "",
             }.ToJson();
         }
 
@@ -281,7 +284,7 @@ namespace Metr0niks.Feedback
             tex = FeedbackShot.Fit(tex);
             string png = null;
             if (tex != null) { try { png = Convert.ToBase64String(tex.EncodeToPNG()); } catch (Exception) { } Destroy(tex); }
-            Post(Build(note, kind, png, png != null, false), false);
+            Post(Build(note, kind, png, png != null, false, FeedbackLogs.Collect()), false);
             if (pending.Count > 0) ShowToast(Sending);
         }
 
@@ -356,7 +359,8 @@ namespace Metr0niks.Feedback
             else FeedbackStyle.Text(new Rect(card.x + 30, card.y + 100, 600, 60), "<color=#ff4f9a>no screenshot (the frame read blank)</color>");
 
             bool withShot = IncludeShot && shot != null;
-            FeedbackStyle.Text(new Rect(rx, card.y + 310, 350, 110), "<size=17>" + (withShot ? SentLine : SentLineNoShot) + "\n<b>" + Esc(sourceLine) + "</b></size>");
+            if (FeedbackStyle.Chip(new Rect(rx, card.y + 304, 350, 46), (IncludeLogs ? "[x]" : "[  ]") + " INCLUDE LOGS", IncludeLogs)) IncludeLogs = !IncludeLogs;
+            FeedbackStyle.Text(new Rect(rx, card.y + 354, 350, 80), "<size=16>" + (withShot ? SentLine : SentLineNoShot) + (IncludeLogs ? LogsLine : "") + "\n<b>" + Esc(sourceLine) + "</b></size>");
 
             var kinds = FeedbackSource.Kinds ?? FeedbackSource.DefaultKinds;
             if (kinds.Length > 0)

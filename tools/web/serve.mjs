@@ -2,7 +2,7 @@
 // and takes what the game sends back, written under a data folder outside the repo:
 //   POST /api/event     one usage event (JSON, 4 KB)          -> events/<yyyy-mm-dd>.ndjson
 //   POST /api/raid      one raid's telemetry (JSON, 1 MB)     -> raids/<build>/<id>.json
-//   POST /api/feedback  text, box, context, PNG as base64 (6 MB) -> feedback/<id>/{report.json,shot.png}
+//   POST /api/feedback  text, box, context, logs, PNG as base64 (6 MB) -> feedback/<id>/{report.json,shot.png,logs.txt}
 //   node tools/web/serve.mjs [dir] [port]     default unity/Builds/Hardlight-WebGL on 8377; data in HL_WEB_DATA or ~/.local/share/metr0niks-web
 // Nothing a client sends chooses a path: ids are made here, the build id is reduced to [A-Za-z0-9.-].
 // Hardened for a public tunnel: see tools/web/README.md (Exposure model).
@@ -13,12 +13,13 @@ const types = { '.html': 'text/html', '.js': 'application/javascript', '.wasm': 
 const limits = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 6 << 20 };         // request body caps
 const recordCaps = { '/api/event': 4 << 10, '/api/raid': 1 << 20, '/api/feedback': 32 << 10 };      // stored record caps (feedback: report.json without the shot)
 const defaultRates = { '/api/event': 60, '/api/raid': 20, '/api/feedback': 6 };                      // per client per minute
-const MAX_SHOT = 4 << 20, MAX_STR = 500, MAX_DEPTH = 6, MAX_KEYS = 100, MAX_ARR = 20000, MAX_CLIENTS = 20000;
+const MAX_SHOT = 4 << 20, MAX_LOGS = 200 << 10, MAX_STR = 500, MAX_DEPTH = 6, MAX_KEYS = 100, MAX_ARR = 20000, MAX_CLIENTS = 20000;
 const safe = (s, n = 40) => String(s ?? '').replace(/[^A-Za-z0-9.-]/g, '_').replace(/^\.+/, '_').slice(0, n) || 'unknown';
 const newId = () => new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + crypto.randomBytes(4).toString('hex');
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
-// Every string cut to 500 chars, nesting limited, objects and arrays bounded; unknown keys survive. `shot` (the PNG) is exempt at the top level.
+// Every string cut to 500 chars, nesting limited, objects and arrays bounded; unknown keys survive. `shot` (the PNG) and `logs` (the session
+// log, capped and scrubbed in store) are exempt at the top level.
 export function clean(v, depth = 0, top = false) {
   if (typeof v === 'string') return v.length > MAX_STR ? v.slice(0, MAX_STR) : v;
   if (v === null || typeof v === 'number' || typeof v === 'boolean') return v;
@@ -27,7 +28,7 @@ export function clean(v, depth = 0, top = false) {
   const o = {}; let n = 0;
   for (const k of Object.keys(v)) {
     if (++n > MAX_KEYS) break;
-    o[k.slice(0, 100)] = top && k === 'shot' && typeof v[k] === 'string' ? v[k] : clean(v[k], depth + 1);
+    o[k.slice(0, 100)] = top && (k === 'shot' || k === 'logs') && typeof v[k] === 'string' ? v[k] : clean(v[k], depth + 1);
   }
   return o;
 }
@@ -50,11 +51,24 @@ function body(req, max) {
   });
 }
 
+// The game scrubs its log (FeedbackLogText.Scrub); this is the second net for older builds and the web: home folders, emails, secrets.
+export function scrubLogs(t) {
+  return String(t ?? '').replace(/\/home\/[^/\s"']+/g, '~').replace(/\/Users\/[^/\s"']+/g, '~').replace(/[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"']+/gi, '~')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>').replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer ***')
+    .replace(/\b(api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|auth)(\s*[=:]\s*)("?)[^\s"&,;]+/gi, '$1$2$3***');
+}
+// Keeps the head and the newest tail of a log over max characters.
+export function fitLogs(t, max = MAX_LOGS) {
+  if (t.length <= max) return t;
+  const head = t.slice(0, 4000), tail = t.slice(t.length - (max - 4100));
+  return head + `\n[... ${Math.round((t.length - head.length - tail.length) / 1024)} KB of log cut ...]\n` + tail;
+}
+
 // quota: { used, max } running byte counter of the data folder (create() seeds it once); omitted in direct calls = no cap.
 export function store(data, route, j, now = new Date(), quota = null) {
   if (j === null || typeof j !== 'object' || Array.isArray(j)) throw fail(400, 'bad json');
   j = clean(j, 0, true); const id = newId(); j.received = now.toISOString();
-  let png = null;
+  let png = null, logs = null;
   if (route === '/api/feedback') {
     if (typeof j.shot === 'string') {
       if (j.shot.length > Math.ceil(MAX_SHOT * 4 / 3) + 4) throw fail(413, 'screenshot too large');
@@ -62,10 +76,12 @@ export function store(data, route, j, now = new Date(), quota = null) {
       if (b.length > MAX_SHOT) throw fail(413, 'screenshot too large');
       if (b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a) png = b;
     }
-    delete j.shot; j.text = String(j.text ?? '').slice(0, 500); j.status = 'new';
+    if (typeof j.logs === 'string' && j.logs.trim()) logs = fitLogs(scrubLogs(j.logs));
+    delete j.shot; delete j.logs; j.text = String(j.text ?? '').slice(0, 500); j.status = 'new';
+    if (logs) j.logs = { file: 'logs.txt', bytes: Buffer.byteLength(logs) };
   }
   const text = route === '/api/feedback' ? JSON.stringify(j, null, 2) : JSON.stringify(j);
-  const size = Buffer.byteLength(text) + (png ? png.length : 0) + 1;
+  const size = Buffer.byteLength(text) + (png ? png.length : 0) + (logs ? Buffer.byteLength(logs) : 0) + 1;
   if (Buffer.byteLength(text) > recordCaps[route]) throw fail(413, 'record too large');
   if (quota && quota.used + size > quota.max) throw fail(507, 'storage full');
   if (route === '/api/event') {
@@ -77,6 +93,7 @@ export function store(data, route, j, now = new Date(), quota = null) {
   } else {
     const dir = path.join(data, 'feedback', id); fs.mkdirSync(dir, { recursive: true });
     if (png) fs.writeFileSync(path.join(dir, 'shot.png'), png);
+    if (logs) fs.writeFileSync(path.join(dir, 'logs.txt'), logs);
     fs.writeFileSync(path.join(dir, 'report.json'), text);
   }
   if (quota) quota.used += size;

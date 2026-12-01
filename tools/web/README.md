@@ -73,7 +73,7 @@ All POST bodies are JSON; the server adds `received`, never lets a client choose
 
 - `POST /api/event` (4 KB): one usage event (`event` = `session_start`, `raid_start`, `raid_end`; `build`, `uid`, `surface`, `level`, `raidSeed`, `kind`, `outcome`, `seconds`) appended to `events/<date>.ndjson`.
 - `POST /api/raid` (1 MB): one raid's telemetry to `raids/<build>/<id>.json`: `district {w,d,cell}` metres, `tracks` (one array per mech, `[t,x,z,...]` with x and z in decimetres at 1 Hz), `grid` (`[col,row,enemy-seconds]`, 4 m cells), `events` (`{t,e,x,z,a,b}`, metres; `e` is kill, down, lost, crate, pod, scrap, revive, extracted, ...).
-- `POST /api/feedback` (6 MB): `text` (cut to 500), `box {x,y,w,h}` (0..1 of the image, origin top left), `system`, `level`, seeds, `tick`, `mech {x,z}` and `shot` (PNG base64) to `feedback/<id>/{report.json,shot.png}`; `status` starts at `new`.
+- `POST /api/feedback` (6 MB): `text` (cut to 500), `box {x,y,w,h}` (0..1 of the image, origin top left), `system`, `level`, seeds, `tick`, `mech {x,z}` `logs` (the session log: scrubbed of home folders, emails and secrets, capped at 200 KB, written to `logs.txt` and kept out of `report.json`) and `shot` (PNG base64) to `feedback/<id>/{report.json,shot.png,logs.txt}`; `status` starts at `new`.
 
 **Page events** (sent by the template before Unity loads, same-origin `fetch` with `keepalive`, every event carries `sid`, `build` from `/version` and `surface: "web"`): `page_view` (`ref` = referrer host only, never a path or query; `screen` small under 1024 px, medium under 1600, else large; `supported`), `load_start`, `load_25`, `load_50`, `load_75`, `load_done` (`ms` since the page started), `load_error` (`message` cut to 120), `page_hidden_before_load` (the tab was hidden or closed while loading; `ms`, `progress`). `sid` is random per visit in `sessionStorage`: no cookies, no fingerprint. A phone or a browser without WebGL 2 gets `page_view` with `supported: false` and the message, and loads nothing.
 
@@ -93,7 +93,7 @@ Look: the Metr0niks look (ink, cream panels, hot pink, halftone, the display fon
 
 ## feedback:pull
 
-`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with Game, Scene, Kind, Marked, text, level, build and surface; Tick, Seeds, Mech and Box, read from the top of an old Hardlight report or from a modal report's context when it has them; the scene's Context as a JSON block and system, and a relative link to `shot.png`; the PNG is copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
+`npm run feedback:pull [-- --dry-run]` copies every item with status `new` to `feedback/human/web/<id>/` (`report.md` with Game, Scene, Kind, Marked, text, level, build and surface; Tick, Seeds, Mech and Box, read from the top of an old Hardlight report or from a modal report's context when it has them; the scene's Context as a JSON block and system, a relative link to `shot.png`, and a Logs section with a link to `logs.txt`, its size and its error lines; the PNG and the log are copied), then sets the source status to `pulled`. It never overwrites an existing folder (the item is skipped and stays `new`). This is how Claude triages feedback from every surface: run it, read the new folders, record verdicts as human feedback.
 
 ## feedback:push and feedback:route
 

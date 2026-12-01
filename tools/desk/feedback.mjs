@@ -1,5 +1,5 @@
 // The desk's Feedback view: every kind of feedback in the repo, indexed read-only.
-//   reports  feedback/human/web/<id>/report.md + shot.png: what players (and kr0) send from the game's feedback button, web
+//   reports  feedback/human/web/<id>/report.md + shot.png + logs.txt (the session log, kr0 2026-12-01): what players (and kr0) send from the game's feedback button, web
 //            and desktop. kr0-linux pushes them from Firebase and the local server every 15 minutes (tools/web/feedback-push.sh),
 //            so a new report is on the desk within about 16 minutes. `routed` comes from feedback/human/web/routed.json.
 //   triage   feedback/human/web/*-triage.md (the crew's grouping of the reports) and feedback/triage.json (the summary)
@@ -22,6 +22,8 @@ export function loadRoutes(root) {
 export function ownerOf(routes, game, scene) {
   return routes.find(r => r.game === game && r.scene && r.scene === scene) || routes.find(r => r.game === game && !r.scene) || null;
 }
+// The report's "## Logs" section (tools/web/feedback-pull.mjs): how many error lines, and those lines.
+const logsOf = md => { const sec = md.split('\n## Logs\n')[1]; if (!sec) return { errors: null, excerpt: '' }; return { errors: +(sec.match(/^- Errors: (\d+)/m) || [])[1] || 0, excerpt: ((sec.match(/```\n([\s\S]*?)\n```/) || [])[1] || '').trim() }; };
 const dateOf = name => (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
 
 function listMd(root, rel, { deep = false, skip = () => false } = {}) {
@@ -51,7 +53,7 @@ export function feedbackIndex(root) {
     const md = fs.readFileSync(f, 'utf8');
     const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked'), platform = field(md, 'Platform') || (md.match(/^Platform: (.*)$/m) || [])[1] || '';
     reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface, game, scene, kind, marked, platform, level: field(md, 'Level'), box: field(md, 'Box'),
-      text: textOf(md).trim(), owner: null, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
+      text: textOf(md).trim(), owner: null, logs: fs.existsSync(path.join(web, id, 'logs.txt')) ? `feedback/human/web/${id}/logs.txt` : null, logErrors: logsOf(md).errors, logExcerpt: logsOf(md).excerpt, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
   }
   reports.sort((a, b) => (b.received || b.id).localeCompare(a.received || a.id));
   const routes = loadRoutes(root);
@@ -77,7 +79,7 @@ export function feedbackIndex(root) {
   const gameStats = {}; for (const r of reports) { const g = gameStats[r.game || 'unknown'] ||= { count: 0, last: '' }; g.count++; if ((r.received || '') > g.last) g.last = r.received || ''; }
   const sources = [...new Set([...expected, ...Object.keys(gameStats)])].map(game => ({ game, count: (gameStats[game] || {}).count || 0, last: (gameStats[game] || {}).last || null, expected: expected.includes(game) }));
   const unrouted = reports.filter(r => !r.routed).length;
-  return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
+  return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, withLogs: reports.filter(r => r.logs).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
     groups, sends, sources,
     lastReport: reports[0]?.received || null, routes: routes.length, games: [...new Set(reports.map(r => r.game).filter(Boolean))].sort(), summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
 }

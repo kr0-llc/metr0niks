@@ -49,8 +49,22 @@ namespace Metr0niks.Feedback
         {
             int cap = Cap(route);
             if (cap == 0 || body == null) return null;
-            if (route == "/api/feedback") body = FitShot(body);
+            if (route == "/api/feedback") { body = FitShot(body); if (body.Length > cap) body = DropLogs(body); }
             return body.Length <= cap ? body : null;
+        }
+
+        public const string LogsDropped = "[logs dropped: the report was over the size cap]";
+
+        /// The "logs" string (written after the context, before the shot) replaced by a short note; the body unchanged when it has none.
+        public static string DropLogs(string body)
+        {
+            const string key = "\"logs\":\"";
+            int s = body.LastIndexOf(key, StringComparison.Ordinal);
+            if (s < 0) return body;
+            int a = s + key.Length, e = a;
+            while (e < body.Length && body[e] != '"') e += body[e] == '\\' ? 2 : 1;
+            if (e >= body.Length) return body;
+            return body.Substring(0, a) + LogsDropped + body.Substring(e);
         }
 
         static string FitShot(string body)

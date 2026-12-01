@@ -13,7 +13,9 @@ import { createDesk, hostAllowed, checkExposure, watchTree, tailscaleFromEnv } f
 import { createAsk } from '../../tools/desk/ask.mjs';
 import { createStore } from '../../tools/desk/store.mjs';
 import { feedbackIndex, loadRoutes, ownerOf } from '../../tools/desk/feedback.mjs';
-import { createTriage, parseTriage, parseSuggestions, createPresort } from '../../tools/desk/triage.mjs';
+import { createTriage, parseTriage, parseSuggestions, createPresort, triagePrompt } from '../../tools/desk/triage.mjs';
+import { store as webStore } from '../../tools/web/serve.mjs';
+import { pull as webPull } from '../../tools/web/feedback-pull.mjs';
 import { createPulse } from '../../tools/desk/pulse.mjs';
 import { createAuto } from '../../tools/desk/auto.mjs';
 import { createBoardRuns, parseBoard, boardIndex, BOARD_ALLOWED } from '../../tools/desk/board.mjs';
@@ -378,6 +380,18 @@ try {
   ok(srcs.sailout.count === 1 && srcs.sailout.expected && srcs.hardlight.count === 0 && srcs.hardlight.expected && srcs.foundrylab.count === 0 && srcs.web.count >= 1 && !srcs.web.expected, 'feedback: sources list every expected game, with none-yet ones counted as 0');
   wf('feedback/human/web/20261201091000-eeee5555/report.md', rep('e', 'x', '2026-12-01T09:10:00Z') + '\n## System\n\n```\nPlatform: WebGLPlayer\n```\n');
   ok(feedbackIndex(fr).reports.find(r => r.id.startsWith('20261201091000')).platform === 'WebGLPlayer', 'feedback: platform is read from the System block');
+  // kr0 2026-12-01: a report's session log goes intake -> pull -> desk -> triage, scrubbed and capped
+  {
+    const data = path.join(tmp, 'webdata'), logs = '# Player.log\nat /home/someone/Game/x.cs token=sekret\n[12:00:01] [Exception] NullReferenceException: boom\n    Mech.Fire()\n' + 'y'.repeat(300 << 10);
+    const lid = webStore(data, '/api/feedback', { text: 'crashed', surface: 'sailout', source: { game: 'sailout' }, logs });
+    const saved = fs.readFileSync(path.join(data, 'feedback', lid, 'logs.txt'), 'utf8'), rj = JSON.parse(fs.readFileSync(path.join(data, 'feedback', lid, 'report.json'), 'utf8'));
+    ok(!saved.includes('someone') && !saved.includes('sekret') && saved.length < 210 << 10 && saved.includes('KB of log cut') && rj.logs.file === 'logs.txt' && !('logs' in rj && typeof rj.logs === 'string'), 'logs: the intake scrubs and caps the log and keeps it out of report.json');
+    const lrepo = path.join(tmp, 'fblogs'); webPull(data, path.join(lrepo, 'feedback/human/web'));   // its own repo: the views below count fr's reports
+    const lr = feedbackIndex(lrepo).reports.find(r => r.id === lid);
+    ok(lr && lr.logs === `feedback/human/web/${lid}/logs.txt` && lr.logErrors === 1 && /NullReferenceException: boom\n\s+Mech\.Fire/.test(lr.logExcerpt), 'logs: the pulled report links its log and its error lines on the desk');
+    ok(/log 1 error line/.test(triagePrompt([lr])) && /Log errors:\n.*NullReferenceException/.test(triagePrompt([lr])), 'logs: the triage reads the error lines');
+    ok(feedbackIndex(fr).reports.find(r => r.id.startsWith('20261201091000')).logs === null, 'logs: a report without a log has none');
+  }
   ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
   const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
   await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
