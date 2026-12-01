@@ -31,6 +31,7 @@ namespace SailOut.EditorTools
             var m = levels.gameObject.AddComponent<SoUplinkMission>();
             m.Levels = levels;
             m.Mech = Object.FindAnyObjectByType<SoMech>();
+            SoPilotIntroWire.Wire(m);   // P-2: start on foot from a garage
             if (m.Mech) SoSpawnCatalogBuilder.Wire(m.Mech.transform.root.gameObject);   // D-1: the F4 enemy picker and `spawn`
             if (rebuild != null)
             {

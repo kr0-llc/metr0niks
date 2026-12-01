@@ -34,7 +34,8 @@ namespace SailOut
         public int Spliced => beacons.FindAll(b => b.Done).Count;
         public SoUplinkFx Fx => fx;
         public bool EHeld { get; private set; }   // E is held by a living, controlled mech (the key or TestE): the vaults read it too
-        public bool Running => phase == Phase.Relays || phase == Phase.Ready || phase == Phase.Charging;
+        public bool Hold;   // P-2: the pilot intro holds the clock, the drones and the vaults until control passes to the mech
+        public bool Running => !Hold && (phase == Phase.Relays || phase == Phase.Ready || phase == Phase.Charging);
         public bool Over => phase == Phase.Extract || phase == Phase.Taken || phase == Phase.Failed;
         public bool Charging => phase == Phase.Charging;
         public bool ChargeOn => phase == Phase.Charging && zoneT >= ZoneGrow;   // the charge (and the trickle) runs once the zone is full

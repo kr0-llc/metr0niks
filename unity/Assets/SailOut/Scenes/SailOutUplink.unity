@@ -484,6 +484,7 @@ GameObject:
   - component: {fileID: 418826483}
   - component: {fileID: 418826482}
   - component: {fileID: 418826481}
+  - component: {fileID: 418826484}
   m_Layer: 0
   m_Name: SailOut
   m_TagString: Untagged
@@ -775,6 +776,29 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 4d8f9924cf372f409bf223bd36f7102c, type: 2}
   - {fileID: 2100000, guid: 61f3ecce8b30f20a2aa1edb07df7326a, type: 2}
   - {fileID: 2100000, guid: a7eeb3679c8ffbbd6aa92cd9ca773979, type: 2}
+  Hold: 0
+--- !u!114 &418826484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 418826470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5e66b453b5ababf98ab4422efbf876f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SailOut::SailOut.SoPilotIntro
+  Mission: {fileID: 418826483}
+  Mech: {fileID: 609275329}
+  Chase: {fileID: 888785044}
+  WalkSpeed: 2.4
+  GarageGap: 9
+  StartBack: 2.5
+  StopShort: 2
+  HopTime: 0.85
+  CloseTime: 0.6
+  ViewDistance: 24
 --- !u!1 &437440633
 GameObject:
   m_ObjectHideFlags: 0
