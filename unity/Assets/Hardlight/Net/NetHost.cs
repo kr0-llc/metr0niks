@@ -61,6 +61,15 @@ namespace Hardlight.Netplay
         }
 
         public void SetReady(bool ready) { PilotList[0].Ready = ready; if (!ready) CountdownLeft = -1; dirty = true; }
+        /// GDD-D232 (4), slice D2: the shared map's DEPLOY vote is the room's ready rule. The host's map holds the votes and sets each slot's ready
+        /// here (a guest's own PilotSet ready byte still counts too); an un-ready stops the countdown, as SetReady does.
+        public void SetPilotReady(int slot, bool ready)
+        {
+            if (slot < 0 || slot >= PilotList.Count || PilotList[slot].Ready == ready) return;
+            PilotList[slot].Ready = ready; if (!ready) CountdownLeft = -1; dirty = true;
+        }
+        /// The connected slots as a bit mask (bit n: slot n), the map's vote mask.
+        public byte ConnectedMask() { int m = 0; for (int i = 0; i < PilotList.Count && i < 8; i++) if (PilotList[i].Connected) m |= 1 << i; return (byte)m; }
 
         /// TDD-D50 (c): the host's own pilot plays a dev campaign (HlGame.PushPilot).
         public void SetLocalDev(bool dev) { if (PilotList[0].Dev == dev) return; PilotList[0].Dev = dev; dirty = true; }

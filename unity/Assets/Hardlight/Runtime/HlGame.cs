@@ -112,8 +112,10 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!SeedIsTyped && !keepSeed) RollSeed(); else ApplySeed();     // a fresh roll for this garage visit unless the player typed one, or came back from the splash
             keepSeed = false;
+            bool afterNetRaid = netAfterRaid;
             coopGarage = CoopGarageNow();                      // after a co-op raid: the co-op garage while the room has a partner (HlGame.Coop)
-            if (coopGarage) NextAfterReport = OpAfter.Garage; else if (RouteAfterReport()) return;   // after an op raid: the city map or the rest stop (HlGame.Ops)
+            if (coopGarage) { NextAfterReport = OpAfter.Garage; if (afterNetRaid) { OpenCoopMap(); return; } }   // GDD-D232: after a co-op raid, the room's shared map
+            else if (RouteAfterReport()) return;   // after an op raid: the city map or the rest stop (HlGame.Ops)
             garageRoot.gameObject.SetActive(true); Phase = Phase.Garage; run.Paused = true; run.CameraFree = true; SetHud(false);
             title.Show(false); splash.Show(false); report.Show(false); lobby.Show(false); garage.Show(true); garage.Refresh();
             Cursor.lockState = CursorLockMode.None;

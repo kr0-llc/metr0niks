@@ -13,7 +13,7 @@ namespace Hardlight.Runtime.CityMap
     // net layer and the map, never sends or changes anything. The local pilot's pointer is the system cursor.
     public sealed class CoopCursors : MonoBehaviour
     {
-        public const float ArrowSize = 34f, Glide = 22f;
+        public const float ArrowSize = 44f, Glide = 22f;
         public static readonly Color[] SlotColours = { NetsightMesh.Pink, PartnerCard.Guest, NetsightMesh.Amber, NetsightMesh.Blue };
 
         sealed class Hand { public RectTransform Rt; public Image Arrow; public Text Name; public Vector2 At; public bool Placed; }
@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.CityMap
                 h.Rt.anchorMin = h.Rt.anchorMax = h.Rt.pivot = new Vector2(0.5f, 0.5f); h.Rt.sizeDelta = Vector2.zero;
                 h.Arrow = HlUi.Img(h.Rt, "Arrow", ArrowSprite, SlotColours[i], new Vector2(ArrowSize * 0.5f, -ArrowSize * 0.5f), new Vector2(ArrowSize, ArrowSize), new Vector2(0.5f, 0.5f));
                 h.Arrow.raycastTarget = false;
-                h.Name = HlUi.Label(h.Rt, "", 20, SlotColours[i], new Vector2(ArrowSize + 70f, -ArrowSize - 4f), new Vector2(200f, 28f), TextAnchor.MiddleLeft, true, 2f);
+                h.Name = HlUi.Label(h.Rt, "", 26, SlotColours[i], new Vector2(ArrowSize + 90f, -ArrowSize - 6f), new Vector2(240f, 34f), TextAnchor.MiddleLeft, true, 2f);
                 h.Name.raycastTarget = false;
                 h.Rt.gameObject.SetActive(false);
                 hands[i] = h;

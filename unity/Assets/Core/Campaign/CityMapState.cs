@@ -9,6 +9,7 @@ namespace Metr0niks.Core
     public enum MapPhase : byte { Orbit, District, Deploying }
     public enum MapIntent : byte { Pick, Dive, Orbit, View, Deploy, Cancel, Left }
     public enum StepMark : byte { Ahead, Current, Done }
+    public enum RoomDeploy : byte { Wait, Start, Cancel }
     public enum DistrictState : byte { Locked, Open, Done }
 
     /// One step of a district's route as the map shows it: its index in the route, its kind and whether it is done, the op's current step or ahead.
@@ -170,6 +171,47 @@ namespace Metr0niks.Core
             return Ready != was;
         }
         public bool IsReady(int slot) => slot >= 0 && slot < MaxSlots && (Ready >> slot & 1) != 0;
+
+        // ---- the co-op vote (GDD-D232 (4), slice D2): DEPLOY in a room is every connected pilot's vote; the host's map holds the votes
+
+        /// A pilot's DEPLOY vote from the map: on only in the district (a vote is for the district on screen); off any time. True when it changed.
+        public bool Vote(int slot, bool on) => (!on || Phase == MapPhase.District) && SetReady(slot, on);
+        /// Every connected pilot (bit n: slot n) has voted, and at least one is connected.
+        public bool AllReady(byte connected) => connected != 0 && (Ready & connected) == connected;
+        public int ReadyCount(byte connected) { int n = 0; for (int s = 0; s < MaxSlots; s++) if ((connected >> s & 1) != 0 && IsReady(s)) n++; return n; }
+        public static int Count(byte mask) { int n = 0; for (int s = 0; s < MaxSlots; s++) if ((mask >> s & 1) != 0) n++; return n; }
+        /// The first connected pilot who has not voted (the WAITING ON name), or -1.
+        public int FirstWaiting(byte connected) { for (int s = 0; s < MaxSlots; s++) if ((connected >> s & 1) != 0 && !IsReady(s)) return s; return -1; }
+        /// The co-op DEPLOY words: DEPLOY · n/m READY until this pilot voted, then WAITING ON the first who has not (who: a slot's name).
+        public string CoopDeployLabel(byte connected, int me, Func<int, string> who)
+        {
+            int n = ReadyCount(connected), m = Count(connected);
+            if (!IsReady(me)) return $"DEPLOY · {n}/{m} READY";
+            int w = FirstWaiting(connected);
+            return w < 0 ? "DROPPING IN" : $"WAITING ON {(who != null ? who(w) : "PILOT " + (w + 1))}";
+        }
+        /// Who is in their own garage (GDD-D232 (5)): a pilot who leaves the map loses its vote. True when it changed.
+        public bool SetInGarage(int slot, bool on)
+        {
+            if (slot < 0 || slot >= MaxSlots) return false;
+            byte b = (byte)(1 << slot), was = InGarage;
+            InGarage = on ? (byte)(InGarage | b) : (byte)(InGarage & ~b);
+            if (on) SetReady(slot, false);
+            if (InGarage != was) Seq++;
+            return InGarage != was;
+        }
+        /// The host's call each frame (slice D2): Start the room's 3 s countdown when every connected pilot voted in the district and the host can
+        /// deploy it; Cancel a deploy whose countdown stopped (an un-ready, a join, a pilot gone to the garage); else Wait.
+        public RoomDeploy RoomCall(byte connected, bool countdownOn, bool canDeploy)
+        {
+            if (Phase == MapPhase.District && !countdownOn && canDeploy && AllReady(connected)) return RoomDeploy.Start;
+            if (Phase == MapPhase.Deploying && !countdownOn) return RoomDeploy.Cancel;
+            return RoomDeploy.Wait;
+        }
+        /// The room's countdown started: every machine plays the rush and the black (the host's own op checks were the game's). True when it changed.
+        public bool CoopDeploy() { if (Phase != MapPhase.District) return false; Phase = MapPhase.Deploying; Seq++; return true; }
+
+        public bool IsInGarage(int slot) => slot >= 0 && slot < MaxSlots && (InGarage >> slot & 1) != 0;
 
         // ---- the wire (TDD-D56: seq u16, phase, district, viewed step, ready mask, garage mask)
 

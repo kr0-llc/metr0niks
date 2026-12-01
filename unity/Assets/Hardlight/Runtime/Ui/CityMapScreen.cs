@@ -233,7 +233,7 @@ namespace Hardlight.Runtime.Ui
             var bk = HlUi.Img(rootRt, "Bank", HlUi.Panel, Ink, BankAt, new Vector2(230, 52), new Vector2(0.5f, 0.5f));
             BankText = HlUi.Label(bk.rectTransform, "", 28, Cream, Vector2.zero, new Vector2(210, 48), TextAnchor.MiddleCenter, true);
             BuildCrack(rootRt);   // GDD-D158: the op meter
-            DaoFeed.Build(rootRt, () => game != null && game.Campaign != null && !game.InCoop, () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left
+            DaoFeed.Build(rootRt, () => DaoFeedShows(game), () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left; in co-op too (slice D2: briefings play only for the clicker)
 
             BuildOrbitCard();
             BuildDistrictUi();
@@ -249,6 +249,8 @@ namespace Hardlight.Runtime.Ui
                 HlUi.Img(rootRt, "Bracket", null, Pink, p + new Vector2(0, -s.y * 16), new Vector2(6, 36), new Vector2(0.5f, 0.5f));
             }
             black = HlUi.Img(rootRt, "Black", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            DropText = HlUi.Label(black.transform, "", 44, Cream, Vector2.zero, new Vector2(1400, 200), TextAnchor.MiddleCenter, true, 2f); DropText.raycastTarget = false;   // co-op: the room's countdown on the black (slice D2)
+            PilotStrip = HlUi.Label(rootRt, "", 20, Cream, StripAt, new Vector2(900, 30), TextAnchor.MiddleLeft, true, 1.5f); PilotStrip.raycastTarget = false; PilotStrip.supportRichText = true;
         }
 
         static RectTransform Card(Transform parent, Vector2 pos, Vector2 size)
@@ -462,8 +464,9 @@ namespace Hardlight.Runtime.Ui
             Holo.Show(row.Kind);
             StepNote.text = NoteFor(game != null ? game.Campaign : null, id);
             StepMsg.text = state.Phase != MapPhase.Orbit ? msg : "";
-            HlUi.SetText(DeployButton, state.DeployLabel(id));
-            bool on = DeployEnabled;
+            bool room = Shared && (Following || RoomCanDeploy || state.IsReady(CoopSlot));   // a host that cannot play it shows why (OP n IN PROGRESS, LOCKED)
+            HlUi.SetText(DeployButton, room ? state.CoopDeployLabel(CoopConnected, CoopSlot, Who) : state.DeployLabel(id));   // GDD-D232 (4): the vote's words in a room
+            bool on = room || (!Shared && DeployEnabled);
             DeployButton.interactable = on; DeployButton.image.color = on ? Pink : SoonGunmetal;
             deployText.fontSize = on ? 38 : 24; deployText.color = on ? Color.white : LockGlyph;
             deployLock.gameObject.SetActive(!on);
@@ -492,6 +495,8 @@ namespace Hardlight.Runtime.Ui
             bool busy = Busy, orbit = state.Phase == MapPhase.Orbit, dist = state.Phase != MapPhase.Orbit;
             Set(orbitUi, orbit && !busy); Set(districtUi, state.Phase == MapPhase.District && !busy);
             world.ShowPart(orbit || busy, dist);
+            string strip = Shared ? StripLine(state, CoopConnected, Who) : "";   // slice D2: who is in the room, where, and who voted
+            if (PilotStrip.text != strip) PilotStrip.text = strip;
             var hr = hint.rectTransform; hr.anchoredPosition = orbit ? HintOrbitAt : HintDistrictAt; hr.sizeDelta = orbit ? HintOrbitSize : HintDistrictSize;
             hint.text = orbit ? (Opening ? "ENTER GARAGE · ESC BACK" : "1-4 PICK A DISTRICT · ENTER " + state.OrbitLabel(state.District) + " · ESC GARAGE") : "CLICK A STEP · 1-6 · ENTER DEPLOY · ESC ORBIT";
         }
@@ -561,7 +566,13 @@ namespace Hardlight.Runtime.Ui
         {
             if (state.Phase != MapPhase.District || Busy) return "not now";
             Acted(); Sync();
-            if (Shared) { msg = CoopDeployLine; Refresh(); return msg; }   // slice D1: the room still starts from the lobby (D2 brings the DEPLOY vote)
+            if (Shared)   // GDD-D232 (4): in a room DEPLOY is this pilot's vote (press again to take it back); every connected pilot's starts the countdown
+            {
+                bool on = !state.IsReady(CoopSlot);
+                if (Following) { Remote(on ? MapIntent.Deploy : MapIntent.Cancel, 0); return null; }
+                if (on && !RoomCanDeploy) return "not available";
+                state.Vote(CoopSlot, on); msg = ""; Refresh(); return null;
+            }
             if (!DeployEnabled) return "not available";
             int id = state.District;
             if (state.DeployIsStop(id)) return StartOp(id);
@@ -590,10 +601,14 @@ namespace Hardlight.Runtime.Ui
         /// Esc: a camera move or the black finishes; the district goes back to orbit. False in orbit (HlGame opens the garage).
         public bool Back()
         {
+            if (Shared && state.Phase == MapPhase.Deploying) { WithdrawVote(); return true; }   // slice D2: Esc in the room's countdown takes this pilot's vote back
             if (Busy) { Snap(); return true; }
             if (state.Phase == MapPhase.District) { PressOrbit(); return true; }
             return false;
         }
+
+        /// This pilot's DEPLOY vote off (co-op): the host's countdown stops and every map comes back to the district.
+        public void WithdrawVote() { if (!state.IsReady(CoopSlot)) return; if (Following) Remote(MapIntent.Cancel, 0); else { state.Vote(CoopSlot, false); Refresh(); } }
 
         /// Finishes a camera move (and the black after a rush) now.
         public void Snap()
@@ -614,7 +629,48 @@ namespace Hardlight.Runtime.Ui
         public Action<MapIntent, int> Remote;
         public bool Following => Remote != null;
         public CoopCursors Cursors { get; private set; }
-        public const string CoopDeployLine = "Co-op: both pilots start from the room for now (READY, START).";
+
+        // ---- the room as this machine sees it (HlGame sets these each frame of a net session): my slot, the connected slots, the names
+        public int CoopSlot;
+        public byte CoopConnected;
+        public Func<int, string> CoopName;
+        public Text PilotStrip { get; private set; }
+        public Text DropText { get; private set; }
+        public static readonly Vector2 StripAt = new Vector2(-250, 392);
+        /// The host can play the selected district as the room's op (its own campaign: open, no other op in progress, built).
+        public bool RoomCanDeploy => Ops.Get(state.District) != null && state.DeployEnabled(state.District);
+        /// Dao's feed shows whenever a campaign is loaded, co-op too; a click briefs only the clicker (GDD-D232, slice D2).
+        public static bool DaoFeedShows(HlGame g) => g != null && g.Campaign != null;
+        string Who(int slot) => CoopName != null ? CoopName(slot) : "PILOT " + (slot + 1);
+
+        /// The room's countdown started on the host: the rush and the black here, the same view the guests follow.
+        public void CoopStart() { var old = state.Phase; int d = state.District; if (state.CoopDeploy() && gameObject.activeInHierarchy) Follow(old, d, false); }
+        /// The room's countdown stopped (an un-ready, a join): back to the district.
+        public void CoopCancel() { var old = state.Phase; int d = state.District; if (state.Apply(MapIntent.Cancel) && gameObject.activeInHierarchy) Follow(old, d, false); }
+        /// A word for the host's step card (the room's op could not be set).
+        public void CoopNote(string line) { msg = line ?? ""; if (gameObject.activeInHierarchy) Refresh(); }
+        /// The countdown on the black: DROPPING IN n and the room's mission line (empty hides it).
+        public void SetCountdown(double secs, string line)
+        {
+            string t = Shared && blackOn && secs >= 0 ? $"DROPPING IN {Mathf.Max(1, Mathf.CeilToInt((float)secs))}" + (string.IsNullOrEmpty(line) ? "" : "\n<size=26>" + line + "</size>") : "";
+            if (DropText.text != t) DropText.text = t;
+        }
+
+        /// The room's pilots: P1 name, MAP or IN THE GARAGE, READY. Empty out of a room.
+        public static string StripLine(CityMapState m, byte connected, Func<int, string> who)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int s = 0; s < CityMapState.MaxSlots; s++)
+            {
+                if ((connected >> s & 1) == 0) continue;
+                if (sb.Length > 0) sb.Append("     ");
+                var col = ColorUtility.ToHtmlStringRGB(CoopCursors.SlotColours[s]);
+                sb.Append("<color=#").Append(col).Append(">P").Append(s + 1).Append(' ').Append(who != null ? who(s) : "PILOT " + (s + 1)).Append("</color> · ")
+                  .Append(m.IsInGarage(s) ? "IN THE GARAGE" : "MAP");
+                if (m.IsReady(s)) sb.Append(" · <color=#").Append(ColorUtility.ToHtmlStringRGB(Amber)).Append(">READY</color>");
+            }
+            return sb.ToString();
+        }
 
         /// The host's state for a room before its map was ever shown: the default district in orbit.
         public void PrimeShared() { if (sharedOpened) return; Sync(); state.Open(); sharedOpened = true; }
@@ -635,6 +691,13 @@ namespace Hardlight.Runtime.Ui
         /// leave an op through the room (DEPLOY is a vote, slice D2).
         public bool ApplyRemote(int slot, MapIntent k, int arg)
         {
+            if (k == MapIntent.Deploy || k == MapIntent.Cancel)   // slice D2: a guest's DEPLOY is its vote (on, or off again); the host's map holds it
+            {
+                Sync();
+                bool on = k == MapIntent.Deploy;
+                if (on && (state.Phase != MapPhase.District || !RoomCanDeploy)) return false;
+                bool ch = state.Vote(slot, on); if (ch && gameObject.activeInHierarchy) Refresh(); return ch;
+            }
             if (k != MapIntent.Pick && k != MapIntent.Dive && k != MapIntent.Orbit && k != MapIntent.View) return false;
             if (blackOn || state.Phase == MapPhase.Deploying) return false;
             var oldPh = state.Phase; int oldD = state.District;
@@ -648,6 +711,17 @@ namespace Hardlight.Runtime.Ui
         void Follow(MapPhase oldPh, int oldD, bool instant)
         {
             msg = "";
+            if (state.Phase == MapPhase.Deploying)   // the room's countdown (slice D2): the rush, then the black with its count; the net starts the drop
+            {
+                if (oldPh != MapPhase.Deploying)
+                {
+                    started = true;
+                    if (instant || oldPh == MapPhase.Orbit || oldD != state.District) { world.ShowDistrict(); blackOn = true; blackT = BlackTime; SetBlack(1f); }
+                    else world.Rush(() => { blackOn = true; blackT = 0f; });
+                }
+                Refresh(); return;
+            }
+            if (oldPh == MapPhase.Deploying) { blackOn = false; SetBlack(0f); world.ShowDistrict(); oldPh = MapPhase.District; }   // the countdown stopped
             var ph = state.Phase == MapPhase.Deploying ? MapPhase.District : state.Phase;
             var was = oldPh == MapPhase.Deploying ? MapPhase.District : oldPh;
             if (ph == MapPhase.District && (was == MapPhase.Orbit || oldD != state.District))

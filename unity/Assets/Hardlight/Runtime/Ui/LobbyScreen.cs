@@ -20,7 +20,7 @@ namespace Hardlight.Runtime.Ui
         /// TDD-D50 (c): after the name of a pilot on a dev campaign (the Lobby's dev mask); the room's raid banks nothing.
         public const string DevTag = "   <color=#ff4f9a>DEV</color>";
         string lastJoinText = "";
-        public GameObject Default => entry.activeInHierarchy ? hostBtn.gameObject : room.activeInHierarchy ? ready.gameObject : cancel.gameObject;
+        public GameObject Default => entry.activeInHierarchy ? hostBtn.gameObject : room.activeInHierarchy ? (ready.gameObject.activeSelf ? ready.gameObject : garage.gameObject) : cancel.gameObject;
 
         public static LobbyScreen Create(HlGame g, NetLink l)
         {
@@ -133,6 +133,11 @@ namespace Hardlight.Runtime.Ui
             if (h.CountdownLeft >= 0) h.CancelStart(); else h.RequestStart();
         }
 
+        /// The lobby's READY and START show only for a dev-spec room (a console `convoy` or `strike` set in the lobby); every other room deploys
+        /// from the shared city map (GDD-D232, slice D2).
+        public static bool RoomStartsHere(bool devSpecPending) => devSpecPending;
+        public GameObject MapButton => garage.gameObject;
+
         public void Show(bool on) { gameObject.SetActive(on); if (on) { game.PushPilot(); Update(); } }
 
         void Update()
@@ -210,9 +215,11 @@ namespace Hardlight.Runtime.Ui
             var me = feed.LocalSlot >= 0 && feed.LocalSlot < feed.Pilots.Count ? feed.Pilots[feed.LocalSlot] : null;
             bool iAmReady = me != null && me.Ready;
             HlUi.SetText(ready, iAmReady ? "NOT READY" : "READY");
-            start.gameObject.SetActive(host != null);
+            bool devRoom = RoomStartsHere(game.DevSpecPending);   // GDD-D232: the room deploys from its shared map; READY and START stay only for a dev-spec room
+            ready.gameObject.SetActive(devRoom);
+            start.gameObject.SetActive(host != null && devRoom);
             if (host != null) { start.interactable = host.CanStart || host.CountdownLeft >= 0; HlUi.SetText(start, host.CountdownLeft >= 0 ? "CANCEL" : "START"); }
-            hint.text = host != null ? (host.AllReady ? "Everyone is ready. Press START." : "Plan the hit on the city map. Refit in the garage there, then READY. START opens when everyone is ready.") : "Plan the hit on the city map. Refit in the garage there, then READY. The host starts the mission.";
+            hint.text = !devRoom ? "Go to the city map together: pick the step and press DEPLOY. You drop in when every pilot has." : host != null ? (host.AllReady ? "Everyone is ready. Press START." : "Dev room: READY, then START when everyone is ready.") : "Dev room: READY. The host starts the mission.";
         }
     }
 }

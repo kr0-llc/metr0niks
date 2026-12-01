@@ -72,6 +72,7 @@ namespace Hardlight.Runtime
             if (Campaign == null) NewCampaign();
             if (!CoopMapLive) { ShowCityMap(); return; }
             coopMap = true; coopGarage = false;
+            PushPilot();                                   // the room hears this pilot's name and loadout (the map's strip and hands name it)
             CoopMapTick();                                 // the map is the room's before it shows (Shared, Remote)
             ShowOpPhase(Phase.CityMap);
             if (Link.Client != null && Link.Client.MapBytes != null) cityMap.TakeState(Link.Client.MapBytes, true);   // a guest lands where the room is
@@ -85,6 +86,62 @@ namespace Hardlight.Runtime
         }
 
         readonly CursorGate cursorGate = new CursorGate();
+        Func<int, string> coopName; byte mirroredReady;
+
+        string CoopNameOf(int slot)
+        {
+            var f = Link != null ? Link.Feed : null;
+            var n = f != null && slot >= 0 && slot < f.Pilots.Count ? f.Pilots[slot].Name : null;
+            return (string.IsNullOrEmpty(n) ? "Pilot " + (slot + 1) : n).ToUpperInvariant();
+        }
+        static byte ConnectedOf(System.Collections.Generic.IReadOnlyList<PilotInfo> pilots) { int m = 0; for (int i = 0; i < pilots.Count && i < 8; i++) if (pilots[i].Connected) m |= 1 << i; return (byte)m; }
+
+        // The host's side of the DEPLOY vote (GDD-D232 (4), slice D2), each frame: who is off the map (a pilot in the garage, or not on the
+        // map yet, has no vote), the map's votes into the room's ready rule, and the call: every connected pilot voted in the district, so the
+        // host makes the district its op and starts the room's 3 s countdown (the rush, the black and DROPPING IN on every machine); a countdown
+        // that stopped (an un-ready, a join) brings every map back to the district. A dev-spec room (a console `convoy` in the lobby) keeps the
+        // lobby's READY and START instead.
+        void RoomVote(NetHost h)
+        {
+            var m = cityMap.Map;
+            if (DevSpecPending) return;
+            byte conn = h.ConnectedMask();
+            bool meOnMap = Phase == Phase.CityMap && coopMap;
+            for (int s = 0; s < CityMapState.MaxSlots; s++)
+            {
+                bool c = (conn >> s & 1) != 0;
+                m.SetInGarage(s, c && (s == 0 ? !meOnMap : !h.Cursors[s].OnMap));
+                if (!c) m.SetReady(s, false);
+            }
+            if (m.Ready != mirroredReady) { for (int s = 0; s < h.Pilots.Count; s++) h.SetPilotReady(s, m.IsReady(s)); mirroredReady = m.Ready; }
+            switch (m.RoomCall(conn, h.CountdownLeft >= 0, cityMap.RoomCanDeploy))
+            {
+                case RoomDeploy.Start:
+                    {
+                        var err = PrepareRoomDeploy(m.District);
+                        if (err != null) { for (int s = 0; s < CityMapState.MaxSlots; s++) m.SetReady(s, false); cityMap.CoopNote(err); break; }
+                        for (int s = 0; s < h.Pilots.Count; s++) h.SetPilotReady(s, m.IsReady(s));
+                        if (h.RequestStart()) cityMap.CoopStart();
+                        break;
+                    }
+                case RoomDeploy.Cancel: cityMap.CoopCancel(); break;
+            }
+        }
+
+        /// The host makes the voted district its op (starting it at step 1 when it is not the op in progress) and stamps it on the room, as the
+        /// solo map's START or RESUME does (PickOp). Null, or why not.
+        string PrepareRoomDeploy(int id)
+        {
+            var p = Campaign.Progress;
+            if (Ops.Get(id) == null) return "No op there.";
+            if (!Ops.DistrictBuilt(Ops.Get(id).District)) return OpFlow.NotBuiltLine(id);
+            if (Ops.Startable(id) && !OpFlow.Playable(id)) return OpFlow.ComingSoonLine(id);
+            if (!(p != null && p.InOp && p.Op == id)) { var err = Campaign.StartOp(id, PendingSeed); if (err != null) return err; Save(Campaign.Save); }
+            DevClimb = false;
+            PushRoomOp();
+            var s = RoomOp();
+            return s.IsOp && s.OpId == id ? null : "The room's op did not set.";
+        }
         Action<MapIntent, int> sendIntent;
 
         // Every frame in a net session: the map's state between host and guests, and this pilot's pointer (TDD-D56).
@@ -94,18 +151,25 @@ namespace Hardlight.Runtime
             bool live = CoopMapLive;
             cityMap.Shared = live;
             if (!live) { cityMap.Remote = null; cursorGate.Reset(); return; }
+            if (coopName == null) coopName = CoopNameOf;
+            cityMap.CoopName = coopName;
             if (Link.Host != null)
             {
-                cityMap.Remote = null;
-                while (Link.Host.TakeMapIntent(out int slot, out byte k, out byte arg)) cityMap.ApplyRemote(slot, (MapIntent)k, arg);
+                var h = Link.Host;
+                cityMap.Remote = null; cityMap.CoopSlot = 0; cityMap.CoopConnected = h.ConnectedMask();
+                while (h.TakeMapIntent(out int slot, out byte k, out byte arg)) cityMap.ApplyRemote(slot, (MapIntent)k, arg);
                 cityMap.PrimeShared();
-                Link.Host.SetMapState(cityMap.Map.Encode());   // sent only when it changed
+                RoomVote(h);
+                h.SetMapState(cityMap.Map.Encode());   // sent only when it changed
+                cityMap.SetCountdown(h.CountdownLeft, Ui.LobbyScreen.MissionLine(h.OpId, h.OpKind));
             }
             else
             {
+                var cl = Link.Client;
                 if (sendIntent == null) sendIntent = (k, a) => { if (Link != null && Link.Client != null) Link.Client.SendMapIntent((byte)k, (byte)Mathf.Clamp(a, 0, 255)); };
-                cityMap.Remote = sendIntent;
-                if (Link.Client.TakeMapState(out var b) && Phase == Phase.CityMap) cityMap.TakeState(b);
+                cityMap.Remote = sendIntent; cityMap.CoopSlot = Mathf.Max(0, cl.LocalSlot); cityMap.CoopConnected = ConnectedOf(cl.Pilots);
+                if (cl.TakeMapState(out var b) && Phase == Phase.CityMap) cityMap.TakeState(b);
+                cityMap.SetCountdown(cl.CountdownShown, Ui.LobbyScreen.MissionLine(cl.HostOpId, cl.HostOpKind));
             }
             var m = UnityEngine.InputSystem.Mouse.current;
             var c = Phase == Phase.CityMap && coopMap && m != null ? cityMap.PointerCursor(m.position.ReadValue()) : default;
@@ -178,7 +242,7 @@ namespace Hardlight.Runtime
             if (feed.TakeSetup(out var setup))
             {
                 if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); StampPartners(feed); run.Hud.Partner.Names = Names(feed); RaidDevRoom = setup.DevRoom; }     // a resync or a rejoin: rebuilt from the host's log
-                else if (Phase == Phase.Lobby || Phase == Phase.Garage) StartNetDrop(setup, feed);
+                else if (Phase == Phase.Lobby || Phase == Phase.Garage || Phase == Phase.CityMap) StartNetDrop(setup, feed);   // slice D2: the vote's countdown ends on the map
             }
             if (LeftBehind(Phase == Phase.Raid, ended, Link.Client)) { RoomEndedWithoutMe(); return; }
             if (feed.Phase == NetPhase.Ended && !netEndHandled) NetEnded(feed);
@@ -276,7 +340,7 @@ namespace Hardlight.Runtime
         // ShowGarage's one line: after a co-op raid the garage is the co-op garage while the room is in its lobby with a partner in it.
         // If the partner left while I was on the report (or the host closed the room), I get a toast and the solo garage.
         /// Where the receipt's continue button goes after this report (the report names it): the city map after an op extract, else the garage.
-        public bool ReportGoesToCityMap => NextAfterReport == OpAfter.CityMap && !CoopGarageWouldBe();
+        public bool ReportGoesToCityMap => (netAfterRaid && CoopGarageWouldBe()) || (NextAfterReport == OpAfter.CityMap && !CoopGarageWouldBe());   // GDD-D232: a co-op raid goes back to the room's map
         /// Op 2 playthrough: the continue button opens the Unknown stop (RouteAfterReport) after a Convoy or Sabotage extract, so it says so.
         public bool ReportGoesToRestStop => NextAfterReport == OpAfter.RestStop && Campaign != null && Campaign.AtRestStop && !CoopGarageWouldBe();
 

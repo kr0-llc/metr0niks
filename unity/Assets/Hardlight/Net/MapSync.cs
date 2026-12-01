@@ -38,7 +38,8 @@ namespace Hardlight.Netplay
     }
 
     /// The 10 Hz cap for one pilot's cursor, last value wins: Offer every frame, Take sends at most once per Interval, and only a value that moved
-    /// (MapCursor.Moved) from the one sent last. A value held back by the cap goes out on the next free slot, so the last place always arrives.
+    /// (MapCursor.Moved) from the one sent last, or the same one again after KeepAlive. A value held back by the cap goes out on the next free
+    /// slot, so the last place always arrives.
     public sealed class CursorGate
     {
         readonly double interval; readonly bool needMove;
@@ -52,7 +53,8 @@ namespace Hardlight.Netplay
         {
             c = pending;
             if (!hasPending || now - lastAt < interval) return false;
-            if (hasSent && (needMove ? !MapCursor.Moved(sent, pending) : sent.Equals(pending))) { hasPending = false; return false; }
+            bool same = needMove ? !MapCursor.Moved(sent, pending) : sent.Equals(pending);
+            if (hasSent && same && (pending.Space == MapCursor.Off || now - lastAt < MapSync.KeepAlive)) { hasPending = false; return false; }   // a still pointer is said again every KeepAlive s, so it never goes stale
             sent = pending; hasSent = true; hasPending = false; lastAt = now;
             return true;
         }
@@ -65,6 +67,8 @@ namespace Hardlight.Netplay
     {
         public const double Interval = 0.1;          // at most 10 cursor messages a second per pilot
         public const int MinMovePx = 4, MinMoveDm = 2;
+        /// A pointer that has not moved is sent again this often (a partner who stops moving stays on screen; an Off is said once).
+        public const double KeepAlive = 2.0;
         /// A partner's cursor with no news for this long is hidden (a cut link; a pilot sends Off when it leaves the map).
         public const double CursorStale = 5.0;
 

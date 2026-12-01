@@ -149,6 +149,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheGate_SaysAStillPointerAgain_SoItNeverGoesStale()
+        {
+            var g = new CursorGate(); var c = new MapCursor { Space = MapCursor.Card, X = 10 };
+            g.Offer(c); Assert.IsTrue(g.Take(0, out _));
+            g.Offer(c); Assert.IsFalse(g.Take(1.0, out _));
+            g.Offer(c); Assert.IsTrue(g.Take(MapSync.KeepAlive + 0.01, out _), "said again after the keep-alive");
+            Assert.Less(MapSync.KeepAlive, MapSync.CursorStale);
+        }
+
+        [Test]
+        public void TheMapsVotes_DriveTheRoomsCountdown_AndAnUnreadyStopsIt()
+        {
+            var room = new Room(); var c = room.Add("a"); room.Run(0.5);
+            room.Host.SetPilotReady(0, true); Assert.IsFalse(room.Host.CanStart, "one vote of two");
+            room.Host.SetPilotReady(1, true); Assert.IsTrue(room.Host.RequestStart(), "both voted: the countdown");
+            room.Run(0.2); Assert.Greater(c.CountdownShown, 0, "the guest sees it");
+            room.Host.SetPilotReady(1, false); room.Run(0.2);
+            Assert.Less(room.Host.CountdownLeft, 0, "an un-ready stops it");
+            Assert.AreEqual(0b11, room.Host.ConnectedMask());
+        }
+
+        [Test]
         public void TheSeqClock_Wraps()
         {
             Assert.IsTrue(MapSync.Newer(1, 0)); Assert.IsFalse(MapSync.Newer(0, 1)); Assert.IsFalse(MapSync.Newer(5, 5));

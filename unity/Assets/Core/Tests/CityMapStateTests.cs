@@ -123,6 +123,69 @@ namespace Metr0niks.Core.Tests
             m.SetReady(1, true); Assert.IsTrue(m.Apply(MapIntent.Pick, 1)); Assert.AreEqual(0, m.Ready, "another district clears them");
         }
 
+        static CityMapState InDistrict() { var m = Map(Fresh()); Assert.IsTrue(m.Apply(MapIntent.Dive)); return m; }
+
+        [Test] public void AVote_CountsOnlyInTheDistrict()
+        {
+            var m = Map(Fresh());
+            Assert.IsFalse(m.Vote(1, true), "in orbit nothing is on screen to deploy");
+            Assert.IsTrue(m.Apply(MapIntent.Dive)); Assert.IsTrue(m.Vote(1, true)); Assert.IsTrue(m.IsReady(1));
+            Assert.IsTrue(m.Vote(1, false), "a vote comes back off"); Assert.IsFalse(m.IsReady(1));
+        }
+
+        [Test] public void Deploy_NeedsEveryConnectedPilot()
+        {
+            var m = InDistrict(); byte both = 0b11;
+            m.Vote(0, true); Assert.IsFalse(m.AllReady(both)); Assert.AreEqual(1, m.ReadyCount(both));
+            m.Vote(1, true); Assert.IsTrue(m.AllReady(both));
+            Assert.IsFalse(m.AllReady(0), "an empty room never deploys");
+            Assert.IsTrue(m.AllReady(0b01), "a pilot alone in the room still deploys with its own vote");
+        }
+
+        [Test] public void IntentsFromAnySlot_LastWins_AndAPickClearsTheVotes()
+        {
+            var m = InDistrict(); m.Vote(0, true); m.Vote(1, true);
+            Assert.IsTrue(m.Apply(MapIntent.View, 2)); Assert.AreEqual(0b11, m.Ready, "viewing a step keeps the votes");
+            Assert.IsTrue(m.Apply(MapIntent.View, 1)); Assert.AreEqual(1, m.Viewed, "the later view wins");
+            Assert.IsTrue(m.Apply(MapIntent.Orbit)); Assert.AreEqual(0, m.Ready, "backing out clears them");
+        }
+
+        [Test] public void TheDeployWords_SayWhoIsReady_AndWhoWeWaitOn()
+        {
+            var m = InDistrict(); byte both = 0b11; string Who(int s) => s == 0 ? "ANA" : "BO";
+            Assert.AreEqual("DEPLOY · 0/2 READY", m.CoopDeployLabel(both, 0, Who));
+            m.Vote(1, true); Assert.AreEqual("DEPLOY · 1/2 READY", m.CoopDeployLabel(both, 0, Who));
+            Assert.AreEqual("WAITING ON ANA", m.CoopDeployLabel(both, 1, Who));
+            m.Vote(0, true); Assert.AreEqual("DROPPING IN", m.CoopDeployLabel(both, 0, Who));
+        }
+
+        [Test] public void APilotInTheGarage_LosesItsVote()
+        {
+            var m = InDistrict(); m.Vote(1, true);
+            Assert.IsTrue(m.SetInGarage(1, true)); Assert.IsFalse(m.IsReady(1)); Assert.IsTrue(m.IsInGarage(1));
+            Assert.IsFalse(m.AllReady(0b11));
+            Assert.IsTrue(m.SetInGarage(1, false)); Assert.IsFalse(m.SetInGarage(1, false), "no change, no seq");
+        }
+
+        [Test] public void ALateJoinersSnapshot_CarriesTheVotesAndTheGarage()
+        {
+            var m = InDistrict(); m.Apply(MapIntent.View, 2); m.Vote(0, true); m.SetInGarage(1, true);
+            var late = new CityMapState(); Assert.IsNull(late.Decode(m.Encode()));
+            Assert.AreEqual(MapPhase.District, late.Phase); Assert.AreEqual(2, late.Viewed); Assert.IsTrue(late.IsReady(0)); Assert.IsTrue(late.IsInGarage(1)); Assert.AreEqual(m.Seq, late.Seq);
+        }
+
+        [Test] public void TheRoom_StartsWhenEveryoneVoted_AndCancelsWhenTheCountdownStops()
+        {
+            var m = InDistrict(); byte both = 0b11;
+            m.Vote(0, true); Assert.AreEqual(RoomDeploy.Wait, m.RoomCall(both, false, true), "one vote of two");
+            m.Vote(1, true); Assert.AreEqual(RoomDeploy.Wait, m.RoomCall(both, false, false), "the host cannot deploy this district");
+            Assert.AreEqual(RoomDeploy.Start, m.RoomCall(both, false, true));
+            Assert.IsTrue(m.CoopDeploy()); Assert.AreEqual(MapPhase.Deploying, m.Phase);
+            Assert.AreEqual(RoomDeploy.Wait, m.RoomCall(both, true, true), "the countdown runs");
+            Assert.AreEqual(RoomDeploy.Cancel, m.RoomCall(both, false, true), "an un-ready stopped it");
+            Assert.IsTrue(m.Apply(MapIntent.Cancel)); Assert.AreEqual(MapPhase.District, m.Phase);
+        }
+
         [Test] public void EncodeDecode_RoundTrips()
         {
             var c = Fresh(); c.Progress.Take(1);

@@ -23,6 +23,8 @@ namespace Hardlight.Tests
             guestRoot = new GameObject("guest"); var gg = guestRoot.AddComponent<HlGame>(); gg.Campaign = Fresh();
             host = CityMapScreen.Create(hg); guest = CityMapScreen.Create(gg);
             host.Shared = true; guest.Shared = true;
+            host.CoopSlot = 0; guest.CoopSlot = 1; host.CoopConnected = guest.CoopConnected = 0b11;
+            host.CoopName = guest.CoopName = s => s == 0 ? "ANA" : "BO";
             guest.Remote = (k, a) => { if (host.ApplyRemote(1, k, a)) Relay(); };   // the guest's click goes to the host; the host's new state comes back
             host.PrimeShared(); host.Show(true);
             guest.Show(true); guest.TakeState(host.Map.Encode(), true);
@@ -72,11 +74,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(MapPhase.Orbit, guest.Phase); Assert.AreEqual(before, guest.Map.Seq, "only the host's MapState moves a guest's map");
         }
 
-        [Test] public void AGuestCannotDeployOrLeave_ThroughTheRoom()
+        [Test] public void AGuestsDeploy_IsAVote_AndItCannotLeaveTheOp()
         {
             OpenBoth(); host.PressStart(); Settle();
-            Assert.IsFalse(host.ApplyRemote(1, MapIntent.Deploy, 0)); Assert.IsFalse(host.ApplyRemote(1, MapIntent.Left, 0));
-            Assert.AreEqual(MapPhase.District, host.Map.Phase);
+            Assert.IsTrue(host.ApplyRemote(1, MapIntent.Deploy, 0), "a guest's DEPLOY is its vote"); Assert.IsFalse(host.ApplyRemote(1, MapIntent.Left, 0));
+            Assert.AreEqual(MapPhase.District, host.Map.Phase, "a vote never moves the map by itself"); Assert.IsTrue(host.Map.IsReady(1));
         }
 
         [Test] public void ALateLook_LandsWhereTheRoomIs_WithNoDive()
@@ -93,11 +95,59 @@ namespace Hardlight.Tests
             Assert.AreEqual(MapPhase.District, host.Phase, "the room's map is not reset by a visit to the garage");
         }
 
-        [Test] public void InCoop_DeployWaitsForTheRoom()
+        static string Words(UnityEngine.UI.Button b) => b.GetComponentInChildren<UnityEngine.UI.Text>().text;
+
+        [Test] public void InCoop_DeployIsAVote_NotADrop()
         {
-            OpenBoth(); host.PressStart(); Settle();
-            Assert.AreEqual(CityMapScreen.CoopDeployLine, host.PressDeploy());
-            Assert.AreEqual(MapPhase.District, host.Map.Phase);
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            Assert.IsNull(host.PressDeploy()); Assert.IsTrue(host.Map.IsReady(0)); Assert.AreEqual(MapPhase.District, host.Map.Phase, "one vote of two drops nobody");
+            Relay(); Assert.AreEqual("DEPLOY · 1/2 READY", Words(guest.DeployButton));
+            Assert.AreEqual("WAITING ON BO", Words(host.DeployButton));
+            Assert.IsNull(host.PressDeploy()); Assert.IsFalse(host.Map.IsReady(0), "pressed again: the vote is taken back");
+        }
+
+        [Test] public void AGuestsVote_ReachesTheHostsMap()
+        {
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            Assert.IsNull(guest.PressDeploy()); Assert.IsTrue(host.Map.IsReady(1));
+            Assert.IsTrue(guest.Map.IsReady(1), "the host's answer came back");
+            Assert.IsTrue(host.Map.AllReady(0b10)); Assert.IsFalse(host.Map.AllReady(0b11));
+        }
+
+        [Test] public void TheRoomsCountdown_RushesAndBlacksEveryMap_AndACancelBringsThemBack()
+        {
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            host.PressDeploy(); guest.PressDeploy();
+            Assert.AreEqual(RoomDeploy.Start, host.Map.RoomCall(0b11, false, host.RoomCanDeploy));
+            host.CoopStart(); Relay();
+            Assert.AreEqual(MapPhase.Deploying, guest.Map.Phase); Assert.IsTrue(guest.World.Busy, "the guest rushes too");
+            Settle(); Assert.Greater(guest.BlackAlpha + 0.001f, 0f);
+            guest.SetCountdown(2.2, "OP 1 · UNDERCITY · LIBERATION"); StringAssert.StartsWith("DROPPING IN 3", guest.DropText.text);
+            host.CoopCancel(); Relay(); Settle();
+            Assert.AreEqual(MapPhase.District, guest.Map.Phase); Assert.AreEqual(0f, guest.BlackAlpha, "the black lifts");
+        }
+
+        [Test] public void Esc_InTheCountdown_TakesTheVoteBack()
+        {
+            OpenBoth(); host.PressStart(); Relay(); Settle();
+            host.PressDeploy(); guest.PressDeploy(); host.CoopStart(); Relay();
+            Assert.IsTrue(guest.Back()); Assert.IsFalse(host.Map.IsReady(1), "the guest's Esc took its vote back on the host");
+        }
+
+        [Test] public void ThePilotStrip_NamesWhereEachPilotIs_AndWhoVoted()
+        {
+            var m = new CityMapState { Phase = MapPhase.District }; m.Vote(0, true); m.SetInGarage(1, true);
+            var line = CityMapScreen.StripLine(m, 0b11, s => s == 0 ? "ANA" : "BO");
+            StringAssert.Contains("P1 ANA", line); StringAssert.Contains("MAP · ", line); StringAssert.Contains("READY", line);
+            StringAssert.Contains("P2 BO", line); StringAssert.Contains("IN THE GARAGE", line);
+            Assert.AreEqual("", CityMapScreen.StripLine(m, 0, null));
+        }
+
+        [Test] public void DaosFeed_ShowsInCoop_WhenACampaignIsLoaded()
+        {
+            OpenBoth();
+            Assert.IsTrue(CityMapScreen.DaoFeedShows(hostRoot.GetComponent<HlGame>()));
+            Assert.IsFalse(CityMapScreen.DaoFeedShows(null));
         }
 
         [Test] public void APointer_OnACard_IsSentInReferenceSpace_AndDrawnThereOnThePartner()
