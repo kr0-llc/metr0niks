@@ -222,11 +222,14 @@ namespace Hardlight.Netplay
 
         void AskResync() { Frames.Reset(); Say(NetErr.Desync); Send(0, new W(MsgKind.Hash).I(-1).U(0).Done()); }
 
-        public int HostOpId, HostOpStep, HostOpAlert; public byte HostOpKind;   // the op step the host's room plays (0: none)
+        public int HostOpId, HostOpStep, HostOpAlert; public byte HostOpKind;
+        double countdownAt;
+        /// The host's countdown run on by this machine's clock since the last Lobby message said it (they come once a second; -1 none).
+        public double CountdownNow => CountdownShown < 0 ? -1 : Math.Max(0, CountdownShown - (Clock() - countdownAt));   // the op step the host's room plays (0: none)
 
         void ReadLobby(R r)
         {
-            EffectiveLevelShown = r.I(); HostLevelShown = r.I(); SeedShown = r.I(); CountdownShown = r.F();
+            EffectiveLevelShown = r.I(); HostLevelShown = r.I(); SeedShown = r.I(); CountdownShown = r.F(); countdownAt = Clock();
             int n = r.B();
             PilotList.Clear();
             for (int i = 0; i < n; i++)

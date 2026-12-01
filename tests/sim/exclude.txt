@@ -49,3 +49,4 @@ unity/Assets/Hardlight/Tests/HardlightUndercityHazeTests.cs  # does not build ou
 unity/Assets/Hardlight/Runtime/Feel/Tests/HardlightInteractFeelTests.cs  # does not build outside Unity (2026-11-29)
 unity/Assets/Hardlight/Tests/HardlightUplinkNoWaveWordsTests.cs  # does not build outside Unity (2026-11-30)
 unity/Assets/Hardlight/Tests/HardlightNetBootTests.cs  # does not build outside Unity (2026-11-30)
+unity/Assets/Hardlight/Net/MapVoteHost.cs  # does not build outside Unity (2026-12-01)

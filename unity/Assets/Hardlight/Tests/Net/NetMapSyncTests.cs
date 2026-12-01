@@ -201,6 +201,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheGuestsCountdown_RunsOnBetweenLobbyMessages()
+        {
+            var room = VotedRoom(out var c, out var v); Run(room, v, 0.1);
+            double a = c.CountdownNow; Run(room, v, 0.5);
+            Assert.Less(c.CountdownNow, a - 0.3, "it runs on by the guest's clock (Lobby messages come once a second), so it never holds on 1");
+        }
+
+        [Test]
         public void AGuestWhoLeavesInTheCountdown_NeverSendsTheHostInAlone()
         {
             var room = VotedRoom(out var c, out var v);

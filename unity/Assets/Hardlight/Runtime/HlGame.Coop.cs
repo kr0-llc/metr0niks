@@ -135,7 +135,7 @@ namespace Hardlight.Runtime
             bool handoff = coopMap && Phase == Phase.CityMap && Link != null && Link.Peer != null && Link.Peer.Phase == NetPhase.Raid;   // the countdown ended; the raid builds
             cityMap.Shared = live || handoff;
             if (handoff) { cityMap.SetCountdown(-1, "", true); if (splash.CoopLocked) splash.SetCoopLabel(Ui.CityMapScreen.CountdownWord(-1, true)); return; }
-            if (!live) { cityMap.Remote = null; cursorGate.Reset(); if (splash.CoopLocked) splash.HideCoop(); return; }
+            if (!live) { cityMap.Remote = null; cursorGate.Reset(); if (splash.CoopLocked && Phase != Phase.Raid) splash.HideCoop(); return; }
             if (coopName == null) coopName = CoopNameOf;
             cityMap.CoopName = coopName;
             if (Link.Host != null)
@@ -157,14 +157,24 @@ namespace Hardlight.Runtime
                 if (sendIntent == null) sendIntent = (k, a) => { if (Link != null && Link.Client != null) Link.Client.SendMapIntent((byte)k, (byte)Mathf.Clamp(a, 0, 255)); };
                 cityMap.Remote = sendIntent; cityMap.CoopSlot = Mathf.Max(0, cl.LocalSlot); cityMap.CoopConnected = ConnectedOf(cl.Pilots);
                 if (cl.TakeMapState(out var b) && Phase == Phase.CityMap) cityMap.TakeState(b);
-                cityMap.SetCountdown(cl.CountdownShown, Ui.LobbyScreen.MissionLine(cl.HostOpId, cl.HostOpKind));
-                CoopSplash(cl.CountdownShown, new OpStamp { OpId = cl.HostOpId, Step = cl.HostOpStep, Kind = (StepKind)cl.HostOpKind, Alert = cl.HostOpAlert }, cl.SeedShown);
+                cityMap.SetCountdown(cl.CountdownNow, Ui.LobbyScreen.MissionLine(cl.HostOpId, cl.HostOpKind));
+                CoopSplash(cl.CountdownNow, new OpStamp { OpId = cl.HostOpId, Step = cl.HostOpStep, Kind = (StepKind)cl.HostOpKind, Alert = cl.HostOpAlert }, cl.SeedShown);
             }
             var m = UnityEngine.InputSystem.Mouse.current;
             var c = Phase == Phase.CityMap && coopMap && m != null ? cityMap.PointerCursor(m.position.ReadValue()) : default;
             cursorGate.Offer(c);
             if (cursorGate.Take(Time.unscaledTimeAsDouble, out var send)) Link.Peer.SendCursor(send);
         }
+        // The room's splash lifts on the raid's first stepped frame (the host built and closed one; a guest's start handoff ended), never on
+        // the build's frozen frame; the HUD shows then.
+        void CoopSplashTick()
+        {
+            if (!splash.CoopLocked || Phase != Phase.Raid) return;
+            bool stepping = Link.Host != null ? !Link.Host.SetupHeld && Link.Host.ClosedFrames > 0 : Link.Client != null && !Link.Client.InStartHandoff;
+            if (!stepping) return;
+            splash.HideCoop(); SetHud(true);
+        }
+
         // Fix pass S2: after the rush, the room's step on the locked co-op splash over the map's black on every machine (no key drops), with
         // DROPPING IN n, then DEPLOYING until the raid shows.
         void CoopSplash(double secs, OpStamp s, int seed)
@@ -200,7 +210,8 @@ namespace Hardlight.Runtime
             run.StartNetRaid(setup, feed); StampPartners(feed);
             AfterOpStart(false);
             Phase = Phase.Raid; ended = false; endT = 0; IsPaused = false; netEndHandled = false; netAfterRaid = false; coopGarage = false; coopMap = false;
-            title.Show(false); splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(true);
+            bool coopSplash = splash.CoopLocked;           // fix pass S2: the room's splash stays, DEPLOYING, until the first frame steps (CoopSplashTick)
+            title.Show(false); if (coopSplash) splash.SetCoopLabel(Ui.CityMapScreen.CountdownWord(-1, true)); else splash.Show(false); garage.Show(false); report.Show(false); lobby.Show(false); SetHud(!coopSplash);
             run.CameraFree = false; run.Paused = false;
             run.Hud.Partner.Names = Names(feed);
             run.SimEvent -= CoopEvent; run.SimEvent += CoopEvent;   // the revive lines (G)
@@ -235,6 +246,7 @@ namespace Hardlight.Runtime
             var feed = Link.Feed;
             if (feed == null) { if (cityMap != null && cityMap.Shared) { cityMap.Shared = false; cityMap.Remote = null; } return; }
             CoopMapTick();                                 // slice D: the shared map and the cursors
+            CoopSplashTick();
             if (Phase != Phase.Raid && Campaign != null && Campaign.CoopEndPending) TakeRoomEnd();   // round 4: a crashed pilot back in the room's lobby
             if (run.NetLive) run.Hud.Partner.Pings = Pings(feed);
             if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
