@@ -16,6 +16,7 @@
 //   DESK_FIRE_URL, DESK_FIRE_TOKEN  optional HTTP fire of a routine after Submit (tools/desk/submit.mjs)
 //   DESK_RUN_URL      the manual routine's claude.ai page; after Submit the page links to it (tap Run now)
 //   DESK_AUTO=0       turn the automatic feedback intake off; DESK_AUTO_MIN (20) sets how often it checks
+//   DESK_AUTO_ANALYZE=1  also run the analysis (triage, presort, summary: tokens) on each intake; off by default, the Analyze button does it
 //   DESK_TRIAGE=0     turn the triage button off (POST /api/triage/run: claude -p reads the new reports, then commits the triage)
 //   DESK_ASK=0        turn the lore agent (POST /api/ask, `claude -p` on this PC) off
 import http from 'node:http';
@@ -362,7 +363,7 @@ async function main() {
   const boardRuns = env.DESK_TRIAGE === '0' ? null : createBoardRuns({ root: repo, store, log });
   const busyElsewhere = () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy();
   const autoMs = Math.max(2, +(env.DESK_AUTO_MIN || 5)) * 60e3;
-  const autoRef = env.DESK_AUTO === '0' || !pulse ? null : createAuto({ root: repo, store, pulse, everyMs: autoMs, log,
+  const autoRef = env.DESK_AUTO === '0' || !pulse ? null : createAuto({ analyze: env.DESK_AUTO_ANALYZE === '1', root: repo, store, pulse, everyMs: autoMs, log,
     pull: () => pullFeedbackNow(), gitPull: () => gitIn(repo)(['pull', '--ff-only', '-q', 'origin', 'main']), busy: () => submitter.busy() || triage?.busy?.() || sendPriorities.busy() || boardRuns?.busy?.() });
   if (env.DESK_PULL === '1') pull = startPullLoop(repo, after, 60e3, () => server?.desk.markDirty(), () => submitter.busy() || triage?.busy?.() || pulse?.busy?.() || sendPriorities.busy() || boardRuns?.busy?.());
   server = createDesk({ root: repo, store, submitter, triage, presort, pulse, sendPriorities, auto: autoRef, boardRuns, busyElsewhere, runUrl: /^https:\/\/claude\.ai\//.test(env.DESK_RUN_URL || '') ? env.DESK_RUN_URL : null, access, tailscale, hosts, ask: env.DESK_ASK === '0' ? null : createAsk({ root: repo }), pullState: () => pull ? { ...pull.state } : null });

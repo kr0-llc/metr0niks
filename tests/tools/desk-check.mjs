@@ -506,12 +506,14 @@ try {
   fs.writeFileSync(path.join(ar, 'feedback/human/web/20261201010000-ffff6666/report.md'), '# Feedback f\n\n- Game: sailout\n- Received: 2026-12-01T01:00:00Z\n\n## Text\n\n```\nnew one\n```\n');
   const ast = createStore(path.join(ar, 'a.json')); const acalls = [];
   const fakePulse = { busy: () => false, state: () => ast.get('pulse', 'latest') || { state: 'idle' }, start: o => { acalls.push(['pulse', o.pull]); return { state: 'running' }; } };
-  const mkAuto = o => createAuto({ root: ar, store: ast, pulse: o.pulse || fakePulse, pull: async () => { acalls.push('pull'); if (o.pullFails) throw new Error('offline'); }, gitPull: async () => { acalls.push('gitpull'); }, busy: o.busy || (() => false), everyMs: 600e3, now: () => new Date('2026-12-01T10:00:00Z') });
+  const mkAuto = o => createAuto({ analyze: o.analyze !== false, root: ar, store: ast, pulse: o.pulse || fakePulse, pull: async () => { acalls.push('pull'); if (o.pullFails) throw new Error('offline'); }, gitPull: async () => { acalls.push('gitpull'); }, busy: o.busy || (() => false), everyMs: 600e3, now: () => new Date('2026-12-01T10:00:00Z') });
   const au1 = mkAuto({}); const r1a = await au1.tick();
   ok(acalls.join() === 'pull,gitpull,pulse,false' && /analyzing 1 new/.test(r1a.result) && au1.state().lastResult.includes('analyzing') && au1.state().nextTick, 'auto: pulls, then analyzes when there are new reports (without a second pull)');
   acalls.length = 0; fs.writeFileSync(path.join(ar, 'feedback/human/web/routed.json'), JSON.stringify({ '20261201010000-ffff6666': { triage: 't', at: 'x' } }));
   ok((await au1.tick()).result === 'nothing new' && !acalls.some(c => Array.isArray(c)), 'auto: nothing new means no analysis (no Claude run)');
   fs.rmSync(path.join(ar, 'feedback/human/web/routed.json'));
+  acalls.length = 0; const aq = await mkAuto({ analyze: false }).tick();   // kr0 2026-12-01: no tokens on a timer
+  ok(/waiting; press Analyze/.test(aq.result) && !acalls.some(c => Array.isArray(c)), 'auto: by default it only pulls; the Analyze button spends the tokens');
   acalls.length = 0; const au2 = mkAuto({ busy: () => true }); ok((await au2.tick()).result === 'busy, skipped' && !acalls.length, 'auto: skips while something else is running');
   acalls.length = 0; au1.setEnabled(false); ok((await au1.tick()).result === 'off' && !acalls.length && au1.state().enabled === false, 'auto: switched off does nothing');
   au1.setEnabled(true);
