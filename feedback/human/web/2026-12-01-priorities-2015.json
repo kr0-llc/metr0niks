@@ -1,0 +1,81 @@
+{
+  "at": "2026-12-01T20:15:11.757Z",
+  "status": "new",
+  "note": "Written by the Project Desk. The coordinator passes each owner its groups, then sets \"status\": \"received\" (and received_at) here and pushes.",
+  "by_owner": [
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+      "title": "Playthrough QA and fix bugs for release",
+      "items": [
+        {
+          "id": "first-equip-frame-render-bug",
+          "title": "Frame renders incorrectly right after first equip",
+          "tier": "later",
+          "game": "hardlight",
+          "scene": "HardlightRaid",
+          "reports": [
+            "20261201195354-e30d9050"
+          ]
+        },
+        {
+          "id": "citymap-back-to-garage-button",
+          "title": "Back to garage button should look like other major action buttons",
+          "tier": "none",
+          "game": "hardlight",
+          "scene": "HardlightRaid",
+          "reports": [
+            "20261201195354-b4ff8918"
+          ]
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "first-equip-frame-render-bug",
+      "title": "Frame renders incorrectly right after first equip",
+      "kind": "bug",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "later",
+      "reports": [
+        "20261201195354-e30d9050"
+      ],
+      "count": 1,
+      "summary": "Player saw the mech frame render wrong immediately after equipping it in the garage; still open on BOARD.md pending repro.",
+      "suggested": {
+        "tier": "later",
+        "rank": 20,
+        "why": "Already tracked on BOARD.md pending repro; a minor cosmetic glitch on first equip."
+      },
+      "agreed": true
+    },
+    {
+      "id": "citymap-back-to-garage-button",
+      "title": "Back to garage button should look like other major action buttons",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "tier": "none",
+      "reports": [
+        "20261201195354-b4ff8918"
+      ],
+      "count": 1,
+      "summary": "Player wanted the BACK TO GARAGE button styled as a major pink action with a hover highlight on the garage map marker; already shipped in commit b0b17f951.",
+      "suggested": {
+        "tier": "none",
+        "rank": 26,
+        "why": "Already shipped in commit b0b17f951 (major pink button with garage-marker hover); no further action needed."
+      },
+      "agreed": true
+    }
+  ]
+}
