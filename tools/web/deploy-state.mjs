@@ -5,7 +5,7 @@
 //   publish <deployDir> <buildOut> <head> <seconds> <log>   release + link + swap + prune + state.json (result ok)
 //   fail <deployDir> <head> <seconds> <log>             records the failure, keeps the old release
 import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
-import { decide, countEditors, freeGBFromMeminfo, MIN_FREE_GB, COOLDOWN_MIN, publish, recordFailure, readState, writeState } from './deploy-lib.mjs';
+import { decide, countEditors, freeGBFromMeminfo, itchCommit, MIN_FREE_GB, COOLDOWN_MIN, publish, recordFailure, readState, writeState } from './deploy-lib.mjs';
 
 const [cmd, ...a] = process.argv.slice(2);
 const stateFile = d => path.join(d, 'state.json');
@@ -20,6 +20,10 @@ if (cmd === 'decide') {
   if (d.advance) writeState(stateFile(dir), { ...st, commit: head, checkedAt: new Date().toISOString() });  // docs-only push: nothing to build, remember the commit
   if (d.action === 'skip' && d.reason !== 'up to date') logLine(dir, `skip ${head.slice(0, 8)}: ${d.reason}`);
   console.log(d.action === 'build' ? 'build' : 'skip ' + d.reason);
+} else if (cmd === 'itch') {
+  // `butler status USER/GAME | node deploy-state.mjs itch`: the commit (short sha) on every itch channel, or an empty line
+  let t = ''; try { t = fs.readFileSync(0, 'utf8'); } catch {}
+  console.log(itchCommit(t));
 } else if (cmd === 'editors') {
   console.log(countEditors(execFileSync('ps', ['-eo', 'pid,args'], { encoding: 'utf8', maxBuffer: 1 << 28 }), a[0] || ''));
 } else if (cmd === 'publish') {
@@ -36,4 +40,4 @@ if (cmd === 'decide') {
   writeState(stateFile(dir), st);
   logLine(dir, `FAILED ${head.slice(0, 8)} after ${seconds}s (attempt ${st.failed.attempts}); old release kept; log ${log}`);
   console.log(`failure recorded (attempt ${st.failed.attempts})`);
-} else { console.error('usage: deploy-state.mjs decide|editors|publish|fail ...'); process.exit(2); }
+} else { console.error('usage: deploy-state.mjs decide|itch|editors|publish|fail ...'); process.exit(2); }

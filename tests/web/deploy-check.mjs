@@ -1,6 +1,6 @@
 // tools/web/deploy-lib.mjs and deploy-state.mjs: the decisions behind autodeploy.sh (no git, no Unity).
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
-import { decide, countEditors, recordFailure, pruneList, releaseName, publish, linkOldBuild, swapSymlink, readState, ownFiles, WATCHED, MIN_FREE_GB, freeGBFromMeminfo, MAX_ATTEMPTS } from '../../tools/web/deploy-lib.mjs';
+import { decide, countEditors, recordFailure, pruneList, releaseName, publish, linkOldBuild, swapSymlink, readState, ownFiles, WATCHED, MIN_FREE_GB, freeGBFromMeminfo, MAX_ATTEMPTS, itchVersions, itchCommit } from '../../tools/web/deploy-lib.mjs';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const H = 'a'.repeat(40), H2 = 'b'.repeat(40);
 
@@ -24,6 +24,13 @@ ok(/GB free \(needs 16\) with 2 Unity Editors/.test(decide({ commit: H, buildId:
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 3, NaN).action === 'build', 'unknown memory does not block');
 ok(decide({ commit: H, buildId: 'x' }, H2, true, 3, 20, 24).action === 'skip', 'the floor can be raised');
 ok(Math.abs(freeGBFromMeminfo('MemTotal: 131072000 kB\nMemAvailable:   33554432 kB\n') - 32) < 1e-9 && Number.isNaN(freeGBFromMeminfo('')), 'MemAvailable parsed in GB');
+// what itch already has: the VERSION column of butler status (build.sh --userversion yyyymmdd-hhmm-<sha>)
+{ const row = (ch, v) => `| ${ch.padEnd(17)} | #20707755 | ✓ #2559013 (from #2546758) | ${v.padEnd(23)} |`;
+  const t = (w, l) => ['+---+', '|      CHANNEL      |  UPLOAD   |           BUILD            |         VERSION         |', row('linux-hardlight', l), row('windows-hardlight', w), '+---+'].join('\n');
+  ok(itchVersions(t('20261201-0130-487332a95', '20261201-0130-487332a95'))['windows-hardlight'] === '487332a95', 'itch: version column parsed to the sha');
+  ok(itchCommit(t('20261201-0130-487332a95', '20261201-0130-487332a95')) === '487332a95', 'itch: both channels on one commit');
+  ok(itchCommit(t('20261201-0130-487332a95', '20261129-2128-e183c8b37')) === '', 'itch: channels differ, no single commit');
+  ok(itchCommit(t('20261201-0130-487332a95', '')) === '' && itchCommit('') === '' && itchCommit('butler: not logged in') === '', 'itch: a processing row or unreadable status gives none'); }
 // retries: 3 attempts per commit, then wait for a newer one
 let st = {}; for (let i = 1; i <= MAX_ATTEMPTS; i++) { ok(decide(st, H, true, 0).action === 'build', 'attempt ' + i); st = recordFailure(st, H, 't'); }
 ok(st.failed.attempts === 3 && decide(st, H, true, 0).action === 'skip', 'after 3 failures the same commit is not retried');

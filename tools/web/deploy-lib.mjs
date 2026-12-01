@@ -37,6 +37,25 @@ export function decide(state, head, changed, editors, freeGB, minFree = MIN_FREE
   return { action: 'build', reason: state.commit ? 'Unity inputs changed' : 'first build' };
 }
 
+// What itch already has (kr0 2026-12-01: "it shouldn't deploy the same thing twice"). statusText is `butler status USER/GAME` output;
+// each channel row's VERSION column is build.sh's --userversion, yyyymmdd-hhmm-<sha>. Returns { channel: sha } for the channels that
+// show a version (a row still processing has none).
+export const ITCH_CHANNELS = ['windows-hardlight', 'linux-hardlight'];
+export function itchVersions(statusText) {
+  const out = {};
+  for (const line of String(statusText).split('\n')) {
+    const cells = line.split('|').map(c => c.trim()); if (cells.length < 6) continue;
+    const m = cells[cells.length - 2].match(/^\d{8}-\d{4}-([0-9a-f]{7,40})$/);
+    if (cells[1] && m) out[cells[1]] = m[1];
+  }
+  return out;
+}
+// The one commit every shipped channel carries, or '' when they differ, one is missing, or the status is unreadable.
+export function itchCommit(statusText, channels = ITCH_CHANNELS) {
+  const v = itchVersions(statusText), shas = channels.map(c => v[c]);
+  return shas.every(x => x && x === shas[0]) ? shas[0] : '';
+}
+
 // Count Unity Editors in `ps -eo pid,args` text. Only lines whose program is .../Editor/Unity count (so a shell that merely mentions it does not);
 // a run whose -projectPath is `exclude` (the deploy clone's own batch build) is left out.
 export function countEditors(psText, exclude = '') {
