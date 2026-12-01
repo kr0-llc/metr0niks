@@ -11,7 +11,7 @@ namespace Metr0niks.Core
     {
         public CampaignSave Save;
         public readonly RulesProfile Rules;
-        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask; }   // GDD-D224, GDD-D233: a cut vow is lost at load
+        public Campaign(CampaignSave save, RulesProfile rules = null) { Save = save; Rules = rules ?? RulesProfile.Default; if (save != null) save.Vows &= Vows.KeptMask | CampaignSave.RelinkSpikeBit; }   // GDD-D224, GDD-D233: a cut vow is lost at load (a carried Relink spike stays)
 
         // GDD-D144, TDD-D49 (Proposed): the rules under the vows this save holds. No vows: Rules itself. The campaign's own sums (max
         // armour, the Chapel repair price) and the solo raid read this; Rules stays the base the vows apply to.
@@ -703,9 +703,35 @@ namespace Metr0niks.Core
         {
             var p = Save.OpState; if (r == null) r = Rules;
             int exposed = p != null && p.InOp ? p.Exposed & Stops.ExposedMaskAll : 0;
-            int start = CrackNow;
-            if (exposed == 0 && start == 0) return r;
-            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; });
+            int start = CrackNow, relinks = CarriesRelink ? 1 : 0;   // GDD-D240: a carried Relink spike arms the solo raid
+            if (exposed == 0 && start == 0 && relinks == 0) return r;
+            return r.With(q => { q.WeakPoints = exposed; q.CrackStart = start; q.Relinks = relinks; });
+        }
+
+        // ---- the Relink spike (GDD-D162, GDD-D240, kr0 2026-12-01: "Bazaar only"): a fixed card beside the stall's weapon, a flat cheap price,
+        // one carried, kept across missions, ops and a lost op until it fires; never in a Chapel. Solo only for now (the co-op jack is backlog).
+
+        public bool CarriesRelink => Save != null && (Save.Vows & CampaignSave.RelinkSpikeBit) != 0;
+        public int RelinkPrice => Math.Max(0, Rules.RelinkPrice);
+        /// <summary>True while the stall shows the Relink card: the stall is open this visit (a solo Bazaar, not walked on).</summary>
+        public bool RelinkOnSale => StallOpen;
+
+        /// <summary>Buys a Relink spike at the stall: pays RelinkPrice and carries it. It takes no goods slot and never closes the stall. Null or why not.</summary>
+        public string BuyRelink()
+        {
+            if (!StallOpen) return "the stall is closed";
+            if (CarriesRelink) return "you already carry one";
+            if (Save.Bank < RelinkPrice) return "not enough scrap";
+            Save.Bank -= RelinkPrice; Save.Vows |= CampaignSave.RelinkSpikeBit;
+            return null;
+        }
+
+        /// <summary>The carried spike fired in a solo raid (Mech.RelinkUsed): it is spent at once, whatever happens after (a lost mission, a quit, a
+        /// crash), GDD-D162 (6). True when one was dropped (save the file).</summary>
+        public bool SpendRelink()
+        {
+            if (!CarriesRelink) return false;
+            Save.Vows &= ~CampaignSave.RelinkSpikeBit; return true;
         }
 
         // ---- the Night Bazaar (GDD-D153 (7), slice 3): Dao's stall. Up to three goods the pilot lacks, each bought once, as many as the bank

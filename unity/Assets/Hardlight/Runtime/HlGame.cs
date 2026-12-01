@@ -406,6 +406,7 @@ namespace Hardlight.Runtime
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
                 if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
+                SpendRelinkIfFired();        // GDD-D240: a fired Relink spike is spent at once, whatever happens after
                 TrainedTick();               // GDD-D213: the Trained bit once First Light's beats end, are skipped or the raid ends
                 if (ended) { run.Paused = true; if ((endT += Time.unscaledDeltaTime) > 1.6f) ShowReport(); }
                 else if (run.NetLive) { run.Paused = false; RoomEdges(); run.InputMuted = IsPaused; }   // net play: the room's pause holds the frames (GDD-D139); my open menu on a running room mutes my mech
@@ -702,6 +703,16 @@ namespace Hardlight.Runtime
             bool grew = Campaign.CollectTorn(raid.PropagandaCuts(run.LocalIdx));
             grew |= Campaign.CollectKilled(CampaignExtensions.KillsFiled(raid, run.LocalIdx));   // kr0 2026-11-23: monsters follow posters (filed at the kill; no bonus)
             if (grew) Save(Campaign.Save);
+        }
+
+        /// GDD-D240: the Relink spike fired in this solo raid (Mech.RelinkUsed): drop it from the save now, so a lost mission, a quit or a crash after
+        /// it cannot keep it (GDD-D162 (6)). A co-op raid never gives a charge, so there is nothing to spend there.
+        void SpendRelinkIfFired()
+        {
+            if (Campaign == null || run == null || run.Raid == null || run.NetLive) return;
+            var ms = run.Raid.Mechs; int i = run.LocalIdx;
+            if (i < 0 || i >= ms.Count || !ms[i].RelinkUsed) return;
+            if (Campaign.SpendRelink()) Save(Campaign.Save);
         }
 
         /// True when the raid on now files nothing at the tear or the kill (CollectsNothing with this raid's dev latch); the feel cards read it.
