@@ -28,6 +28,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { ROOT, loadLore, loadContent, loadArt, splitFrontMatter } from '../rag/lib.mjs';
+import { parseBacklog } from '../desk/backlog.mjs';
 
 const rd = p => fs.readFileSync(path.join(ROOT, p), 'utf8').split(String.fromCharCode(13)).join('');
 const exists = p => fs.existsSync(path.join(ROOT, p));
@@ -58,6 +59,7 @@ export const KINDS = {
   audio:    { label: 'Listen',      options: ['keep', 'fix', 'drop'] },
   gallery:  { label: 'All art',     options: ['ok', 'fix', 'retire'] },
   mesh:     { label: '3D model',    options: ['ok', 'fix', 'retire'] },
+  backlog:  { label: 'Backlog',     options: ['archive', 'kick off'] },
   'lore-fact': { label: 'Lore fact', options: ['accept', 'change', 'reject'] },
   'text-line': { label: 'Text line', options: ['accept', 'change', 'reject'] },
 };
@@ -220,6 +222,15 @@ function textItems() {
       parts: parts.map(x => x.id), source: p, lore_ids: [...new Set(lines.flatMap(l => l.grounded_in || []))], rev: hash(rd(p)),
     }, ...parts];
   });
+}
+
+// design/backlog.md: every ranked row and every section row is an item kr0 can archive or kick off, with a note (kind backlog).
+function backlogItems() {
+  if (!exists('design/backlog.md')) return [];
+  const b = parseBacklog(rd('design/backlog.md')), out = [];
+  for (const r of b.ranked) out.push({ id: r.id, kind: 'backlog', title: r.item, ask: clip(r.why, 600), detail: `Rank ${r.rank}${r.section ? ' · ' + r.section : ''}${r.serves.length ? ' · serves ' + r.serves.join(', ') : ''}${r.status ? ' · ' + r.status : ''}`, status: '', group: 'backlog', source: 'design/backlog.md', rev: hash(JSON.stringify([r.item, r.why, r.rank, r.serves])) });
+  for (const s of b.sections) for (const i of s.items) out.push({ id: i.id, kind: 'backlog', title: i.item, ask: clip(i.rule, 600), detail: s.title, status: '', group: 'backlog', source: 'design/backlog.md', rev: hash(JSON.stringify([s.title, i.item, i.rule])) });
+  return out;
 }
 
 function decisionItems() {
@@ -509,7 +520,7 @@ export function suggestTags(it) {
   const add = s => { s = slug(String(s)).replace(/-+/g, '-'); if (s && s.length > 1 && s.length < 24 && !STOP.has(s) && !/^\d+$/.test(s)) t.add(s); };
   const hay = [it.title, it.source, it.ask, it.detail, it.status, it.group, ...(it.images || []).slice(0, 3), ...(it.models || [])].join(' ');
   if (['sound', 'sheet', 'board', 'audio'].includes(it.kind) || /hardlight|\bHl[A-Z]|netsight|blackout|bandwidth|uplink|extraction/i.test(hay)) add('hardlight');
-  add({ art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', audio: 'audio', gallery: 'capture', mesh: '3d' }[it.kind]);
+  add({ backlog: 'backlog', art: 'concept-art', canon: 'canon', lore: 'lore', text: 'text', decision: 'decision', question: 'question', sheet: 'reference', board: 'ink', sound: 'sound', audio: 'audio', gallery: 'capture', mesh: '3d' }[it.kind]);
   if (it.group && it.group !== 'other') add(it.group);
   if (it.ui) add('ui');
   for (const id of it.lore_ids || []) { const [type, name] = String(id).split('.'); if (name) add(name); add(type); }
@@ -558,7 +569,7 @@ export function videoUploads(items, assets) {
 
 export function collect({ caps = true } = {}) {
   const o = owners();
-  const items = [...artItems(loadArt(), caps), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(caps), ...meshItems(), ...audioItems()];
+  const items = [...artItems(loadArt(), caps), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(caps), ...meshItems(), ...audioItems(), ...backlogItems()];
   for (const it of items) if (!it.parent) { it.tags_suggested = suggestTags(it); it.owner = ownerOf(it.id, o); }
   const byId = new Map(items.map(i => [i.id, i]));
   for (const it of items) if (it.parent) it.owner = byId.get(it.parent)?.owner || null;
@@ -726,6 +737,7 @@ function list() {
   const items = collect();
   for (const k of Object.keys(KINDS)) {
     const list = items.filter(i => i.kind === k && (!i.parent || i.transcribed));
+    if (k === 'backlog') list.splice(0, list.length, ...list.filter(i => i.transcribed));   // 90 rows: only the ones kr0 marked
     if (!list.length || k === 'canon' || k === 'gallery' || k === 'mesh') continue;
     console.log(`\n## ${KINDS[k].label} (${list.length})`);
     for (const i of list) console.log(`- ${i.id}  ${i.title}${i.transcribed ? `  [kr0: ${i.transcribed.mark || ''} ${i.transcribed.note ? '"' + clip(i.transcribed.note, 80) + '"' : ''}]` : ''}  (${i.source})`);

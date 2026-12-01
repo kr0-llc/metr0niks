@@ -382,6 +382,7 @@ try {
 {
   const pj = parseTriage('Here it is:\n```json\n{"summary":"two","md":"## Blocker\\nNone.","groups":[{"id":"Hud Clutter!","title":"HUD clutter","kind":"ux","reports":["aaaa1111x","zzz-not-here"],"summary":"s"},{"id":"bad","reports":"no"}]}\n```');
   ok(pj.md.startsWith('## Blocker') && pj.groups.length === 1 && pj.groups[0].id === 'hud-clutter' && pj.groups[0].reports[0] === 'aaaa1111x' && pj.groups[0].kind === 'ux', 'triage: JSON is read out of a code fence, ids slugged, bad groups dropped');
+  ok(parseTriage('{"md":"x","groups":[{"id":"a","game":"sailout","scene":"S.unity","reports":["aaaaaaaa"]}]}').groups[0].scene === 'S.unity', 'triage: group game and scene are parsed');
   assert.throws(() => parseTriage('no json here'), /no JSON/); assert.throws(() => parseTriage('{"groups":[]}'), /no "md"/); n += 2;
   const tr = fs.mkdtempSync(path.join(os.tmpdir(), 'triage-'));
   const torigin = path.join(tr, 'origin.git'), tclone = path.join(tr, 'clone'), tother = path.join(tr, 'other');
@@ -389,16 +390,18 @@ try {
   sh2(tr, 'init', '-q', '--bare', '-b', 'main', torigin); sh2(tr, 'clone', '-q', torigin, tother); sh2(tother, 'checkout', '-q', '-b', 'main');
   const wr = (p, t) => { fs.mkdirSync(path.dirname(path.join(tother, p)), { recursive: true }); fs.writeFileSync(path.join(tother, p), t); };
   const rr = (id, text) => `# Feedback ${id}\n\n- Surface: web\n- Build: b\n- Level: 1\n- Box: none\n- Received: 2026-12-01T01:00:00Z\n\n## Text\n\n\`\`\`\n${text}\n\`\`\`\n`;
-  wr('feedback/human/web/20261201010000-aaaa1111x/report.md', rr('a', 'the hud covers the map'));
+  wr('feedback/human/web/20261201010000-aaaa1111x/report.md', rr('a', 'the hud covers the map').replace('- Surface: web', '- Surface: web\n- Game: sailout\n- Scene: Convoy.unity\n- Kind: bug\n- Platform: WebGL'));
+  wr('feedback/routes.json', JSON.stringify({ routes: [{ game: 'sailout', thread: 'cmsg_sail', title: 'SailOut owner' }] }));
   wr('feedback/human/web/20261201010000-bbbb2222y/report.md', rr('b', 'please add a map legend'));
   wr('feedback/human/web/routed.json', '{}\n'); wr('review/marks.json', '{"marks":{}}\n');
   sh2(tother, 'add', '-A'); sh2(tother, 'commit', '-q', '-m', 'reports'); sh2(tother, 'push', '-q', 'origin', 'main');
   sh2(tr, 'clone', '-q', torigin, tclone);
   const seen = [];
-  const run = async prompt => { seen.push(prompt); return { text: JSON.stringify({ summary: 'two new', md: '## Blocker\nNone.\n\n## UX\n| Item | Id | Player\'s words | Notes |\n| --- | --- | --- | --- |\n| HUD | aaaa1111x | "the hud covers the map" | |', groups: [{ id: 'hud-and-map', title: 'HUD over the map', kind: 'ux', reports: ['20261201010000-aaaa1111x', '20261201010000-bbbb2222y'], summary: 'two players' }] }) }; };
+  const run = async prompt => { seen.push(prompt); return { text: JSON.stringify({ summary: 'two new', md: '## Blocker\nNone.\n\n## UX\n| Item | Id | Player\'s words | Notes |\n| --- | --- | --- | --- |\n| HUD | aaaa1111x | "the hud covers the map" | |', groups: [{ id: 'hud-and-map', title: 'HUD over the map', kind: 'ux', game: 'sailout', scene: 'Convoy.unity', reports: ['20261201010000-aaaa1111x', '20261201010000-bbbb2222y'], summary: 'two players' }] }) }; };
   const tri = createTriage({ root: tclone, run, now: () => new Date('2026-12-01T07:40:00Z') });
   const r1 = await tri();
   ok(r1.ok && r1.count === 2 && r1.groups === 1 && seen.length === 1 && /the hud covers the map/.test(seen[0]) && !/--tools/.test(seen[0]), 'triage: the new reports go to Claude, one run');
+  ok(/game sailout \| scene Convoy\.unity \| kind bug \| platform WebGL/.test(seen[0]) && /game web \| scene \? \| kind n\/a/.test(seen[0]) && /Group within one game/.test(seen[0]), 'triage: the prompt carries game, scene, kind and platform (an old report falls back to its surface)');
   ok(fs.existsSync(path.join(tclone, 'feedback/human/web/2026-12-01-triage-desk.md')) && fs.existsSync(path.join(tclone, 'feedback/human/web/2026-12-01-triage-desk-groups.json')), 'triage: writes the triage and the groups file');
   const rj = JSON.parse(fs.readFileSync(path.join(tclone, 'feedback/human/web/routed.json'), 'utf8'));
   ok(rj['20261201010000-aaaa1111x'].triage === '2026-12-01-triage-desk.md' && Object.keys(rj).length === 2, 'triage: every report it read is marked routed');
@@ -406,6 +409,7 @@ try {
   ok(/triage 2 web report/.test(sh2(tother, 'log', '-1', '--format=%s')) && fs.existsSync(path.join(tother, 'feedback/human/web/2026-12-01-triage-desk.md')), 'triage: committed and pushed to main');
   const fi = feedbackIndex(tclone);
   ok(fi.groups.length === 1 && fi.groups[0].title === 'HUD over the map' && fi.groups[0].count === 2 && fi.counts.unrouted === 0, 'the feedback index reads the groups');
+  ok(fi.groups[0].game === 'sailout' && fi.groups[0].scene === 'Convoy.unity' && fi.groups[0].owner.thread === 'cmsg_sail', 'a group keeps its game and scene and gets its owner from routes.json');
   const r2 = await tri(); ok(r2.count === 0 && seen.length === 1, 'triage: nothing new, no run');
   const bad = createTriage({ root: tclone, run: async () => ({ text: 'nothing' }) });
   const wr2 = (p, t) => { fs.mkdirSync(path.dirname(path.join(tclone, p)), { recursive: true }); fs.writeFileSync(path.join(tclone, p), t); };
@@ -435,6 +439,9 @@ try {
   ok(bl.updated === 'Dec 1, 2026' && bl.ranked.length === 3 && bl.ranked[0].section === 'Paused branches' && bl.ranked[0].status === 'paused' && bl.ranked[1].serves.join() === 'New garage,Breaker looks' && bl.ranked[1].status === 'deprioritized' && bl.ranked[2].serves.length === 0 && bl.ranked[2].status === 'later', 'backlog: ranked rows, sections, goals and statuses');
   ok(bl.sections.length === 2 && bl.sections[0].rows === 2 && bl.sections[1].status === 'on hold' && bl.goals.join() === 'Hazards,New garage,Breaker looks', 'backlog: sections count rows; a heading can say on hold');
   const real = backlogIndex(ROOT); ok(real.ranked.length >= 8 && real.sections.length >= 5 && real.goals.length >= 3, 'backlog: the real design/backlog.md parses');
+  const bi = collect().filter(i => i.kind === 'backlog');
+  ok(bi.length >= 50 && new Set(bi.map(i => i.id)).size === bi.length && bi.every(i => /^bl-[a-z0-9-]+$/.test(i.id) && i.title && i.rev) && bi.some(i => i.id.includes('--')), 'backlog: every ranked and section row is a markable item with a unique id');
+  ok(real.ranked.every(r => r.id && bi.some(i => i.id === r.id)) && real.sections.every(s => s.items.every(i => bi.some(x => x.id === i.id))), 'backlog: the API ids match the review items');
   const pr = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-'));
   fs.mkdirSync(path.join(pr, 'feedback/human/web'), { recursive: true });
   fs.writeFileSync(path.join(pr, 'feedback/human/web/2026-12-01-triage-desk-groups.json'), JSON.stringify({ triage: 't.md', at: 'x', groups: [{ id: 'g1', title: 'G1', kind: 'ux', reports: ['r1'], summary: 's' }] }));

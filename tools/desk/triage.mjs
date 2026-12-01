@@ -8,11 +8,11 @@ import { feedbackIndex } from './feedback.mjs';
 import { runClaude } from './ask.mjs';
 import { gitIn } from './submit.mjs';
 
-export const TRIAGE_RULES = `You triage player feedback for the Metr0niks project (a co-op mech game). Input: new reports from the game's feedback button. Each has an id, surface, build, level, and the player's own words. Kr0 owns every decision; you never decide a rule, you flag it.
+export const TRIAGE_RULES = `You triage player feedback for the Metr0niks project (a co-op mech game). Input: new reports from the game's feedback button. Each has an id, game (hardlight, hardlight-lab, sailout or foundrylab; older reports only have a surface, which stands in for the game), scene, kind (bug, look, level, mech, idea or n/a; the player's own tag, a hint and not the truth), platform, build, level, and the player's own words. Kr0 owns every decision; you never decide a rule, you flag it.
 Write the triage as ONE JSON object and nothing else, with keys:
 "summary": one sentence on the new reports.
 "md": the triage as Markdown with these sections in this order: "## Blocker" (or "None."), "## Bugs" (a table: Item | Id | Player's words | Notes), "## UX" (same table), "## Rule asks (kr0 decides; flagged, not decided)" (bullets), "## Duplicates" (bullets, which ids are one theme). Quote the player's words exactly. Use the short id (last 8 characters) as Id.
-"groups": a list of request groups for prioritization. Each: {"id": kebab-case slug, "title": a short phrase in the player's terms, "kind": one of "feature", "bug", "ux", "blocker", "rule", "performance", "content", "other", "reports": [the full report ids], "summary": one sentence}. Group the reports that are one theme together; a report can belong to one group only.
+"groups": a list of request groups for prioritization. Each: {"id": kebab-case slug, "title": a short phrase in the player's terms, "kind": one of "feature", "bug", "ux", "blocker", "rule", "performance", "content", "other", "reports": [the full report ids], "summary": one sentence}. Group the reports that are one theme together; a report can belong to one group only. Group within one game: never mix games in a group unless one fix serves both, and then say so in the summary. Give every group a "game" (the game its reports share) and, when they all share one, a "scene"; the owner thread is found from them. Use scene and platform to tell a real bug from a one-off (the same bug on several platforms is stronger). Name the game in the md tables' Notes column.
 Write kr0 and Metr0niks with a zero.`;
 
 // Pulls the JSON object out of Claude's answer (it may wrap it in a code fence).
@@ -24,12 +24,13 @@ export function parseTriage(text) {
   const groups = Array.isArray(j.groups) ? j.groups.filter(g => g && typeof g.id === 'string' && Array.isArray(g.reports)).map(g => ({
     id: String(g.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60), title: String(g.title || g.id).slice(0, 120),
     kind: ['feature', 'bug', 'ux', 'blocker', 'rule', 'performance', 'content', 'other'].includes(g.kind) ? g.kind : 'other',
+    game: String(g.game || '').slice(0, 40), scene: String(g.scene || '').slice(0, 80),
     reports: g.reports.map(String).filter(x => /^[0-9A-Za-z_-]{6,80}$/.test(x)), summary: String(g.summary || '').slice(0, 400) })) : [];
   return { summary: String(j.summary || ''), md: j.md, groups };
 }
 
 export function triagePrompt(reports) {
-  const body = reports.map(r => `--- report ${r.id} | surface ${r.surface || '?'} | build ${r.build || '?'} | level ${r.level || '?'} | box ${r.box || 'none'}\n${String(r.text || '').slice(0, 1200)}`).join('\n\n');
+  const body = reports.map(r => `--- report ${r.id} | game ${r.game || r.surface || '?'} | scene ${r.scene || '?'} | kind ${r.kind || 'n/a'} | platform ${r.platform || '?'} | build ${r.build || '?'} | level ${r.level || '?'} | box ${r.box || 'none'}\n${String(r.text || '').slice(0, 1200)}`).join('\n\n');
   return `${TRIAGE_RULES}\n\n# New reports (${reports.length})\n\n${body}`;
 }
 
