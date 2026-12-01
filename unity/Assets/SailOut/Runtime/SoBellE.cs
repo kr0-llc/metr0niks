@@ -28,6 +28,7 @@ namespace SailOut
         {
             public GameObject Go; public TrailRenderer Trail; public Kind Kind;
             public Vector3 Pos, Dir; public float Speed, Life, Radius, BlastR, BlastD; public Vector3 Vel; public bool Live;
+            public SoMob Home; public float Age;          // B-1: a Perfect lock's rocket steers at its mob
         }
         class Fx
         {
@@ -52,12 +53,26 @@ namespace SailOut
         float sawCd, sawAnim, rocketCd, artyCd, salvoLeft, salvoT, hitMark, backCd, backT, reloadAt = -1f;
         int backLeft;
         bool arty, wasLocked;
+        // B-1: the rocket lock (RMB): hover picks the mob nearest the aim ray; a press on one starts the ring; the release grades it
+        public SoMob Hover, LockMob;
+        public bool Locking { get; private set; }
+        public float LockT { get; private set; }
+        public SoGrade LastGrade { get; private set; }
+        public float GradeT { get; private set; }           // seconds since the last release (the stamp)
+        public Vector3 GradeAt { get; private set; }
+        public int LockSeq { get; private set; }            // counts presses, releases and cancels; views key their cues on it
+        public event System.Action<SoGrade, SoMob> OnRelease;   // hook for the juice (J-4)
+        public event System.Action<SoMob> OnLockStart;
+        public event System.Action<Vector3, bool> OnRocketHit;  // where a rocket exploded, and whether it was a homed Perfect one
+        SoGrade salvoGrade; SoMob salvoMob; Vector3 salvoPoint;
+        [System.NonSerialized] public bool TestLockPress, TestLockHold; [System.NonSerialized] public float TestReleaseAt;   // test seam for the lock: press for one frame, hold while true
         Vector3 lastPos; float rebuildAt = -1f;
         Material fxMat; Material targetMat;
         Transform root;
         GUIStyle title, body, key;
 
         public bool UsingArty => arty;
+        public bool HitMarkOn => hitMark > 0f;
         public float RocketLeft => Mathf.Max(0f, rocketCd);
         public float ArtyLeft => Mathf.Max(0f, artyCd);
         public float BackLeft => Mathf.Max(0f, backCd);
@@ -80,6 +95,7 @@ namespace SailOut
             foreach (var r in GetComponentsInChildren<Renderer>(true))
                 if (r.name.StartsWith("BW_MRL_Rockets_") && int.TryParse(r.name.Substring(15), out int n) && n >= 1 && n <= 16) pods[n - 1] = r;
             fxMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoftDot() };
+            if (!GetComponent<SoLockFx>()) gameObject.AddComponent<SoLockFx>().Bell = this;   // J-4: the lock's tones, punch and shockwave
             lastPos = transform.position;
             BuildFx();
         }
@@ -108,7 +124,7 @@ namespace SailOut
             bool locked = Cursor.lockState == CursorLockMode.Locked;
             bool down = SoHealth.Player && SoHealth.Player.Down;
             bool armed = !Mech || Mech.Armed;   // P-1: the other frames carry no weapons
-            bool can = armed && !down && Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy);
+            bool can = armed && !down && Mech && Mech.Controlled && ((locked && wasLocked && m != null) || TestSaw || TestHeavy || TestLockHold || TestLockPress);
             wasLocked = locked;
             sawCd -= dt; sawAnim -= dt; rocketCd -= dt; artyCd -= dt; hitMark -= dt; backCd -= dt; backT -= dt;
             for (int i = 0; i < 16; i++) if (pods[i] && !pods[i].enabled && Time.time >= podBack[i]) pods[i].enabled = true;
@@ -121,12 +137,30 @@ namespace SailOut
             if (can)
             {
                 if ((TestSaw || m != null && m.leftButton.isPressed) && sawCd <= 0f) FireSaw();
-                if (TestHeavy || m != null && (m.rightButton.wasPressedThisFrame || m.rightButton.isPressed))
+                bool press = TestLockPress || (m != null && m.rightButton.wasPressedThisFrame);
+                bool held = (TestLockHold && !(TestReleaseAt > 0f && LockT >= TestReleaseAt)) || (m != null && m.rightButton.isPressed);
+                TestLockPress = false;
+                if (arty) { if (TestHeavy || (m != null && m.rightButton.isPressed)) { if (artyCd <= 0f) FireArty(); } }
+                else
                 {
-                    if (arty) { if (artyCd <= 0f) FireArty(); }
-                    else if (rocketCd <= 0f && salvoLeft <= 0f) { salvoLeft = RocketSalvo; salvoT = 0f; rocketCd = RocketCooldown / SoOverdrive.FireRate; PlayPose("Arty_Shot_U"); }
+                    bool ready = rocketCd <= 0f && salvoLeft <= 0f && !Locking;
+                    if (TestHeavy && ready) StartSalvo(SoGrade.None, default);
+                    else if (press && ready)
+                    {
+                        if (Hover.Valid && Hover.Alive) BeginLock(Hover);
+                        else StartSalvo(SoGrade.None, default);    // nothing hovered: the blind salvo, as before
+                    }
+                }
+                if (Locking)
+                {
+                    LockT += dt;
+                    if (!LockMob.Alive) EndLock(true);             // the mob died under the ring: a Miss fires
+                    else if (!held || LockT >= SoLockRules.AutoFire) EndLock(true);
                 }
             }
+            else if (Locking) EndLock(false);                      // the pause menu, a down pilot or a frame switch cancels the ring
+            GradeT += dt;
+            Hover = armed && !arty && !down && Mech && Mech.Controlled && View ? SoMob.Pick(View.position, View.forward, 300f, Mask) : default;
             if (armed && !down && Mech && Mech.Controlled && backCd <= 0f && backLeft <= 0 && (TestBack || (locked && wasLocked && k != null && !SoInput.Blocked && k.gKey.wasPressedThisFrame)))
             {
                 TestBack = false;
@@ -148,6 +182,29 @@ namespace SailOut
 
             Step(dt);
             TickFx(dt);
+        }
+
+        void BeginLock(SoMob m)
+        {
+            Locking = true; LockT = 0f; LockMob = m; LockSeq++;
+            OnLockStart?.Invoke(m);
+        }
+
+        void EndLock(bool fire)
+        {
+            if (!Locking) return;
+            Locking = false; LockSeq++;
+            if (!fire) return;
+            var g = SoLockRules.Grade(TestReleaseAt > 0f ? TestReleaseAt : LockT);   // the test seam grades the exact time it asks for, whatever the frame rate
+            LastGrade = g; GradeT = 0f; GradeAt = LockMob.Alive ? LockMob.Point : AimPoint();
+            StartSalvo(g, LockMob);
+            OnRelease?.Invoke(g, LockMob);
+        }
+
+        void StartSalvo(SoGrade g, SoMob mob)
+        {
+            salvoLeft = RocketSalvo; salvoT = 0f; salvoGrade = g; salvoMob = mob; salvoPoint = mob.Valid ? mob.Point : default;
+            rocketCd = RocketCooldown / SoOverdrive.FireRate; PlayPose("Arty_Shot_U");
         }
 
         Vector3 AimPoint()
@@ -191,10 +248,21 @@ namespace SailOut
             int i = podIdx; podIdx = (podIdx + 1) % 16;
             Vector3 from = pods[i] ? pods[i].bounds.center : transform.position + Vector3.up * 3f;
             if (pods[i]) { pods[i].enabled = false; podBack[i] = Time.time + RocketCooldown; }
-            var aim = AimPoint();
+            // Perfect: at the locked mob (and the rockets steer on); Good: at where it stood at the release, unhomed; else blind
+            var aim = salvoGrade == SoGrade.Perfect && salvoMob.Alive ? salvoMob.Point : salvoGrade == SoGrade.Good ? salvoPoint : AimPoint();
             var d = aim - from; d = d.sqrMagnitude < 16f ? View.forward : d.normalized;
             from += d * 0.9f;
-            Launch(Kind.Rocket, from, Spread(d, 2.2f), RocketStart, 4f);
+            var rk = Launch(Kind.Rocket, from, Spread(d, salvoGrade == SoGrade.None ? 2.2f : 1.6f), RocketStart, 4f);
+            if (rk != null && salvoGrade != SoGrade.None)
+            {
+                rk.BlastD = RocketDamage * SoLockRules.Damage(salvoGrade);
+                if (salvoGrade == SoGrade.Perfect) rk.Home = salvoMob;
+            }
+            if (rk != null && rk.Trail)
+            {
+                rk.Trail.colorGradient = rk.Home.Valid ? SoLockFx.PerfectTrail : SoLockFx.RocketTrail;   // J-4: a Perfect rocket's trail runs cyan and bends in
+                rk.Trail.widthMultiplier = rk.Home.Valid ? 0.7f : 0.5f;
+            }
             Flash(from, new Color(1f, 0.6f, 0.2f), 0.6f, 5f, 0.12f);
             var ch = View ? View.GetComponent<SoChaseCam>() : null;
             if (ch) { ch.Punch(0.8f, Random.Range(-0.3f, 0.3f)); ch.Shake(0.18f, 0.12f); ch.Fov(2f, 0.2f); }
@@ -242,7 +310,7 @@ namespace SailOut
         {
             var s = free[(int)kind].Count > 0 ? free[(int)kind].Pop() : MakeShot(kind);
             if (s == null) return null;
-            s.BlastR = s.BlastD = 0f; s.Pos = pos; s.Dir = dir.normalized; s.Speed = speed; s.Vel = s.Dir * speed; s.Life = life; s.Live = true;
+            s.BlastR = s.BlastD = 0f; s.Home = default; s.Age = 0f; s.Pos = pos; s.Dir = dir.normalized; s.Speed = speed; s.Vel = s.Dir * speed; s.Life = life; s.Live = true;
             s.Go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(s.Dir));
             s.Go.SetActive(true);
             if (s.Trail) s.Trail.Clear();
@@ -288,6 +356,12 @@ namespace SailOut
             {
                 var s = shots[i];
                 if (!s.Live) continue;
+                s.Age += dt;
+                if (s.Kind == Kind.Rocket && s.Home.Valid && s.Home.Alive && s.Age > 0.12f)
+                {
+                    float rate = Mathf.Lerp(120f, SoLockRules.TurnRate * 1.4f, Mathf.Clamp01((s.Age - 0.12f) / 0.5f));
+                    s.Dir = SoLockRules.Steer(s.Dir, (s.Home.Point - s.Pos).normalized, rate * dt);
+                }
                 if (s.Kind == Kind.Rocket) { s.Speed = Mathf.Min(RocketTop, s.Speed + RocketAccel * dt); s.Vel = s.Dir * s.Speed; }
                 else if (s.Kind == Kind.Shell) s.Vel += Vector3.down * ArtyGravity * dt;
                 var step = s.Vel * dt;
@@ -317,7 +391,10 @@ namespace SailOut
                     Spark(at + n * 0.1f, 0.5f);
                     Hurt(col, SawDamage * SoOverdrive.Damage, at, s.Vel.normalized * 4f);
                     break;
-                case Kind.Rocket: Explode(at + n * 0.3f, RocketRadius, RocketDamage * SoOverdrive.Damage, 0.35f); break;
+                case Kind.Rocket:
+                    Explode(at + n * 0.3f, RocketRadius, (s.BlastD > 0f ? s.BlastD : RocketDamage) * SoOverdrive.Damage, s.Home.Valid ? 0.6f : 0.35f);
+                    OnRocketHit?.Invoke(at, s.Home.Valid);
+                    break;
                 case Kind.Shell: Explode(at + n * 0.3f, s.BlastR > 0f ? s.BlastR : ArtyRadius, (s.BlastD > 0f ? s.BlastD : ArtyDamage) * SoOverdrive.Damage, 0.9f); break;
             }
         }
@@ -519,15 +596,8 @@ namespace SailOut
             float sw = Screen.width / s, sh = Screen.height / s;
 
             bool armed = Mech.Armed;
-            // crosshair and hit tick
-            var c = new Vector2(sw * 0.5f, sh * 0.5f);
-            var cc = hitMark > 0f ? new Color(1f, 0.31f, 0.6f, 1f) : new Color(1f, 1f, 1f, 0.55f);
-            float gap = hitMark > 0f ? 10f : 6f;
-            if (armed)
-            {
-                Bar(new Rect(c.x - gap - 9f, c.y - 1f, 9f, 2f), cc); Bar(new Rect(c.x + gap, c.y - 1f, 9f, 2f), cc);
-                Bar(new Rect(c.x - 1f, c.y - gap - 9f, 2f, 9f), cc); Bar(new Rect(c.x - 1f, c.y + gap, 2f, 9f), cc);
-            }
+            // B-1: Bell-E's reticle, the hover brackets, the lock ring and the grade stamp (SoLockView)
+            if (armed) SoLockView.Draw(this, sw, sh, s);
 
             // damage numbers
             var cam = Camera.main;
@@ -610,6 +680,23 @@ namespace SailOut
     {
         public float Health = 150f, Max = 150f;
         public bool Down { get; private set; }
+        public static readonly List<SoTarget> All = new List<SoTarget>();   // B-1: what Bell-E's hover can pick
+        Collider[] cols;
+        void Awake() { All.Add(this); }
+        void OnDestroy() { All.Remove(this); }
+        void Cache() { if (cols == null) cols = GetComponentsInChildren<Collider>(true); }
+        public Bounds LockBounds
+        {
+            get
+            {
+                Cache(); bool any = false; var b = new Bounds(transform.position + Vector3.up * 2f, Vector3.one * 2f);
+                foreach (var c in cols) if (c && c.enabled) { if (!any) { b = c.bounds; any = true; } else b.Encapsulate(c.bounds); }
+                if (!any) { foreach (var r in GetComponentsInChildren<Renderer>()) { if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds); } }
+                return b;
+            }
+        }
+        public Vector3 LockPoint => LockBounds.center;       // B-1: where a lock aims
+        public float LockRadius => Mathf.Max(0.8f, LockBounds.extents.magnitude * 0.7f);
         Renderer[] rends;
         float flash, downT;
         Vector3 vel; float tilt;

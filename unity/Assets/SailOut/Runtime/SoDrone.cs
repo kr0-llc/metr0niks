@@ -20,6 +20,7 @@ namespace SailOut
         public Vector3 Post;
         public float FarT;                             // seconds more than 120 m from the pilot (a response unit drops in again after 10 s)
         public bool Dead { get; private set; }
+        public Vector3 LockPoint { get { var c = GetComponentInChildren<Collider>(); return c ? c.bounds.center : transform.position + Vector3.up; } }   // B-1: where a lock aims
         public bool Lifting { get; private set; }      // the stream stopped: flying up, paying nothing, gone in 2 s
         float liftT;
         public Animator Anim;
