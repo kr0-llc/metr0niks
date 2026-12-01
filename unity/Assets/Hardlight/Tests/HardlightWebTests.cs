@@ -499,6 +499,27 @@ namespace Hardlight.Tests
         public void FeedbackHotkey_WantsOnlyAQuestionMarkTypedOutsideAField(char ch, bool field, bool console, bool form, bool want)
             => Assert.AreEqual(want, FeedbackHotkey.Wants(ch, field, console, form));
 
+        // kr0 2026-12-01: F2 opens the form anywhere, the co-op lobby included; only the dev console holds it back
+        [Test]
+        public void FeedbackF2_OpensEvenWithATextFieldFocused_NotOverTheDevConsole()
+        {
+            Assert.IsTrue(FeedbackHotkey.WantsF2(true, false));
+            Assert.IsFalse(FeedbackHotkey.WantsF2(true, true), "the dev console takes every key");
+            Assert.IsFalse(FeedbackHotkey.WantsF2(false, false));
+        }
+
+        [Test]
+        public void FeedbackHotkey_LetsGoOfAnOpenThatNeverReachedTheForm()
+        {
+            float late = FeedbackHotkey.StuckAfter + 1f;
+            Assert.IsTrue(FeedbackHotkey.Stuck(true, false, false, false, late), "a stopped open frees F2 again");
+            Assert.IsFalse(FeedbackHotkey.Stuck(true, false, false, false, 0.5f), "a grab still on its way");
+            Assert.IsFalse(FeedbackHotkey.Stuck(true, true, false, false, late), "still capturing");
+            Assert.IsFalse(FeedbackHotkey.Stuck(true, false, true, false, late), "the form is up");
+            Assert.IsFalse(FeedbackHotkey.Stuck(true, false, false, true, late), "watching the form close (a sent hold)");
+            Assert.IsFalse(FeedbackHotkey.Stuck(false, false, false, false, late));
+        }
+
         [Test] public void KeyMap_SlashCannotBeBound()
         {
             Assert.IsFalse(Hardlight.Runtime.KeyMap.Allowed(UnityEngine.InputSystem.Key.Slash), "? is the feedback key");

@@ -72,11 +72,13 @@ namespace Hardlight.Runtime.Diag
         {
             var k = Keyboard.current;
             Hook(k);
-            bool f2 = k != null && k.f2Key.wasPressedThisFrame;
+            bool f2 = FeedbackHotkey.AnyF2();
             bool q = typedQuestion; typedQuestion = false;
             bool console = HlGame.DevConsoleOpen != null && HlGame.DevConsoleOpen();
             bool typing = FeedbackHotkey.TextFieldFocused();
-            if ((f2 && !console && !typing) || (q && FeedbackHotkey.Wants('?', typing, console, Open)))
+            HealStuckHotkey();
+            // kr0 2026-12-01: F2 opens the form on every screen. F2 types nothing, so a focused text field (the lobby's join box) never blocks it.
+            if (FeedbackHotkey.WantsF2(f2, console) || (q && FeedbackHotkey.Wants('?', typing, console, Open)))
                 if (!Open && !Capturing && !sending && !fromHotkey) StartCoroutine(FromHotkey());
             Poll();
             WatchHotkey();
@@ -147,9 +149,17 @@ namespace Hardlight.Runtime.Diag
         // F2 or ?: grab the frame, then open Settings on the form. The raid pauses under it (GDD-D139): solo the sim stands still; co-op
         // asks the room to pause for everyone (a refused pause keeps the menu open on a running raid with my mech muted, as before).
         // Closing the form (or Esc) resumes what it paused (WatchHotkey).
+        // A hotkey open whose coroutine was stopped part way (its object switched off, an exception in a screen it opened) would leave fromHotkey
+        // set and F2 dead until a restart: after a few seconds with no grab, no form and no watch, it lets go.
+        float hotkeySince;
+        void HealStuckHotkey()
+        {
+            if (FeedbackHotkey.Stuck(fromHotkey, Capturing, Open, watching, Time.unscaledTime - hotkeySince)) { fromHotkey = false; Debug.LogWarning("[Hardlight] feedback hotkey was stuck: reset"); }
+        }
+
         IEnumerator FromHotkey()
         {
-            fromHotkey = true;
+            fromHotkey = true; hotkeySince = Time.unscaledTime;
             yield return Grab();
             var run = HlRunner.Instance; var game = run != null ? run.Game : null;
             if (game == null) { fromHotkey = false; if (!OwnForm) Cancel(); yield break; }
@@ -237,6 +247,20 @@ namespace Hardlight.Runtime.Diag
     public static class FeedbackHotkey
     {
         public static bool Wants(char ch, bool textFieldFocused, bool consoleOpen, bool formOpen) => ch == '?' && !textFieldFocused && !consoleOpen && !formOpen;
+        /// F2 opens the form on every screen: only the dev console (which takes every key) holds it back; a focused text field does not (F2 types nothing).
+        public static bool WantsF2(bool f2Pressed, bool consoleOpen) => f2Pressed && !consoleOpen;
+        /// A hotkey open that never reached the form or its watch (the coroutine was stopped) for longer than StuckAfter seconds.
+        public static bool Stuck(bool fromHotkey, bool capturing, bool formOpen, bool watching, float since) => fromHotkey && !capturing && !formOpen && !watching && since > StuckAfter;
+        public const float StuckAfter = 3f;
+        /// F2 on any keyboard this frame (a second keyboard device, such as a gaming keyboard's macro pad, can be Keyboard.current).
+        public static bool AnyF2()
+        {
+            var cur = Keyboard.current;
+            if (cur != null && cur.f2Key.wasPressedThisFrame) return true;
+            var all = InputSystem.devices;
+            for (int i = 0; i < all.Count; i++) if (all[i] is Keyboard kb && kb != cur && kb.f2Key.wasPressedThisFrame) return true;
+            return false;
+        }
 
         /// A uGUI InputField holds the keyboard focus now.
         /// A host with its own IMGUI text fields (the Lab) says here when one has the keyboard.
