@@ -21,8 +21,22 @@ namespace Hardlight.Tests
             var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
             Assert.That(m.bounds.size.y * UndercityLandmark.HoloScale, Is.InRange(140f, 190f), "140 to 180 m tall in the world");
             Assert.That(m.bounds.size.x, Is.LessThan(UndercityLandmark.HoloWidth + 6f));
-            Assert.AreEqual(672f, UndercityLandmark.HoloAt.x, 0.01f); Assert.AreEqual(262f, UndercityLandmark.HoloAt.z, 0.01f);
-            Assert.GreaterOrEqual(UndercityLandmark.HoloAt.y, 20f, "over the plaza, never below the podium");
+            Assert.GreaterOrEqual(UndercityLandmark.HoloAt.y, 10f, "on the podium, never below it");
+        }
+
+        // Wave 1 leftovers: the figure stands on the podium slab and is whole, never floating over the terminal.
+        [Test] public void Hologram_StandsOnTheSlab_PlinthTouchesSolid_AndTheSiteIsWhole()
+        {
+            var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
+            float plinthBottom = UndercityLandmark.HoloAt.y + m.bounds.min.y * UndercityLandmark.HoloScale;
+            var g = D.Grid; int x = Mathf.FloorToInt(UndercityLandmark.HoloAt.x), z = Mathf.FloorToInt(UndercityLandmark.HoloAt.z);
+            Assert.AreEqual(UndercityLandmark.ColTop(g, x, z), plinthBottom, 0.6f, "the plinth's underside is on the slab top");
+            Assert.IsTrue(UndercityLandmark.HoloSiteOk(D), "solid under the plinth, air across the plane to the sky");
+            foreach (int seed in new[] { 4, 9, 23 })
+                Assert.IsTrue(UndercityLandmark.HoloSiteOk(new District(seed, new List<HlEvent>())), "seed " + seed);
+            var term = new Vector2(D.Level.Extract[0], D.Level.Extract[2]);
+            Assert.Greater(Vector2.Distance(new Vector2(UndercityLandmark.HoloAt.x, UndercityLandmark.HoloAt.z), term), D.Level.ExtractR + 10f, "outside the Uplink ring");
+            Assert.Greater(Vector3.Dot(UndercityLandmark.HoloFace, new Vector3(term.x - UndercityLandmark.HoloAt.x, 0f, term.y - UndercityLandmark.HoloAt.z).normalized), 0.9f, "it faces the plaza it serves");
         }
 
         [Test] public void Hologram_IsStateRedAndWhiteOnly_NoPinkNoCyan()
@@ -96,7 +110,7 @@ namespace Hardlight.Tests
             {
                 var root = UndercityLandmark.Mount(parent.transform, D);
                 Assert.NotNull(root, "the Undercity mounts it");
-                Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 100f); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
+                Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 60f, "mid-figure, over the podium"); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
                 Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 3, "the figure, one mesh of street projectors and one mesh of screens");
                 var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);

@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Dressing
         public static float StreetHoloHeight => HoloLift + (HoloFigTop - HoloFigY0) * StreetScale;
 
         // The floor a thing stands on in column (x, z): the y over its highest solid cell, ground (y 0) included; 0 when the column is empty.
-        internal static int ColTop(VoxelGrid g, int x, int z) { for (int y = g.H - 1; y >= 0; y--) if (g.Get(x, y, z) != 0) return y + 1; return 0; }
+        public static int ColTop(VoxelGrid g, int x, int z) { for (int y = g.H - 1; y >= 0; y--) if (g.Get(x, y, z) != 0) return y + 1; return 0; }
 
         /// The Liberation ring (centre x, z and radius) of the district's map mark, or false when it has none.
         public static bool LiberationRing(RaidLevel lv, out Vector2 c, out float r)

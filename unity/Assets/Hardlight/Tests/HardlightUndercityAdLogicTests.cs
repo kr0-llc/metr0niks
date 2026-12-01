@@ -114,5 +114,24 @@ namespace Hardlight.Tests
                 }
             }
         }
+
+        // Wave 1 leftovers: the podium band is State ground, so no tower, roof board, pole or wall board there is Commerce (the old census had an AdTower at about (646, 483) and a roof board at (599, 280)).
+        [Test] public void PodiumBand_HasNoCommerceBoard_OfAnyKind_OnSeed4242AndTwoMore()
+        {
+            int state = 0;
+            foreach (int seed in new[] { 4242, 4, 17 })
+            {
+                var d = new District(seed, new List<HlEvent>());
+                foreach (var b in Billboards.Place(d, seed, HlDressing.Place(d, seed)))
+                {
+                    bool podium = b.Band == Band.Podium || b.Pos.x >= d.Level.PodX;
+                    if (!podium || b.Kind == BoardKind.PasteUp) continue;
+                    if (b.Kind == BoardKind.AdTower || b.Kind == BoardKind.Rooftop || b.Kind == BoardKind.Wall || b.Kind == BoardKind.Pole)
+                    { Assert.AreEqual(Faction.State, b.Fac, "seed " + seed + ": " + b.Kind + " on the podium at " + b.Pos + " is State"); state++; }
+                    Assert.AreNotEqual(BoardKind.AdTower, b.Kind, "seed " + seed + ": the podium has no ad tower, at " + b.Pos);
+                }
+            }
+            Assert.GreaterOrEqual(state, 0);
+        }
     }
 }

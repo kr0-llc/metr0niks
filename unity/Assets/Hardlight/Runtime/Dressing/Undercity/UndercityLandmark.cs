@@ -33,9 +33,14 @@ namespace Hardlight.Runtime.Dressing
         public static bool On = true;
 
         // ---- the hologram
-        /// The figure's base centre (world metres: x, y up, z): a fixed spot over the Undercity's plaza, authored here (kr0 2026-11-23: it is part of the
-        /// plaza, not of any Uplink). Nothing reads the Uplink node, the terminal, the mission or its state; it is built whenever the district is the Undercity.
-        public static readonly Vector3 HoloAt = new Vector3(672f, 52f, 262f);
+        /// The figure's base centre (world metres: x, y up, z). Wave 1 leftovers (kr0 2026-12-01: ads and signs belong to a wall or a footing, none floats): the plinth stands on the
+        /// podium slab (HoloFootY, PodY + 1) at the plaza's west edge, 100 m west of the Uplink ring's centre (672, 262) and outside its 55 m disc, and the figure faces east, toward the plaza
+        /// it serves (HoloFace; the old figure turned to every camera, hung 32 m over the terminal and read as a free-floating sign). Nothing reads the Uplink node, the terminal, the mission
+        /// or its state; it is built whenever the district is the Undercity and HoloSiteOk finds the slab under it and air round its plane.
+        public const float HoloFootY = 21f, HoloPlinthY0 = 2f;
+        public static readonly Vector3 HoloAt = new Vector3(572f, HoloFootY - HoloPlinthY0 * HoloScale, 262f);
+        /// The way the figure's front looks (world, flat): at the plaza, east. It does not turn.
+        public static readonly Vector3 HoloFace = Vector3.right;
         /// The mesh is built 80 m tall and drawn HoloScale times larger: 160 m tall, 112 m across, so it stands over the skyline.
         public const float HoloHeight = 80f, HoloWidth = 66f, HoloScale = 2f;
         /// The dim: full strength past 60 m from the camera, DimMin of it inside 24 m (the shader's _DimFar, _DimNear, _DimMin).
@@ -367,6 +372,25 @@ namespace Hardlight.Runtime.Dressing
             return b.ToMesh("uc landmark hologram");
         }
 
+        /// True when the figure stands whole: the plinth on the podium slab (solid under every 2 m of its width, level at HoloFootY) and air over the slab across the figure's plane (its full width, a
+        /// 4 m thick slab of cells, from the foot up to the top of the grid), so no tower cuts it and nothing hides under it. Pure, on the grid.
+        public static bool HoloSiteOk(District d)
+        {
+            if (d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity || d.Grid == null) return false;
+            var g = d.Grid; var side = new Vector3(-HoloFace.z, 0f, HoloFace.x);   // along the plane
+            int foot = Mathf.RoundToInt(HoloFootY);
+            float plinthHalf = 24f * HoloScale, wide = (HoloWidth + 6f) * HoloScale * 0.5f;
+            for (float u = -wide; u <= wide + 0.01f; u += 2f)
+                for (float t = -2f; t <= 2f; t += 1f)
+                {
+                    var p = HoloAt + side * u + HoloFace * t; int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z);
+                    if (!g.InBounds(x, 0, z)) return false;
+                    if (Mathf.Abs(u) <= plinthHalf && (g.Get(x, foot - 1, z) == 0 || ColTop(g, x, z) != foot)) return false;   // the plinth rests on the slab
+                    for (int y = foot; y < g.H; y++) if (g.Get(x, y, z) != 0) return false;                                   // the plane is clear to the sky
+                }
+            return true;
+        }
+
         /// The landmark's light, for the reflection system (S3: a red wash on walls and wet streets toward the plaza, a faint red sky glow): its
         /// centre, reach and colour, set when the figure is mounted and cleared when it is not. View only; nothing in the sim reads it.
         public static bool Enabled; public static Vector3 LightPos = HoloAt + Vector3.up * (HoloHeight * HoloScale * 0.5f); public static Color LightColor = StateRed; public const float LightRange = 160f;
@@ -516,10 +540,13 @@ namespace Hardlight.Runtime.Dressing
 
             var holoMat = new Material(sh) { name = "uc holo landmark" }; holoMat.SetFloat("_Dim", 1f); holoMat.SetFloat("_DimNear", DimNear); holoMat.SetFloat("_DimFar", DimFar); holoMat.SetFloat("_DimMin", DimMin); holoMat.renderQueue = 2010; holoMat.SetFloat("_Rate", 0.3f); holoMat.SetFloat("_Base", 1.8f); holoMat.SetFloat("_WhiteBoost", 1.2f); holoMat.SetFloat("_Glow", 1.2f);
             Canon(holoMat, canon, LandmarkFine, LandmarkBaseFade, LandmarkGlitch); Cap(holoMat);
+            Enabled = false;
+            if (HoloSiteOk(d)) {
             var holo = new GameObject("hologram"); holo.transform.SetParent(root.transform, false); holo.transform.position = HoloAt; holo.transform.localScale = Vector3.one * HoloScale;
             holo.AddComponent<MeshFilter>().sharedMesh = HologramMesh(font, canon);
             Setup(holo.AddComponent<MeshRenderer>(), holoMat);
             holo.AddComponent<UndercityHologram>(); Enabled = true;
+            }
 
             var holos = LookProfile.UcHolos ? PlanHolos(d) : new List<Holo>();
             if (holos.Count > 0)
@@ -602,14 +629,12 @@ namespace Hardlight.Runtime.Dressing
         }
     }
 
-    /// Turns the figure about the vertical axis to face the camera (a flat figure that reads from every street). No collider, no rule.
+    /// Keeps the figure facing the plaza it serves (HoloFace; it no longer turns to the camera). No collider, no rule.
     public sealed class UndercityHologram : MonoBehaviour
     {
         void LateUpdate()
         {
-            var cam = Camera.main; if (cam == null) return;
-            var away = transform.position - cam.transform.position; away.y = 0f;
-            if (away.sqrMagnitude > 1e-3f) transform.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
+            transform.rotation = Quaternion.LookRotation(-UndercityLandmark.HoloFace, Vector3.up);   // the mesh's front is -z: it looks along HoloFace
         }
     }
 

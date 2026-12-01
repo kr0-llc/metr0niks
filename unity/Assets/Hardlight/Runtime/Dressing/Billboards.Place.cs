@@ -203,9 +203,12 @@ namespace Hardlight.Runtime.Dressing
         // The faction a building takes: megacorp on Megacorp-kind towers, State on every other kind; no board on None (pillars, podium base, vault).
         static bool FactionOf(in Cand k, out Faction f)
         {
-            f = k.Bk == BuildingKind.Megacorp ? Faction.Commerce : Faction.State;
+            f = CommerceBld(k) ? Faction.Commerce : Faction.State;
             return k.Bk != BuildingKind.None;
         }
+
+        /// A megacorp-kind building takes commerce boards; in the Undercity look the podium band is State ground, so a tower standing on it takes State boards (kr0 2026-12-01).
+        static bool CommerceBld(in Cand k) => k.Bk == BuildingKind.Megacorp && !(k.Band == Band.Podium && k.C != null && UcLook(k.C));
 
         static bool LockOk(Ctx c, long bkey, Faction f) => !c.Lock.TryGetValue(bkey, out var have) || have == f;
 
@@ -405,7 +408,7 @@ namespace Hardlight.Runtime.Dressing
         static void AdTower(Ctx c)
         {
             var order = new List<Cand>();
-            foreach (var k in c.Cands) if (k.Bk == BuildingKind.Megacorp && k.Dir == 1 && k.Wall >= (int)(TowerBottom + TowerH + 2)) order.Add(k);
+            foreach (var k in c.Cands) if (CommerceBld(k) && k.Dir == 1 && k.Wall >= (int)(TowerBottom + TowerH + 2)) order.Add(k);
             order.Sort((p, q) => (q.Y + q.Wall) != (p.Y + p.Wall) ? (q.Y + q.Wall).CompareTo(p.Y + p.Wall) : p.H.CompareTo(q.H));
             foreach (var k in order)
             {
@@ -687,7 +690,7 @@ namespace Hardlight.Runtime.Dressing
             if (ConeHas(c, f)) return;
             var picks = new List<(float score, int tier, Board b)>();
             foreach (var r in roofs)
-                if (InCone(c.Insert, r.B.Pos, r.B.Dir) && LockOk(c, r.K.Bkey, f) && (f == Faction.State) == (r.K.Bk != BuildingKind.Megacorp)) { var rb = r.B; rb.Bkey = r.K.Bkey; picks.Add((Axis(c, rb.Pos), 0, rb)); }
+                if (InCone(c.Insert, r.B.Pos, r.B.Dir) && LockOk(c, r.K.Bkey, f) && (f == Faction.State) == !CommerceBld(r.K)) { var rb = r.B; rb.Bkey = r.K.Bkey; picks.Add((Axis(c, rb.Pos), 0, rb)); }
             for (int i = 0; i < poles.Count; i++)
                 if (InCone(c.Insert, poles[i].B.Pos, poles[i].B.Dir)) { var pb = poles[i].B; pb.Group = i; picks.Add((Axis(c, pb.Pos), 1, pb)); }
             for (int i = 0; i < loose.Count; i++)
@@ -696,7 +699,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 var k = c.Cands[i];
                 if (!InCone(c.Insert, FaceAt(k), k.Dir)) continue;
-                if (k.Wall >= 20 && !k.Vault && k.Bk != BuildingKind.None && (f == Faction.State) == (k.Bk != BuildingKind.Megacorp) && LockOk(c, k.Bkey, f))
+                if (k.Wall >= 20 && !k.Vault && k.Bk != BuildingKind.None && (f == Faction.State) == !CommerceBld(k) && LockOk(c, k.Bkey, f))
                     picks.Add((Axis(c, FaceAt(k)), 2, new Board { Kind = BoardKind.Wall, Pos = FaceAt(k), Dir = k.Dir, Bkey = k.Bkey, Hash = k.H, StreetY = k.Y, Group = i }));
                 if (f == Faction.State && k.Wall >= 7)
                     picks.Add((Axis(c, FaceAt(k)), 3, new Board { Kind = BoardKind.PasteUp, Group = i }));
