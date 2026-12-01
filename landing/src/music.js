@@ -48,10 +48,10 @@ function ui(){b.classList.toggle('on',playing);b.classList.toggle('wait',waiting
 function fade(to,ms,done){clearInterval(timer);var from=a.volume,t0=performance.now();timer=setInterval(function(){var k=Math.min(1,(performance.now()-t0)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(timer);if(done)done()}},40)}
 function start(){var t=parseFloat(get('m0t',1));if(t>0&&isFinite(t)&&!a.currentTime)try{a.currentTime=t}catch(e){}
  a.muted=false;var p=a.play();
- if(p&&p.then){p.then(function(){playing=true;waiting=false;silent=false;fade(vol,FADE);ui();media();setTimeout(announce,900)}).catch(function(){
+ if(p&&p.then){p.then(function(){playing=true;waiting=false;silent=false;fade(vol,FADE);ui();media();annSoon()}).catch(function(){
   /* the browser blocks sound before a gesture: start silently (allowed) and unmute on the first tap, click or key */
   a.muted=true;a.volume=0;var p2=a.play();
-  if(p2&&p2.then){p2.then(function(){playing=true;silent=true;waiting=true;ui();media();arm();sarm();setTimeout(announce,900)}).catch(function(){playing=false;silent=false;waiting=true;ui();arm()})}
+  if(p2&&p2.then){p2.then(function(){playing=true;silent=true;waiting=true;ui();media();arm();sarm();annSoon()}).catch(function(){playing=false;silent=false;waiting=true;ui();arm()})}
   else{playing=false;waiting=true;ui();arm()}})}}
 function stop(){fade(0,600,function(){a.pause();playing=false;ui()})}
 var armed=false,EV=['pointerdown','keydown','touchend','click'];
@@ -78,7 +78,8 @@ function announce(){if(announced||!wready||!want)return;announced=true;if(get('m
  tx.classList.remove('on');void tx.offsetWidth;tx.classList.add('on');setTimeout(function(){tx.classList.remove('on')},6200)}
 /* on the landing the title glitches first, so the music button waits a few seconds */
 var LAND=!!document.querySelector('[data-m0land]');
-setTimeout(function(){w.classList.add('show');wready=true;if(playing||waiting)setTimeout(announce,900)},LAND?4500:1000);
+function annSoon(){setTimeout(announce,Math.max(300,(LAND?3000:2000)-performance.now()))}
+setTimeout(function(){w.classList.add('show');wready=true;if(playing||waiting)annSoon()},LAND?2200:1000);
 window.M0Music={audio:a,state:function(){return{playing:playing,want:want,vol:vol,t:a.currentTime}}};
 ui();
 if(want){a.load();start()}
