@@ -14,7 +14,7 @@ namespace Metr0niks.Sandbox.Tests
         static WorldEntry Find(System.Collections.Generic.List<WorldEntry> l, string id) => l.First(w => w.Id == id);
 
         [Test]
-        public void Worlds_ComeFromTheMapsFolder_AndFirstLightIsGreyedUntilLoadable()
+        public void Worlds_ComeFromTheMapsFolder_AndFirstLightIsLoadable()
         {
             var dir = Path.Combine(Path.GetTempPath(), "sbmaps" + System.Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
             try
@@ -25,7 +25,10 @@ namespace Metr0niks.Sandbox.Tests
                 Assert.That(Find(l, "foundry2").Label, Is.EqualTo("Foundry 2"));
                 Assert.That(Find(l, "foundry2").Map, Is.EqualTo("foundry2"));
                 Assert.That(l.Any(w => w.Id == "example"), Is.False);
-                Assert.That(Find(l, "firstlight").Disabled, Is.EqualTo(SandboxCatalogue.FirstLightNote));
+                Assert.That(Find(l, "firstlight").Pickable, Is.True);
+                Assert.That(Find(l, "firstlight").Kind, Is.EqualTo(WorldKind.FirstLight));
+                var fl = SandboxCatalogue.SpecFor(Find(l, "firstlight"), SandboxCatalogue.Missions()[0], 1);
+                Assert.That(fl.FirstLight && fl.Kind == RaidKind.Liberation, Is.True);
                 Assert.That(Find(l, "open-arena").Pickable, Is.True);
             }
             finally { Directory.Delete(dir, true); }

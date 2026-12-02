@@ -316,18 +316,6 @@ namespace Hardlight.LabTests
             Assert.That(app.NoteOpen, Is.True); Assert.That(app.Ui.Note.value, Is.EqualTo("the shin is flat"), "the draft is back in the box");
         }
 
-        [UnityTest]
-        public IEnumerator F10GoesToTheLab()
-        {
-            StartInput();
-            yield return LoadShowroom();
-            fx.Press(kb.f10Key); yield return null; fx.Release(kb.f10Key);
-            yield return Frames(8);
-            Assert.That(Object.FindFirstObjectByType<HlRunner>(), Is.Not.Null); Assert.That(Object.FindFirstObjectByType<LabPanel>(), Is.Not.Null);
-            Assert.That(Object.FindFirstObjectByType<ShowroomApp>(), Is.Null);
-            // the Lab's F10 back to the Showroom is cut (Lab redesign L2): the menu Hardlight > Play Showroom opens it
-        }
-
         // With SHOWROOM_SHOTS=1: the real menu over the 3D view, drawn at three sizes, saved to art/hardlight/showroom-ui-*.png
         [UnityTest]
         public IEnumerator SavesPicturesOfTheMenuWhenAsked()

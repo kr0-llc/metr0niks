@@ -6520,6 +6520,33 @@
       "rev": "6c1a025e",
       "at": "2026-12-02T05:45:23.431Z",
       "done": false
+    },
+    "art-asset-115": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202221416-974",
+      "rev": "c192bdc3",
+      "at": "2026-12-02T21:43:22.577Z",
+      "done": false
+    },
+    "dec-gdd-d256": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202221416-974",
+      "rev": "bd4ef890",
+      "at": "2026-12-02T21:43:47.869Z",
+      "done": false
+    },
+    "q-first-light-edges": {
+      "mark": "Change one: say which in the note",
+      "note": "there are vaults in first light. ",
+      "keep": [],
+      "submission": "sub-20261202221416-974",
+      "rev": "4af0daf3",
+      "at": "2026-12-02T22:09:35.754Z",
+      "done": false
     }
   }
 }

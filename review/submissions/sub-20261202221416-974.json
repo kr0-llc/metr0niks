@@ -1,0 +1,40 @@
+{
+  "id": "sub-20261202221416-974",
+  "at": "2026-12-02T22:14:16.974Z",
+  "status": "new",
+  "via": "desk",
+  "count": 3,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "art-asset-115",
+      "title": "ASSET-115 Foundry v2 section concept art: nine areas, three fully indoor",
+      "mark": "keep",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "art-director: move the starred images to canon (art/README.md section 5), status canon, npm run index:build"
+    },
+    {
+      "id": "dec-gdd-d256",
+      "title": "GDD-D256 (2026-12-02)",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    },
+    {
+      "id": "q-first-light-edges",
+      "title": "First Light: four edge cases to confirm",
+      "mark": "Change one: say which in the note",
+      "note": "there are vaults in first light. ",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    }
+  ]
+}

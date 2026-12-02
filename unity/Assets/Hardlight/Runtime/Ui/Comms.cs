@@ -34,6 +34,7 @@ namespace Hardlight.Runtime.Ui
         LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
         VaultRemind,                                                             // side beat (kr0 2026-12-01, 4cb4305d): a breachable vault is still shut and the local mech is hurt (under VaultHurtShare) or has gone VaultQuietSecs without a vault; at most VaultRemindMax a raid, VaultRemindGap apart; fallback words
         LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
+        FlSnipers,                                                               // side beat (kr0 2026-12-02): First Light's hunt, two cameras left and snipers drop in, Spooky J, once a raid
         FlScout, FlHuntCleared,                                                  // side beats (kr0 2026-12-02): First Light's Scout (open Netsight) and its hunt cleared (secure the area), Dz33, once a raid each; the hunt itself is silent (the strip carries the counts); words only from the lines file
         LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
@@ -154,7 +155,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
-                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.BossWipeTip: case CommsBeat.LowArmour: return KrewSpeaker.SpookyJ;
+                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.BossWipeTip: case CommsBeat.LowArmour: case CommsBeat.FlSnipers: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: case CommsBeat.TicksAgain: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
@@ -327,6 +328,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.LibIncoming: { var h = HintFor(e.A); return h != CommsBeat.None ? h : CamsNudge(e.A); }   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
                 case HlEv.FlPhase: return e.A == (int)FlPhase.Scout ? Once(CommsBeat.FlScout) : CommsBeat.None;   // kr0 2026-12-02: First Light's SCOUT: open Netsight (the hunt's own phases say nothing: the strip carries them)
                 case HlEv.FlHuntCleared: return Once(CommsBeat.FlHuntCleared);
+                case HlEv.FlSnipers: return Once(CommsBeat.FlSnipers);
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);

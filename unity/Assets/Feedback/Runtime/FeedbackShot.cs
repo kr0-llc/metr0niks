@@ -152,7 +152,7 @@ namespace Metr0niks.Feedback
                     c.SetPixels32(tex.GetPixels32()); c.Apply(false); Kill(tex); tex = c;
                 }
                 if (w == tex.width && h == tex.height) return tex;
-                var bytes = Downscale(tex.GetRawTextureData(), tex.width, tex.height, w, h);
+                var bytes = Downscale(Bytes(tex), tex.width, tex.height, w, h);
                 if (bytes == null) return tex;
                 var small = new Texture2D(w, h, TextureFormat.RGBA32, false);
                 small.LoadRawTextureData(bytes); small.Apply(false);
@@ -173,7 +173,7 @@ namespace Metr0niks.Feedback
                 for (int n = 0; n < 4; n++)
                 {
                     w = Math.Max(1, (int)(w * 0.7)); h = Math.Max(1, (int)(h * 0.7));
-                    var bytes = Downscale(t.GetRawTextureData(), t.width, t.height, w, h);
+                    var bytes = Downscale(Bytes(t), t.width, t.height, w, h);
                     if (bytes == null) return null;
                     var s = new Texture2D(w, h, TextureFormat.RGBA32, false);
                     s.LoadRawTextureData(bytes); s.Apply(false);
@@ -185,6 +185,15 @@ namespace Metr0niks.Feedback
             }
             catch (Exception) { return null; }
             finally { if (t != null) UnityEngine.Object.DestroyImmediate(t); }
+        }
+
+        /// The texture's pixels as tightly packed RGBA bytes whatever its stored format (a PNG without alpha loads as RGB24 and the Editor's
+        /// back buffer as ARGB32; GetRawTextureData read them as RGBA: kr0 2026-12-02, the channels rotated and the shot washed out pink).
+        public static byte[] Bytes(Texture2D t)
+        {
+            var px = t.GetPixels32(); var b = new byte[px.Length * 4];
+            for (int i = 0; i < px.Length; i++) { b[i * 4] = px[i].r; b[i * 4 + 1] = px[i].g; b[i * 4 + 2] = px[i].b; b[i * 4 + 3] = px[i].a; }
+            return b;
         }
 
         static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }

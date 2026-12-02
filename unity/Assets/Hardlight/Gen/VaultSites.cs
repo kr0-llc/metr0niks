@@ -226,6 +226,49 @@ namespace Hardlight.Gen
             return seen;
         }
 
+        // kr0 2026-12-02 (First Light: "we need a vault near a camera too so the players learn what a vault is"): an authored slum map has no State face the generator
+        // looks for, so its one band-2 street vault goes on any solid face (a slum lot): the door cell a mech walks to from the insertion, DoorFrom to DoorTo metres
+        // from it and DoorFromZone or more from the Liberation zone, with the stand-out cell clear; the one nearest DoorPrefer m from the insertion (ties by z then x), so the
+        // same file always gives the same door. No cameras of its own (First Light's camera 0 is put beside it, RaidFirstLight). False when no cell qualifies.
+        public const int DoorFrom = 90, DoorTo = 170, DoorFromZone = 70, DoorPrefer = 130;
+        public static bool PlaceAuthored(RaidLevel lv, int band)
+        {
+            if (lv.Route == null || lv.Grid == null || lv.VoxPerM != 1 || lv.Extract == null) return false;
+            var g = lv.Grid; var reach = Reach(lv);
+            int ix = lv.Route[0][0], iz = lv.Route[0][2], bx = -1, bz = -1; float best = float.MaxValue;
+            for (int z = 2; z < g.D - 2; z++)
+                for (int x = 2; x < g.W - 2; x++)
+                {
+                    if (!reach[z * g.W + x]) continue;
+                    float di = (float)Math.Sqrt(Dist2(x, z, ix, iz));
+                    if (di < DoorFrom || di > DoorTo || Dist2(x, z, lv.Extract[0], lv.Extract[2]) < DoorFromZone * DoorFromZone) continue;
+                    int dir = SolidDir(g, x, z);
+                    if (dir < 0 || !StandOut(g, reach, x, z, dir)) continue;
+                    float d = Math.Abs(di - DoorPrefer);
+                    if (d < best) { best = d; bx = x; bz = z; }
+                }
+            if (bx < 0) return false;
+            lv.Marks.Add(new Mark(MarkKind.Vault, bx, 0, bz, new[] { band }));
+            return true;
+        }
+
+        // WallDir for any solid face (five wide, seven high), not only a State palette's.
+        static int SolidDir(VoxelGrid g, int x, int z)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                int ox = k == 0 ? 1 : k == 1 ? -1 : 0, oz = k == 2 ? 1 : k == 3 ? -1 : 0, wx = x + ox, wz = z + oz;
+                bool ok = true;
+                for (int s = -2; s <= 2 && ok; s++)
+                {
+                    int px = wx + (oz != 0 ? s : 0), pz = wz + (ox != 0 ? s : 0);
+                    for (int y = 1; y <= 7 && ok; y++) if (px < 0 || pz < 0 || px >= g.W || pz >= g.D || g.Get(px, y, pz) == 0) ok = false;
+                }
+                if (ok) return k;
+            }
+            return -1;
+        }
+
         static bool IsWall(RaidLevel lv, int x, int y, int z) { byte c = lv.Grid.Get(x, y, z); return Array.IndexOf(Walls, c) >= 0 || c == Ink.Cream && x >= lv.AvB; }
 
         static int Dist2(int ax, int az, int bx, int bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);

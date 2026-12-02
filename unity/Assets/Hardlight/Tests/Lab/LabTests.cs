@@ -167,12 +167,6 @@ namespace Hardlight.LabTests
             Assert.That(t, Does.Contain("Animation: Breaker / Jet at 0.50 s").And.Contain("Time scale: 0.25 · god mode: on"));
         }
         [Test]
-        public void TheRunnerSwapFieldStillExists()
-        {
-            Assert.That(LabRunnerLink.Available, Is.True, "HlRunner.Raid changed shape; ask the lead for Restart(rules, waves)");
-        }
-
-        [Test]
         public void EveryAnimationClipHasANameAndALength()
         {
             foreach (var set in new[] { LabAnim.MechClips, LabAnim.DroneClips, LabAnim.WalkerClips })
@@ -243,29 +237,6 @@ namespace Hardlight.LabTests
             Assert.That(sp.HasLast, Is.True); Assert.That(sp.Unit, Is.EqualTo(LabUnit.Sniper));
             sp.ResetCount();
             Assert.That(sp.HasLast, Is.True, "the pick outlives a rebuild");
-        }
-
-        [Test]
-        public void FeedbackContext_NamesTheModePresetChangedSlidersSpawnedUnitsAndPuppet()
-        {
-            var s = new LabSession { PresetName = "say \"hi\"" }; s.Set(K("GunDmg"), 9f); s.Set(K("RingGood"), 0.5f);
-            var raid = s.Build(HlTune.Seed); var sp = new LabSpawner(); sp.Count = 2; sp.Spawn(raid, LabUnit.Drone, LabSpawner.Where.Ahead);
-            string j = LabFeedback.Json(s, LabMode.Tuning, "Walker", false, sp, raid);
-            StringAssert.Contains("\"mode\":\"tuning\"", j); StringAssert.Contains("\"preset\":\"say \\\"hi\\\"\"", j); StringAssert.Contains("\"rulesHash\":\"" + s.RulesHash() + "\"", j);
-            StringAssert.Contains("\"key\":\"GunDmg\"", j); StringAssert.Contains("\"key\":\"RingGood\"", j); StringAssert.Contains("\"live\":true", j);
-            StringAssert.Contains("\"possessing\":\"Walker\"", j); StringAssert.Contains("\"combat\":false", j); StringAssert.Contains("\"district\":\"arena\"", j);
-            StringAssert.Contains("\"units\":{\"Drone\":", j); StringAssert.Contains("\"tick\":0", j); StringAssert.Contains("\"mech\":{", j);
-            string none = LabFeedback.Json(new LabSession(), LabMode.Arena, null, true, new LabSpawner(), null);
-            StringAssert.Contains("\"possessing\":null", none); StringAssert.Contains("\"changed\":[]", none); StringAssert.DoesNotContain("tick", none);
-        }
-
-        [Test]
-        public void FeedbackForm_HasNoZipPathAndNoAddressInstructions()
-        {
-            StringAssert.DoesNotContain("zip", LabFeedback.SendLine.ToLowerInvariant());
-            StringAssert.DoesNotContain("HL_FEEDBACK_URL", LabFeedback.SendLine);
-            Assert.IsNull(typeof(LabFeedback).GetField("NoUrlLine"));
-            Assert.IsNull(typeof(LabFeedback).GetMethod("UseUrl", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic));
         }
 
         [Test]

@@ -161,31 +161,5 @@ namespace Hardlight.LabTests
             Assert.That(System.Math.Abs(e.X - x) + System.Math.Abs(e.Z - z), Is.GreaterThan(0.5f), "the walker hunts again");
         }
 
-        [Test]
-        public void Frame_RefitKeepsArmourFraction()
-        {
-            var r = ArenaRaid(); var m = r.Mechs[0];
-            m.Armor = m.MaxArmor * 0.5f; float before = m.MaxArmor;
-            LabFrame.Refit(r, 0, Slot.Core, "slag");
-            Assert.That(m.Loadout.Fitted[(int)Slot.Core], Is.EqualTo("slag"));
-            Assert.That(m.MaxArmor, Is.GreaterThan(before), "slag plating adds armour");
-            Assert.That(m.Armor / m.MaxArmor, Is.EqualTo(0.5f).Within(1e-4f));
-            LabFrame.Refit(r, 0, Slot.ArmR, "rail");
-            Assert.That(m.Stats.Gun, Is.EqualTo(GunKind.Rail));
-            Assert.That(m.Loadout.Fitted[(int)Slot.Core], Is.EqualTo("slag"), "one slot at a time");
-        }
-
-        [Test]
-        public void Frame_EverySlotOffersItsPartsAndTheStarterFirst()
-        {
-            for (int s = 0; s < Parts.SlotCount; s++)
-            {
-                var o = LabFrame.Options((Slot)s);
-                Assert.That(o[0], Is.EqualTo(Parts.Starter[s]), ((Slot)s).ToString());
-                foreach (var id in o) if (id != null) Assert.That(Parts.Get(id).Slot, Is.EqualTo((Slot)s));
-                int n = 0; foreach (var p in Parts.All) if (p.Slot == (Slot)s) n++;
-                Assert.That(o.Count, Is.EqualTo(n + (Parts.Starter[s] == null ? 1 : 0)));
-            }
-        }
     }
 }

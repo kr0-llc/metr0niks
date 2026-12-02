@@ -371,7 +371,7 @@ namespace Hardlight.Sim
         {
             float ix = inp.MoveXf, iz = inp.MoveZf, il = (float)Math.Sqrt(ix * ix + iz * iz);
             if (il > 1) { ix /= il; iz /= il; il = 1; }
-            float top = MechSpeed * p.Stats.TopSpeedMul;
+            float top = MechSpeed * p.Stats.TopSpeedMul * Rules.OverclockMove(p.Overclock, Rules.OverclockTime);   // kr0 2026-12-02: Overclock move bonus
             bool shoving = p.ShoveT > 0;   // GDD-D142: a spear shove that meets a wall this tick slams (spearWallSlam)
             if (p.ShoveT > 0) { p.ShoveT -= dt; p.Vx = p.ShoveX; p.Vz = p.ShoveZ; }
             else if (p.DashT > 0)

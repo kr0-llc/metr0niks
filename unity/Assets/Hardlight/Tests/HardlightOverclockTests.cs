@@ -35,6 +35,35 @@ namespace Hardlight.Tests
             return n;
         }
 
+        // kr0 2026-12-02: the move bonus: x1.2 for the first 2 s, then a linear fade to x1 across the rest of the 15 s buff
+        [Test]
+        public void Overclock_MoveBonusHoldsTwoSecondsThenFadesToNormal()
+        {
+            float T = P.OverclockTime;
+            Assert.AreEqual(1.2f, P.OverclockMove(T, T), 1e-5f);              // t = 0
+            Assert.AreEqual(1.2f, P.OverclockMove(T - 2f, T), 1e-5f);         // t = 2 s, still full
+            Assert.AreEqual(1.1f, P.OverclockMove((T - 2f) / 2f, T), 1e-5f);  // halfway through the fade
+            Assert.AreEqual(1f, P.OverclockMove(0f, T), 1e-5f);               // expired
+            Assert.AreEqual(1f, P.OverclockMove(-1f, T), 1e-5f);              // after
+            Assert.AreEqual(1.2f, P.OverclockMove(2f, 3f), 1e-5f);            // a 3 s buff: full for 1.5 s ...
+            Assert.AreEqual(1.1f, P.OverclockMove(0.75f, 3f), 1e-5f);         // ... then fades across the other 1.5 s
+        }
+
+        [Test]
+        public void Overclock_TopSpeedIsFasterWhileItLastsThenBackToNormal()
+        {
+            float Top(bool oc)
+            {
+                var r = Quiet(); var m = r.Mechs[0];
+                if (oc) m.Overclock = P.OverclockTime;
+                float best = 0;
+                for (int t = 0; t < 90; t++) { r.Step(new[] { Idle(m, 0, 0, 1f) }); if (m.Speed > best) best = m.Speed; }   // 1.5 s: inside the full-bonus window
+                return best;
+            }
+            float plain = Top(false), fast = Top(true);
+            Assert.AreEqual(plain * 1.2f, fast, plain * 0.02f, $"plain {plain}, overclocked {fast}");
+        }
+
         [Test]
         public void Overclock_TheRulesAreItsNamedNumbers()
         {
