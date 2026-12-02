@@ -366,12 +366,25 @@ namespace Hardlight.Tests
                 var v = HlHud.VitalsRect(new Vector2(wh.x / k, 1080f));
                 rects.Add(new Rect(v.x * k, v.y * k, v.width * k, v.height * k));                                   // vitals, R, Q and TAB caps inside
                 rects.Add(new Rect(wh.x - 340f * k, HlHud.ScrapY * k, 300f * k, 80f * k));                          // Scrap
+                var c = HlHud.CastRect(); rects.Add(new Rect(c.x * k, c.y * k, c.width * k, c.height * k));            // the cast strip (GDD-D253)
+                var rr = MinimapRadar.RectIn(new Vector2(wh.x / k, 1080f)); rects.Add(new Rect(rr.x * k, rr.y * k, rr.width * k, rr.height * k));   // the radar
                 foreach (var r in rects) Assert.IsFalse(chip.Overlaps(r), wh + " chip " + chip + " hits " + r);
             }
         }
 
         [Test]
-        public void ThePodChip_KeepsTheSameLine_InTheBottomRightCorner()
+        public void ThePodChip_StacksUnderTheTipCardsLowestPlace()   // GDD-D253 (kr0's sketch): tips and pods share the bottom centre
+        {
+            var chip = HlPodHud.ChipRect(1920f, 1080f);
+            float floorY = -540f + HlHud.HudBottom * 0.5f + TipCard.Height * 0.5f;   // HlHud's lowest centre for the card
+            var low = TipCard.Place(Vector2.zero, null, floorY, true, out _);
+            float tipFoot = 540f + low.y - TipCard.Height * 0.5f;
+            Assert.Greater(tipFoot, chip.yMax, "the card's foot stays over the chip's top");
+            Assert.AreEqual(960f, chip.center.x, 0.5f, "the chip is centred");
+        }
+
+        [Test]
+        public void ThePodChip_KeepsTheSameLine_AtTheBottomCentre()
         {
             var go = new GameObject("pod chip test");
             try
@@ -380,7 +393,7 @@ namespace Hardlight.Tests
                 hud.SetLine("PODS 2 - test", 0f, false);
                 Assert.AreEqual("PODS 2 - test", hud.LineText);
                 var rt = (RectTransform)go.transform.Find("HlPodHud/LineBack");
-                Assert.AreEqual(new Vector2(1, 0), rt.anchorMin, "anchored bottom right");
+                Assert.AreEqual(new Vector2(0.5f, 0), rt.anchorMin, "anchored bottom centre (GDD-D253: the radar took the bottom-right corner)");
                 Assert.Less(rt.sizeDelta.y, 60f, "one thin line, not a panel");
             }
             finally { Object.DestroyImmediate(go); }

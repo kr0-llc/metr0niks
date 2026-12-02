@@ -164,13 +164,14 @@ namespace Hardlight.Tests
         // ---- the bottom cleared, the top-left stack
 
         [Test]
-        public void NothingOfTheCombatRoot_SitsInTheBottom20Percent_InSolo_ButTheTipTheCrosshairAndThePods()
+        public void NothingOfTheCombatRoot_SitsInTheBottom20Percent_InSolo_ButTheTipTheCrosshairThePodsTheBarsAndTheRadar()
         {
             using (var rig = new Rig(With("mortar")))
             {
                 rig.Tick();
                 var root = (RectTransform)rig.Hud.transform; var combat = rig.Piece("Combat");
-                var exempt = new HashSet<string> { "Tip", "TipGhostA", "TipGhostB", "Crosshair", "Arrows" };   // the tip and nudge card, the crosshair group, pods and edge marks
+                var exempt = new HashSet<string> { "Tip", "TipGhostA", "TipGhostB", "Crosshair", "Arrows",   // the tip and nudge card, the crosshair group, pods and edge marks
+                    "P1", "CastList", "NetHint", "MinimapRadar" };   // GDD-D253 (kr0's layout): the bars, the cast strip and TAB bottom left, the radar bottom right
                 foreach (var canvas in Canvases)
                     foreach (var g in combat.GetComponentsInChildren<Graphic>(false))
                     {
@@ -185,7 +186,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Hud_TopLeftStackBound()
+        public void Hud_TopLeftColumnAndBottomLeftBlockBound()
         {
             var l = With("mortar"); l.Hand = new byte[] { 1, 4, 5 };   // five list rows: 1 2 3 R Q (a third slot holding Supply)
             using (var rig = new Rig(l))
@@ -196,18 +197,22 @@ namespace Hardlight.Tests
                 var root = (RectTransform)rig.Hud.transform;
                 foreach (var canvas in Canvases)
                 {
-                    var union = At(rig.Piece("Combat/P1"), root, canvas);
-                    var parts = new List<RectTransform> { rig.Piece("Combat/Effect1"), rig.Piece("Combat/Comms") };
-                    for (int i = 0; i < HlHud.CastRows; i++) parts.Add(rig.Hud.CastRow(i));
-                    foreach (var r0 in parts)
-                    {
-                        var r = At(r0, root, canvas);
-                        union = Rect.MinMaxRect(Mathf.Min(union.xMin, r.xMin), Mathf.Min(union.yMin, r.yMin), Mathf.Max(union.xMax, r.xMax), Mathf.Max(union.yMax, r.yMax));
-                    }
-                    Assert.LessOrEqual(canvas.y - union.yMin, 580f,   // 560 until the Krew comms card took a portrait (104 tall, kr0 2026-11-18)
-                         $"{canvas}: the stack ends at y {canvas.y - union.yMin}");
+                    // GDD-D253: the top-left column (effects, comms) ends by HudTopLeftH; the bars and the cast strip sit bottom left, one row
+                    var top = At(rig.Piece("Combat/Effect1"), root, canvas); var comms = At(rig.Piece("Combat/Comms"), root, canvas);
+                    Assert.LessOrEqual(canvas.y - Mathf.Min(top.yMin, comms.yMin), HlHud.HudTopLeftH, $"{canvas}: the column ends at y {canvas.y - comms.yMin}");
+                    Assert.IsFalse(comms.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), $"{canvas}: the comms card clears the boss bar's home");
                     var vitals = At(rig.Piece("Combat/P1"), root, canvas);
-                    Assert.IsFalse(vitals.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), "the bars clear the boss bar's home");
+                    Assert.AreEqual(HlHud.VitalsBottom, vitals.yMin, 0.5f, $"{canvas}: the bars bottom left"); Assert.AreEqual(HlHud.VitalsX, vitals.xMin, 0.5f);
+                    var chip = HlPodHud.ChipRect(canvas.x, 1080f);
+                    for (int i = 0; i < HlHud.CastRows; i++)
+                    {
+                        var r = At(rig.Hud.CastRow(i), root, canvas);
+                        Assert.Less(r.yMax, vitals.yMin, $"{canvas}: cast row {i} under the bars");
+                        Assert.AreEqual(HlHud.CastBottom, r.yMin, 0.5f, $"{canvas}: one row");
+                        Assert.Greater(r.yMin, chip.yMax, $"{canvas}: above the bottom-centre pod chip");
+                        Assert.LessOrEqual(r.xMin, HlHud.VitalsX + HlHud.CastStripW, $"{canvas}: inside the strip's band");
+                    }
+                    Assert.IsFalse(vitals.Overlaps(MinimapRadar.RectIn(canvas)), $"{canvas}: the bars clear the radar");
                 }
             }
         }
@@ -310,7 +315,7 @@ namespace Hardlight.Tests
                 var busy = new List<Rect>();
                 HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Partner = true }, busy);
                 var partner = new Rect(PartnerCard.At.x, canvas.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
-                Assert.IsTrue(BossBarPlace.BarAt(BossBarPlace.TopY(canvas, true), canvas).Overlaps(partner), canvas + ": self-test, the docked band meets the card");
+                // GDD-D253 moved the card to the top-left corner, clear of the docked band too; the bar still stays near the top and off the card
                 float y = BossBarPlace.Choose(BossBarPlace.TopY(canvas, true), new Rect(), canvas, busy, true);
                 var bar = BossBarPlace.BarAt(y, canvas);
                 Assert.LessOrEqual(canvas.y - bar.yMax, 230f, canvas + ": the bar's top within 230 px of the top");
@@ -349,10 +354,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void InCoop_ThePartnerCard_SitsRightOfTheVitals()
+        public void InCoop_ThePartnerCard_HeadsTheTopLeftColumn()
         {
-            Assert.GreaterOrEqual(PartnerCard.At.x, HlHud.VitalsX + HlHud.VitalsW, "right of the panel");
-            Assert.AreEqual(-HlHud.VitalsTop, PartnerCard.At.y, "level with it");
+            Assert.AreEqual(HlHud.VitalsX, PartnerCard.At.x, "GDD-D253: top left, where the bars were");
+            Assert.AreEqual(-30f, PartnerCard.At.y);
+            Assert.Less(PartnerCard.At.y - PartnerCard.Size.y, EffectChips.Top, "the effect chips under it");
+            var card = new Rect(PartnerCard.At.x, 1080f + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
+            Assert.IsFalse(card.Overlaps(HlHud.VitalsRect(new Vector2(1920f, 1080f))), "clear of the bars");
         }
 
         [Test]

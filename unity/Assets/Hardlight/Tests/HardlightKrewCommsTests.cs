@@ -254,7 +254,8 @@ namespace Hardlight.Tests
             var keep = new List<(string, Rect)>
             {
                 ("vitals", HlHud.VitalsRect(canvas)),
-                ("cast list", new Rect(HlHud.VitalsX, canvas.y + HlHud.CastTop - HlHud.CastRows * HlHud.CastStep, HlHud.CastW, HlHud.CastRows * HlHud.CastStep)),
+                ("cast strip", HlHud.CastRect()),
+                ("minimap radar", MinimapRadar.RectIn(canvas)),
                 ("partner card", new Rect(PartnerCard.At.x, canvas.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y)),
                 ("beat band: the Uplink strip", HlHud.BeatBandFor(canvas, -1f, false, true)),
                 ("beat band: the boss bar and the top line", HlHud.BeatBandFor(canvas, BossBarPlace.TopY(canvas), true, false)),

@@ -225,7 +225,8 @@ namespace Hardlight.Tests
                 {
                     var s = ObjectiveStrip.Area(c, coop); string at = c + (coop ? " co-op" : " solo");
                     Assert.LessOrEqual(s.width, ObjectiveStrip.MaxW, at);
-                    Assert.Greater(s.xMin, HlHud.VitalsX + HlHud.HudTopLeftW - 10f, at + ": right of the vitals and the cast list");
+                    Assert.IsFalse(s.Overlaps(HlHud.VitalsRect(c)) || s.Overlaps(HlHud.CastRect()), at + ": clear of the vitals and the cast strip (bottom left since GDD-D253)");
+                    Assert.Greater(s.xMin, PartnerCard.At.x + PartnerCard.Size.x, at + ": right of the top-left column's partner card");
                     float colLeft = c.x - 40f - CrackdownStrip.W - CrackdownStrip.LateGap - CrackdownStrip.LateW;
                     Assert.Less(s.xMax, colLeft, at + ": left of the Crackdown plate and its x2 tag");
                     if (coop) Assert.Greater(s.xMin, PartnerCard.At.x + PartnerCard.Size.x, at + ": right of the partner card");
