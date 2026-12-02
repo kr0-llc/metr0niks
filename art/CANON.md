@@ -120,6 +120,7 @@ Not canon yet. Do not use as reference.
 | ASSET-101 | [Undercity sign words (r2 real English and traditional Chinese shop words; r1 was 24 rule-built glyphs)](specs/ASSET-101-undercity-sign-script.md) | review | `place.the-city` `faction.crew` |
 | ASSET-105 | [Foundry megafactory critique and kit gap list (megahall interior, exterior megastructures, changes to the existing kits)](specs/ASSET-105-foundry-megafactory-gaps.md) | spec | `place.the-city` `faction.government` |
 | ASSET-113 | [Bell-E concept art: hero, four-view sheet, weapons callout](specs/ASSET-113-bell-e-concept.md) | review | `faction.crew` |
+| ASSET-115 | [Foundry v2 section concept art: nine areas, three fully indoor](specs/ASSET-115-foundry2-sections.md) | review | `place.the-city` `faction.government` |
 
 ## Retired
 

@@ -1,4 +1,4 @@
-// Foundry v2 section concept drafts (text prompts only; never attach pack renders). Needs a funded Gemini key and a spec ASSET-115 first.
+// Foundry v2 section concept prompts (ASSET-115). The r1 drafts (nine, one per area, the -a view) were made through the Scenario MCP, Nano Banana 2.1, 2K 16:9, text prompts only, with a shortened STYLE; this file is the prompt source. The Gemini route below is unfunded (needs a funded key). Never attach pack renders.
 // usage: node art/source/foundry2_sections_gen.mjs [section]  -> art/drafts/ASSET-115/r1/<section>-a|b|c.png, prompts in art/prompts/
 import fs from 'node:fs'; import path from 'node:path';
 import { generate, imagesOf, textOf, IMAGE_MODEL } from '../../tools/gemini/client.mjs';
