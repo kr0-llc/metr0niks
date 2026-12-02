@@ -358,7 +358,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(HlHud.VitalsX, PartnerCard.At.x, "GDD-D253: top left, where the bars were");
             Assert.AreEqual(-30f, PartnerCard.At.y);
-            Assert.Less(PartnerCard.At.y - PartnerCard.Size.y, EffectChips.Top, "the effect chips under it");
+            Assert.Greater(PartnerCard.At.y - PartnerCard.Size.y, EffectChips.Top, "the effect chips start under its bottom edge (y up: under is more negative)");
             var card = new Rect(PartnerCard.At.x, 1080f + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
             Assert.IsFalse(card.Overlaps(HlHud.VitalsRect(new Vector2(1920f, 1080f))), "clear of the bars");
         }
