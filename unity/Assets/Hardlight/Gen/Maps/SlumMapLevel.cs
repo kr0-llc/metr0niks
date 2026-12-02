@@ -46,6 +46,7 @@ namespace Hardlight.Gen.Maps
             lv.Marks.AddRange(AuthoredMap.LibCameraMarks(s));
             lv.Marks.AddRange(AuthoredMap.TutorialMarks(s));
             FoundryMapMissions.SpotMarks(s, lv);   // the file's vaults and their cameras (none in the crop: the Undercity's band-2 vault stands outside it)
+            if (s.Vaults.Count == 0) VaultSites.PlaceAuthored(lv, 2);   // kr0 2026-12-02: the one band-2 vault, a camera is set beside it in the hunt (RaidFirstLight)
             UndercityGen.MarkVaultFaces(lv);
             g.MarkAllDirty();
             return lv;

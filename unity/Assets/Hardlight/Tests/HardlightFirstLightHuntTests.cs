@@ -162,8 +162,8 @@ namespace Hardlight.Tests
             var w = Walkers(r)[0]; float x0 = w.X, z0 = w.Z;
             Run(r, 8f);
             Assert.Greater(Plan(w.X, w.Z, x0, z0), 3f, "it walks"); Assert.IsFalse(w.PatrolHot, "the pilot is far away");
-            r.DevTeleport(r.Mechs[0], w.X + 10f, w.Z, null); Run(r, 0.2f);
-            Assert.IsTrue(w.PatrolHot, "within 30 m it hunts");
+            r.DevTeleport(r.Mechs[0], w.X + 10f, w.Z, w.Y); Run(r, 0.2f);
+            Assert.IsTrue(w.PatrolHot, "within 30 m it hunts: walker " + w.X + "," + w.Y + "," + w.Z + " pilot " + r.Mechs[0].X + "," + r.Mechs[0].Y + "," + r.Mechs[0].Z + " alive " + w.Alive);
         }
 
         [Test] public void ThePatrolWalkers_LiftOffUnpaid_WhenTheHuntIsCleared_AndAreSameForTheSameSeed()
