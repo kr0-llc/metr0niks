@@ -9,7 +9,7 @@ namespace SailOut
     public static class SoLookPresets
     {
         public const string Default = "Neon dusk";
-        public static readonly string[] Titles = { "Current", "Night neon", "Neon dusk", "Golden hour", "Overcast day", "Neon night", "Steel rain", "Sodium district", "Noir neon" };
+        public static readonly string[] Titles = { "Current", "Current bright", "Night neon", "Neon dusk", "Golden hour", "Overcast day", "Neon night", "Steel rain", "Sodium district", "Noir neon" };
 
         static Color C(float r, float g, float b, float a = 1f) => new Color(r, g, b, a);
 
@@ -25,14 +25,36 @@ namespace SailOut
                 case "Steel rain": return "Cold teal-steel rain alley: wet grey-green air, low saturation, signs pop as cyan and white.";
                 case "Sodium district": return "Sodium-lamp orange night: amber haze, brown shadows, government red and crew cyan stay the clear accents.";
                 case "Noir neon": return "Near-monochrome ink noir: hard contrast, thick ink, one hot pink and cyan neon accent.";
+                case "Current bright": return "Current's violet palette, fog and ink with the light lifted everywhere; mobs get a hot orange rim, thick ink and a bright core.";
                 default: return "The look as it was: scene light, dark violet fog.";
             }
+        }
+
+        // kr0 2026-12-02: "I like Current but the mobs are hard to see and it's a bit too dark. everywhere."
+        // Current's palette (violet shade bands, dark violet fog, ink) with a time of day that lifts the light, and mobs on their own toon.
+        static void CurrentBright(SoToonProfile p)
+        {
+            p.TimeOfDay = true;
+            p.OutlineFade = true; p.OutlineFadeStart = 25f; p.OutlineFadeEnd = 140f;
+            p.TextureImpact = 0.85f;
+            p.ShadowDarken = 0.75f; p.ShadowTint = C(0.3f, 0.22f, 0.5f); p.ShadowTintAmount = 0.4f;
+            p.SecondBandColor = C(0.26f, 0.19f, 0.44f); p.SecondBandSize = 0.7f; p.LightContribution = 0.8f;
+            p.SunColor = C(0.95f, 0.88f, 1.1f); p.SunIntensity = 1.3f; p.SunPitch = 48f; p.SunYaw = 200f;
+            p.AmbientSky = C(0.6f, 0.52f, 0.85f); p.AmbientEquator = C(0.5f, 0.42f, 0.7f); p.AmbientGround = C(0.3f, 0.22f, 0.45f); p.AmbientIntensity = 1.6f;
+            p.SkyTop = C(0.06f, 0.04f, 0.24f); p.SkyHorizon = C(0.34f, 0.16f, 0.5f); p.SkyExponent = 0.6f;
+            p.FogNear = C(0.2f, 0.12f, 0.34f, 0f); p.FogMid = C(0.3f, 0.16f, 0.46f, 0.4f); p.FogFar = C(0.36f, 0.18f, 0.5f, 0.5f); p.FogStart = 30f; p.FogEnd = 420f;
+            p.GroundMist = C(0.2f, 0.26f, 0.44f, 0.35f); p.GroundMistAmount = 0.25f;
+            p.PostExposure = 1.4f; p.PostSaturation = 12f; p.PostContrast = 4f; p.BloomThreshold = 1.1f; p.BloomIntensity = 1.5f;
+            p.Mobs.Mode = SoLookShader.OwnToon;
+            p.Mobs.Shade = 0.75f; p.Mobs.Rim = 0.55f; p.Mobs.RimColor = C(2.6f, 1.0f, 0.3f);
+            p.Mobs.Outline = 1.8f; p.Mobs.OutlineColor = C(0.02f, 0.01f, 0.04f); p.Mobs.Glow = 4f;
         }
 
         /// <summary>Writes a look's values onto a fresh profile (the field defaults are Current).</summary>
         public static void Fill(SoToonProfile p, string title)
         {
             if (title == "Current" || string.IsNullOrEmpty(title)) return;
+            if (title == "Current bright") { CurrentBright(p); return; }
             p.TimeOfDay = true;
             p.OutlineFade = true; p.OutlineFadeStart = 15f; p.OutlineFadeEnd = 90f; p.OutlineDepth = 0.04f;
             p.SecondBandSize = 0.55f; p.LightContribution = 0.6f;   // the ink must fade out by 90 m or far blocks fill black (a trailing comment here once swallowed these two values and darkened every named look)
