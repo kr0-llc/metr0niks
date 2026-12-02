@@ -26,11 +26,23 @@ namespace Hardlight.Gen
         public static readonly int[] End = { 144, 144 };
         public static readonly int[] Turn = { 20, 152 };   // the Route's middle point: the straight line from Insert to End ran into the 24 m building
 
-        public static ArenaLevel Generate(int seed, int v = 1)
+        // The Sandbox's Open Arena (kr0 2026-12-02): a flat 300 m square floor, no buildings and no deck, for trying any mob in the open. Lab-only like the
+        // Arena (RaidSpec.FromWire refuses it). District reads Open when it builds ProfileId.Arena, so the Sandbox sets it before a raid starts and
+        // clears it after; OpenCover puts breakable cover out (scattered clear of the route). Same ProfileId, no District branch.
+        public const int OpenSize = 300;
+        public static bool Open;
+        public static bool OpenCover = true;
+        public static readonly int[] OpenInsert = { 10, 150 };
+        public static readonly int[] OpenMid = { 150, 150 };
+        public static readonly int[] OpenEnd = { 288, 150 };
+
+        public static ArenaLevel Generate(int seed, int v = 1) => Generate(seed, v, Open, OpenCover);
+
+        public static ArenaLevel Generate(int seed, int v, bool open, bool cover)
         {
             if (v < 1) throw new ArgumentException("voxels per metre must be 1 or more");
-            var b = new B(seed, v);
-            b.Build();
+            var b = new B(seed, v, open, cover);
+            if (open) b.BuildOpen(); else b.Build();
             b.G.MarkAllDirty();
             return b.A;
         }
@@ -38,13 +50,14 @@ namespace Hardlight.Gen
         sealed class B
         {
             public readonly VoxelGrid G; public readonly ArenaLevel A = new ArenaLevel(); readonly RaidLevel Lv = new RaidLevel();
-            readonly int v; Rng R;   // never readonly: Rng is a mutable struct
+            readonly int v; readonly bool cover; Rng R;   // never readonly: Rng is a mutable struct
 
-            public B(int seed, int v)
+            public B(int seed, int v, bool open, bool cover)
             {
-                this.v = v;
+                this.v = v; this.cover = cover;
+                int side = open ? OpenSize : L;
                 R = new Rng(unchecked(seed * 31 + 11));
-                G = new VoxelGrid(L * v, H * v + 1, D * v, v);
+                G = new VoxelGrid(side * v, H * v + 1, (open ? OpenSize : D) * v, v);
                 Lv.Seed = seed; Lv.VoxPerM = v; Lv.Grid = G; Lv.Profile = ProfileId.Arena;
                 A.Level = Lv;
             }
@@ -55,6 +68,50 @@ namespace Hardlight.Gen
                 G.FillBox(x * v, 1 + y * v, z * v, (x + w) * v, 1 + (y + h) * v, (z + d) * v, c);
             void Paint(int x, int z, int w, int d, byte c) => G.FillBox(x * v, 0, z * v, (x + w) * v, 1, (z + d) * v, c);
             void Outline(int x, int z, int w, int d, byte c) { Paint(x, z, w, 1, c); Paint(x, z + d - 1, w, 1, c); Paint(x, z, 1, d, c); Paint(x + w - 1, z, 1, d, c); }
+
+            public void BuildOpen()
+            {
+                G.FillBox(0, 0, 0, G.W, 1, G.D, Ink.Street);
+                for (int k = 20; k < OpenSize; k += 20) { Paint(k, 0, 1, OpenSize, Ink.Lane); Paint(0, k, OpenSize, 1, Ink.Lane); }
+                Outline(OpenInsert[0] - 6, OpenInsert[1] - 10, 20, 20, Ink.PadPaint);
+                if (cover)
+                {
+                    // a 40 m scatter, one low breakable per cell, kind and nudge by the seed; a 40 m corridor along the route stays clear
+                    PropKind[] kinds = { PropKind.Barricade, PropKind.Van, PropKind.Kiosk, PropKind.Planter, PropKind.Patrol };
+                    for (int gz = 30; gz < OpenSize - 20; gz += 40)
+                        for (int gx = 50; gx < OpenSize - 40; gx += 40)
+                        {
+                            if (System.Math.Abs(gz - OpenMid[1]) < 24 || System.Math.Abs(gz + 10 - OpenMid[1]) < 24) { R.Range(0, 2); continue; }
+                            var k = kinds[Range(0, kinds.Length - 1)];
+                            switch (k)
+                            {
+                                case PropKind.Barricade: Prop(k, gx, gz, 8, 3, 2); break;
+                                case PropKind.Van: Prop(k, gx, gz, 3, 3, 7); break;
+                                case PropKind.Kiosk: Prop(k, gx, gz, 4, 4, 4); break;
+                                case PropKind.Planter: Prop(k, gx, gz, 3, 2, 3); break;
+                                default: Prop(k, gx, gz, 3, 2, 5); break;
+                            }
+                        }
+                }
+                Lv.Route = new[] { new[] { OpenInsert[0], 0, OpenInsert[1] }, new[] { OpenMid[0], 0, OpenMid[1] }, new[] { OpenEnd[0], 0, OpenEnd[1] } };
+                Lv.Extract = new[] { OpenEnd[0], 0, OpenEnd[1] }; Lv.ExtractR = ExtractR;
+                long rIn = (2L * ExtractR - 1) * (2 * ExtractR - 1), rOut = (2L * ExtractR + 1) * (2 * ExtractR + 1);
+                for (int z = OpenEnd[1] - ExtractR; z <= OpenEnd[1] + ExtractR; z++)
+                    for (int x = OpenEnd[0] - ExtractR; x <= OpenEnd[0] + ExtractR; x++)
+                    {
+                        long dx = 2 * x + 1 - 2 * OpenEnd[0], dz = 2 * z + 1 - 2 * OpenEnd[1], dd = dx * dx + dz * dz;
+                        if (dd >= rIn && dd < rOut && x >= 0 && z >= 0 && x < OpenSize && z < OpenSize) Paint(x, z, 1, 1, Ink.PadPaint);
+                    }
+                Lv.Pockets.Add(new Pocket { X = 220, Y = 0, Z = 60, R = 10, Cells = 12 });
+                Lv.Pockets.Add(new Pocket { X = 220, Y = 0, Z = 240, R = 10, Cells = 12 });
+                foreach (var p in Lv.Pockets) Lv.Marks.Add(new Mark(MarkKind.Pocket, p.X, 0, p.Z));
+                Lv.Marks.Add(new Mark(MarkKind.Insert, OpenInsert[0], 0, OpenInsert[1]));
+                Lv.Marks.Add(new Mark(MarkKind.Uplink, OpenEnd[0], 0, OpenEnd[1]));
+                Lv.Marks.Add(new Mark(MarkKind.Extract, OpenEnd[0], 0, OpenEnd[1]));
+                Lv.AvA = 0; Lv.DeckX = 0; Lv.DeckW = 0; Lv.AvB = 0; Lv.PodX = 0;
+                Lv.Streets = new[] { 0 }; Lv.InsertSt = 0; Lv.PlazaSt = 0; Lv.StairSt = 0; Lv.RampX = 0; Lv.RampZ = 0;
+                Lv.StairTop = new[] { OpenInsert[0], 0, OpenInsert[1] }; Lv.StairFoot = Lv.StairTop;
+            }
 
             public void Build()
             {

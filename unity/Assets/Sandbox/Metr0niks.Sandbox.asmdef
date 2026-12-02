@@ -1,0 +1,24 @@
+{
+    "name": "Metr0niks.Sandbox",
+    "rootNamespace": "Metr0niks.Sandbox",
+    "references": [
+        "Hardlight.Sim",
+        "Hardlight.Runtime",
+        "Metr0niks.Core",
+        "Hardlight.Gen",
+        "Hardlight.Lab",
+        "Hardlight.Web",
+        "Hardlight.Net",
+        "Unity.InputSystem",
+        "Metr0niks.Feedback"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

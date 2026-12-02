@@ -1,0 +1,17 @@
+{
+    "name": "Metr0niks.Sandbox.Editor",
+    "rootNamespace": "Metr0niks.Sandbox",
+    "references": [
+        "Metr0niks.Sandbox",
+        "Hardlight.Runtime"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

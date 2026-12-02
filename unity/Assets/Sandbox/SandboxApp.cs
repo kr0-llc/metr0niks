@@ -1,0 +1,464 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Hardlight.Gen;
+using Hardlight.Lab;
+using Hardlight.Runtime;
+using Hardlight.Sim;
+using Metr0niks.Feedback;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Metr0niks.Sandbox
+{
+    // The Metr0niks Sandbox (kr0 2026-12-02, design/plans/2026-12-02-unity-scenes-sandbox.html): one object over a running HlRunner. F6 opens the
+    // panel: World (every map, SailOut levels), Mission (any mission the loaded map can host), Spawn (any unit, possess), Tuning (the Lab's live
+    // sliders), Tools. It only calls the game's own entry points: RaidSpec, HlRunner.Restart and Spec, the Dev flags, Raid.SpawnAt and DevTeleport,
+    // runner.Paused and StepOnce, runner.Autopilot and CameraFree. It holds no rule and never moves a body (except Raid.DevTeleport). Editor and
+    // dev builds only: the scene is not in Build Settings, and no game assembly references this one.
+    [DefaultExecutionOrder(-100)]
+    public sealed class SandboxApp : MonoBehaviour
+    {
+        enum Tab { World, Mission, Spawn, Tuning, Tools }
+
+        // ---- state read by SandboxFeedback and the tests
+        public string WorldName => world != null ? world.Label : "";
+        public string MissionName => mission != null ? mission.Label : "";
+        public int Tuning => level;
+        public bool Frozen => frozen;
+        public bool Watching => watching;
+        public bool CombatOn => combatOn;
+        public bool God => god;
+        public bool FreeCam => freeNow;
+        public string PresetName => session.PresetName ?? "";
+        public bool TextFocused { get; private set; }
+
+        HlRunner runner;
+        LabPossess possess; SandboxFeedback feedback;
+        readonly LabSpawner spawner = new LabSpawner();
+        readonly LabSession session = new LabSession();
+        List<WorldEntry> worlds; List<MissionEntry> missions;
+        WorldEntry world; MissionEntry mission;
+        Tab tab = Tab.World;
+        int level = 2, pushedRev;
+        bool panel = true, god = true, combatOn = true, frozen, watching, freeManual, freeNow, cover = true, uiWas, heldStill;
+        Raid ours;
+        float yaw, pitch;
+        string status = "Sandbox ready", filter = "", presetName = "my-preset";
+        string[] presets = new string[0];
+        Vector2 scrollL, scrollR;
+        readonly HashSet<string> folded = new HashSet<string>();
+        static readonly Color Orange = new Color(1f, 0.62f, 0.2f), Green = new Color(0.45f, 0.95f, 0.55f), Red = new Color(1f, 0.4f, 0.4f), Grey = new Color(0.5f, 0.52f, 0.58f);
+        const string FilterField = "sb.find", PresetField = "sb.preset";
+
+        bool Ui => panel || (feedback != null && feedback.Busy);
+
+        // before HlRunner.Awake builds its first raid: that raid is the open arena, not the whole Undercity
+        void Awake()
+        {
+            worlds = SandboxCatalogue.Worlds(); missions = SandboxCatalogue.Missions();
+            world = worlds.Find(w => w.Kind == WorldKind.OpenArena); mission = missions[0];
+            runner = FindAnyObjectByType<HlRunner>();
+            ApplyWorldFlags(world);
+            if (runner != null) runner.Spec = SandboxCatalogue.SpecFor(world, mission, level);
+        }
+
+        void Start()
+        {
+            if (runner == null) { Debug.LogError("SandboxApp needs an HlRunner in the scene"); return; }
+            possess = GetComponent<LabPossess>(); if (possess == null) possess = gameObject.AddComponent<LabPossess>();
+            feedback = GetComponent<SandboxFeedback>(); if (feedback == null) feedback = gameObject.AddComponent<SandboxFeedback>();
+            feedback.App = this;
+            presets = LabSession.PresetNames(LabPaths.Presets);
+            Begin(world, mission);
+        }
+
+        void OnDestroy()
+        {
+            ArenaGen.Open = false; ArenaGen.OpenCover = true;
+            District.FoundryMapName = "foundry";   // the shipped map is the default everywhere else
+        }
+
+        void ApplyWorldFlags(WorldEntry w)
+        {
+            ArenaGen.Open = w.Kind == WorldKind.OpenArena; ArenaGen.OpenCover = cover;
+            if (w.Kind == WorldKind.Authored) District.FoundryMapName = w.Map;
+        }
+
+        // ---- loading
+        void Pick(WorldEntry w)
+        {
+            if (!w.Pickable) return;
+            if (w.Kind == WorldKind.SailOutScene || w.Kind == WorldKind.SailOutLevel) { OpenSailOut(w); return; }
+            var m = mission;
+            if (SandboxCatalogue.MissionBlock(w, m) != null) m = missions[0];   // the new map cannot host it: fall back to Walk
+            Begin(w, m);
+        }
+
+        void OpenSailOut(WorldEntry w)
+        {
+#if UNITY_EDITOR
+            if (w.Kind == WorldKind.SailOutLevel) UnityEditor.SessionState.SetString(SandboxCatalogue.SailOutLevelKey, w.Label);
+#endif
+            status = LabScenes.Load(w.Scene) ? "Loading " + w.Label : "Could not load " + w.Scene;
+        }
+
+        void Begin(WorldEntry w, MissionEntry m)
+        {
+            world = w; mission = m;
+            frozen = false; watching = false; freeManual = false;
+            ApplyWorldFlags(w);
+            runner.Autopilot = false; runner.ScriptedInput = null; heldStill = false;
+            runner.Spec = SandboxCatalogue.SpecFor(w, m, level);
+            runner.Restart(null, level, null);
+            runner.Paused = false;
+            var r = runner.Raid; ours = r; spawner.ResetCount();
+            bool arena = w.Kind == WorldKind.Arena || w.Kind == WorldKind.OpenArena;
+            combatOn = arena || !m.Walk;          // Walk keeps a mission map's State asleep; the arena's spawned enemies fight
+            r.Dev.God = god; r.Dev.Freeze = !combatOn;
+            if (m.Walk || arena) r.WavesOn = false;
+            if (m.Warden && w.Kind == WorldKind.Authored)
+            {
+                r.DevSplice(-1);
+                r.DevTeleport(r.Mechs[0], r.ExtractX - 40f, r.ExtractZ);
+            }
+            pushedRev = session.Rev; if (session.ChangedKnobs().Count > 0) session.PushLive(r);
+            SetFree(false);
+            status = w.Label + " · " + m.Label + " · tuning " + level;
+        }
+
+        // ---- free cam and Watch
+        bool WantFree => watching || frozen || freeManual;
+
+        void SetFree(bool on)
+        {
+            if (possess != null && possess.Active) return;     // possess owns the camera
+            if (on == freeNow && runner.CameraFree == on) return;
+            freeNow = on; runner.CameraFree = on;
+            var cam = runner.Cam != null ? runner.Cam : Camera.main;
+            if (on && cam != null) { var e = cam.transform.eulerAngles; yaw = e.y; pitch = e.x > 180 ? e.x - 360 : e.x; }
+            if (!on && runner.Raid != null) { var m = runner.Raid.Mechs[0]; runner.Chase.Yaw = m.Aim * Mathf.Rad2Deg; runner.Chase.Pitch = ChaseCamera.RestPitch; }
+            UpdateCursor(true);
+        }
+
+        void SetWatch(bool on)
+        {
+            watching = on; runner.Autopilot = on; runner.ScriptedInput = null; heldStill = false;
+            if (on) panel = false;
+            status = on ? "Watching: the AI plays, the camera is free. F10 takes the mech back." : "You have the mech again where it stands";
+        }
+
+        void SetFrozen(bool on)
+        {
+            frozen = on; runner.Paused = on;
+            status = on ? "World frozen: the camera is free, . steps one tick, F4 resumes" : "World running";
+        }
+
+        void SetCombat(bool on) { combatOn = on; if (runner.Raid != null) runner.Raid.Dev.Freeze = !on; status = on ? "Combat running" : "Combat stopped: enemies hold still"; }
+
+        void UpdateCursor(bool force)
+        {
+            if (Application.isBatchMode) return;
+            bool playing = runner.Raid != null && runner.Raid.State == RaidState.Playing;
+            bool free = Ui || !playing;
+            if (!force && Ui == uiWas) return;
+            uiWas = Ui;
+            Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
+        }
+
+        // ---- frame
+        void Update()
+        {
+            if (runner == null || runner.Raid == null) return;
+            if (runner.Raid != ours) { Begin(world, mission); status = "The raid restarted: " + status; }   // R after an end builds a plain raid: put the Sandbox's back
+            var raid = runner.Raid;
+            var k = Keyboard.current;
+            if (k != null && !TextFocused)
+            {
+                if (k[SandboxKeys.Panel].wasPressedThisFrame) panel = !panel;
+                bool playing = raid.State == RaidState.Playing && !(possess != null && possess.Active);
+                if (playing)
+                {
+                    if (k[SandboxKeys.Again].wasPressedThisFrame && spawner.HasLast) DoSpawn(spawner.Unit, LabSpawner.Where.AimPoint);
+                    if (k[SandboxKeys.Freeze].wasPressedThisFrame) SetFrozen(!frozen);
+                    if (k[SandboxKeys.Step].wasPressedThisFrame && frozen) { runner.StepOnce(); status = "Stepped to tick " + raid.Tick; }
+                    if (k[SandboxKeys.Combat].wasPressedThisFrame) SetCombat(!combatOn);
+                    if (k[SandboxKeys.Clear].wasPressedThisFrame) DoClear();
+                    if (k[SandboxKeys.Watch].wasPressedThisFrame) SetWatch(!watching);
+                }
+            }
+            if (frozen) runner.Paused = true;
+            if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
+            SetFree(WantFree && !(possess != null && possess.Active));
+            // the panel or the feedback card is up: the mouse is free and the mech holds still (not while the AI plays: that is the point of Watch)
+            bool hold = Ui && !watching && (possess == null || !possess.Active);
+            runner.InputMuted = Ui && !watching;
+            if (hold) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); heldStill = true; }
+            else if (heldStill) { runner.ScriptedInput = null; heldStill = false; }
+            UpdateCursor(false);
+            if (possess != null && possess.Status.Length > 0 && possess.Status != lastPossess) { lastPossess = possess.Status; status = lastPossess; }
+            raid.Dev.God = god;
+            FlyCamera(k);
+        }
+        string lastPossess = "";
+        LabSession Session => session;
+
+        void FlyCamera(Keyboard k)
+        {
+            if (!freeNow || k == null || runner.Cam == null) return;
+            var t = runner.Cam.transform; var mo = Mouse.current;
+            if (!Ui && mo != null && Cursor.lockState == CursorLockMode.Locked)
+            { var d = mo.delta.ReadValue(); yaw += d.x * 0.15f; pitch = Mathf.Clamp(pitch - d.y * 0.15f, -89f, 89f); }
+            t.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            if (TextFocused) return;
+            float sp = (k.leftShiftKey.isPressed ? 120f : 30f) * Time.unscaledDeltaTime;
+            var mv = Vector3.zero;
+            if (k.wKey.isPressed) mv += Vector3.forward; if (k.sKey.isPressed) mv += Vector3.back;
+            if (k.dKey.isPressed) mv += Vector3.right; if (k.aKey.isPressed) mv += Vector3.left;
+            if (k.eKey.isPressed) mv += Vector3.up; if (k.qKey.isPressed) mv += Vector3.down;
+            t.position += t.rotation * mv * sp;
+        }
+
+        int DoSpawn(LabUnit unit, LabSpawner.Where place)
+        {
+            int n = spawner.Spawn(runner.Raid, unit, place);
+            status = n == 0 ? "Nothing spawned (the raid is over, or no standable point there)" : $"Spawned {n} {LabSpawner.Name(unit)}" + (n > 1 ? "s" : "");
+            if (n > 0 && unit == LabUnit.Warden) runner.RefreshMechViews();
+            return n;
+        }
+
+        void DoClear() { spawner.Clear(runner.Raid); status = "Cleared all enemies"; }
+
+        SandboxState State => new SandboxState
+        {
+            Panel = panel, Playing = runner.Raid != null && runner.Raid.State == RaidState.Playing, Frozen = frozen, Watching = watching, FreeCam = freeNow,
+            CombatOn = combatOn, HasLast = spawner.HasLast, Pick = LabSpawner.Name(spawner.Unit), Possessing = possess != null && possess.Active,
+            Puppet = possess != null && possess.Body != null ? LabPossess.Controls(possess.Body, KeyMap.Current) : null,
+        };
+
+        // ---- IMGUI
+        void OnGUI()
+        {
+            if (runner == null || runner.Raid == null || FeedbackModal.Capturing) { TextFocused = false; return; }   // the feedback screenshot is taken with the panel hidden
+            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == PresetField; }
+            LabUi.Begin(out float w, out float h);
+            var top = new Rect(w / 2 - 340, 6, 680, 30);
+            GUI.Box(top, GUIContent.none);
+            string mode = (watching ? "WATCHING  ·  " : "") + (frozen ? "FROZEN  ·  " : "") + (combatOn ? "" : "COMBAT STOPPED  ·  ");
+            GUI.Label(new Rect(top.x + 10, top.y + 3, top.width - 20, 26), $"<b>SANDBOX</b>  {mode}{status}", LabUi.Help);
+            var strip = new Rect(0, h - 36, w, 36);
+            GUI.Box(strip, GUIContent.none);
+            GUI.Label(new Rect(8, h - 33, w - 16, 30), SandboxKeys.StripText(State, KeyMap.Current), LabUi.Help);
+            if (!panel || (feedback != null && feedback.Busy)) return;
+            DrawPanel(new Rect(8, 8, 380, h - 8 - 36 - 8));
+            if (tab == Tab.Tuning) DrawSliders(new Rect(w - 428, 8, 420, h - 8 - 36 - 8));
+        }
+
+        void DrawPanel(Rect r)
+        {
+            GUILayout.BeginArea(r, GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            foreach (Tab t in System.Enum.GetValues(typeof(Tab))) if (LabUi.Select(tab == t, t.ToString())) tab = t;
+            GUILayout.EndHorizontal();
+            scrollL = GUILayout.BeginScrollView(scrollL);
+            switch (tab)
+            {
+                case Tab.World: DrawWorld(); break;
+                case Tab.Mission: DrawMission(); break;
+                case Tab.Spawn: DrawSpawn(); break;
+                case Tab.Tuning: DrawTuningTab(); break;
+                default: DrawTools(); break;
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        void DrawWorld()
+        {
+            GUILayout.Label("Loaded: <b>" + WorldName + "</b> · " + MissionName, LabUi.Small);
+            string group = null;
+            foreach (var w in worlds)
+            {
+                if (w.Group != group) { group = w.Group; GUILayout.Label(group.ToUpperInvariant(), LabUi.Heading); }
+                bool loaded = w == world;
+                GUI.enabled = w.Pickable;
+                if (LabUi.Select(loaded, w.Label + (w.Note != null && w.Pickable ? "   · " + w.Note : ""))) Pick(w);
+                GUI.enabled = true;
+                if (!w.Pickable) GUILayout.Label("   greyed: " + w.Disabled, LabUi.Small);
+            }
+            GUILayout.Label("SAILOUT levels and scenes open their own scene (Play stays on). The Sandbox scene comes back from the Metr0niks menu.", LabUi.Small);
+            if (world != null && world.Kind == WorldKind.OpenArena)
+            {
+                GUILayout.Label("OPEN ARENA", LabUi.Heading);
+                bool c = LabUi.Check(cover, "Cover props (breakable, clear of the route)");
+                if (c != cover) { cover = c; Begin(world, mission); }
+            }
+        }
+
+        void DrawMission()
+        {
+            GUILayout.Label("START A MISSION ON " + WorldName.ToUpperInvariant(), LabUi.Heading);
+            foreach (var m in missions)
+            {
+                string block = SandboxCatalogue.MissionBlock(world, m);
+                GUI.enabled = block == null;
+                if (LabUi.Select(m == mission, m.Label)) Begin(world, m);
+                GUI.enabled = true;
+                if (block != null) GUILayout.Label("   greyed: " + block, LabUi.Small);
+            }
+            if (GUILayout.Button("Restart this mission", GUILayout.Height(32))) Begin(world, mission);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"Tuning {level} / 5", GUILayout.Width(130));
+            if (GUILayout.Button("-")) level = Mathf.Max(1, level - 1);
+            if (GUILayout.Button("+")) level = Mathf.Min(5, level + 1);
+            GUILayout.EndHorizontal();
+            GUILayout.Label("A new tuning applies at the next start or restart.", LabUi.Small);
+            god = LabUi.Check(god, "God mode (you take no damage)");
+            GUILayout.Label("RUN CONTROL", LabUi.Heading);
+            GUI.contentColor = combatOn ? Green : Red;
+            if (GUILayout.Button(combatOn ? "Stop combat (F5)" : "Start combat (F5)", GUILayout.Height(30))) SetCombat(!combatOn);
+            GUI.contentColor = Color.white;
+            if (GUILayout.Button(frozen ? "Unfreeze the world (F4)" : "Freeze the world (F4)", GUILayout.Height(30))) SetFrozen(!frozen);
+            if (GUILayout.Button(watching ? "Take the mech back (F10)" : "Watch the AI play (F10)", GUILayout.Height(30))) SetWatch(!watching);
+            freeManual = LabUi.Check(freeManual, "Free camera (WASD, Q/E, Shift, mouse)");
+        }
+
+        void DrawSpawn()
+        {
+            var raid = runner.Raid; var sp = spawner;
+            GUILayout.Label("SPAWN", LabUi.Heading);
+            for (int i = 0; i < LabSpawner.Units.Length; i += 2)
+            {
+                GUILayout.BeginHorizontal();
+                for (int j = i; j < i + 2 && j < LabSpawner.Units.Length; j++)
+                {
+                    var u = LabSpawner.Units[j];
+                    bool picked = sp.Place == LabSpawner.Where.AimPoint && sp.HasLast && sp.Unit == u;
+                    GUI.contentColor = picked ? Orange : Color.white;
+                    if (GUILayout.Button((picked ? "> " : "") + LabSpawner.Name(u) + (sp.ByUnit[j] > 0 ? $"  ({sp.ByUnit[j]})" : ""), GUILayout.Height(30)))
+                    {
+                        if (sp.Place == LabSpawner.Where.AimPoint) { sp.Pick(u); status = $"Picked {LabSpawner.Name(u)}: F6 closes the panel, aim, F3 spawns it there"; }
+                        else DoSpawn(u, sp.Place);
+                    }
+                    GUI.contentColor = Color.white;
+                }
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"How many: {sp.Count}", GUILayout.Width(130));
+            if (GUILayout.Button("-")) sp.Count = Mathf.Max(1, sp.Count - 1);
+            if (GUILayout.Button("+")) sp.Count = Mathf.Min(12, sp.Count + 1);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (LabUi.Select(sp.Place == LabSpawner.Where.Ahead, $"{sp.Distance:0} m ahead")) sp.Place = LabSpawner.Where.Ahead;
+            if (LabUi.Select(sp.Place == LabSpawner.Where.AimPoint, "At the aim (pick, then F3)")) sp.Place = LabSpawner.Where.AimPoint;
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Clear all enemies (F7)")) DoClear();
+            int alive = 0; foreach (var e in raid.Enemies) if (e.Alive && e.Kind != EnemyKind.Part) alive++;
+            GUILayout.Label($"Alive now: {alive} · spawned this raid: {sp.Total}", LabUi.Small);
+            GUILayout.Label("POSSESS", LabUi.Heading);
+            var pb = possess != null ? possess.Body : null;
+            if (pb != null)
+            {
+                GUILayout.Label("Driving the " + LabPossess.KindName(pb).ToLowerInvariant() + $" · armour {pb.Hp:0} / {pb.MaxHp:0}. Your mech fights on autopilot.", LabUi.Small);
+                if (GUILayout.Button("Back to the mech (P)", GUILayout.Height(30))) possess.End("Back in your mech");
+            }
+            else
+            {
+                GUILayout.Label("Aim at an enemy and press P (or the nearest in front is taken): you drive it, your mech fights on autopilot.", LabUi.Small);
+                if (GUILayout.Button("Possess the aimed enemy (P)", GUILayout.Height(30))) possess.TryPossess();
+            }
+        }
+
+        void DrawTuningTab()
+        {
+            GUILayout.Label("LIVE TUNING", LabUi.Heading);
+            GUILayout.Label("The sliders on the right change the running raid at once (the Lab's live sliders). A slider that needs a restart is not here: use the Hardlight Lab for those.", LabUi.Small);
+            GUILayout.Label($"{session.ChangedKnobs().Count} sliders changed · rules {session.RulesHash().Substring(0, 8)}", LabUi.Small);
+            if (GUILayout.Button("Reset all sliders")) { session.ResetAll(); }
+            GUILayout.Label("PRESETS", LabUi.Heading);
+            GUILayout.BeginHorizontal();
+            GUI.SetNextControlName(PresetField); presetName = GUILayout.TextField(presetName);
+            if (GUILayout.Button("Save", GUILayout.Width(60)))
+            {
+                try { session.Save(LabPaths.Presets, presetName, LabPaths.SweepFile); presets = LabSession.PresetNames(LabPaths.Presets); status = "Saved preset " + presetName; }
+                catch (System.Exception e) { status = "Not saved: " + e.Message; }
+            }
+            GUILayout.EndHorizontal();
+            foreach (var n in presets)
+                if (GUILayout.Button("Load " + n)) { session.LoadFile(LabPaths.Presets, n); presetName = n; status = "Loaded preset " + n + " (live sliders only until the next restart)"; }
+        }
+
+        void DrawSliders(Rect r)
+        {
+            GUILayout.BeginArea(r, GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Find", GUILayout.Width(40)); GUI.SetNextControlName(FilterField); filter = GUILayout.TextField(filter);
+            if (GUILayout.Button("x", GUILayout.Width(26))) filter = "";
+            GUILayout.EndHorizontal();
+            scrollR = GUILayout.BeginScrollView(scrollR);
+            foreach (var g in LabKnobs.Groups)
+            {
+                bool any = false; foreach (var kn in LabKnobs.All) if (kn.Group == g && kn.Live && Shown(kn)) { any = true; break; }
+                if (!any) continue;
+                bool shut = folded.Contains(g) && filter.Length == 0;
+                if (GUILayout.Button((shut ? "+ " : "- ") + g.ToUpperInvariant(), LabUi.Heading)) { if (shut) folded.Remove(g); else folded.Add(g); }
+                if (shut) continue;
+                foreach (var kn in LabKnobs.All) if (kn.Group == g && kn.Live && Shown(kn)) DrawKnob(kn);
+            }
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        bool Shown(Knob k) => filter.Length == 0 || k.Key.IndexOf(filter, System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+        static string Fmt(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+        void DrawKnob(Knob k)
+        {
+            bool changed = session.Changed(k); float v = session.Get(k);
+            GUI.contentColor = changed ? Orange : Color.white;
+            GUILayout.BeginHorizontal();
+            if (k.IsFlag) { bool on = LabUi.Check(v >= 0.5f, k.Key); if (on != (v >= 0.5f)) session.Set(k, on ? 1f : 0f); }
+            else
+            {
+                GUILayout.Label(k.Key, GUILayout.Width(150));
+                float nv = GUILayout.HorizontalSlider(v, k.Min, k.Max);
+                if (k.IsInt) nv = Mathf.Round(nv);
+                if (!Mathf.Approximately(nv, v)) session.Set(k, nv);
+                GUILayout.Label(Fmt(session.Get(k)), GUILayout.Width(52));
+            }
+            GUI.contentColor = Color.white;
+            if (GUILayout.Button("r", GUILayout.Width(26))) session.Set(k, k.Default);
+            GUILayout.EndHorizontal();
+        }
+
+        // Tool scenes by name, wherever the scene reorganisation has put them (the first path that exists).
+        static readonly (string label, string[] paths)[] ToolScenes =
+        {
+            ("Showroom (assets and animations)", new[] { "Assets/Scenes/Tools/HardlightShowroom.unity", "Assets/Scenes/HardlightShowroom.unity" }),
+            ("Kitbash Preview (kit pieces)", new[] { "Assets/Scenes/Tools/KitbashPreview.unity", "Assets/Hardlight/Lab/KitbashPreview.unity" }),
+        };
+        static readonly string[] LatestGame = { "Assets/Scenes/Metr0niks - Latest Game.unity", "Assets/Scenes/HardlightRaid.unity" };
+
+        static string First(string[] paths) { foreach (var p in paths) if (File.Exists(p)) return p; return null; }
+
+        void DrawTools()
+        {
+            GUILayout.Label("TOOL SCENES", LabUi.Heading);
+            GUILayout.Label("These replace the Sandbox scene while you use them. Open it again from the Metr0niks menu.", LabUi.Small);
+            foreach (var (label, paths) in ToolScenes)
+            {
+                string p = First(paths); GUI.enabled = p != null;
+                if (GUILayout.Button(label, GUILayout.Height(30))) status = LabScenes.Load(p) ? "Loading " + label : "Could not load " + p;
+                GUI.enabled = true;
+                if (p == null) GUILayout.Label("   greyed: scene not found", LabUi.Small);
+            }
+            GUILayout.Label("GARAGE", LabUi.Heading);
+            GUILayout.Label("The garage is part of the game's title and map flow, which the Sandbox runs without. This opens the Latest Game scene, where the garage lives.", LabUi.Small);
+            string g = First(LatestGame); GUI.enabled = g != null;
+            if (GUILayout.Button("Open Latest Game (garage)", GUILayout.Height(30))) status = LabScenes.Load(g) ? "Loading Latest Game" : "Could not load the game scene";
+            GUI.enabled = true;
+        }
+    }
+}

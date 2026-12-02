@@ -1,0 +1,59 @@
+using System.Collections.Generic;
+using System.Text;
+using Hardlight.Runtime;
+using UnityEngine.InputSystem;
+
+namespace Metr0niks.Sandbox
+{
+    /// What the Sandbox is doing this frame, for the key strip: only keys that do something now are shown.
+    public struct SandboxState
+    {
+        public bool Panel, Playing, Frozen, Watching, FreeCam, CombatOn, HasLast, Possessing;
+        public string Pick;                 // the unit F3 spawns again (when HasLast)
+        public List<string> Puppet;         // the possessed enemy's controls; null when not possessing
+    }
+
+    // The Sandbox's own keys (kr0 2026-12-02). F2 is the shared feedback modal, F9 the game's autopilot and Esc the game's pause: not ours. None of these is a
+    // KeyMap default or a rebindable key (KeyMap refuses F1 to F12), so a Sandbox press never also drives the mech. P (possess) is LabPossess's own.
+    public static class SandboxKeys
+    {
+        public const Key Panel = Key.F6, Again = Key.F3, Freeze = Key.F4, Combat = Key.F5, Clear = Key.F7, Watch = Key.F10, Step = Key.Period;
+        public static readonly Key[] All = { Panel, Again, Freeze, Combat, Clear, Watch, Step };
+
+        public static List<string> Strip(SandboxState s, KeyMap map)
+        {
+            var l = new List<string>();
+            l.Add("F6 " + (s.Panel ? "hide panel" : "panel"));
+            l.Add("F2 feedback");
+            if (s.Playing && !s.Possessing)
+            {
+                if (s.HasLast) l.Add("F3 spawn " + (string.IsNullOrEmpty(s.Pick) ? "again" : s.Pick) + " at aim");
+                l.Add("F4 " + (s.Frozen ? "unfreeze" : "freeze world"));
+                if (s.Frozen) l.Add(". step one tick");
+                l.Add("F5 " + (s.CombatOn ? "stop combat" : "start combat"));
+                l.Add("F7 clear enemies");
+                l.Add("F10 " + (s.Watching ? "take the mech back" : "watch the AI"));
+            }
+            l.Add("Esc pause");
+            if (s.Panel) { l.Add("mouse: click the panel"); return l; }
+            if (s.Possessing && s.Puppet != null) { l.AddRange(s.Puppet); l.Add("P back to the mech"); return l; }
+            if (!s.Playing) { l.Add("R restart"); return l; }
+            if (s.FreeCam) { l.Add("WASD fly"); l.Add("Q/E down/up"); l.Add("Shift faster"); l.Add("mouse look"); }
+            else
+            {
+                l.Add("P possess the aimed enemy");
+                l.Add($"{map.Label(Act.Forward)}{map.Label(Act.Left)}{map.Label(Act.Back)}{map.Label(Act.Right)} move"); l.Add("LMB fire"); l.Add("RMB heavy");
+                l.Add(map.Label(Act.Dash) + " dash"); l.Add(map.Label(Act.Jet) + " jet"); l.Add(map.Label(Act.Ability) + " ability");
+            }
+            if (!s.Watching) l.Add("F9 autopilot");
+            return l;
+        }
+
+        public static string StripText(SandboxState s, KeyMap map)
+        {
+            var sb = new StringBuilder();
+            foreach (var e in Strip(s, map)) { if (sb.Length > 0) sb.Append("    "); sb.Append(e); }
+            return sb.ToString();
+        }
+    }
+}
