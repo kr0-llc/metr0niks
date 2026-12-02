@@ -389,7 +389,7 @@ namespace Hardlight.Runtime.Ui
         public bool Opening => game != null && game.OpeningActive;
 
         // ---- the opening's cinematic (kr0 2026-12-01, desk c486cf57): the map as a short scene, not a menu
-        /// The cinematic is running: the card, the back button, Dao's feed, the bank, the crackdown chip and the key hint are hidden, the garage marker is
+        /// The cinematic is running (an animation with nothing to click, kr0 2026-12-02): the orbit card, every marker chip, the back button, Dao's feed, the bank, the crackdown chip and the key hint are hidden, the garage marker is
         /// the selected, amber one, and no key or click picks anything.
         public bool Cinematic => cinema.Running;
         public CinemaPhase CinemaPhase => cinema.Phase;
@@ -597,7 +597,7 @@ namespace Hardlight.Runtime.Ui
         void ShowParts()
         {
             bool busy = Busy, orbit = state.Phase == MapPhase.Orbit, dist = state.Phase != MapPhase.Orbit;
-            Set(orbitUi, orbit && !busy); Set(districtUi, state.Phase == MapPhase.District && !busy);
+            Set(orbitUi, orbit && !busy && !Cinematic); Set(districtUi, state.Phase == MapPhase.District && !busy);
             world.ShowPart(orbit || busy, dist);
             string strip = Shared ? StripLine(state, CoopConnected, Who) : "";   // slice D2: who is in the room, where, and who voted
             if (PilotStrip.text != strip) PilotStrip.text = strip;
@@ -953,7 +953,7 @@ namespace Hardlight.Runtime.Ui
             get
             {
                 if (game == null) return true;
-                if (game.SettingsOpen || CreditsScreen.Up(game)) return false;
+                if (game.SettingsOpen || CreditsScreen.Up(game) || game.IntroUp) return false;   // kr0 2026-12-02: the intro reel over the map takes the keys
                 var t = game.Transmission; if (t.Busy || t.EscFrame == Time.frameCount) return false;
                 var es = EventSystem.current; var sel = es != null ? es.currentSelectedGameObject : null;
                 if (sel != null && sel.activeInHierarchy)
@@ -1016,7 +1016,7 @@ namespace Hardlight.Runtime.Ui
         {
             var size = rootRt.rect.size; bool busy = Busy;
             bool orbit = state.Phase == MapPhase.Orbit && !busy, dist = state.Phase == MapPhase.District && !busy;
-            for (int id = 0; id <= Ops.Count; id++) Place(markers[id], world.MarkerWorld(id), size, orbit && (!Cinematic || id == Garage), 40f);   // the cinematic shows the garage's tag only
+            for (int id = 0; id <= Ops.Count; id++) Place(markers[id], world.MarkerWorld(id), size, orbit && !Cinematic, 40f);   // kr0 2026-12-02: the cinematic is an animation, nothing to click: no card or chip at all
             Declutter(orbit);
             for (int i = 0; i < MaxNodes; i++) if (i < world.NodeCount) Place(nodeTags[i], world.NodeWorld(i), size, dist, 34f); else Set(nodeTags[i].Rt, false);
             Place(insertionTag, world.InsertionWorld, size, dist, -26f);

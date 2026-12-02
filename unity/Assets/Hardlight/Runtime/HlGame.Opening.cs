@@ -1,3 +1,4 @@
+using Hardlight.Runtime.Intro;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
 using Metr0niks.Core;
@@ -47,16 +48,29 @@ namespace Hardlight.Runtime
         {
             NewCampaign();
             Campaign.Save.Opening = 0; Save(Campaign.Save);
-            PlayIntro();
+            PlayIntro(true);
         }
 
-        /// Beat 1: dark for a second, Dz33 makes contact, then the city map with only the garage open.
-        public void PlayIntro()
+        Intro.IntroReel introReel;
+        /// The intro reel (built on first use); null until NEW CAMPAIGN plays it.
+        public Intro.IntroReel IntroReel => introReel;
+        /// The opening's intro is up (the reel, the dark second or Dz33's contact): the map behind takes no key.
+        public bool IntroUp => introOn;
+        /// After the reel lets go: the black holds this long before Dz33's glitched transmission breaks in.
+        public const float AfterReel = 0.35f;
+
+        /// Beat 1: NEW CAMPAIGN plays the intro reel (kr0 2026-12-02: the Metr0niks world, then the Krew's signal breaks in); then dark for a
+        /// moment, Dz33 makes contact (her window glitches in), then the city map with only the garage open. A resumed campaign (CONTINUE
+        /// on one quit during the contact) skips the reel and plays from the dark second.
+        public void PlayIntro(bool reel = false)
         {
             introOn = true;
             ShowCityMap();
             var t = Transmission; t.Black.color = Color.black; t.Black.raycastTarget = true;
-            introBlackUntil = Time.unscaledTime + 1f;
+            if (!reel) { introBlackUntil = Time.unscaledTime + 1f; return; }
+            introBlackUntil = -1f;
+            if (introReel == null) introReel = Intro.IntroReel.Create(transform);
+            introReel.Play(() => { if (introOn) introBlackUntil = Time.unscaledTime + AfterReel; });
         }
 
         void IntroTick()
@@ -221,6 +235,19 @@ namespace Hardlight.Runtime
         Campaign C => game.Campaign;
         bool Solo => game.Campaign != null && !game.InCoop;
 
+        /// The garage's whole UI (the screen's one root node): hidden on the first visit until Spooky J's line closes.
+        public RectTransform UiRoot => (RectTransform)g.transform.GetChild(0);
+        /// The UI is hidden for the first visit's reveal (kr0 2026-12-02).
+        public bool UiHidden => UiRoot.GetComponent<GlitchFx>() is GlitchFx fx && !fx.Playing && fx.Alpha <= 0f;
+
+        /// The canon plate backdrop lives in the UI root; it keeps showing while the rest is hidden (its own group ignores the root's).
+        static void KeepBackdrop(RectTransform ui)
+        {
+            var plate = ui.Find("Plate"); if (plate == null) return;
+            var cg = plate.GetComponent<CanvasGroup>(); if (cg == null) cg = plate.gameObject.AddComponent<CanvasGroup>();
+            cg.ignoreParentGroups = true; cg.blocksRaycasts = false; cg.interactable = false;
+        }
+
         void Build()
         {
             var root = g.transform.GetChild(0);
@@ -246,7 +273,13 @@ namespace Hardlight.Runtime
             {
                 noMechQueued = true;
                 g.OpenTab(GarageScreen.Tab.Parts); g.PickFrame();
-                game.Transmission.Say(KrewSpeaker.SpookyJ, HlGame.OpeningLines.NoMech, () => { C.MarkOpening(Opening.GarageMet); game.SaveCampaignNow(); });
+                // kr0 2026-12-02: the first visit shows no UI, only the bay; Spooky J speaks; when the line closes the UI glitches in
+                var ui = UiRoot; KeepBackdrop(ui); GlitchFx.On(ui).Hide();
+                game.Transmission.Say(KrewSpeaker.SpookyJ, HlGame.OpeningLines.NoMech, () =>
+                {
+                    C.MarkOpening(Opening.GarageMet); game.SaveCampaignNow();
+                    if (ui != null) { GlitchFx.On(ui).Play(GlitchKind.In); Feel.UiSfx.Play(Feel.Sfx.NetIn); }
+                });
             }
             Restyle();
         }

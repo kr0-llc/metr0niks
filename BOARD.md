@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (main 3f28f9d57, protocol 130; board cleanup cut 844 lines to one page). Next new decision row: GDD-D257.
+Refreshed 2026-12-02 (main 3f28f9d57, protocol 130; board cleanup cut 844 lines to one page). Next new decision row: GDD-D258.
 
 ## Goal
 
@@ -67,6 +67,7 @@ Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissi
 - **Desk, marked but never closed (routing owed, not kr0):** `q-lore-contradictions` (kr0 answered in a note 2026-11-20: Dz33 is the voice, the mech AI speaks system lines; lore-writer to fold) and `q-foundry-one-op` ("One at a time", 2026-11-20). Submission `sub-20261202054931-028` is recorded (D253 Accepted, q-cam-patrol-edges answered) and now marked received.
 - **Desk, player reports:** 5 new reports not triaged; press Analyze on the desk.
 - **Delete stale remote branches:** 38 are safe (merged, already on main, or superseded snapshots); one command in [design/handoffs/2026-12-02-branch-audit.md](design/handoffs/2026-12-02-branch-audit.md). Say drop or keep for the 19 probably-superseded ones listed there. The 8 `backup/*` branches stay.
+- **Intro reel, glitched transmissions, garage UI reveal ([GDD-D257](decisions/gdd-decisions.md) Proposed, built on main 2026-12-02):** play NEW CAMPAIGN; stills in `art/hardlight/intro/2026-12-02/`; captions are drafts for the lore writer. The opening's city map cinematic now shows no card or chip at all.
 - **Proposed decision rows (accept or reject; most are built ship-first):** GDD-D238 (Foundry 2), D230 to D232 (Ops Orbit defaults), D206 (hazards in every mission), D197, D195, D192, D191, D183, D172, D171; TDD-D56; LORE-D14, D12, D11, D10, D9, D6, D5, D4, D3, D1.
 - **Unity scenes and Sandbox plan** ([page](https://claude.ai/artifact/QYpNj1eBEFU1MyDAp187ai)): four choices (archive outside Assets, scene names with spaces, Sandbox in dev builds only, Showroom stays a tool scene; all recommended yes) and a go for cleanup tasks 1 to 4.
 - **Play** the latest main (First Light, radar, Uplink boss) before the next cut; say "cut release" when ready.

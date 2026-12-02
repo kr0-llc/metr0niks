@@ -53,6 +53,15 @@ namespace Hardlight.Tests
             Assert.AreEqual("", map.Hint.text, "no key hint");
             Assert.AreEqual(Garage, map.Selected, "the garage is the selected node");
         }
+
+        [Test] public void TheCinematic_ShowsNoCard_EvenWhileTheCameraIsStill()
+        {
+            Open(Opening0()); map.PlayCinema(null);
+            Until(CinemaPhase.Pulse); map.Tick(0.05f);
+            Assert.IsFalse(map.World.Busy, "the pulse beat holds the camera still");
+            Assert.IsFalse(map.OrbitRoot.gameObject.activeSelf, "kr0 2026-12-02: no orbit card, it is an animation");
+            Assert.IsFalse(map.MarkerTag(Garage).gameObject.activeSelf, "no garage chip either");
+        }
         const int Garage = CityMapScreen.Garage;
 
         [Test] public void TheCinematic_PicksNothing_ByKeyOrClick()

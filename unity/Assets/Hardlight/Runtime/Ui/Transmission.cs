@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Ui
     // A Krew transmission (GDD-D181, kr0 2026-11-23: "all communication from Krew to Player are via these transmissions like in raid"): a webcam
     // window (the speaker's portrait on a scanline feed, REC and their name) with the line typed out beside it. One at a time; more queue. A click,
     // Enter or Space finishes the typing, then closes; Esc always skips the line. While one is up it blocks clicks to the screen under it.
-    // View only: the opening (OpeningFlow) decides what is said and when.
+    // Each line's window glitches in (GlitchFx, the site's glitch). View only: the opening (OpeningFlow) decides what is said and when.
     public sealed class Transmission : MonoBehaviour
     {
         public const float CharsPerSecond = 45f;
@@ -24,6 +24,7 @@ namespace Hardlight.Runtime.Ui
         public int EscFrame { get; private set; } = -1;
         public string ShownText => body != null ? body.text : "";
         public KrewSpeaker Speaker => now != null ? now.Who : KrewSpeaker.None;
+        public RectTransform Window => window;
         /// The black screen behind the first transmission (beat 1). OpeningFlow fades it.
         public Image Black { get; private set; }
 
@@ -91,6 +92,7 @@ namespace Hardlight.Runtime.Ui
             portrait.texture = tex; portrait.gameObject.SetActive(tex != null);
             initials.text = tex == null ? Krew.Initials(now.Who) : "";
             body.text = ""; SetShown(true);
+            Intro.GlitchFx.On(window).Play(Intro.GlitchKind.In);   // kr0 2026-12-02: every Krew transmission glitches in, the brand glitch of the site
             var es = UnityEngine.EventSystems.EventSystem.current; if (es != null) es.SetSelectedGameObject(blocker.gameObject);   // Enter submits the line, never the button under it
             Feel.UiSfx.Play(Feel.Sfx.UiConfirm);
         }
