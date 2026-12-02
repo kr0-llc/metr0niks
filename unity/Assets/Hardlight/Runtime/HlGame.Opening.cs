@@ -48,13 +48,9 @@ namespace Hardlight.Runtime
         {
             NewCampaign();
             Campaign.Save.Opening = 0; Save(Campaign.Save);
-            PlayIntro(IntroReelOn);
+            PlayIntro(true);
         }
 
-        /// kr0 2026-12-02: the intro reel waits for kr0's review before NEW CAMPAIGN plays it. Off unless PlayerPrefs hl.introReel is 1
-        /// (kr0 reviews the video first).
-        public const string IntroReelKey = "hl.introReel";
-        public static bool IntroReelOn => PlayerPrefs.GetInt(IntroReelKey, 0) == 1;
         Intro.IntroReel introReel;
         /// The intro reel (built on first use); null until NEW CAMPAIGN plays it.
         public Intro.IntroReel IntroReel => introReel;
