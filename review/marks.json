@@ -6549,6 +6549,33 @@
       "at": "2026-12-02T22:09:35.754Z",
       "done": true,
       "done_note": "Answered in review/questions.json (the vault is built in First Light, 419a58285; docs match). Desk owner thread 2026-12-02."
+    },
+    "art-asset-116": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202233340-874",
+      "rev": "7ad5e470",
+      "at": "2026-12-02T23:23:59.767Z",
+      "done": false
+    },
+    "aud-music-intro": {
+      "mark": "keep",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202233340-874",
+      "rev": "17a78ef0",
+      "at": "2026-12-02T23:26:04.675Z",
+      "done": false
+    },
+    "q-qa-2026-12-02-undercity-playtest": {
+      "mark": "see-note",
+      "note": "many changes since this was given for review. sync to latest and submit this again for my review.",
+      "keep": [],
+      "submission": "sub-20261202233340-874",
+      "rev": "a238a856",
+      "at": "2026-12-02T23:33:36.933Z",
+      "done": false
     }
   }
 }

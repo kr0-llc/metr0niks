@@ -10,3 +10,6 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | art-asset-115 | ASSET-115 Foundry v2 section concept art: nine areas, three fully indoor | keep |  |  | 2026-12-02T21:43:22.577Z |
 | dec-gdd-d256 | GDD-D256 (2026-12-02) | accept |  |  | 2026-12-02T21:43:47.869Z |
 | q-first-light-edges | First Light: four edge cases to confirm | Change one: say which in the note |  | there are vaults in first light.  | 2026-12-02T22:09:35.754Z |
+| art-asset-116 | ASSET-116 Intro reel plates: the dystopian city in four scenes | keep |  |  | 2026-12-02T23:23:59.767Z |
+| aud-music-intro | Music · music-intro | keep |  |  | 2026-12-02T23:26:04.675Z |
+| q-qa-2026-12-02-undercity-playtest | QA playtest New campaign to Undercity: which fixes go first? | see-note |  | many changes since this was given for review. sync to latest and submit this again for my review. | 2026-12-02T23:33:36.933Z |

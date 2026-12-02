@@ -1,0 +1,40 @@
+{
+  "id": "sub-20261202233340-874",
+  "at": "2026-12-02T23:33:40.874Z",
+  "status": "new",
+  "via": "desk",
+  "count": 3,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "art-asset-116",
+      "title": "ASSET-116 Intro reel plates: the dystopian city in four scenes",
+      "mark": "keep",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "art-director: move the starred images to canon (art/README.md section 5), status canon, npm run index:build"
+    },
+    {
+      "id": "aud-music-intro",
+      "title": "Music · music-intro",
+      "mark": "keep",
+      "note": "",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqQKss3iHHTYPm4yJVeTKRw4",
+      "owner": "Apply Review Desk answers and Krew comms",
+      "next": "nothing (a draft or prototype track kr0 likes: art-director may promote it)"
+    },
+    {
+      "id": "q-qa-2026-12-02-undercity-playtest",
+      "title": "QA playtest New campaign to Undercity: which fixes go first?",
+      "mark": "see-note",
+      "note": "many changes since this was given for review. sync to latest and submit this again for my review.",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: kr0 answered in the note (no option picked); record that answer where it belongs; set the question answered in review/questions.json"
+    }
+  ]
+}
