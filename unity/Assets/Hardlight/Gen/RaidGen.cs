@@ -45,6 +45,7 @@ namespace Hardlight.Gen
     {
         public int Seed, VoxPerM;
         public ProfileId Profile = ProfileId.Undercity;   // which district this is (the Undercity unless FoundryGen drew it)
+        public string MapName;                            // GDD-D256: the authored map it was built from ("undercity", "foundry", "firstlight"; null when generated). Not hashed; the views load their map by it
         public MissionLayout Mission;                     // the raids' spots: null for the Undercity, set by FoundryGen
         public UndercityLayout Under;                     // the Undercity's lots, walled block and terrace mound (UndercityGen, Undercity pass B; null elsewhere). Not hashed; read by the views and by pickSpawn's first wave (seed-derived rects): a rule that reads it must hash what it reads
         public FoundryLevel Foundry;                      // the Foundry Belt's layout (FoundryGen; null elsewhere). Not hashed; read by the views and the hazard rules: a rule that reads it must hash what it reads (hardlight-tdd.md, Foundry kit slice 2)

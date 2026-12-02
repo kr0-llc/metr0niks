@@ -234,7 +234,7 @@ namespace Hardlight.Sim
             Move = move ?? new HlMoveTune();
             Seed = seed; MechSpeed = mechSpeed ?? Move.MechSpeed; LevelNo = Math.Max(1, Math.Min(Rules.MaxLevel, Spec.Alert)); Plan = plan;
             Rng = new SplitMix(seed * 7919 + 13);
-            District = new District(districtSeed, Events, Spec.Profile, LevelNo);
+            District = new District(districtSeed, Events, Spec.Profile, LevelNo, Spec.FirstLight && Spec.Profile == ProfileId.Undercity ? Gen.Maps.SlumMapLevel.Name : null);   // GDD-D256: First Light builds its own walled slum map (the flag is on the wire, so a guest builds the same)
             if (Has(Condition.Reinforced)) District.Reinforce(HlTune.ReinforcedHp, HlTune.ReinforcedPillar);
             Nav = new Nav(District.Grid, HlTune.NavClear, roofBar()) { BossHeight = Move.BossHeight };   // roofBar: null unless the map has an interior (RaidInteriors)
             WavesOn = waves && (Spec.Kind == RaidKind.Uplink || Spec.Kind == RaidKind.Liberation);   // Strike and Convoy raids run no waves: their objectives drop their own enemies; Liberation runs its own (RaidLiberation)

@@ -69,10 +69,12 @@ namespace Hardlight.Sim
 
         // profile: the Undercity (RaidGen, the default: every existing call) or the Foundry Belt (FoundryGen at the alert-2 mission
         // layout unless a raid passes its alert (Raid does: the Strike's site count follows it); the district's Level.Mission and Level.Profile say which).
-        public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2)
+        /// <param name="map">GDD-D256: an authored map to build in place of the profile's own (null: the profile's; "firstlight": First Light's walled slum on the Undercity profile).</param>
+        public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2, string map = null)
         {
             Events = events ?? new List<HlEvent>();
-            Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? (Gen.Maps.AuthoredMap.Has(FoundryMapName) ? FoundryFromFile(alert) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level) : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
+            Level = map != null ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached(map), UcKitShapes.Provider, seed)
+                : profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? (Gen.Maps.AuthoredMap.Has(FoundryMapName) ? FoundryFromFile(alert) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level) : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
                 : RaidGen.Generate(seed, 1);
             Grid = Level.Grid;
             ChunkOf = new ushort[Grid.Cells.Length];
@@ -101,7 +103,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>Every authored map the build ships, by name (Resources/Maps/&lt;name&gt;.json): the co-op handshake hashes them all (AuthoredMap.HashAll).</summary>
-        public static readonly string[] MapNames = { "foundry", "undercity" };
+        public static readonly string[] MapNames = { "firstlight", "foundry", "undercity" };
 
         /// <summary>Which authored Foundry map the Foundry Belt profile builds: "foundry" (the shipped map) or "foundry2" (the Industrial Zone rebuild, design/plans/2026-12-01-foundry-overhaul.md).
         /// Only the FoundryLab scene switches it, before a raid is built; it is never hashed or sent, so co-op and every golden stay on "foundry". foundry2 is not in MapNames until it replaces op 2.</summary>

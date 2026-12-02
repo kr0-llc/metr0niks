@@ -62,7 +62,8 @@ namespace Hardlight.Sim
         public static ConvoyMap FromAuthoredMap(Raid r)
         {
             if (r == null) return null;
-            string file = MapOf(r.Spec.Profile), want = MissionOf(r.Spec.Kind);
+            // GDD-D256: First Light's walled slum (firstlight.json) has no hazards of its own, and undercity.json's are in another frame
+            string file = r.Spec.Profile == ProfileId.Undercity && r.Level?.MapName != null ? r.Level.MapName : MapOf(r.Spec.Profile), want = MissionOf(r.Spec.Kind);
             if (file == null || !AuthoredMap.Has(file)) return null;
             var spec = AuthoredMap.LoadCached(file);
             bool convoy = r.Spec.Kind == RaidKind.Convoy;

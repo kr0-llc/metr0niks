@@ -110,7 +110,8 @@ namespace Hardlight.Gen.Maps
             // the deck, the podium and the uplink area are still RaidGen's code, drawn from the map's fixed stream (MapSeed), as are the vault and
             // relay sites (VaultSites, RelaySites). So the whole district is a function of the file: the run seed moves nothing in it.
             if (spec == null) throw new ArgumentNullException(nameof(spec));
-            if (spec.Map != "undercity" && spec.Map != "foundry") throw new NotSupportedException("AuthoredMap.Build knows the undercity and foundry maps");
+            if (spec.Map == SlumMapLevel.Name) return SlumMapLevel.Build(spec, shapes ?? UcKitShapes.Provider, seed);   // GDD-D256: First Light's walled slum, no RaidGen
+            if (spec.Map != "undercity" && spec.Map != "foundry") throw new NotSupportedException("AuthoredMap.Build knows the undercity, foundry and firstlight maps");
             if (spec.Bands == null || spec.Bands.Length != 4) throw new FormatException("map bands: 4 values");
             if (spec.Map == "foundry")
             {
@@ -123,6 +124,7 @@ namespace Hardlight.Gen.Maps
                 var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
                 FoundryMapLevel.Finish(spec, flv, f);
                 FoundryMapMissions.SpotMarks(spec, flv);   // GDD-D197: the map's relays through RelaySites.PlaceAuthored
+                flv.MapName = spec.Map;
                 return flv;
             }
             var ulv = RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
@@ -130,6 +132,7 @@ namespace Hardlight.Gen.Maps
             var lib = LiberationMark(spec); if (lib.HasValue) ulv.Marks.Add(lib.Value);   // GDD-D208: appended last, so no older mark index moves
             ulv.Marks.AddRange(LibCameraMarks(spec));   // GDD-D214: the zone's State cameras, after the zone (no older mark index moves)
             ulv.Marks.AddRange(TutorialMarks(spec));    // GDD-D213: First Light's training spots, last (no older mark index moves)
+            ulv.MapName = spec.Map;
             return ulv;
         }
 
