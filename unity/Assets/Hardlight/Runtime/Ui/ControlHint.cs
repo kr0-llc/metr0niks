@@ -9,11 +9,11 @@ namespace Hardlight.Runtime.Ui
     {
         public const float TrainingStall = 10f;   // a beat's hint shows this long into the beat, if its verb is still undone
 
-        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb }
+        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight }
 
         public static readonly Cap[] Move = { Cap.W, Cap.A, Cap.S, Cap.D };
         public static readonly Cap[] Jet = { Cap.Space }, Dash = { Cap.Shift }, JetDash = { Cap.Space, Cap.Shift };
-        public static readonly Cap[] Fire = { Cap.Lmb }, Heavy = { Cap.Rmb };
+        public static readonly Cap[] Fire = { Cap.Lmb }, Heavy = { Cap.Rmb }, Netsight = { Cap.Netsight };
 
         /// <summary>The caps a tip draws as icons (null: this tip has no icon).</summary>
         public static Cap[] CapsFor(TipId id, bool jetted, bool dashed, bool canDash)
@@ -24,13 +24,14 @@ namespace Hardlight.Runtime.Ui
                 case TipId.JumpDash: return !canDash ? Jet : !jetted && !dashed ? JetDash : !jetted ? Jet : Dash;
                 case TipId.Fire: return Fire;
                 case TipId.Heavy: return Heavy;
+                case TipId.Netsight: return Netsight;
             }
             return null;
         }
 
         public static string Label(Cap c)
         {
-            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; default: return c.ToString(); }
+            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; default: return c.ToString(); }
         }
 
         /// <summary>The words under the caps (no key names: the icons carry them).</summary>
@@ -42,9 +43,14 @@ namespace Hardlight.Runtime.Ui
                 case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : "DASH";
                 case TipId.Fire: return "FIRE";
                 case TipId.Heavy: return "HEAVY · HOLD, LET GO ON THE RING";
+                case TipId.Netsight: return "NETSIGHT · FIND THE CAMERAS";
             }
             return "";
         }
+
+        /// <summary>kr0 playtest 2026-12-02 ("users need a hint for checking netsight"): First Light's SCOUT shows the Netsight key at once and keeps it until the pilot opens
+        /// Netsight (the Label's TAB is the default; the HUD draws the pilot's own binding). Else null.</summary>
+        public static TipId? ScoutTip(Raid r) => r != null && r.FlOn && r.State == RaidState.Playing && r.FlPhase == FlPhase.Scout && !r.FlNetsightSeen ? TipId.Netsight : (TipId?)null;
 
         /// <summary>The training beat in play, as the tip whose icon it wants, or null: nothing before TrainingStall seconds into the beat, none for a verb already done.</summary>
         public static TipId? TrainingTip(Raid r)

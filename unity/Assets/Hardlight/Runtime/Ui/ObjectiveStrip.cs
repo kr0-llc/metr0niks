@@ -111,7 +111,7 @@ namespace Hardlight.Runtime.Ui
             switch (r.FlPhase)
             {
                 case FlPhase.Scout: return CheckNetsight;
-                case FlPhase.Hunt: return HuntLine(r.FlCamsLeft, r.FlDronesLeft);
+                case FlPhase.Hunt: if (!r.LibCamsShown) return CheckNetsight; return HuntLine(r.FlCamsLeft, r.FlDronesLeft);
                 case FlPhase.Waves:
                     if (!r.LibStarted) return SecureArea;
                     if (r.LibHeld) return StateIn;

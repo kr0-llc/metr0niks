@@ -37,6 +37,10 @@ namespace Hardlight.Runtime
 
         public const float TopSkipH = 12f;
 
+        /// A standing State camera whose lens the aim ray passes this close is the aim point itself (the gun's ray then runs to the lens, inside the sim's
+        /// 1 m CamHitR whatever the muzzle's offset from the camera's ray; kr0 playtest 2026-12-02: the crosshair past a far lens never broke it).
+        public const float CamLockR = 2.5f;
+
         /// enemiesFromLens: enemies count from the lens on (the Top-down cursor: an enemy drawn between the lens and the mech is under it on
         /// screen); the district is still skipped to the pivot's depth (walls by the lens are faded out of the way).
         public static Vector3 Point(Vector3 o, Vector3 d, Vector3 pivot, Vector3 feet, Raid raid, bool enemiesFromLens, out bool onEnemy, out int enemyId)
@@ -53,9 +57,18 @@ namespace Hardlight.Runtime
                 if (!e.Alive) continue;
                 if (Raid.RaySphere(o.x, o.y, o.z, d.x, d.y, d.z, e.X, e.CentreY, e.Z, Raid.HitRadius(e), out float t) && t > eskip && t < best) { best = t; onEnemy = true; enemyId = e.Id; }
             }
+            bool locked = false; var lockAt = Vector3.zero;
+            if (raid.LibCamsShown)
+                foreach (var c in raid.LibCameras)
+                {
+                    if (c.Broken) continue;
+                    var w = new Vector3(c.X, c.Y, c.Z) - o; float t = Vector3.Dot(w, d);
+                    if (t <= eskip || t >= best || (w - d * t).sqrMagnitude > CamLockR * CamLockR) continue;
+                    best = t; locked = true; lockAt = new Vector3(c.X, c.Y, c.Z); onEnemy = false; enemyId = 0;
+                }
             var s = o + d * skip;
-            if (best > skip && raid.District.Ray(s.x, s.y, s.z, d.x, d.y, d.z, best - skip, out _, out _, out _, out float wd) && skip + wd < best) { best = skip + wd; onEnemy = false; enemyId = 0; }
-            else if (!onEnemy && d.y < -1e-3f)
+            if (best > skip && raid.District.Ray(s.x, s.y, s.z, d.x, d.y, d.z, best - skip, out _, out _, out _, out float wd) && skip + wd < best) { best = skip + wd; onEnemy = false; enemyId = 0; locked = false; }
+            else if (!onEnemy && !locked && d.y < -1e-3f)
             {
                 // the grid has no cell there (off its edge or below its floor row): meet the floor plane under where the ray comes down
                 float t0 = (o.y - feet.y) / -d.y; var p = o + d * t0;
@@ -63,7 +76,7 @@ namespace Hardlight.Runtime
                 float t = (o.y - fy) / -d.y;
                 if (t > skip && t < best) best = t;
             }
-            return o + d * best;
+            return locked ? lockAt : o + d * best;
         }
     }
 }

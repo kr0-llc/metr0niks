@@ -99,7 +99,24 @@ namespace Metr0niks.Feedback
             Texture2D tex = null;
             try { tex = ScreenCapture.CaptureScreenshotAsTexture(); } catch (Exception) { tex = null; }
             if (tex == null || Flat(tex)) { if (tex != null) UnityEngine.Object.Destroy(tex); tex = CameraShot(FeedbackSource.CameraNow ?? Camera.main); }
-            return tex;
+            return Opaque(tex);
+        }
+
+        /// Every pixel's alpha to 255 (pure, in place). The Editor's back buffer can carry the frame's alpha (the HUD's), and a PNG with alpha shows
+        /// washed out pink over a light page (kr0 playtest 2026-12-02: two First Light reports at about 22 percent alpha).
+        public static void Opaque(Color32[] px)
+        {
+            if (px == null) return;
+            for (int i = 0; i < px.Length; i++) px[i].a = 255;
+        }
+
+        /// The picture with its alpha forced to 255 (the same texture; a texture that cannot be read back is returned as it is).
+        public static Texture2D Opaque(Texture2D t)
+        {
+            if (t == null) return null;
+            try { var px = t.GetPixels32(); Opaque(px); t.SetPixels32(px); t.Apply(false); }
+            catch (Exception) { }
+            return t;
         }
 
         /// A camera drawn into a texture at screen size: no UI, but the world the player saw.

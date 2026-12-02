@@ -527,7 +527,8 @@ namespace Hardlight.Runtime
         }
         void TickHintIcons(Raid r, Mech m, float dt)
         {
-            TipId? id = r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null;  // outside First Light no key pills (desk 3fd17365)
+            TipId? id = Ui.ControlHint.ScoutTip(r) ?? (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
+            if (id == TipId.Netsight && Ui.ControlHint.ScoutTip(r) == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
             var caps = id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
             int sig = (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
@@ -540,7 +541,7 @@ namespace Hardlight.Runtime
                     bool on = i < caps.Length; hintCap[i].gameObject.SetActive(on);
                     if (!on) continue;
                     hintCap[i].rectTransform.anchoredPosition = new Vector2(x0 + i * (HintCapW + HintGap), 0f);
-                    hintKey[i].text = Ui.ControlHint.Label(caps[i]);
+                    hintKey[i].text = caps[i] == Ui.ControlHint.Cap.Netsight ? KeyMap.KeyLabel(KeyMap.Current.Get(Act.Netsight)).ToUpperInvariant() : Ui.ControlHint.Label(caps[i]);
                     bool mouse = caps[i] == Ui.ControlHint.Cap.Lmb || caps[i] == Ui.ControlHint.Cap.Rmb;
                     hintCap[i].color = mouse ? PInk.Pink : Color.white; hintKey[i].color = mouse ? Color.white : PInk.Ink0;
                     hintKey[i].fontSize = caps[i] == Ui.ControlHint.Cap.Space || caps[i] == Ui.ControlHint.Cap.Shift ? 15 : 20;
@@ -550,7 +551,7 @@ namespace Hardlight.Runtime
             if (!hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(true);
             hintClock += dt;
             float k = Feel.FeelSettings.Reduced ? 1f : 1f + 0.05f * Mathf.Sin(hintClock * 5f);   // a gentle breath; steady with reduced effects
-            hintIcons.localScale = Vector3.one * k;
+            hintIcons.localScale = Vector3.one * k * (id.Value == TipId.Netsight ? 1.6f : 1f);   // the Netsight hint is the big one
         }
         static readonly int[] revealBits = { Ui.TrainingReveal.Heat, Ui.TrainingReveal.Scrap, Ui.TrainingReveal.Heavy, Ui.TrainingReveal.Power };
         void Gate(int piece, Component c)

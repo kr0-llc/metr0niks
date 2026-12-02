@@ -160,6 +160,13 @@ namespace Metr0niks.Feedback.Tests
             Assert.IsNull(FeedbackShot.Downscale(new byte[3], 2, 2, 1, 1), "too few bytes");
         }
 
+        [Test] public void Opaque_ForcesEveryAlphaTo255_SoAShotNeverWashesOutOverALightPage()
+        {
+            var px = new[] { new Color32(255, 79, 154, 55), new Color32(0, 0, 0, 0) };
+            FeedbackShot.Opaque(px);
+            Assert.AreEqual(255, px[0].a); Assert.AreEqual(255, px[1].a); Assert.AreEqual(79, px[0].g);
+        }
+
         [Test] public void Flat_AOneColourPictureIsNoScreenshot()
         {
             var flat = new Color32[25]; for (int i = 0; i < flat.Length; i++) flat[i] = new Color32(255, 255, 255, 255);
