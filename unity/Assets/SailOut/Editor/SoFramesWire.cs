@@ -11,7 +11,7 @@ namespace SailOut.EditorTools
     {
         const string FramePack = "Assets/Frame_M_BW";
         const string FrameAnims = FramePack + "/Animations/Frame_Basic_Animations_Pack_1.fbx";
-        const string FrameController = "Assets/FrameMech/FmMech.controller";
+        const string FrameController = "Assets/SailOut/FmMech.controller";
 
         [MenuItem("Metr0niks/SailOut/Wire Frames (open scene)")]
         public static string WireOpenScene()

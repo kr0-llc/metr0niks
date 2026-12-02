@@ -3,13 +3,13 @@ using UnityEngine.InputSystem;
 
 namespace SailOut
 {
-    // "Update available · F6 to restart" (kr0 2026-12-01). The Editor (SoUpdateWatch) marks Pending when SailOut code or the
-    // level changes during Play; F6 asks it to stop, recompile and play again, and the mech comes back where it stood.
+    // "Update available · Shift+F6 to restart" (kr0 2026-12-01). The Editor (SoUpdateWatch) marks Pending when SailOut code or the
+    // level changes during Play; Shift+F6 (F6 alone is the Sandbox panel) asks it to stop, recompile and play again, and the mech comes back where it stood.
     public class SoUpdate : MonoBehaviour
     {
         public static bool Pending;       // set by the Editor watcher
         public static string What = "";   // what changed, short
-        public static bool Requested;     // F6 pressed; the Editor watcher acts on it
+        public static bool Requested;     // Shift+F6 pressed; the Editor watcher acts on it
         const string Key = "so.restart.pose";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -37,7 +37,7 @@ namespace SailOut
                     m.Warp(new Vector3(x, y + 0.2f, z), yaw, false);
             }
             var k = Keyboard.current;
-            if (Pending && k != null && k.f6Key.wasPressedThisFrame && !Requested)
+            if (Pending && k != null && k.f6Key.wasPressedThisFrame && k.shiftKey.isPressed && !Requested)
             {
                 var m = FindAnyObjectByType<SoMech>();
                 if (m)
@@ -54,7 +54,7 @@ namespace SailOut
         {
             if (!Pending) return;
             var sz = SoUi.Begin();
-            string text = Requested ? "Restarting with the update..." : "Update available" + (string.IsNullOrEmpty(What) ? "" : " (" + What + ")") + " · F6 to restart";
+            string text = Requested ? "Restarting with the update..." : "Update available" + (string.IsNullOrEmpty(What) ? "" : " (" + What + ")") + " · Shift+F6 to restart";
             var st = SoUi.Label;
             var w = st.CalcSize(new GUIContent(text)).x + 36f;
             var r = new Rect((sz.x - w) * 0.5f, 64f, w, 34f);

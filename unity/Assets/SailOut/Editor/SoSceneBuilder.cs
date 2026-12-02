@@ -16,7 +16,7 @@ namespace SailOut.EditorTools
         public const string AdsDemo = "Assets/_DLNK/Neon props - Ads/Scene/Neon ADS Demo.unity";
         const string FramePack = "Assets/Frame_M_BW";
         const string FrameAnims = FramePack + "/Animations/Frame_Basic_Animations_Pack_1.fbx";
-        const string FrameController = "Assets/FrameMech/FmMech.controller";
+        const string FrameController = "Assets/SailOut/FmMech.controller";
         const string FlatKitUrp = "Assets/FlatKit/Demos/Common/URP Configs/[FlatKit] Example URP Asset.asset";
         const string FlatKitRenderer = "Assets/FlatKit/Demos/Common/URP Configs/[FlatKit] Example Renderer.asset";
 
