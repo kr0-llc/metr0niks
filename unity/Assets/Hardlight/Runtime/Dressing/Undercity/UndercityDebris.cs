@@ -28,9 +28,12 @@ namespace Hardlight.Runtime.Dressing
     {
         public static bool Enabled = true;
         public const int Salt = 0x3D8B;
-        public const int CapPer100 = 5;            // pieces on one side of one street per 100 m
+        public const int CapPer100 = 5;            // pieces on one side of one street per 100 m, outside the slum
+        public const int CapSlum = 8;              // the slum (west of SlumX) is heavier
+        public const float SlumX = 306f;           // kr0 2026-12-02: more debris in the slums, tidier elsewhere (bins by doors only, litter sparse)
+        public static bool InSlum(float x) => x < SlumX;
         public const float Gap = 5f, ClearBand = 3.5f, MinFree = 12f, WallGap = 0.08f;
-        public const int WallChance = 80, MouthChance = 72, AlleyChance = 65, DrainChance = 38;   // per mille / percent (see each use)
+        public const int WallChance = 115, MouthChance = 90, AlleyChance = 65, DrainChance = 50, TidyMouthChance = 100, TidyDrainChance = 40, LitterCapSlum = 6, LitterCapTidy = 4;   // per mille / percent (see each use)
 
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
 
@@ -69,7 +72,7 @@ namespace Hardlight.Runtime.Dressing
             public readonly List<DebrisPiece> Out = new List<DebrisPiece>();
             public readonly Dictionary<long, int> Count = new Dictionary<long, int>();
             public readonly List<Vector3> Hard = new List<Vector3>();   // x, z in (x, z), radius in y
-            public Vector3 Ins; public Vector2 Ext; public float ExtR;
+            public Vector3 Ins; public Vector2 Ext; public float ExtR; public bool MouthPass;
             public Cell At(int x, int z) => x < 0 || z < 0 || x >= W || z >= Dp ? Cell.None : Fp.Kind[z * W + x];
         }
 
@@ -93,20 +96,23 @@ namespace Hardlight.Runtime.Dressing
                 }
             mouths.Sort((a, b) => a.Pos.x != b.Pos.x ? a.Pos.x.CompareTo(b.Pos.x) : a.Pos.z != b.Pos.z ? a.Pos.z.CompareTo(b.Pos.z) : a.Dir.CompareTo(b.Dir));
             // 1. mouths
+            c.MouthPass = true;
             foreach (var m in mouths)
             {
                 if (m.Dir < 0 || m.Cy != 1) continue;
                 uint h = H(Mathf.FloorToInt(m.Pos.x), Mathf.FloorToInt(m.Pos.z), m.Dir, 1, seed);
-                if (h % 100u >= MouthChance) continue;
+                bool slumM = InSlum(m.Pos.x);
+                if (h % 100u >= (slumM ? MouthChance : TidyMouthChance)) continue;
                 int side = ((h >> 8) & 1) == 0 ? -1 : 1;
                 float reach = m.Size.x * 0.5f + 1.5f;
                 TryWall(c, DebrisKind.Bin, m.Cx, m.Cz, m.Dir, side * reach, h);
-                if (((h >> 12) & 3) != 0) TryWall(c, DebrisKind.Bags, m.Cx, m.Cz, m.Dir, -side * reach, h >> 3);
+                if (slumM && ((h >> 12) & 3) != 0) TryWall(c, DebrisKind.Bags, m.Cx, m.Cz, m.Dir, -side * reach, h >> 3);
             }
+            c.MouthPass = false;
             // 2. alley mouths and 3. plazas
             foreach (var r in UndercityFloor.PavedRects())
             {
-                if (r.Axis == 2) continue;
+                if (r.Axis == 2 || !InSlum(r.X0)) continue;   // alley and plaza heaps and barrels are the slum's
                 if (r.Axis < 0) Plaza(c, r);
                 else Alley(c, r);
             }
@@ -114,7 +120,7 @@ namespace Hardlight.Runtime.Dressing
             for (int z = 0; z < c.Dp; z++)
                 for (int x = 0; x < c.W; x++)
                 {
-                    if (c.At(x, z) != Cell.Sidewalk) continue;
+                    if (c.At(x, z) != Cell.Sidewalk || !InSlum(x + 0.5f)) continue;   // footway heaps only in the slum
                     for (int dir = 0; dir < 4; dir++)
                     {
                         // the wall is the building on the side opposite to dir: the wall cell sits at (x - DX, z - DZ) and faces dir
@@ -175,8 +181,9 @@ namespace Hardlight.Runtime.Dressing
 
         static void Add(Ctx c, DebrisPiece p)
         {
+            if (!InSlum(p.Pos.x) && !(c.MouthPass && p.Kind == DebrisKind.Bin)) return;   // outside the slum only an upright bin by a door
             long key = CapKey(p); c.Count.TryGetValue(key, out int n);
-            if (n >= CapPer100) return;
+            if (n >= (InSlum(p.Pos.x) ? CapSlum : CapPer100)) return;
             c.Count[key] = n + 1; c.Out.Add(p);
         }
 
@@ -237,7 +244,7 @@ namespace Hardlight.Runtime.Dressing
                         if ((axis == 1) != (dx != 0)) continue;
                         if (c.At(x + dx, z + dz) != Cell.Sidewalk) continue;
                         uint h = H(x, z, k, 5, c.Seed);
-                        if (h % 100u >= DrainChance) continue;
+                        if (h % 100u >= (InSlum(x + 0.5f) ? DrainChance : TidyDrainChance)) continue;
                         // on the paver, a hand from the kerb stone, beside the grate (half a metre along)
                         var pos = new Vector3(x + 0.5f + dx * 1.0f + (dz != 0 ? 0.8f : 0f), 1f, z + 0.5f + dz * 1.0f + (dx != 0 ? 0.8f : 0f));
                         // the cell must be paved sidewalk and the street's wall must stand behind the footway (an alley's footway band is the same)
@@ -256,7 +263,7 @@ namespace Hardlight.Runtime.Dressing
                         var piece = new DebrisPiece { Kind = DebrisKind.Litter, Pos = pos, Yaw = (float)((h >> 8) % 360u), Size = size, Dir = dir, Variant = (byte)(h >> 20), Hash = h, Free = 99, Reach = 0f };
                         // the litter flat on the footway counts against its own side of the street, a cap of its own so it never crowds out a heap
                         long key = CapKey(piece) ^ 0x5000000000000000L; c.Count.TryGetValue(key, out int n);
-                        if (n >= 4) continue;
+                        if (n >= (InSlum(pos.x) ? LitterCapSlum : LitterCapTidy)) continue;
                         c.Count[key] = n + 1; c.Out.Add(piece);
                     }
                 }

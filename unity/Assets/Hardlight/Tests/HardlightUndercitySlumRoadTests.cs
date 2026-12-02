@@ -127,7 +127,7 @@ namespace Hardlight.Tests
                     }
                     Assert.AreEqual(1f, p.Pos.y, 0.001f, "on the floor");
                 }
-                foreach (var kv in caps) Assert.LessOrEqual(kv.Value, UndercityDebris.CapPer100, $"seed {seed}: at most {UndercityDebris.CapPer100} a side per 100 m");
+                foreach (var kv in caps) Assert.LessOrEqual(kv.Value, UndercityDebris.CapSlum, $"seed {seed}: at most {UndercityDebris.CapSlum} a side per 100 m");
                 for (int i = 0; i < list.Count; i++)
                     for (int j = i + 1; j < list.Count; j++)
                     {
@@ -135,7 +135,36 @@ namespace Hardlight.Tests
                         var a = list[i].Pos - list[j].Pos; a.y = 0;
                         Assert.GreaterOrEqual(a.magnitude, UndercityDebris.Gap - 0.01f, $"seed {seed}: heaps keep {UndercityDebris.Gap} m apart");
                     }
-                Assert.Greater(slum, 25, $"seed {seed}: the slum west of x 306 has its share");
+                Assert.Greater(slum, 30, $"seed {seed}: the slum west of x 306 has its share");
+            }
+        }
+
+        [Test]
+        public void DebrisIsHeavyInTheSlumAndTidyElsewhere()
+        {
+            foreach (var seed in new[] { 4, 4242 })
+            {
+                var d = D(seed); var fp = UndercityFloor.Lay(d);
+                var uc = UndercityPlan.Place(d, seed); var list = Debris(seed);
+                // street length proxy: lane cells on each side of x 306 (the lane is a fixed width, so cells track metres of street)
+                int laneS = 0, laneO = 0;
+                for (int z = 0; z < fp.D; z++) for (int x = 0; x < fp.W; x++) if (fp.Kind[z * fp.W + x] == UndercityFloor.Cell.Lane) { if (UndercityDebris.InSlum(x + 0.5f)) laneS++; else laneO++; }
+                int heapS = 0, heapO = 0, litS = 0, litO = 0;
+                var doors = new List<UcPiece>(); foreach (var u in uc) if (u.Band == UcBand.Mouth && u.Shape == UcShape.MouthGlow) doors.Add(u);
+                foreach (var p in list)
+                {
+                    bool slum = UndercityDebris.InSlum(p.Pos.x);
+                    if (p.Kind == DebrisKind.Litter) { if (slum) litS++; else litO++; } else { if (slum) heapS++; else heapO++; }
+                    if (slum) continue;
+                    Assert.That(p.Kind == DebrisKind.Bin || p.Kind == DebrisKind.Litter, $"seed {seed}: {p.Kind} at {p.Pos} outside the slum");
+                    if (p.Kind != DebrisKind.Bin) continue;
+                    bool nearDoor = false;
+                    float best = 999f; foreach (var m in doors) { float dd = new Vector2(m.Pos.x - p.Pos.x, m.Pos.z - p.Pos.z).magnitude - m.Size.x * 0.5f; best = Mathf.Min(best, dd); if (dd <= 2.5f) nearDoor = true; }
+                    Assert.IsTrue(nearDoor, $"seed {seed}: bin at {p.Pos} is by a door, 2 m along and the wall depth (edge distance {best:F2})");
+                }
+                float dS = (heapS + litS) * 100f / Mathf.Max(1, laneS), dO = (heapO + litO) * 100f / Mathf.Max(1, laneO);
+                TestContext.WriteLine($"seed {seed}: slum {heapS} heaps {litS} litter / {laneS} lane cells ({dS:F2}); elsewhere {heapO} heaps {litO} litter / {laneO} ({dO:F2})");
+                Assert.Greater(dS, dO * 2f, $"seed {seed}: the slum is more than twice as dense as the rest");
             }
         }
 
