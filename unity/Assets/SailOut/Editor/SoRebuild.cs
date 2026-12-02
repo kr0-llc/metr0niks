@@ -429,6 +429,7 @@ namespace SailOut.EditorTools
             SoDressSkyline.Run(root);   // C-11 State tower behind the podium and a crown tower on the row (Dress/SoDressSkyline.cs), before Slim so it merges
             SoDressTraffic.Run(root);   // C-10 lane ends (garage mouths, loops), air lanes to the far ring, flying train, freight line (Dress/SoDressTraffic.cs)
             SoDressLights.Run(root);   // C-9 light pass: weak demo lights pruned, street lamps, uplights, floods (Dress/SoDressLights.cs), after the other dress calls, before Slim so the poles merge
+            SoDressDeck.Run(root);   // D-2 Uplink deck: server wall, masts, holos, cables, rails (Dress/SoDressDeck.cs), before Slim so it merges
             Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             AddVaults(root);  // V-1: four State vaults with their cameras
             AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
@@ -452,12 +453,13 @@ namespace SailOut.EditorTools
             EditorSceneManager.SaveScene(scene, M1Path);
         }
 
-        public static int Slim(Transform root, float cell = 220f)
+        public static int Slim(Transform root, float cell = 220f, bool again = false)
         {
-            string bagPath = $"{SectionDir}/M5_Slim_meshes.asset";
-            if (root.Find("Slim")) { Debug.Log("[SailOut] Slim: the level is already slim (rebuild it with M5 to change the cell)"); return 0; }
+            string bagPath = $"{SectionDir}/M5_Slim_meshes{(again ? "_b" : "")}.asset";
+            var oldSlim = root.Find("Slim");
+            if (oldSlim && !again) { Debug.Log("[SailOut] Slim: the level is already slim (rebuild it with M5 to change the cell)"); return 0; }
             var ring = root.Find("Far ring");
-            bool Skip(Transform t) => ring && t.IsChildOf(ring);
+            bool Skip(Transform t) => ring && t.IsChildOf(ring) || oldSlim && t.IsChildOf(oldSlim) || (again && t.name == "Slim b");
             var dropLod = new HashSet<Renderer>(); var keepLod = new HashSet<Renderer>();
             foreach (var lg in root.GetComponentsInChildren<LODGroup>(true))
             {
@@ -469,8 +471,10 @@ namespace SailOut.EditorTools
                 for (int i = 0; i < lods.Length; i++) if (i != first) foreach (var r in lods[i].renderers) if (r) dropLod.Add(r);
             }
             dropLod.ExceptWith(keepLod);
+            MakeReadable(root, ring);
             var groups = new Dictionary<(int, int, int, Material, ShadowCastingMode, bool, int), List<CombineInstance>>();
             var done = new List<MeshRenderer>(); int unreadable = 0, mirrored = 0, live = 0;
+            var flipped = new Dictionary<(Mesh, int), Mesh>();   // winding-reversed copies for mirrored (negative scale) parts, merged like the rest
             var rootInv = root.worldToLocalMatrix;
             foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(false))
             {
@@ -480,7 +484,8 @@ namespace SailOut.EditorTools
                 if (Live(mr.transform, root)) { live++; continue; }
                 if (!mf.sharedMesh.isReadable) { unreadable++; continue; }
                 var xf = rootInv * mr.transform.localToWorldMatrix;
-                if (xf.determinant < 0) { mirrored++; continue; }
+                bool mirror = xf.determinant < 0;
+                if (mirror) mirrored++;
                 var c = mr.bounds.center;
                 var mats = mr.sharedMaterials;
                 for (int sm = 0; sm < mf.sharedMesh.subMeshCount && sm < mats.Length; sm++)
@@ -488,7 +493,13 @@ namespace SailOut.EditorTools
                     if (!mats[sm]) continue;
                     var key = (Mathf.FloorToInt(c.x / cell), Mathf.FloorToInt(c.y / cell), Mathf.FloorToInt(c.z / cell), mats[sm], mr.shadowCastingMode, mr.receiveShadows, mr.gameObject.layer);
                     if (!groups.TryGetValue(key, out var list)) groups[key] = list = new List<CombineInstance>();
-                    list.Add(new CombineInstance { mesh = mf.sharedMesh, subMeshIndex = sm, transform = xf });
+                    var src = mf.sharedMesh; int ssm = sm;
+                    if (mirror)
+                    {
+                        if (!flipped.TryGetValue((src, sm), out var fm)) flipped[(src, sm)] = fm = FlippedSubMesh(src, sm);
+                        src = fm; ssm = 0;
+                    }
+                    list.Add(new CombineInstance { mesh = src, subMeshIndex = ssm, transform = xf });
                 }
                 done.Add(mr);
             }
@@ -496,7 +507,7 @@ namespace SailOut.EditorTools
             AssetDatabase.DeleteAsset(bagPath);
             var bag = ScriptableObject.CreateInstance<SoMeshBag>();
             AssetDatabase.CreateAsset(bag, bagPath);
-            var holder = new GameObject("Slim").transform; holder.SetParent(root, false);
+            var holder = new GameObject(again ? "Slim b" : "Slim").transform; holder.SetParent(root, false);
             int n = 0;
             foreach (var kv in groups)
             {
@@ -520,11 +531,51 @@ namespace SailOut.EditorTools
                 try { Object.DestroyImmediate(mr); } catch { mr.enabled = false; continue; }
                 if (mf) { try { Object.DestroyImmediate(mf); } catch { } }
             }
+            foreach (var fm in flipped.Values) Object.DestroyImmediate(fm);
             foreach (var r in dropLod) if (r) { try { Object.DestroyImmediate(r); } catch { r.enabled = false; } }
             foreach (var lg in root.GetComponentsInChildren<LODGroup>(true)) if (!Skip(lg.transform) && !Live(lg.transform, root)) { try { Object.DestroyImmediate(lg); } catch { lg.enabled = false; } }
             AssetDatabase.SaveAssets();
             Debug.Log($"[SailOut] Slim: {done.Count} renderers into {n} meshes (cell {cell} m); left alone: {live} live, {mirrored} mirrored, {unreadable} unreadable");
             return n;
+        }
+
+        // Perf (D-1): about 3,650 level renderers used meshes imported with Read/Write off, and Slim could not merge them. Every such model
+        // the level uses (outside the far ring) gets Read/Write on, once; the importer meta lives in the git-ignored pack, so a rebuild on
+        // another machine repeats it. Returns the models changed.
+        static int MakeReadable(Transform root, Transform ring)
+        {
+            var paths = new HashSet<string>();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))
+            {
+                if (!mf.sharedMesh || mf.sharedMesh.isReadable || (ring && mf.transform.IsChildOf(ring))) continue;
+                var mr = mf.GetComponent<MeshRenderer>(); if (!mr || !mr.enabled) continue;
+                var p = AssetDatabase.GetAssetPath(mf.sharedMesh);
+                if (p.StartsWith("Assets/")) paths.Add(p);
+            }
+            int n = 0;
+            AssetDatabase.StartAssetEditing();
+            try { foreach (var p in paths) if (AssetImporter.GetAtPath(p) is ModelImporter mi && !mi.isReadable) { mi.isReadable = true; mi.SaveAndReimport(); n++; } }
+            finally { AssetDatabase.StopAssetEditing(); }
+            AssetDatabase.Refresh();
+            Debug.Log($"[SailOut] Slim: Read/Write turned on for {n} models");
+            return n;
+        }
+
+        // One submesh of `m` with the triangle winding reversed and the tangent sign flipped: what a negative-scale part draws as, so it can be merged.
+        static Mesh FlippedSubMesh(Mesh m, int sm)
+        {
+            var o = new Mesh { name = m.name + "_flip", indexFormat = IndexFormat.UInt32 };
+            var v = new List<Vector3>(); m.GetVertices(v); o.SetVertices(v);
+            var nrm = new List<Vector3>(); m.GetNormals(nrm); if (nrm.Count == v.Count) o.SetNormals(nrm);
+            var tan = new List<Vector4>(); m.GetTangents(tan); if (tan.Count == v.Count) { for (int i = 0; i < tan.Count; i++) { var t = tan[i]; tan[i] = new Vector4(t.x, t.y, t.z, -t.w); } o.SetTangents(tan); }
+            var uv = new List<Vector2>(); m.GetUVs(0, uv); if (uv.Count == v.Count) o.SetUVs(0, uv);
+            var uv2 = new List<Vector2>(); m.GetUVs(1, uv2); if (uv2.Count == v.Count) o.SetUVs(1, uv2);
+            var col = new List<Color>(); m.GetColors(col); if (col.Count == v.Count) o.SetColors(col);
+            var idx = new List<int>(); m.GetIndices(idx, sm);
+            for (int i = 0; i + 2 < idx.Count; i += 3) (idx[i + 1], idx[i + 2]) = (idx[i + 2], idx[i + 1]);
+            o.SetIndices(idx, m.GetTopology(sm), 0);
+            o.RecalculateBounds();
+            return o;
         }
 
         // M4 on top of the saved M3 scene (replaces an earlier M4 in it).

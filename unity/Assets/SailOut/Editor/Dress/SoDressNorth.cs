@@ -39,10 +39,11 @@ namespace SailOut.EditorTools
         static readonly string[] Front = { "StreetWallsPremade00", "StreetWallsPremade01", "StreetWallsPremade02", "StreetWallsPremade00", "StreetWallsPremade01" };
 
         public static string Stats = "";
+        static System.Random vary = new System.Random(77);   // D-2 variety (heights, setbacks): its own stream, so the lot layout the cohesion check knows does not move
 
         public static void Run(Transform root)
         {
-            Stats = "";
+            Stats = ""; vary = new System.Random(77);
             var old = root.Find("North dress"); if (old) Object.DestroyImmediate(old.gameObject);
             var holder = new GameObject("North dress").transform; holder.SetParent(root);
             Physics.SyncTransforms();
@@ -190,11 +191,41 @@ namespace SailOut.EditorTools
             var b0 = rs[0].bounds; foreach (var r in rs) b0.Encapsulate(r.bounds);
             float f = Mathf.Min(1f, foot / Mathf.Max(b0.size.x, b0.size.z));
             float hs = wall ? 1f : 0.8f + (float)rnd.NextDouble() * 0.5f;
+            if (!wall) hs *= 1f + (float)vary.NextDouble() * 0.8f;   // D-2: 0.8 to 2.1 of the old height, so a street is not a row of one height
             go.transform.localScale = new Vector3(f, f * hs, f);
             rs = go.GetComponentsInChildren<Renderer>(); var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
             go.transform.position = new Vector3(x - b.center.x, y - b.min.y, z - b.center.z);
             rs = go.GetComponentsInChildren<Renderer>(); b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
             foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+            // D-2: a setback on top of two blocks in five, a smaller block of another kind (no collider of its own: the box below takes it in)
+            if (!wall && vary.NextDouble() < 0.4)
+            {
+                string[] up = { "BuildingDeco002b", "BuildingDeco003d", "BuildingDeco004b", "BuildingDeco003e" };
+                var pf2 = AssetDatabase.LoadAssetAtPath<GameObject>(Simple + up[vary.Next(up.Length)] + ".prefab");
+                if (pf2)
+                {
+                    var top = (GameObject)PrefabUtility.InstantiatePrefab(pf2, holder);
+                    PrefabUtility.UnpackPrefabInstance(top, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (var cd in top.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(cd);
+                    foreach (var m in top.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(m);
+                    foreach (var l in top.GetComponentsInChildren<LODGroup>(true)) Object.DestroyImmediate(l);
+                    foreach (var l in top.GetComponentsInChildren<Light>(true)) Object.DestroyImmediate(l);
+                    top.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 90 * vary.Next(4), 0));
+                    var tr = top.GetComponentsInChildren<Renderer>();
+                    if (tr.Length > 0)
+                    {
+                        var tb = tr[0].bounds; foreach (var r in tr) tb.Encapsulate(r.bounds);
+                        float tf = foot * (0.5f + (float)vary.NextDouble() * 0.2f) / Mathf.Max(tb.size.x, tb.size.z);
+                        top.transform.localScale = new Vector3(tf, tf * (0.8f + (float)vary.NextDouble() * 0.8f), tf);
+                        tr = top.GetComponentsInChildren<Renderer>(); tb = tr[0].bounds; foreach (var r in tr) tb.Encapsulate(r.bounds);
+                        top.transform.position = new Vector3(b.center.x - tb.center.x, b.max.y - tb.min.y, b.center.z - tb.center.z);
+                        foreach (var t in top.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
+                        tr = top.GetComponentsInChildren<Renderer>(); tb = tr[0].bounds; foreach (var r in tr) tb.Encapsulate(r.bounds);
+                        b.Encapsulate(tb);
+                    }
+                    else Object.DestroyImmediate(top);
+                }
+            }
             var col = new GameObject("Block collider"); col.transform.SetParent(holder); col.transform.position = b.center; col.isStatic = true;
             col.AddComponent<BoxCollider>().size = b.size;
             return go;
