@@ -1,0 +1,205 @@
+// SailOut Foundry v2, enclosures (kr0 2026-12-01: "completely indoors"): the war works assembly hall, the casting and smelting hall and the conveyor gallery.
+// The layout file's `enclosures` give each one's rect (turned `ang` like a deck), wall base y0, wall height h, wall thickness t, doors and interior lights.
+// The Industrial Zone pack has no modular wall or roof panels: every building in it is one exterior shell (none is hollow, none has a floor), so walls and
+// roofs are boxes tiled with the pack's own panel textures (Concrete_panel, Metal_panel_main), each with a collider, door gaps cut with a lintel over them.
+// Everything else is the pack: roof canopies (Warehouse_03) standing on the roofs, pipe racks (Mega_pipes_07 and 09) hung under them, floodlights (Lights_B_01,
+// Lights_A), wall greebles, vents, vats and furnace blocks, crates and barrels. Interior lights are the layout's points (Lamp), with a lit fixture at each.
+// The pack's listing forbids AI use: nothing here sends a pack model, texture or render anywhere.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace SailOut.Foundry
+{
+    public static partial class FoundryBuilder
+    {
+        [Serializable] class LDoor { public string side; public float from, to, y, h; }
+        [Serializable] class LLamp { public float x, y, z, range, intensity; public string color; }
+        [Serializable] class LEnclosure { public string id, kind, zone, deck; public float[] rect; public float ang, y0, h, t; public LDoor[] doors; public LLamp[] lights; }
+
+        const string IzB = "Assets/_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/";
+        const string IzG = "Assets/_IndustrialZone/Meshes/HERO_Ground_Assts_2K/";
+        const string IzM = "Assets/_IndustrialZone/Meshes/";
+
+        // a pack prop at a world point (bottom at y), turned yaw degrees; solid adds an axis-aligned box collider as a sibling
+        static GameObject Prop(string assetPath, string name, Vector3 at, float yaw, Transform parent, bool solid = false, int[] count = null)
+        {
+            var h = Put(assetPath, name, at, yaw, 0f, parent);
+            if (!h) return null;
+            if (count != null) count[0]++;
+            if (solid)
+            {
+                var rs = h.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
+                if (rs.Length > 0)
+                {
+                    var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+                    var col = new GameObject(name + " collider"); col.transform.SetParent(parent); col.transform.position = bb.center;
+                    col.AddComponent<BoxCollider>().size = bb.size;
+                }
+            }
+            return h;
+        }
+
+        static string BuildEnclosures(LLayout lay, Transform parent)
+        {
+            if (lay.enclosures == null || lay.enclosures.Length == 0) return "no enclosures";
+            var notes = new List<string>(); int totalBoxes = 0, totalProps = 0, totalLamps = 0;
+            var stripMat = EmissiveMat("HallStrip", Hex("ffd9a0"), 3.2f);
+            foreach (var e in lay.enclosures)
+            {
+                var root = new GameObject("enclosure " + e.id); root.transform.SetParent(parent);
+                var r = R4(e.rect); var c = new Vector3(r.center.x, 0f, r.center.y); var rot = Quaternion.Euler(0f, -e.ang, 0f); float yaw = -e.ang;
+                float y0 = e.y0, top = e.y0 + e.h, t = e.t; int boxes = 0; var props = new int[1];
+                Vector3 Wp(float lx, float y, float lz) => c + rot * new Vector3(lx - c.x, 0f, lz - c.z) + Vector3.up * y;   // rect-frame point -> world
+                // a box from rect-frame ranges; walls and lintels carry colliders
+                GameObject WBox(string name, float x0, float x1, float ya, float yb, float z0, float z1, string ink, bool collider)
+                {
+                    boxes++;
+                    return Box(name, Wp((x0 + x1) * 0.5f, (ya + yb) * 0.5f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, yb - ya, z1 - z0), ink, root, collider, yaw);
+                }
+                // ---- walls, side by side, door gaps cut with a sill below and a lintel above
+                foreach (var side in new[] { "n", "s", "w", "e" })
+                {
+                    var ds = (e.doors ?? new LDoor[0]).Where(d => d.side == side).OrderBy(d => d.from).ToList();
+                    bool ns = side == "n" || side == "s";
+                    float a0 = ns ? r.xMin : r.yMin + t, a1 = ns ? r.xMax : r.yMax - t;
+                    void Seg(float s0, float s1, float ya, float yb, string ink, float grow = 0f)
+                    {
+                        if (s1 - s0 < 0.01f || yb - ya < 0.01f) return;
+                        string nm = "wall " + side;
+                        if (side == "n") WBox(nm, s0, s1, ya, yb, r.yMax - t - grow, r.yMax + grow, ink, grow == 0f);
+                        else if (side == "s") WBox(nm, s0, s1, ya, yb, r.yMin - grow, r.yMin + t + grow, ink, grow == 0f);
+                        else if (side == "w") WBox(nm, r.xMin - grow, r.xMin + t + grow, ya, yb, s0, s1, ink, grow == 0f);
+                        else WBox(nm, r.xMax - t - grow, r.xMax + grow, ya, yb, s0, s1, ink, grow == 0f);
+                    }
+                    float cur = a0;
+                    foreach (var d in ds)
+                    {
+                        Seg(cur, d.from, y0, top, "Slate");
+                        if (d.y > 0.01f) Seg(d.from, d.to, y0, y0 + d.y, "Slate");
+                        Seg(d.from, d.to, y0 + d.y + d.h, top, "Slate");
+                        // door frame: painted jambs and a header, proud of both faces, no collider
+                        Seg(d.from - 0.7f, d.from, y0 + d.y, y0 + d.y + d.h + 0.7f, "Ochre", 0.3f);
+                        Seg(d.to, d.to + 0.7f, y0 + d.y, y0 + d.y + d.h + 0.7f, "Ochre", 0.3f);
+                        Seg(d.from, d.to, y0 + d.y + d.h, y0 + d.y + d.h + 0.7f, "Ochre", 0.3f);
+                        cur = d.to;
+                    }
+                    Seg(cur, a1, y0, top, "Slate");
+                }
+                // ---- roof (metal panel texture, a collider so nothing falls through and a mech can stand on it) and, in a hall, a floor that shows the pack's slab joints
+                WBox("roof", r.xMin, r.xMax, top, top + 1f, r.yMin, r.yMax, "Deck", true);
+                if (e.kind == "hall")
+                {
+                    var inner = new Rect(r.xMin + t, r.yMin + t, r.width - 2f * t, r.height - 2f * t);
+                    var fl = Slab("floor", inner, 0.04f, 0.04f, "Floor", root, 0f, false); boxes++;
+                }
+                // pilasters on the long inner faces every 24 m (no collider), skipping door spans
+                bool alongX = r.width >= r.height;
+                foreach (var side in alongX ? new[] { "n", "s" } : new[] { "w", "e" })
+                {
+                    float a0 = alongX ? r.xMin : r.yMin, a1 = alongX ? r.xMax : r.yMax;
+                    for (float a = a0 + 12f; a < a1 - 6f; a += e.kind == "gallery" ? 30f : 24f)
+                    {
+                        if ((e.doors ?? new LDoor[0]).Any(d => d.side == side && a > d.from - 2f && a < d.to + 2f)) continue;
+                        float dep = 0.8f;
+                        if (side == "n") WBox("pilaster", a - 0.8f, a + 0.8f, y0, top, r.yMax - t - dep, r.yMax - t, "Rail", false);
+                        else if (side == "s") WBox("pilaster", a - 0.8f, a + 0.8f, y0, top, r.yMin + t, r.yMin + t + dep, "Rail", false);
+                        else if (side == "w") WBox("pilaster", r.xMin + t, r.xMin + t + dep, y0, top, a - 0.8f, a + 0.8f, "Rail", false);
+                        else WBox("pilaster", r.xMax - t - dep, r.xMax - t, y0, top, a - 0.8f, a + 0.8f, "Rail", false);
+                    }
+                }
+                // ---- interior lights: a point light, a lit fixture (the pack's floodlight high up, the small pack lamp low) and, for the high rows, a glowing roof strip
+                int lamps = 0;
+                foreach (var l in e.lights ?? new LLamp[0])
+                {
+                    var L = Lamp("lamp " + e.id + " " + (lamps + 1), l.x, l.y, l.z, Hex(l.color ?? "ffd9a0"), l.range, l.intensity); if (L) lamps++;
+                    bool high = l.y > 25f && e.kind == "hall";
+                    if (high)
+                    {
+                        Prop(IzM + "Lights_B/Lights_B_01.fbx", "floodlight", new Vector3(l.x, l.y - 3.2f, l.z), 0f, root, false, props);
+                        var strip = Box("roof strip", new Vector3(l.x, top - 0.35f, l.z), new Vector3(16f, 0.4f, 1.2f), "Rail", root, false, 0f); strip.GetComponent<Renderer>().sharedMaterial = stripMat; boxes++;
+                    }
+                    else Prop(IzM + "Lights_A/Lights_A_02.fbx", "lamp fixture", new Vector3(l.x, l.y - (e.kind == "gallery" ? 1.0f : 1.7f), l.z), yaw, root, false, props);
+                }
+                // ---- the pack's dressing, per enclosure
+                if (e.id == "war_works_hall") DressWarHall(e, r, root, props, top);
+                else if (e.id == "casting_hall") DressCastingHall(e, r, root, props, top);
+                else if (e.kind == "gallery") DressGallery(e, r, root, props, top, Wp, yaw);
+                totalBoxes += boxes; totalProps += props[0]; totalLamps += lamps;
+                notes.Add($"{e.id}: {boxes} wall/roof/trim boxes, {(e.doors ?? new LDoor[0]).Length} doors, {lamps} lights, {props[0]} pack props");
+            }
+            return "enclosures: " + string.Join("; ", notes);
+        }
+
+        static IEnumerable<float> Spaced(float a, float b, float step) { for (float x = a; x <= b + 0.01f; x += step) yield return x; }
+
+        static void DressWarHall(LEnclosure e, Rect r, Transform root, int[] n, float top)
+        {
+            // pipe racks hung under the roof along both long sides, canopies standing on the roof, greebles above the 16 m gantries, boilers at the end walls, crates and barrels
+            foreach (float z in new[] { 320f, 392f })
+                for (int i = 0; i < 4; i++)
+                {
+                    bool a = i % 2 == 0; float h = a ? 9.5f : 11.7f;
+                    Prop(IzB + (a ? "Mega_pipes_07" : "Mega_pipes_09") + ".fbx", "ceiling pipe rack", new Vector3(590f + 78f * i, top - 0.2f - h, z), 0f, root, false, n);
+                }
+            foreach (float z in new[] { 330f, 380f }) foreach (float x in Spaced(588f, 852f, 44f)) Prop(IzB + "Warehouse_03.fbx", "roof canopy", new Vector3(x, top + 1f, z), 0f, root, false, n);
+            foreach (float x in Spaced(580f, 860f, 30f))
+            {
+                Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x, 19f, r.yMax - e.t - 0.6f), 0f, root, false, n);
+                Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x + 15f, 19f, r.yMin + e.t + 0.6f), 0f, root, false, n);
+            }
+            foreach (float z in new[] { 322f, 355f, 390f })
+            {
+                Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(r.xMin + e.t + 4.5f, 0f, z), 90f, root, true, n);
+                Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(r.xMax - e.t - 4.5f, 0f, z), 90f, root, true, n);
+            }
+            foreach (float x in new[] { 620f, 668f, 770f, 868f })
+            {
+                Prop(IzM + "Crates/Crates_01.fbx", "crates", new Vector3(x, 0f, 330f), 15f, root, true, n);
+                Prop(IzM + "Barrels_B/Barrels_B_01.fbx", "barrels", new Vector3(x + 8f, 0f, 382f), 0f, root, true, n);
+            }
+            // outer face, north and south: greebles and vents between the doors
+            foreach (float x in Spaced(570f, 880f, 50f))
+            {
+                if (e.doors.Any(d => d.side == "n" && x > d.from - 8f && x < d.to + 8f) == false) Prop(IzM + "Greeble_A/Greeble_A_02.fbx", "outer greeble", new Vector3(x, 22f, r.yMax + 1.3f), 0f, root, false, n);
+                if (e.doors.Any(d => d.side == "s" && x > d.from - 8f && x < d.to + 8f) == false) Prop(IzM + "Vents/Vents_04.fbx", "outer vent", new Vector3(x, 8f, r.yMin - 1.3f), 180f, root, false, n);
+            }
+        }
+
+        static void DressCastingHall(LEnclosure e, Rect r, Transform root, int[] n, float top)
+        {
+            // the vats and furnace blocks are layout pieces; here: the pipe racks, canopies, greebles, vats, fires on the lane, crates
+            foreach (float z in new[] { 246f, 322f })
+                for (int i = 0; i < 2; i++)
+                {
+                    bool a = i % 2 == 0; float h = a ? 9.5f : 11.7f;
+                    Prop(IzB + (a ? "Mega_pipes_07" : "Mega_pipes_09") + ".fbx", "ceiling pipe rack", new Vector3(1000f + 78f * i, top - 0.2f - h, z), 0f, root, false, n);
+                }
+            foreach (float z in new[] { 270f, 320f }) foreach (float x in Spaced(995f, 1095f, 50f)) Prop(IzB + "Warehouse_03.fbx", "roof canopy", new Vector3(x, top + 1f, z), 0f, root, false, n);
+            foreach (float x in Spaced(1000f, 1120f, 30f)) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x, 19f, r.yMax - e.t - 0.6f), 0f, root, false, n);
+            foreach (float x in new[] { 990f, 1060f, 1110f }) Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(x, 0f, r.yMin + e.t + 3.4f), 0f, root, true, n);
+            foreach (float z in new[] { 268f, 300f }) Prop(IzG + "Evaporator_01.fbx", "vat", new Vector3(r.xMin + e.t + 7f, 0f, z), 0f, root, true, n);
+            foreach (float x in new[] { 1010f, 1062f, 1125f }) Fire("casting lane " + (int)x, new Vector3(x, 0f, x > 1100f ? 296f : 297f), 1f, _flameMat, _discMat);
+            foreach (float x in new[] { 970f, 1040f }) Prop(IzM + "Crates/Crates_01.fbx", "crates", new Vector3(x, 0f, 250f), 10f, root, true, n);
+            foreach (float x in Spaced(965f, 1125f, 40f)) Prop(IzM + "Vents/Vents_04.fbx", "outer vent", new Vector3(x, 8f, r.yMax + 1.3f), 0f, root, false, n);
+        }
+
+        static void DressGallery(LEnclosure e, Rect r, Transform root, int[] n, float top, Func<float, float, float, Vector3> Wp, float yaw)
+        {
+            // pipe runs along the roof (Mega_pipes_07 and 09, long axis along the gallery), vents on both outer faces every 30 m, greebles between them
+            float cx = r.center.x, cz = r.center.y; float len = r.width;
+            for (float s = -len * 0.5f + 40f; s < len * 0.5f - 30f; s += 80f)
+                Prop(IzB + ((int)(s / 80f) % 2 == 0 ? "Mega_pipes_07" : "Mega_pipes_09") + ".fbx", "roof pipe run", Wp(cx + s, top + 1f, cz), yaw, root, false, n);
+            int k = 0;
+            for (float s = -len * 0.5f + 20f; s < len * 0.5f - 12f; s += 30f, k++)
+            {
+                bool north = k % 2 == 0;
+                Prop(IzM + "Vents/Vents_0" + (1 + k % 4) + ".fbx", "outer vent", Wp(cx + s, e.y0 + 1.5f, north ? r.yMax + 0.7f : r.yMin - 0.7f), yaw + (north ? 0f : 180f), root, false, n);
+                Prop(IzM + "Greeble_A/Greeble_A_02.fbx", "outer greeble", Wp(cx + s + 15f, e.y0 + 0.8f, north ? r.yMin - 1.3f : r.yMax + 1.3f), yaw + (north ? 180f : 0f), root, false, n);
+            }
+        }
+    }
+}

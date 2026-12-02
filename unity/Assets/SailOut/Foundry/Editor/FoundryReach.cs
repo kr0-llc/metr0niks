@@ -148,7 +148,40 @@ namespace SailOut.Foundry
                 var path = SailOut.EditorTools.SoRoute.Walk(a, b, 4f, 40000, out int ex);
                 sb.AppendLine(path.Count > 0 ? $"leg ok {a.x:0},{a.z:0} to {b.x:0},{b.z:0}: {path.Count} moves, {Len(path):0} m" : $"leg FAIL {a.x:0},{a.z:0} to {b.x:0},{b.z:0} ({ex} expansions)");
             }
-            return $"walk: {ok}/{ok + bad} decks reached by Bell-E's controller\n" + sb;
+            var indoor = IndoorWalk(lay, sb);
+            return $"walk: {ok}/{ok + bad} decks reached by Bell-E's controller; {indoor}\n" + sb;
+        }
+
+        // Indoors: Bell-E's controller walks in through every ground door of each hall (14 m outside to 14 m inside, along the door's normal) and the whole conveyor gallery
+        // from the foot of one ramp to the foot of the other (a straight line along the gallery's axis, up, through both end doors, down).
+        static string IndoorWalk(LLayout lay, StringBuilder sb)
+        {
+            int ok = 0, bad = 0; float galleryLen = 0f;
+            foreach (var e in lay.enclosures ?? new LEnclosure[0])
+            {
+                var r = R4(e.rect); var c = new Vector3(r.center.x, 0f, r.center.y); var rot = Quaternion.Euler(0f, -e.ang, 0f);
+                Vector3 Wp(float lx, float y, float lz) => c + rot * new Vector3(lx - c.x, 0f, lz - c.z) + Vector3.up * y;
+                if (e.kind == "gallery")
+                {
+                    var ra = lay.ramps.First(q => q.id == "conveyor_ramp_refinery"); var rb = lay.ramps.First(q => q.id == "conveyor_ramp_reactor");
+                    var a = new Vector3(ra.from[0], 0.3f, ra.from[1]); var b = new Vector3(rb.from[0], 0f, rb.from[1]);
+                    var cc = NewMech(out var go); bool good = WalkTo(cc, go, a, b, out var at); Object.DestroyImmediate(go);
+                    galleryLen = Vector3.Distance(new Vector3(a.x, 0f, a.z), new Vector3(b.x, 0f, b.z));
+                    if (good) { ok++; sb.AppendLine($"indoor ok  {e.id}: end to end, foot to foot {galleryLen:0} m, under a roof for {r.width:0} m"); } else { bad++; sb.AppendLine($"indoor FAIL {e.id}: stopped at {at.x:0},{at.y:0.0},{at.z:0}"); }
+                    continue;
+                }
+                foreach (var d in e.doors.Where(d => d.y < 0.01f))
+                {
+                    float m = (d.from + d.to) * 0.5f; Vector3 o, i;
+                    if (d.side == "n") { o = Wp(m, 0.3f, r.yMax + 14f); i = Wp(m, 0f, r.yMax - 14f); }
+                    else if (d.side == "s") { o = Wp(m, 0.3f, r.yMin - 14f); i = Wp(m, 0f, r.yMin + 14f); }
+                    else if (d.side == "e") { o = Wp(r.xMax + 14f, 0.3f, m); i = Wp(r.xMax - 14f, 0f, m); }
+                    else { o = Wp(r.xMin - 14f, 0.3f, m); i = Wp(r.xMin + 14f, 0f, m); }
+                    var cc = NewMech(out var go); bool good = WalkTo(cc, go, o, i, out var at); Object.DestroyImmediate(go);
+                    if (good) ok++; else { bad++; sb.AppendLine($"indoor FAIL {e.id} door {d.side} {d.from:0}-{d.to:0}: stopped at {at.x:0},{at.y:0.0},{at.z:0}"); }
+                }
+            }
+            return $"indoor {ok}/{ok + bad} walks ok (hall doors, gallery end to end)";
         }
     }
 }

@@ -50,7 +50,7 @@ PATHS = {
 }
 for _n in ("Mega_factory_assembly", "Mega_factory_assembly_02", "Steel_refinery_assembly", "Grain_terminal_assembly", "Generator_B_assembly", "Clarifier_assembly", "Cooling_tower_assembly"):
     PATHS[_n] = BLD + _n + ".fbx"
-for _n in ("Steel_refinery_03", "Steel_refinery_04", "Steel_refinery_05", "Steel_refinery_06", "Steel_refinery_07"):
+for _n in ("Steel_refinery_03", "Steel_refinery_04", "Steel_refinery_05", "Steel_refinery_06", "Steel_refinery_07", "Generator_A_03"):
     PATHS[_n] = PRT + _n + ".fbx"
 # guessed names -> real piece (Tank_car, Stack_tall and the pipe assemblies have no exact asset in the packs)
 RENAME = {"Steel_refinery_01": "Steel_refinery_01-02", "Steel_refinery_02": "Steel_refinery_01-02", "Antenna": "Antenna_",
@@ -74,6 +74,7 @@ Z("conveyor_bridge", 420, 410, 740, 740, "raised 16 m route from the refinery (4
 Z("reactor", 900, 600, 1180, 880, "cooling towers, generators; roofs at 8")
 Z("tank_farm", 60, 560, 260, 740, "clarifier basins under an 8 m catwalk")
 Z("slag_pit", 700, 40, 915, 190, "sunken lower tier at -15 with ramps")
+Z("casting_hall", 950, 235, 1140, 355, "enclosed casting and smelting hall east of the slag pit: furnaces, a casting gallery at 8, a crane walk at 16")
 Z("skyline", 0, 0, W, D, "landmarks only, the whole rim")
 
 # ---- rail depot (ground): tank cars on sidings, lights
@@ -181,6 +182,49 @@ for z in (250, 450, 650): piece("Mega_pipes_0%d_assembly" % (1 + z // 200 % 6), 
 for x, z in ((20, 300), (20, 500), (600, 20), (1100, 300), (1170, 550), (400, 880)): piece("Antenna", x, z, 6, 6, "skyline", role="skyline")
 for x, z in ((20, 420), (20, 620), (320, 22), (1000, 22), (1170, 150), (1170, 400)): piece("Stack_tall", x, z, 8, 8, "skyline", role="skyline")
 
+
+# ---- casting and smelting hall (new, fully enclosed): furnaces on the floor, a casting gallery at 8 along the north wall, a crane walk at 16 over the lane
+deck("cast_gallery8", 973, 326, 1125, 344, 8, "casting_hall"); deck("cast_crane16", 985, 300, 1105, 312, 16, "casting_hall")
+ramp("cast_stair_w", "stairs", (957, 336, 0), (973, 336, 8), 4, "casting_hall")
+ramp("cast_stair_e", "stairs", (1115, 310, 0), (1115, 326, 8), 4, "casting_hall")
+ramp("cast_stair16", "stairs", (1000, 328, 8), (1000, 312, 16), 4, "casting_hall")
+piece("Steel_refinery_07", 1020, 272, 28, 32, "casting_hall", role="furnace block")
+piece("Steel_refinery_07", 1075, 272, 28, 32, "casting_hall", role="furnace block")
+piece("Generator_A_03", 1125, 270, 22, 37, "casting_hall", role="furnace block")
+for x in (975, 1050): piece("Barrels_B_01", x, 292, 4, 4, "casting_hall", role="ladle barrels")
+for x in (1090,): piece("Crates_01", x, 296, 4, 4, "casting_hall", role="stores")
+
+# ---- enclosures (kr0 2026-12-01: "completely indoors"). The pack has no modular wall or roof panels (every building is one exterior shell, none hollow), so the
+# builder raises the walls and roof from boxes tiled with the pack's own panel textures and dresses them with the pack's props. rect/ang are a deck's convention
+# (the rect turned `ang` degrees about its centre); y0 is the wall base, h the wall height, t the wall thickness (inside the rect). A door is {side n|s|e|w,
+# from, to (coordinates along that side, in the rect frame), y (sill above y0), h}. Lights are map points inside.
+enclosures = []
+def enclosure(id, kind, zone, rect, ang, y0, h, t, doors, lights, deck_id=None):
+    e = {"id": id, "kind": kind, "zone": zone, "rect": list(rect), "ang": ang, "y0": y0, "h": h, "t": t, "doors": doors, "lights": lights}
+    if deck_id: e["deck"] = deck_id
+    enclosures.append(e)
+def door(side, a, b, h, y=0): return {"side": side, "from": a, "to": b, "y": y, "h": h}
+def lamp(x, y, z, rng, inten, col="ffd9a0"): return {"x": round(x, 1), "y": y, "z": round(z, 1), "range": rng, "intensity": inten, "color": col}
+# war works assembly hall: walls and roof round the line, the three north doors from the plan plus a west and east cargo door and two south doors
+wl = [lamp(x, 31, z, 60, 900) for z in (330, 380) for x in (590, 655, 720, 785, 850)] + [lamp(x, 20, z, 45, 400) for z in (308, 402) for x in (610, 730, 850)]
+enclosure("war_works_hall", "hall", "war_works", (544, 297, 896, 413), 0, 0, 38, 1.6,
+          [door("n", 600, 640, 16), door("n", 700, 740, 16), door("n", 800, 840, 16), door("w", 335, 375, 14), door("e", 335, 375, 14), door("s", 610, 650, 12), door("s", 790, 830, 12)], wl)
+# casting hall
+cl = [lamp(x, 30, z, 60, 900) for z in (255, 285, 335) for x in (995, 1045, 1095)] + [lamp(x, 12, 335, 40, 400) for x in (1000, 1050, 1100)] + [lamp(x, 22, 306, 40, 350) for x in (1010, 1060, 1095)]
+enclosure("casting_hall", "hall", "casting_hall", (950, 235, 1140, 355), 0, 0, 36, 1.6,
+          [door("s", 990, 1030, 16), door("s", 1060, 1100, 14), door("w", 270, 300, 16), door("n", 1000, 1040, 14), door("e", 280, 310, 14)], cl)
+# the conveyor gallery: the 16 m bridge from the refinery to the reactor, walled and roofed, open at both ends where the ramps arrive
+GAL_T = 0.8
+gx0, gx1 = round(mx - L / 2, 1), round(mx + L / 2, 1); half = 5 + GAL_T
+gl = []
+for i in range(1, int(L // 30) + 1):
+    lx = gx0 + i * 30 - 15
+    if lx > gx1 - 5: break
+    a = math.radians(ang); dx = lx - mx
+    gl.append(lamp(mx + dx * math.cos(a), 21.5, mz + dx * math.sin(a), 24, 170, "ffcf90"))
+enclosure("conveyor_gallery", "gallery", "conveyor_bridge", (gx0, round(mz - half, 1), gx1, round(mz + half, 1)), ang, 14.8, 8.2, GAL_T,
+          [door("w", round(mz - 4.5, 1), round(mz + 4.5, 1), 6, 1.2), door("e", round(mz - 4.5, 1), round(mz + 4.5, 1), 6, 1.2)], gl, "conveyor_bridge")
+
 # ---- Convoy, relays, Sabotage
 convoy = {"depot": [90, 0, 145], "route": [[90, 0, 145], [660, 0, 145], [520, 0, 145], [520, 0, 470], [1000, 0, 470]], "dock": [1000, 0, 470],
           "note": "depot east through the canyon to (660,145), then the route doubles to the hall's west side: see legs", "legs": [
@@ -193,7 +237,7 @@ relays = [{"id": "tank-farm-catwalk", "x": 120, "y": 8, "z": 643}, {"id": "conve
 sabotage = [{"id": "tank-farm", "x": 120, "y": 0, "z": 720, "r": 20}, {"id": "stove-platform", "x": 320, "y": 8, "z": 280, "r": 20}, {"id": "reactor", "x": 1040, "y": 0, "z": 690, "r": 20}]
 spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
         "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "pit": -15},
-        "zones": zones, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
+        "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
         "convoy": convoy, "insert": {"x": 90, "z": 145}, "relays": relays, "sabotage": sabotage, "pieces": pieces}
 
 # ---------------------------------------------------------------------------------------------------------------------------- check
@@ -211,6 +255,109 @@ def orect_dist(cxp, czp, rc):
     rx, rz, w, d, ang = rc; a = -math.radians(ang); dx, dz = cxp - rx, czp - rz
     lx, lz = dx * math.cos(a) - dz * math.sin(a), dx * math.sin(a) + dz * math.cos(a)
     return math.hypot(max(abs(lx) - w / 2, 0), max(abs(lz) - d / 2, 0))
+
+# ---------------------------------------------------------------------------------------------------------------------------- enclosure checks
+def e_local(e, x, z):
+    """Map point -> the enclosure's rect frame (same convention as `inside` for decks)."""
+    x0, z0, x1, z1 = e["rect"]; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; a = -math.radians(e["ang"]); dx, dz = x - cx, z - cz
+    return cx + dx * math.cos(a) - dz * math.sin(a), cz + dx * math.sin(a) + dz * math.cos(a)
+def e_inner(e, lx, lz, pad=0.0):
+    x0, z0, x1, z1 = e["rect"]; t = e["t"] + pad
+    return x0 + t <= lx <= x1 - t and z0 + t <= lz <= z1 - t
+def e_in_rect(e, lx, lz): x0, z0, x1, z1 = e["rect"]; return x0 <= lx <= x1 and z0 <= lz <= z1
+def e_door_at(e, lx, lz, y):
+    """The door (if any) whose opening contains local point (lx, lz) at height y, on the side whose wall band the point is in."""
+    x0, z0, x1, z1 = e["rect"]; t = e["t"]
+    for d in e["doors"]:
+        side = d["side"]
+        along = lz if side in ("w", "e") else lx
+        band = (side == "w" and lx < x0 + t) or (side == "e" and lx > x1 - t) or (side == "s" and lz < z0 + t) or (side == "n" and lz > z1 - t)
+        if band and d["from"] - 0.01 <= along <= d["to"] + 0.01 and e["y0"] + d["y"] - 0.01 <= y <= e["y0"] + d["y"] + d["h"] + 0.01: return d
+    return None
+def check_enclosures(errs):
+    byid = {d["id"]: d for d in decks}
+    for e in enclosures:
+        n = e["id"]; x0, z0, x1, z1 = e["rect"]; top = e["y0"] + e["h"]
+        cs = corners(x0, z0, x1, z1, e["ang"])
+        for (x, z) in cs:
+            if not (0 <= x <= W and 0 <= z <= D): errs.append("enclosure %s corner out of bounds (%.0f,%.0f)" % (n, x, z))
+        if e["t"] < 0.5: errs.append("enclosure %s walls thinner than 0.5 m" % n)
+        # doors: valid sides and spans, at least two (one on the ground for a hall), a sill and height that fit under the roof
+        sides = {"n": (x0, x1), "s": (x0, x1), "w": (z0, z1), "e": (z0, z1)}
+        if len(e["doors"]) < 2: errs.append("enclosure %s has fewer than 2 doors" % n)
+        for d in e["doors"]:
+            lo, hi = sides[d["side"]]
+            if not (lo + e["t"] <= d["from"] < d["to"] <= hi - e["t"]): errs.append("enclosure %s door %s %s-%s is off its side" % (n, d["side"], d["from"], d["to"]))
+            if d["y"] + d["h"] > e["h"] - 0.9: errs.append("enclosure %s door %s %s-%s reaches the roof" % (n, d["side"], d["from"], d["to"]))
+            if e["kind"] == "hall" and d["h"] < 12: errs.append("enclosure %s door %s %s-%s lower than 12 m (a war machine rolls through)" % (n, d["side"], d["from"], d["to"]))
+        if e["kind"] == "hall" and not any(d["y"] == 0 and e["y0"] == 0 for d in e["doors"]): errs.append("enclosure %s has no ground door" % n)
+        if e["kind"] == "gallery":
+            if {d["side"] for d in e["doors"]} != {"w", "e"}: errs.append("enclosure %s needs a door at each end" % n)
+            if e.get("deck") not in byid: errs.append("enclosure %s names a deck that does not exist" % n)
+        # no door apron blocked: no non-skyline piece within 8 m outside a ground door (door centre, in the rect frame turned back to the map)
+        a = math.radians(e["ang"]); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        def to_map(lx, lz): dx, dz = lx - cx, lz - cz; return cx + dx * math.cos(a) - dz * math.sin(a), cz + dx * math.sin(a) + dz * math.cos(a)
+        for d in e["doors"]:
+            if e["y0"] != 0: continue
+            mid = (d["from"] + d["to"]) / 2
+            if d["side"] == "n": ap = (mid, z1 + 4, d["to"] - d["from"], 8)
+            elif d["side"] == "s": ap = (mid, z0 - 4, d["to"] - d["from"], 8)
+            elif d["side"] == "e": ap = (x1 + 4, mid, 8, d["to"] - d["from"])
+            else: ap = (x0 - 4, mid, 8, d["to"] - d["from"])
+            amx, amz = to_map(ap[0], ap[1])
+            for p in pieces:
+                if p["zone"] == "skyline": continue
+                if abs(p["x"] - amx) < (ap[2] + p["fp"][0]) / 2 and abs(p["z"] - amz) < (ap[3] + p["fp"][1]) / 2: errs.append("piece %s at (%s,%s) blocks %s door %s %s-%s" % (p["piece"], p["x"], p["z"], n, d["side"], d["from"], d["to"]))
+        # Warden disc stays clear of every wall
+        if orect_dist(WARDEN["x"], WARDEN["z"], (cx, cz, x1 - x0, z1 - z0, e["ang"])) < WARDEN["r"] + 5: errs.append("enclosure %s is within 5 m of the Warden disc" % n)
+        # decks: each one is wholly inside (clear of the walls) or wholly outside; the gallery's own deck runs through its end doors
+        has = set()
+        for d in decks:
+            if d["id"] == e.get("deck"): continue
+            pts = [e_local(e, *c) for c in corners(*d["rect"], d.get("ang", 0))]
+            ins = [e_in_rect(e, *q) for q in pts]
+            if any(ins):
+                if not all(e_inner(e, q[0], q[1], 0.3) for q in pts): errs.append("deck %s pierces the walls of %s" % (d["id"], n))
+                elif d["y"] > 0: has.add(d["y"])
+                if d["y"] + 6 > top: errs.append("deck %s has under 6 m of headroom in %s" % (d["id"], n))
+        if e["kind"] == "hall" and not {8, 16} <= has: errs.append("enclosure %s needs interior decks at 8 and 16 (has %s)" % (n, sorted(has)))
+        # flights: both ends inside or both outside, unless the crossing is through a door opening
+        for r in ramps:
+            ends = [e_local(e, *r["from"][:2]), e_local(e, *r["to"][:2])]
+            i0, i1 = e_in_rect(e, *ends[0]), e_in_rect(e, *ends[1])
+            if not (i0 or i1): continue
+            for k in range(0, 41):
+                t = k / 40.0; lx, lz = ends[0][0] + (ends[1][0] - ends[0][0]) * t, ends[0][1] + (ends[1][1] - ends[0][1]) * t; y = r["from"][2] + (r["to"][2] - r["from"][2]) * t
+                if e_in_rect(e, lx, lz) and not e_inner(e, lx, lz) and not e_door_at(e, lx, lz, y):
+                    if e["kind"] == "gallery" and abs(y - 16) < 0.5: continue          # the ramp's top meets the gallery floor at the end door
+                    errs.append("flight %s runs through a wall of %s at (%.0f,%.0f) y %.1f" % (r["id"], n, lx, lz, y)); break
+        # lights inside, points not buried in a wall
+        for l in e["lights"]:
+            q = e_local(e, l["x"], l["z"])
+            if not e_inner(e, q[0], q[1]) or not (e["y0"] <= l["y"] <= top): errs.append("light (%s,%s,%s) of %s is not inside it" % (l["x"], l["y"], l["z"], n))
+        if len(e["lights"]) < 6: errs.append("enclosure %s has fewer than 6 interior lights" % n)
+        for pt in sabotage + relays:
+            q = e_local(e, pt["x"], pt["z"])
+            if e_in_rect(e, *q) and not e_inner(e, q[0], q[1]): errs.append("point %s sits in a wall of %s" % (pt["id"], n))
+        # the Convoy lane never crosses an enclosure
+        for i in range(len(convoy["route"]) - 1):
+            a0, a1 = convoy["route"][i], convoy["route"][i + 1]
+            for k in range(0, 101):
+                t = k / 100.0; q = e_local(e, a0[0] + (a1[0] - a0[0]) * t, a0[2] + (a1[2] - a0[2]) * t)
+                if e_in_rect(e, *q): errs.append("the Convoy lane runs through enclosure %s" % n); break
+    for i, a in enumerate(enclosures):
+        for b in enclosures[i + 1:]:
+            pa = corners(*a["rect"], a["ang"]); pb = [e_local(a, *c) for c in corners(*b["rect"], b["ang"])]
+            if any(e_in_rect(a, *q) for q in pb): errs.append("enclosures %s and %s overlap" % (a["id"], b["id"]))
+    # an indoor route: the gallery is 300 m or more under a roof and both its ramps start on the ground
+    for e in enclosures:
+        if e["kind"] == "gallery":
+            run = e["rect"][2] - e["rect"][0]
+            if run < 300: errs.append("gallery %s is only %.0f m long" % (e["id"], run))
+            for r in ramps:
+                if r["id"].startswith("conveyor_ramp") and min(r["from"][2], r["to"][2]) != 0: errs.append("%s does not start on the ground" % r["id"])
+    return len(enclosures)
+
 def check():
     errs = []
     def inb(label, pts):
@@ -266,6 +413,7 @@ def check():
         if not (0 <= pt["x"] <= W and 0 <= pt["z"] <= D): errs.append("point %s out of bounds" % pt["id"])
     for (x, _, z) in convoy["route"]:
         if not (0 <= x <= W and 0 <= z <= D): errs.append("convoy point out of bounds")
+    nenc = check_enclosures(errs)
     return errs, len(reached)
 
 def png():
@@ -281,6 +429,7 @@ def png():
         dr.polygon(poly, fill=(42, 45, 51) if p["zone"] == "skyline" else (62, 66, 74), outline=(120, 120, 120))
     for d in sorted(decks, key=lambda d: d["y"]): dr.polygon([P(*c) for c in corners(*d["rect"], d.get("ang", 0))], fill=col[d["y"]], outline=(0, 0, 0))
     for r in ramps: dr.line([P(*r["from"][:2]), P(*r["to"][:2])], fill=(235, 235, 235) if r["kind"] == "stairs" else (255, 255, 150), width=3)
+    for e in enclosures: dr.polygon([P(*c) for c in corners(*e["rect"], e["ang"])], outline=(255, 140, 60), width=3); dr.text(P(e["rect"][0] + 4, e["rect"][3] - 4), "enclosed: " + e["id"], fill=(255, 170, 90))
     wx, wz, wr = WARDEN["x"], WARDEN["z"], WARDEN["r"]; dr.ellipse([P(wx - wr, wz + wr), P(wx + wr, wz - wr)], fill=(107, 35, 48), outline=(255, 79, 154), width=3); dr.text(P(wx - 15, wz), "Warden", fill=(255, 255, 255))
     for s in war_line: x, y = P(s["x"], s["z"]); dr.rectangle([x - 4, y - 4, x + 4, y + 4], fill=(255, 106, 61))
     rt = [P(p[0], p[2]) for p in convoy["route"]]; dr.line(rt, fill=(127, 224, 127), width=4); dr.ellipse([rt[0][0] - 6, rt[0][1] - 6, rt[0][0] + 6, rt[0][1] + 6], fill=(127, 224, 127)); dr.text((rt[-1][0] - 20, rt[-1][1] - 18), "dock", fill=(127, 224, 127))
@@ -299,7 +448,7 @@ if __name__ == "__main__":
         for e in errs: print("FAIL", e)
         text = json.dumps(spec, indent=1) + "\n"; cur = open(OUT).read() if os.path.exists(OUT) else ""
         if cur != text: print("FAIL layout file on disk differs from the script"); errs.append("stale")
-        print("foundry_v2 check: %d decks (%d reached), %d ramps, %d pieces, %d problems" % (len(decks), nreach, len(ramps), len(pieces), len(errs)))
+        print("foundry_v2 check: %d decks (%d reached), %d ramps, %d pieces, %d enclosures, %d problems" % (len(decks), nreach, len(ramps), len(pieces), len(enclosures), len(errs)))
         sys.exit(1 if errs else 0)
     if errs:
         for e in errs: print("FAIL", e)

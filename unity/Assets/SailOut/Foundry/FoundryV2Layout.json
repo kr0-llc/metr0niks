@@ -94,6 +94,15 @@
    ],
    "note": "sunken lower tier at -15 with ramps"
   },
+  "casting_hall": {
+   "rect": [
+    950,
+    235,
+    1140,
+    355
+   ],
+   "note": "enclosed casting and smelting hall east of the slag pit: furnaces, a casting gallery at 8, a crane walk at 16"
+  },
   "skyline": {
    "rect": [
     0,
@@ -104,6 +113,508 @@
    "note": "landmarks only, the whole rim"
   }
  },
+ "enclosures": [
+  {
+   "id": "war_works_hall",
+   "kind": "hall",
+   "zone": "war_works",
+   "rect": [
+    544,
+    297,
+    896,
+    413
+   ],
+   "ang": 0,
+   "y0": 0,
+   "h": 38,
+   "t": 1.6,
+   "doors": [
+    {
+     "side": "n",
+     "from": 600,
+     "to": 640,
+     "y": 0,
+     "h": 16
+    },
+    {
+     "side": "n",
+     "from": 700,
+     "to": 740,
+     "y": 0,
+     "h": 16
+    },
+    {
+     "side": "n",
+     "from": 800,
+     "to": 840,
+     "y": 0,
+     "h": 16
+    },
+    {
+     "side": "w",
+     "from": 335,
+     "to": 375,
+     "y": 0,
+     "h": 14
+    },
+    {
+     "side": "e",
+     "from": 335,
+     "to": 375,
+     "y": 0,
+     "h": 14
+    },
+    {
+     "side": "s",
+     "from": 610,
+     "to": 650,
+     "y": 0,
+     "h": 12
+    },
+    {
+     "side": "s",
+     "from": 790,
+     "to": 830,
+     "y": 0,
+     "h": 12
+    }
+   ],
+   "lights": [
+    {
+     "x": 590,
+     "y": 31,
+     "z": 330,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 655,
+     "y": 31,
+     "z": 330,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 720,
+     "y": 31,
+     "z": 330,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 785,
+     "y": 31,
+     "z": 330,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 850,
+     "y": 31,
+     "z": 330,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 590,
+     "y": 31,
+     "z": 380,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 655,
+     "y": 31,
+     "z": 380,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 720,
+     "y": 31,
+     "z": 380,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 785,
+     "y": 31,
+     "z": 380,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 850,
+     "y": 31,
+     "z": 380,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 610,
+     "y": 20,
+     "z": 308,
+     "range": 45,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 730,
+     "y": 20,
+     "z": 308,
+     "range": 45,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 850,
+     "y": 20,
+     "z": 308,
+     "range": 45,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 610,
+     "y": 20,
+     "z": 402,
+     "range": 45,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 730,
+     "y": 20,
+     "z": 402,
+     "range": 45,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 850,
+     "y": 20,
+     "z": 402,
+     "range": 45,
+     "intensity": 400,
+     "color": "ffd9a0"
+    }
+   ]
+  },
+  {
+   "id": "casting_hall",
+   "kind": "hall",
+   "zone": "casting_hall",
+   "rect": [
+    950,
+    235,
+    1140,
+    355
+   ],
+   "ang": 0,
+   "y0": 0,
+   "h": 36,
+   "t": 1.6,
+   "doors": [
+    {
+     "side": "s",
+     "from": 990,
+     "to": 1030,
+     "y": 0,
+     "h": 16
+    },
+    {
+     "side": "s",
+     "from": 1060,
+     "to": 1100,
+     "y": 0,
+     "h": 14
+    },
+    {
+     "side": "w",
+     "from": 270,
+     "to": 300,
+     "y": 0,
+     "h": 16
+    },
+    {
+     "side": "n",
+     "from": 1000,
+     "to": 1040,
+     "y": 0,
+     "h": 14
+    },
+    {
+     "side": "e",
+     "from": 280,
+     "to": 310,
+     "y": 0,
+     "h": 14
+    }
+   ],
+   "lights": [
+    {
+     "x": 995,
+     "y": 30,
+     "z": 255,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1045,
+     "y": 30,
+     "z": 255,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1095,
+     "y": 30,
+     "z": 255,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 995,
+     "y": 30,
+     "z": 285,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1045,
+     "y": 30,
+     "z": 285,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1095,
+     "y": 30,
+     "z": 285,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 995,
+     "y": 30,
+     "z": 335,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1045,
+     "y": 30,
+     "z": 335,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1095,
+     "y": 30,
+     "z": 335,
+     "range": 60,
+     "intensity": 900,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1000,
+     "y": 12,
+     "z": 335,
+     "range": 40,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1050,
+     "y": 12,
+     "z": 335,
+     "range": 40,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1100,
+     "y": 12,
+     "z": 335,
+     "range": 40,
+     "intensity": 400,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1010,
+     "y": 22,
+     "z": 306,
+     "range": 40,
+     "intensity": 350,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1060,
+     "y": 22,
+     "z": 306,
+     "range": 40,
+     "intensity": 350,
+     "color": "ffd9a0"
+    },
+    {
+     "x": 1095,
+     "y": 22,
+     "z": 306,
+     "range": 40,
+     "intensity": 350,
+     "color": "ffd9a0"
+    }
+   ]
+  },
+  {
+   "id": "conveyor_gallery",
+   "kind": "gallery",
+   "zone": "conveyor_bridge",
+   "rect": [
+    382.6,
+    559.2,
+    757.4,
+    570.8
+   ],
+   "ang": 46.08,
+   "y0": 14.8,
+   "h": 8.2,
+   "t": 0.8,
+   "doors": [
+    {
+     "side": "w",
+     "from": 560.5,
+     "to": 569.5,
+     "y": 1.2,
+     "h": 6
+    },
+    {
+     "side": "e",
+     "from": 560.5,
+     "to": 569.5,
+     "y": 1.2,
+     "h": 6
+    }
+   ],
+   "lights": [
+    {
+     "x": 450.4,
+     "y": 21.5,
+     "z": 440.8,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 471.2,
+     "y": 21.5,
+     "z": 462.4,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 492.0,
+     "y": 21.5,
+     "z": 484.0,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 512.8,
+     "y": 21.5,
+     "z": 505.6,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 533.7,
+     "y": 21.5,
+     "z": 527.3,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 554.5,
+     "y": 21.5,
+     "z": 548.9,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 575.3,
+     "y": 21.5,
+     "z": 570.5,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 596.1,
+     "y": 21.5,
+     "z": 592.1,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 616.9,
+     "y": 21.5,
+     "z": 613.7,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 637.7,
+     "y": 21.5,
+     "z": 635.3,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 658.5,
+     "y": 21.5,
+     "z": 656.9,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    },
+    {
+     "x": 679.3,
+     "y": 21.5,
+     "z": 678.5,
+     "range": 24,
+     "intensity": 170,
+     "color": "ffcf90"
+    }
+   ],
+   "deck": "conveyor_bridge"
+  }
+ ],
  "decks": [
   {
    "id": "canyon_south_catwalk_0",
@@ -424,6 +935,28 @@
     170
    ],
    "y": -15
+  },
+  {
+   "id": "cast_gallery8",
+   "zone": "casting_hall",
+   "rect": [
+    973,
+    326,
+    1125,
+    344
+   ],
+   "y": 8
+  },
+  {
+   "id": "cast_crane16",
+   "zone": "casting_hall",
+   "rect": [
+    985,
+    300,
+    1105,
+    312
+   ],
+   "y": 16
   }
  ],
  "ramps": [
@@ -1018,6 +1551,54 @@
     -15
    ],
    "w": 10
+  },
+  {
+   "id": "cast_stair_w",
+   "kind": "stairs",
+   "zone": "casting_hall",
+   "from": [
+    957,
+    336,
+    0
+   ],
+   "to": [
+    973,
+    336,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "cast_stair_e",
+   "kind": "stairs",
+   "zone": "casting_hall",
+   "from": [
+    1115,
+    310,
+    0
+   ],
+   "to": [
+    1115,
+    326,
+    8
+   ],
+   "w": 4
+  },
+  {
+   "id": "cast_stair16",
+   "kind": "stairs",
+   "zone": "casting_hall",
+   "from": [
+    1000,
+    328,
+    8
+   ],
+   "to": [
+    1000,
+    312,
+    16
+   ],
+   "w": 4
   }
  ],
  "warden": {
@@ -2486,6 +3067,90 @@
     8
    ],
    "role": "skyline"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "casting_hall",
+   "x": 1020,
+   "z": 272,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    28,
+    32
+   ],
+   "role": "furnace block"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "casting_hall",
+   "x": 1075,
+   "z": 272,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    28,
+    32
+   ],
+   "role": "furnace block"
+  },
+  {
+   "piece": "Generator_A_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_03.fbx",
+   "zone": "casting_hall",
+   "x": 1125,
+   "z": 270,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    22,
+    37
+   ],
+   "role": "furnace block"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "casting_hall",
+   "x": 975,
+   "z": 292,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    4,
+    4
+   ],
+   "role": "ladle barrels"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "casting_hall",
+   "x": 1050,
+   "z": 292,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    4,
+    4
+   ],
+   "role": "ladle barrels"
+  },
+  {
+   "piece": "Crates_01",
+   "path": "_IndustrialZone/Meshes/Crates/Crates_01.fbx",
+   "zone": "casting_hall",
+   "x": 1090,
+   "z": 296,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    4,
+    4
+   ],
+   "role": "stores"
   }
  ]
 }
