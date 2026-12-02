@@ -1017,8 +1017,27 @@ namespace Hardlight.Runtime.Ui
             var size = rootRt.rect.size; bool busy = Busy;
             bool orbit = state.Phase == MapPhase.Orbit && !busy, dist = state.Phase == MapPhase.District && !busy;
             for (int id = 0; id <= Ops.Count; id++) Place(markers[id], world.MarkerWorld(id), size, orbit && (!Cinematic || id == Garage), 40f);   // the cinematic shows the garage's tag only
+            Declutter(orbit);
             for (int i = 0; i < MaxNodes; i++) if (i < world.NodeCount) Place(nodeTags[i], world.NodeWorld(i), size, dist, 34f); else Set(nodeTags[i].Rt, false);
             Place(insertionTag, world.InsertionWorld, size, dist, -26f);
+        }
+
+        // QA 2026-12-02: far districts bunch on the globe and their chips collided: the upper of two overlapping chips lifts clear of the lower one.
+        void Declutter(bool orbit)
+        {
+            if (!orbit) return;
+            for (int pass = 0; pass < 3; pass++)
+                for (int a = 0; a <= Ops.Count; a++)
+                    for (int b = a + 1; b <= Ops.Count; b++)
+                    {
+                        var ra = markers[a].Rt; var rb = markers[b].Rt;
+                        if (!ra.gameObject.activeSelf || !rb.gameObject.activeSelf) continue;
+                        Vector2 pa = ra.anchoredPosition, pb = rb.anchoredPosition, sa = ra.sizeDelta, sb = rb.sizeDelta;
+                        float gap = (sa.y + sb.y) * 0.5f + 6f;
+                        if (Mathf.Abs(pa.x - pb.x) >= (sa.x + sb.x) * 0.5f || Mathf.Abs(pa.y - pb.y) >= gap) continue;
+                        var up = pa.y >= pb.y ? ra : rb; var low = up == ra ? rb : ra;
+                        up.anchoredPosition = new Vector2(up.anchoredPosition.x, low.anchoredPosition.y + gap);
+                    }
         }
 
         void Place(Tag3 t, Vector3 w, Vector2 size, bool on, float lift)

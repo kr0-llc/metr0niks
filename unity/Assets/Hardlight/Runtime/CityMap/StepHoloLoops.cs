@@ -559,8 +559,8 @@ namespace Hardlight.Runtime.CityMap
             cab = P("Cab", NetsightMesh.Cream, Vector2.zero, new Vector2(12, 18));
             for (int i = 0; i < 3; i++) units[i] = Unit("State");
             mech = Mech();
-            clock = L("FIREWALL 3:00", 16, NetsightMesh.Cream, new Vector2(110, 68), new Vector2(170, 24), TextAnchor.MiddleRight);
-            plus = L("+2:00", 15, NetsightMesh.Pink, new Vector2(150, 48), new Vector2(90, 22), TextAnchor.MiddleRight);
+            clock = L("FIREWALL 3:00", 22, NetsightMesh.Cream, new Vector2(100, 68), new Vector2(210, 30), TextAnchor.MiddleRight);
+            plus = L("+2:00", 20, NetsightMesh.Pink, new Vector2(150, 44), new Vector2(90, 28), TextAnchor.MiddleRight);
         }
 
         static readonly Dictionary<int, string> Words = new Dictionary<int, string>();

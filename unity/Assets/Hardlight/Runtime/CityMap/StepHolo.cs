@@ -44,8 +44,10 @@ namespace Hardlight.Runtime.CityMap
             for (int i = 0; i < blips.Length; i++) blips[i] = HlUi.Img(rt, "Blip", HlUi.Fill, NetsightMesh.Cyan, BlipAt[i], new Vector2(10, 10), new Vector2(0.5f, 0.5f));
             for (int i = 0; i < trail.Length; i++) trail[i] = HlUi.Img(rt, "Trail", null, new Color(NetsightMesh.Cyan.r, NetsightMesh.Cyan.g, NetsightMesh.Cyan.b, 0.22f - 0.1f * i), Vector2.zero, new Vector2(10 + 10 * i, Size.y - 20), new Vector2(0.5f, 0.5f));
             scan = HlUi.Img(rt, "Scan", null, new Color(NetsightMesh.Cyan.r, NetsightMesh.Cyan.g, NetsightMesh.Cyan.b, 0.55f), Vector2.zero, new Vector2(4, Size.y - 20), new Vector2(0.5f, 0.5f));
-            beat = HlUi.Label(rt, "", 15, NetsightMesh.Cream, new Vector2(0, -104), new Vector2(390, 24), TextAnchor.MiddleCenter, true, 1f);
-            caption = HlUi.Label(rt, "", 17, NetsightMesh.Cream, new Vector2(0, 100), new Vector2(390, 30), TextAnchor.MiddleLeft, true, 1.5f);
+            beat = HlUi.Label(rt, "", 22, NetsightMesh.Cream, new Vector2(0, -102), new Vector2(400, 32), TextAnchor.MiddleCenter, true, 1f);
+            caption = HlUi.Label(rt, "", 22, NetsightMesh.Cream, new Vector2(0, 100), new Vector2(390, 30), TextAnchor.MiddleLeft, true, 1.5f);
+            // QA 2026-12-02: the labels read about 8 px at 720p: 22 at the 1080 canvas, shrunk to fit only when a line is long
+            foreach (var t in new[] { beat, caption }) { t.resizeTextForBestFit = true; t.resizeTextMinSize = 14; t.resizeTextMaxSize = 22; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate; }
             wipe = HlUi.Img(rt, "Wipe", null, NetsightMesh.HoloBack, new Vector2(195, 100), new Vector2(390, 30), new Vector2(0.5f, 0.5f));
             wipe.rectTransform.pivot = new Vector2(1f, 0.5f);   // shrinks to the right: the caption types on left to right
             group = gameObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = false;

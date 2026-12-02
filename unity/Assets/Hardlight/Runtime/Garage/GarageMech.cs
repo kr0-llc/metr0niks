@@ -74,6 +74,7 @@ namespace Hardlight.Runtime.Garage
                 b.transform.localScale = Vector3.one * ActorViews.MechScale;
                 b.transform.localPosition = Vector3.up * PadLift;
                 TripoRig.Attach(b);                          // the Tripo ink look, F1 flips it with the raid's
+                CoolTagGlow(b.gameObject);
                 ItemViews.Mount(b, l);                       // after Tripo, so the toggle does not hide the parts
                 b.enabled = false;                           // a still pose; the turntable turns it
                 sw.Stop(); LastBuildMs = (float)sw.Elapsed.TotalMilliseconds; Builds++;
@@ -88,6 +89,16 @@ namespace Hardlight.Runtime.Garage
             while (recent.Count > MaxCached) Evict(recent[0]);
             OnShown?.Invoke(focus, previewing);
             return true;
+        }
+
+        /// QA 2026-12-02 (16): the skin's pink tag glow (HDR gain 2.6, tuned for the raid street) blooms the whole mech hot magenta in the garage's close, bright frame.
+        /// The glow lives on each rig's own materials ("tripo ..."), so the garage turns its copies down and the raid's stay as they are.
+        public const float GarageTagGlow = 0.7f;
+        static void CoolTagGlow(GameObject go)
+        {
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && m.name.StartsWith("tripo ") && m.HasProperty("_SkinGlow")) { var g = m.GetVector("_SkinGlow"); if (g.x > GarageTagGlow) { g.x = GarageTagGlow; m.SetVector("_SkinGlow", g); } }
         }
 
         void Evict(string key)

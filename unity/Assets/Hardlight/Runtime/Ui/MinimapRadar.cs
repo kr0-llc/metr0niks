@@ -33,7 +33,7 @@ namespace Hardlight.Runtime.Ui
     {
         /// The scope's diameter in canvas units at 1080 p (kr0's sketch: about 285; the first proposal was 176). The one size constant.
         public const float Size = 285f;
-        public const float Margin = 30f, Bezel = 14f, RimPad = 8f;
+        public const float Margin = 46f, Bezel = 14f, RimPad = 8f;   // QA 2026-12-02 (21:9): 30 touched the screen edge
         public const float FaceR = Size * 0.5f - Bezel;      // the dark face's radius
         public const float ScopeR = FaceR - RimPad;          // where 60 m lands (a blip pinned to the rim sits here, inside the face)
         public const int MaxPips = 8, MaxCams = 12, MaxPartners = 3, MaxChevrons = 4;

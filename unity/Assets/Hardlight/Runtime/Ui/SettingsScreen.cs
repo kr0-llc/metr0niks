@@ -156,6 +156,9 @@ namespace Hardlight.Runtime.Ui
             if (was) Closed?.Invoke();
         }
 
+        /// An ON/OFF chip: pink when on, dark when off, like the other choices (QA 2026-12-02: both states looked the same).
+        static void Toggle(Button b, bool on) { HlUi.SetText(b, OnOff(on)); b.GetComponent<Image>().color = on ? PInk.Pink : HlUi.Dark; }
+
         /// Reads every value back from the game and the switches (F8 can flip reduced effects while this is open).
         public void Refresh()
         {
@@ -168,9 +171,9 @@ namespace Hardlight.Runtime.Ui
             MusicVol.SetValueWithoutNotify(ToPercent(game.Music)); musicV.text = MusicWord(ToPercent(game.Music));
             EffectsVol.SetValueWithoutNotify(ToPercent(game.Effects)); effectsV.text = Percent(ToPercent(game.Effects));
             Mouse.SetValueWithoutNotify(MousePercent(game.MouseSensitivity)); mouseV.text = Percent(MousePercent(game.MouseSensitivity));
-            HlUi.SetText(Invert, OnOff(game.InvertY)); HlUi.SetText(Tips, OnOff(TipSettings.Show)); HlUi.SetText(Reduced, OnOff(FeelSettings.Reduced));
-            HlUi.SetText(Radar, OnOff(RadarSettings.On));
-            HlUi.SetText(VSync, OnOff(Diag.DisplaySettings.VSync)); HlUi.SetText(FpsMonitor, OnOff(Diag.DiagSettings.Overlay)); HlUi.SetText(PerfLog, OnOff(Diag.DiagSettings.Log));
+            Toggle(Invert, game.InvertY); Toggle(Tips, TipSettings.Show); Toggle(Reduced, FeelSettings.Reduced);
+            Toggle(Radar, RadarSettings.On);
+            Toggle(VSync, Diag.DisplaySettings.VSync); Toggle(FpsMonitor, Diag.DiagSettings.Overlay); Toggle(PerfLog, Diag.DiagSettings.Log);
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
             int dc = Diag.DisplaySettings.DistanceIndex(Diag.DisplaySettings.RenderDistance);

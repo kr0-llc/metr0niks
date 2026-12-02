@@ -202,6 +202,15 @@ namespace Hardlight.Runtime.Mission
             var sp = cam.WorldToScreenPoint(new Vector3(x, y + TutorialLook.MarkerLift, z));
             bool edge = PodWatch.EdgeArrow(sp, Screen.width, Screen.height, TutorialLook.ArrowMargin * Screen.height / 1080f, out var pos, out float ang);
             if (!edge) pos = new Vector2(sp.x, sp.y);
+            var meK = raid.Mechs.Count > 0 ? raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)] : null;
+            if (edge && meK != null)
+            {
+                // QA 2026-12-02: in Shoulder view the mech stands left of centre and its body hid the pointer: lift the marker clear above the mech's screen box
+                var ms = cam.WorldToScreenPoint(new Vector3(meK.X, meK.Y, meK.Z));
+                float hh = Screen.height;
+                if (ms.z > 0f && Mathf.Abs(pos.x - ms.x) < hh * 0.3f && pos.y > ms.y - hh * 0.1f && pos.y < ms.y + hh * 0.5f)
+                    pos.y = Mathf.Min(ms.y + hh * 0.55f, hh - TutorialLook.ArrowMargin * hh / 1080f);
+            }
             var size = ((RectTransform)canvas.transform).rect.size;
             float sx = Screen.width > 0 ? size.x / Screen.width : 1f, sy = Screen.height > 0 ? size.y / Screen.height : 1f;
             marker.anchoredPosition = new Vector2(pos.x * sx, pos.y * sy);

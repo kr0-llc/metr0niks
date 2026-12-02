@@ -59,7 +59,7 @@ namespace Hardlight.Runtime.Ui
 
             HlUi.Label(window, "INCOMING TRANSMISSION", 18, PInk.Hex("0e6f82"), new Vector2(130, 112), new Vector2(760, 26), TextAnchor.MiddleLeft, true);
             body = HlUi.Label(window, "", 30, PInk.Hex("1b1b24"), new Vector2(130, 10), new Vector2(760, 170), TextAnchor.UpperLeft);
-            footer = HlUi.Label(window, "CLICK OR ENTER · ESC SKIPS", 16, PInk.Hex("3a3a46"), new Vector2(130, -118), new Vector2(760, 24), TextAnchor.MiddleRight);
+            footer = HlUi.Label(window, "CLICK OR ENTER · ESC SKIPS", 22, PInk.Hex("2a2a34"), new Vector2(130, -116), new Vector2(760, 30), TextAnchor.MiddleRight);
             SetShown(false);
         }
 
