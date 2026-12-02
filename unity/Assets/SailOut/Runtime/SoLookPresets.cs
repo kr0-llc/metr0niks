@@ -34,17 +34,20 @@ namespace SailOut
         // Current's palette (violet shade bands, dark violet fog, ink) with a time of day that lifts the light, and mobs on their own toon.
         static void CurrentBright(SoToonProfile p)
         {
+            // Calibrated 2026-12-02 in the Uplink scene (tech-artist): the first pass lifted everything to a pale lavender wash (r14 mean 136, sd 64).
+            // Exposure was the lever that mattered; ambient is cooler (less violet, so teal paving and red signs keep their hue), the ink stays thick but a hair lifted so it keeps a violet-black.
             p.TimeOfDay = true;
             p.OutlineFade = true; p.OutlineFadeStart = 15f; p.OutlineFadeEnd = 50f; p.OutlineDepth = 0.08f;   // A-4: ground at grazing angles inked a black horizon band 30-90 m out (near-black pixels 22% -> 6% at r20)
+            p.OutlineColor = C(0.12f, 0.07f, 0.22f);
             p.TextureImpact = 0.85f;
-            p.ShadowDarken = 0.75f; p.ShadowTint = C(0.3f, 0.22f, 0.5f); p.ShadowTintAmount = 0.4f;
-            p.SecondBandColor = C(0.26f, 0.19f, 0.44f); p.SecondBandSize = 0.7f; p.LightContribution = 0.8f;
-            p.SunColor = C(0.95f, 0.88f, 1.1f); p.SunIntensity = 1.3f; p.SunPitch = 48f; p.SunYaw = 200f;
-            p.AmbientSky = C(0.6f, 0.52f, 0.85f); p.AmbientEquator = C(0.5f, 0.42f, 0.7f); p.AmbientGround = C(0.3f, 0.22f, 0.45f); p.AmbientIntensity = 1.6f;
+            p.ShadowDarken = 0.78f; p.ShadowTint = C(0.34f, 0.26f, 0.54f); p.ShadowTintAmount = 0.4f;
+            p.SecondBandColor = C(0.3f, 0.23f, 0.5f); p.SecondBandSize = 0.7f; p.LightContribution = 0.8f;
+            p.SunColor = C(0.95f, 0.88f, 1.1f); p.SunIntensity = 0.9f; p.SunPitch = 48f; p.SunYaw = 200f;
+            p.AmbientSky = C(0.5f, 0.55f, 0.8f); p.AmbientEquator = C(0.42f, 0.46f, 0.68f); p.AmbientGround = C(0.26f, 0.27f, 0.44f); p.AmbientIntensity = 1.1f;
             p.SkyTop = C(0.06f, 0.04f, 0.24f); p.SkyHorizon = C(0.34f, 0.16f, 0.5f); p.SkyExponent = 0.6f;
             p.FogNear = C(0.2f, 0.12f, 0.34f, 0f); p.FogMid = C(0.3f, 0.16f, 0.46f, 0.4f); p.FogFar = C(0.36f, 0.18f, 0.5f, 0.5f); p.FogStart = 30f; p.FogEnd = 420f;
             p.GroundMist = C(0.2f, 0.26f, 0.44f, 0.35f); p.GroundMistAmount = 0.25f;
-            p.PostExposure = 1.4f; p.PostSaturation = 12f; p.PostContrast = 4f; p.BloomThreshold = 1.1f; p.BloomIntensity = 1.5f;
+            p.PostExposure = 0.7f; p.PostSaturation = 4f; p.PostContrast = 0f; p.BloomThreshold = 1.1f; p.BloomIntensity = 1.5f;
             p.Mobs.Mode = SoLookShader.OwnToon;
             p.Mobs.Shade = 0.9f; p.Mobs.Rim = 0.8f; p.Mobs.RimColor = C(3f, 2.4f, 1.6f);   // M3: white-hot rim
             p.Mobs.Outline = 2f; p.Mobs.OutlineColor = C(0.02f, 0.01f, 0.04f); p.Mobs.Glow = 4f;
