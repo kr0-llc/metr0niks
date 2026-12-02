@@ -95,12 +95,12 @@ Detail and the audit: [design/handoffs/2026-11-30-hardlight-thread-coordination.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-02 05:40 UTC `653768ed9` (4 commits since `1449b8fea`): Unity PASS 118 classes; sim PASS (58 min)
 - 2026-12-02 03:43 UTC `c8f686bb0` (4 commits since `a9075f3f8`): Unity PASS 21 classes (1 cached); sim PASS (15 min)
 - 2026-12-02 02:05 UTC `3dcbbdcdc` (7 commits since `0b1fa7931`): Unity NONE; sim PASS (0 min)
 - 2026-12-02 01:55 UTC `3ab8c329f` (2 commits since `b9c15304f`): Unity NONE; sim PASS (0 min)
 - 2026-12-02 01:44 UTC `02c5135ed` (3 commits since `b1f49b124`): Unity PASS 1 classes (1 cached); sim PASS (0 min)
 - 2026-12-02 01:38 UTC `21c87bc8d` (1 commit since `cbe8f6182`): Unity FAIL 85 classes, failed: HardlightDressingRuleTests; sim PASS (50 min)
-- 2026-12-02 00:43 UTC `b4b04992e` (1 commit since `66e96f274`): Unity PASS 22 classes; sim PASS (14 min)
 <!-- maintip:end -->
 
 ## In flight
