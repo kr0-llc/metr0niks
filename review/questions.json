@@ -3193,6 +3193,23 @@
       "from": "Design minimap radar widget",
       "added": "2026-12-02",
       "status": "open"
+    },
+    {
+      "id": "q-cam-patrol-edges",
+      "kind": "question",
+      "title": "Liberation camera patrol: three edge cases",
+      "ask": "A broken State camera now lands a patrol of 2 to 4 (First Light: 2 drones, GDD-D254). Three edges I need your call on. 1) The Alert Level's early cap (at most 2 patrol units until the last wave lands): should the camera patrol be exempt? Today it is exempt (it lands whatever the cap). 2) A camera broken during First Light's training beats, or while the Extract prompt is up: today the patrol still lands. 3) The camera patrol lands 12 to 40 m from the camera, not near the mechs out of sight like Alert Level patrols. The recommendation is to keep all three as built and have the GDD say so.",
+      "options": [
+        "Keep all three as built (recommended)",
+        "Exempt only during the training beats and the Extract prompt (no patrol then)",
+        "Apply the early cap to the camera patrol too"
+      ],
+      "links": [
+        "decisions/gdd-decisions.md"
+      ],
+      "from": "Playthrough QA and fix bugs for release",
+      "added": "2026-12-02",
+      "status": "open"
     }
   ]
 }
