@@ -15,6 +15,7 @@ namespace SailOut
         static Color sunCol; static float sunInt; static Quaternion sunRot; static bool sunOn;
         static AmbientMode aMode; static Color aSky, aEq, aGr; static float aInt;
         static Material origSky, skyClone;
+        static UnityEngine.Rendering.SphericalHarmonicsL2 aProbe; static Color aLight; static float aReflInt;
         static float exp0, sat0, con0; static bool postCaptured;
 
         public static void Apply(SoToonProfile p, bool toon)
@@ -50,6 +51,7 @@ namespace SailOut
             if (s) { sunCol = s.color; sunInt = s.intensity; sunRot = s.transform.rotation; sunOn = s.enabled; }
             aMode = RenderSettings.ambientMode; aSky = RenderSettings.ambientSkyColor; aEq = RenderSettings.ambientEquatorColor;
             aGr = RenderSettings.ambientGroundColor; aInt = RenderSettings.ambientIntensity;
+            aProbe = RenderSettings.ambientProbe; aLight = RenderSettings.ambientLight; aReflInt = RenderSettings.reflectionIntensity;
             origSky = RenderSettings.skybox == skyClone ? origSky : RenderSettings.skybox;
         }
 
@@ -94,7 +96,9 @@ namespace SailOut
             sun = null; madeSun = false;
             RenderSettings.ambientMode = aMode; RenderSettings.ambientSkyColor = aSky; RenderSettings.ambientEquatorColor = aEq;
             RenderSettings.ambientGroundColor = aGr; RenderSettings.ambientIntensity = aInt;
+            RenderSettings.ambientLight = aLight; RenderSettings.reflectionIntensity = aReflInt;
             if (RenderSettings.skybox == skyClone) RenderSettings.skybox = origSky;
+            RenderSettings.ambientProbe = aProbe;   // the scene's Skybox ambient is a baked probe: restore it as it was (UpdateEnvironment would rebuild it darker from the sky alone)
             if (skyClone) Object.Destroy(skyClone);
             skyClone = null; captured = false;
         }
