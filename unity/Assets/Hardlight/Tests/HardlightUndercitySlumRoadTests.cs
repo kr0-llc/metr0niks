@@ -57,6 +57,25 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AlleyBandsAreOnlyPavedBesideAWall()
+        {
+            // critic F3: an alley band is paved only beside a wall, so alleys through open lots keep some band cells as plain asphalt
+            var p = UndercityFloor.Lay(D(4)); int band = 0, paved = 0;
+            foreach (var r in UndercityFloor.PavedRects())
+            {
+                if (r.Axis < 0 || r.Axis > 1) continue;
+                for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++)
+                {
+                    int across = r.Axis == 1 ? x : z, lo = r.Axis == 1 ? r.X0 : r.Z0, hi = r.Axis == 1 ? r.X1 : r.Z1;
+                    if (Mathf.Min(across - lo, hi - 1 - across) >= UndercityFloor.AlleyBand) continue;
+                    var k = p.Kind[p.I(x, z)]; if (k == UndercityFloor.Cell.Building || k == UndercityFloor.Cell.None) continue;
+                    band++; if (k == UndercityFloor.Cell.Sidewalk) paved++;
+                }
+            }
+            Assert.Greater(band, 0); Assert.Less(paved, band, "some alley band cells stay asphalt (no wall beside them)");
+        }
+
+        [Test]
         public void PavedRectsLeaveTheFightLaneAlone()
         {
             var p = UndercityFloor.Lay(D(4));
