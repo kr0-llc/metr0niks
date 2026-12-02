@@ -143,6 +143,25 @@ namespace Hardlight.Runtime.Dressing
                 // lane cells the rects do not own (alley asphalt, yards) keep their patches and covers but take no street marking
                 for (int i = 0; i < W * D; i++) if (!ruled[i] && p.Kind[i] == Cell.Lane) p.Width[i] = 0;
             }
+            // R4 (kr0 report 38faf25a, "the slums ... right now it looks really bare"): the authored map's other floor rects had no paving at all, so an alley
+            // through an open lot, a square off the streets and the 5 m kerb strips beside an arterial were plain asphalt. Alleys take a 2 m paver band
+            // each side (a kerb stone along its inner edge), a plaza off the streets is paved square (a kerb all round), a kerb strip is paved across its 5 m.
+            // Width stays 0 on these (no street marking, no joints along x, and the fight-lane rule does not apply: they are not fight lanes).
+            foreach (var pr in PavedRects())
+                for (int z = Mathf.Max(0, pr.Z0); z < Mathf.Min(D, pr.Z1); z++)
+                    for (int x = Mathf.Max(0, pr.X0); x < Mathf.Min(W, pr.X1); x++)
+                    {
+                        int i = z * W + x;
+                        if (bld[i] || ruled[i] || !Floor(g, x, z)) continue;
+                        bool paved = pr.Axis < 0 || pr.Axis == 2;   // a plaza or a kerb strip: the whole rect
+                        if (!paved)
+                        {
+                            int across = pr.Axis == 1 ? x : z, lo = pr.Axis == 1 ? pr.X0 : pr.Z0, hi = pr.Axis == 1 ? pr.X1 : pr.Z1;
+                            paved = Mathf.Min(across - lo, hi - 1 - across) < AlleyBand;
+                        }
+                        if (!paved) continue;
+                        p.Kind[i] = Cell.Sidewalk; p.Width[i] = 0; p.Axis[i] = (byte)(pr.Axis == 1 ? 1 : 0); p.Centre[i] = 0f;
+                    }
             // a junction's sidewalk: a 2 m band along any building foot (8-neighbour), so the paving turns the corner
             for (int z = 0; z < D; z++)
                 for (int x = 0; x < W; x++)
@@ -179,7 +198,7 @@ namespace Hardlight.Runtime.Dressing
         /// A street of the authored map as a rectangle (cells [X0, X1) x [Z0, Z1)); Axis 0 runs along x, 1 along z.
         public struct StreetRect { public int Axis, X0, Z0, X1, Z1, Width; }
 
-        static List<StreetRect> StreetRects()
+        public static List<StreetRect> StreetRects()
         {
             var l = new List<StreetRect>();
             var spec = Spec(); if (spec == null) return l;
@@ -189,6 +208,24 @@ namespace Hardlight.Runtime.Dressing
                 int mn = Mathf.Min(r.W, r.D), mx = Mathf.Max(r.W, r.D);
                 if (mn < 16 || mn > 24 || mx < 60) continue;   // the diagonal stair treads and the 5 m kerb strips are not streets
                 l.Add(new StreetRect { Axis = r.W > r.D ? 0 : 1, X0 = r.X, Z0 = r.Z, X1 = r.X + r.W, Z1 = r.Z + r.D, Width = mn });
+            }
+            return l;
+        }
+
+        public const int AlleyBand = 2;   // R4: metres of paver each side of an alley
+
+        /// R4: the floor rects the street layer did not pave: alleys (Axis of their long side), plazas (Axis -1: paved whole) and the 5 m kerb strips beside
+        /// the arterials (Axis 2: paved whole; the long side is in the rect).
+        public static List<StreetRect> PavedRects()
+        {
+            var l = new List<StreetRect>();
+            var spec = Spec(); if (spec == null) return l;
+            foreach (var r in spec.Streets)
+            {
+                int mn = Mathf.Min(r.W, r.D), mx = Mathf.Max(r.W, r.D);
+                if (r.Kind == "alley" && mx >= 30) l.Add(new StreetRect { Axis = r.W > r.D ? 0 : 1, X0 = r.X, Z0 = r.Z, X1 = r.X + r.W, Z1 = r.Z + r.D, Width = mn });
+                else if (r.Kind == "plaza") l.Add(new StreetRect { Axis = -1, X0 = r.X, Z0 = r.Z, X1 = r.X + r.W, Z1 = r.Z + r.D, Width = mn });
+                else if (r.Kind == "street" && mn <= 6 && mx >= 60 && mn >= 4) l.Add(new StreetRect { Axis = 2, X0 = r.X, Z0 = r.Z, X1 = r.X + r.W, Z1 = r.Z + r.D, Width = mn });
             }
             return l;
         }

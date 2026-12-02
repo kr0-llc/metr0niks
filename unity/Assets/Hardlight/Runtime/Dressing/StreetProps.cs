@@ -348,6 +348,107 @@ namespace Hardlight.Runtime.Dressing
                 props.Add((go, p.Chunk, 0));
             }
             if (plates.V.Count > 0) Emit(root.gameObject, "stencil plates", plates, litMat, false);
+            BuildDebris(d, seed, root);
+        }
+
+        /// R4: the Undercity's street debris (UndercityDebris), merged into one lit mesh per 128 m cell (a few draws, no objects). Not a Foundry or `undercity off` piece.
+        public readonly List<DebrisPiece> DebrisList = new List<DebrisPiece>();
+        public int DebrisMeshes { get; private set; }
+
+        void BuildDebris(District d, int seed, Transform root)
+        {
+            DebrisList.Clear(); DebrisMeshes = 0;
+            if (!UndercityDressing.On(d) || !LookProfile.UcFloor || !UndercityDebris.Enabled) return;
+            DebrisList.AddRange(UndercityDebris.Plan(d, seed, Uc, StreetPropList, Items));
+            var cells = new Dictionary<int, MeshB>();
+            foreach (var p in DebrisList)
+            {
+                int key = Mathf.Clamp((int)p.Pos.x / 128, 0, 99) * 100 + Mathf.Clamp((int)p.Pos.z / 128, 0, 99);
+                if (!cells.TryGetValue(key, out var b)) cells[key] = b = new MeshB();
+                DebrisShape(b, p);
+            }
+            var keys = new List<int>(cells.Keys); keys.Sort();
+            foreach (int k in keys) { if (Emit(root.gameObject, "debris " + k, cells[k], litMat, false) != null) DebrisMeshes++; }
+        }
+
+        static readonly string[] BinBody = { "4d5a52", "56524a", "3f4c58" }, BagCol = { "2b2f33", "3a3d44", "55524c", "2f3a36" }, CrateCol = { "7a5a3a", "6b4a36", "8a6a46" }, BoardCol = { "9a8460", "b09a72", "86714f" };
+
+        // A piece in its own frame (x along the wall, z out from it) on the mesh. Boxes only, the ink look's own vocabulary; every part rests on the floor or another part.
+        static void DebrisShape(MeshB b, in DebrisPiece p)
+        {
+            var rot = Quaternion.Euler(0, p.Yaw, 0); var o = p.Pos; uint h = p.Hash;
+            float K = p.Kind == DebrisKind.Litter ? 1.5f : UndercityDebris.Scale;
+            float J(int i, float s) => ((((h >> (i * 3)) & 7u) / 7f) - 0.5f) * 2f * s;
+            void Bx(Vector3 local, Vector3 size, Color c, float yaw = 0f) => b.Box(o + rot * (local * K + Vector3.up * (size.y * 0.5f * K)), rot * Quaternion.Euler(0, yaw, 0), size * K, c);
+            switch (p.Kind)
+            {
+                case DebrisKind.Bin:
+                {
+                    var body = BoardPalette.Hex(BinBody[p.Variant % BinBody.Length]); var lid = BoardPalette.Hex("2f3438");
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float x = (i - 0.5f) * 0.95f;
+                        if (i == 1 && (p.Variant & 1) == 1) { Bx(new Vector3(x, 0, 0.05f), new Vector3(0.8f, 0.45f, 0.7f), BoardPalette.Hex(BagCol[p.Variant % BagCol.Length]), 10f); continue; }   // a bag heap by the bin, not a second bin
+                        Bx(new Vector3(x, 0, 0), new Vector3(0.78f, 1.0f, 0.66f), body);
+                        Bx(new Vector3(x, 1.0f, 0), new Vector3(0.84f, 0.1f, 0.72f), lid);
+                    }
+                    break;
+                }
+                case DebrisKind.Bags:
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        bool top = i == 3;
+                        float x = top ? J(0, 0.12f) : (i - 1) * 0.45f + J(i + 1, 0.06f), z = top ? 0f : (i % 2 == 0 ? 0.05f : -0.1f);
+                        Bx(new Vector3(x, top ? 0.38f : 0, z), new Vector3(0.52f, 0.4f, 0.46f), BoardPalette.Hex(BagCol[(p.Variant + i) % BagCol.Length]), J(i, 25f));
+                    }
+                    break;
+                }
+                case DebrisKind.Crates:
+                {
+                    var c0 = BoardPalette.Hex(CrateCol[p.Variant % CrateCol.Length]); var c1 = BoardPalette.Hex(CrateCol[(p.Variant + 1) % CrateCol.Length]);
+                    Bx(new Vector3(-0.5f, 0, -0.02f), new Vector3(0.9f, 0.9f, 0.9f), c0, J(0, 4f));
+                    Bx(new Vector3(0.5f, 0, 0.02f), new Vector3(0.9f, 0.9f, 0.9f), c1, J(1, 4f));
+                    if ((p.Variant & 3) != 0) Bx(new Vector3(-0.35f + J(2, 0.1f), 0.9f, 0), new Vector3(0.8f, 0.8f, 0.8f), c1, J(3, 14f));
+                    break;
+                }
+                case DebrisKind.Cardboard:
+                {
+                    for (int i = 0; i < 3; i++) Bx(new Vector3(J(i, 0.08f), i * 0.1f, 0.05f), new Vector3(1.3f - i * 0.15f, 0.1f, 0.85f), BoardPalette.Hex(BoardCol[(p.Variant + i) % BoardCol.Length]), J(i + 3, 8f));
+                    Bx(new Vector3(0.45f, 0.3f, -0.05f), new Vector3(0.55f, 0.4f, 0.5f), BoardPalette.Hex(BoardCol[p.Variant % BoardCol.Length]), 18f);
+                    break;
+                }
+                case DebrisKind.Pallet:
+                {
+                    var w = BoardPalette.Hex("8a6a46"); var w2 = BoardPalette.Hex("6b4a36");
+                    Bx(new Vector3(0, 0, 0.05f), new Vector3(1.2f, 0.14f, 0.8f), w, J(0, 6f));
+                    Bx(new Vector3(0, 0.14f, 0.05f), new Vector3(1.2f, 0.06f, 0.1f), w2, J(0, 6f));
+                    // a second one leaned on the wall behind it, edge up
+                    b.Box(o + rot * (new Vector3(0.1f, 0.62f, -0.34f) * K), rot * Quaternion.Euler(-72f, 0, 0), new Vector3(1.2f, 0.14f, 0.8f) * K, w2);
+                    break;
+                }
+                case DebrisKind.Barrel:
+                {
+                    var burnt = BoardPalette.Hex("2e2824"); var band = BoardPalette.Hex("55453b"); var soot = BoardPalette.Hex("1a1715");
+                    int n = (p.Variant & 1) == 0 ? 2 : 1;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float x = n == 1 ? 0f : (i - 0.5f) * 0.9f;
+                        Bx(new Vector3(x, 0, 0), new Vector3(0.62f, 0.9f, 0.62f), burnt, 45f * i);
+                        Bx(new Vector3(x, 0.4f, 0), new Vector3(0.68f, 0.07f, 0.68f), band, 45f * i);
+                        Bx(new Vector3(x, 0.9f, 0), new Vector3(0.5f, 0.05f, 0.5f), soot, 45f * i);
+                    }
+                    break;
+                }
+                default:   // litter: a flat spill of paper and cans on the paver
+                {
+                    Bx(new Vector3(-0.2f, 0, 0), new Vector3(0.42f, 0.04f, 0.3f), BoardPalette.Hex("c8c0a8"), J(0, 40f));
+                    Bx(new Vector3(0.15f, 0, 0.1f), new Vector3(0.3f, 0.04f, 0.38f), BoardPalette.Hex("8a8478"), J(1, 40f));
+                    Bx(new Vector3(0.05f, 0, -0.12f), new Vector3(0.1f, 0.14f, 0.1f), BoardPalette.Hex("5f6265"), 0f);
+                    Bx(new Vector3(0.32f, 0, -0.1f), new Vector3(0.1f, 0.12f, 0.1f), BoardPalette.Hex("6a5a44"), 20f);
+                    break;
+                }
+            }
         }
 
         // The row's GLB through HlMeshRefs (Art/Meshes, the street kit of ASSET-050), one shared mesh and one instanced ink material per kind;
