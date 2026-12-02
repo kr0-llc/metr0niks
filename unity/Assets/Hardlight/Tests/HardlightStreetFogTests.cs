@@ -22,8 +22,8 @@ namespace Hardlight.Tests
         public void Rain_Op2AtNightOnly_UnlessOverridden_NeverOnLow()
         {
             // op 2, no override: by the blend
-            Assert.That(HlFogRules.RainShown(1f, false, true, false, false), Is.True, "op 2 at night rains");
-            Assert.That(HlFogRules.RainShown(0.31f, false, true, false, false), Is.True, "past RainFrom");
+            Assert.That(HlFogRules.RainShown(1f, false, true, false, false), Is.False, "op 2 at night: dry by default (kr0 2026-12-02), wet street only");
+            Assert.That(HlFogRules.RainShown(0.31f, false, true, true, true), Is.True, "typed look rain on, past RainFrom");
             Assert.That(HlFogRules.RainShown(HlDayNight.RainFrom, false, true, false, false), Is.False, "not at RainFrom itself");
             Assert.That(HlFogRules.RainShown(0f, false, true, false, false), Is.False, "op 2 by day: dry");
             Assert.That(HlFogRules.RainShown(float.NaN, false, true, false, false), Is.False, "NaN blend: dry");
@@ -176,7 +176,7 @@ namespace Hardlight.Tests
         [Test]
         public void Rain_UndercityAtNightWithTheNewLayer_TypedOverride_NeverOnLow()
         {
-            Assert.That(HlFogRules.RainShown(1f, false, false, true, false, false), Is.True, "the Undercity at night rains by default (look undercity on)");
+            Assert.That(HlFogRules.RainShown(1f, false, false, true, false, false), Is.False, "the Undercity at night: dry by default (kr0 2026-12-02)");
             Assert.That(HlFogRules.RainShown(1f, false, false, false, false, false), Is.False, "look undercity off: today, dry");
             Assert.That(HlFogRules.RainShown(0.2f, false, false, true, false, false), Is.False, "never by day");
             Assert.That(HlFogRules.RainShown(1f, false, false, true, true, false), Is.False, "a typed look rain off wins");

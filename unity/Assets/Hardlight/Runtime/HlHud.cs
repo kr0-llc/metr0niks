@@ -429,7 +429,7 @@ namespace Hardlight.Runtime
             scrapRoot = sp.rectTransform; Gate(1, scrapRoot);   // GDD-D250: SCRAP from SHOOT
             var gear = Img(scrapRoot, "Gear", Ui.HlUi.Gear, Color.white, new Vector2(-ScrapW * 0.5f + Ui.CrackdownStrip.Pad + 30, 0), new Vector2(50, 50), new Vector2(0.5f, 0.5f));
             gear.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
-            scrap = Label(sp.rectTransform, "0", shout, 60, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
+            scrap = Label(sp.rectTransform, "0", shout, 36, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
             alertLevel = Ui.AlertLevelPanel.Build(scrapRoot, shout);   // GDD-D234: a child of the scrap count (above it), so the map hides both
             alertBeat = new Ui.AlertLevelBeat(alertLevel);
 
@@ -462,7 +462,7 @@ namespace Hardlight.Runtime
         readonly System.Collections.Generic.List<CanvasGroup>[] revealGroups = { new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>() };
         RectTransform castWrap; int shownReveal = -1;
         // GDD-D245: the control-hint icons: key caps and a word in the middle of the screen, only while a hint is called for
-        const int HintCaps = 4; const float HintCapW = 92f, HintGap = 14f, HintY = 150f;
+        const int HintCaps = 4; const float HintCapW = 54f, HintGap = 8f, HintY = 120f;
         RectTransform hintIcons; readonly Image[] hintCap = new Image[HintCaps]; readonly Text[] hintKey = new Text[HintCaps]; Text hintWords; int hintSig = -1; float hintClock;
         /// <summary>Tests: the control-hint icons' caps on screen now, as their labels joined by a space (null: none up), and the words under them.</summary>
         public string HintCapsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? CapLabels() : null;
@@ -474,10 +474,10 @@ namespace Hardlight.Runtime
             for (int i = 0; i < HintCaps; i++)
             {
                 hintCap[i] = Img(hintIcons, "Cap" + i, panel, Color.white, Vector2.zero, new Vector2(HintCapW, HintCapW), new Vector2(0.5f, 0.5f));
-                hintKey[i] = Label(hintCap[i].rectTransform, "", shout, 34, PInk.Ink0, Vector2.zero, 0f);
+                hintKey[i] = Label(hintCap[i].rectTransform, "", shout, 20, PInk.Ink0, Vector2.zero, 0f);
                 hintKey[i].rectTransform.sizeDelta = new Vector2(HintCapW, HintCapW);
             }
-            hintWords = Label(hintIcons, "", shout, 38, Color.white, new Vector2(0f, -HintCapW * 0.5f - 34f), 3f);
+            hintWords = Label(hintIcons, "", shout, 20, Color.white, new Vector2(0f, -HintCapW * 0.5f - 18f), 2f);
             hintIcons.gameObject.SetActive(false);
         }
         void TickHintIcons(Raid r, Mech m, float dt)
@@ -498,7 +498,7 @@ namespace Hardlight.Runtime
                     hintKey[i].text = Ui.ControlHint.Label(caps[i]);
                     bool mouse = caps[i] == Ui.ControlHint.Cap.Lmb || caps[i] == Ui.ControlHint.Cap.Rmb;
                     hintCap[i].color = mouse ? PInk.Pink : Color.white; hintKey[i].color = mouse ? Color.white : PInk.Ink0;
-                    hintKey[i].fontSize = caps[i] == Ui.ControlHint.Cap.Space || caps[i] == Ui.ControlHint.Cap.Shift ? 26 : 34;
+                    hintKey[i].fontSize = caps[i] == Ui.ControlHint.Cap.Space || caps[i] == Ui.ControlHint.Cap.Shift ? 15 : 20;
                 }
                 hintWords.text = Ui.ControlHint.Words(id.Value, tips.Jetted, tips.Dashed, tips.CanDash);
             }

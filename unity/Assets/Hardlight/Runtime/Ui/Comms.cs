@@ -559,9 +559,16 @@ namespace Hardlight.Runtime.Ui
         CommsCard(RectTransform root, Text text, Image cursor, RawImage portrait, Text initials, Image nameTag, Text name)
         {
             this.root = root; this.text = text; this.cursor = cursor; this.portrait = portrait; this.initials = initials; this.nameTag = nameTag; this.name = name;
-            Queue.Lines = b => Lines.Line(b, raid != null ? raid.Seed : 0);
+            Queue.Lines = b => Quiet(b, raid) ? null : Lines.Line(b, raid != null ? raid.Seed : 0);
             root.gameObject.SetActive(false);
         }
+
+        /// <summary>kr0 2026-12-02 (4f15e796, d33b4700): in a Liberation Dz33 speaks only for new information. These beats repeat what the toasts,
+        /// the camera pips and the vault cards already show, so the card stays quiet for them (their lines stay in the file).</summary>
+        public static bool Quiet(CommsBeat b, Raid r)
+            => r != null && r.Spec != null && r.Spec.Kind == RaidKind.Liberation
+               && (b == CommsBeat.LibCamFirst || b == CommsBeat.LibCamNext || b == CommsBeat.VaultNearby || b == CommsBeat.VaultCameras
+                   || b == CommsBeat.VaultCracked || b == CommsBeat.VaultSealed || b == CommsBeat.VaultRemind);
 
         /// Builds the card under the HUD's combat root (top-left anchored at At).
         public static CommsCard Build(Transform parent, Font letter, Font shout)

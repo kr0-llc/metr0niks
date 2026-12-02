@@ -93,11 +93,12 @@ namespace Hardlight.Tests
             Open(Fresh()); Assert.IsFalse(map.OrbitLeaveButton.gameObject.activeSelf); StringAssert.DoesNotContain("IN PROGRESS", map.Sub.text);
         }
 
-        [Test] public void TheTitleBar_SaysCityMap_NotNetsight()
+        [Test] public void TheMap_HasNoCityMapTitle_NoKrewSignal_AndNeverSaysNetsight()   // kr0 desk 7a0277a0
         {
             Open(Fresh());
             var words = new List<string>(); foreach (var t in map.GetComponentsInChildren<Text>(true)) words.Add(t.text);
-            CollectionAssert.Contains(words, "CITY MAP"); CollectionAssert.DoesNotContain(words, "NETSIGHT");
+            CollectionAssert.DoesNotContain(words, "CITY MAP"); CollectionAssert.DoesNotContain(words, "NETSIGHT");
+            Assert.IsFalse(words.Exists(w => w.StartsWith("KREW SIGNAL")), "no signal count");
         }
 
         // ---- the map's keys stay off while something else holds them
@@ -300,18 +301,10 @@ namespace Hardlight.Tests
             Assert.IsFalse(feed.Overlaps(InRef(map.HeaderRect, map.transform)), "clear of the district header");
         }
 
-        [Test] public void TheHint_IsClearOfTheOrbitCard_At16x9_16x10_And1280x720()
+        [Test] public void TheKeyHint_IsEmpty_InOrbitAndInTheDistrict()   // kr0 desk 6bee529f
         {
-            Open(Fresh());
-            var card = InRef(map.OrbitCardRect, map.transform); var hint = InRef(map.Hint.rectTransform, map.transform);
-            Assert.IsFalse(hint.Overlaps(card), "orbit hint " + hint);
-            foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(1280, 720) })
-            {
-                var size = CityMapScreen.CanvasSizeAt(wh.x / wh.y);
-                Assert.LessOrEqual(hint.xMax, size.x / 2); Assert.GreaterOrEqual(hint.yMin, -size.y / 2, "on screen at " + wh);
-            }
-            Dive(); var dh = InRef(map.Hint.rectTransform, map.transform);
-            Assert.IsFalse(dh.Overlaps(InRef(map.StepCardRect, map.transform)), "district hint clear of the step card");
+            Open(Fresh()); Assert.AreEqual("", map.Hint.text);
+            Dive(); Assert.AreEqual("", map.Hint.text);
         }
 
         [Test] public void EveryStepNode_IsOnScreen_AndClearOfTheCards_AtEveryAspect([Values(1, 2)] int op)
@@ -386,15 +379,59 @@ namespace Hardlight.Tests
             c.Progress.Take(2); Assert.IsNull(c.StartOp(3, 7)); Assert.AreEqual("OP 3 MINISTRY CORE · STEP 1/6", GarageScreen.StatusLine(c));
         }
 
-        // kr0 2026-12-01 (b4ff8918): BACK TO GARAGE is a major pink action like DIVE IN; hovering it blinks the garage marker (amber, then its own colour back)
+        // kr0 desk e47f87c8, 18adab84: no BACK TO GARAGE or ORBIT button; a district has OPEN CITY VIEW (pink), orbit has none (GO TO GARAGE is the card's)
         [Test]
-        public void BackToGarage_IsAPinkMajorButton_AndItsHoverFlashRecoloursTheGarageMarker()
+        public void ThereIsNoBackToGarageButton_AndOpenCityViewShowsOnlyInADistrict()
         {
             Open(Fresh());
-            Assert.IsNotNull(map.BackButton); Assert.AreEqual("BACK TO GARAGE", Words(map.BackButton));
-            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.BackButton.image.color);
-            Assert.GreaterOrEqual(((RectTransform)map.BackButton.transform).rect.height, 60f, "as big as a major action, not a footnote");
-            Assert.DoesNotThrow(() => { map.GarageFlash(true); map.GarageFlash(false); });
+            var all = map.GetComponentsInChildren<Text>(true); foreach (var t in all) { Assert.AreNotEqual("BACK TO GARAGE", t.text); Assert.AreNotEqual("ORBIT", t.text); }
+            Assert.IsFalse(map.CityViewButton.gameObject.activeSelf, "orbit: only GO TO GARAGE");
+            Dive();
+            Assert.IsTrue(map.CityViewButton.gameObject.activeSelf); Assert.AreEqual(CityMapScreen.CityViewLabel, Words(map.CityViewButton));
+            Assert.AreEqual("OPEN CITY VIEW", Words(map.CityViewButton)); Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.CityViewButton.image.color);
+            map.CityViewButton.onClick.Invoke(); map.World.Snap(); map.Tick(0.01f);
+            Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.CityViewButton.gameObject.activeSelf);
+        }
+
+        [Test] public void TheDistrict_HasNoSaveCodeButton_AndTheBankSitsAboveDaosFeed()   // kr0 desk 4815dd1a, 7083e28b
+        {
+            Open(Fresh()); Dive();
+            foreach (var t in map.GetComponentsInChildren<Text>(true)) StringAssert.DoesNotContain("SAVE CODE", t.text.ToUpperInvariant());
+            var bank = InRef((RectTransform)map.BankChip.transform, map.transform); var feed = InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, map.transform);
+            Assert.Less(bank.center.x, -500f, "left"); Assert.GreaterOrEqual(bank.yMin, feed.yMax, "just above the webcam"); Assert.IsTrue(Reference.Contains(bank.min) && Reference.Contains(bank.max));
+        }
+
+        [Test] public void TheInsertion_IsLit_WhileTheOpenHasNotStarted()   // kr0 desk 4815dd1a
+        {
+            Open(Fresh()); Dive();
+            Assert.IsTrue(map.InsertionLit); Assert.AreEqual(Hardlight.Runtime.Ui.CityMapScreen.Cream, map.InsertionTag.GetComponent<Image>().color);
+        }
+
+        [Test] public void LockedMarkers_WearALock_AndTheGarageDoesNot()   // kr0 desk 9f0eaa5d
+        {
+            Open(Fresh());
+            Assert.IsFalse(map.MarkerLocked(0));
+            Assert.IsTrue(map.MarkerLocked(4), "op 4 is locked on a fresh campaign");
+        }
+
+        [Test] public void TheOrbitCard_ShowsTheRouteAsIconsAndTheGuardsPortrait()   // kr0 desk 3b8a25c6
+        {
+            Open(Fresh());
+            var rows = Ops.Get(map.Selected).Route; Assert.AreEqual(rows.Length, map.StripChips);
+            Assert.AreEqual(rows[0], map.StripKind(0));
+            Assert.IsNotNull(StepIcons.Of(StepKind.Liberation)); Assert.IsNotNull(StepIcons.Of(StepKind.Uplink)); Assert.IsNull(StepIcons.Of(StepKind.Unknown), "the ? prints its own mark");
+            Assert.IsNotNull(map.BossPortrait.texture, "a canon portrait exists for the guard");
+            map.Select(CityMapScreen.Garage); Assert.IsFalse(map.StripRoot.gameObject.activeSelf, "no route on the garage");
+        }
+
+        [Test] public void SelectingAMarker_TurnsTheViewTowardIt_WithoutABusyMove()   // kr0 desk 18adab84
+        {
+            Open(WithDone(1));
+            map.Select(CityMapScreen.Garage); Assert.IsFalse(map.Busy); Assert.IsTrue(map.World.Gliding);
+            var before = map.World.Cam.transform.position;
+            for (int i = 0; i < 200; i++) map.Tick(1f / 60f);
+            Assert.IsFalse(map.World.Gliding); Assert.AreNotEqual(before, map.World.Cam.transform.position);
+            Assert.AreEqual(CityMapScreen.Garage, map.World.FocusId);
         }
     }
 }

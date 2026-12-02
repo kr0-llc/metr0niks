@@ -401,7 +401,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(Training(TutStep.Move)));
             Assert.AreEqual(ObjectiveStrip.TutJetDash, ObjectiveStrip.Line(Training(TutStep.JetDash)));
             Assert.AreEqual(ObjectiveStrip.TutShoot, ObjectiveStrip.Line(Training(TutStep.Shoot)));
-            Assert.AreEqual("HOLD RMB · RELEASE ON RING", ObjectiveStrip.Line(Landed(Training(TutStep.Heavy))));
+            Assert.AreEqual(ObjectiveStrip.TutHeavy, ObjectiveStrip.Line(Landed(Training(TutStep.Heavy))));
             var box = Training(TutStep.Box); Run(box, ObjectiveStrip.BoxDelay + 0.05f);
             Assert.AreEqual(ObjectiveStrip.TutBox, ObjectiveStrip.Line(box));
         }
@@ -424,12 +424,31 @@ namespace Hardlight.Tests
             Assert.IsTrue(ObjectiveStrip.RingCue(Landed(Training(TutStep.Heavy))));
         }
 
-        [Test] public void Training_ThePlainHeavyLine_KeepsTheRelease()
+        [Test] public void Liberation_DzSpeaksOnlyForNewInformation()
         {
-            var r = Landed(Training(TutStep.Heavy)); Run(r, TutTune.Hint2 + 0.1f);
-            Assert.AreEqual(ObjectiveStrip.TutHeavyPlain, ObjectiveStrip.Line(r));
-            StringAssert.Contains("LET GO", ObjectiveStrip.TutHeavyPlain);
-            Assert.LessOrEqual(ObjectiveStrip.TutHeavyPlain.Length, ObjectiveStrip.MaxChars);
+            var r = Liberated();
+            foreach (var b in new[] { CommsBeat.LibCamFirst, CommsBeat.LibCamNext, CommsBeat.VaultNearby, CommsBeat.VaultCameras, CommsBeat.VaultCracked, CommsBeat.VaultSealed, CommsBeat.VaultRemind })
+                Assert.IsTrue(CommsCard.Quiet(b, r), b.ToString());
+            foreach (var b in new[] { CommsBeat.LibCamsNudge, CommsBeat.LibCamsBlind, CommsBeat.LibWave1Hint }) Assert.IsFalse(CommsCard.Quiet(b, r), b.ToString());
+            Assert.IsFalse(CommsCard.Quiet(CommsBeat.VaultNearby, new Raid(HlTune.Seed, 1)), "other raids keep their lines");
+        }
+
+        [Test] public void Training_TheHelpLines_AreNotSaid_AndTheMarkerNamesNoObject()
+        {
+            Assert.AreEqual(CommsBeat.None, TutorialLook.Line(new HlEvent { Type = HlEv.TutBeat, A = (int)TutStep.Move, B = 2 }));
+            Assert.AreEqual(CommsBeat.TutMove, TutorialLook.Line(new HlEvent { Type = HlEv.TutBeat, A = (int)TutStep.Move, B = 0 }));
+            Assert.AreEqual("32 M", TutorialLook.Text(TutStep.Shoot, 32));
+            Assert.IsNull(TutorialLook.Text(TutStep.Done, 3));
+        }
+
+        [Test] public void Training_TheCards_AreQuestLines_NamingNoKey()
+        {
+            foreach (var l in new[] { ObjectiveStrip.TutMove, ObjectiveStrip.TutJetDash, ObjectiveStrip.TutJet, ObjectiveStrip.TutDash, ObjectiveStrip.TutShoot, ObjectiveStrip.TutHeavy, ObjectiveStrip.TutCut, ObjectiveStrip.TutBox })
+            {
+                Assert.LessOrEqual(l.Length, ObjectiveStrip.MaxChars, l);
+                foreach (var k in new[] { "WASD", "SPACE", "SHIFT", "LMB", "RMB", "HOLD E" }) StringAssert.DoesNotContain(k, l);
+            }
+            Assert.AreEqual("MOVE TO POINT", ObjectiveStrip.TutMove); Assert.AreEqual("JUMP AND DASH", ObjectiveStrip.TutJetDash);
         }
 
         [Test] public void Training_TheBoxLine_Waits12SecondsAfterThePass()
@@ -476,10 +495,10 @@ namespace Hardlight.Tests
             var o = ObjectiveStrip.Readout(r); Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(2, o.Count); Assert.AreEqual(1, o.Lit);
         }
 
-        [Test] public void Training_At30Seconds_TheLineGoesPlain()
+        [Test] public void Training_At30Seconds_TheCardStaysTheSame()
         {
             var r = Training(TutStep.Move); Run(r, TutTune.Hint2 + 0.1f);
-            Assert.AreEqual(ObjectiveStrip.TutMovePlain, ObjectiveStrip.Line(r));
+            Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(r));
         }
 
         [Test] public void Training_TheBoxsHold_IsTheBar()

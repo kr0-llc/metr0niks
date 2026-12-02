@@ -360,6 +360,14 @@ namespace Hardlight.Tests
             return cs;
         }
 
+        [Test] public void AClickOnAPoster_OpensTheDetail_CollectedOrNot()   // kr0 2026-12-02 (367b2e00): a tile not collected yet opens its shadow and says so
+        {
+            var cs = OpenVows(0, 0); cs.SetTab(Hardlight.Runtime.Ui.CollectionScreen.Tab.Posters);
+            Assert.IsTrue(cs.OpenDetail(3), "an uncollected poster still opens");
+            Assert.IsTrue(cs.DetailOpen); StringAssert.Contains("NOT COLLECTED", cs.DetailName.text);
+            Assert.IsTrue(cs.CloseDetail());
+        }
+
         [Test] public void TheVowsTab_CountsTheVowsSeen()
             => Assert.AreEqual("VOWS 2 OF 10", Hardlight.Runtime.Ui.CollectionScreen.TabLabel(Hardlight.Runtime.Ui.CollectionScreen.Tab.Vows, (1 << 0) | (1 << 7)));
 

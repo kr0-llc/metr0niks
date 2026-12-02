@@ -243,6 +243,8 @@ namespace Hardlight.Runtime.Feel
             if (CrewHazardFeel.IsDisc(rec)) MakeDisc(r, v, lamps, red);   // a burst's area is its disc (GDD-D206)
             MakeCrew(r, v);
             v.Prop = ConvoyHazardProp.Build(v.Root, rec, mat);   // seen from any range; the amber marker stays the in-range tell
+            // kr0 2026-12-02 (95f5fe01): a hazard with its own prop is not boxed in a wireframe; only the diamond stays over it
+            if (v.Prop != null) foreach (var mr in v.MarkR) if (mr != v.Diamond.GetComponent<Renderer>()) mr.enabled = false;
             v.Lamps = lamps.ToArray(); v.LampR = new Renderer[v.Lamps.Length];
             for (int i = 0; i < v.Lamps.Length; i++) { v.LampR[i] = v.Lamps[i].GetComponent<Renderer>(); v.Lamps[i].gameObject.SetActive(false); }
             // the pour's sheet and haze, the drop's slab: hidden until it fires

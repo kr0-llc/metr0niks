@@ -517,7 +517,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Twenty-five metres. WASD. The mark is lit."
+        "Twenty-five metres. The mark is lit."
       ],
       "lore": [
         "char.dz33",
@@ -529,7 +529,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Space for jets, Shift to dash. One of each."
+        "Hop the gap. Jets up, then a dash. Show me both."
       ],
       "lore": [
         "char.dz33",
@@ -541,7 +541,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Two keys. Space, then Shift. Even security manages that."
+        "Jets, then dash. Even security manages that."
       ],
       "lore": [
         "char.dz33",
@@ -553,7 +553,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Two riot drones ahead. Left mouse. Put them down."
+        "Two riot drones ahead. Put them down."
       ],
       "lore": [
         "char.dz33",
@@ -565,7 +565,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Two drones, one trigger. Aim and hold left mouse."
+        "Two drones, one trigger. Aim and hold."
       ],
       "lore": [
         "char.dz33",
@@ -577,7 +577,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "State walker. Hold right mouse. Let go on the ring."
+        "State walker. Hit it with the big one. Time it on the ring."
       ],
       "lore": [
         "char.dz33",
@@ -601,7 +601,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Seven metres. Hold right mouse. Release as the ring closes."
+        "Seven metres. Release as the ring closes."
       ],
       "lore": [
         "char.dz33",
@@ -613,7 +613,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Our junction box. Hold E. Two and a half seconds."
+        "Our junction box. Patch it in. Two and a half seconds."
       ],
       "lore": [
         "char.dz33",
@@ -625,7 +625,7 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Walk up to the box. Hold E. Lamps go pink."
+        "Walk up to the box. Lamps go pink."
       ],
       "lore": [
         "char.dz33",

@@ -143,7 +143,7 @@ namespace Hardlight.Runtime.Feel
         public static bool RainShown(float t, bool low, bool foundry, bool rainSet, bool rainSwitch)
         {
             if (low || !(t > HlDayNight.RainFrom)) return false;
-            return rainSet ? rainSwitch : foundry;
+            return rainSet && rainSwitch;   // kr0 2026-12-02 (13cc2d90): no constant rain; the wet street (puddles, HlInkLit) stays; only a typed `look rain on` rains
         }
 
         /// The fog: op 2 only, `look fog` on, never on quality low (low keeps the plain linear fog of today).
@@ -163,7 +163,7 @@ namespace Hardlight.Runtime.Feel
         public static bool RainShown(float t, bool low, bool foundry, bool undercity, bool rainSet, bool rainSwitch)
         {
             if (low || !(t > HlDayNight.RainFrom)) return false;
-            return rainSet ? rainSwitch : foundry || undercity;
+            return rainSet && rainSwitch;   // kr0 2026-12-02 (13cc2d90): dry by default everywhere
         }
 
         /// The fog per district: op 2 or the Undercity (with `look undercity` on), `look fog` on, never on quality low.

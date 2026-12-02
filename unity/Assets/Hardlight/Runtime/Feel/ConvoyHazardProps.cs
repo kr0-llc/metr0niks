@@ -103,6 +103,13 @@ namespace Hardlight.Runtime.Feel
         public void Tick(HazardState s, float clock, bool reduced)
         {
             if (shown != s) Apply(s);
+            if (Visible && Accent != null && (Kind == HazardPropKind.GasCage || Kind == HazardPropKind.Transformer))
+            {
+                // a gentle pulse of the glowing accent while armed or in the tell, so the hazard reads from range (kr0 2026-12-02); none with reduced effects
+                bool lit = s == HazardState.Armed || s == HazardState.Tell;
+                float k = lit && !reduced ? 1f + 0.05f * Mathf.Sin(clock * 3.2f) : 1f;
+                Accent.transform.localScale = new Vector3(k, 1f, k);
+            }
             if (Kind == HazardPropKind.HangingSign && Visible) Pivot.localRotation = Quaternion.Euler(0f, 0f, ConvoyHazardPropFeel.Sway(clock, reduced));
         }
 
@@ -194,21 +201,16 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
-        // A cage 3.4 m square and 3.6 m tall: a base plate, four posts, two frame rings, a canister standing in it with an amber band and a valve.
+        // kr0 2026-12-02 (95f5fe01 "big obvious barrels, not inside a wireframe"): a gas barrel 2.5 m across and 3.4 m tall on a base ring, a cap with a valve,
+        // and three wide accent bands in the lamp colour (they glow while armed). No cage posts or rings any more.
         static void Cage(BoxMesh b, BoxMesh a)
         {
-            b.Box(new Vector3(0f, 0.15f, 0f), new Vector3(3.4f, 0.3f, 3.4f));
-            for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) b.Box(new Vector3(sx * 1.6f, 1.8f, sz * 1.6f), new Vector3(0.22f, 3.6f, 0.22f));
-            for (int i = 0; i < 2; i++)
-            {
-                float y = i == 0 ? 1.5f : 3.5f;
-                b.Box(new Vector3(0f, y, 1.6f), new Vector3(3.4f, 0.16f, 0.16f)); b.Box(new Vector3(0f, y, -1.6f), new Vector3(3.4f, 0.16f, 0.16f));
-                b.Box(new Vector3(1.6f, y, 0f), new Vector3(0.16f, 0.16f, 3.4f)); b.Box(new Vector3(-1.6f, y, 0f), new Vector3(0.16f, 0.16f, 3.4f));
-            }
-            b.Prism(new Vector3(0f, 0.3f, 0f), 0.85f, 2.5f, 10);
-            b.Prism(new Vector3(0f, 2.8f, 0f), 0.3f, 0.4f, 6);
-            a.Prism(new Vector3(0f, 1.3f, 0f), 0.9f, 0.55f, 10);
-            a.Box(new Vector3(0f, 3.3f, 0f), new Vector3(0.9f, 0.18f, 0.18f));
+            b.Prism(new Vector3(0f, 0f, 0f), 1.5f, 0.2f, 12);
+            b.Prism(new Vector3(0f, 0.2f, 0f), 1.2f, 3.0f, 12);
+            b.Prism(new Vector3(0f, 3.2f, 0f), 0.9f, 0.18f, 12);
+            b.Prism(new Vector3(0f, 3.38f, 0f), 0.28f, 0.45f, 6);
+            b.Box(new Vector3(0.7f, 3.55f, 0f), new Vector3(0.9f, 0.14f, 0.14f));
+            for (int i = 0; i < 3; i++) a.Prism(new Vector3(0f, 0.55f + i * 1.0f, 0f), 1.27f, 0.42f, 12);
         }
 
         // A plate 6 m by 2.2 m on two chains from a bar HangY above its middle. The origin is the bar: the plate hangs at -HangY.

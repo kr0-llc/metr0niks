@@ -316,7 +316,8 @@ namespace Hardlight.Runtime
             equip.gameObject.SetActive(!framed && g.Current == GarageScreen.Tab.Parts);
             g.DropButton.gameObject.SetActive(framed);
             g.DropButton.interactable = true;   // cfc7b895: never a dead button; DropBlocker says what is missing
-            if (game.GarageMech != null) game.GarageMech.gameObject.SetActive(framed);
+            // kr0 2026-12-02 (176c516e): the Breaker is chosen by default, so it stands on the pad from the start; EQUIP still equips (its fitted parts)
+            if (game.GarageMech != null) { game.GarageMech.gameObject.SetActive(true); if (!framed) game.GarageMech.Show(Loadout.Starter(), Slot.ArmR, false); }
             if (g.Rail != null && !framed) g.Rail.gameObject.SetActive(false);   // no mech yet: no parts on the rail, only the FRAME tile
             else if (g.Rail != null) g.Rail.gameObject.SetActive(g.Current == GarageScreen.Tab.Parts);
             g.PowersLink.transform.localScale = Vector3.one;

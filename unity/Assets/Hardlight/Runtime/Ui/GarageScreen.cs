@@ -231,6 +231,7 @@ namespace Hardlight.Runtime.Ui
             drop = HlUi.Button(root, "DROP IN", new Vector2(ColX, DropY), new Vector2(ColW - 20f, DropH), PInk.Pink, DropPressed, 64);
             drop.name = CtaName;   // tests find it by name: its label changes (TO METR0NIKS, BACK TO LOBBY, UNKNOWN STOP)
             Brand.Style(drop.GetComponentInChildren<Text>());   // the slash on TO METR0NIKS's pink 0 (it draws nothing on a label without one)
+            { dropVeil = HlUi.Img(drop.GetComponent<RectTransform>(), "HeldVeil", null, new Color(0.04f, 0.05f, 0.09f, 0.5f), Vector2.zero, new Vector2(ColW - 20f, DropH), Mid); dropVeil.raycastTarget = false; dropVeil.enabled = false; }   // 4b79be81
             drop.gameObject.AddComponent<CtaHover>();   // game-feel GF-5: a bright pink shows no tint change, so hover scales and rims it
             dropNote = HlUi.Label(root, "", MinText, PInk.Pink, new Vector2(ColX, DropY + DropH / 2 + 18f), new Vector2(ColW - 20f, 30), TextAnchor.MiddleCenter, false, 0f);   // cfc7b895: why DROP IN did not go
             dropNote.name = "DropNote"; dropNote.horizontalOverflow = HorizontalWrapMode.Overflow;   // co-op: back to the lobby, where Ready sends the loadout
@@ -555,16 +556,24 @@ namespace Hardlight.Runtime.Ui
             DropNoteTick();
         }
 
-        Image dropNoteBack; string heldShown;
-        /// 4696b607: while the drop is held its reason stays up over the button (not only after a press); the plate shows under any note.
+        Image dropNoteBack, dropVeil; string heldShown; float pressedUntil; CtaHover dropHover;
+        /// kr0 2026-12-02 (4b79be81): while the drop is held the button looks disabled (a dark veil) and its reason is a tooltip: it shows on hover or
+        /// keyboard focus, or for a few seconds after a press, over the button's top edge (4696b607's plate), never under the column.
+        public const float NoteHold = 3f;
         void DropNoteTick()
         {
             if (dropNote == null) return;
             string held = game.InCoop ? null : DropBlocker?.Invoke();
-            if (!string.IsNullOrEmpty(held)) { if (dropNote.text != held) dropNote.text = held; heldShown = held; }
+            bool isHeld = !string.IsNullOrEmpty(held);
+            if (dropHover == null && drop != null) dropHover = drop.GetComponent<CtaHover>();
+            if (dropVeil != null && dropVeil.enabled != isHeld) dropVeil.enabled = isHeld;
+            bool show = isHeld && ((dropHover != null && dropHover.On) || Time.unscaledTime < pressedUntil);
+            if (isHeld) { heldShown = held; string want = show ? held : ""; if (dropNote.text != want) dropNote.text = want; }
             else if (heldShown != null) { if (dropNote.text == heldShown) dropNote.text = ""; heldShown = null; }
             if (dropNoteBack != null) { bool on = dropNote.text.Length > 0 && drop != null && drop.gameObject.activeInHierarchy; if (dropNoteBack.enabled != on) dropNoteBack.enabled = on; }
         }
+        /// The held-drop veil is on (tests).
+        public bool DropVeilOn => dropVeil != null && dropVeil.enabled;
         /// The held-drop line's plate is up (tests).
         public bool DropNoteShown => dropNoteBack != null && dropNoteBack.enabled;
 
@@ -740,7 +749,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (game.InCoop) { game.OpenCoopMap(); return; }   // GDD-D232: the room's shared map
             string held = DropBlocker?.Invoke();   // cfc7b895: DROP IN always answers; a held drop says what is missing
-            if (!string.IsNullOrEmpty(held)) { dropNote.text = held; return; }
+            if (!string.IsNullOrEmpty(held)) { dropNote.text = held; pressedUntil = Time.unscaledTime + NoteHold; return; }
             if (OpensMap(game.Campaign)) { game.ShowCityMap(); return; }   // GDD-D222 (1): TO METR0NIKS always opens the city map; START or RESUME there
             if (game.NextRaidPreview().HasValue) game.ShowSplash();
             else game.DropIn();   // no raid is next: DropIn's PrepareSoloDrop opens the city map or the rest stop, with no splash first

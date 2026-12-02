@@ -36,11 +36,10 @@ namespace Hardlight.Runtime.Ui
         public const string Splice = "SPLICE THE RELAYS", Hack = "HACK THE UPLINK", HoldZone = "HOLD THE ZONE", ExtractEnter = "EXTRACT ▸ ENTER",
             KillJuggernaut = "KILL THE " + PlayerWords.Juggernaut, KillWarden = "KILL THE " + PlayerWords.Warden, KillElite = "KILL THE ELITE",
             GetReady = "GET READY";
-        // GDD-D213: First Light's beat lines (each names its key), their plain lines at the 30 s hint, and the skip hint under the strip
-        public const string TutMove = "MOVE · WASD", TutJetDash = "JET · SPACE  DASH · SHIFT", TutJet = "JET · SPACE", TutDash = "DASH · SHIFT",
-            TutShoot = "SHOOT THE DRONES · LMB", TutHeavy = "HOLD RMB · RELEASE ON RING", TutCut = "HOLD RMB · CUT THE WALKER", TutBox = "SPLICE THE BOX · HOLD E",
-            TutMovePlain = "WALK TO THE MARK · WASD", TutShootPlain = "AIM AT A DRONE · HOLD LMB", TutHeavyPlain = "GET CLOSE · LET GO ON RING",
-            TutBoxPlain = "WALK TO THE BOX · HOLD E";
+        // GDD-D213, kr0 2026-12-02 (desk 608bd4da, 7dede434): First Light's card is a quest line, two or three words, no key names
+        // (the small icon hint names the key only when the pilot stalls, GDD-D245)
+        public const string TutMove = "MOVE TO POINT", TutJetDash = "JUMP AND DASH", TutJet = "JUMP", TutDash = "DASH",
+            TutShoot = "SHOOT THE DRONES", TutHeavy = "LAND THE HEAVY", TutCut = "CUT THE WALKER", TutBox = "SPLICE THE BOX";
         // P2 (GF-1, DP-9): HEAVY's line waits for the walker to land; GF-3: the box's line comes BoxDelay after the HEAVY pass (PERFECT's read)
         public const string WalkerIncoming = "WALKER INCOMING";
         public const float BoxDelay = 1.2f;
@@ -132,20 +131,19 @@ namespace Hardlight.Runtime.Ui
         public static bool RingCue(Raid r)
         {
             var l = Line(r);
-            return l != null && (ReferenceEquals(l, TutHeavy) || ReferenceEquals(l, TutHeavyPlain));
+            return l != null && (ReferenceEquals(l, TutHeavy));
         }
 
-        /// <summary>GDD-D213: the beat's line; from the 30 s hint (TutHint 2) the plainer one. JET AND DASH drops each verb once it is done (the tick).</summary>
+        /// <summary>GDD-D213: the beat's line. JET AND DASH drops each verb once it is done (the tick).</summary>
         public static string TutLine(Raid r)
         {
-            bool plain = r.TutHint >= 2;
             switch (r.TutStage)
             {
-                case TutStep.Move: return plain ? TutMovePlain : TutMove;
+                case TutStep.Move: return TutMove;
                 case TutStep.JetDash: return r.TutJetDone ? TutDash : r.TutDashDone ? TutJet : TutJetDash;
-                case TutStep.Shoot: return plain ? TutShootPlain : TutShoot;
-                case TutStep.Heavy: return WalkerDropping(r) ? WalkerIncoming : r.TutCutter ? TutCut : plain ? TutHeavyPlain : TutHeavy;   // review M2: the cutter has no ring
-                case TutStep.Box: return BoxWaits(r) ? null : plain ? TutBoxPlain : TutBox;
+                case TutStep.Shoot: return TutShoot;
+                case TutStep.Heavy: return WalkerDropping(r) ? WalkerIncoming : r.TutCutter ? TutCut : TutHeavy;   // review M2: the cutter has no ring
+                case TutStep.Box: return BoxWaits(r) ? null : TutBox;
                 default: return null;
             }
         }

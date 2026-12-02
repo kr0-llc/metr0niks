@@ -262,18 +262,19 @@ namespace Hardlight.Runtime.Ui
             detail.gameObject.SetActive(false);
         }
 
-        /// Opens poster i large; false when it is not collected yet (a shadow has nothing to show).
+        /// Opens poster i large; a poster not collected yet opens as its shadow with a line saying so. False only when no art is loaded.
         public bool OpenDetail(int i)
         {
-            if (i < 0 || i >= tiles.Length || tiles[i].Mark.text.Length != 0 || tiles[i].Pic.texture == null) return false;
+            if (i < 0 || i >= tiles.Length || tiles[i].Pic.texture == null) return false;
+            bool seen = tiles[i].Mark.text.Length == 0;   // kr0 2026-12-02 (367b2e00, 28f59145): every tile opens; one not collected yet shows its dark shadow and says so
             var refs = BoardRefs.Load(); string id = Collection.PosterIds[i];
             int cut = Array.FindIndex(BoardRefs.Cuts, c => c.Id == id);
             float aspect = cut >= 0 ? BoardRefs.Cuts[cut].PicAspect : PicW / PicH;
-            detailPic.texture = tiles[i].Pic.texture; detailPic.uvRect = PictureUv(refs, i, aspect); detailPic.color = Color.white;
+            detailPic.texture = tiles[i].Pic.texture; detailPic.uvRect = PictureUv(refs, i, aspect); detailPic.color = seen ? Color.white : ShadowTint;
             const float maxW = 1300f, maxH = 880f;
             float w = Mathf.Min(maxW, maxH * aspect), h = w / aspect;
             detailPic.rectTransform.sizeDelta = new Vector2(w, h);
-            detailName.text = tiles[i].Name.text;
+            detailName.text = seen ? tiles[i].Name.text : $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)} · NOT COLLECTED YET";
             detail.gameObject.SetActive(true);
             return true;
         }

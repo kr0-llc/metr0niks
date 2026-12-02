@@ -39,6 +39,10 @@ namespace Hardlight.Runtime.CityMap
             return Mathf.Min(MaxPulse, 1f + amp * s);
         }
 
+        /// The selected marker, node or insertion pulses (kr0 desk 9f0eaa5d): a slow swell on its label and its ring, never past MaxHz. Reduced: steady.
+        public const float SelectHz = 1.0f, SelectAmp = 0.08f, SelectRingAmp = 0.22f;
+        public static float SelectPulse(float t, float amp, bool reduced) => reduced ? 1f : 1f + amp * (0.5f - 0.5f * Mathf.Cos(t * 2f * Mathf.PI * SelectHz));
+
         /// The sonar ping that leaves the next op's marker every PingEvery s: its size (px) and alpha at age a. Reduced: no ping.
         public const float PingEvery = 1.8f, PingLife = 1.1f, PingFrom = 70f, PingTo = 210f, PingAlpha = 0.8f;
         public static float PingSize(float a) { float k = Mathf.Clamp01(a / PingLife); return Mathf.Lerp(PingFrom, PingTo, 1f - (1f - k) * (1f - k)); }
@@ -127,7 +131,6 @@ namespace Hardlight.Runtime.CityMap
         CityMapScreen screen; OrbitWorld world;
         RectTransform rootRt, under, over; Image flash; LineRenderer route; float routeWidth;
         readonly Image[] pings = new Image[2];
-        bool backFlash;
         readonly Driven[] beacons = new Driven[Ops.Count + 1], discs = new Driven[Ops.Count + 1];
         readonly Driven[] nodes = new Driven[CityMapScreen.MaxNodes], rings = new Driven[CityMapScreen.MaxNodes];
         readonly float[] nodeHover = new float[CityMapScreen.MaxNodes], markerHover = new float[Ops.Count + 1];
@@ -174,6 +177,7 @@ namespace Hardlight.Runtime.CityMap
             DriveCamera(ph, busy, reduced, dt);
             Markers(map, ph, busy, reduced, dt);
             Nodes(map, ph, busy, reduced, dt);
+            TagPulse(map, ph, busy, reduced);
             Cards(reduced, dt);
             Flash(reduced, dt);
 
@@ -241,11 +245,6 @@ namespace Hardlight.Runtime.CityMap
             bool orbit = ph == MapPhase.Orbit && !busy;
             int hover = orbit ? Pointed(true) : -1;
             if (hover != hoverMarker) { if (hover >= 0) Play(MapCue.Hover); hoverMarker = hover; }
-            // kr0 2026-12-01 (b4ff8918): hovering BACK TO GARAGE blinks the garage marker amber (reduced: steady)
-            bool overBack = orbit && screen.BackButton != null && screen.BackButton.gameObject.activeInHierarchy && Mouse.current != null
-                && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)screen.BackButton.transform, Mouse.current.position.ReadValue(), null);
-            bool flash = overBack && (reduced || Mathf.Repeat(now * 3f, 1f) < 0.5f);
-            if (flash != backFlash) { backFlash = flash; screen.GarageFlash(flash); }
             int next = -1;
             for (int id = 0; id <= Ops.Count; id++)
             {
@@ -255,7 +254,8 @@ namespace Hardlight.Runtime.CityMap
                 float pop = id == map.District ? CityMapFeel.ViewPopScale(pickT, reduced) : 1f;
                 float s = CityMapFeel.MarkerPulse(mood, now + id * 0.37f, reduced) * Mathf.Lerp(1f, CityMapFeel.HoverScale, markerHover[id]) * pop;
                 if (id == CityMapState.Garage && screen.Cinematic && !reduced) s *= 1f + CityMapFeel.CinemaAmp * (0.5f + 0.5f * Mathf.Sin(now * CityMapFeel.CinemaHz * 2f * Mathf.PI));   // kr0 2026-12-01: the opening's garage pulse, amber on the screen's side
-                beacons[id].Apply(new Vector3(s, s, s)); discs[id].Apply(new Vector3(pop, 1f, pop));
+                float ring = pop * (id == map.District && orbit ? CityMapFeel.SelectPulse(now, CityMapFeel.SelectRingAmp, reduced) : 1f);
+                beacons[id].Apply(new Vector3(s, s, s)); discs[id].Apply(new Vector3(ring, 1f, ring));
             }
             // the next op's sonar ping, two rings a half cycle apart
             pingClock += dt;
@@ -275,6 +275,17 @@ namespace Hardlight.Runtime.CityMap
                 var c = NetsightMesh.Amber; c.a = alpha; pings[i].color = c;
                 pings[i].rectTransform.anchoredPosition = at; pings[i].rectTransform.sizeDelta = Vector2.one * CityMapFeel.PingSize(a);
             }
+        }
+
+        // ---- the selected label pulses: the marker in orbit, the viewed node and the lit insertion in a district
+        static void Scale(RectTransform rt, float k) { if (rt != null && rt.localScale.x != k) rt.localScale = Vector3.one * k; }
+        void TagPulse(CityMapState map, MapPhase ph, bool busy, bool reduced)
+        {
+            float k = CityMapFeel.SelectPulse(now, CityMapFeel.SelectAmp, reduced);
+            bool orbit = ph == MapPhase.Orbit && !busy, dist = ph == MapPhase.District && !busy;
+            for (int id = 0; id <= Ops.Count; id++) Scale(screen.MarkerTag(id), orbit && id == map.District ? k : 1f);
+            for (int i = 0; i < CityMapScreen.MaxNodes; i++) Scale(screen.NodeTag(i), dist && i == map.Viewed ? k : 1f);
+            Scale(screen.InsertionTag, dist && screen.InsertionLit ? k : 1f);
         }
 
         // ---- the route's step nodes

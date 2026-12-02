@@ -59,42 +59,20 @@ namespace Hardlight.Tests
             finally { GarageBayPlate.Set(false, cam, null, null); if (GarageBayPlate.Current != null) Object.DestroyImmediate(GarageBayPlate.Current.gameObject); Object.DestroyImmediate(cam.gameObject); }
         }
 
-        // ---- I2: kr0 as graffiti on the bay, not a tag on the pad
+        // ---- kr0 2026-12-02 (63abd0ee): no kr0 in the garage scene
 
         [Test]
-        public void TheKr0Graffiti_IsOnThePlate_AndThePadTagIsGone()
+        public void TheKr0Graffiti_IsGoneFromThePlate_AndThePadTagStaysGone()
         {
             var cam = new GameObject("cam").AddComponent<Camera>();
             try
             {
                 GarageBayPlate.Set(true, cam, null, null);
-                var gr = GarageBayPlate.Current.Graffiti;
-                Assert.IsNotNull(gr, "the decal loaded");
-                Assert.AreSame(GarageBayPlate.Current.Quad, gr.parent, "painted on the plate: it moves and crops with it");
-                Assert.AreEqual(GarageBayPlate.GraffitiU - 0.5f, gr.localPosition.x, 1e-4f);
-                Assert.AreEqual(GarageBayPlate.GraffitiV - 0.5f, gr.localPosition.y, 1e-4f);
-                Assert.Less(gr.localPosition.z, 0f, "in front of the plate");
-                Assert.IsNull(cam.transform.Cast<Transform>().FirstOrDefault(t => t.name == "kr0 tag"), "the pad's kr0 tag is dropped (I2 replaces it)");
+                Assert.IsNull(GarageBayPlate.Current.Graffiti, "no kr0 decal on the plate");
+                Assert.IsNull(cam.transform.Cast<Transform>().FirstOrDefault(t => t.name == "kr0 tag"));
+                CollectionAssert.DoesNotContain(Hardlight.Runtime.Garage.GarageStage.WallTags, Brand.Kr0Caps, "no kr0 tag painted on the shutter");
             }
             finally { GarageBayPlate.Set(false, cam, null, null); if (GarageBayPlate.Current != null) Object.DestroyImmediate(GarageBayPlate.Current.gameObject); Object.DestroyImmediate(cam.gameObject); }
-        }
-
-        [Test]
-        public void TheKr0Graffiti_StaysOnScreen_At16x9And21x9()
-        {
-            float pa = 2752f / 1536f;
-            foreach (float aspect in new[] { 16f / 9f, 16f / 10f, 21f / 9f })
-            {
-                GarageBayPlate.Layout(46f, aspect, pa, 1f, out var size, out var off);
-                float h = 2f * Mathf.Tan(23f * Mathf.Deg2Rad), w = h * aspect;
-                float gx = off.x + (GarageBayPlate.GraffitiU - 0.5f) * size.x, gy = off.y + (GarageBayPlate.GraffitiV - 0.5f) * size.y;
-                Assert.Less(Mathf.Abs(gx), w / 2f, aspect + ": across");
-                float halfW = GarageBayPlate.GraffitiW * size.x / 2f, halfH = GarageBayPlate.GraffitiW * pa * 0.25f * size.y;
-                Assert.Less(Mathf.Abs(gy) + halfH, h / 2f, aspect + ": its top under the screen's top edge");
-                float px = 540f / (h / 2f);   // camera units at d = 1 to the 1080-tall UI canvas
-                Assert.Greater((gx - halfW) * px, GarageScreen.RailX + GarageScreen.RailW / 2f + 10f, aspect + ": clear of the slot and FRAME column");
-                Assert.Less((gx + halfW) * px, GarageScreen.ColX - GarageScreen.ColW / 2f, aspect + ": clear of the data column");
-            }
         }
 
         // ---- U1: the bar at the top centre is gone; the space is the announcement line

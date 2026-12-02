@@ -7,7 +7,7 @@ namespace Hardlight.Runtime.Ui
     /// view and no shot...); in First Light's beats the beat decides, after a short stall (before the Krew's first help line at 15 s).</summary>
     public static class ControlHint
     {
-        public const float TrainingStall = 6f;   // a beat's hint shows this long into the beat, if its verb is still undone
+        public const float TrainingStall = 10f;   // a beat's hint shows this long into the beat, if its verb is still undone
 
         public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb }
 

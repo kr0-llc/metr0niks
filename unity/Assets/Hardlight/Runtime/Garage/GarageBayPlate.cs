@@ -136,18 +136,7 @@ namespace Hardlight.Runtime.Garage
                 var back = Card(quad, "bay plate depth", depthMat);
                 back.localPosition = new Vector3(0f, 0f, 0.6f); back.localScale = new Vector3(1.02f, 1.02f, 1f);
             }
-            // I2: the kr0 graffiti, a soft decal on the plate (alpha blended, no depth write, so the ink outline never rings it)
-            var gtex = Resources.Load<Texture2D>(GraffitiPath);
-            var gm = gtex != null ? Unlit(gtex, "garage kr0 graffiti") : null;
-            if (gm != null)
-            {
-                gm.SetFloat("_Cutoff", 0.01f); gm.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                gm.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); gm.SetFloat("_ZWrite", 0f);
-                gm.color = new Color(1f, 1f, 1f, GraffitiAlpha); gm.renderQueue = 3000;
-                graffiti = Card(quad, "kr0 graffiti", gm);
-                float gw = GraffitiW, gh = GraffitiW * plateAspect * gtex.height / Mathf.Max(1f, gtex.width);   // a share of the plate's height
-                graffiti.localPosition = new Vector3(GraffitiU - 0.5f, GraffitiV - 0.5f, -0.05f); graffiti.localScale = new Vector3(gw, gh, 1f);
-            }
+            // kr0 2026-12-02 (63abd0ee, "remove kr0 from scene"): the kr0 graffiti decal is no longer drawn on the plate (graffiti stays null)
             rainMat = Unlit(RainTexture(), "garage bay rain");
             if (rainMat != null) rainMat.mainTextureScale = new Vector2(3f, 1.6f);
             rain = Card(quad, "shutter rain", rainMat);

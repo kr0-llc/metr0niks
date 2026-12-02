@@ -92,7 +92,7 @@ namespace Hardlight.Runtime.Garage
 
         /// Every crew tag painted in the bay (lore-grounded, no new proper noun: the Krew, the brand, Chinglish lines; Garage finish slice b
         /// replaced NEO-SCRAP, THE SCRAPYARD and HACK THE PLANET). The tests check this list.
-        public static readonly string[] WallTags = { "KREW", "FREE", "SCRAP\nTO\nMECH", "KREW\nONLY", Brand.WordmarkCaps, Brand.Kr0Caps };
+        public static readonly string[] WallTags = { "KREW", "FREE", "SCRAP\nTO\nMECH", "KREW\nONLY", Brand.WordmarkCaps };
         /// The Chinese lines under them (shown only where the machine has a Chinese font): freedom; our own people; scrap becomes mech.
         public static readonly string[] WallTagsZh = { "自由", "自己人", "廢鐵變機甲" };
 
@@ -240,8 +240,7 @@ namespace Hardlight.Runtime.Garage
             for (int i = 0; i < 14; i++) Box(r, new Vector3(-6.5f, 0.6f + i * 0.62f, z - 0.2f), new Vector3(10.2f, 0.34f, 0.15f), sh, null, false);
             Box(r, new Vector3(-6.5f, 0.35f, z - 0.3f), new Vector3(10.4f, 0.5f, 0.3f), Mat(Yellow));
             Tag(r, "AUTHORISED SCRAPPERS ONLY", new Vector3(-6.5f, 9.9f, z - 0.2f), 0f, 0.55f, Cream, FontStyle.Bold);
-            // graffiti on the shutter
-            Tag(r, Brand.Kr0Caps, new Vector3(-9.2f, 5.2f, z - 0.4f), 0f, 1.7f, PinkSoft, FontStyle.BoldAndItalic, TextAnchor.MiddleCenter, 9f);
+            // kr0 2026-12-02 (63abd0ee): the kr0 tag on the shutter is gone
             // pegboard with tools
             var pegC = Hex("7d86a8");
             Box(r, new Vector3(9.6f, 6.6f, z - 0.1f), new Vector3(8.6f, 5.6f, 0.25f), Mat(pegC));
@@ -622,8 +621,12 @@ namespace Hardlight.Runtime.Garage
             var pinkBack = PointLight(r, new Vector3(-4f, 12.5f, 16f), Pink, 20f, 5.5f);
             var cyanBack = PointLight(r, new Vector3(11f, 14f, 16f), Cyan, 18f, 4.6f);
             var cyanLeft = PointLight(r, new Vector3(-21f, 13f, 8f), Cyan, 18f, 4.5f);
-            var pinkFront = PointLight(r, new Vector3(0f, 13f, -8f), PinkSoft, 22f, 4f);
-            PointLight(r, new Vector3(2f, 8f, -5f), Hex("fff0d8"), 26f, 4f);   // a warm work light on the mech
+            // kr0 2026-12-02 (71f971e2, "i don't quite like the way we are shading the mech"): the pink front fill washed the frame pink, so it drops to a
+            // whisper (its tube pool keeps its glow); a softer, wider, near-neutral key comes from high on the lens-left, and a cool rim from behind-right
+            // draws the frame's edge off the dark back wall. The tubes' pink and cyan stay on the walls and the floor, not as the mech's main light.
+            var pinkFront = PointLight(r, new Vector3(0f, 13f, -8f), PinkSoft, 22f, 1.6f);
+            PointLight(r, new Vector3(-6f, 10f, -7f), Hex("fff6ea"), 30f, 4.4f);   // the key: soft, wide, neutral warm
+            PointLight(r, new Vector3(5f, 6.5f, 5.5f), Hex("9fefff"), 16f, 2.6f);   // the rim: cool, from behind
             // the tubes hum; the back-left pink one has a bad ballast and stutters now and then (never a strobe)
             Ambient.AddNeon(Tube(new Vector3(-9f, WallH - 3.6f, BackZ - 2.4f), new Vector3(1f, WallH - 3.6f, BackZ - 2.4f), Pink), Pink, 1.5f, true, pinkBack);
             Ambient.AddNeon(Tube(new Vector3(6f, WallH - 3.6f, BackZ - 2.4f), new Vector3(15f, WallH - 3.6f, BackZ - 2.4f), Cyan), Cyan, 1.5f, false, cyanBack);

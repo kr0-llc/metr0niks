@@ -198,15 +198,40 @@ namespace Hardlight.Runtime.CityMap
         /// A camera move is running.
         public bool Busy => tweenLen > 0f;
 
-        void Place(Vector3 p, Quaternion r, float fov) { Cam.transform.SetPositionAndRotation(p, r); Cam.fieldOfView = fov; }
+        Vector3 curPos; Quaternion curRot = Quaternion.identity;   // the pose the world last set (the feel layer drifts the camera on top of it; the glide starts from this one, not the drifted one)
+        void Place(Vector3 p, Quaternion r, float fov) { Cam.transform.SetPositionAndRotation(p, r); Cam.fieldOfView = fov; curPos = p; curRot = r; }
         void Tween(Vector3 pos, Quaternion rot, float fov, float len, Action done)
         {
             fromPos = Cam.transform.position; fromRot = Cam.transform.rotation; fromFov = Cam.fieldOfView;
             toPos = pos; toRot = rot; toFov = fov; tweenT = 0f; tweenLen = len; tweenDone = done;
         }
 
-        public void ShowOrbit(bool instant) { if (instant) { tweenLen = 0f; tweenDone = null; Place(orbitPos, orbitRot, OrbitFov); } else Tween(orbitPos, orbitRot, OrbitFov, BackToOrbit, null); }
-        public void ShowDistrict() { tweenLen = 0f; tweenDone = null; Place(districtPos, districtRot, DistrictFov); }
+        // kr0 desk 18adab84: selecting a marker turns the view to put it more in view. The camera glides (never a Busy move: the cards stay
+        // up) to a pose swung part of the way round the planet toward the marker; the planet itself never turns, so picks and co-op cursors hold.
+        int focus = -1; bool glide, inOrbit = true;
+        public const float FocusLon = 0.8f, FocusLat = 0.55f, GlideRate = 5f;
+        /// The orbit camera pose with marker id (or -1) centred more.
+        public void FocusPose(int id, out Vector3 pos, out Quaternion rot)
+        {
+            if (id < 0 || id > Ops.Count) { pos = orbitPos; rot = orbitRot; return; }
+            var ll = MarkerLatLon[id];
+            var dir = Dir(13f + (ll.x - 22f) * FocusLat, ll.y * FocusLon);   // the default pose sits at about 13 degrees up, straight south
+            pos = planet.position + dir * (orbitPos - planet.position).magnitude;
+            var look = planet.position + Vector3.up * 12f + (MarkerDir(id) * R - Vector3.up * 12f) * 0.35f;
+            rot = Quaternion.LookRotation(look - pos);
+        }
+        /// Marker id is the selected one: the camera glides round to it while the planet shows and no move runs. Idempotent.
+        public void Focus(int id) { if (focus == id) return; focus = id; glide = true; }
+        public int FocusId => focus;
+        /// The glide has not reached its pose yet.
+        public bool Gliding => glide && inOrbit;
+
+        public void ShowOrbit(bool instant)
+        {
+            inOrbit = true; FocusPose(focus, out var p, out var r);
+            if (instant) { tweenLen = 0f; tweenDone = null; glide = false; Place(p, r, OrbitFov); } else { glide = false; Tween(p, r, OrbitFov, BackToOrbit, null); }
+        }
+        public void ShowDistrict() { inOrbit = false; glide = false; tweenLen = 0f; tweenDone = null; Place(districtPos, districtRot, DistrictFov); }
 
         /// The camera pose close over marker id (the dive's first leg, and the opening's zoom into the garage).
         void Close(int id, out Vector3 close, out Quaternion rot)
@@ -220,6 +245,7 @@ namespace Hardlight.Runtime.CityMap
         public void Dive(int id, Action done)
         {
             Close(id, out var close, out var rot);
+            inOrbit = false; glide = false;
             Tween(close, rot, 24f, DiveIn, () =>
             {
                 Place(districtPos + Vector3.up * 260f, Quaternion.Euler(89f, 225f, 0f), 50f);
@@ -231,6 +257,7 @@ namespace Hardlight.Runtime.CityMap
         public const float EaseInTime = 2.4f, ZoomTime = 1.4f;
         public void EaseIn(Action done)
         {
+            inOrbit = false; glide = false;
             var far = planet.position + (orbitPos - planet.position) * 2.2f + Vector3.up * 30f;
             Place(far, Quaternion.LookRotation(planet.position - far), OrbitFov);
             Tween(orbitPos, orbitRot, OrbitFov, EaseInTime, done);
@@ -240,12 +267,14 @@ namespace Hardlight.Runtime.CityMap
         public void ZoomTo(int id, Action done)
         {
             Close(id, out var close, out var rot);
+            inOrbit = false; glide = false;
             Tween(close, rot, 24f, ZoomTime, done);
         }
 
         /// The deploy rush to the insertion; done runs when it lands.
         public void Rush(Action done)
         {
+            inOrbit = false; glide = false;
             var ins = InsertionWorld; var p = ins + new Vector3(34f, 24f, 34f);
             Tween(p, Quaternion.LookRotation(ins - p), 30f, RushTime, done);
         }
@@ -259,10 +288,21 @@ namespace Hardlight.Runtime.CityMap
         /// One step of the camera move (real time: the map is a menu).
         public void Tick(float dt)
         {
-            if (tweenLen <= 0f) return;
+            if (tweenLen <= 0f)
+            {
+                if (glide && inOrbit)   // the focus glide: an ease that settles, never overshoots
+                {
+                    FocusPose(focus, out var gp, out var gr); float k = 1f - Mathf.Exp(-GlideRate * dt);
+                    curPos = Vector3.Lerp(curPos, gp, k); curRot = Quaternion.Slerp(curRot, gr, k);
+                    if ((curPos - gp).sqrMagnitude < 0.01f) { curPos = gp; curRot = gr; glide = false; }
+                    Cam.transform.SetPositionAndRotation(curPos, curRot);
+                }
+                return;
+            }
             tweenT += dt / tweenLen;
             float e = tweenT < 1f ? tweenT * tweenT * (3f - 2f * tweenT) : 1f;
-            Cam.transform.SetPositionAndRotation(Vector3.LerpUnclamped(fromPos, toPos, e), Quaternion.Slerp(fromRot, toRot, e));
+            curPos = Vector3.LerpUnclamped(fromPos, toPos, e); curRot = Quaternion.Slerp(fromRot, toRot, e);
+            Cam.transform.SetPositionAndRotation(curPos, curRot);
             Cam.fieldOfView = Mathf.Lerp(fromFov, toFov, e);
             if (tweenT >= 1f)
             {

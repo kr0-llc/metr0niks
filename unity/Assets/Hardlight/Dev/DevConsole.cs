@@ -220,6 +220,9 @@ namespace Hardlight.Dev
             Add("tutorial", "on [SEED]|skip|beat N", "First Light's training (GDD-D213): on drops a training Liberation on the Undercity now (solo, sandboxed, banks nothing); skip ends the beats as SKIP TRAINING does; beat N (1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E) jumps to that beat; no args shows the beat, its seconds and hint step", NetPolicy.Off, a => Tutorial(a));
             Add("liberation", "[SEED]", "play a single Liberation on the Undercity (hold the market square through five waves, Elites on 3 and 5) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Liberation));
             Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
+            // kr0 2026-12-02 (f9901c72): `next` is `op next`; `uplinkboss` starts a solo Uplink and jumps to its boss fight (stage 5)
+            Add("next", "", "shorthand for `op next`: move the op in progress on one step with nothing banked", NetPolicy.Off, a => DevOpNext(), taints: Taint.Campaign);
+            Add("uplinkboss", "[SEED]", "play a single Uplink raid (sandboxed, banks nothing) and jump straight to its boss fight (`wave 5`)", NetPolicy.Off, a => UplinkBoss(a), taints: Taint.Campaign);
             RegisterSetup();   // mk, item, setup, scenarios, scenario, check (DevConsole.Setup.cs)
             RegisterHazard();  // hazard: the Foundry's vats, chimney and pools (DevConsole.Hazard.cs)
             if (PublicOnly) cmds.RemoveAll(c => System.Array.IndexOf(PublicCommands, c.Name) < 0);
@@ -233,7 +236,7 @@ namespace Hardlight.Dev
 #else
         public static bool PublicOnly = false;
 #endif
-        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op" };
+        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op", "next", "uplinkboss" };
 
         string Help()
         {
@@ -289,13 +292,13 @@ namespace Hardlight.Dev
         /// The `convoy`, `strike` and `liberation` commands: the next raid is a Convoy or a Sabotage (on the Foundry Belt) or a Liberation (GDD-D208, on the Undercity) at the climb level. Solo it drops in at once; in a co-op lobby the host's next raid is one.
         string DevSpecRaid(string[] a, RaidKind kind)
         {
-            string name = kind == RaidKind.Strike ? "strike" : kind == RaidKind.Liberation ? "liberation" : "convoy";
+            string name = kind == RaidKind.Strike ? "strike" : kind == RaidKind.Liberation ? "liberation" : kind == RaidKind.Uplink ? "uplink" : "convoy";
             var g = NeedGame(); EnsureSandbox();
             if (g.Campaign == null) g.NewCampaign();
             if (a.Length > 1) SetSeed(Arg(a, 1));
             var run = Ctx.Run; if (run == null) throw new Exception("no runner");
             int lvl = g.Campaign.Save.Level;
-            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : kind == RaidKind.Liberation ? RaidSpec.Liberation(lvl) : RaidSpec.Convoy(lvl);
+            run.Spec = kind == RaidKind.Strike ? RaidSpec.Strike(lvl) : kind == RaidKind.Liberation ? RaidSpec.Liberation(lvl) : kind == RaidKind.Uplink ? RaidSpec.Uplink(lvl) : RaidSpec.Convoy(lvl);
             if (DevMissionTune != null) { var mt = DevMissionTune; run.Spec = run.Spec.With(s => s.Tune = mt); }   // `mtune` (dev, sandboxed)
             if (Ctx.Net) { g.DevSpecPending = true; return name + ": the host's next mission is a " + (kind == RaidKind.Strike ? "Sabotage" : kind == RaidKind.Liberation ? "Liberation" : "Convoy") + " (start it from the lobby); banks nothing"; }
             string res;
@@ -328,6 +331,13 @@ namespace Hardlight.Dev
 
         /// The `op N` error, with a pointer to `convoy` for the op that waits on the Strike step.
         public static string OpError(int id, string err) => id == 2 && err != null && err.StartsWith("not built") ? err + ". To play the Convoy now, use `convoy [seed]`" : err;
+
+        string UplinkBoss(string[] a)
+        {
+            string res = DevSpecRaid(a, RaidKind.Uplink);
+            if (Ctx.Raid == null) return res;
+            return res + "\n" + Wave(5);
+        }
 
         string DevOp(int id)
         {

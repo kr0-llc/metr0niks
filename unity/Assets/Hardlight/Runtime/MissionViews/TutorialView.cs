@@ -13,17 +13,16 @@ namespace Hardlight.Runtime.Mission
         public static readonly Color Mark = PInk.Cyan, Target = HlPalette.GovGlow, Box = PInk.Cyan, BoxOurs = PInk.Pink;
         public const float Lift = 0.15f, LineWidth = 0.5f, MarkerLift = 3f, ArrowMargin = 120f;
         public const float BoxW = 1.4f, BoxH = 1.6f, MastH = 6f, MastW = 0.35f;   // the junction box: a cabinet on a short mast (the relay's look, plain)
-        public const string MarkWord = "MARK", DronesWord = "DRONES", WalkerWord = "WALKER", BoxWord = "BOX";
 
-        /// <summary>The marker's word for the beat now (null: no marker).</summary>
-        public static string Word(TutStep s) => s == TutStep.Move ? MarkWord : s == TutStep.Shoot ? DronesWord : s == TutStep.Heavy ? WalkerWord : s == TutStep.Box ? BoxWord : null;
-        public static string Text(TutStep s, int metres) { var w = Word(s); return w == null ? null : metres >= 0 ? w + " · " + metres + " M" : w; }
+        /// <summary>The marker's text for the beat now: just the metres, no label word over an object (kr0 2026-12-02, desk 935bdb64: the usual
+        /// markers; the card at the top names the objective). Null: no marker.</summary>
+        public static string Text(TutStep s, int metres) => s == TutStep.Off || s == TutStep.Done ? null : metres >= 0 ? metres + " M" : "";
 
         /// <summary>P2: the beat lines that wait for their beat to be ready (TutorialView.TickPending): HEAVY's for the walker's landing, HOLD E's
         /// for ObjectiveStrip.BoxDelay.</summary>
         public static bool Holds(CommsBeat b) => b == CommsBeat.TutHeavy || b == CommsBeat.TutBox;
 
-        /// <summary>The Krew line a beat event asks for: the beat's line at its start and at 15 s, its help line at 30 s, nothing at the ease.</summary>
+        /// <summary>The Krew line a beat event asks for: the beat's line at its start only (no help lines, nothing at the ease).</summary>
         public static CommsBeat Line(in HlEvent e)
         {
             switch (e.Type)
@@ -32,6 +31,7 @@ namespace Hardlight.Runtime.Mission
                 {
                     if (e.B >= 3) return CommsBeat.None;
                     bool help = e.B == 2;
+                    if (help) return CommsBeat.None;   // kr0 2026-12-02 (7dede434, d33b4700): the 30 s help line repeated the card; the small icon hint is the nudge
                     switch ((TutStep)e.A)
                     {
                         case TutStep.Move: return help ? CommsBeat.TutMoveHelp : CommsBeat.TutMove;

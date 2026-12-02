@@ -42,10 +42,10 @@ namespace Hardlight.Tests
         [Test] public void TheCinematic_HidesTheMenuPieces_AndKeepsTheTitleAndBrackets()
         {
             Open(Opening0());
-            Assert.IsTrue(map.BackButton.gameObject.activeSelf && map.Feed.gameObject.activeSelf && map.BankChip.gameObject.activeSelf, "the plain map shows them");
+            Assert.IsTrue(map.Feed.gameObject.activeSelf && map.BankChip.gameObject.activeSelf, "the plain map shows them");
             map.PlayCinema(null);
             Assert.IsTrue(map.Cinematic); Assert.AreEqual(CinemaPhase.Ease, map.CinemaPhase);
-            Assert.IsFalse(map.BackButton.gameObject.activeSelf, "no BACK TO GARAGE");
+            Assert.IsFalse(map.CityViewButton.gameObject.activeSelf, "no OPEN CITY VIEW over the cinematic");
             Assert.IsFalse(map.Feed.gameObject.activeSelf, "no Dao webcam");
             Assert.IsFalse(map.BankChip.gameObject.activeSelf, "no bank chip");
             Assert.IsFalse(map.CrackShown, "no op chip");
@@ -97,8 +97,8 @@ namespace Hardlight.Tests
             Open(Opening0()); map.PlayCinema(null); map.Hurry(); map.Hurry(); map.Tick(0.01f); map.Hurry(); map.Hurry(); map.Tick(0.01f);
             Assert.IsFalse(map.Cinematic);
             map.Show(false); map.Show(true);
-            Assert.IsTrue(map.BackButton.gameObject.activeSelf && map.Feed.gameObject.activeSelf && map.BankChip.gameObject.activeSelf);
-            Assert.AreEqual("ENTER GARAGE · ESC BACK", map.Hint.text.Replace("  ", " "));
+            Assert.IsTrue(map.Feed.gameObject.activeSelf && map.BankChip.gameObject.activeSelf);
+            Assert.AreEqual("", map.Hint.text, "no key hint (kr0 desk 6bee529f)");
         }
 
         // ---- Dao

@@ -446,7 +446,7 @@ namespace Hardlight.Tests.Dev
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
             { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "relays", DevConsole.NetPolicy.Any }, { "libcams", DevConsole.NetPolicy.Off }, { "tutorial", DevConsole.NetPolicy.Off },
             { "hazard", DevConsole.NetPolicy.Off },   // slice 8: the Foundry hazards, solo only
-            { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
+            { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "next", DevConsole.NetPolicy.Off }, { "uplinkboss", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
             { "scenario", DevConsole.NetPolicy.Any }, { "setup", DevConsole.NetPolicy.Any }, { "scenarios", DevConsole.NetPolicy.Any }, { "check", DevConsole.NetPolicy.Any },
             { "mk", DevConsole.NetPolicy.Lobby }, { "item", DevConsole.NetPolicy.Lobby }, { "convoy", DevConsole.NetPolicy.Lobby }, { "strike", DevConsole.NetPolicy.Lobby }, { "liberation", DevConsole.NetPolicy.Lobby },
@@ -458,7 +458,7 @@ namespace Hardlight.Tests.Dev
         {
             // (a) edits of the campaign: solo and in the co-op lobby
             { "level", DevConsole.Taint.Campaign }, { "scrap", DevConsole.Taint.Campaign }, { "give", DevConsole.Taint.Campaign }, { "fit", DevConsole.Taint.Campaign },
-            { "loadout", DevConsole.Taint.Campaign }, { "hand", DevConsole.Taint.Campaign }, { "unlock", DevConsole.Taint.Campaign }, { "op", DevConsole.Taint.Campaign },
+            { "loadout", DevConsole.Taint.Campaign }, { "hand", DevConsole.Taint.Campaign }, { "unlock", DevConsole.Taint.Campaign }, { "op", DevConsole.Taint.Campaign }, { "next", DevConsole.Taint.Campaign }, { "uplinkboss", DevConsole.Taint.Campaign },
             { "mk", DevConsole.Taint.Campaign }, { "item", DevConsole.Taint.Campaign }, { "restart", DevConsole.Taint.Campaign },   // round 2 (EX-3): the dev climb raid
             // (b) what a solo raid banks: solo only (a co-op host op marks the raid Dev.Used instead)
             { "rscrap", DevConsole.Taint.SoloRaid }, { "god", DevConsole.Taint.SoloRaid }, { "infinite", DevConsole.Taint.SoloRaid }, { "freeze", DevConsole.Taint.SoloRaid }, { "truckgod", DevConsole.Taint.SoloRaid },
@@ -476,6 +476,15 @@ namespace Hardlight.Tests.Dev
             { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "liberation", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
             { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None }, { "libcams", DevConsole.Taint.None }, { "tutorial", DevConsole.Taint.None },   // relays, libcams and tutorial: a list; a splice, tp, break, skip or beat marks the campaign (tutorial on is sandboxed) themselves (solo) or ride the host op (co-op)
         };
+
+        // kr0 2026-12-02 (f9901c72): `next` and `uplinkboss` are in the public list, and `next` is `op next` (no op in progress: the same error)
+        [Test] public void NextAndUplinkBoss_ArePublic_AndNextIsOpNext()
+        {
+            CollectionAssert.Contains(DevConsole.PublicCommands, "next");
+            CollectionAssert.Contains(DevConsole.PublicCommands, "uplinkboss");
+            var names = new List<string>(Console(NewRaid()).CommandNames());
+            CollectionAssert.Contains(names, "next"); CollectionAssert.Contains(names, "uplinkboss");
+        }
 
         [Test] public void Taint_EveryCommandHasItsRow()
         {
