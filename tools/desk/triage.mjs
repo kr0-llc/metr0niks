@@ -103,17 +103,26 @@ export function parseSuggestions(text, ids) {
   return out;
 }
 
-export function createPresort({ root, store, run = (p, o) => runClaude(p, { ...o, tools: '' }), now = () => new Date() }) {
+export function createPresort({ root, store, run = (p, o) => runClaude(p, { ...o, tools: '' }), now = () => new Date(), log = () => {} }) {
   let busy = false;
   return async function presort() {
     if (busy) throw Object.assign(new Error('a presort is already running'), { status: 429 });
-    const groups = feedbackIndex(root).groups;
-    if (!groups.length) return { ok: true, count: 0, message: 'No request groups yet. Run triage first.' };
+    const pri = store.list('priorities').docs;
+    // Groups kr0 already sent need no suggestion: presorting only the open ones keeps the prompt small and the answer readable.
+    const groups = feedbackIndex(root).groups.filter(g => !((pri[g.id] || {}).sent));
+    if (!groups.length) return { ok: true, count: 0, message: 'No open request groups to presort.' };
     busy = true;
     try {
       const body = groups.map(g => `- id ${g.id} | kind ${g.kind} | ${g.count} reports | ${g.title} | ${g.summary || ''}`).join('\n');
-      const answer = await run(`${PRESORT_RULES}\n\n# Groups (${groups.length})\n\n${body}`, { cwd: root });
-      const sug = parseSuggestions(answer.text, groups.map(g => g.id));
+      let sug = null, lastErr = null;
+      for (let attempt = 1; attempt <= 2 && !sug; attempt++) {   // one retry: a malformed answer is usually a one-off
+        const answer = await run(`${PRESORT_RULES}\n\n# Groups (${groups.length})\n\n${body}` + (attempt > 1 ? '\n\nYour last answer could not be read. Answer with the ONE JSON object only, no other text.' : ''), { cwd: root });
+        try { sug = parseSuggestions(answer.text, groups.map(g => g.id)); } catch (e) {
+          lastErr = e; log(`desk: presort answer unreadable (try ${attempt}): ${e.message}`);
+          try { fs.mkdirSync(path.join(root, '.cache/desk'), { recursive: true }); fs.writeFileSync(path.join(root, '.cache/desk/last-presort-answer.txt'), String(answer.text || '')); } catch (x) {}
+        }
+      }
+      if (!sug) throw lastErr;
       const at = now().toISOString();
       for (const s of sug) store.update('priorities', s.id, { suggested: { tier: s.tier, rank: s.rank, why: s.why, at, by: 'Claude Sonnet' } });
       return { ok: true, count: sug.length, at };
