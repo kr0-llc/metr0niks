@@ -15,11 +15,10 @@ namespace Hardlight.Lab
     {
         public const float PickRange = 90f, PickCone = 0.82f;   // nearest in front: within 90 m and about 35 degrees of the mech's aim
 
-        public LabPanel Panel;
         /// Another owner of a text field (the Sandbox's) says it has focus: P is a letter then, not possess.
         public System.Func<bool> TextBlocked;
-        // P is typed text while the feedback card is open or a panel text field has focus
-        bool KeysBlocked => Metr0niks.Feedback.FeedbackModal.OwnsKeys || (Panel != null && Panel.TextFocused) || (TextBlocked != null && TextBlocked());
+        // P is typed text while the feedback card is open or a panel text field has focus (TextBlocked)
+        bool KeysBlocked => Metr0niks.Feedback.FeedbackModal.OwnsKeys || (TextBlocked != null && TextBlocked());
         HlRunner runner;
         Raid raid;                              // the raid the puppet lives in; a rebuilt raid drops it
         bool autopilotWas;
@@ -56,21 +55,18 @@ namespace Hardlight.Lab
             var ch = runner.Chase;
             ch.Yaw = yaw; ch.Pitch = pitch;
             var m = Mouse.current;
-            if (m != null && Cursor.lockState == CursorLockMode.Locked && !SidebarOpen) ch.Look(m.delta.ReadValue());
+            if (m != null && Cursor.lockState == CursorLockMode.Locked) ch.Look(m.delta.ReadValue());
             yaw = ch.Yaw; pitch = ch.Pitch;
             var at = new Vector3(b.X, b.Y, b.Z);
             feet = feetSet ? Vector3.Lerp(feet, at, 1f - Mathf.Exp(-20f * Time.deltaTime)) : at; feetSet = true;
             ch.Follow(feet, raid.District, Time.deltaTime);
         }
 
-        bool SidebarOpen => Panel != null && Panel.SidebarOpen;
-
         // Move from the leg keys relative to the camera, the aim point from the camera's centre ray, LMB and RMB held. With the sidebar up the
         // mouse is free: the puppet holds still and keeps its aim.
         PuppetInput ReadInput(Enemy b)
         {
             var was = raid.PuppetIn;
-            if (SidebarOpen) return new PuppetInput { Ax = was.Ax, Ay = was.Ay, Az = was.Az };
             var k = Keyboard.current; var m = Mouse.current; var map = KeyMap.Current;
             float right = 0, fwd = 0;
             if (k != null)
@@ -111,9 +107,8 @@ namespace Hardlight.Lab
             raid = r; feetSet = false;
             yaw = e.Head * Mathf.Rad2Deg; pitch = 12f;
             runner.Autopilot = true; runner.ScriptedInput = null; runner.CameraFree = true;
-            if (!SidebarOpen) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
             string note = "";
-            if (Panel != null && !Panel.CombatOn) { Panel.SetCombat(true); note = " (combat was stopped: turned on, F5 stops it)"; }
             if (!r.Dev.God) note += " · God is off: your mech can die and release you";
             Status = "Possessing " + KindName(e) + ": P to go back" + note;
             return true;

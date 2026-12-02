@@ -11,8 +11,6 @@ const ALLOWED = [
   'unity/Assets/Scenes/Metr0niks - Latest Game.unity',
   'unity/Assets/Scenes/Metr0niks - Sandbox.unity',
   'unity/Assets/Scenes/Tools/*.unity',
-  'unity/Assets/Scenes/HardlightLab.unity',
-  'unity/Assets/Scenes/FoundryLab.unity',
   'unity/Assets/SailOut/Scenes/*.unity',
 ];
 const rx = (g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*') + '$');

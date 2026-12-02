@@ -1,27 +1,14 @@
-using Hardlight.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace Hardlight.Lab
 {
-    // Builds the two lab scenes. Hardlight > Play Lab opens the Lab: a raid in the Arena district with the spawn tool, the frame refit and
-    // the sliders (Lab redesign). Hardlight > Play Showroom opens the Showroom (assets and animations, no raid). Each scene file holds only
-    // its one app object, which builds the rest on Play.
+    // Builds the Showroom scene (assets and animations, no raid): Hardlight > Play Showroom. The old Lab and Foundry Lab scenes were retired
+    // to unity/Archive on 2026-12-02; the Sandbox (Assets/Sandbox) hosts that testing. The scene file holds only its one app object.
     public static class LabSceneSetup
     {
-        public const string ScenePath = "Assets/Scenes/HardlightLab.unity", ShowroomPath = "Assets/Scenes/Tools/HardlightShowroom.unity";
-
-        [MenuItem("Hardlight/Build Lab Scene")]
-        public static void Build()
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var runner = new GameObject("Hardlight").AddComponent<HlRunner>();
-            runner.SkipTitle = true; runner.LoopMode = false;
-            new GameObject("Lab").AddComponent<LabPanel>();
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            Debug.Log("Hardlight Lab: saved " + ScenePath);
-        }
+        public const string ShowroomPath = "Assets/Scenes/Tools/HardlightShowroom.unity";
 
         [MenuItem("Hardlight/Build Showroom Scene")]
         public static void BuildShowroom()
@@ -34,9 +21,6 @@ namespace Hardlight.Lab
 
         // The Ops Orbit lab scene (kr0 2026-11-23) is retired: the city map is that prototype now (GDD-D230, Runtime/CityMap; captures
         // art/hardlight/playtest/2026-11-23-ops-orbit-proto/, the code in git history).
-
-        [MenuItem("Hardlight/Play Lab")]
-        public static void Play() => PlayScene(ScenePath, Build);
 
         [MenuItem("Hardlight/Play Showroom")]
         public static void PlayShowroom() => PlayScene(ShowroomPath, BuildShowroom);
