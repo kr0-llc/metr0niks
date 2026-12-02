@@ -208,6 +208,12 @@ namespace SailOut
             var hp = SoHealth.Player;
             float x = 36f, y = 28f;
             if (hp) Row(x, y, "ARMOUR", hp.Hp / Mathf.Max(1f, hp.Max), hp.Hp / Mathf.Max(1f, hp.Max) > 0.3f ? SoHudDraw.Pink : SoHudDraw.State, Mathf.CeilToInt(hp.Hp).ToString());
+            if (hp && SoHealth.God)   // U-4: the console's god mode, a small tag after the armour number
+            {
+                var r = new Rect(x + 486f + SoHudDraw.Width(Mathf.CeilToInt(hp.Hp).ToString(), 33) + 14f, y + 6f, SoHudDraw.Width("GOD", 22) + 22f, 30f);
+                SoHudDraw.Paper_(r);
+                SoHudDraw.InkText(new Rect(r.x + 11f, r.y, r.width, r.height), "GOD", 22, SoHudDraw.Pink, TextAnchor.MiddleLeft);
+            }
             y += 54f;
             if (Breaker && brk.Has)
             {

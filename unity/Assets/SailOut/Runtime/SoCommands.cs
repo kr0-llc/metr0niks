@@ -129,6 +129,14 @@ namespace SailOut
             return "frame: " + f.Label;
         }
 
+        [SoCommand("god", "god mode on or off: the mech takes no damage (a GOD tag shows by the armour bar)", Args = "@bool")]
+        static string GodCmd(string[] a)
+        {
+            if (!Flag(a, 0, SoHealth.God, out bool v)) return "on or off";
+            SoHealth.God = v;
+            return "god " + OnOff(v);
+        }
+
         [SoCommand("pos", "print the mech and camera position")]
         static string Pos(string[] a)
         {
