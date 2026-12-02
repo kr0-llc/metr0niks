@@ -1,7 +1,7 @@
 {
   "id": "sub-20261202054931-028",
   "at": "2026-12-02T05:49:31.028Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 3,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -36,5 +36,7 @@
       "owner": "Build Hardlight master plan workstreams",
       "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
     }
-  ]
+  ],
+  "received_at": "2026-12-02T17:10:00.000Z",
+  "routed": "already applied on main: GDD-D253 Accepted (c08a8be7b), q-cam-patrol-edges answered (9b2e1e5aa), q-minimap-radar answered; marked received by the board cleanup 2026-12-02"
 }

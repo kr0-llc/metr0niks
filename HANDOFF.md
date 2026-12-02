@@ -1,5 +1,7 @@
 # Handoff: pick up Metr0niks in a fresh clone and session (2026-11-10)
 
+> **Historic (2026-11-10).** This was the Windows-to-Ubuntu hand-off. For where things stand now, read [BOARD.md](BOARD.md); setup steps below still hold.
+
 kr0 is moving from Windows to Ubuntu and will start from a fresh clone and a new Claude session. This page is the one place to start. Everything below is on `main`.
 
 ## 1. Set up the machine
