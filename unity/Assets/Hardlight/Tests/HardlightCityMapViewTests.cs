@@ -182,7 +182,7 @@ namespace Hardlight.Tests
             map.Tick(OrbitWorld.DiveTime - 1.0f + 0.01f); Assert.IsFalse(map.Busy);
             Assert.LessOrEqual(OrbitWorld.DiveTime, 2.1f + 1e-4f, "fun criteria: the dive takes at most 2.1 s");
             Assert.IsTrue(map.StepCardRect.gameObject.activeInHierarchy);
-            Assert.AreEqual("1 · LIBERATION", map.NodeLabel(0)); Assert.AreEqual("2 · ?", map.NodeLabel(1)); Assert.AreEqual("3 · UPLINK", map.NodeLabel(2));
+            Assert.AreEqual("1 · FIRST LIGHT", map.NodeLabel(0)); Assert.AreEqual("2 · ?", map.NodeLabel(1)); Assert.AreEqual("3 · UPLINK", map.NodeLabel(2));
             Assert.IsFalse(map.NodeButton(3).gameObject.activeSelf, "op 1 has three steps");
             Assert.AreEqual("START", Words(map.DeployButton)); StringAssert.StartsWith("STEP 1 OF 3", map.StepHead.text);
         }
@@ -414,7 +414,7 @@ namespace Hardlight.Tests
         }
         [Test] public void TheMapScreens_GiveEveryPieceItsOwnZone_InOrbitAndInTheDistrict()
         {
-            Open(WithDone(1));
+            Open(Fresh());
             var T = map.transform;
             Rect Card(RectTransform rt) => Grown(InRef(rt, T), 4f);   // the cards wear a 4 px ink edge
             var bank = InRef((RectTransform)map.BankChip.transform, T); var dao = InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, T); var crack = InRef(map.CrackRect, T);

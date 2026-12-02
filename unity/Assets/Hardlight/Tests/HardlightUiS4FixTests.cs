@@ -343,7 +343,7 @@ namespace Hardlight.Tests
                 var slash = tm.transform.Find(Brand.SlashName);
                 Assert.IsNotNull(slash, "the wall sign's pink 0 has its slash");
                 Assert.IsNotNull(tm.transform.Find(Brand.SlashEdgeName), "with a thin dark outline behind it");
-                Assert.AreEqual(Brand.Pink, slash.GetComponent<MeshRenderer>().sharedMaterial.GetColor("_BaseColor"), "the slash is pink (kr0 2026-12-02), not a dark cut");
+                Assert.AreEqual((Color32)Brand.Pink, (Color32)slash.GetComponent<MeshRenderer>().sharedMaterial.GetColor("_BaseColor"), "the slash is pink (kr0 2026-12-02), not a dark cut");
                 var lb = tm.GetComponent<MeshRenderer>().localBounds;
                 Assert.IsTrue(lb.Contains(new Vector3(slash.localPosition.x, slash.localPosition.y, lb.center.z)), "on the sign");
                 Assert.Less(slash.localPosition.x, lb.center.x, "METR0NIKS comes first: the 0 is left of the middle");

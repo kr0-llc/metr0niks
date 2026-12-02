@@ -197,7 +197,7 @@ namespace Hardlight.Tests
             int n = 0;
             foreach (var e in ev) if (p.Note(e) == CommsBeat.BossWipeTip) n++;
             Assert.AreEqual(1, n, "once");
-            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsPicker.SpeakerFor(CommsBeat.BossWipeTip));
+            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsLines.SpeakerFor(CommsBeat.BossWipeTip));
             var landed = ev.Find(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss);
             Assert.AreEqual(CommsBeat.None, p.Note(landed), "never twice");
         }

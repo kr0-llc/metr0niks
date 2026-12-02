@@ -192,7 +192,7 @@ namespace Hardlight.Tests
         {
             var m = new CityMapState { Phase = MapPhase.District, District = Ops.FirstLight, Viewed = 0, Progress = new Campaign(CampaignSave.NewCampaign(7)).Progress };
             CollectionAssert.AreEqual(new[] { "firstlight" }, DaoBriefing.KeysFor(m));
-            var lines = HlGame.DaoMapLines.Load();
+            var lines = DaoMapLines.Load();
             Assert.IsNotNull(lines.Get("firstlight"));
             var all = string.Join(" ", lines.Get("firstlight")).ToLowerInvariant();
             StringAssert.Contains("three waves", all); StringAssert.DoesNotContain("five", all);
