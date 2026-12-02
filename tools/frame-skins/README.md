@@ -1,13 +1,13 @@
 # frame-skins
 
-Paints the FRAME mech skins (`unity/Assets/FrameMech/SKINS.md`): colour-blocked armour plates plus graffiti, stencils or ad decals.
+Paints the FRAME mech skins (`unity/Archive/FrameMech/SKINS.md`): colour-blocked armour plates plus graffiti, stencils or ad decals.
 
 ```bash
 python tools/frame-skins/make_skins.py                 # all six
 python tools/frame-skins/make_skins.py --only Breaker --preview some/dir
 ```
 
-Python 3.6, numpy and Pillow only. It reads the pack's `Plates_M_Khaki_Color.png` (the pack must be imported at `unity/Assets/Frame_M_BW/`) and writes `unity/Assets/FrameMech/Skins/Plate_<name>.jpg`. The pack's files are only read.
+Python 3.6, numpy and Pillow only. It reads the pack's `Plates_M_Khaki_Color.png` (the pack must be imported at `unity/Assets/Frame_M_BW/`) and writes `unity/Archive/FrameMech/Skins/Plate_<name>.jpg`. The pack's files are only read.
 
 | File | What it is |
 | --- | --- |

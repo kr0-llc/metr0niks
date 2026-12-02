@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const archived = ['Legacy', 'Voxel2', 'MetroLab', 'ProtofactorMech', 'CircuitForms', 'TutorialInfo'];
+const archived = ['Legacy', 'Voxel2', 'MetroLab', 'ProtofactorMech', 'CircuitForms', 'TutorialInfo', 'FrameMech'];
 let bad = 0;
 const fail = (m) => { console.error('FAIL ' + m); bad++; };
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });

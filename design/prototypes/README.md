@@ -8,9 +8,9 @@ Each prototype is a build that explores or implements part of [the GDD](../gdd.m
 | Voxel2 | [voxel2.md](voxel2.md), [voxel2-tdd.md](voxel2-tdd.md) | `unity/Archive/Voxel2/` | Exploration: voxel packs, animated robots, part kit. No game rules |
 | Metro Lab | [metrolab.md](metrolab.md), [metrolab-tdd.md](metrolab-tdd.md) | `unity/Archive/MetroLab/` | Lab: level design at Hardlight scale, procedural maps, showcase of buildings and objects. No game rules |
 | SailOut | [sailout.md](sailout.md), [sailout-tdd.md](sailout-tdd.md) | `unity/Assets/SailOut/` | Prototype (2026-11-29): Neon City look with Flat Kit toon shading and a drivable FRAME mech; packs out of git |
-| CircuitForms, FrameMech | none yet | `unity/Archive/CircuitForms/`, `unity/Assets/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |
+| CircuitForms, FrameMech | none yet | `unity/Archive/CircuitForms/`, `unity/Archive/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |
 | Voxel Excursion (legacy) | [../legacy/voxel-gdd.md](../legacy/voxel-gdd.md), [../legacy/voxel-tdd.md](../legacy/voxel-tdd.md) | `unity/Archive/Legacy/` | Frozen |
 
-Voxel2, Metro Lab, CircuitForms, ProtofactorMech and the legacy voxel game were archived to `unity/Archive/` on 2026-12-02 (not imported, kept in git; FrameMech follows). Hardlight and Core never reference them.
+Voxel2, Metro Lab, CircuitForms, ProtofactorMech, FrameMech and the legacy voxel game were archived to `unity/Archive/` on 2026-12-02 (not imported, kept in git). Hardlight and Core never reference them.
 
 New prototype: add a spec and a TDD here, a row above and rows in `INDEX.md`.
