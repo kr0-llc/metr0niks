@@ -3218,7 +3218,7 @@
       "id": "q-first-light-edges",
       "kind": "question",
       "title": "First Light: four edge cases to confirm",
-      "ask": "First Light is built as its own mission (GDD-D255). Four things are as the code does them today; confirm or change. 1) Hazard props (the Undercity's Liberation hazards) and the nearest-vault nudge after wave 1 also apply in First Light (today yes, because it runs as a Liberation raid). 2) The vault stays sealed in First Light (not decided: today it behaves as in a Liberation). 3) Co-op rooms always start op 1 at First Light (step 1), the room's mission line is unchanged. 4) The old rows GDD-D251 and D254 and the 'Liberation (First Light)' wording in D208 and D210 stay as history, with D255 saying what replaced them. Recommendation: keep all four as they are.",
+      "ask": "First Light is built as its own mission (GDD-D255). Four things are as the code does them today; confirm or change. 1) (Answered by kr0 2026-12-02: hazards are not wave dependent, they are part of the map; the nearest-vault nudge stays as built.) 2) The vault stays sealed in First Light (not decided: today it behaves as in a Liberation). 3) Co-op rooms always start op 1 at First Light (step 1), the room's mission line is unchanged. 4) The old rows GDD-D251 and D254 and the 'Liberation (First Light)' wording in D208 and D210 stay as history, with D255 saying what replaced them. Recommendation: keep all four as they are.",
       "options": [
         "Keep all four as they are (recommended)",
         "Change one: say which in the note"
