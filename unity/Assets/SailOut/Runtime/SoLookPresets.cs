@@ -30,7 +30,8 @@ namespace SailOut
         {
             if (title == "Current" || string.IsNullOrEmpty(title)) return;
             p.TimeOfDay = true;
-            p.OutlineFade = true; p.OutlineFadeStart = 15f; p.OutlineFadeEnd = 90f; p.OutlineDepth = 0.04f;   // the ink must fade out by 90 m or far blocks fill black p.SecondBandSize = 0.55f; p.LightContribution = 0.6f;
+            p.OutlineFade = true; p.OutlineFadeStart = 15f; p.OutlineFadeEnd = 90f; p.OutlineDepth = 0.04f;
+            p.SecondBandSize = 0.55f; p.LightContribution = 0.6f;   // the ink must fade out by 90 m or far blocks fill black (a trailing comment here once swallowed these two values and darkened every named look)
             p.Mobs.Mode = SoLookShader.OwnToon; p.Player.Mode = SoLookShader.OwnToon;
             p.Mobs.Outline = 1f; p.Mobs.OutlineColor = C(0.03f, 0.01f, 0.04f); p.Mobs.Rim = 0.4f; p.Mobs.RimColor = C(1.6f, 0.25f, 0.3f); p.Mobs.Shade = 0.6f; p.Mobs.Glow = 2.5f;
             p.Player.Outline = 0.8f; p.Player.OutlineColor = C(0.02f, 0.01f, 0.05f); p.Player.Rim = 0.4f; p.Player.RimColor = C(0.2f, 1.1f, 1.3f); p.Player.Shade = 0.6f; p.Player.Glow = 2.5f;

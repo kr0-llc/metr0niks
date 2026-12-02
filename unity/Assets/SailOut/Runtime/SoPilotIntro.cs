@@ -13,6 +13,9 @@ namespace SailOut
         public SoChaseCam Chase;
         public float WalkSpeed = 2.4f, GarageGap = 9f, StartBack = 2.5f, StopShort = 2.0f, HopTime = 0.85f, CloseTime = 0.6f, ViewDistance = 18f;
 
+        // Parked (kr0 2026-12-02): the Uplink run starts in the mech again; flip to false to bring the walk-out back.
+        public static bool Parked = true;
+
         public static bool Active { get; private set; }
         public bool Done { get; private set; }
 
@@ -32,6 +35,7 @@ namespace SailOut
 
         void Awake()
         {
+            if (Parked) { Done = true; enabled = false; return; }
             Active = true; SoInput.Intro = true;
             if (Mission) Mission.Hold = true;
         }

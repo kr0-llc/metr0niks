@@ -22,6 +22,10 @@ kr0 approved these on Oct 28 with the GDD-D55 round, so they are GDD rules now a
 
 ## 2. Ideas not adopted
 
+### SailOut Uplink map: proposed place names (city-planner, 2026-12-02, `feedback/synthetic/city-planner/2026-12-02-sailout-uplink.md`)
+
+- Layout terms used in the SailOut cohesion plan, with no lore id yet: **Slum gate** (State checkpoint between the slums and the avenue), **Transit hub** (the seam lot with a closed metro kiosk), **Corporate gate** (avenue to megablock row), **State forecourt** (the road's end under the Uplink deck), **State tower** (skyline anchor behind the deck, red beacons). Not canon. If kr0 wants in-world names, the lore-writer drafts them; "podium" stays a layout word only (dropped from `place.extraction-point`).
+
 ### Warden at the Foundry Uplink: left out (2026-11-23, architect, BOARD "Warden at the Foundry Uplink: plan", GDD-D187)
 
 - The Defector's Stolen plans offer the Warden on op 2 (today `Campaign.PlansOffer` offers it only when the shipped rules hold the switch, so the Foundry's Warden can never be exposed). One line in `Campaign.cs`, shared with the Dao shop slice C claim.
