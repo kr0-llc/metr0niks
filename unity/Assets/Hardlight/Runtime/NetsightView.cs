@@ -303,7 +303,7 @@ namespace Hardlight.Runtime
 
         void DrawExtract(Camera cam, float phase)
         {
-            ExtractDrawn = raid.Phase != ExtractPhase.Waves;
+            ExtractDrawn = raid.Phase != ExtractPhase.Waves || (raid.Spec != null && raid.Spec.Kind == RaidKind.Uplink);   // QA 2026-12-02: an Uplink raid shows its terminal and the distance from the drop
             if (picto != null && picto.gameObject.activeSelf != ExtractDrawn) picto.gameObject.SetActive(ExtractDrawn);
             if (!ExtractDrawn) return;
             var p = new Vector3(raid.ExtractX, raid.ExtractY + 0.9f, raid.ExtractZ);

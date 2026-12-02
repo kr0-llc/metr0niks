@@ -149,8 +149,8 @@ namespace Hardlight.Runtime.Ui
             bg.rectTransform.anchorMin = Vector2.zero; bg.rectTransform.anchorMax = Vector2.one; bg.rectTransform.sizeDelta = Vector2.zero; bg.rectTransform.anchoredPosition = Vector2.zero;
             headText = Words(node, head, 26, headColor, 20, 4, w - 40, 32, TextAnchor.UpperLeft, true, 0f);
             var name = Words(node, "", 38, dark ? HlUi.Paper : HlUi.Ink0, 20, 34, w - 40, 44, TextAnchor.UpperLeft, false, 0f);
-            line = Words(node, "", 24, dark ? HlUi.Paper : HlUi.Ink0, 20, 80, w - 40, 38, TextAnchor.UpperLeft, false, 0f);
-            line.horizontalOverflow = HorizontalWrapMode.Wrap; line.resizeTextForBestFit = true; line.resizeTextMinSize = 16; line.resizeTextMaxSize = 24;
+            line = Words(node, "", 24, dark ? HlUi.Paper : HlUi.Ink0, 20, 74, w - 40, Mathf.Max(30f, h - 80f), TextAnchor.UpperLeft, false, 0f);   // QA 2026-12-02: two wrapped lines stay inside the card
+            line.horizontalOverflow = HorizontalWrapMode.Wrap; line.verticalOverflow = VerticalWrapMode.Truncate; line.resizeTextForBestFit = true; line.resizeTextMinSize = 12; line.resizeTextMaxSize = 24;
             return name;
         }
 

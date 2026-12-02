@@ -13,7 +13,7 @@ namespace Metr0niks.Feedback
 
         static Color Hex(int r, int g, int b) => new Color32((byte)r, (byte)g, (byte)b, 255);
 
-        public static GUIStyle Label, Title, Small, Btn, Field, SmallRight, LabelRight;
+        public static GUIStyle Label, Title, Small, Btn, Field, SmallRight, LabelRight, Caption;
 
         static void Styles()
         {
@@ -22,6 +22,7 @@ namespace Metr0niks.Feedback
             Title = new GUIStyle(Label) { fontSize = 48, fontStyle = FontStyle.Bold, wordWrap = false };
             Small = new GUIStyle(Label) { fontSize = 17 };
             SmallRight = new GUIStyle(Small) { alignment = TextAnchor.MiddleRight };
+            Caption = new GUIStyle(Label) { fontSize = 16, alignment = TextAnchor.UpperLeft };   // QA 2026-12-02: top-aligned, so a long caption grows down, never up over the chip above
             LabelRight = new GUIStyle(Label) { alignment = TextAnchor.MiddleRight };
             Btn = new GUIStyle(Label) { fontSize = 28, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, normal = { textColor = Color.white } };
             Field = new GUIStyle(GUI.skin.textArea)

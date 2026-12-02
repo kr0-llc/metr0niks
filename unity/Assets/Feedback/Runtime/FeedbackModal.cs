@@ -360,7 +360,7 @@ namespace Metr0niks.Feedback
 
             bool withShot = IncludeShot && shot != null;
             if (FeedbackStyle.Chip(new Rect(rx, card.y + 304, 350, 46), (IncludeLogs ? "[x]" : "[  ]") + " INCLUDE LOGS", IncludeLogs)) IncludeLogs = !IncludeLogs;
-            FeedbackStyle.Text(new Rect(rx, card.y + 354, 350, 80), "<size=16>" + (withShot ? SentLine : SentLineNoShot) + (IncludeLogs ? LogsLine : "") + "\n<b>" + Esc(sourceLine) + "</b></size>");
+            FeedbackStyle.Text(new Rect(rx, card.y + 360, 350, 76), (withShot ? SentLine : SentLineNoShot) + (IncludeLogs ? LogsLine : "") + "\n<b>" + Esc(sourceLine) + "</b>", FeedbackStyle.Caption);
 
             var kinds = FeedbackSource.Kinds ?? FeedbackSource.DefaultKinds;
             if (kinds.Length > 0)

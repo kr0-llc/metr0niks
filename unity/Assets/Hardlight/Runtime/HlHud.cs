@@ -101,6 +101,8 @@ namespace Hardlight.Runtime
         public string HoldLabelText => holdLabel.gameObject.activeSelf ? holdLabel.text : null;
         public bool HoldDropping => dropT >= 0f;
         public Ui.CommsCard Comms => comms;
+        Text extractDist; int extractDistShown = -1;
+        public string ExtractArrowText => extractDist != null ? extractDist.text : "";
         public bool ExtractArrowShown => extractArrow.gameObject.activeSelf;
         public float ComboDrainFill => comboDrain.fillAmount;
         public bool ComboStillShown => comboStill.gameObject.activeSelf;
@@ -273,6 +275,7 @@ namespace Hardlight.Runtime
             }
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
+            extractDist = Ui.HlUi.Label(extractArrow.rectTransform, "", 24, PInk.Cyan, new Vector2(0, -50f), new Vector2(160, 30), TextAnchor.MiddleCenter, true, 3f);   // QA 2026-12-02: the Uplink pointer says how far
             crosshair = Node(combatRoot, "Crosshair");
             crossRing = Img(crosshair, "Ring", ring, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             Img(crosshair, "Cross", cross, Color.white, Vector2.zero, new Vector2(96, 96), new Vector2(0.5f, 0.5f));
@@ -1018,6 +1021,7 @@ namespace Hardlight.Runtime
                     d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.40f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
                     extractArrow.rectTransform.anchoredPosition = d * k;
                 }
+                { int dm = ExtractHud.WholeMetres(r, m); if (dm != extractDistShown) { extractDistShown = dm; extractDist.text = dm + " M"; } }
                 extractArrow.rectTransform.localScale = Vector3.one * (inView ? 0.8f : calm ? 1f : 1f + 0.1f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 0.8f));
             }
         }
@@ -2013,7 +2017,7 @@ namespace Hardlight.Runtime
         public static float HoldFill(Mech m, Raid r, float renderSeconds) => m.ActivateT > 0 ? HoldFill(m, r.Rules, renderSeconds) : r.Phase == ExtractPhase.Approach ? r.TerminalHold : 0f;
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : r.Charging && !r.InZone(m));
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : (r.Charging || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge) && !r.InZone(m));   // QA 2026-12-02: the boss phase before it lands points at the zone too
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)

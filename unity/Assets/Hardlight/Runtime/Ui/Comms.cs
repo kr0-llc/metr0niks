@@ -540,6 +540,7 @@ namespace Hardlight.Runtime.Ui
     public sealed class CommsCard
     {
         public const float Width = 640f, Height = 104f;
+        public const int SortOrder = 28;
         public const float PortraitSize = 88f, Inset = 8f, TextX = Inset + PortraitSize + 14f, SlideIn = 28f;
         /// Where the card sits (GDD-D253 moved the bars and the cast list bottom left): the top-left column under the co-op partner card (to -180)
         /// and both active-effects chips (EffectChips, to -304), and under the boss bar's home band (BossBarPlace.TopFromTop + BarH, to -374) which
@@ -585,6 +586,8 @@ namespace Hardlight.Runtime.Ui
         {
             var card = HlUi.Img(parent, "Comms", HlUi.Panel, HlUi.Paper, At, new Vector2(Width, Height), new Vector2(0, 1));
             var rt = card.rectTransform;
+            // QA 2026-12-02 item 1: the world markers (camera, vault, relay: canvases 11 to 26) drew over the card's words; its own canvas sits above them, under transmissions (90)
+            var own = card.gameObject.AddComponent<Canvas>(); own.overrideSorting = true; own.sortingOrder = SortOrder;
             // the portrait slot: a hatched ink square; the crop sits on it, or the initials when the crop is missing
             var slot = HlUi.Img(rt, "PortraitSlot", HlUi.Hatch, HlUi.Ink0, new Vector2(Inset, 0), new Vector2(PortraitSize, PortraitSize), new Vector2(0, 0.5f));
             slot.type = Image.Type.Tiled;
