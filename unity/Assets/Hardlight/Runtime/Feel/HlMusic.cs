@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Hardlight.Runtime.Feel
 {
-    public enum MusicCue { None, Menu, Garage, Briefing, RaidEarly, RaidMid, Boss, FinalLevel, Overtime, Extract, Victory, Defeat }   // Overtime: unused since GDD-D102, kept so the cues after it do not renumber
+    public enum MusicCue { None, Menu, Garage, Briefing, RaidEarly, RaidMid, Boss, FinalLevel, Overtime, Extract, Victory, Defeat, Intro }   // Overtime: unused since GDD-D102, kept so the cues after it do not renumber
 
     // Which track plays where, as pure functions so the tests can read them. Views only: nothing here touches the sim or StateHash.
     public static class MusicPlan
@@ -17,7 +17,7 @@ namespace Hardlight.Runtime.Feel
             MusicCue.Menu => "music-menu", MusicCue.Garage => "music-garage", MusicCue.Briefing => "music-briefing",
             MusicCue.RaidEarly => "music-raid-early", MusicCue.RaidMid => "music-raid-mid", MusicCue.Boss => "music-boss",
             MusicCue.FinalLevel => "music-final-level", MusicCue.Overtime => "music-overtime", MusicCue.Extract => "music-extract",
-            MusicCue.Victory => "music-victory", MusicCue.Defeat => "music-defeat", _ => null
+            MusicCue.Victory => "music-victory", MusicCue.Defeat => "music-defeat", MusicCue.Intro => "music-intro", _ => null
         };
 
         public static bool Loops(MusicCue c) => c != MusicCue.Extract && c != MusicCue.Victory && c != MusicCue.Defeat;
@@ -30,6 +30,13 @@ namespace Hardlight.Runtime.Feel
             if (wave == 3 || wave == 5) return MusicCue.Boss;
             return level <= 2 ? MusicCue.RaidEarly : MusicCue.RaidMid;
         }
+
+        /// kr0 2026-12-02: a new campaign's opening has its own track (My Love MHz, Finder Keeps, from 1:25): it fades in as NEW CAMPAIGN
+        /// kicks off, runs under the intro, the city map cinematic and the first garage visit, and goes when the pilot first opens the city map
+        /// after the garage beats; the music is back to the screens' own tracks then. Only the opening's two screens take it.
+        public const float IntroFade = 5f;
+        public static MusicCue WithIntro(MusicCue cue, bool introMusic, Phase phase) =>
+            introMusic && (phase == Phase.CityMap || phase == Phase.Garage || phase == Phase.Collection) ? MusicCue.Intro : cue;
 
         public static MusicCue ForEnd(bool died, bool climbComplete) => died ? MusicCue.Defeat : climbComplete ? MusicCue.Victory : MusicCue.Extract;
 
@@ -163,7 +170,7 @@ namespace Hardlight.Runtime.Feel
         MusicCue Wanted()
         {
             var r = run != null ? run.Raid : null;
-            var cue = MusicPlan.For(game.Phase, r != null ? r.LevelNo : 1, r != null ? UplinkStageFeel.MusicWave(r) : 0, game.RaidEnded, game.LastWasDeath, game.LastClimbComplete);
+            var cue = MusicPlan.WithIntro(MusicPlan.For(game.Phase, r != null ? r.LevelNo : 1, r != null ? UplinkStageFeel.MusicWave(r) : 0, game.RaidEnded, game.LastWasDeath, game.LastClimbComplete), game.IntroMusic, game.Phase);
             if (MusicPlan.Loops(cue)) { sting = MusicCue.None; stingDone = false; }
             else
             {
@@ -184,7 +191,7 @@ namespace Hardlight.Runtime.Feel
             float breath = breathNow = MusicPlan.EaseBreath(breathNow, rawBreath, dt);   // extra ease on top of the breath ramp: no jump in or out
             if (breath < 0.001f) breath = breathNow = 0f;
             ApplyMuffle(breath);
-            float step = dt / (MusicPlan.Loops(Current) ? MusicPlan.Fade : MusicPlan.StingFade);
+            float step = dt / (Current == MusicCue.Intro ? MusicPlan.IntroFade : MusicPlan.Loops(Current) ? MusicPlan.Fade : MusicPlan.StingFade);
             MainGain = Mathf.MoveTowards(MainGain, vol * MusicPlan.DuckGain(breath), step * Mathf.Max(vol, 0.05f));
             bool live = run != null && run.Raid != null && run.Raid.Blackouts.Count > 0;
             BlackoutK = MusicPlan.BlackoutNext(BlackoutK, live, game.Phase == Phase.Raid && MusicPlan.Loops(Current), dt);
