@@ -143,11 +143,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Whole_IsFalse_FromTheFirstHit()
+        public void Whole_IsFalse_FromTheFirstDamageStage()
         {
             var c = new Chunk { Id = 2, Hp = 100f, MaxHp = 100f, State = ChunkState.Standing };
             Assert.That(UndercityKitView.Whole(c), Is.True);
-            c.Hp = 99.9f; Assert.That(UndercityKitView.Whole(c), Is.False);
+            c.Hp = 99.9f; Assert.That(UndercityKitView.Whole(c), Is.True, "a scratch keeps the building whole (kr0 c12b6bbe)");
+            c.Hp = 60f; Assert.That(UndercityKitView.Whole(c), Is.False, "once a third is gone the voxels show");
             c.Hp = 100f; c.State = ChunkState.Falling; Assert.That(UndercityKitView.Whole(c), Is.False);
         }
 
