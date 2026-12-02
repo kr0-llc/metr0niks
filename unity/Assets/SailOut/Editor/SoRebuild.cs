@@ -244,6 +244,9 @@ namespace SailOut.EditorTools
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = "M1 slums: Neon City demo Low Town and High Town, lifted whole" };
         }
 
+        // The slum gate's link road: centre z 5, so both lanes (z 2.5 and 7.5) stay clear of the avenue's BuildingPlatform00 slab (2.0 m,
+        // z 9 and north, x 98..110): at z 12.5 the 4 m mech had 3.05 m of headroom (visual critic B5, plan C-0 A-7).
+        public const float SlumLinkZ = 5f;
         public const string M2Note = "M1 slums, M2 avenue (Neon High City's streets) and M3 megablock row (Neon Buildings), west to east";
 
         // M2, the avenue: Neon High City's street grid (its streets, street-high fronts, bridge, decks, lights, plants and the ads its
@@ -272,14 +275,14 @@ namespace SailOut.EditorTools
             // a two-lane kit road from the slums' ring road (east side, x 64) straight into the avenue's grid
             var link = new GameObject("Link road").transform; link.SetParent(root);
             for (float x = 69; x < AvenueAt.x - 44; x += 5)
-            { Fit(Road + "StreetRoad00.prefab", link, x, 10f - 2.5f, -1f, 0); Fit(Road + "StreetRoad01.prefab", link, x, 10f + 2.5f, -1f, 180); }
+            { Fit(Road + "StreetRoad00.prefab", link, x, SlumLinkZ - 2.5f, -1f, 0); Fit(Road + "StreetRoad01.prefab", link, x, SlumLinkZ + 2.5f, -1f, 180); }
             foreach (var t in link.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
             int lanes = Traffic(scene, avenue, area);
             var tr = avenue.GetComponentInChildren<SoTraffic>();
             if (tr)
             {
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(64, -0.9f, 7.5f), To = new Vector3(AvenueAt.x - 44, -0.9f, 7.5f), Speed = 10, Cars = 2 });
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(AvenueAt.x - 44, -0.9f, 12.5f), To = new Vector3(64, -0.9f, 12.5f), Speed = 10, Cars = 2 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(64, -0.9f, SlumLinkZ - 2.5f), To = new Vector3(AvenueAt.x - 44, -0.9f, SlumLinkZ - 2.5f), Speed = 10, Cars = 2 });
+                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(AvenueAt.x - 44, -0.9f, SlumLinkZ + 2.5f), To = new Vector3(64, -0.9f, SlumLinkZ + 2.5f), Speed = 10, Cars = 2 });
             }
             Debug.Log($"[SailOut] M2 traffic: {lanes} lanes");
             // one realtime reflection probe over both districts, rendered once on load: chrome and wet metal reflect the neon
