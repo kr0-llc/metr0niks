@@ -87,8 +87,8 @@ namespace Metr0niks.Sandbox.Tests
         [Test]
         public void Keys_AreNotKeyMapDefaultsOrGameFKeys_AndStripShowsOnlyLiveKeys()
         {
-            foreach (Act a in System.Enum.GetValues(typeof(Act))) Assert.That(SandboxKeys.All, Does.Not.Contain(KeyMap.DefaultKey(a)), a.ToString());
-            foreach (var k in new[] { Key.F1, Key.F2, Key.F8, Key.F9, Key.F11 }) Assert.That(SandboxKeys.All, Does.Not.Contain(k));
+            foreach (Act a in System.Enum.GetValues(typeof(Act))) Assert.That(SandboxKeys.All, Has.No.Member(KeyMap.DefaultKey(a)), a.ToString());
+            foreach (var k in new[] { Key.F1, Key.F2, Key.F8, Key.F9, Key.F11 }) Assert.That(SandboxKeys.All, Has.No.Member(k));
             var running = new SandboxState { Panel = false, Playing = true };
             string s = SandboxKeys.StripText(running, KeyMap.Default);
             Assert.That(s, Does.Contain("F10 watch the AI")); Assert.That(s, Does.Not.Contain("step")); Assert.That(s, Does.Not.Contain("F3"));
