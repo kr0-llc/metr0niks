@@ -15,7 +15,7 @@ def split(raw):
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 def figs(items): return '<div class="gal g3">'+''.join(f'<figure><button type="button" class="zoom" data-src="{IMG}{f}.webp" aria-label="Enlarge: {c}"><img src="{IMG}{f}.webp" loading="lazy" alt="{c}"></button><figcaption>{c}</figcaption></figure>' for f,c in items)+'</div>'
 ART=[]
-STAMPS={'early-prototypes':'Oct 23 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Nov 2026','propaganda':'The world','sailout':'Nov 29 to now'}
+STAMPS={'early-prototypes':'Oct 23 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Oct 2026 to now','propaganda':'The world','sailout':'Nov 29 to now'}
 def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None,stamp=''):
     ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js,stamp=STAMPS.get(id,'')))
 # 01 game
@@ -77,7 +77,7 @@ st,h2,pre,subs=split(frag('bosses'))
 art('bosses','Bosses','The Juggernaut and the Warden.','boss-jugg-turn',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs],stat=[('2','guardians rigged and animated')])
 # 06 look
 st,h2,pre,subs=split(frag('look'))
-art('look','The look','Mesh to ink: how the art is made.','look-ink-shader',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
+art('look','The look','Every look and shader we tried, from the first tests to SailOut.','look-ink-shader',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
 # 07 propaganda
 st,h2,pre,subs=split(frag('propaganda'))
 lede=re.search(r'<p class="lede">(.*?)</p>',pre).group(1)

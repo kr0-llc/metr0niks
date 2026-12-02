@@ -157,7 +157,7 @@ dialog img{display:block;max-width:96vw;max-height:88vh}
 dialog p{margin:0;padding:8px 14px;color:var(--paper);background:var(--ink)}
 
 @media (max-width:1100px){.nl [data-r=hardlight],.nl [data-r=cast]{display:none}.kbd{font-size:0}.kbd kbd{font-size:12px}}
-@media (max-width:1000px){.mega .in{grid-template-columns:repeat(3,1fr)}.tile,.tile.wide,.tile.big{grid-column:span 6}.layout{grid-template-columns:1fr}.toc{display:none}.mtoc{display:flex!important}}
+@media (max-width:1000px){.mega .in{grid-template-columns:repeat(3,1fr)}.tile,.tile.wide,.tile.big{grid-column:span 6}.layout{grid-template-columns:minmax(0,1fr)}.toc{display:none}.mtoc{display:flex!important}}
 @media (max-width:860px){.nl,.kbd,.nav .bar>.btn{display:none}.burger{display:block}.tile,.tile.wide,.tile.big{grid-column:span 12}.pn{grid-template-columns:1fr}.mega{display:none!important}}
 .mtoc{display:none;gap:8px;overflow-x:auto;padding:0 0 8px;margin:0 0 16px;-webkit-overflow-scrolling:touch}
 .mtoc a{flex:none;font:400 18px/1 var(--disp);letter-spacing:.06em;color:var(--paper);text-decoration:none;border:2px solid var(--line);border-radius:20px;padding:8px 14px 5px;background:var(--ink2)}
