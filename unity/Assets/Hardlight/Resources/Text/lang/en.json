@@ -50,7 +50,7 @@
   "pz.resume": "RESUME",
   "pz.settings": "SETTINGS",
   "pz.abandon": "ABANDON MISSION",
-  "pz.warning": "Counts as a death: this mission's scrap is lost.",
+  "pz.warning": "Counts as a loss: the whole op ends and this mission's scrap is lost.",
   "pz.abandonyes": "ABANDON",
   "pz.keep": "KEEP FIGHTING",
   "pz.tipson": "SHOW TIPS: ON",

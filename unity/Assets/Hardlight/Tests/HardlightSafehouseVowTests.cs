@@ -155,18 +155,15 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AVowCard_ShowsOnlyItsName_UntilItIsHovered()
+        public void AVowCard_ShowsItsEffectWithoutHover()   // QA 2026-12-02: the effect is on the card, not behind a hover
         {
             var c = AtSafehouse(); var sh = Open(c); var offer = c.VowOffer();
             for (int i = 0; i < offer.Length; i++)
             {
-                Assert.IsFalse(sh.Faces[i].Lore.gameObject.activeSelf, "closed: no lore"); Assert.IsFalse(sh.Faces[i].Stats[0].gameObject.activeSelf, "closed: no stat rows");
+                Assert.IsTrue(sh.Faces[i].Lore.gameObject.activeSelf, "open: lore"); Assert.IsTrue(sh.Faces[i].Stats[0].gameObject.activeSelf, "open: stat rows");
                 StringAssert.Contains(offer[i].Name.ToUpperInvariant(), sh.Faces[i].Name.text);
             }
-            sh.HoverCard(1);
-            Assert.AreEqual(1, sh.HoveredCard); Assert.IsTrue(sh.Faces[1].Lore.gameObject.activeSelf, "hover opens the lore"); Assert.IsTrue(sh.Faces[1].Stats[0].gameObject.activeSelf, "and the stat rows");
-            Assert.IsFalse(sh.Faces[0].Lore.gameObject.activeSelf, "the others stay closed");
-            sh.HoverCard(-1); Assert.IsFalse(sh.Faces[1].Lore.gameObject.activeSelf);
+            sh.HoverCard(1); Assert.IsTrue(sh.Faces[0].Stats[0].gameObject.activeSelf, "hovering one leaves the others open");
         }
 
         [Test]

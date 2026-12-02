@@ -269,7 +269,7 @@ namespace Hardlight.Runtime.Ui
             {
                 if (!Cards[i].gameObject.activeSelf) continue;
                 bool open = hover == i || pending == i;   // a selected deal keeps its details up
-                if (Faces[i] != null) Faces[i].Collapsed = !open;
+                if (Faces[i] != null) Faces[i].Collapsed = !open && !(stopNow == StopType.Chapel && Faces[i].Root.gameObject.activeSelf);   // QA 2026-12-02: a vow shows its effect without hover
                 if (cardFull[i] != null) HlUi.SetText(Cards[i], open ? cardFull[i] : cardHead[i]);
             }
         }

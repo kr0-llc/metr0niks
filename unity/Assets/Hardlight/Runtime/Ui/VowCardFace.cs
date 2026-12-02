@@ -137,9 +137,9 @@ namespace Hardlight.Runtime.Ui
     public sealed class VowCardFace
     {
         public const int MaxStats = 2;
-        public const int LoreSize = 18, StatSize = 18, StatMinSize = 14, NameSize = 26, StatBoxH = 48;
+        public const int LoreSize = 20, StatSize = 20, StatMinSize = 16, NameSize = 26, StatBoxH = 48;
         public static readonly Color LoreInk = PInk.Hex("5a4d72");   // the route line's muted violet, a touch darker for a paper card
-        static readonly Color TagBuff = PInk.Hex("0b93a8"), TagPrice = PInk.Hex("d6334f"), TagMix = PInk.Hex("c27a00");
+        static readonly Color TagBuff = PInk.Hex("0b93a8"), TagPrice = PInk.Hex("d6334f"), TagMix = PInk.Hex("a86500");
 
         public RectTransform Root { get; private set; }
         public Text Name { get; private set; }   // null on the Tall face (the Collection card has its own)

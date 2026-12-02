@@ -316,7 +316,7 @@ namespace Hardlight.Runtime.Ui
         {
             orbitUi = HlUi.Node(rootRt, "Orbit");
             var card = orbitCard = Card(orbitUi, OrbitCardAt, OrbitCardSize);
-            const float lx = -215f, lw = 730f;   // kr0 desk 18adab84: a bigger card with bigger type
+            const float lx = -195f, lw = 690f;   // kr0 desk 18adab84: a bigger card with bigger type
             Head = HlUi.Label(card, "", 22, Blue, new Vector2(lx, 163), new Vector2(lw, 30), TextAnchor.MiddleLeft);
             Title = HlUi.Label(card, "", 52, Ink, new Vector2(lx, 118), new Vector2(lw, 62), TextAnchor.MiddleLeft, true);
             Sub = HlUi.Label(card, "", 22, Magenta, new Vector2(lx, 74), new Vector2(lw, 30), TextAnchor.MiddleLeft, true);
@@ -364,17 +364,17 @@ namespace Hardlight.Runtime.Ui
         {
             districtUi = HlUi.Node(rootRt, "District");
             var h = header = Card(districtUi, HeaderAt, HeaderSize);
-            DistrictTitle = HlUi.Label(h, "", 42, Ink, new Vector2(-185, 18), new Vector2(380, 52), TextAnchor.MiddleLeft, true);
+            DistrictTitle = HlUi.Label(h, "", 42, Ink, new Vector2(-165, 18), new Vector2(350, 52), TextAnchor.MiddleLeft, true);
             DistrictTag = HlUi.Label(h, "", 22, Magenta, new Vector2(195, 18), new Vector2(340, 44), TextAnchor.MiddleLeft, true);
             LeaveButton = HlUi.Button(h, "LEAVE OP", new Vector2(0, -28), new Vector2(700, 36), HlUi.Dark, () => PressLeave(), 16, false);   // kr0 desk 4815dd1a: no SAVE CODE here
 
             var c = stepCard = Card(districtUi, StepCardAt, StepCardSize);
-            StepHead = HlUi.Label(c, "", 19, Blue, new Vector2(0, 415), new Vector2(410, 30), TextAnchor.MiddleLeft);
-            StepName = HlUi.Label(c, "", 42, Ink, new Vector2(0, 372), new Vector2(410, 54), TextAnchor.MiddleLeft, true);
-            StepJob = HlUi.Label(c, "", 19, Ink, new Vector2(0, 296), new Vector2(410, 90), TextAnchor.UpperLeft);
-            StepWaits = HlUi.Label(c, "", 18, InkSoft, new Vector2(0, 222), new Vector2(410, 56), TextAnchor.UpperLeft);
+            StepHead = HlUi.Label(c, "", 21, Blue, new Vector2(4, 415), new Vector2(390, 30), TextAnchor.MiddleLeft);
+            StepName = HlUi.Label(c, "", 42, Ink, new Vector2(4, 372), new Vector2(390, 54), TextAnchor.MiddleLeft, true);
+            StepJob = HlUi.Label(c, "", 22, Ink, new Vector2(4, 292), new Vector2(390, 100), TextAnchor.UpperLeft);
+            StepWaits = HlUi.Label(c, "", 20, InkSoft, new Vector2(4, 214), new Vector2(390, 60), TextAnchor.UpperLeft);
             Holo = StepHolo.Build(c, new Vector2(0, 54));
-            StepNote = HlUi.Label(c, "", 16, Magenta, new Vector2(0, -120), new Vector2(410, 80), TextAnchor.UpperLeft);
+            StepNote = HlUi.Label(c, "", 18, Magenta, new Vector2(4, -120), new Vector2(390, 80), TextAnchor.UpperLeft);
             StepMsg = HlUi.Label(c, "", 17, Ink, new Vector2(0, -220), new Vector2(410, 60), TextAnchor.UpperCenter);
             DeployButton = HlUi.Button(c, "DEPLOY", new Vector2(0, -372), new Vector2(410, 96), Pink, () => PressDeploy(), 38);
             deployText = DeployButton.GetComponentInChildren<Text>();

@@ -553,8 +553,8 @@ namespace Hardlight.Runtime.Ui
             public int Bounty; public bool Liberation;   // P2 (DP-12): a Liberation's bounty this pilot got (it rides in ScrapPay), and the mission was a Liberation
         }
 
-        /// P2 (DP-12): the receipt's bounty line ("LIBERATION BOUNTY +30").
-        public const string BountyLine = "LIBERATION BOUNTY";
+        /// P2 (DP-12): the receipt's bounty line ("MISSION BOUNTY +30").
+        public const string BountyLine = "MISSION BOUNTY";
         /// P2 (DP-12): the receipt's sub line, KREW GARAGE, only when the report goes back to the garage (an op's report goes to the map or a stop).
         public static bool SubLineShown(bool opRaid) => !opRaid;
 
