@@ -51,6 +51,11 @@ namespace Hardlight.Runtime
             PlayIntro(true);
         }
 
+        /// kr0 2026-12-02: the opening's own music plays from NEW CAMPAIGN until the pilot first opens the city map after the garage beats.
+        public bool IntroMusic { get; private set; }
+        /// The track's life: on at NEW CAMPAIGN (or a resumed opening); off once the first real city map is up, or the pilot leaves the opening's screens.
+        public static bool IntroMusicStays(bool on, Phase phase, bool openingActive, bool introRunning) =>
+            on && (phase == Phase.Garage || phase == Phase.Collection || (phase == Phase.CityMap && (openingActive || introRunning)));
         Intro.IntroReel introReel;
         /// The intro reel (built on first use); null until NEW CAMPAIGN plays it.
         public Intro.IntroReel IntroReel => introReel;
@@ -64,7 +69,7 @@ namespace Hardlight.Runtime
         /// on one quit during the contact) skips the reel and plays from the dark second.
         public void PlayIntro(bool reel = false)
         {
-            introOn = true;
+            introOn = true; IntroMusic = true;
             ShowCityMap();
             var t = Transmission; t.Black.color = Color.black; t.Black.raycastTarget = true;
             if (!reel) { introBlackUntil = Time.unscaledTime + 1f; return; }
@@ -75,6 +80,7 @@ namespace Hardlight.Runtime
 
         void IntroTick()
         {
+            if (IntroMusic && !IntroMusicStays(true, Phase, OpeningActive, introRunning)) IntroMusic = false;
             DaoGreetTick();
             if (!introOn || transmission == null) return;
             if (introBlackUntil > 0f && Time.unscaledTime >= introBlackUntil)

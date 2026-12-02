@@ -40,6 +40,25 @@ namespace Hardlight.Tests
             Assert.AreEqual(MusicCue.Defeat, MusicPlan.For(Phase.Report, 1, 0, false, true, true));
         }
 
+        [Test] public void TheOpeningTrack_TakesOnlyTheCityMapAndGarage_WhileOn()
+        {
+            Assert.AreEqual(MusicCue.Intro, MusicPlan.WithIntro(MusicCue.Garage, true, Phase.CityMap));
+            Assert.AreEqual(MusicCue.Intro, MusicPlan.WithIntro(MusicCue.Garage, true, Phase.Garage));
+            Assert.AreEqual(MusicCue.Garage, MusicPlan.WithIntro(MusicCue.Garage, false, Phase.Garage));
+            Assert.AreEqual(MusicCue.Menu, MusicPlan.WithIntro(MusicCue.Menu, true, Phase.Title));
+            Assert.AreEqual(MusicCue.RaidEarly, MusicPlan.WithIntro(MusicCue.RaidEarly, true, Phase.Raid));
+            Assert.IsTrue(MusicPlan.Loops(MusicCue.Intro));
+        }
+
+        [Test] public void TheOpeningTrack_StaysUntilTheFirstRealCityMap()
+        {
+            Assert.IsTrue(HlGame.IntroMusicStays(true, Phase.CityMap, false, true), "the intro and its map cinematic");
+            Assert.IsTrue(HlGame.IntroMusicStays(true, Phase.Garage, false, false), "the first garage visit");
+            Assert.IsFalse(HlGame.IntroMusicStays(true, Phase.CityMap, false, false), "TO METR0NIKS: the first real map, the music returns to normal");
+            Assert.IsFalse(HlGame.IntroMusicStays(true, Phase.Title, true, false), "quit to the title");
+            Assert.IsFalse(HlGame.IntroMusicStays(false, Phase.Garage, true, false));
+        }
+
         [Test] public void OnlyTheStingsDoNotLoop()
         {
             foreach (MusicCue c in System.Enum.GetValues(typeof(MusicCue)))
