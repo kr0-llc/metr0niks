@@ -53,6 +53,7 @@ namespace SailOut.EditorTools
             dir.Mech = mech; dir.Chase = chase; dir.Free = free;
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
+            WriteLevelsJson(levels);   // the Sandbox reads the SailOut level list from Assets/SailOut/levels.json
             dir.Levels = lv;
             { var look = rig.AddComponent<SoLook>(); look.Toon = true; look.Profile = SoMaterials.Profile(); }
             rig.AddComponent<SoHud>().Director = dir;
@@ -247,5 +248,23 @@ namespace SailOut.EditorTools
             SoFramesWire.Wire(root);   // P-1: Frame Basic and the Breaker, F5
             return mech;
         }
+
+        public const string LevelsJsonPath = "Assets/SailOut/levels.json";
+
+        // The level list as data for the Metr0niks Sandbox: [{name, scene, note}], rewritten with every SailOut scene build.
+        public static void WriteLevelsJson(System.Collections.Generic.List<SoLevel> levels)
+        {
+            var sb = new System.Text.StringBuilder("[\n");
+            for (int i = 0; i < levels.Count; i++)
+            {
+                var l = levels[i];
+                sb.Append("  {\"name\": ").Append(Q(l.Name)).Append(", \"scene\": ").Append(Q(l.Scene)).Append(", \"note\": ").Append(Q(l.Note)).Append(i < levels.Count - 1 ? "},\n" : "}\n");
+            }
+            sb.Append("]\n");
+            System.IO.File.WriteAllText(LevelsJsonPath, sb.ToString());
+            AssetDatabase.ImportAsset(LevelsJsonPath);
+        }
+
+        static string Q(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
     }
 }

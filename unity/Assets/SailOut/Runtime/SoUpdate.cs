@@ -9,6 +9,7 @@ namespace SailOut
     {
         public static bool Pending;       // set by the Editor watcher
         public static string What = "";   // what changed, short
+        public const string SandboxScene = "Assets/Scenes/Metr0niks - Sandbox.unity";
         public static bool Requested;     // Shift+F6 pressed; the Editor watcher acts on it
         const string Key = "so.restart.pose";
 
@@ -37,6 +38,14 @@ namespace SailOut
                     m.Warp(new Vector3(x, y + 0.2f, z), yaw, false);
             }
             var k = Keyboard.current;
+#if UNITY_EDITOR
+            // F6 alone opens the Metr0niks Sandbox in Play mode (Editor only); Shift+F6 is restart-on-update below.
+            if (k != null && k.f6Key.wasPressedThisFrame && !k.shiftKey.isPressed)
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(SandboxScene, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+                return;
+            }
+#endif
             if (Pending && k != null && k.f6Key.wasPressedThisFrame && k.shiftKey.isPressed && !Requested)
             {
                 var m = FindAnyObjectByType<SoMech>();

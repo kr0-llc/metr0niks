@@ -26,7 +26,24 @@ namespace SailOut
         public bool Loading { get; private set; }
         Scene loaded;
 
-        void Start() { if (Levels.Count > 0) Load(0); }
+        public const string SandboxLevelKey = "metr0niks.sandbox.sailoutLevel";
+
+        void Start()
+        {
+            if (Levels.Count == 0) return;
+            int first = 0;
+#if UNITY_EDITOR
+            // The Metr0niks Sandbox picks a SailOut level by name before it opens this scene (Editor only).
+            string want = UnityEditor.SessionState.GetString(SandboxLevelKey, "");
+            if (want.Length > 0)
+            {
+                UnityEditor.SessionState.EraseString(SandboxLevelKey);
+                int i = Levels.FindIndex(l => l.Name == want);
+                if (i >= 0) first = i;
+            }
+#endif
+            Load(first);
+        }
 
         void Update()
         {
