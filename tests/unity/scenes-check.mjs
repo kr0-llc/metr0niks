@@ -20,6 +20,7 @@ const ALLOWED = [
   'unity/Assets/MetroLab/**/*.unity',
   'unity/Assets/ProtofactorMech/**/*.unity',
   'unity/Assets/CircuitForms/**/*.unity',
+  'unity/Assets/FrameMech/**/*.unity',
 ];
 const rx = (g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*') + '$');
 const allowed = ALLOWED.map(rx);
