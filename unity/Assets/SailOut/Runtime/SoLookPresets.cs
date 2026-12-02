@@ -35,7 +35,7 @@ namespace SailOut
         static void CurrentBright(SoToonProfile p)
         {
             p.TimeOfDay = true;
-            p.OutlineFade = true; p.OutlineFadeStart = 25f; p.OutlineFadeEnd = 140f;
+            p.OutlineFade = true; p.OutlineFadeStart = 15f; p.OutlineFadeEnd = 50f; p.OutlineDepth = 0.08f;   // A-4: ground at grazing angles inked a black horizon band 30-90 m out (near-black pixels 22% -> 6% at r20)
             p.TextureImpact = 0.85f;
             p.ShadowDarken = 0.75f; p.ShadowTint = C(0.3f, 0.22f, 0.5f); p.ShadowTintAmount = 0.4f;
             p.SecondBandColor = C(0.26f, 0.19f, 0.44f); p.SecondBandSize = 0.7f; p.LightContribution = 0.8f;
