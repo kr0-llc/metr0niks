@@ -32,7 +32,7 @@ A square Netsight tile, north-up, a cyan scanline every 3 s, heat signatures thr
 
 ## Rules for every option
 
-- **Placement:** bottom left, 176 px across at 1080p (about 16% of the height), 24 px from the left and bottom edges, scaled with the UI. The top of the screen is full (bars and cast list, objective strip, Alert Level panel and scrap) and the solo bottom holds only centred tips and pods.
+- **Placement (kr0's layout, 2026-12-02, drawn on the Placement board of the design canvas https://claude.ai/artifact/V3pnS9Aysx9TgBLx7vJTYN):** radar bottom right. The armour, heat and bandwidth bars with the cast list move to the bottom left; the objective strip stays top centre; the Alert Level panel and scrap stay top right; tips and pods stay bottom centre. kr0 drew the radar about 285 px across at 1080p; the first proposal was 176 px, so the size is still to be confirmed. Moving the bars is a change to the Interface section beyond the radar.
 - **Never shown:** scrap cubes, pods, the crate, damage numbers, labels. Direction and distance stay on the world markers and edge arrows.
 - **Hidden:** Netsight map open, pause, report or MECH DESTROYED card, drop splash. A Settings row (Radar on or off, default on).
 - **Reduced effects (F8):** no pulse ring, beam or scanline; the whole scope refreshes once a period and blips cross-fade; ripples and chevrons become short colour fades.
