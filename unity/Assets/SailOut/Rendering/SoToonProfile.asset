@@ -942,6 +942,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 69e6443e2666caacf875790b5930de71, type: 2}
   - {fileID: 11400000, guid: 0a4f4a0f3677d7179a0993decc70cb9c, type: 2}
   - {fileID: 11400000, guid: 12297dfbe522f782ba0db14a775413f5, type: 2}
+  - {fileID: 11400000, guid: 028f8e4261300e9f09d1437c9da3e63d, type: 2}
+  - {fileID: 11400000, guid: 0527b07d17e5fb7388907b7fe50dd41c, type: 2}
+  - {fileID: 11400000, guid: f5c83fde2a13d580885ff3ecb20928d0, type: 2}
+  - {fileID: 11400000, guid: 66589ac5fab31dbc89e44eaddce33953, type: 2}
   ActiveLook: 2
   GlowMats:
   - {fileID: 2100000, guid: 8eea51be4b640524abd592d6014bba07, type: 2}
