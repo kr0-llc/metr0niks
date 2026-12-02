@@ -95,7 +95,7 @@ namespace Hardlight.Runtime.Ui
             glow = Img(face, "PulseGlow", RadarArt.GlowRing, TraceCyan, 1f);
             pulse = Img(face, "Pulse", RadarArt.ThinRing, TraceCyan, 1f);
             ripple = Img(face, "Ripple", RadarArt.RippleRing, PInk.Pink, 1f); ripple.gameObject.SetActive(false);
-            ping = Img(face, "Ping", RadarArt.ThinRing, TraceCyan, 1f); ping.gameObject.SetActive(false);
+            ping = Img(face, "PulseRing", RadarArt.ThinRing, TraceCyan, 1f); ping.gameObject.SetActive(false);
             for (int i = 0; i < RadarRules.MaxBlips; i++)
             {
                 body[i] = Img(face, "Blip", RadarArt.Disc, Red, 11f); body[i].gameObject.SetActive(false);
