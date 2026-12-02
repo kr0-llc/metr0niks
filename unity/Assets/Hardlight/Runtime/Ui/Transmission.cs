@@ -124,7 +124,7 @@ namespace Hardlight.Runtime.Ui
             if (now != null && k != null && !Metr0niks.Feedback.FeedbackModal.OwnsKeys)   // the Esc that closes the feedback card does not also skip
             {
                 if (k.escapeKey.wasPressedThisFrame) { EscFrame = Time.frameCount; Skip(); }
-                else if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !BlockerSelected()) Advance();   // the selected blocker takes Enter itself
+                else if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) && !BlockerSelected()) { EscFrame = Time.frameCount; Advance(); }   // the Enter that closes a line must not also press the screen behind (the city map launched a mission)   // the selected blocker takes Enter itself
             }
         }
     }

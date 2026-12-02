@@ -17,7 +17,7 @@ namespace Hardlight.Runtime
     {
         public static class OpeningLines
         {
-            public const string Contact = "... yo? You there? I'm patching you into the map now. Spooky J is at the garage. Get in your mech, we're going on an Uplink raid.";
+            public const string Contact = "... yo? You there? I'm patching you into the map now. Spooky J is at the garage. Get in your mech, we're going on a raid.";
             public const string NoMech = "No mech? I got a few spare frames. Pick one and hit EQUIP.";
             public const string GoodChoice = "Good choice. Talk to Dz33 to get your Netsight calibrated.";
             public const string Netsight = "Your AI implant is weak sauce. This is all I got for you. Equip all the powers you can — pick a slot on the left, then click a power to fit it. Press Tab in your mech to use them.";

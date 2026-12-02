@@ -17,6 +17,7 @@ namespace Hardlight.Sim
         public const float RingR = 7.3f;             // HEAVY: the reach ring on the walker's marker (the pile's reach from the mech's centre; a view reads it)
         public const float MissCount = 1f;           // HEAVY: Dz33's count after a Miss (the views'; the sim emits TutTick with it)
         public const float WalkerLeash = 90f;        // HEAVY: a walker knocked or strayed this far from the mech lifts off and another drops (past the whole beat path, so a walker on its way is never lifted)
+        public const float DroneDmgMul = 0.4f;       // SHOOT: the training drones' damage on top of DmgMul (a fresh pilot's first fight: kr0 2026-12-02 playtest, dead in 45 s)
         public const float DmgMul = 0.5f;            // the tutorial's State units deal half damage
         public const float BoxReach = RelayTune.Reach, BoxReachDy = RelayTune.ReachDy;   // HOLD E: the relay's reach (GDD-D207) ...
         public const float BoxHold = RelayTune.HoldTime;   // ... and its 2.5 s hold, kept on a let-go
@@ -209,8 +210,12 @@ namespace Hardlight.Sim
             if (s == TutStep.Shoot)
                 for (int k = 0; k < TutTune.Drones; k++)
                 {
-                    float off = (k == 0 ? -1f : 1f) * TutTune.DroneSpread;
-                    tutDrop(EnemyKind.Drone, 1, TutDroneX, TutDroneZ + off, TutDroneY);
+                {
+                    // in front of the pilot: the pair spreads across the line from the mech to the mark (never behind or to the side)
+                    float ox = TutDroneX - p.X, oz = TutDroneZ - p.Z, od = Math.Max(1f, (float)Math.Sqrt(ox * ox + oz * oz));
+                    float px = -oz / od, pz = ox / od, off = (k == 0 ? -1f : 1f) * TutTune.DroneSpread;
+                    tutDrop(EnemyKind.Drone, 1, TutDroneX + px * off, TutDroneZ + pz * off, TutDroneY);
+                }
                 }
             else if (s == TutStep.Heavy) { if (TutNoHeavy) { tutBegin(TutStep.Box); return; } p.Atb = Rules.AtbFill; tutWalker(); }
             else if (s == TutStep.Box) tutLiftWalkers();   // review minor 2: a walker left after the pass leaves the box to the pilot
@@ -226,7 +231,7 @@ namespace Hardlight.Sim
         Enemy tutDrop(EnemyKind kind, byte tut, float x, float z, float floorY)
         {
             var e = dropIn(kind, false, x, z, floorY);
-            e.Tut = tut; e.DmgMul *= TutTune.DmgMul;
+            e.Tut = tut; e.DmgMul *= TutTune.DmgMul * (kind == EnemyKind.Drone ? TutTune.DroneDmgMul : 1f);
             if (kind == EnemyKind.Walker) e.Hp = e.MaxHp = TutTune.WalkerHp;
             return e;
         }

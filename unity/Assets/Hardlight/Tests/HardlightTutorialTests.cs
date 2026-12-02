@@ -422,11 +422,11 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.VaultShut(band2));
         }
 
-        [Test] public void TrainingUnits_DealHalfDamage()
+        [Test] public void TrainingUnits_DealReducedDamage()
         {
             var r = At(TutStep.Shoot); Land(r);
             float normal = LevelScale.Dmg(r.Rules, r.LevelNo);
-            foreach (var d in Units(r, 1)) Assert.AreEqual(normal * TutTune.DmgMul, d.DmgMul, 1e-4f);
+            foreach (var d in Units(r, 1)) Assert.AreEqual(normal * TutTune.DmgMul * TutTune.DroneDmgMul, d.DmgMul, 1e-4f);
         }
 
         [Test] public void TrainingUnits_AreNoWaveUnits_AndNeverContest()
