@@ -623,7 +623,7 @@ namespace SailOut
                 GUI.color = old;
             }
             DrawMarks(sc, w, h);
-            if (failText != null && banner > 0f)
+            if (failText != null && banner > 0f && !SoGameHud.On)
             {
                 if (big == null)
                 {

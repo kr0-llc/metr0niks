@@ -373,7 +373,7 @@ namespace SailOut
 
         void OnGUI()
         {
-            if (cur == null) return;
+            if (cur == null || SoGameHud.On) return;
             var m = cur.Value;
             var keep = GUI.matrix; var keepC = GUI.color;
             float w = SoUi.Begin().x;

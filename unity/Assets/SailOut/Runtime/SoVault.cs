@@ -61,6 +61,9 @@ namespace SailOut
         public int Left { get { int n = 0; foreach (var v in vaults) if (!v.Opened) n++; return n; } }
         public string StripText => bound && !Sealed && Left > 0 ? "  ·  <color=#ffb340>" + Left + (Left == 1 ? " VAULT" : " VAULTS") + " LEFT</color>" : "";
         public Vector3 Door(int i) => vaults[i].Door;
+        public float Progress01(int i) => Mathf.Clamp01(vaults[i].Progress / HoldSeconds);   // U-3 (SoGameHud)
+        public bool InReachOf(int i) => !Sealed && Alive && !vaults[i].Opened && InReach(vaults[i]);
+        public string ToastNow => toastT > 0f ? toast : null;
         public Vector3 Forward(int i) => vaults[i].Fwd;
         public bool IsOpened(int i) => vaults[i].Opened;
         public int CamsStanding(int i) { int n = 0; foreach (var c in vaults[i].Cams) if (c != null && !c.Broken) n++; return n; }
@@ -424,7 +427,7 @@ namespace SailOut
 
         void OnGUI()
         {
-            if (!bound || !Mission || !Mech || Mission.RunId <= 0) return;
+            if (!bound || !Mission || !Mech || Mission.RunId <= 0 || SoGameHud.On) return;
             var keep = GUI.matrix; var keepC = GUI.color;
             var sz = SoUi.Begin(); float sc = Mathf.Max(0.5f, UnityEngine.Screen.height / 1080f);
             if (!Sealed && Alive)

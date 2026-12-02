@@ -304,7 +304,7 @@ namespace SailOut
         void OnGUI()
         {
             var cam = Camera.main; var mech = SoMaintDroid.Mech;
-            if (!cam || SoMaintDroid.All.Count == 0) return;
+            if (!cam || SoMaintDroid.All.Count == 0 || SoGameHud.On) return;
             var sz = SoUi.Begin();
             float s = Screen.height / 1080f;
             if (small == null) { small = new GUIStyle(SoUi.Small) { alignment = TextAnchor.MiddleCenter, fontSize = 18, fontStyle = FontStyle.Bold }; }

@@ -85,6 +85,7 @@ namespace SailOut
 
         void OnGUI()
         {
+            if (SoGameHud.On) return;   // U-3: the Uplink scene has the game HUD (SoGameHud)
             Styles();
             float s = Mathf.Max(1f, Screen.height / 1080f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
