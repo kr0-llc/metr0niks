@@ -21,6 +21,7 @@ namespace SailOut
         // The back gun (G, kr0 F2 2026-11-30): the FRAME's shoulder artillery as its own ability, a barrage of 3 lobs scattered round the aim point.
         public float BackCooldown = 9f, BackShells = 3, BackGap = 0.4f, BackScatter = 5f, BackRadius = 7f, BackDamage = 70f;
         public bool ShowPanel = true;
+        public bool Dummies = true;   // the training target row (B, and after a warp); off in the Uplink game scene (kr0 2026-12-02: no test dummies there)
         [System.NonSerialized] public bool TestSaw, TestHeavy, TestSwitch, TestTargets, TestBack;   // test seam, see SoMech
 
         enum Kind { Bullet, Rocket, Shell }
@@ -556,7 +557,7 @@ namespace SailOut
         {
             foreach (var t in targets) if (t) Destroy(t.gameObject);
             targets.Clear();
-            if (Mech.Move == SoMove.Fly) return;
+            if (!Dummies || Mech.Move == SoMove.Fly) return;
             float yaw = View ? View.eulerAngles.y : transform.eulerAngles.y;
             var basis = Quaternion.Euler(0f, yaw, 0f);
             if (!targetMat)
@@ -635,7 +636,7 @@ namespace SailOut
                 if (armed)
                 {
                     Line("G", "Back gun: shell barrage");
-                    Line("V / B", "Melee / new targets");
+                    Line(Dummies ? "V / B" : "V", Dummies ? "Melee / new targets" : "Melee");
                 }
                 Line("F5", "Frame: Bell-E / Basic / Breaker");
                 GUILayout.Space(4);

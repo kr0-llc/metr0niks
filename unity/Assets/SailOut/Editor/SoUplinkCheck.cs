@@ -357,7 +357,11 @@ namespace SailOut.EditorTools
                 if (finished) yield break;
                 if (m.PhaseName != "Charging" || !m.BossAlive) { Finish(false, $"at 100% with the boss alive the run should hold (phase {m.PhaseName}, boss alive {m.BossAlive})"); yield break; }
                 Log("CHARGED, KILL THE BOSS: the run holds at 100% while the boss lives");
-                tg.Hit(j.Hp - 100f, back, Vector3.zero);   // heavy 60%: into its last third
+                for (int i = 0; i < 12 && j.Hp > j.MaxHp / 3f; i++)   // heavy hits on its back (fresh each time: it turns) into its last third
+                {
+                    var bk = j.transform.position + Vector3.up * j.Height * 0.45f - j.transform.forward * j.Radius;
+                    tg.Hit(60f, bk, Vector3.zero);
+                }
                 Log($"BOSS hp {j.Hp:0}, phase {j.Phase}, enraged {j.Enraged}");
                 if (!j.Enraged) { Finish(false, "the boss did not enrage in its last third"); yield break; }
                 int called = j.CalledAlive;

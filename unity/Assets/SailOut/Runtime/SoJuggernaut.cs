@@ -21,7 +21,8 @@ namespace SailOut
         public string Name => "JUGGERNAUT";
         public float MaxHp => R.Health;
         public float Hp => target ? Mathf.Max(0f, target.Health) : landed ? 0f : R.Health;
-        public int Phase { get; private set; }
+        public int Phase => target ? R.Phase(target.Health, R.Health) : 0;   // read straight from its health, so a hit's phase shows the same frame
+        int phaseSeen;
         public bool Enraged => Phase >= 2;
         public bool Landed => landed;
         public bool Dead { get; private set; }
@@ -156,8 +157,8 @@ namespace SailOut
             }
             if (target && target.Health <= 0f) { Die(); return; }
             t += dt; moveT += dt; coreT -= dt;
-            int ph = R.Phase(target.Health, R.Health);
-            if (ph != Phase) { Phase = ph; Beat("phase " + ph, transform.position); if (Enraged) Beat("enrage", transform.position); }
+            int ph = Phase;
+            if (ph != phaseSeen) { phaseSeen = ph; Beat("phase " + ph, transform.position); if (Enraged) Beat("enrage", transform.position); }
             bool mechDown = SoHealth.Player && SoHealth.Player.Down;
 
             // the shoulder bash's closeness count (on the floor plan within 9 m, within 12 m of its height)

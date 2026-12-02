@@ -67,6 +67,7 @@ namespace SailOut.EditorTools
             m.KrewHolos = krew.Where(p => p.EndsWith("_holo.mat")).Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();
 
             m.JuggernautPrefab = BossPrefab();   // U-1: the boss's body, by asset path
+            NoDummies();                         // kr0 2026-12-02: the Uplink game has no training dummies (the Lab keeps them)
             int droids = levels.GetComponent<SoMaintDroidSet>()?.Items.Length ?? 0;
             EditorSceneManager.SaveScene(scene, ScenePath, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -81,6 +82,12 @@ namespace SailOut.EditorTools
             return p;
         }
 
+        static void NoDummies()
+        {
+            foreach (var b in Object.FindObjectsByType<SoBellE>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { b.Dummies = false; EditorUtility.SetDirty(b); }
+            foreach (var t in Object.FindObjectsByType<SoTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (t.name == "Target") Object.DestroyImmediate(t.gameObject);
+        }
+
         // U-1: wires the boss into the open Uplink scene without a full rebuild (the scene stays as it is, only the mission's prefab field changes).
         [MenuItem("Metr0niks/SailOut/Wire Juggernaut Into Uplink Scene")]
         public static string WireBoss()
@@ -89,6 +96,7 @@ namespace SailOut.EditorTools
             var m = Object.FindAnyObjectByType<SoUplinkMission>();
             if (!m) return "no SoUplinkMission in the open scene (open SailOutUplink.unity)";
             m.JuggernautPrefab = BossPrefab();
+            NoDummies();
             EditorUtility.SetDirty(m);
             EditorSceneManager.MarkSceneDirty(m.gameObject.scene);
             EditorSceneManager.SaveScene(m.gameObject.scene);
