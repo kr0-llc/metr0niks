@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
             "#" + Brand.WordmarkCaps,
             "HARDLIGHT RAID",
             "",
-            "#A GAME BY",
+            "#CONCEPT AND PRODUCTION",
             "kr" + Brand.PinkZero,
             "",
             "#WITH",
