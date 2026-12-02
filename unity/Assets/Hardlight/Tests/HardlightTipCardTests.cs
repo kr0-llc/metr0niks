@@ -373,6 +373,23 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheTipCard_AtItsLowPlace_ClearsTheBars_TheCastStrip_AndTheRadar()   // GDD-D253 review must-fix 1 (the TAB cap; free aim low left and low right)
+        {
+            foreach (var canvas in new[] { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) })
+            {
+                float floorY = -canvas.y * 0.5f + HlHud.HudBottom * 0.5f + TipCard.Height * 0.5f;
+                var keep = new[] { ("bars", HlHud.VitalsRect(canvas)), ("cast strip", HlHud.CastRect()), ("radar", MinimapRadar.RectIn(canvas)) };
+                foreach (var cross in new[] { new Vector2(0f, 0f), new Vector2(-canvas.x * 0.5f + 60f, -canvas.y * 0.5f + 160f), new Vector2(canvas.x * 0.5f - 60f, -canvas.y * 0.5f + 160f) })
+                    foreach (bool low in new[] { true, false })
+                    {
+                        var at = TipCard.ClearCorners(TipCard.Place(cross, null, floorY, low, out _), canvas);
+                        var card = new Rect(canvas.x * 0.5f + at.x - TipCard.Width * 0.5f, canvas.y * 0.5f + at.y - TipCard.Height * 0.5f, TipCard.Width, TipCard.Height);
+                        foreach (var (n, k) in keep) Assert.IsFalse(card.Overlaps(k), $"{canvas} cross {cross} low {low}: the card {card} over the {n} {k}");
+                    }
+            }
+        }
+
+        [Test]
         public void ThePodChip_StacksUnderTheTipCardsLowestPlace()   // GDD-D253 (kr0's sketch): tips and pods share the bottom centre
         {
             var chip = HlPodHud.ChipRect(1920f, 1080f);

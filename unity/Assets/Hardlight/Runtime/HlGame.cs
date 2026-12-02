@@ -444,7 +444,7 @@ namespace Hardlight.Runtime
                 run.Hud.SetModal(modal); loopHud.SetModal(modal);
                 Ui.MinimapRadar.Blocked = IsPaused || ended || (run.NetLive && RoomPaused);   // GDD-D253: the radar hides under a pause and the end card (the report and the splash hide the whole HUD)
             }
-            else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); CameraFor(Phase); MenuInput(k); }
+            else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); Ui.MinimapRadar.Blocked = false; CameraFor(Phase); MenuInput(k); }
             NetTick();
             AudioListener.volume = Feel.AudioGate.Listener(Volume);   // automated runs are silent unless METR0NIKS_AUDIO=1
             run.Chase.Sensitivity = MouseSensitivity; run.Chase.InvertY = InvertY; run.Chase.View = (CameraView)CameraIndex;

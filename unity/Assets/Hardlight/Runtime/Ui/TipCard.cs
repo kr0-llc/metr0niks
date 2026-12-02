@@ -153,13 +153,28 @@ namespace Hardlight.Runtime.Ui
 
         public static Vector2 Place(Vector2 cross, IList<Vector3> enemies, float floorY) => Place(cross, enemies, floorY, out _);
 
+        public const float CornerGap = 10f;
+        /// GDD-D253: the bars (with the TAB cap) sit bottom left and the minimap radar bottom right. A card whose foot comes down beside either
+        /// (centred canvas units, y up; `canvas` the HUD canvas size) slides sideways clear of it; between both it centres in the gap left.
+        public static Vector2 ClearCorners(Vector2 at, Vector2 canvas)
+        {
+            if (canvas.x <= 0f || canvas.y <= 0f) return at;
+            float foot = canvas.y * 0.5f + at.y - Height * 0.5f, half = canvas.x * 0.5f;
+            var v = HlHud.VitalsRect(canvas); var r = MinimapRadar.RectIn(canvas);
+            float lo = float.MinValue, hi = float.MaxValue;
+            if (foot < v.yMax + CornerGap) lo = v.xMax + CornerGap + Width * 0.5f - half;
+            if (foot < r.yMax + CornerGap) hi = r.xMin - CornerGap - Width * 0.5f - half;
+            if (lo > hi) return new Vector2((lo + hi) * 0.5f, at.y);
+            return new Vector2(Mathf.Clamp(at.x, lo, hi), at.y);
+        }
+
         public bool Visible => State.Visible && root.gameObject.activeSelf;
         public string Shown => State.Text;
 
         /// Returns true on the frame a tip appeared (the HUD plays the chime).
-        public bool Tick(string current, bool suppressed, float dt, Vector2 cross, IList<Vector3> enemies, float floorY, bool reduced = false, bool low = false)
+        public bool Tick(string current, bool suppressed, float dt, Vector2 cross, IList<Vector3> enemies, float floorY, bool reduced = false, bool low = false, Vector2 canvas = default)
         {
-            var at = Place(cross, enemies, floorY, low, out bool blocked);
+            var at = ClearCorners(Place(cross, enemies, floorY, low, out bool blocked), canvas);
             State.Step(current, suppressed || blocked, dt, reduced);
             bool on = State.Visible;
             if (root.gameObject.activeSelf != on) root.gameObject.SetActive(on);

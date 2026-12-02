@@ -1537,7 +1537,7 @@ namespace Hardlight.Runtime
             var cross = crosshair.anchoredPosition;
             float floorY = -((RectTransform)transform).rect.height * 0.5f + HudBottom * 0.5f + Ui.TipCard.Height * 0.5f;
             bool low = TipLow(r, m);   // P2 (GF-7): in a Liberation's zone the card sits at the screen's floor, off the zone's centre
-            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || !inMapOk || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced, low)) Feel.UiSfx.Play(Feel.Sfx.TipChime);
+            if (tipCard.Tick(cur, !tips.Enabled || tips.Hidden || !inMapOk || !playing, dt, cross, tipEnemies, floorY, Feel.FeelSettings.Reduced, low, ((RectTransform)transform).rect.size)) Feel.UiSfx.Play(Feel.Sfx.TipChime);   // GDD-D253: clear of the bars and the radar
             // the clock and the once-per-device mark run only while the card is on screen (not behind the map, a pause or an enemy)
             bool drawn = tipCard.Visible;
             if (drawn) tips.ConfirmShown();
