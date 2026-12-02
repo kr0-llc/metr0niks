@@ -442,6 +442,7 @@ namespace Hardlight.Runtime
                 ShowPause(IsPaused && !ended && !SettingsOpen);
                 bool modal = Ui.SettingsModal.HideHud(true, IsPaused, SettingsOpen, ended, run.NetLive && !RoomPaused);
                 run.Hud.SetModal(modal); loopHud.SetModal(modal);
+                Ui.MinimapRadar.Blocked = IsPaused || ended || (run.NetLive && RoomPaused);   // GDD-D253: the radar hides under a pause and the end card (the report and the splash hide the whole HUD)
             }
             else { ShowPause(false); run.Hud.SetModal(false); loopHud.SetModal(false); CameraFor(Phase); MenuInput(k); }
             NetTick();
