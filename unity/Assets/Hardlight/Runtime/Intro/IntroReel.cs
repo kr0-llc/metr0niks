@@ -111,90 +111,61 @@ namespace Hardlight.Runtime.Intro
 
         static Image Box(Transform p, string name, Color c, Vector2 pos, Vector2 size, Sprite s = null) => HlUi.Img(p, name, s, c, pos, size, new Vector2(0.5f, 0.5f));
 
-        /// A canon ad on a board: the art in a black ink frame (or a plain board when the art is missing).
-        static RectTransform Board(Transform p, string art, Vector2 pos, Vector2 size)
+        /// A painted plate (Scenario, ASSET-116) filling the 1920 x 1080 canvas with 8 % of room to move in; null art falls back to a dark card.
+        static (RectTransform rt, RawImage img) Plate(Transform p, string art)
         {
-            var frame = Box(p, "Board", PInk.Ink0, pos, size + new Vector2(16, 16)).rectTransform;
-            var go = new GameObject("Art", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(frame, false);
-            var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.sizeDelta = size;
+            var go = new GameObject("Plate", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(p, false);
+            var r = (RectTransform)go.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(1920f, 1080f) * 1.08f;
             var img = go.GetComponent<RawImage>(); img.raycastTarget = false;
             img.texture = Resources.Load<Texture2D>("Ui/Intro/" + art);
-            if (img.texture == null) img.color = StateRed;
-            return frame;
+            if (img.texture == null) img.color = PInk.Hex("15171f");
+            return (r, img);
         }
 
-        /// The far towers: dark blocks along the horizon with a few lit windows (seeded, the same every time).
-        static void Skyline(Transform p, int seed, float foot, Color tower, Color window)
+        /// A soft light on the plate at a point (0..1 across, 0..1 up of the plate), pulsing in time with its own phase.
+        static Image Light(RectTransform plate, Color c, Vector2 at, float size)
         {
-            var rnd = new System.Random(seed);
-            for (float x = -1150f; x < 1150f;)
+            var r = plate.sizeDelta;
+            return Box(plate, "Light", c, new Vector2((at.x - 0.5f) * r.x, (at.y - 0.5f) * r.y), new Vector2(size, size), IntroArt.Glow);
+        }
+
+        static Color A(Color c, float a) { c.a = a; return c; }
+
+        /// A slow push-in and drift of a plate over the beat (the camera move of a motion comic).
+        static void Move(RectTransform plate, float t, float len, float zoom0, float zoom1, Vector2 drift0, Vector2 drift1)
+        {
+            float u = Mathf.Clamp01(t / len), k = Mathf.Lerp(zoom0, zoom1, u);
+            plate.localScale = new Vector3(k, k, 1f);
+            plate.anchoredPosition = Vector2.Lerp(drift0, drift1, Mathf.SmoothStep(0f, 1f, u));
+        }
+
+        /// Rain over a plate: thin slanted streaks falling at their own speeds.
+        List<Action<float>> Rain(RectTransform s, int n, int seed)
+        {
+            var rnd = new System.Random(seed); var list = new List<Action<float>>();
+            for (int i = 0; i < n; i++)
             {
-                float w = 110f + (float)rnd.NextDouble() * 140f, h = 260f + (float)rnd.NextDouble() * 480f;
-                var b = Box(p, "Tower", tower, new Vector2(x + w / 2f, foot + h / 2f), new Vector2(w - 8f, h));
-                int lit = rnd.Next(2, 10);
-                for (int i = 0; i < lit; i++)
-                {
-                    float wx = ((float)rnd.NextDouble() - 0.5f) * (w - 30f), wy = ((float)rnd.NextDouble() - 0.5f) * (h - 40f);
-                    var c = window; c.a = 0.35f + 0.5f * (float)rnd.NextDouble();
-                    Box(b.rectTransform, "Window", c, new Vector2(wx, wy), new Vector2(8, 11));
-                }
-                x += w;
+                var d = Box(s, "Rain", new Color(0.75f, 0.85f, 0.95f, 0.16f), Vector2.zero, new Vector2(2, 40 + rnd.Next(40)));
+                d.rectTransform.localEulerAngles = new Vector3(0, 0, -10f);
+                float x = -1000f + 2000f * (float)rnd.NextDouble(), y0 = 1300f * (float)rnd.NextDouble(), v = 1000f + 600f * (float)rnd.NextDouble();
+                list.Add(t => { float y = Mathf.Repeat(y0 + v * t, 1300f); d.rectTransform.anchoredPosition = new Vector2(x + y * 0.18f, 650f - y); });
             }
-        }
-
-        /// A citizen: the figure, tinted grey, feet at pos (its pivot is the sprite centre, so it sits half its height up).
-        static Image Citizen(Transform p, Sprite s, Color c, Vector2 feet, float scale)
-        {
-            var size = new Vector2(s.rect.width, s.rect.height) * 1.6f * scale;
-            return Box(p, "Citizen", c, feet + new Vector2(0, size.y / 2f), size, s);
-        }
-
-        /// A child of a figure at a point of its sprite (0..1 across, 0..1 up).
-        static Image On(Image fig, string name, Sprite s, Color c, Vector2 at, Vector2 size)
-        {
-            var r = fig.rectTransform.rect.size;
-            return Box(fig.rectTransform, name, c, new Vector2((at.x - 0.5f) * r.x, (at.y - 0.5f) * r.y), size, s);
+            return list;
         }
 
         // ---- scene 1: the crowd on their phones, in the rain, under the State's boards
 
         RectTransform BuildCrowd()
         {
-            var s = Scene("Crowd");
-            Box(s, "Sky", PInk.Hex("4a5160"), Vector2.zero, new Vector2(2400, 1200), IntroArt.Sky);
-            Skyline(s, 11, -260f, Tower, Sodium);
-            Board(s, "state-smile", new Vector2(520, 250), new Vector2(520, 260));
-            Board(s, "state-faces", new Vector2(-520, 300), new Vector2(560, 140));
-            Box(s, "Street", PInk.Hex("2b2e36"), new Vector2(0, -420), new Vector2(2400, 340));
-            var walkers = new List<(Image fig, float x0, float v, float y, float ph)>();
-            var rnd = new System.Random(5);
-            (Color c, float y, float k, int n)[] rows = { (Grey0, -250f, 0.55f, 14), (Grey1, -320f, 0.78f, 10), (Grey2, -420f, 1.05f, 6) };
-            foreach (var row in rows)
-                for (int i = 0; i < row.n; i++)
-                {
-                    float x0 = -1050f + 2100f * (i + (float)rnd.NextDouble() * 0.6f) / row.n, v = (rnd.Next(2) == 0 ? -1f : 1f) * (18f + 22f * (float)rnd.NextDouble()) * row.k;
-                    var f = Citizen(s, IntroArt.Phone, row.c, new Vector2(x0, row.y), row.k);
-                    if (v < 0f) f.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-                    On(f, "Face", IntroArt.Glow, new Color(MegaCyan.r, MegaCyan.g, MegaCyan.b, 0.45f), IntroArt.PhoneFace, new Vector2(46, 46) * row.k);
-                    On(f, "Phone", null, MegaCyan, IntroArt.PhoneAt, new Vector2(9, 13) * row.k);
-                    walkers.Add((f, x0, v, row.y, (float)rnd.NextDouble() * 6f));
-                }
-            var rain = new List<(Image img, float x, float y0, float v)>();
-            for (int i = 0; i < 60; i++)
-            {
-                var r = Box(s, "Rain", new Color(0.75f, 0.82f, 0.9f, 0.18f), Vector2.zero, new Vector2(2, 34 + rnd.Next(30)));
-                r.rectTransform.localEulerAngles = new Vector3(0, 0, -12f);
-                rain.Add((r, -1000f + 2000f * (float)rnd.NextDouble(), 1200f * (float)rnd.NextDouble(), 900f + 500f * (float)rnd.NextDouble()));
-            }
+            var s = Scene("Crowd"); var (pl, _) = Plate(s, "crowd");
+            var rain = Rain(s, 70, 5);
+            var glows = new List<(Image g, float ph)>();
+            for (int i = 0; i < 7; i++) glows.Add((Light(pl, A(MegaCyan, 0.0f), new Vector2(0.06f + 0.14f * i, 0.16f + 0.03f * (i % 3)), 260f), i * 1.3f));
             posers.Add(t =>
             {
-                s.anchoredPosition = new Vector2(Mathf.Lerp(30f, -30f, t / IntroMachine.Times[0]), 0f);
-                foreach (var w in walkers)
-                {
-                    float x = Wrap(w.x0 + w.v * t, -1100f, 1100f), bob = Mathf.Abs(Mathf.Sin(t * 3.4f + w.ph)) * 3f;
-                    var r = w.fig.rectTransform; r.anchoredPosition = new Vector2(x, w.y + r.sizeDelta.y / 2f + bob);
-                }
-                foreach (var d in rain) d.img.rectTransform.anchoredPosition = new Vector2(d.x + Mathf.Repeat(d.y0 + d.v * t, 1200f) * 0.2f, 600f - Mathf.Repeat(d.y0 + d.v * t, 1200f));
+                Move(pl, t, IntroMachine.Times[0], 1f, 1.05f, new Vector2(40f, -6f), new Vector2(-40f, 6f));
+                foreach (var d in rain) d(t);
+                foreach (var g in glows) g.g.color = A(MegaCyan, 0.10f + 0.07f * Mathf.Sin(t * 2.2f + g.ph));   // the phones breathe
             });
             return s;
         }
@@ -203,31 +174,16 @@ namespace Hardlight.Runtime.Intro
 
         RectTransform BuildVisor()
         {
-            var s = Scene("Visor");
-            Box(s, "Room", Night, Vector2.zero, new Vector2(2400, 1400));
-            var visors = new List<(Image visor, Image halo, float ph)>();
-            for (int row = 0; row < 2; row++)
-                for (int col = 0; col < 4; col++)
-                {
-                    var at = new Vector2(-660f + col * 440f, 150f - row * 340f);
-                    var bay = Box(s, "Bay", PInk.Hex("232734"), at, new Vector2(400, 310));
-                    Box(bay.rectTransform, "Rim", PInk.Ink0, new Vector2(0, -150), new Vector2(400, 10));
-                    var halo = Box(bay.rectTransform, "Halo", MegaCyan, new Vector2(-30, 40), new Vector2(300, 260), IntroArt.Glow);
-                    var fig = Citizen(bay.rectTransform, IntroArt.Seated, Grey1, new Vector2(-10, -145), 1.15f);
-                    On(fig, "Cable", null, PInk.Hex("0c0d12"), IntroArt.SeatedHead + new Vector2(0f, 0.55f), new Vector2(4, 120));
-                    var visor = On(fig, "Visor", null, MegaCyan, IntroArt.SeatedHead + new Vector2(0.06f, 0.0f), new Vector2(30, 11));
-                    visors.Add((visor, halo, row * 1.7f + col * 0.9f));
-                }
+            var s = Scene("Visor"); var (pl, _) = Plate(s, "visor");
+            var lights = new List<(Image g, Color c, float ph)>();
+            Vector2[] at = { new Vector2(0.10f, 0.76f), new Vector2(0.33f, 0.70f), new Vector2(0.60f, 0.73f), new Vector2(0.88f, 0.75f), new Vector2(0.10f, 0.28f), new Vector2(0.33f, 0.27f), new Vector2(0.60f, 0.27f), new Vector2(0.88f, 0.26f) };
+            for (int i = 0; i < at.Length; i++) { var c = i % 2 == 0 ? MegaCyan : MegaMagenta; lights.Add((Light(pl, A(c, 0f), at[i], 360f), c, i * 1.7f)); }
+            var flash = Box(s, "Cut", Color.white, Vector2.zero, new Vector2(4000, 3000)); flash.color = A(Color.white, 0f);
             posers.Add(t =>
             {
-                float k = Mathf.Lerp(1f, 1.07f, t / IntroMachine.Times[1]); s.localScale = new Vector3(k, k, 1f);
-                foreach (var v in visors)
-                {
-                    float u = 0.5f + 0.5f * Mathf.Sin(t * 2.3f + v.ph);
-                    bool flick = Mathf.Repeat(t * 7f + v.ph * 3f, 1f) < 0.08f;   // a cut in the feed, now and then
-                    var c = Color.Lerp(MegaCyan, MegaMagenta, u); v.visor.color = flick ? Cream : c;
-                    c.a = flick ? 0.55f : 0.22f + 0.12f * u; v.halo.color = c;
-                }
+                Move(pl, t, IntroMachine.Times[1], 1.0f, 1.09f, new Vector2(-30f, 0f), new Vector2(30f, -10f));
+                foreach (var l in lights) { float u = 0.5f + 0.5f * Mathf.Sin(t * 2.3f + l.ph); l.g.color = A(Color.Lerp(l.c, MegaCyan, 1f - u), 0.14f + 0.18f * u); }
+                bool cut = Mathf.Repeat(t * 0.9f, 1f) < 0.04f; flash.color = A(MegaCyan, cut ? 0.12f : 0f);   // a cut in the feed, now and then
             });
             return s;
         }
@@ -235,105 +191,48 @@ namespace Hardlight.Runtime.Intro
         // ---- scene 3: the megacorp's kiosk under EMOTION CONTROL
 
         public const int Queue = 5;
-        public const float ServeFirst = 0.5f, ServeGap = 0.85f, Shuffle = 0.35f;
+        public const float ServeFirst = 0.5f, ServeGap = 0.85f;
         /// When the i-th citizen in the queue is served at the kiosk.
         public static float ServedAt(int i) => ServeFirst + i * ServeGap;
 
         RectTransform BuildDose()
         {
-            var s = Scene("Dose");
-            Box(s, "Sky", PInk.Hex("262838"), Vector2.zero, new Vector2(2400, 1200), IntroArt.Sky);
-            Skyline(s, 23, -230f, PInk.Hex("1b1d27"), MegaCyan);
-            Box(s, "BoardGlow", new Color(MegaMagenta.r, MegaMagenta.g, MegaMagenta.b, 0.3f), new Vector2(0, 250), new Vector2(1100, 600), IntroArt.Glow);
-            Board(s, "mega-pills", new Vector2(0, 250), new Vector2(760, 380));
-            Box(s, "Street", PInk.Hex("1d2029"), new Vector2(0, -420), new Vector2(2400, 340));
-            var kioskAt = new Vector2(-260, -250);
-            var kiosk = Box(s, "Kiosk", PInk.Hex("2b3040"), kioskAt + new Vector2(0, 150), new Vector2(200, 300));
-            Box(kiosk.rectTransform, "Rim", MegaCyan, new Vector2(0, 146), new Vector2(200, 8));
-            Box(kiosk.rectTransform, "Screen", new Color(MegaCyan.r, MegaCyan.g, MegaCyan.b, 0.8f), new Vector2(0, 70), new Vector2(150, 90));
-            Box(kiosk.rectTransform, "Slot", MegaMagenta, new Vector2(0, -30), new Vector2(90, 12));
-            var pill = Box(s, "Pill", PInk.Hex("ffd1ec"), Vector2.zero, new Vector2(32, 14), IntroArt.Pill);
-            Color[] pastel = { PInk.Hex("ffd1ec"), PInk.Hex("c9f6ff"), PInk.Hex("e6d4ff"), PInk.Hex("d9ffe9"), PInk.Hex("fff1c4") };
-            var people = new (Image fig, Image glow)[Queue];
-            for (int i = 0; i < Queue; i++)
-            {
-                var f = Citizen(s, IntroArt.Standing, i % 2 == 0 ? Grey1 : Grey2, Vector2.zero, 1f);
-                var g = On(f, "Calm", IntroArt.Glow, new Color(0, 0, 0, 0), IntroArt.StandingChest, new Vector2(90, 90));
-                people[i] = (f, g);
-            }
+            var s = Scene("Dose"); var (pl, _) = Plate(s, "dose");
+            var board = Light(pl, A(MegaMagenta, 0f), new Vector2(0.5f, 0.88f), 900f);
+            var kiosk = Light(pl, A(MegaCyan, 0f), new Vector2(0.52f, 0.48f), 420f);
+            var calm = Light(pl, A(PInk.Hex("ffd1ec"), 0f), new Vector2(0.80f, 0.40f), 480f);
             posers.Add(t =>
             {
-                float served = 0f; for (int j = 0; j < Queue; j++) served += Mathf.Clamp01((t - ServedAt(j)) / Shuffle);
-                for (int i = 0; i < Queue; i++)
-                {
-                    var (f, g) = people[i]; var r = f.rectTransform; float at = ServedAt(i), x, rot = 0f;
-                    if (t < at) x = kioskAt.x + 150f + Mathf.Max(0f, i - served) * 100f;   // waiting their turn, shuffling up as each is served
-                    else
-                    {
-                        float away = t - at;
-                        x = kioskAt.x + 150f - away * 150f;   // served: walks off past the kiosk, swaying, a soft pastel calm in the chest
-                        rot = Mathf.Sin(away * 2.6f + i) * 4f;
-                        var c = pastel[i % pastel.Length]; c.a = Mathf.Clamp01(away * 2f) * (0.45f + 0.15f * Mathf.Sin(away * 5f)); g.color = c;
-                    }
-                    if (t < at) g.color = new Color(0, 0, 0, 0);
-                    r.anchoredPosition = new Vector2(x, kioskAt.y + r.sizeDelta.y / 2f); r.localEulerAngles = new Vector3(0, 0, rot);
-                }
-                int last = -1; for (int j = 0; j < Queue; j++) if (t >= ServedAt(j)) last = j;
-                float since = last >= 0 ? t - ServedAt(last) : 99f;
-                pill.enabled = since < 0.32f;
-                if (pill.enabled) { pill.color = pastel[last % pastel.Length]; pill.rectTransform.anchoredPosition = kioskAt + new Vector2(0, 112f - since * 140f); }
+                Move(pl, t, IntroMachine.Times[2], 1.0f, 1.07f, new Vector2(30f, 0f), new Vector2(-30f, 0f));
+                board.color = A(MegaMagenta, 0.14f + 0.08f * Mathf.Sin(t * 3.1f));
+                kiosk.color = A(MegaCyan, 0.12f + 0.07f * Mathf.Sin(t * 4.4f + 1f));
+                calm.color = A(PInk.Hex("ffd1ec"), Mathf.Clamp01((t - 1f) * 0.5f) * (0.16f + 0.08f * Mathf.Sin(t * 2f)));   // the served walk off calm and glowing
             });
             return s;
         }
 
         // ---- scene 4: the State's eye over the crowd, a reticle on every head
 
-        public const int Watched = 9;
         public const float SweepFrom = -38f, SweepTo = 38f;
-        static readonly Vector2 EyeAt = new Vector2(0, 300);
 
         RectTransform BuildWatch()
         {
-            var s = Scene("Watch");
-            Box(s, "Sky", PInk.Hex("3a1d24"), Vector2.zero, new Vector2(2400, 1200), IntroArt.Sky);
-            Skyline(s, 37, -250f, PInk.Hex("1c1215"), Sodium);
-            Box(s, "EyeGlow", new Color(StateRed.r, StateRed.g, StateRed.b, 0.35f), EyeAt, new Vector2(900, 900), IntroArt.Glow);
-            Board(s, "state-eye", EyeAt, new Vector2(400, 400));
-            Box(s, "Street", PInk.Hex("231c20"), new Vector2(0, -420), new Vector2(2400, 340));
-            var beam = Box(s, "Beam", new Color(StateRed.r, StateRed.g, StateRed.b, 0.85f), EyeAt + new Vector2(0, -150), new Vector2(560, 800), IntroArt.Beam);
-            beam.rectTransform.pivot = new Vector2(0.5f, 1f);
-            var marks = new (Image fig, Image ret, Text id, float ang)[Watched];
-            var rnd = new System.Random(9);
-            for (int i = 0; i < Watched; i++)
-            {
-                float x = -840f + 1680f * (i + 0.5f) / Watched + (float)(rnd.NextDouble() - 0.5) * 60f;
-                bool phone = i % 3 != 1;
-                var f = Citizen(s, phone ? IntroArt.Phone : IntroArt.Standing, i % 2 == 0 ? Grey1 : Grey2, new Vector2(x, -400f), 0.95f);
-                if (phone) On(f, "Phone", null, MegaCyan, IntroArt.PhoneAt, new Vector2(9, 13));
-                var head = (phone ? IntroArt.PhoneFace : IntroArt.StandingHead) + new Vector2(0f, 0.08f);
-                var ret = On(f, "Lock", IntroArt.Reticle, StateRed, head, new Vector2(64, 64));
-                var id = HlUi.Label(ret.rectTransform, $"ID {4100 + rnd.Next(5800)} · LOGGED", 15, StateRed, new Vector2(0, 46), new Vector2(220, 20), TextAnchor.MiddleCenter, false, 1f);
-                var top = f.rectTransform.anchoredPosition + new Vector2(0, f.rectTransform.sizeDelta.y * 0.4f) - (EyeAt + new Vector2(0, -150));
-                marks[i] = (f, ret, id, Mathf.Atan2(top.x, -top.y) * Mathf.Rad2Deg);
-            }
+            var s = Scene("Watch"); var (pl, _) = Plate(s, "watch");
+            var eye = Light(pl, A(StateRed, 0f), new Vector2(0.52f, 0.88f), 520f);
+            var scan = Box(s, "Scan", A(StateRed, 0.22f), Vector2.zero, new Vector2(2600, 60));
+            var sweep = Box(s, "Sweep", A(StateRed, 0.10f), Vector2.zero, new Vector2(240, 1400));
             posers.Add(t =>
             {
-                float u = Mathf.Clamp01(t / (IntroMachine.Times[3] * 0.8f)), ang = Mathf.Lerp(SweepFrom, SweepTo, Mathf.SmoothStep(0f, 1f, u));
-                beam.rectTransform.localEulerAngles = new Vector3(0, 0, ang);
-                beam.color = new Color(StateRed.r, StateRed.g, StateRed.b, 0.6f + 0.25f * Mathf.Sin(t * 9f));
-                foreach (var m in marks)
-                {
-                    bool locked = ang >= m.ang;   // the beam has passed over them: locked and logged
-                    m.ret.enabled = locked; m.id.enabled = locked;
-                    float since = locked ? (ang - m.ang) / (SweepTo - SweepFrom) * IntroMachine.Times[3] : 0f;
-                    float k = locked ? Mathf.Lerp(1.8f, 1f, Mathf.Clamp01(since / 0.2f)) : 1f;
-                    m.ret.rectTransform.localScale = new Vector3(k, k, 1f);
-                }
+                Move(pl, t, IntroMachine.Times[3] + IntroMachine.Times[4], 1.0f, 1.12f, new Vector2(0f, -10f), new Vector2(0f, 30f));
+                eye.color = A(StateRed, 0.22f + 0.12f * Mathf.Sin(t * 5f));
+                float u = Mathf.Clamp01(t / IntroMachine.Times[3]);
+                scan.rectTransform.anchoredPosition = new Vector2(0f, Mathf.Lerp(520f, -420f, Mathf.Repeat(u * 1.6f, 1f)));   // the State's scan line sweeping the street
+                sweep.rectTransform.anchoredPosition = new Vector2(Mathf.Lerp(-900f, 900f, u), -380f);
+                sweep.color = A(StateRed, 0.08f + 0.06f * Mathf.Sin(t * 9f));
             });
             return s;
         }
 
-        static float Wrap(float x, float lo, float hi) => lo + Mathf.Repeat(x - lo, hi - lo);
 
         // ---- playing
 
