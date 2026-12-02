@@ -20,7 +20,7 @@ namespace SailOut
         public const float Height = 4f, BreakerH = 4.05f;   // SailOut's mech height; the Breaker's built height in rig units (Hardlight ActorViews.BreakerHeight)
         public static readonly string[] Words = { "bell-e", "basic", "breaker" };
         static readonly string[] Labels = { "Bell-E", "FRAME Basic", "Breaker" };
-        static readonly string[] Subs = { "FRAME  ·  Breaker feel", "FRAME  ·  unarmed", "Hardlight  ·  unarmed" };
+        static readonly string[] Subs = { "FRAME  ·  Breaker feel", "FRAME  ·  unarmed", "Hardlight  ·  minigun + pile-bunker" };
 
         public static SoFrames Instance { get; private set; }
         public string Label => Labels[(int)Current];
@@ -80,6 +80,7 @@ namespace SailOut
             if (f == SoFrame.Breaker) EnsureBreaker();
             if (breakerView) breakerView.SetActive(f == SoFrame.Breaker && breaker);
             Mech.Armed = f == SoFrame.BellE;
+            if (f == SoFrame.Breaker && !GetComponent<SoBreakerArms>()) gameObject.AddComponent<SoBreakerArms>().Mech = Mech;   // U-2: the Breaker's starter kit
             var anim = f == SoFrame.BellE ? BellAnim : f == SoFrame.Basic ? BasicAnim : null;
             Mech.Rebind(anim);
             var fx = f == SoFrame.BellE ? BellBody : f == SoFrame.Basic ? BasicBody : breakerView;
@@ -174,7 +175,10 @@ namespace SailOut
             breaker.aimPitch = Mech.View ? Mathf.DeltaAngle(0f, Mech.View.eulerAngles.x) : 0f;
             breaker.grounded = Mech.Move == SoMove.Ground;
             breaker.jetting = Mech.Move == SoMove.Fly || (Mech.Move == SoMove.Air && (Mech.Dashing || Mech.JetLeft > Mech.JetCooldown - 0.45f));
-            breaker.firing = false; breaker.charge = 0f; breaker.strike = 0f;
+            var arms = SoBreakerArms.Instance;   // U-2: the arms drive the view's gun, wind-back and lance
+            breaker.firing = arms && arms.Firing;
+            breaker.charge = arms ? (arms.RingActive ? Mathf.Clamp01(arms.RingT / SoLockRules.Window) : Mathf.MoveTowards(breaker.charge, 0f, 6f * Time.deltaTime)) : 0f;
+            breaker.strike = arms ? arms.Strike : 0f;
         }
     }
 }
