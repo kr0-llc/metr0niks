@@ -420,6 +420,7 @@ namespace SailOut.EditorTools
             AddEdges(root);   // far ring, ToneHoloAds, TameWater (PinGlow), the wide city floor
             LightAds();       // PinGlow for every Advert* poster
             SoDressGround.Run(root);   // A-5 floors, A-6 sign, C-8 ground detail (new Dress/SoDressGround.cs), before Slim so it merges
+            SoDressOverpass.Run(root);   // C-6 overpass dress (Dress/SoDressOverpass.cs), before Slim so it merges
             Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             AddVaults(root);  // V-1: four State vaults with their cameras
             AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
