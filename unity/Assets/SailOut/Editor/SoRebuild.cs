@@ -419,8 +419,8 @@ namespace SailOut.EditorTools
             StripTopDown(root);
             AddEdges(root);   // far ring, ToneHoloAds, TameWater (PinGlow), the wide city floor
             LightAds();       // PinGlow for every Advert* poster
-            Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             SoDressGround.Run(root);   // A-5 floors, A-6 sign, C-8 ground detail (new Dress/SoDressGround.cs), before Slim so it merges
+            Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             AddVaults(root);  // V-1: four State vaults with their cameras
             AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
             EditorSceneManager.SaveScene(scene, M1Path);
@@ -1154,8 +1154,8 @@ namespace SailOut.EditorTools
             tm.font = font; tm.text = "CYBERBR<color=#ff4f9a>0</color>"; tm.richText = true; tm.fontStyle = FontStyle.Bold; tm.fontSize = 64; tm.characterSize = SignChar;
             tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = new Color(0.25f, 0.95f, 1f);
             tgo.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-            var lt = new GameObject("Sign light").AddComponent<Light>(); lt.transform.SetParent(g0, false); lt.transform.localPosition = new Vector3(0, sy, 3f);
             SoDressGround.DepthTestSign(tgo);   // A-6: depth-tested, back-culled text instead of the GUI shader
+            var lt = new GameObject("Sign light").AddComponent<Light>(); lt.transform.SetParent(g0, false); lt.transform.localPosition = new Vector3(0, sy, 3f);
             lt.type = LightType.Point; lt.color = new Color(1f, 0.31f, 0.6f); lt.range = 16f; lt.intensity = 6f; lt.shadows = LightShadows.None;
             // the hologram
             var holo = AssetDatabase.LoadAssetAtPath<GameObject>(HoloPath);
