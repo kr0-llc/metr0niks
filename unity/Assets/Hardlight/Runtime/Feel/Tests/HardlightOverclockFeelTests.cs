@@ -240,7 +240,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheChips_DoNotOverlapTheVitals_TheComms_OrThePartnerCard_At1080pAnd720p()
         {
-            var vitals = TopLeft(new Vector2(40, -36), new Vector2(470, 210));
+            var vitals = new Rect(HlHud.VitalsX, HlHud.VitalsBottom - 1080f, HlHud.VitalsW, HlHud.VitalsH);   // GDD-D253: bottom left (here in top-left coordinates)
             var comms = TopLeft(CommsCard.At, new Vector2(CommsCard.Width, CommsCard.Height));
             var partner = TopLeft(PartnerCard.At, PartnerCard.Size);                   // UI S4: the real co-op card, right of the bars
             foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
@@ -249,7 +249,7 @@ namespace Hardlight.Tests
                 for (int slot = 0; slot < EffectChips.Capacity; slot++)
                 {
                     var chip = Scaled(EffectChips.RectOf(slot), k);
-                    foreach (var other in new[] { vitals, comms }) Assert.IsFalse(chip.Overlaps(Scaled(other, k)), wh + " chip " + slot + " hits " + other);
+                    foreach (var other in new[] { vitals, comms, partner }) Assert.IsFalse(chip.Overlaps(Scaled(other, k)), wh + " chip " + slot + " hits " + other);
                     Assert.Less(chip.xMax, wh.x * 0.5f, "left of the centre");
                 }
                 Assert.IsFalse(Scaled(comms, k).Overlaps(Scaled(partner, k)), wh + " comms clear of the partner card");

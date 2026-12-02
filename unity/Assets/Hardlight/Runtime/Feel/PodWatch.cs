@@ -23,6 +23,9 @@ namespace Hardlight.Runtime.Feel
         public static readonly float HudTopLeftH = -Ui.CommsCard.At.y + Ui.CommsCard.Height + ArrowRoom;
         public static readonly float PartnerL = Ui.PartnerCard.At.x - 14f, PartnerR = Ui.PartnerCard.At.x + Ui.PartnerCard.Size.x + 14f;
         public static readonly float PartnerH = -Ui.PartnerCard.At.y + Ui.PartnerCard.Size.y + ArrowRoom;
+        // GDD-D253: the vitals and cast strip bottom left, the minimap radar bottom right: an arrow low on the screen beside them rises over them
+        public static readonly float BottomLeftW = HlHud.VitalsX + HlHud.VitalsW + 14f, BottomLeftH = HlHud.VitalsBottom + HlHud.VitalsH + ArrowRoom;
+        public static readonly float RadarW = Ui.MinimapRadar.Margin + Ui.MinimapRadar.Size + 14f, RadarH = Ui.MinimapRadar.Margin + Ui.MinimapRadar.Size + ArrowRoom;
         // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
         public static readonly float ScrapL = Mathf.Max(HlHud.ScrapW, Ui.CrackdownStrip.W) + 40f + 14f;              // px in from the right edge
         public static readonly float ScrapTopY = Ui.CrackdownStrip.Top - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top (the Crackdown strip sits above the count, GDD-D137)
@@ -171,6 +174,8 @@ namespace Hardlight.Runtime.Feel
             if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
             if (!onScreen && pos.x > PartnerL * k && pos.x < PartnerR * k && pos.y > h - PartnerH * k) pos.y = h - PartnerH * k;   // and below the partner card (co-op; harmless solo)
             if (!onScreen && pos.x > w - ScrapL * k && pos.y < h - ScrapTopY * k && pos.y > h - ScrapFootY * k) pos.y = h - ScrapFootY * k;   // and off the scrap count
+            if (!onScreen && pos.x < BottomLeftW * k && pos.y < BottomLeftH * k) pos.y = BottomLeftH * k;     // and over the vitals (GDD-D253)
+            if (!onScreen && pos.x > w - RadarW * k && pos.y < RadarH * k) pos.y = RadarH * k;               // and over the minimap radar (GDD-D253)
             if (!onScreen && keepOut.width > 0f && pos.x > keepOut.xMin - ArrowRoom * k && pos.x < keepOut.xMax + ArrowRoom * k
                 && pos.y > keepOut.yMin - ArrowRoom * k && pos.y < keepOut.yMax + (ArrowRoom + LabelDrop) * k)
                 pos.y = keepOut.yMin - ArrowRoom * k;   // and out of the beat band: below it (an arrow just above it would hang its label in it)

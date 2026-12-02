@@ -12,15 +12,16 @@ namespace Hardlight.Runtime.Feel
     public sealed class HlPodHud : MonoBehaviour
     {
         const int MaxArrows = 8;
-        // the pod chip, in 1080 p canvas units: 540 x 44 in the bottom-right corner, right of the Shoulder chip (which ends at x 1329 at 1080 p); the scrap panel sits above
-        public const float ChipW = 540f, ChipH = 44f, ChipRight = 30f, ChipBottom = 14f;
+        // the pod chip, in 1080 p canvas units: 540 x 44 at the bottom centre (GDD-D253, kr0's sketch: tips and pods bottom centre; the radar took the
+        // bottom-right corner), under the tip card's floor (HlHud.HudBottom: the card never goes below y 120) and clear below the cast strip's row
+        public const float ChipW = 540f, ChipH = 44f, ChipBottom = 14f;
         /// The central view that must stay clear (a fraction of the screen, centred).
         public const float SafeW = 0.6f, SafeH = 0.6f;
         /// The chip's rectangle for a canvas of this pixel size (origin bottom left, y up).
         public static Rect ChipRect(float w, float h)
         {
             float k = h / 1080f;
-            return new Rect(w - (ChipRight + ChipW) * k, ChipBottom * k, ChipW * k, ChipH * k);
+            return new Rect(w * 0.5f - ChipW * 0.5f * k, ChipBottom * k, ChipW * k, ChipH * k);
         }
         public static Rect SafeRect(float w, float h) => new Rect(w * (1 - SafeW) * 0.5f, h * (1 - SafeH) * 0.5f, w * SafeW, h * SafeH);
         Text line, lost, lostShadow;
@@ -57,11 +58,11 @@ namespace Hardlight.Runtime.Feel
             var back = new GameObject("LineBack", typeof(RectTransform), typeof(Image));
             back.transform.SetParent(transform, false);
             lineBack = back.GetComponent<Image>(); lineBack.raycastTarget = false; lineBack.color = new Color(0.10f, 0.09f, 0.16f, 0.62f);
-            // a chip in the bottom-right corner, right of the hand and under the scrap panel: never in the central view
-            var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(1, 0);
-            br.anchoredPosition = new Vector2(-ChipRight, ChipBottom); br.sizeDelta = new Vector2(ChipW, ChipH);
-            line = Label("PodLine", 28, new Vector2(-ChipRight - 14, ChipBottom), TextAnchor.MiddleRight);
-            line.rectTransform.anchorMin = line.rectTransform.anchorMax = line.rectTransform.pivot = new Vector2(1, 0);
+            // a chip at the bottom centre, under the tip card's floor: never in the central view (GDD-D253 layout)
+            var br = lineBack.rectTransform; br.anchorMin = br.anchorMax = br.pivot = new Vector2(0.5f, 0);
+            br.anchoredPosition = new Vector2(0f, ChipBottom); br.sizeDelta = new Vector2(ChipW, ChipH);
+            line = Label("PodLine", 28, new Vector2(0f, ChipBottom), TextAnchor.MiddleCenter);
+            line.rectTransform.anchorMin = line.rectTransform.anchorMax = line.rectTransform.pivot = new Vector2(0.5f, 0);
             line.rectTransform.sizeDelta = new Vector2(ChipW - 28, ChipH);
             line.resizeTextForBestFit = true; line.resizeTextMinSize = 20; line.resizeTextMaxSize = 28; line.horizontalOverflow = HorizontalWrapMode.Wrap;  // 28 pt when it fits, shrinks for the long expiry line
             lostShadow = Label("PodLostShadow", 44, new Vector2(-42, LostY - 2f), TextAnchor.MiddleRight);

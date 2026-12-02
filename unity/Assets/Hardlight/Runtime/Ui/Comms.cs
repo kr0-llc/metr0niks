@@ -533,14 +533,15 @@ namespace Hardlight.Runtime.Ui
     {
         public const float Width = 640f, Height = 104f;
         public const float PortraitSize = 88f, Inset = 8f, TextX = Inset + PortraitSize + 14f, SlideIn = 28f;
-        /// The lowest the card goes (UI S4): top left under the cast list (to -376), the condition tag (to -414) and both active-effects chips
-        /// (EffectChips, to -526); the keep-outs (PodWatch) use it. The card rides up under what is shown (TopFor).
-        public static readonly Vector2 At = new Vector2(40f, -530f);
+        /// Where the card sits (GDD-D253 moved the bars and the cast list bottom left): the top-left column under the co-op partner card (to -180)
+        /// and both active-effects chips (EffectChips, to -304), and under the boss bar's home band (BossBarPlace.TopFromTop + BarH, to -374) which
+        /// its 640 px width would reach; the keep-outs (PodWatch) use it. One place now, whatever the chips (TopFor).
+        public static readonly Vector2 At = new Vector2(40f, -384f);
         /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
         /// QA U2: while a boss is up the card shrinks to this (about 450 x 73, top left kept) so it stops covering the ground warnings in the left middle.
         public const float BossScale = 0.7f;
         public static float ScaleFor(bool bossUp) => bossUp ? BossScale : 1f;
-        public static float TopFor(int effects) => effects <= 0 ? -420f : effects == 1 ? -476f : At.y;
+        public static float TopFor(int effects) => At.y;
 
         readonly RectTransform root; readonly Text text, name, initials; readonly Image cursor, nameTag; readonly RawImage portrait;
         readonly TipCardState state = new TipCardState();

@@ -27,14 +27,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Panels_AreTheStackTheStripTheCrackdownColumnAndThePodChip()
+        public void Panels_AreTheColumnTheStripTheCrackdownColumnThePodChipTheVitalsTheCastStripAndTheRadar()
         {
             var p = Panels();
-            Assert.AreEqual(4, p.Count);
-            Assert.IsTrue(p[0].Contains(new Vector2(200f, 1000f)), "the vitals");
+            Assert.AreEqual(7, p.Count);
+            Assert.IsTrue(p[0].Contains(new Vector2(200f, 1000f)), "the top-left column (partner card, effects, comms)");
+            Assert.IsTrue(p[0].Contains(new Vector2(600f, 1080f - 470f)), "down to the comms card");
             Assert.IsTrue(p[1].Contains(new Vector2(960f, 1040f)), "the objective strip");
             Assert.IsTrue(p[2].Contains(new Vector2(1800f, 1000f)), "the Crackdown plate");
-            Assert.IsTrue(p[3].Contains(new Vector2(1700f, 30f)), "the pod chip");
+            Assert.IsTrue(p[3].Contains(new Vector2(960f, 30f)), "the pod chip, bottom centre (GDD-D253)");
+            Assert.IsTrue(p[4].Contains(new Vector2(200f, 200f)), "the vitals, bottom left (GDD-D253)");
+            Assert.IsTrue(p[5].Contains(new Vector2(600f, 85f)), "the cast strip under them");
+            Assert.IsTrue(p[6].Contains(new Vector2(1760f, 170f)), "the minimap radar, bottom right");
             foreach (var r in p) Assert.IsFalse(r.Contains(new Vector2(960f, 540f)), "never the middle of the frame");
         }
 

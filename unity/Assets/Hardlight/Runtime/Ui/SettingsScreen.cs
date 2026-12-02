@@ -26,6 +26,8 @@ namespace Hardlight.Runtime.Ui
         public Button Invert { get; private set; }
         public Button Tips { get; private set; }
         public Button Reduced { get; private set; }
+        /// GDD-D253: the Radar chip on the DISPLAY page.
+        public Button Radar { get; private set; }
         public Button Back { get; private set; }
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
         /// GDD-D192: the two language chips (ENGLISH, ESPAÑOL), in Lang order.
@@ -99,6 +101,7 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetScale(k), 28); }
             y -= 76; Row(card, "set.distance", y);
             for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetDistance(k), 28); }
+            y -= 76; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
             LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 72), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
             y -= 132; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
             y -= 72; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
@@ -166,6 +169,7 @@ namespace Hardlight.Runtime.Ui
             EffectsVol.SetValueWithoutNotify(ToPercent(game.Effects)); effectsV.text = Percent(ToPercent(game.Effects));
             Mouse.SetValueWithoutNotify(MousePercent(game.MouseSensitivity)); mouseV.text = Percent(MousePercent(game.MouseSensitivity));
             HlUi.SetText(Invert, OnOff(game.InvertY)); HlUi.SetText(Tips, OnOff(TipSettings.Show)); HlUi.SetText(Reduced, OnOff(FeelSettings.Reduced));
+            HlUi.SetText(Radar, OnOff(RadarSettings.On));
             HlUi.SetText(VSync, OnOff(Diag.DisplaySettings.VSync)); HlUi.SetText(FpsMonitor, OnOff(Diag.DiagSettings.Overlay)); HlUi.SetText(PerfLog, OnOff(Diag.DiagSettings.Log));
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
@@ -199,6 +203,7 @@ namespace Hardlight.Runtime.Ui
         public void SetTips(bool on) { TipSettings.Show = on; Refresh(); }
         public void SetReduced(bool on) { FeelSettings.Reduced = on; PlayerPrefs.SetInt(FeelSettings.Key, on ? 1 : 0); Refresh(); }
         // DISPLAY: each switch is main's own setting (it writes its key and applies at once)
+        public void SetRadar(bool on) { RadarSettings.On = on; Refresh(); }   // GDD-D253
         public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
         public void SetDistance(int i) { Diag.DisplaySettings.RenderDistance = Diag.DisplaySettings.Distances[Mathf.Clamp(i, 0, RenderDistances.Length - 1)]; Refresh(); }

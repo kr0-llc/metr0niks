@@ -331,13 +331,13 @@ namespace Hardlight.Tests
         public void PodArrowUpLeftSitsBelowTheTopLeftStack()
         {
             Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(-400, 1500, 30), 1920, 1080, 190, out var pos, out _));
-            Assert.LessOrEqual(pos.y, 1080f - 438f - 30f, "the stack ends at y 438 (Comms); the arrow keeps half its size clear");
+            Assert.LessOrEqual(pos.y, 1080f - 488f - 30f, "the column ends at y 488 (Comms, GDD-D253); the arrow keeps half its size clear");
         }
 
         [Test]
         public void PodArrowOnTopEdgeSitsBelowThePartnerCard()
         {
-            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(300, 2000, 30), 1920, 1080, 190, out var pos, out _));
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(-1680, 1940, 30), 1920, 1080, 190, out var pos, out _));   // it meets the top edge at x 300, over the card (top left since GDD-D253)
             Assert.Greater(pos.x, Hardlight.Runtime.Ui.PartnerCard.At.x, "the arrow lands under the co-op card's span");
             float cardFoot = -Hardlight.Runtime.Ui.PartnerCard.At.y + Hardlight.Runtime.Ui.PartnerCard.Size.y;
             Assert.LessOrEqual(pos.y, 1080f - cardFoot - 30f, "half an arrow clear of the card's foot");

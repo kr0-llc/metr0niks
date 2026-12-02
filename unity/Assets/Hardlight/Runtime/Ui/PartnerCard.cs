@@ -15,8 +15,8 @@ namespace Hardlight.Runtime.Ui
     {
         public static readonly Color Guest = PInk.Cyan, Host = PInk.Orange;
         public static Color SlotColour(int slot) => slot == 0 ? Host : Guest;      // P1 orange, P2 cyan
-        /// UI build S2: the card sits right of the vitals panel (top-left corner, canvas units), compact, so the top-left stack stays short.
-        public static readonly Vector2 At = new Vector2(HlHud.VitalsX + HlHud.VitalsW + 16f, -HlHud.VitalsTop), Size = new Vector2(300f, 150f);
+        /// GDD-D253: the card heads the top-left column (canvas units from the top-left corner), the effects and comms under it; the bars moved bottom left.
+        public static readonly Vector2 At = new Vector2(HlHud.VitalsX, -30f), Size = new Vector2(300f, 150f);
 
         // set by the game from the feed
         public string[] Names = new string[0]; public int[] Pings = new int[0];

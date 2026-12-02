@@ -33,16 +33,21 @@ namespace Hardlight.Runtime
         readonly bool?[] shownLit = new bool?[Loadout.HandSize];
         readonly float[] tickXs = new float[Loadout.HandSize]; readonly bool[] tickOpen = new bool[Loadout.HandSize]; bool tickKeysDirty;
         public static readonly Color CardIdle = new Color(0.62f, 0.6f, 0.56f);
-        public const float HudBottom = 240f, HudTopLeftW = 540f, HudTopLeftH = 560f;   // px at 1080 p: the tip card's floor, and the top-left stack (bars, cast list, condition, effects, comms)
+        public const float HudBottom = 240f, HudTopLeftW = 680f, HudTopLeftH = 500f;   // px at 1080 p: the tip card's floor, and the top-left column (partner card, effects, comms; GDD-D253 moved the bars bottom left)
         // The vitals (UI S4, kr0's 11-16 canon hud-v1): no panel. Three outlined bars top left, each with its word on the left and its number on the
         // right: ARMOUR (pink), HEAT (orange, LOCKED n s), the slim unlabelled heavy line under heat, BANDWIDTH (cyan, ten segments) with a ▼
         // marker over it at each open slot's cost, labelled with the slot's key; the TAB cap at the end of the Bandwidth number. Rows are top edges
-        // from the block's top. Under it the cast list (CastTop): [1] [2] [3] powers with their cost, [R] TRACE, [Q] the shoulder.
-        public const float VitalsX = 40f, VitalsTop = 30f, VitalsW = 490f, VitalsH = 150f;
+        // from the block's top. Under it the cast strip (CastBottom): [1] [2] [3] powers with their cost, [R] TRACE, [Q] the shoulder, in one row.
+        // GDD-D253 (kr0's layout sketch, 2026-12-02): the block sits bottom left (VitalsBottom up from the canvas foot) to make room for the radar
+        // bottom right; VitalsTop is the same block's top edge down from the top of a 1080-tall canvas (16:9), kept for readers that count from the top.
+        public const float VitalsX = 40f, VitalsBottom = 138f, VitalsW = 490f, VitalsH = 150f;
+        public const float VitalsTop = 1080f - VitalsBottom - VitalsH;
         public const float WordW = 146f, BarX = 150f, BarW = 210f, BarH = 30f, NumX = 368f, NumW = 54f, CapX = 424f;
         public const float RowArmour = -4f, RowHeat = -42f, RowHeavy = -78f, RowBw = -112f, RowHeader = RowArmour;
         public const int Segments = 10;
-        public const float CastTop = -196f, CastStep = 37f, CastH = 32f, CastW = 300f;   // canvas units from the top: the cast list
+        public const float CastBottom = 72f, CastH = 32f, CastW = 300f, CastGap = 22f, CastStripW = 860f;   // GDD-D253: the cast strip under the bars, one row from VitalsX (a row's word box CastW; CastStripW the band it may fill)
+        /// The cast strip's band in canvas units (bottom-left origin), clear above the bottom-centre pod chip (HlPodHud.ChipRect).
+        public static Rect CastRect() => new Rect(VitalsX, CastBottom, CastStripW, CastH);
         public const float ScrapTop = Ui.CrackdownStrip.Top + Ui.CrackdownStrip.Head, ScrapW = Ui.CrackdownStrip.W, ScrapH = 70f;   // feedback 6ae4c2f1: one column, the scrap plate as wide as the Crackdown plate;   // the Crackdown strip at the top right and the scrap count (a gear and the number) under it (kr0 2026-11-23)
         public const float ComboGap = 20f, ComboHead = 65f;   // the COMBO word's top above the combo root (its label sits at y +30, 60 pt tall)
         public static float ComboY => -(ScrapTop + ScrapH + ComboGap + ComboHead);   // the combo sits under the Crackdown and scrap column (play pass 2026-11-30)
@@ -87,6 +92,8 @@ namespace Hardlight.Runtime
         Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
         Ui.CommsCard comms;
         Ui.EffectsRow effects; Image heatGlow;
+        Ui.MinimapRadar radar;                            // GDD-D253: Krew Ears, bottom right
+        public Ui.MinimapRadar Radar => radar;
         Ui.AlertLevelPanel alertLevel;                    // GDD-D234: the Alert Level panel over the scrap count (was the Crackdown strip)
         public Ui.AlertLevelPanel AlertLevel => alertLevel;
         Ui.AlertLevelBeat alertBeat;                      // GDD-D234 juice: the level-up beat, the eased fill, the x2 tick
@@ -178,7 +185,7 @@ namespace Hardlight.Runtime
         {
             var l = new List<(string, string, bool)>(); var order = new List<int>();
             for (int i = 0; i < CastRows; i++) if (castRow[i].gameObject.activeSelf) order.Add(i);
-            order.Sort((a, b) => castRow[b].anchoredPosition.y.CompareTo(castRow[a].anchoredPosition.y));
+            order.Sort((a, b) => castRow[a].anchoredPosition.x.CompareTo(castRow[b].anchoredPosition.x));   // GDD-D253: left to right
             foreach (int i in order) l.Add((castKey[i].text, castWord[i].text, castGroup[i].alpha < 0.99f));
             return l;
         }
@@ -227,7 +234,7 @@ namespace Hardlight.Runtime
                 lowEdge.gameObject.SetActive(false);
             }
             // the vitals (UI S4, canon hud-v1): no panel; three outlined bars with their words and numbers, the ▼ markers over Bandwidth
-            var p1 = Img(combatRoot, "P1", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, -VitalsTop), new Vector2(VitalsW, VitalsH), new Vector2(0, 1));
+            var p1 = Img(combatRoot, "P1", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, VitalsBottom), new Vector2(VitalsW, VitalsH), new Vector2(0, 0));   // GDD-D253: bottom left
             p1Root = p1.rectTransform;
             pilotTag = Label(p1Root, "P1", shout, 30, Ui.PartnerCard.SlotColour(0), Vector2.zero, 2f);
             SideText(pilotTag, new Vector2(0, 1), new Vector2(56, BarH), new Vector2(CapX, RowArmour), TextAnchor.MiddleLeft); pilotTag.gameObject.SetActive(false);
@@ -432,6 +439,7 @@ namespace Hardlight.Runtime
             scrap = Label(sp.rectTransform, "0", shout, 36, Color.white, new Vector2(35, 0), 2.5f); scrap.rectTransform.sizeDelta = new Vector2(ScrapW - 90, ScrapH); scrap.alignment = TextAnchor.MiddleRight;
             alertLevel = Ui.AlertLevelPanel.Build(scrapRoot, shout);   // GDD-D234: a child of the scrap count (above it), so the map hides both
             alertBeat = new Ui.AlertLevelBeat(alertLevel);
+            radar = Ui.MinimapRadar.Build(combatRoot, letter); Gate(1, radar.Root);   // GDD-D253: the minimap radar bottom right; it rides the scrap reveal (First Light's SHOOT)
 
             // title card
             titleRoot = Node(transform, "Title");
@@ -612,8 +620,8 @@ namespace Hardlight.Runtime
         // nudge wiggle turns it about its centre.
         Image Cap(string name, string key, float row, float w, out Image capFill, out Text keyText)
         {
-            var c = Img(combatRoot, name, panel, CardIdle, Vector2.zero, new Vector2(w, BarH), new Vector2(0, 1));
-            var rt = c.rectTransform; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(VitalsX + CapX + w * 0.5f, -VitalsTop + row - BarH * 0.5f);
+            var c = Img(combatRoot, name, panel, CardIdle, Vector2.zero, new Vector2(w, BarH), new Vector2(0, 0));
+            var rt = c.rectTransform; rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(VitalsX + CapX + w * 0.5f, VitalsBottom + VitalsH + row - BarH * 0.5f);   // GDD-D253: with the block, bottom left
             var tr = Img(rt, "FillTrack", null, new Color(0f, 0f, 0f, 0f), Vector2.zero, Vector2.zero, Vector2.zero);
             { var t = tr.rectTransform; t.anchorMin = Vector2.zero; t.anchorMax = Vector2.one; t.offsetMin = new Vector2(4, 4); t.offsetMax = new Vector2(-4, -4); }
             capFill = Img(tr.rectTransform, "Fill", fill, PInk.Cyan, Vector2.zero, Vector2.zero, Vector2.zero); Stretch(capFill, 0f);
@@ -624,7 +632,7 @@ namespace Hardlight.Runtime
         // One cast-list row (UI S4): a white key cap (with a cooldown fill for R and Q) and the words in the shout font, the cost in cyan.
         void BuildCastRow(int i)
         {
-            var row = Img(castWrap, i < 3 ? "Cast" + (i + 1) : i == 3 ? "PingChip" : "Ability", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, CastTop), new Vector2(CastW, CastH), new Vector2(0, 1)).rectTransform;
+            var row = Img(castWrap, i < 3 ? "Cast" + (i + 1) : i == 3 ? "PingChip" : "Ability", null, new Color(0, 0, 0, 0), new Vector2(VitalsX, CastBottom), new Vector2(CastW, CastH), new Vector2(0, 0)).rectTransform;
             castRow[i] = row; castGroup[i] = row.gameObject.AddComponent<CanvasGroup>(); castGroup[i].interactable = false; castGroup[i].blocksRaycasts = false;
             var cap = Img(row, "Key", panel, Color.white, new Vector2(CastH * 0.5f, -CastH * 0.5f), new Vector2(CastH, CastH), new Vector2(0, 1));
             cap.rectTransform.pivot = new Vector2(0.5f, 0.5f); castCap[i] = cap;
@@ -684,6 +692,7 @@ namespace Hardlight.Runtime
         // tips and everything else still see it.
         public void OnEvent(in HlEvent e, bool noGrade = false, Raid raid = null)
         {
+            radar?.Feed(e, raid);   // GDD-D253: enemy noise is the whole Krew's, before the partner filter
             // a partner's own feedback (their heavy grade, refusals, overheat, combo, casts) never prints on my HUD (kr0, 2026-11-07)
             var said = comms != null ? comms.Feed(e, Feel.FeelSettings.Reduced) : Ui.CommsBeat.None;   // the crew's comms: before the partner filter
             bool krewQuiet = takeover.Quiet(e, said);                      // the Krew card said this moment: its old toast stays quiet (Ui.CommsTakeover)
@@ -779,7 +788,7 @@ namespace Hardlight.Runtime
         public bool BossWeakShown => bossWeak.gameObject.activeSelf;
 
         /// Which HUD pieces are up, for BusyFor.
-        public struct HudUp { public bool Vitals, Scrap, Tip, Extract, Comms, Partner, Strip, Coop; public int Effects; public Vector2 TipAt; }   // Strip: the objective strip (GDD-D211)
+        public struct HudUp { public bool Vitals, Scrap, Tip, Extract, Comms, Partner, Strip, Coop, Radar; public int Effects; public Vector2 TipAt; }   // Strip: the objective strip (GDD-D211)
 
         /// The canvas rects (bottom-left origin) of the HUD pieces that are up, from the same numbers Build lays them out with. The toast and
         /// the Convoy clock's sub line are left out: they come and go in seconds and the bar must not dance round them.
@@ -788,7 +797,8 @@ namespace Hardlight.Runtime
             into.Clear();
             float cx = canvas.x * 0.5f, cy = canvas.y * 0.5f;
             if (up.Vitals) into.Add(VitalsRect(canvas));                                   // the panel with its key caps (they sit inside its width)
-            if (up.Vitals) into.Add(new Rect(VitalsX, canvas.y + CastTop - CastRows * CastStep, CastW, CastRows * CastStep));   // the cast list under the bars
+            if (up.Vitals) into.Add(CastRect());                                            // the cast strip under the bars (GDD-D253)
+            if (up.Radar) into.Add(Ui.MinimapRadar.RectIn(canvas));                          // the minimap radar, bottom right (GDD-D253)
             if (up.Scrap) into.Add(new Rect(canvas.x - 40f - Mathf.Max(ScrapW, Ui.CrackdownStrip.W), canvas.y - ScrapTop - ScrapH, Mathf.Max(ScrapW, Ui.CrackdownStrip.W), ScrapH + Ui.CrackdownStrip.Head));   // with the Crackdown strip above it (GDD-D137)
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             if (up.Extract) into.Add(new Rect(cx - ExtractW * 0.5f, canvas.y - ExtractTop - ExtractH, ExtractW, ExtractH));   // the strip, its sub line inside it
@@ -799,7 +809,7 @@ namespace Hardlight.Runtime
         }
 
         /// The vitals panel in canvas pixels (bottom-left origin).
-        public static Rect VitalsRect(Vector2 canvas) => new Rect(VitalsX, canvas.y - VitalsTop - VitalsH, VitalsW, VitalsH);
+        public static Rect VitalsRect(Vector2 canvas) => new Rect(VitalsX, VitalsBottom, VitalsW, VitalsH);   // GDD-D253: bottom left
 
         HudUp LiveUp() => new HudUp
         {
@@ -807,6 +817,7 @@ namespace Hardlight.Runtime
             Tip = tipCard != null && tipCard.Visible, TipAt = tipCard != null ? tipCard.At : Vector2.zero, Extract = extractRoot.gameObject.activeInHierarchy,
             Comms = comms != null && comms.Visible, Effects = effects != null ? effects.Shown : 0, Partner = Partner != null && Partner.CardShown,
             Strip = wave.gameObject.activeInHierarchy && !bossRoot.gameObject.activeSelf, Coop = shownCoop == true,   // the strip yields to the boss bar (its line moves under it)
+            Radar = radar != null && radar.Root.gameObject.activeInHierarchy,
         };
 
         void PlaceBossBar(Enemy boss, Camera cam, bool docked)
@@ -1260,7 +1271,7 @@ namespace Hardlight.Runtime
                 if (open)
                 {
                     int ck = sig * 1000 + Mathf.RoundToInt(cost);
-                    if (castShown[i] != ck) { castShown[i] = ck; castWord[i].text = HudText.CastWords(NetsightView.Name(pw).ToUpperInvariant(), cost); }
+                    if (castShown[i] != ck) { castShown[i] = ck; castWord[i].text = HudText.CastWords(NetsightView.Name(pw).ToUpperInvariant(), cost); castLayout = -1; }
                     castGroup[i].alpha = lit ? 1f : HudText.Dim;
                 }
             }
@@ -1280,7 +1291,7 @@ namespace Hardlight.Runtime
                 float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0, ready = okBw && okCd;
                 pingFill.fillAmount = !okCd ? 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown) : Mathf.Clamp01(bwv / cost); pingFill.color = HudText.CapFill(ready);
                 int ck = Mathf.RoundToInt(cost);
-                if (castShown[3] != ck) { castShown[3] = ck; pingWord.text = HudText.CastWords("TRACE", cost); }
+                if (castShown[3] != ck) { castShown[3] = ck; pingWord.text = HudText.CastWords("TRACE", cost); castLayout = -1; }
                 castGroup[3].alpha = ready ? 1f : HudText.Dim;
                 if (!castOn[3]) { castOn[3] = true; castLayout = -1; }
             }
@@ -1292,7 +1303,7 @@ namespace Hardlight.Runtime
                     float cdMax = ak == ActiveKind.Mortar ? HlTune.MortarCd / Mathf.Max(0.1f, m.Stats.DmgMul) : HlTune.VentCd;
                     bool ready = m.AbilCd <= 0;
                     string word = ak == ActiveKind.Mortar ? "MORTAR" : "VENT";
-                    if (!ReferenceEquals(shownAbil, word)) { shownAbil = word; abilName.text = word; }
+                    if (!ReferenceEquals(shownAbil, word)) { shownAbil = word; abilName.text = word; castLayout = -1; }
                     abilFill.fillAmount = ready ? 1f : 1f - Mathf.Clamp01(m.AbilCd / cdMax); abilFill.color = HudText.CapFill(ready);
                     castGroup[4].alpha = ready ? 1f : HudText.Dim;
                 }
@@ -1308,6 +1319,7 @@ namespace Hardlight.Runtime
             bool mapOpen = !Street(m);
             StreetShown = !mapOpen;
             SetShown(p1Root, !mapOpen); SetShown(scrapRoot, !mapOpen); SetShown(hintRoot, !mapOpen); SetShown(arrowsRoot, !mapOpen);
+            radar.Tick(r, idx, cam, Ui.RadarRules.Shown(Ui.TrainingReveal.Mask(r), Ui.RadarSettings.On, !mapOpen, r.State == RaidState.Playing, Ui.MinimapRadar.Blocked), Time.unscaledDeltaTime);   // GDD-D253
             LayoutCast(!mapOpen);
             // the boss beat (UI S4): under the JUGGERNAUT bar while it is up, in cyan; the top line then hides. With no bar (an Elite alone) it stays on top.
             bool underBar = bossRoot.gameObject.activeSelf && ExtractHud.OnTop(r) && r.State == RaidState.Playing;
@@ -1432,17 +1444,18 @@ namespace Hardlight.Runtime
             for (int i = n; i < paintArrow.Length; i++) if (paintArrow[i].gameObject.activeSelf) { paintArrow[i].gameObject.SetActive(false); paintBeam[i].gameObject.SetActive(false); }
         }
 
-        // The cast list's rows top to bottom with no gap for a hidden one: 1, 2, 3, R, Q (UI S4). Placed only when a row comes or goes.
+        // The cast strip's rows left to right with no gap for a hidden one: 1, 2, 3, R, Q (UI S4; one row since GDD-D253). Placed only when a row
+        // comes or goes or its words change (each row as wide as its words).
         void LayoutCast(bool street)
         {
             int key = street ? 1 : 0; for (int i = 0; i < CastRows; i++) key = key * 2 + (castOn[i] ? 1 : 0);
             if (key == castLayout) return;
-            castLayout = key; int k = 0;
+            castLayout = key; int k = 0; float x = 0f;
             for (int i = 0; i < CastRows; i++)
             {
                 bool on = street && castOn[i];
                 if (castRow[i].gameObject.activeSelf != on) castRow[i].gameObject.SetActive(on);
-                if (on) castRow[i].anchoredPosition = new Vector2(VitalsX, CastTop - k++ * CastStep);
+                if (on) { castRow[i].anchoredPosition = new Vector2(VitalsX + x, CastBottom); x += CastH + 10f + Mathf.Min(castWord[i].preferredWidth, CastW - CastH - 10f) + CastGap; k++; }   // GDD-D253: one row
             }
         }
 
