@@ -1,0 +1,119 @@
+{
+  "triage": "2026-12-02-triage.md",
+  "at": "2026-12-02T04:35:00Z",
+  "summary": "32 hardlight reports from kr0's playthrough: onboarding noise, city map and garage UI, posters and ads, world look and shaders, brand, elite bug, minimap radar, dev console.",
+  "groups": [
+    {
+      "id": "onboarding-message-noise",
+      "title": "Too many repeated onboarding and radio messages",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-608bd4da",
+        "20261202042405-7dede434",
+        "20261202042405-d33b4700",
+        "20261202042405-935bdb64",
+        "20261202042405-6bee529f",
+        "20261202042405-4f15e796"
+      ],
+      "summary": "Show one clear objective and tiny hints; Dz33 only as flavour or when needed; first-light cards read 'Move to point' and 'Jump and Dash'; remove key descriptions; liberation cameras bigger with spotlights and scans, fewer Dz33 messages, repair pods moved."
+    },
+    {
+      "id": "city-map-and-garage-ui",
+      "title": "City map, garage and node UI needs a pass",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-18adab84",
+        "20261202042405-9f0eaa5d",
+        "20261202042405-e47f87c8",
+        "20261202042405-3b8a25c6",
+        "20261202042405-7a0277a0",
+        "20261202042405-4b79be81",
+        "20261202042405-4815dd1a",
+        "20261202042405-77e888aa",
+        "20261202042405-176c516e",
+        "20261202042405-7083e28b",
+        "20261202042405-9eca6790"
+      ],
+      "summary": "Selected node pulses and locked nodes show a lock; Open city view replaces Back to garage; district select recentres the sphere; op progression strip with icons and boss portrait; remove Krew signal count, CITY MAP, save code and Orbit buttons; disabled To Metr0niks shows why; Breaker shown by default; scrap smaller, bank info moved."
+    },
+    {
+      "id": "posters-and-ads",
+      "title": "Posters and ads are empty or render wrong",
+      "kind": "bug",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-28f59145",
+        "20261202042405-367b2e00",
+        "20261202042405-ee21e71c"
+      ],
+      "summary": "Posters are empty; clicking a poster should open a detailed view; some ads do not render properly."
+    },
+    {
+      "id": "world-look-and-shaders",
+      "title": "Shaders, rain, hazards, debris and building look",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-71f971e2",
+        "20261202042405-cae6afa0",
+        "20261202042405-13cc2d90",
+        "20261202042405-c12b6bbe",
+        "20261202042405-95f5fe01",
+        "20261202042405-dae341ab",
+        "20261202042405-38faf25a"
+      ],
+      "summary": "Shaders look wrong across the whole game and the mech shading needs work; replace constant rain with wet floors; shot buildings must not change look; hazards should be big obvious glowing barrels; remove the bubbles; slums need debris, curbs, sidewalks."
+    },
+    {
+      "id": "brand-zero-and-kr0-scene",
+      "title": "Brand: the 0 in Metr0niks, and the kr0 easter egg",
+      "kind": "content",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-193ee01a",
+        "20261202042405-63abd0ee"
+      ],
+      "summary": "Metr0niks must show the pink 0; remove the kr0 from the scene."
+    },
+    {
+      "id": "elite-disappears",
+      "title": "The elite still disappears",
+      "kind": "bug",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202032310-b9eaeb0f"
+      ],
+      "summary": "Elite vanishes mid-fight (reported earlier too)."
+    },
+    {
+      "id": "minimap-radar",
+      "title": "Add a minimap radar widget",
+      "kind": "feature",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-7933d672"
+      ],
+      "summary": "Radar sweep that shows enemies and fades them."
+    },
+    {
+      "id": "dev-console-mission-skip",
+      "title": "Dev console: next mission and a quick boss fight",
+      "kind": "feature",
+      "game": "hardlight",
+      "scene": "",
+      "reports": [
+        "20261202042405-f9901c72"
+      ],
+      "summary": "Go to the next mission, and jump straight to the Uplink boss at the end (scenario)."
+    }
+  ]
+}
