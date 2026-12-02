@@ -135,7 +135,7 @@ namespace SailOut.EditorTools
             return path;
         }
 
-        // C-0: walk the whole run, insertion to the Uplink deck, leg by leg through every SoSpine beat with Bell-E's controller. `start` is
+        // C-0: walk the whole run, insertion to the Uplink plaza, leg by leg through every SoSpine beat with Bell-E's controller. `start` is
         // the insertion; the slum roof relay is a street leg to its jump base (the jump itself is proved by JumpTest). Legs may not end a step
         // north of z 70 between x 52 and 224 except within 12 m of the overpass's north ramp foot (OverpassX, 69). Returns a per-leg report.
         public static string WalkSpine(Vector3? start = null, List<Vector3> pathOut = null)

@@ -52,13 +52,13 @@ namespace SailOut.EditorTools
             return clear;
         }
 
-        // Sites nearest (560, 60) that are free; the smallest scale that lets every eye see the top (the tower's near top edge) wins, else the
+        // Sites nearest (604, 62), behind the Uplink plaza's vault building on the link road's axis, that are free; the smallest scale that lets every eye see the top (the tower's near top edge) wins, else the
         // best-seen one is kept at scale 2.5 (a 585 m tower).
         static string StateTowerAt(Transform parent, PhysicsScene ps)
         {
             var sites = new System.Collections.Generic.List<Vector2>();
-            for (float x = 540f; x <= 600f; x += 6f) for (float z = -20f; z <= 140f; z += 6f) sites.Add(new Vector2(x, z));
-            sites = sites.OrderBy(s => (s - new Vector2(560f, 60f)).sqrMagnitude).ToList();
+            for (float x = 600f; x <= 640f; x += 6f) for (float z = 20f; z <= 104f; z += 6f) sites.Add(new Vector2(x, z));
+            sites = sites.OrderBy(s => (s - new Vector2(604f, 62f)).sqrMagnitude).ToList();   // behind the plaza's State frontage, on its axis
             if (!AssetDatabase.LoadAssetAtPath<GameObject>(StateTower)) return "State tower prefab missing";
             string log = "State tower: no free site"; int bestClear = -1; Vector2 bestSite = default; Vector2 bestScale = default;
             // (footprint scale, height scale): a needle gets taller until every eye clears the High Town blocks beside the R1 roof (about 700 m)

@@ -383,15 +383,10 @@ namespace SailOut.EditorTools
             return new SoLevel { Name = "Undercity rebuild", Scene = M1Path, Note = M2Note };
         }
 
-        // The podium: Neon High City's PlatformIsland08, a stepped sky-platform terrace (deck 6 m over the street, an office tower on it,
-        // stairs between its tiers, the lowest tier at street level). Turned 270 degrees so its street-level terrace faces west, the
-        // megablock plaza. Demo (0,0,0) is placed at M4At; demo +z points to world -x.
-        static readonly Vector3 M4At = new Vector3(384f, -1f, 9f);
-        static readonly Quaternion M4Rot = Quaternion.Euler(0f, 270f, 0f);
-        const float PodiumLinkZ = 55f;   // the kit road from the megablock plaza (x 442) to the podium's terrace (x 468)
+        const float PodiumLinkZ = 55f;   // the kit road from the megablock plaza (x 442) into the Uplink plaza (x 466)
 
-        // M4, the podium and the Uplink: M3 plus the podium, the megablock row's skyline (east and south edges) and the Uplink terminal
-        // on the podium's top deck. Always ends with the Uplink scene, so the run plays the latest map.
+        // M4, the Uplink: M3 plus the plaza's ground and link road, the megablock row's skyline (east and south edges); the Uplink terminal
+        // stands on the plaza floor. Always ends with the Uplink scene, so the run plays the latest map.
         [MenuItem("Metr0niks/SailOut/Rebuild M4 Podium")]
         public static SoLevel M4()
         {
@@ -424,12 +419,10 @@ namespace SailOut.EditorTools
             SoDressGround.Run(root);   // A-5 floors, A-6 sign, C-8 ground detail (new Dress/SoDressGround.cs), before Slim so it merges
             SoDressOverpass.Run(root);   // C-6 overpass dress (Dress/SoDressOverpass.cs), before Slim so it merges
             SoDressGate2.Run(root);   // C-4 corporate gate and row-start frontage (Dress/SoDressGate2.cs), before Slim so it merges
-            SoDressForecourt.Run(root);   // C-5 State forecourt at the podium link road's end (Dress/SoDressForecourt.cs), before Slim so it merges
-            SoDressPodium.Run(root);   // C-7 podium underwall, east lot blocks (the vault compound is built by AddVaults) (Dress/SoDressPodium.cs), before Slim so it merges
-            SoDressSkyline.Run(root);   // C-11 State tower behind the podium and a crown tower on the row (Dress/SoDressSkyline.cs), before Slim so it merges
+            SoDressUplinkPlaza.Run(root);   // the Uplink plaza: fight floor, terminal pylons, viaduct and station, frontages, State side (Dress/SoDressUplinkPlaza.cs), before Slim so it merges
+            SoDressSkyline.Run(root);   // C-11 State tower behind the Uplink plaza and a crown tower on the row (Dress/SoDressSkyline.cs), before Slim so it merges
             SoDressTraffic.Run(root);   // C-10 lane ends (garage mouths, loops), air lanes to the far ring, flying train, freight line (Dress/SoDressTraffic.cs)
             SoDressLights.Run(root);   // C-9 light pass: weak demo lights pruned, street lamps, uplights, floods (Dress/SoDressLights.cs), after the other dress calls, before Slim so the poles merge
-            SoDressDeck.Run(root);   // D-2 Uplink deck: server wall, masts, holos, cables, rails (Dress/SoDressDeck.cs), before Slim so it merges
             Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             AddVaults(root);  // V-1: four State vaults with their cameras
             AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
@@ -581,14 +574,8 @@ namespace SailOut.EditorTools
         // M4 on top of the saved M3 scene (replaces an earlier M4 in it).
         public static SoLevel AddM4()
         {
-            var pod = Section("Neon High City", new[] { "PlatformIsland08" }, "M4_Podium", default, null, go =>
-            {
-                // no underground: the pylon and anything wholly under the street goes (the deck hangs 6 m over it)
-                int under = 0;
-                foreach (var r in go.GetComponentsInChildren<Renderer>(true).ToArray())
-                    if (r && r.transform.childCount == 0 && !(r is ParticleSystemRenderer) && r.bounds.max.y < -2f) { Object.DestroyImmediate(r.gameObject); under++; }
-                Debug.Log($"[SailOut] M4: {under} underground pieces dropped");
-            });
+            // (the podium island, Neon High City's PlatformIsland08, is gone since 2026-12-02: the Uplink terminal stands on the plaza floor,
+            // laid out by Dress/SoDressUplinkPlaza.cs, so the Juggernaut has a flat 63 m fight floor with open sky over it)
             // the far towers round the row (NeonBuildings00's FarDeco), the ones that stand on the street level and clear of the map:
             // they close the east and south edges (demo coordinates; they are placed like the row, at M3At)
             var keepFar = new (string name, Vector2 at)[]
@@ -616,26 +603,19 @@ namespace SailOut.EditorTools
             var root = scene.GetRootGameObjects().First(g => g.name == "Undercity (rebuild)").transform;
             var old = root.Find("4 Podium"); if (old) Object.DestroyImmediate(old.gameObject);
             var pd = new GameObject("4 Podium").transform; pd.SetParent(root);
-            var inst = (GameObject)PrefabUtility.InstantiatePrefab(pod.prefab, pd);
-            inst.transform.SetPositionAndRotation(M4At + M4Rot * pod.prefab.transform.position, M4Rot * pod.prefab.transform.rotation);
             var skyHolder = new GameObject("Skyline").transform; skyHolder.SetParent(pd); skyHolder.position = M3At;
             PrefabUtility.InstantiatePrefab(sky.prefab, skyHolder);
             // a second set, turned half round and set 640 m east: the towers stand beyond x 600, so the east edge has a skyline too
             var sky2 = new GameObject("Skyline east").transform; sky2.SetParent(pd);
             sky2.SetPositionAndRotation(new Vector3(986f, -1f, -24f), Quaternion.Euler(0f, 180f, 0f));
             PrefabUtility.InstantiatePrefab(sky.prefab, sky2);
-            // kit ground east of the row and under the podium, and a two-lane kit road from the plaza to the podium's terrace
+            // kit ground east of the row (the Uplink plaza), and a two-lane kit road from the megablock plaza into it
             Fill(pd, "Ground (podium)", new Rect(454, -20, 110, 160), -1.05f);
             var link = new GameObject("Link road").transform; link.SetParent(pd);
             for (float x = 444; x < 466; x += 5)
             { Fit(Road + "StreetRoad00.prefab", link, x, PodiumLinkZ - 2.5f, -1f, 0); Fit(Road + "StreetRoad01.prefab", link, x, PodiumLinkZ + 2.5f, -1f, 180); }
             foreach (var t in link.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
-            var tr = root.Find("3 Megablock Row")?.GetComponentInChildren<SoTraffic>();
-            if (tr)
-            {
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(444, -0.9f, PodiumLinkZ - 2.5f), To = new Vector3(466, -0.9f, PodiumLinkZ - 2.5f), Speed = 8, Cars = 1 });
-                tr.Lanes.Add(new SoTraffic.Lane { From = new Vector3(466, -0.9f, PodiumLinkZ + 2.5f), To = new Vector3(444, -0.9f, PodiumLinkZ + 2.5f), Speed = 8, Cars = 1 });
-            }
+            // no traffic on the link road: it runs into the Uplink plaza's fight floor
             // the city floor and the reflection probe reach the new edges
             var floor = root.Find("City floor");
             if (floor) { floor.position = new Vector3(500f, -1.2f, 0f); floor.localScale = new Vector3(170f, 1f, 90f); }
@@ -736,7 +716,7 @@ namespace SailOut.EditorTools
             ("Relay slum roof", new Vector3(-31f, 40f, -1f)),
             ("Relay overpass", new Vector3(OverpassX, 40f, OverpassZ)),
             ("Relay megablock plaza", new Vector3(426f, 40f, 62f)),
-        }, new Vector3(485f, 40f, 62f));   // M4: the podium's top deck (floor 5.2 m; 9 m of open deck round it)
+        }, new Vector3(485f, 40f, 62f));   // the Uplink plaza's floor (street level, -1 m), open sky over it (Dress/SoDressUplinkPlaza.cs)
 
         // The overpass (task M-1): a kit-concrete deck 7 m over the avenue's artery (z 36 to 46) with a ramp at each end. Where the demo
         // has no walkable elevated street at jump height (its High Street is at 18.9 m), this is the one built piece of the route:
@@ -1070,7 +1050,7 @@ namespace SailOut.EditorTools
         // spots 12 to 24 m from the door and 8 to 12 m up with a clear line to the door (a wall bracket where a wall is at hand, else a pole).
         // The packs have no camera prop, so a camera is a small dark box with a red lens. The spots below were found with a physics scan
         // (flat 6 m wall, 10 m clear approach on flat ground, 20 to 60 m off the route) and the cameras by a line-of-sight search; the podium
-        // has no wall at street level (its deck floats), so its vault is a free-standing concrete block on the open ground east of it.
+        // vault sits in the plaza's State frontage, the vault building's west face.
         const string GatePath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/3_Active/Doors/GateLarge00/GateLarge00 Variant.prefab";
         const string DoorPath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/3_Active/Doors/Door 01/Door01 Variant 0.prefab";
         const string HoloPath = "Assets/_DLNK/Neon City/[Prefabs]/City Builder/2_Deco/Street Deco/Street Ads/Hologram/Ad_Holo00.prefab";
@@ -1081,7 +1061,7 @@ namespace SailOut.EditorTools
             ("Vault slums", new Vector3(10f, 0.1f, 30.9f), Vector3.forward, new Vector3(-2.7f, 10.1f, 44.7f), new Vector3(20f, 10.1f, 45f)),
             ("Vault avenue", new Vector3(189f, -1f, 13.9f), Vector3.forward, new Vector3(184.7f, 9f, 29.8f), new Vector3(195.3f, 9f, 29.1f)),
             ("Vault megablock row", new Vector3(383.7f, -1f, 11f), Vector3.right, new Vector3(388f, 9f, 28.2f), new Vector3(399f, 9f, 2.9f)),
-            ("Vault podium", new Vector3(519.8f, -1.1f, 62f), Vector3.left, new Vector3(503.7f, 8.9f, 57.7f), new Vector3(503.7f, 8.9f, 66.3f)),
+            ("Vault podium", new Vector3(SoDressUplinkPlaza.StateFace, -1.1f, 62f), Vector3.left, new Vector3(SoDressUplinkPlaza.StateFace - 0.8f, 9f, 49f), new Vector3(SoDressUplinkPlaza.StateFace - 0.8f, 9f, 75f)),   // the plaza's State frontage (Dress/SoDressUplinkPlaza.cs)
         };
 
         static Material VMat(string name, Color c, bool unlit = false)
@@ -1140,10 +1120,6 @@ namespace SailOut.EditorTools
                 // the floor in front of the wall
                 if (ps.Raycast(door + Vector3.up * 3f + fwd * 3f, Vector3.down, out var fh, 8f, ~0, QueryTriggerInteraction.Ignore)) door.y = fh.point.y;
                 var vt = new GameObject(v.name).transform; vt.SetParent(group); vt.SetPositionAndRotation(door, Quaternion.LookRotation(fwd, Vector3.up));
-                if (v.name.EndsWith("podium"))   // the free-standing block: 16 m wide, 10 deep, 7 tall, its face on the door plane
-                {
-                    SoDressPodium.VaultCompound(vt, steel);   // C-7: a kit compound (CityWalls back wall and wings, lamps) in place of the concrete box
-                }
                 if (gate)
                 {
                     var g = (GameObject)PrefabUtility.InstantiatePrefab(gate, vt);
@@ -1255,9 +1231,9 @@ namespace SailOut.EditorTools
             ("Megablock through street", new Vector3(290f, -0.8f, 50f), "repair", true),
             ("Megablock plaza", new Vector3(415f, -0.85f, 62f), "overdrive", false),
             ("Megablock south road", new Vector3(340f, -0.8f, -65f), "repair", false),
-            ("Podium terrace", new Vector3(467f, 1.9f, 61f), "repair", false),   // M4: the street-level terrace at the foot of the stairs
-            ("Podium deck north", new Vector3(484f, 5.3f, 32f), "overdrive", true),
-            ("Podium deck south", new Vector3(486f, 5.3f, 74f), "repair", true),
+            ("Uplink plaza west", new Vector3(452f, -0.85f, 40f), "repair", false),   // the Uplink plaza's edges, outside the boss's 30 m
+            ("Uplink plaza north", new Vector3(470f, -0.85f, 104f), "overdrive", true),
+            ("Uplink plaza south", new Vector3(505f, -0.85f, 16f), "repair", true),
         };
 
         // Orb drone spawn spots (workstream A): in the air over the streets, 14 m up, clear of buildings (sphere check 2.5 m), a street below.
@@ -1266,7 +1242,7 @@ namespace SailOut.EditorTools
             new Vector3(-8.2f, 14f, -29.2f), new Vector3(15f, 14f, 35f),      // slums
             new Vector3(130f, 14f, -30f), new Vector3(170f, 14f, 40f), new Vector3(215f, 14f, -20f),   // avenue
             new Vector3(290f, 14f, 50f), new Vector3(345f, 14f, -60f), new Vector3(420f, 14f, 40f),    // megablock row
-            new Vector3(484f, 14f, 32f), new Vector3(486f, 14f, 66f),    // podium deck
+            new Vector3(484f, 14f, 32f), new Vector3(486f, 14f, 66f),    // over the Uplink plaza
         };
 
         // Neon High City's streets (roads at y 0, grid x -44..90, z -60..128) placed east of the slums, roads at -1 like Low Town's.

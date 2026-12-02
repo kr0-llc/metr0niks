@@ -14,7 +14,7 @@ namespace SailOut
         public SoMech Mech;
         public Vector3[] Relays;              // map x, y, z (y unused: the beacon drops onto the roof or street below)
         public string[] RelayNames;
-        public Vector3 Terminal;              // the Uplink terminal, map metres (y = the podium floor)
+        public Vector3 Terminal;              // the Uplink terminal, map metres (y = the plaza floor)
         // GDD, Activate / Charge / Extract: the zone grows from nothing to 55 m over 8 s; with every living mech inside the charge fills in 90 s; the extract prompt runs 6 s.
         public float ZoneMax = 55f, ZoneGrow = 8f, ChargeSeconds = 90f, ExtractSeconds = 6f, ZoneDown = 12f, ZoneAir = 24f, FarLift = 160f;
         // GDD, The Uplink raid: a splice needs a living mech within 7 m in plan and 4 m up or down, a clear line from its chest, and E held 2.5 s; progress is kept.
@@ -221,7 +221,7 @@ namespace SailOut
             terminal.Beam.sharedMaterial.color = Pink * new Color(1, 1, 1, 0.55f); terminal.Light.intensity = 12f;
             foreach (var sr in terminal.Segs) sr.sharedMaterial.color = Pink;
             if (fx) for (int i = 0; i < terminal.Segs.Length; i++) fx.SegPop(i);
-            Say("All relays spliced. The Uplink terminal is open: go to the pink beam on the podium and hold E for 2 s to activate it.");
+            Say("All relays spliced. The Uplink terminal is open: go to the pink beam in the plaza and hold E for 2 s to activate it.");
         }
 
         void Activate()

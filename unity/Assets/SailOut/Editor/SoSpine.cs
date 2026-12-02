@@ -26,7 +26,7 @@ namespace SailOut.EditorTools
             new Beat("8 Megablock row",       new Vector3(330f, -1f, 50f), 3f, "row through street"),
             new Beat("9 Plaza relay",         new Vector3(426f, -1f, 62f), 3f, "32 m square"),
             new Beat("10 State forecourt",    new Vector3(455f, -1f, 55f), 3f, "podium link road end"),
-            new Beat("11 Uplink deck",        new Vector3(485f, 5.2f, 62f), 3f, "terminal on the deck"),
+            new Beat("11 Uplink plaza",       new Vector3(485f, -1f, 62f), 3f, "terminal on the plaza floor"),
         };
     }
 }

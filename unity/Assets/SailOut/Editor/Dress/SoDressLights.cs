@@ -217,6 +217,7 @@ namespace SailOut.EditorTools
         static int DeckFloods(Transform h, PhysicsScene ps)
         {
             int n = 0;
+            if (!ps.Raycast(new Vector3(488f, 30f, 54f), Vector3.down, out var deck, 40f, ~0, QueryTriggerInteraction.Ignore) || deck.point.y < 3f) return 0;   // no deck since the Uplink plaza (SoDressUplinkPlaza lights it)
             foreach (var (x, z) in new[] { (480f, 36f), (496f, 36f), (480f, 58f), (496f, 58f), (480f, 72f), (496f, 72f) })
             { if (ClearLamp(h, ps, x, z, 5.2f, 488f, 54f, White, 22f, 40f, Pole002)) n++; else { PointAt(h, "Deck flood", new Vector3(x, 11f, z), White, 22f, 40f); n++; } }
             return n;
