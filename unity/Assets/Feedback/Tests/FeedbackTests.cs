@@ -479,6 +479,12 @@ namespace Metr0niks.Feedback.Tests
             StringAssert.Contains(FeedbackFirestore.LogsDropped, fit); StringAssert.Contains("keep me", fit);
         }
 
+        [Test] public void TheNote_NeverSeesTheVerticalCaretKeys_TheyCrashUnityNatively()
+        {
+            foreach (var k in new[] { KeyCode.UpArrow, KeyCode.DownArrow, KeyCode.PageUp, KeyCode.PageDown }) Assert.IsTrue(FeedbackModal.BlocksNoteKey(k), k.ToString());
+            foreach (var k in new[] { KeyCode.LeftArrow, KeyCode.RightArrow, KeyCode.Backspace, KeyCode.A, KeyCode.Return }) Assert.IsFalse(FeedbackModal.BlocksNoteKey(k), k.ToString());
+        }
+
         [Test] public void Collect_ScrubsAndCapsWhatTheSourceGives()
         {
             var old = FeedbackLogs.Source;

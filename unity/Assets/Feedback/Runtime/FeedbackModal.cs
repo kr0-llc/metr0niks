@@ -372,6 +372,10 @@ namespace Metr0niks.Feedback
             }
             FeedbackStyle.Text(new Rect(card.x + 30, card.y + 545, 400, 40), "<b>What did you see?</b>");
             FeedbackStyle.Text(new Rect(card.x + 700, card.y + 545, 310, 40), $"<color=#9aa3b8>{Note.Length}/{FeedbackReport.MaxText}</color>", FeedbackStyle.LabelRight);
+            // Up and Down in the note crashed the Editor natively (2026-12-02, kr0: SIGSEGV in TextSelectionService::MoveUp from GUI.TextArea, Unity 6.6),
+            // and the player has the same native code: the arrows are eaten before the box sees them (no line-up and line-down in a short note).
+            var ke = Event.current;
+            if (ke.type == EventType.KeyDown && BlocksNoteKey(ke.keyCode) && GUI.GetNameOfFocusedControl() == "fb-note") ke.Use();
             GUI.SetNextControlName("fb-note");
             var prev = GUI.backgroundColor; GUI.backgroundColor = FeedbackStyle.NoteBg;
             Note = GUI.TextArea(new Rect(card.x + 30, card.y + 585, 980, 115), Note ?? "", FeedbackReport.MaxText, FeedbackStyle.Field);
@@ -383,6 +387,9 @@ namespace Metr0niks.Feedback
             if (FeedbackStyle.Button(new Rect(card.x + 350, card.y + 715, 300, 70), "CANCEL", FeedbackStyle.Dark, 34)) Close();
             if (!string.IsNullOrEmpty(Status)) FeedbackStyle.Text(new Rect(card.x + 670, card.y + 715, 340, 70), "<color=#ff4f9a>" + Status + "</color>");
         }
+
+        /// <summary>Keys the note box never sees: the vertical caret moves that crash Unity's native text selection.</summary>
+        public static bool BlocksNoteKey(KeyCode k) => k == KeyCode.UpArrow || k == KeyCode.DownArrow || k == KeyCode.PageUp || k == KeyCode.PageDown;
 
         static string Esc(string s) => (s ?? "").Replace("<", "‹").Replace(">", "›");
 
