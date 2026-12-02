@@ -97,7 +97,7 @@ namespace SailOut.EditorTools
             var b = MeshBounds(go);
             Vector3 d = new Vector3(0f, Top - b.min.y, 0f);
             if (Mathf.Abs(facing.x) > 0.5f) { d.x = facing.x < 0 ? faceLine - b.min.x : faceLine - b.max.x; d.z = along - b.center.z; }
-            else { d.z = facing.z < 0 ? faceLine - b.max.z : faceLine - b.min.z; d.x = along - b.center.x; }
+            else { d.z = facing.z < 0 ? faceLine - b.min.z : faceLine - b.max.z; d.x = along - b.center.x; }   // the front on the line, the body behind it
             go.transform.position += d;
             Solid(go);
             Physics.SyncTransforms();
