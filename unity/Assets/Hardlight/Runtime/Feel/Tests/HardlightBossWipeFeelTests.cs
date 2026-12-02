@@ -57,7 +57,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void BurstCount_EqualsWipeEvents_AndOneToast()
+        public void BurstCount_EqualsWipeEvents()
         {
             var r = NewRaid();
             var go = new GameObject("boss wipe fx test");
@@ -70,87 +70,6 @@ namespace Hardlight.Tests
                 Assert.Less(fx.Bursts, 3, "staggered, not all at once");
                 fx.Tick(1f, r, 0f);
                 Assert.AreEqual(3, fx.Bursts);
-                Assert.AreEqual(1, fx.Toasts); Assert.AreEqual("3 OF ITS DRONES DOWN WITH IT", fx.LastToast);
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test]
-        public void NoToast_WhenTheBossCalledNothing()
-        {
-            Assert.IsNull(BossWipeLook.Toast(0, 0, false));
-            var r = NewRaid(); var go = new GameObject("boss wipe fx test");
-            try { var fx = go.AddComponent<BossWipeFx>(); fx.OnSim(new HlEvent { Type = HlEv.BossDown }, r); Assert.AreEqual(0, fx.Toasts); }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test]
-        public void TheToast_NamesTheUnits()
-        {
-            Assert.AreEqual("2 OF ITS DRONES DOWN WITH IT", BossWipeLook.Toast(2, 0, false));
-            Assert.AreEqual("4 OF ITS SWARMS DOWN WITH IT", BossWipeLook.Toast(4, 4, false));
-            Assert.AreEqual("5 OF ITS DRONES AND SWARMS DOWN WITH IT", BossWipeLook.Toast(5, 3, false));
-            Assert.AreEqual("6 OF ITS TICKS DOWN WITH IT", BossWipeLook.Toast(6, 6, true));
-        }
-
-        [Test]
-        public void TheToast_CountsTicksFromTheirKills()
-        {
-            var r = NewRaid(); var go = new GameObject("boss wipe toast test");
-            try
-            {
-                var fx = go.AddComponent<BossWipeFx>();
-                fx.OnSim(Wipe(1, 9, 110f, 100f), r); fx.OnSim(new HlEvent { Type = HlEv.EnemyKilled, A = 1, B = (int)EnemyKind.Drone }, r);
-                fx.OnSim(Wipe(2, 9, 120f, 100f), r); fx.OnSim(new HlEvent { Type = HlEv.EnemyKilled, A = 2, B = (int)EnemyKind.Tick }, r);
-                fx.OnSim(new HlEvent { Type = HlEv.EnemyKilled, A = 77, B = (int)EnemyKind.Tick }, r);   // a wave tick dying the same tick: not its
-                fx.OnSim(new HlEvent { Type = HlEv.BossDown, A = 9 }, r);
-                Assert.AreEqual("2 OF ITS DRONES AND SWARMS DOWN WITH IT", fx.LastToast);
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test]
-        public void TheWords_NameTheCalledUnits()
-        {
-            Assert.AreEqual("ITS DRONES AND TICK SWARMS DIE WITH IT", BossWipeWords.Juggernaut);
-            Assert.AreEqual("ITS TICKS DIE WITH IT", BossWipeWords.Warden);
-            Assert.AreEqual(BossWipeWords.Juggernaut, BossWipeWords.For(new Enemy { Kind = EnemyKind.Boss }));
-        }
-
-        [Test]
-        public void TheCallout_ShowsOncePerBoss_For3s_AfterTheNameCard()
-        {
-            var r = NewRaid(); r.Enemies.Clear(); r.State = RaidState.Playing;
-            var go = new GameObject("boss wipe callout test");
-            try
-            {
-                var c = go.AddComponent<BossWipeCallout>(); c.Init(null);
-                var bar = new Rect(550f, 728f, 820f, 130f);
-                c.Tick(0.1f, r, bar); Assert.AreEqual("", c.Text, "no boss, no line");
-                var b = Put(r, EnemyKind.Boss, 100f);
-                c.Tick(0.1f, r, bar); Assert.AreEqual("", c.Text, "the boss's name card is up first");
-                for (int i = 0; i < 16; i++) c.Tick(0.1f, r, bar);
-                Assert.AreEqual(BossWipeWords.Juggernaut, c.Text, "once the card (BossBanner.Seconds) has cleared");
-                for (int i = 0; i < 31; i++) c.Tick(0.1f, r, bar);
-                Assert.AreEqual("", c.Text, "gone after 3 s");
-                c.Tick(0.1f, r, bar); Assert.AreEqual(1, c.Shows, "never again for the same boss");
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test]
-        public void TheCallout_HoldsWhilePaused()
-        {
-            var r = NewRaid(); r.Enemies.Clear(); r.State = RaidState.Playing;
-            var go = new GameObject("boss wipe pause test");
-            try
-            {
-                var c = go.AddComponent<BossWipeCallout>(); c.Init(null);
-                var bar = new Rect(550f, 728f, 820f, 130f);
-                Put(r, EnemyKind.Boss, 100f);
-                c.Tick(0.1f, r, bar); for (int i = 0; i < 16; i++) c.Tick(0.1f, r, bar);
-                for (int i = 0; i < 100; i++) c.Tick(0f, r, bar);   // paused: Update passes 0
-                Assert.AreEqual(BossWipeWords.Juggernaut, c.Text);
             }
             finally { Object.DestroyImmediate(go); }
         }
@@ -193,26 +112,6 @@ namespace Hardlight.Tests
                 fx.Tick(2f, r, 0f);
                 Assert.AreEqual(20, fx.Bursts);
                 Assert.AreEqual(BossWipeLook.PopVoices, fx.PopSounds);
-            }
-            finally { Object.DestroyImmediate(go); }
-        }
-
-        [Test]
-        public void TheCallout_HasABackingPlate_OnlyWhileTheLineShows()
-        {
-            var r = NewRaid(); r.Enemies.Clear(); r.State = RaidState.Playing;
-            var go = new GameObject("boss wipe plate test");
-            try
-            {
-                var c = go.AddComponent<BossWipeCallout>(); c.Init(null);
-                var bar = new Rect(550f, 728f, 820f, 130f);
-                c.Tick(0.1f, r, bar); Assert.IsFalse(c.PlateShown);
-                Put(r, EnemyKind.Boss, 100f);
-                c.Tick(0.1f, r, bar); Assert.IsFalse(c.PlateShown, "not under the name card");
-                for (int i = 0; i < 16; i++) c.Tick(0.1f, r, bar);
-                Assert.IsTrue(c.PlateShown);
-                for (int i = 0; i < 31; i++) c.Tick(0.1f, r, bar);
-                Assert.IsFalse(c.PlateShown);
             }
             finally { Object.DestroyImmediate(go); }
         }

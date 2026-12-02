@@ -51,26 +51,24 @@ namespace Hardlight.Tests
         // GDD-D112: at 100% with the boss alive the card holds CHARGED · KILL THE JUGGERNAUT. The rule itself is
         // HardlightExtractTests.AtFull_WithTheBossAlive_ItHolds_UntilTheBossDies, which runs in the sim tier (no ExtractHud there).
         [Test]
-        public void AtFull_WithTheBossAlive_TheCardSaysCharged()
+        public void AtFull_WithTheBossAlive_TheCardStaysSilent()
         {
             var r = HardlightExtractTests.Activated();
             HardlightExtractTests.Run(r, 95 * HardlightExtractTests.Hz + HardlightExtractTests.Staged);
             Assert.IsTrue(r.ChargedHold);
-            Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]), "the boss fight writes nothing, charged or not");
         }
 
         [Test]
-        public void BeforeTheLanding_EveryBossBeatIsTheIncomingCountdown_ThenTheBeat()
+        public void TheBossFight_HasNoStripWords_BeforeOrAfterTheLanding()   // kr0 2026-12-02: only the name banner and Spooky J's one line
         {
             var r = Growing(10);
             Assert.Greater(r.BossIncomingT, 0f, "the boss is still coming");
-            string inc = Hardlight.Runtime.Feel.IncomingFeel.Strip(r.BossIncomingT);
-            Assert.AreEqual(inc, ExtractHud.Strip(r, r.Mechs[0]), "the card");
-            Assert.AreEqual(inc, ObjectiveStrip.Line(r), "the strip's line");
-            Assert.AreEqual(inc, ExtractHud.UnderBar(r), "under the bar");
+            Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]), "the card");
+            Assert.IsNull(ObjectiveStrip.Line(r), "the strip's line");
             Landed(r);
-            CollectionAssert.Contains(new[] { ObjectiveStrip.HoldZone, ObjectiveStrip.GetIn }, ObjectiveStrip.Line(r), "landed: the zone charges alongside the boss");
-            StringAssert.DoesNotStartWith("INCOMING", ExtractHud.UnderBar(r), "landed: under the bar too");
+            Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]), "landed: the card");
+            Assert.IsNull(ObjectiveStrip.Line(r), "landed: the strip's line");
         }
 
         [Test]
@@ -80,7 +78,6 @@ namespace Hardlight.Tests
             var w = new Enemy { Id = 901, Kind = EnemyKind.Boss, Boss = BossKind.Warden, W = new WardenState(), Hp = 100f, MaxHp = 100f };
             r.Enemies.Add(w);
             Assert.AreEqual(ExtractHud.DropWarden, ExtractHud.BossStrip(r), "release pass: the Warden's beat names the Warden");
-            StringAssert.Contains(Hardlight.Runtime.Ui.PlayerWords.Warden, ExtractHud.BossBeat(r));
             Assert.AreEqual(Hardlight.Runtime.Ui.PlayerWords.Warden, BossBanner.WordFor(r, w.Id));
             w.Boss = BossKind.Juggernaut; w.W = null;
             Assert.AreEqual(ExtractHud.DropBoss, ExtractHud.BossStrip(r), "the Juggernaut keeps its name");
@@ -145,39 +142,19 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void WithTheBossUp_TheBeatSaysKillTheJuggernaut_ThenHoldTheZone()
-        {
-            var r = Landed(Growing(10));
-            Assert.AreEqual("KILL THE JUGGERNAUT", ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
-            Assert.IsTrue(ExtractHud.OnTop(r), "the beat docks under the boss bar");
-            r.DevTeleport(r.Mechs[0], r.ExtractX, r.ExtractZ);
-            Assert.AreEqual(ObjectiveStrip.HoldZone, ObjectiveStrip.Line(r), "in the zone while it charges: HOLD THE ZONE (S4 review M3)");
-            Assert.AreEqual(ObjectiveStrip.HoldZone, ExtractHud.UnderBar(r), "the same line under the bar");
-        }
-
-        // GDD-D112 (main): the zone charges during the boss fight; the top line carries the percent once it shows a whole one.
-        [Test]
-        public void WithTheBossUp_AndTheZoneCharging_TheTopLineCarriesThePercent()
+        public void WithTheBossUp_NothingIsWritten_AndTheZoneBarCarriesTheCharge()
         {
             var r = Landed(Growing(10)); r.Charge = 0.42f;
-            Assert.AreEqual("KILL THE JUGGERNAUT · 42%", ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual(0.42f, ObjectiveStrip.Readout(r).Part, 1e-4f, "the strip's zone bar carries it, no percent in the line");
-            Assert.AreEqual("THEN HOLD THE ZONE", ExtractHud.Sub(r, r.Mechs[0]));
-        }
-
-        // GDD-D112: at 100% with the boss alive the charge holds; the beat says so (main's CHARGED · KILL THE BOSS, in the one boss name).
-        [Test]
-        public void AtFullChargeWithTheBossAlive_TheBeatHoldsAt100()
-        {
-            var r = Landed(Growing(10)); r.Charge = 1f;
+            Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]));
+            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]));
+            Assert.IsNull(ObjectiveStrip.Line(r));
+            Assert.IsTrue(ExtractHud.OnTop(r), "the zone bar docks under the boss bar");
+            Assert.AreEqual(0.42f, ObjectiveStrip.Readout(r).Part, 1e-4f, "the strip's zone bar carries it");
+            r.Charge = 1f;
             Assert.IsTrue(r.ChargedHold);
-            Assert.AreEqual(ExtractHud.ChargedText, ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual(ObjectiveStrip.KillJuggernaut, ObjectiveStrip.Line(r), "full, the boss alive: KILL THE JUGGERNAUT");
-            Assert.IsNull(ExtractHud.Sub(r, r.Mechs[0]), "the beat alone");
+            Assert.IsNull(ExtractHud.Strip(r, r.Mechs[0]), "full, the boss alive: still no words");
+            Assert.IsNull(ObjectiveStrip.Line(r));
             Assert.AreEqual(ExtractHud.ChargedText, NetsightView.ExtractLabel(r, r.Mechs[0]));
-            foreach (var e in r.Enemies) if (e.Kind == EnemyKind.Boss) e.Alive = false;   // the Juggernaut is down, an Elite alone left
-            r.ChargeBossId = 77; Assert.AreEqual(ExtractHud.ChargedElite, ExtractHud.Strip(r, r.Mechs[0]), "an Elite alone holds it");
         }
 
         [Test]
@@ -515,23 +492,6 @@ namespace Hardlight.Tests
             var tot = new WaveStats();
             StringAssert.EndsWith("\nLeft on the floor: 12", Hardlight.Runtime.Ui.ReportScreen.Highlights(tot, 0, false, 12));
             StringAssert.DoesNotContain("Left on the floor", Hardlight.Runtime.Ui.ReportScreen.Highlights(tot, 0, false, 0));
-        }
-
-        [Test]
-        public void TheHud_ShowsTheZoneTip_WhenTheChargeStarts()
-        {
-            TipSettings.ResetAll();
-            try
-            {
-                var r = Charging(1, 0f); ToPoint(r, 0);
-                using (var rig = new Rig(r))
-                {
-                    rig.Tick(); Assert.IsNull(rig.Hud.TipNow);
-                    rig.Hud.OnEvent(new HlEvent { Type = HlEv.ChargeStart });
-                    Assert.AreEqual("Stay in the ring to charge it", rig.Hud.TipNow);
-                }
-            }
-            finally { TipSettings.ResetAll(); }
         }
 
         // ---- quiet beacons (game-feel 2026-11-17, recs 1, 3, 7): the Uplink column steps down once the zone is up

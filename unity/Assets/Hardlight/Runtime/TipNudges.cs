@@ -4,7 +4,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Runtime
 {
-    public enum TipId { Move, JumpDash, Fire, Heavy, Trace, Netsight, NetsightCast, Overheat, Elite, Crate, Boss, ZoneCharge }
+    public enum TipId { Move, JumpDash, Fire, Heavy, Trace, Netsight, NetsightCast, Overheat, Elite, Crate }
 
     /// What the HUD reads from the sim for the nudges each frame (view side; nothing here writes the sim).
     public struct NudgeView
@@ -47,7 +47,7 @@ namespace Hardlight.Runtime
         /// ZONE own those seconds).
         public static bool QuietFor(Raid r) => r != null && r.TutOn && r.Spec.Kind == RaidKind.Liberation && (r.TutActive || (r.TutFinished && r.LibWavesEnded < 1));
 
-        static readonly string[] Names = { "move", "jumpdash", "fire", "heavy", "trace", "netsight", "netsightcast", "overheat", "elite", "crate", "boss", "zonecharge" };
+        static readonly string[] Names = { "move", "jumpdash", "fire", "heavy", "trace", "netsight", "netsightcast", "overheat", "elite", "crate" };
         public static string IdName(TipId id) => Names[(int)id];
         public static bool IsNudge(TipId id) => id <= TipId.NetsightCast;
         const int Count = 12;
@@ -104,8 +104,6 @@ namespace Hardlight.Runtime
                 case TipId.Overheat: return "Heat 100: locked 3 s. Ease off the trigger";
                 case TipId.Elite: return "The Riot Captain: an Elite. It may carry a crate";
                 case TipId.Crate: return "The Elite dropped a crate: walk into it";
-                case TipId.Boss: return "The big one is here. Aim for the glowing weak points";   // a Juggernaut or a Warden: no "boss" in a player string
-                case TipId.ZoneCharge: return TipText.ZoneChargeTip;
             }
             return "";
         }
@@ -113,7 +111,6 @@ namespace Hardlight.Runtime
         // ---- feeds: the HUD calls these
 
         public void EliteSeen() => Moment(TipId.Elite);
-        public void ZoneChargeStarted() => Moment(TipId.ZoneCharge);
 
         public void Feed(in HlEvent e)
         {
@@ -125,7 +122,6 @@ namespace Hardlight.Runtime
                 case HlEv.Heavy: case HlEv.RingStart: if (e.A == me) Use(TipId.Heavy); break;
                 case HlEv.PowerCast: if (e.A == me) Use(e.B == (int)Power.Trace ? TipId.Trace : TipId.NetsightCast); break;
                 case HlEv.MechHit: if (e.A == me) hurtT = HurtQuiet; break;
-                case HlEv.EnemySpawn: if (e.B == (int)EnemyKind.Boss) Moment(TipId.Boss); break;
                 case HlEv.Overheat: if (e.A == me) Moment(TipId.Overheat); break;
                 case HlEv.CrateDropped: Moment(TipId.Crate); break;
             }

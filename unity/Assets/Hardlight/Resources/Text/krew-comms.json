@@ -82,26 +82,11 @@
       ]
     },
     {
-      "event": "JuggernautIncoming",
+      "event": "BossFocus",
       "speaker": "spooky-j",
+      "note": "kr0 2026-12-02: the one boss-fight line, a few seconds after the boss name banner; exact words",
       "variants": [
-        "Juggernaut. I worked on that thing. The chest core is the weak point.",
-        "When the shield drops, hit the chest.",
-        "Heavy forearm, soft chest. Bad design. Exploit it."
-      ],
-      "lore": [
-        "char.spooky-j",
-        "enemy.juggernaut",
-        "faction.government"
-      ]
-    },
-    {
-      "event": "BossWipeTip",
-      "speaker": "spooky-j",
-      "proposed": true,
-      "note": "kr0 2026-12-02: tells the pilot the Juggernaut's death wipes the other bots; fires once, on its touch-down, Uplink only; lore-writer to polish",
-      "variants": [
-        "Take the Juggernaut down and every other bot drops with it. Go for the big one."
+        "Focus on the boss only! Target his weak point and all the rest will die with him!"
       ],
       "lore": [
         "char.spooky-j",
@@ -347,20 +332,6 @@
       "lore": [
         "char.dz33",
         "place.extraction-point",
-        "faction.government"
-      ]
-    },
-    {
-      "event": "WardenLanded",
-      "speaker": "dz33",
-      "proposed": true,
-      "id": "bark.warden-landed",
-      "note": "placeholder: lore-writer to replace (GF-2, game-feel 2026-11-23); teaches the safe spot under the hull",
-      "variants": [
-        "Get under it. The riders can't see under the hull."
-      ],
-      "lore": [
-        "char.dz33",
         "faction.government"
       ]
     },

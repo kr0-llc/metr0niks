@@ -258,11 +258,11 @@ namespace Hardlight.Tests
                 rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
                 rig.Tick(8f + TipNudges.Gap); Assert.IsNull(rig.Hud.Tips.CurrentId);
                 rig.Raid.Mechs[0].X += 5f; rig.Tick(0.1f);   // the pilot walks: the reset brings back the nudges, but never one for a feature used
+                Assert.IsTrue(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "shown once: seen");
                 TipSettings.ResetSeen(); rig.Tick(0.1f);
+                Assert.IsFalse(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "the reset clears it");
                 rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
                 Assert.IsNull(rig.Hud.Tips.CurrentId, "this raid's trigger is spent");
-                rig.Hud.OnEvent(Ev(HlEv.ChargeStart)); rig.Tick(0.2f);
-                Assert.IsNotNull(rig.Hud.Tips.CurrentId);
             }
         }
 

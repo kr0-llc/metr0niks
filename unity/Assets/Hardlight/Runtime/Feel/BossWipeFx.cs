@@ -7,9 +7,9 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Feel
 {
-    // GDD-D221 (Accepted, kr0 2026-11-30): the boss fight says what dies with the boss. Pure rules of the look, so the EditMode tests read
+    // GDD-D221 (Accepted, kr0 2026-11-30): the boss's called units die with it, shown by tethers and a pop ripple (no words, kr0 2026-12-02). Pure rules of the look, so the EditMode tests read
     // them: which units get a tether (alive, called by a living boss, never a Warden part), how long each burst waits (0.05 s per 10 m from
-    // the boss, nearest first), and the toast. Who dies is the sim's (HlEv.BossWipe): only the units the boss called
+    // the boss, nearest first), Who dies is the sim's (HlEv.BossWipe): only the units the boss called
     // (kr0 2026-11-30); the view never decides it.
     public static class BossWipeLook
     {
@@ -60,22 +60,10 @@ namespace Hardlight.Runtime.Feel
             float dx = wipe.X - wipe.X2, dz = wipe.Z - wipe.Z2;
             return Lead + Mathf.Min(MaxStagger, Mathf.Sqrt(dx * dx + dz * dz) / 10f * StaggerPer10m);
         }
-
-        /// The toast after a boss's fall with n units wiped; null for none.
-        /// It names the units (review must-fix 1): the Warden's are its ticks; the Juggernaut's are its drones, its swarms (ticks), or both.
-        /// A unit of unknown kind counts as a drone.
-        public static string Toast(int n, int ticks, bool warden)
-        {
-            if (n <= 0) return null;
-            if (warden) return n + " OF ITS TICKS DOWN WITH IT";
-            if (ticks <= 0) return n + " OF ITS DRONES DOWN WITH IT";
-            if (ticks >= n) return n + " OF ITS SWARMS DOWN WITH IT";
-            return n + " OF ITS DRONES AND SWARMS DOWN WITH IT";
-        }
     }
 
     // The view: thin red tethers from each called unit to its boss while both live; at BossWipe the tether snaps and the unit bursts in
-    // turn; at BossDown one toast. Mounts BossWipeCallout (the banner line). Views only (TDD-D16): reads the Raid and its events, writes nothing.
+    // turn. Views only (TDD-D16): reads the Raid and its events, writes nothing.
     public sealed class BossWipeFx : MonoBehaviour
     {
         struct Pending { public float At; public Vector3 Where; }
@@ -88,24 +76,20 @@ namespace Hardlight.Runtime.Feel
         readonly Dictionary<int, Enemy> byId = new Dictionary<int, Enemy>(64);
         readonly Vector3[] seg = new Vector3[2];
         Material mat;
-        int wipedThisFall, popsThisFall, ticksThisFall, lastWiped;
+        int wipedThisFall, popsThisFall;
         float clock;
 
-        /// Tests: bursts fired, toasts shown, tethers drawn now.
+        /// Tests: bursts fired, tethers drawn now.
         public int Bursts { get; private set; }
         /// Tests: pop ticks played this fall (capped at PopVoices) and the last pitch.
         public int PopSounds { get; private set; }
         public float LastPopPitch { get; private set; }
-        public int Toasts { get; private set; }
         public int TethersShown { get; private set; }
-        public string LastToast { get; private set; }
-        public BossWipeCallout Callout { get; private set; }
 
         public void Init(HlRunner r, HlFeel f)
         {
             runner = r; feel = f;
             if (runner != null) runner.SimEvent += OnRunnerEvent;
-            Callout = gameObject.AddComponent<BossWipeCallout>(); Callout.Init(r);
         }
 
         void OnDestroy()
@@ -116,7 +100,7 @@ namespace Hardlight.Runtime.Feel
 
         void OnRunnerEvent(HlEvent e) => OnSim(e, runner != null ? runner.Raid : null);
 
-        void Rebind(Raid raid) { bound = raid; pending.Clear(); wipedThisFall = 0; popsThisFall = 0; ticksThisFall = 0; lastWiped = 0; }
+        void Rebind(Raid raid) { bound = raid; pending.Clear(); wipedThisFall = 0; popsThisFall = 0; }
 
         public void OnSim(in HlEvent e, Raid raid)
         {
@@ -124,26 +108,10 @@ namespace Hardlight.Runtime.Feel
             if (e.Type == HlEv.BossWipe)
             {
                 if (wipedThisFall == 0 && pending.Count == 0) popsThisFall = 0;   // a new fall: the pitch climb restarts
-                wipedThisFall++; lastWiped = e.A;
+                wipedThisFall++;
                 pending.Add(new Pending { At = clock + BossWipeLook.Delay(e), Where = new Vector3(e.X, e.Y, e.Z) });
             }
-            else if (e.Type == HlEv.EnemyKilled && e.A == lastWiped && lastWiped != 0)
-            {
-                if ((EnemyKind)e.B == EnemyKind.Tick) ticksThisFall++;   // the wiped unit's own kill follows its BossWipe (B its kind)
-                lastWiped = 0;
-            }
-            else if (e.Type == HlEv.BossDown)
-            {
-                var s = BossWipeLook.Toast(wipedThisFall, ticksThisFall, WardenOf(raid, e.A));
-                if (s != null) { LastToast = s; Toasts++; if (feel != null && feel.Hud != null) feel.Hud.Toast(s); }
-                wipedThisFall = 0; ticksThisFall = 0; lastWiped = 0;
-            }
-        }
-
-        static bool WardenOf(Raid raid, int boss)
-        {
-            if (raid != null) foreach (var b in raid.Enemies) if (b.Id == boss) return b.W != null;
-            return false;
+            else if (e.Type == HlEv.BossDown) wipedThisFall = 0;
         }
 
         void LateUpdate()

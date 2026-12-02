@@ -372,7 +372,7 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(root.gameObject); }
         }
 
-        // ---- B1 (QA-1): the boss bar and WEAK POINT covered the Juggernaut's chest core at chase distance.
+        // ---- B1 (QA-1): the boss bar covered the Juggernaut's chest core at chase distance.
 
         static readonly Vector2 Canvas1080 = new Vector2(1920f, 1080f);
 
@@ -423,8 +423,6 @@ namespace Hardlight.Tests
                                 string at = $"{canvas.x}x{canvas.y} {name}, pitch {pitch}, {m} m";
                                 Assert.IsFalse(bar.Overlaps(coreRect), $"{at}: the bar {bar} covers the core {coreRect}");
                                 foreach (var r in busy) Assert.IsFalse(bar.Overlaps(r), $"{at}: the bar {bar} covers the HUD piece {r}");
-                                var weak = BossBarPlace.WeakRect(BossBarPlace.WeakAt(coreAt, corePx, bar, canvas));
-                                Assert.IsFalse(weak.Overlaps(coreRect), $"{at}: WEAK POINT covers the core");
                             }
                     }
                 Assert.IsTrue(defaultCovered, "the old top-centre bar did cover the core at chase distance (the QA-1 frames)");
@@ -607,7 +605,6 @@ namespace Hardlight.Tests
                 Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "fill " + rig.Hud.BossFillColour);
                 b.Weak = 2f; rig.Tick();
                 Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "a hotter red while the window is open, never white or pink: " + rig.Hud.BossFillColour);
-                Assert.AreEqual("WEAK POINT!", rig.Hud.BossWeakText);
                 foreach (float k in new[] { 0f, 0.5f, 1f }) Assert.IsTrue(ReadsStateRed(BossBanner.Fill(k)), "fill at blink " + k + ": " + BossBanner.Fill(k));
                 Assert.IsFalse(ReadsStateRed(Ink.Pink), "self-test: the crew pink fails the State red check");
                 Assert.IsFalse(ReadsStateRed(Color.Lerp(HlPalette.GovRed, Color.white, 0.35f)), "self-test: the old white-hot blink (salmon) fails it too");
@@ -653,10 +650,10 @@ namespace Hardlight.Tests
             }
         }
 
-        // Review S2 M4, UI S4: a live HUD in the boss phase puts the beat under the JUGGERNAUT bar (the top line hides), keeps the Uplink card
+        // Review S2 M4, UI S4: a live HUD in the boss phase writes no line (the top line hides), keeps the Uplink card
         // down, and the bar stays home.
         [Test]
-        public void WithTheBossUp_TheBeatSitsUnderTheBar_AndTheBarKeepsItsHome()
+        public void WithTheBossUp_NoLineShows_AndTheBarKeepsItsHome()
         {
             using (var rig = new BossRig())
             {
@@ -664,10 +661,9 @@ namespace Hardlight.Tests
                 rig.Raid.Phase = ExtractPhase.Boss;
                 var b = rig.Boss(900); b.Z = m.Z - 80f;   // behind the lens: no head-to-core column on screen
                 rig.Tick(); rig.Tick();
-                Assert.IsTrue(rig.Hud.StripOnTop, "the beat is off the Uplink card");
+                Assert.IsNull(rig.Hud.StripText, "the boss fight writes no strip line");
                 Assert.IsFalse(rig.Hud.transform.Find("Combat/Extract").gameObject.activeSelf, "the Uplink card stays down");
                 Assert.IsNull(rig.Hud.WaveText, "the top line hides");
-                Assert.AreEqual(ExtractHud.UnderBar(rig.Raid), rig.Hud.BossBeatText, "the beat under the bar");
                 var canvas = ((RectTransform)rig.Hud.transform).rect.size;
                 if (canvas.x < 1900f || canvas.y < 1000f) Assert.Inconclusive("the batch screen gave the HUD canvas " + canvas + ": too small to lay out the bar");
                 Assert.AreEqual(BossBarPlace.TopY(canvas, true), rig.Hud.BossBarRect.y, 0.01f, "the bar is home, docked near the top while it carries the beat (review S5)");

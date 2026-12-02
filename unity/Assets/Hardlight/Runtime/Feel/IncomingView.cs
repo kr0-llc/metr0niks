@@ -16,7 +16,6 @@ namespace Hardlight.Runtime.Feel
     /// Pure numbers behind the arrival's look; the EditMode tests read them.
     public static class IncomingFeel
     {
-        public const string Label = "INCOMING";                      // placeholder wording (one constant): narrative-consistency has not cleared it
         public const float Total = HlTune.BossLandDelay;              // seconds from the activation to the landing: the rumble's length too
         public const float PulseFrom = 2f;                            // the ring pulses in the last 2 s
         public const float SkyHeight = 150f;                          // where the streak starts, metres above the spot
@@ -34,7 +33,6 @@ namespace Hardlight.Runtime.Feel
         public static int Whole(float seconds) => seconds <= 0f ? 0 : Mathf.CeilToInt(seconds - 1e-4f);
 
         /// The strip's text for a countdown (the HUD builds it once a second, never per frame).
-        public static string Strip(float seconds) => Label + " · " + Whole(seconds);
 
         /// True while the marker is up: the activation has fixed a spot and the landing tick has not come.
         public static bool Staged(Raid r) => r != null && r.State == RaidState.Playing && r.BossIncomingT > 0f;

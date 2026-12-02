@@ -29,7 +29,6 @@ namespace Hardlight.Tests
             foreach (var e in ev) NoWave(ObjectiveStrip.Toast(r, e, out _), at + " toast " + e.Type);
             NoWave(ObjectiveStrip.Line(r), at + " strip");
             NoWave(HudText.WaveLine(r), at + " top line (the Netsight header's too)");
-            NoWave(ExtractHud.UnderBar(r), at + " under the bar");
             NoWave(NetsightView.Title(r), at + " Netsight header");
             Assert.IsFalse(LoopHud.BreatherShows(r, false), at + ": no breather strip");
             foreach (var e in ev)
