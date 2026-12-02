@@ -40,6 +40,7 @@ namespace SailOut.EditorTools
 
         // Every spot the controller reaches from `from` inside rect (2 m moves, 8 directions, drops over 1.2 m refused). Text: counts per
         // height band and, per band over 2.5 m, a few sample positions.
+        public static List<Vector3> LastFlood = new List<Vector3>();   // the nodes of the last Flood
         public static string Flood(Vector3 from, Rect rect, int max)
         {
             var cc = Ctl(out var go);
@@ -59,7 +60,7 @@ namespace SailOut.EditorTools
                     var k = Key(p); if (seen.ContainsKey(k)) continue; seen[k] = p; q.Enqueue(p);
                 }
             }
-            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(go); LastFlood = seen.Values.ToList();
             var sb = new System.Text.StringBuilder($"flood {seen.Count} nodes (cap {max})\n");
             foreach (var g in seen.Values.GroupBy(v => Mathf.FloorToInt(v.y / 2f)).OrderBy(g => g.Key))
                 sb.AppendLine($"y {g.Key * 2}..{g.Key * 2 + 2}: {g.Count()}  e.g. " + string.Join(" ", g.Where((v, i) => i % Mathf.Max(1, g.Count() / 6) == 0).Take(6).Select(v => $"({v.x:0},{v.y:0.0},{v.z:0})")));
@@ -94,6 +95,7 @@ namespace SailOut.EditorTools
 
         public static float FloodMaxY = 99f;
         public static float Penalty = 0.6f;   // cost per metre above street level: the route follows streets unless a relay is up
+        public static System.Func<Vector3, bool> Allow;   // optional: a step that ends where this says false is refused (SoRoute.WalkSpine keeps legs off the map's north void)
         sealed class Node { public Vector3 P; public Node Prev; public float G, F; }
 
         // A* from `from` to within `tol` m of `to` (horizontal), each step a 2 m controller move in one of 8 directions. Drops over
@@ -122,7 +124,7 @@ namespace SailOut.EditorTools
                     cc.Move(Vector3.down * 0.3f);
                     var p = go.transform.position;
                     float moved = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(n.P.x, n.P.z));
-                    if (moved < 1.75f || p.y < n.P.y - 1.2f || !cc.isGrounded) continue;   // a step must end on the floor (no floating off an edge)
+                    if (moved < 1.75f || p.y < n.P.y - 1.2f || !cc.isGrounded || (Allow != null && !Allow(p))) continue;   // a step must end on the floor (no floating off an edge)
                     var k = Key(p); float g = n.G + moved * (1f + Penalty * Mathf.Max(0f, p.y - 1.5f));
                     if (seen.TryGetValue(k, out var og) && og <= g) continue;
                     seen[k] = g; open.Add(new Node { P = p, Prev = n, G = g, F = g + Hn(p) * 1.5f });
@@ -131,6 +133,33 @@ namespace SailOut.EditorTools
             Object.DestroyImmediate(go);
             var path = new List<Vector3>(); for (var n = goal; n != null; n = n.Prev) path.Add(n.P); path.Reverse();
             return path;
+        }
+
+        // C-0: walk the whole run, insertion to the Uplink deck, leg by leg through every SoSpine beat with Bell-E's controller. `start` is
+        // the insertion; the slum roof relay is a street leg to its jump base (the jump itself is proved by JumpTest). Legs may not end a step
+        // north of z 70 between x 52 and 224 except within 12 m of the overpass's north ramp foot (OverpassX, 69). Returns a per-leg report.
+        public static string WalkSpine(Vector3? start = null, List<Vector3> pathOut = null)
+        {
+            var beats = SoRebuild.SpinePoints(); var sb = new System.Text.StringBuilder();
+            Allow = p => !(p.z > 70f && p.x > 52f && p.x < 224f) || (Mathf.Abs(p.x - SoRebuild.OverpassX) < 12f && p.z < 76f);
+            var from = start ?? beats[0].At; float total = 0, maxZ = -999; int fails = 0;
+            try
+            {
+                for (int i = 1; i < beats.Length; i++)
+                {
+                    var b = beats[i];
+                    var path = Walk(from, b.At, b.Tol, 300000, out int ex);
+                    if (path.Count == 0) { sb.AppendLine($"LEG {i} -> {b.Name} ({b.At.x:0},{b.At.y:0.0},{b.At.z:0}): NO PATH from ({from.x:0},{from.y:0.0},{from.z:0}) after {ex} expansions"); fails++; continue; }
+                    float len = 0, zmax = -999; float zx = 0;
+                    for (int k = 0; k < path.Count; k++) { if (k > 0) len += Vector3.Distance(path[k - 1], path[k]); if (path[k].x > 52f && path[k].x < 224f && path[k].z > zmax) { zmax = path[k].z; zx = path[k].x; } }
+                    total += len; maxZ = Mathf.Max(maxZ, zmax); pathOut?.AddRange(path);
+                    sb.AppendLine($"LEG {i} -> {b.Name}: {len:0} m, {len / 8f:0} s, {ex} exp, max z {zmax:0} (x 52..224) at x {zx:0}, ends ({path[path.Count - 1].x:0},{path[path.Count - 1].y:0.0},{path[path.Count - 1].z:0})");
+                    from = path[path.Count - 1];
+                }
+            }
+            finally { Allow = null; }
+            sb.Insert(0, $"SPINE {(fails == 0 ? "OK" : fails + " LEG(S) FAILED")}: {beats.Length - 1} legs, {total:0} m, {total / 8f:0} s at 8 m/s, max z in x 52..224 {maxZ:0}\n");
+            return sb.ToString();
         }
 
         public static string WalkText(Vector3 from, Vector3 to, float tol, int maxExpand)

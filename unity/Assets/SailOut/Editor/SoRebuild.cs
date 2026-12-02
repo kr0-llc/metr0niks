@@ -247,6 +247,7 @@ namespace SailOut.EditorTools
         // The slum gate's link road: centre z 5, so both lanes (z 2.5 and 7.5) stay clear of the avenue's BuildingPlatform00 slab (2.0 m,
         // z 9 and north, x 98..110): at z 12.5 the 4 m mech had 3.05 m of headroom (visual critic B5, plan C-0 A-7).
         public const float SlumLinkZ = 5f;
+        public static SoSpine.Beat[] SpinePoints() => SoSpine.Beats();   // C-0: the 11 beats of the run (SoSpine.cs)
         public const string M2Note = "M1 slums, M2 avenue (Neon High City's streets) and M3 megablock row (Neon Buildings), west to east";
 
         // M2, the avenue: Neon High City's street grid (its streets, street-high fronts, bridge, decks, lights, plants and the ads its
