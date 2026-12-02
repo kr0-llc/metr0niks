@@ -337,6 +337,7 @@ namespace SailOut
                 var xz = v.Door + dir * Random.Range(PodMin, PodMax);
                 if (!Physics.Raycast(new Vector3(xz.x, v.Door.y + 4f, xz.z), Vector3.down, out var g, 10f, Mask, QueryTriggerInteraction.Ignore) || Mathf.Abs(g.point.y - v.Door.y) > 1.2f) continue;
                 var at = g.point;
+                if (Physics.CheckSphere(at + Vector3.up * 1.6f, 1.3f, Mask, QueryTriggerInteraction.Ignore)) continue;   // inside a wall or a prop: the mech could not reach it
                 bool sight = !Physics.Linecast(v.Door + Vector3.up * 1.5f + v.Fwd * 1.2f, at + Vector3.up * 1f, Mask, QueryTriggerInteraction.Ignore);
                 float dm = Vector3.Distance(at, mp);
                 float score = (sight ? 100f : 0f) + (dm >= PodFromMech ? 50f : dm);

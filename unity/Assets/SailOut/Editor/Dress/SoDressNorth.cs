@@ -21,7 +21,7 @@ namespace SailOut.EditorTools
 
         // The route as SoRoute.WalkSpine walked it on 2026-12-02 (x, z), north of the slums to the corporate gate and a little beyond. The
         // blocks keep clear of it; the walk is rerun by Check Cohesion after every change, so this only has to be close.
-        const float RouteClear = 5f, LaneClear = 2.2f;   // m from the walked line (the mech is 3.6 m wide) and from a traffic lane to a lot's edge
+        const float RouteClear = 5f, LaneClear = 2.2f, VaultClear = 6f;   // m from the walked line (the mech is 3.6 m wide) and from a traffic lane to a lot's edge
 
         public static readonly Vector2[] Route = new[]
         {
@@ -79,6 +79,8 @@ namespace SailOut.EditorTools
                     if (ln.Loop != null && ln.Loop.Length > 1) { for (int k = 0; k < ln.Loop.Length; k++) { var p = ln.Loop[k]; var q = ln.Loop[(k + 1) % ln.Loop.Length]; r.Add((new Vector2(p.x, p.z), new Vector2(q.x, q.z), LaneClear)); } }
                     else r.Add((new Vector2(ln.From.x, ln.From.z), new Vector2(ln.To.x, ln.To.z), LaneClear));
                 }
+            // a State vault's frontage (door, spray and pod landing 6 to 8 m out) stays open: no lot may stand within 6 m of the 10 m in front of a door
+            foreach (var v in SoRebuild.VaultSpots()) { var d = v.door + v.forward * 10f; r.Add((new Vector2(v.door.x, v.door.z), new Vector2(d.x, d.z), VaultClear)); }
             return r;
         }
 
