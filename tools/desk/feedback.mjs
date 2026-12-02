@@ -7,6 +7,7 @@
 //   crew     feedback/agent (playtest logs) and feedback/synthetic (reviewer and specialist reports), newest first
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const field = (md, name) => (md.match(new RegExp(`^- ${name}: (.*)$`, 'm')) || [])[1] ?? '';
 const textOf = md => ((md.split('## Text')[1] || '').match(/```\n([\s\S]*?)\n```/) || [])[1] ?? '';
@@ -24,6 +25,23 @@ export function ownerOf(routes, game, scene) {
 }
 // The report's "## Logs" section (tools/web/feedback-pull.mjs): how many error lines, and those lines.
 const logsOf = md => { const sec = md.split('\n## Logs\n')[1]; if (!sec) return { errors: null, excerpt: '' }; return { errors: +(sec.match(/^- Errors: (\d+)/m) || [])[1] || 0, excerpt: ((sec.match(/```\n([\s\S]*?)\n```/) || [])[1] || '').trim() }; };
+// Which reports are fixed: a commit (not a feedback push or a desk transcription) names the report's short id (last 8 characters), or
+// feedback/human/web/fixed.json says so (`npm run feedback:fixed`). A lower bound: a fix that does not cite the id shows as open.
+let fixedCache = { root: '', head: '', commits: [] };
+function fixedMap(root, reports, web) {
+  const out = {};
+  try {
+    const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (fixedCache.root !== root || fixedCache.head !== head) {
+      const log = execFileSync('git', ['-C', root, 'log', '-n', '4000', '--format=%h%x1f%cs%x1f%s%x1f%b%x1e'], { encoding: 'utf8', timeout: 15000, maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'ignore'] });
+      fixedCache = { root, head, commits: log.split('\x1e').map(x => x.trim()).filter(Boolean).map(x => { const [h, d, s, b] = x.split('\x1f'); return { h, d, s: s || '', b: b || '' }; }).filter(c => !/^(Feedback|Review Desk):/.test(c.s)) };
+    }
+    for (const r of reports) { const short = r.id.slice(-8); const c = fixedCache.commits.find(c => c.s.includes(short) || c.b.includes(short)); if (c) out[r.id] = { commit: c.h, date: c.d, subject: c.s.slice(0, 110) }; }
+  } catch (e) { /* not a git checkout (tests): nothing is detected */ }
+  const manual = readJson(path.join(web, 'fixed.json'), {});
+  for (const r of reports) { const v = manual[r.id] || manual[r.id.slice(-8)]; if (v) out[r.id] = { commit: v.commit || '', date: String(v.at || '').slice(0, 10), subject: v.note || 'marked fixed', manual: true }; }
+  return out;
+}
 const dateOf = name => (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
 
 function listMd(root, rel, { deep = false, skip = () => false } = {}) {
@@ -56,6 +74,8 @@ export function feedbackIndex(root) {
       text: textOf(md).trim(), owner: null, logs: fs.existsSync(path.join(web, id, 'logs.txt')) ? `feedback/human/web/${id}/logs.txt` : null, logErrors: logsOf(md).errors, logExcerpt: logsOf(md).excerpt, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
   }
   reports.sort((a, b) => (b.received || b.id).localeCompare(a.received || a.id));
+  const fixed = fixedMap(root, reports, web);
+  for (const r of reports) r.fixed = fixed[r.id] || null;
   const routes = loadRoutes(root);
   for (const r of reports) { const o = ownerOf(routes, r.game, r.scene); r.owner = o ? { thread: o.thread, title: o.title || o.game } : null; }
   const triage = listMd(root, 'feedback/human/web').filter(x => /triage\.md$/.test(x.name));
@@ -70,7 +90,7 @@ export function feedbackIndex(root) {
   const groups = [], routes0 = loadRoutes(root);
   if (fs.existsSync(web)) for (const f of fs.readdirSync(web).filter(x => /-groups\.json$/.test(x)).sort()) {
     const j = readJson(path.join(web, f), null); if (!j || !Array.isArray(j.groups)) continue;
-    for (const g of j.groups) groups.push({ ...g, owner: (() => { const o = ownerOf(routes0, g.game || '', g.scene || ''); return o ? { thread: o.thread, title: o.title || o.game } : null; })(), file: `feedback/human/web/${f}`, triage: j.triage || null, at: j.at || null, count: (g.reports || []).length });
+    for (const g of j.groups) groups.push({ ...g, fixedCount: (g.reports || []).filter(id => fixed[id]).length, owner: (() => { const o = ownerOf(routes0, g.game || '', g.scene || ''); return o ? { thread: o.thread, title: o.title || o.game } : null; })(), file: `feedback/human/web/${f}`, triage: j.triage || null, at: j.at || null, count: (g.reports || []).length });
   }
   // Sends of priorities (tools/desk/priorities.mjs): status new until a thread routes it and sets received.
   const sends = fs.existsSync(web) ? fs.readdirSync(web).filter(x => /-priorities-\d+\.json$/.test(x)).sort().reverse().map(f => { const j = readJson(path.join(web, f), {}); return { file: `feedback/human/web/${f.replace(/\.json$/, '.md')}`, at: j.at || null, count: (j.items || []).length, status: j.status || 'new' }; }) : [];
@@ -79,7 +99,7 @@ export function feedbackIndex(root) {
   const gameStats = {}; for (const r of reports) { const g = gameStats[r.game || 'unknown'] ||= { count: 0, last: '' }; g.count++; if ((r.received || '') > g.last) g.last = r.received || ''; }
   const sources = [...new Set([...expected, ...Object.keys(gameStats)])].map(game => ({ game, count: (gameStats[game] || {}).count || 0, last: (gameStats[game] || {}).last || null, expected: expected.includes(game) }));
   const unrouted = reports.filter(r => !r.routed).length;
-  return { built: new Date().toISOString(), counts: { reports: reports.length, unrouted, withShot: reports.filter(r => r.shot).length, withLogs: reports.filter(r => r.logs).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
+  return { built: new Date().toISOString(), counts: { reports: reports.length, fixed: reports.filter(r => r.fixed).length, unrouted, withShot: reports.filter(r => r.shot).length, withLogs: reports.filter(r => r.logs).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
     groups, sends, sources,
     lastReport: reports[0]?.received || null, routes: routes.length, games: [...new Set(reports.map(r => r.game).filter(Boolean))].sort(), summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
 }

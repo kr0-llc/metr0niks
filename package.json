@@ -46,6 +46,7 @@
     "desk": "node tools/desk/server.mjs",
     "desk:test": "node tools/desk/test.mjs",
     "feedback:pending": "node tools/desk/pending.mjs",
+    "feedback:fixed": "node tools/desk/fixed.mjs",
     "services:build": "node tools/services/build.mjs"
   }
 }

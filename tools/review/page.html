@@ -426,6 +426,7 @@ function card(it) {
   if (it.options_considered) c.append(mdIn('detail', '**Options:** ' + it.options_considered));
   if (it.note_in_row) c.append(el('p', { class: 'last' }, el('b', {}, 'Status note: '), ...inline(String(it.note_in_row))));
   if (it.last) c.append(el('p', { class: 'last' }, el('b', {}, 'Your last mark: '), it.last));
+  { const cl = crewLine(it); if (cl) c.append(cl); }
   if (it.transcribed && it.transcribed.done) c.append(el('p', { class: 'last' }, el('b', {}, 'Crew acted: '), it.transcribed.done_note || 'done'));
   if (it.body) c.append(mdIn('body', it.body));
   if (it.parts && it.parts.length) {
@@ -504,6 +505,17 @@ function roCard(c, it, m, row, saved) {
   return c;
 }
 
+// What happened since kr0 marked it: when, where it went, whether the crew acted, and whether the item changed under the mark (which is why
+// an accepted item can come back: the crew edited it, so it is a newer version to review).
+function crewLine(it) {
+  const m = marks[it.id]; if (!m || !(m.mark || m.note)) return null;
+  const when = String(m.submitted_at || m.at || '').slice(0, 16).replace('T', ' ');
+  const s = subs.find(x => x.id === m.submission);
+  const routed = s ? (s.status === 'received' ? 'routed' + (s.received_at ? ' ' + String(s.received_at).slice(0, 16).replace('T', ' ') : '') : s.status === 'transcribed' ? 'saved, not routed yet' : '') : '';
+  const crew = m.done ? 'crew: ' + (m.done_note ? String(m.done_note).slice(0, 220) : 'done') : 'crew: not acted on yet';
+  const changed = m.rev && m.rev !== it.rev;
+  return el('p', { class: 'last' }, el('b', {}, 'Your last mark: '), `${m.mark || 'a note'}, ${when}${routed ? ' · ' + routed : ''} · ${crew}.`, changed ? el('b', { style: 'color:var(--fix)' }, ' This item changed after you marked it, so this is a newer version: review it again.') : null);
+}
 function stateText(it) {
   if (isStaged(it)) return 'Staged ' + (drafts[it.id].at || '').slice(11, 16) + ' · not sent';
   const m = sent(it); return m ? 'Sent ' + String(m.submitted_at || m.at || '').slice(0, 16).replace('T', ' ') : '';
@@ -709,6 +721,11 @@ function submitPage() {
     }
   }
   if (ids.length > 3) { const sb = el('button', { type: 'button', class: 'btn primary', disabled: submitting || !col, onclick: () => submit(sb) }, submitting ? 'Submitting…' : `Submit ${ids.length} marks`); box.append(el('div', { class: 'bar' }, sb)); }
+  const waiting = Object.entries(marks).filter(([id, m]) => BYID[id] && !BYID[id].parent && (m.mark || m.note) && !m.done && m.rev === BYID[id].rev).sort((x, y) => String(x[1].submitted_at || x[1].at).localeCompare(String(y[1].submitted_at || y[1].at)));
+  if (waiting.length) {
+    box.append(el('h3', { class: 'sh' }, `Sent, waiting on the crew (${waiting.length})`), el('p', { class: 'how', style: 'margin:0' }, 'Marks you already sent that nobody has marked done. No need to send them again; they are in git and routed.'));
+    box.append(el('div', { class: 'panel' }, waiting.slice(0, 30).map(([id, m]) => el('div', { class: 'row', style: 'cursor:default' }, el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, (BYID[id].title || id).slice(0, 110)), el('span', { class: 'chip' }, m.mark || 'note'), el('span', { class: 'how' }, fbAgo(m.submitted_at || m.at)), el('button', { type: 'button', class: 'btn small', onclick: () => go(viewOf(BYID[id]), id) }, 'Open'))))));
+  }
   const recent = subs.filter(s => !lastSent || s.id !== lastSent.id).slice(0, 8);
   if (recent.length) {
     box.append(el('h3', { class: 'sh' }, 'Earlier submissions'));
@@ -1057,6 +1074,7 @@ async function askAgent(q, out) {
 // ---------- Player feedback (server mode): every kind of feedback in the repo, read only (tools/desk/feedback.mjs) ----------
 let PULSE = null, AUTO = null, BRUN = null;
 let fbGroupBy = 'priority';
+let fbHideFixed = true, fbShowFixedGroups = false;
 let FB = null, fbLoading = false, fbTab = 'pulse', fbQ = '', fbOnlyNew = false, fbSurface = '', PRI = {}, fbBusy = '';
 const TIERS = [['now', 'Now', 'var(--drop)'], ['next', 'Next', 'var(--fix)'], ['later', 'Later', 'var(--cyan)'], ['none', 'Not planned', 'var(--muted)'], ['', 'Unsorted', 'var(--line)']];
 const tierOf = g => (PRI[g.id] && PRI[g.id].tier) || '';
@@ -1202,7 +1220,8 @@ async function startPulse(pull) {
 setInterval(() => { if (view !== 'feedback' || !FB || FB.error || document.hidden || typingNow() || fbLoading) return;
   fetch('/api/feedback').then(r => r.json()).then(j => { if (j.counts && (JSON.stringify(j.counts) !== JSON.stringify(FB.counts) || j.lastReport !== FB.lastReport || (j.sends[0] || {}).status !== ((FB.sends || [])[0] || {}).status)) { FB = j; render(true); } }).catch(() => {}); }, 60e3);
 // Send priorities: kr0's tiers go to the crew as a commit on main (tools/desk/priorities.mjs). The easy path: approve Sonnet's plan and send in one click.
-const unsentGroups = () => (FB.groups || []).filter(g => tierOf(g) && !(PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tierOf(g)));
+const groupFixed = g => (g.count || 0) > 0 && (g.fixedCount || 0) >= (g.count || 0);
+const unsentGroups = () => (FB.groups || []).filter(g => !groupFixed(g) && tierOf(g) && !(PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tierOf(g)));
 async function sendPriorities() {
   const r = await fetch('/api/priorities/send', { method: 'POST', headers: { 'X-Desk': 'triage' } });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
@@ -1217,7 +1236,7 @@ async function acceptAllSuggestions() {
 const STEP_LABEL = { pull: 'Pull', triage: 'Triage', presort: 'Presort', summary: 'Summary' };
 function fbPulse(box, c) {
   const P = PULSE || { state: 'idle' }, running = P.state === 'running';
-  const groups = FB.groups || [], open = groups.filter(g => !tierOf(g) && PRI[g.id] && PRI[g.id].suggested).length;
+  const groups = FB.groups || [], open = groups.filter(g => !groupFixed(g) && !tierOf(g) && PRI[g.id] && PRI[g.id].suggested).length;
   box.append(el('div', { class: 'bar' },
     el('button', { type: 'button', class: 'btn', disabled: running, title: 'Pull the latest reports, triage them, let Sonnet presort the groups and write the summary', onclick: async e => { e.currentTarget.disabled = true; try { await startPulse(true); } catch (err) { setStatus('Analysis failed to start: ' + err.message); e.currentTarget.disabled = false; } } }, running ? 'Analyzing…' : 'Analyze feedback'),
     el('button', { type: 'button', class: 'btn primary', id: 'fbsend', disabled: running || (!open && !unsentGroups().length), title: open ? 'Take Sonnet\'s tiers for the groups you have not sorted, then send every sorted group to the crew' : 'Send your priorities to the crew (a commit on main; the coordinator routes them)',
@@ -1248,7 +1267,7 @@ function fbPulse(box, c) {
   const tile = (n, label, sub) => el('div', { class: 'tile' }, el('b', {}, String(n)), el('span', {}, label), sub ? el('span', {}, sub) : null);
   const week = FB.reports.filter(r => Date.now() - Date.parse(r.received) < 7 * 864e5).length;
   const nowN = groups.filter(g => (tierOf(g) || (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.tier)) === 'now').length;
-  box.append(el('div', { class: 'tiles' }, tile(c.reports, 'Reports', c.withShot + ' with screenshots'), tile(week, 'This week'), tile(c.unrouted, 'Not triaged yet'), tile(groups.length, 'Request groups'), tile(nowN, 'Now-tier groups', open ? open + ' awaiting your yes' : 'you have sorted them')));
+  box.append(el('div', { class: 'tiles' }, tile(c.reports - (c.fixed || 0), 'Open reports', `${c.fixed || 0} fixed of ${c.reports}`), tile(week, 'This week'), tile(c.unrouted, 'Not triaged yet'), tile(groups.length, 'Request groups'), tile(nowN, 'Now-tier groups', open ? open + ' awaiting your yes' : 'you have sorted them')));
   // reports per day, last 14 days
   const days = []; for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
   const per = Object.fromEntries(days.map(d => [d, 0])); for (const r of FB.reports) { const d = (r.received || '').slice(0, 10); if (d in per) per[d]++; }
@@ -1301,13 +1320,14 @@ function feedbackPage() {
     const sRank = g => (PRI[g.id] && PRI[g.id].suggested && PRI[g.id].suggested.rank) || 999;
     const sorted = [...groups].sort((a, b) => order(tierOf(a)) - order(tierOf(b)) || sRank(a) - sRank(b) || (b.count || 0) - (a.count || 0));
     let lastOwner = null;
-    const list2 = fbGroupBy === 'owner' ? [...sorted].sort((a, b) => ((a.owner && a.owner.title) || 'zzz').localeCompare((b.owner && b.owner.title) || 'zzz') || order(tierOf(a)) - order(tierOf(b)) || sRank(a) - sRank(b)) : sorted;
+    const fixedGroups = sorted.filter(groupFixed);
+    const list2 = (fbGroupBy === 'owner' ? [...sorted].sort((a, b) => ((a.owner && a.owner.title) || 'zzz').localeCompare((b.owner && b.owner.title) || 'zzz') || order(tierOf(a)) - order(tierOf(b)) || sRank(a) - sRank(b)) : sorted).filter(g => !groupFixed(g));
     for (const g of list2) {
       if (fbGroupBy === 'owner') { const on = (g.owner && g.owner.title) || 'No owner thread yet'; if (on !== lastOwner) { lastOwner = on; box.append(el('h3', { class: 'sh' }, on + ' (' + list2.filter(x => ((x.owner && x.owner.title) || 'No owner thread yet') === on).length + ')')); } }
       const tier = tierOf(g), col = (TIERS.find(t => t[0] === tier) || TIERS[4])[2];
       const pct = Math.max(3, Math.round(100 * (g.count || 0) / Math.max(...groups.map(x => x.count || 0), 1)));
       box.append(el('article', { class: 'card', style: 'border-left:4px solid ' + col },
-        el('div', { class: 'top' }, el('span', { class: 'chip k' }, g.kind || 'other'), g.game ? el('span', { class: 'chip' }, g.game + (g.scene ? ' · ' + g.scene : '')) : null, el('h2', { style: 'flex:1;min-width:0' }, g.title || g.id), el('span', { class: 'how' }, (g.count || 0) + ' reports')),
+        el('div', { class: 'top' }, el('span', { class: 'chip k' }, g.kind || 'other'), g.game ? el('span', { class: 'chip' }, g.game + (g.scene ? ' · ' + g.scene : '')) : null, (g.fixedCount ? el('span', { class: 'chip', style: 'border-color:var(--keep)' }, `${g.fixedCount}/${g.count} fixed`) : null), el('h2', { style: 'flex:1;min-width:0' }, g.title || g.id), el('span', { class: 'how' }, (g.count || 0) + ' reports')),
         el('div', { style: `height:8px;border-radius:4px;background:${col};width:${pct}%;margin:6px 0` }),
         g.summary ? el('p', { style: 'margin:4px 0' }, g.summary) : null,
         (() => { const sg = PRI[g.id] && PRI[g.id].suggested; if (!sg) return null; const lab = (TIERS.find(t => t[0] === sg.tier) || TIERS[4])[1];
@@ -1316,6 +1336,10 @@ function feedbackPage() {
         PRI[g.id] && PRI[g.id].sent && PRI[g.id].sent.tier === tier ? el('p', { class: 'how', style: 'margin:0' }, 'Sent to the crew ' + fbAgo(PRI[g.id].sent.at) + ' (commit ' + PRI[g.id].sent.commit + ')') : null,
         el('p', { class: 'how', style: 'margin:0' }, (g.owner ? 'Owner: ' + g.owner.title + ' · ' : '') + (g.triage || '') + ' · ' + (g.reports || []).slice(0, 6).map(x => x.slice(-8)).join(', ') + ((g.reports || []).length > 6 ? ' …' : ''))));
     }
+    if (fixedGroups.length) {
+      box.append(el('button', { type: 'button', class: 'btn small', onclick: () => { fbShowFixedGroups = !fbShowFixedGroups; render(true); } }, (fbShowFixedGroups ? 'Hide' : 'Show') + ` ${fixedGroups.length} fixed groups`));
+      if (fbShowFixedGroups) box.append(el('div', { class: 'panel' }, fixedGroups.map(g => el('div', { class: 'row', style: 'cursor:default' }, el('div', { class: 'top' }, el('span', { class: 'chip', style: 'border-color:var(--keep)' }, `fixed ${g.fixedCount}/${g.count}`), el('b', { style: 'flex:1;min-width:0' }, g.title || g.id), el('span', { class: 'how' }, (g.game || '') + (g.owner ? ' · ' + g.owner.title : '')))))));
+    }
     return box;
   }
   if (fbTab === 'reports') {
@@ -1323,14 +1347,16 @@ function feedbackPage() {
     const q = el('input', { type: 'search', placeholder: 'Filter reports…', value: fbQ, 'aria-label': 'Filter reports', style: 'flex:1;min-width:140px', oninput: e => { fbQ = e.target.value; clearTimeout(window._fq); window._fq = setTimeout(() => render(true), 250); } });
     const sel = el('select', { 'aria-label': 'Game', onchange: e => { fbSurface = e.target.value; render(true); } }, el('option', { value: '' }, 'All games'), surfaces.map(s => el('option', { value: s, selected: s === fbSurface }, s)));
     const chk = el('label', { class: 'how' }, el('input', { type: 'checkbox', checked: fbOnlyNew, onchange: e => { fbOnlyNew = e.target.checked; render(true); } }), ' Only not routed');
-    box.append(el('div', { class: 'bar' }, q, sel, chk));
+    const hf = el('label', { class: 'how' }, el('input', { type: 'checkbox', checked: fbHideFixed, onchange: e => { fbHideFixed = e.target.checked; render(true); } }), ` Hide fixed (${FB.counts.fixed || 0})`);
+    box.append(el('div', { class: 'bar' }, q, sel, chk, hf));
     const t = fbQ.toLowerCase();
-    const list = FB.reports.filter(r => (!fbOnlyNew || !r.routed) && (!fbSurface || r.game === fbSurface) && (!t || (r.text + ' ' + r.id + ' ' + r.build + ' ' + r.game + ' ' + r.scene + ' ' + r.kind).toLowerCase().includes(t)));
+    const list = FB.reports.filter(r => (!fbOnlyNew || !r.routed) && (!fbHideFixed || !r.fixed) && (!fbSurface || r.game === fbSurface) && (!t || (r.text + ' ' + r.id + ' ' + r.build + ' ' + r.game + ' ' + r.scene + ' ' + r.kind).toLowerCase().includes(t)));
     box.append(el('p', { class: 'how', style: 'margin:0' }, `${list.length} shown`));
     for (const r of list.slice(0, 120)) {
       const detail = el('div'), logBox = el('div');
       box.append(el('article', { class: 'card' },
         el('div', { class: 'top' }, el('span', { class: 'chip k' }, r.game || 'report'), r.scene ? el('span', { class: 'chip' }, r.scene) : null, r.kind ? el('span', { class: 'chip' }, r.kind) : null, r.build ? el('span', { class: 'chip' }, r.build) : null, r.level ? el('span', { class: 'chip' }, 'level ' + r.level) : null, r.logs ? el('span', { class: 'chip', title: 'This report carries its session log' }, r.logErrors ? 'log · ' + r.logErrors + ' errors' : 'log') : null,
+          r.fixed ? el('span', { class: 'chip', title: r.fixed.subject || '', style: 'border-color:var(--keep)' }, 'Fixed' + (r.fixed.commit ? ' · ' + r.fixed.commit : '') + (r.fixed.date ? ' · ' + r.fixed.date : '')) : null,
           el('span', { class: 'chip' }, r.routed ? 'routed · ' + String(r.routed.triage || '').replace(/-triage\.md$/, '') : 'not routed'), el('span', { class: 'how', style: 'flex:1;text-align:right' }, (r.received || '').slice(0, 16).replace('T', ' ') + ' · ' + fbAgo(r.received))),
         el('p', { style: 'white-space:pre-wrap;margin:6px 0' }, r.text || '(no text)'),
         r.shot ? el('a', { href: '/media/' + r.shot, target: '_blank', rel: 'noopener', title: 'Open the screenshot full size' }, el('img', { src: '/media/' + r.shot + '?w=640', alt: 'Screenshot of report ' + r.id, loading: 'lazy', style: 'max-width:100%;max-height:260px;border-radius:4px' })) : null,

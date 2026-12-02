@@ -392,6 +392,22 @@ try {
     ok(/log 1 error line/.test(triagePrompt([lr])) && /Log errors:\n.*NullReferenceException/.test(triagePrompt([lr])), 'logs: the triage reads the error lines');
     ok(feedbackIndex(fr).reports.find(r => r.id.startsWith('20261201091000')).logs === null, 'logs: a report without a log has none');
   }
+  // fixed detection: a commit naming the short id (not a Feedback: push), or fixed.json
+  {
+    const fg = path.join(tmp, 'fixrepo'); fs.mkdirSync(fg, { recursive: true });
+    const gsh = (...a2) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a2], { cwd: fg, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) }).trim();
+    gsh('init', '-q', '-b', 'main');
+    const wg = (p2, s2) => { fs.mkdirSync(path.dirname(path.join(fg, p2)), { recursive: true }); fs.writeFileSync(path.join(fg, p2), s2); };
+    wg('feedback/human/web/20261130100000-aaaa1111/report.md', rep('a', 'one', '2026-11-30T10:00:00Z')); wg('feedback/human/web/20261130100000-bbbb2222/report.md', rep('b', 'two', '2026-11-30T10:00:00Z')); wg('feedback/human/web/20261130100000-cccc3333/report.md', rep('c', 'three', '2026-11-30T10:00:00Z'));
+    wg('feedback/human/web/2026-12-01-triage-groups.json', JSON.stringify({ triage: 't', at: 'x', groups: [{ id: 'g-all', title: 'All', kind: 'bug', reports: ['20261130100000-aaaa1111', '20261130100000-bbbb2222'], summary: '' }, { id: 'g-part', title: 'Part', kind: 'bug', reports: ['20261130100000-bbbb2222', '20261130100000-cccc3333'], summary: '' }] }));
+    gsh('add', '-A'); gsh('commit', '-q', '-m', 'Feedback: push 3 reports aaaa1111 bbbb2222 cccc3333');
+    wg('x.txt', '1'); gsh('add', '-A'); gsh('commit', '-q', '-m', 'Fix the HUD overlap', '-m', 'kr0 report aaaa1111.');
+    let fx4 = feedbackIndex(fg); const byId = Object.fromEntries(fx4.reports.map(r => [r.id.slice(-8), r]));
+    ok(byId.aaaa1111.fixed && /^[0-9a-f]{7,}$/.test(byId.aaaa1111.fixed.commit) && byId.aaaa1111.fixed.subject === 'Fix the HUD overlap' && !byId.bbbb2222.fixed && !byId.cccc3333.fixed && fx4.counts.fixed === 1, 'feedback: a fix commit naming the short id marks the report fixed; a Feedback: push does not');
+    wg('feedback/human/web/fixed.json', JSON.stringify({ bbbb2222: { at: '2026-12-02T00:00:00Z', commit: 'abc1234', note: 'fixed by hand' } })); gsh('add', '-A'); gsh('commit', '-q', '-m', 'mark fixed');
+    fx4 = feedbackIndex(fg); const g2 = Object.fromEntries(fx4.groups.map(g => [g.id, g]));
+    ok(fx4.counts.fixed === 2 && fx4.reports.find(r => r.id.endsWith('bbbb2222')).fixed.manual === true && g2['g-all'].fixedCount === 2 && g2['g-part'].fixedCount === 1, 'feedback: fixed.json marks fixed too, and groups count their fixed reports');
+  }
   ok(feedbackIndex(path.join(tmp, 'nothing-here')).counts.reports === 0, 'feedback: an empty repo is fine');
   const fsrv = createDesk({ root: fr, thumbs: createThumbs(path.join(tmp, 't6'), { workers: 0 }), watch: false, data: () => ({ ...D }) });
   await new Promise(r => fsrv.listen(0, '127.0.0.1', r));
