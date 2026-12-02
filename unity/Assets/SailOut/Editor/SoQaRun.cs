@@ -93,7 +93,7 @@ namespace SailOut.EditorTools
             int errors, noise, nudges, perfects, goods, misses, pileP, lastBellSeq, lastBrkSeq;
             string firstError;
             float engageUntil, strafeFlip; int strafe = 1;
-            bool droidDone, godOn;
+            bool droidDone, godOn; Vector3? lastGood;
 
             public Pilot(SoUplinkMission mission)
             {
@@ -321,7 +321,21 @@ namespace SailOut.EditorTools
             {
                 { float g = Time.time + 3f; while (mech.Move != SoMove.Ground && Time.time < g) yield return null; }   // plan from the ground, not mid-fall
                 var path = Plan(to, tol, what);
-                if (path.Count == 0) { path = new List<Vector3> { Pos, to }; }
+                if (path.Count == 0 && lastGood.HasValue && Flat(Pos, lastGood.Value) > 1.5f)
+                {
+                    // back to the last spot a route reached, then plan again (a pilot backs out of a dead end)
+                    Log($"backing out to {Fmt(lastGood.Value)} to find a way to {what}");
+                    yield return Straight(lastGood.Value, 1.5f, 6f, "the last good spot");
+                    if (finished) yield break;
+                    path = Plan(to, tol, what);
+                }
+                if (path.Count == 0)
+                {
+                    path = new List<Vector3>();   // a straight line in 2 m steps
+                    var a = Pos; int n = Mathf.Max(1, Mathf.CeilToInt(Flat(a, to) / 2f));
+                    for (int i = 0; i <= n; i++) path.Add(Vector3.Lerp(a, to, i / (float)n));
+                }
+                else lastGood = path[path.Count - 1];
                 float len = 0f; for (int i = 1; i < path.Count; i++) len += Vector3.Distance(path[i - 1], path[i]);
                 Log($"WALK to {what}: {len:0} m, {path.Count} nodes");
                 yield return Follow(path, tol, what);
@@ -434,7 +448,7 @@ namespace SailOut.EditorTools
                             yield return RoofJump();
                             if (finished) yield break;
                         }
-                        else { yield return Go(rb, 3f, $"relay {i + 1}"); if (finished) yield break; }
+                        else { yield return Go(rb, 3f, $"relay {i + 1}"); if (finished) yield break; yield return Straight(rb, 2f, 3f, $"relay {i + 1}'s pad"); }
                         if (Flat(Pos, rb) > 4.5f || Mathf.Abs(Pos.y - rb.y) > 3f) { Log($"BUG? missed relay {i + 1} {Fmt(rb)}: at {Fmt(Pos)} (try {attempt + 1})"); continue; }
                         Log($"AT relay {i + 1}  {State()}");
                         yield return HoldE(() => m.RelayDone(idx), 12f, $"splice relay {i + 1}");
@@ -462,6 +476,7 @@ namespace SailOut.EditorTools
 
                 yield return Go(m.TerminalBase, 3f, "the Uplink terminal");
                 if (finished) yield break;
+                yield return Straight(m.TerminalBase, 2f, 3f, "the terminal's pad");
                 {
                     float w = Time.time;
                     while (m.PhaseName != "Ready" && Time.time - w < 5f) yield return null;
@@ -545,7 +560,7 @@ namespace SailOut.EditorTools
                 if (!best) yield break;
                 droidDone = true;
                 Log($"DROID: a {best.Type} droid ({best.Mode}) {bd:0} m away at {Fmt(best.Home)}");
-                yield return Go(best.Home, 5f, "the maintenance droid");
+                yield return Go(best.Home, 7f, "the maintenance droid");
                 if (finished) yield break;
                 { float e = Time.time + 1f; while (Time.time < e && Look(best.Home + Vector3.up * 2f, 260f) > 3f) yield return null; }
                 if (best.CanFix) yield return HoldE(() => !best.CanFix, 6f, "fix the droid", true);
