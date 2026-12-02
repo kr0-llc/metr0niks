@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SailOut
@@ -240,5 +241,120 @@ namespace SailOut
                 c.M.color = col;
             }
         }
+    }
+    // Far-range mob marker (kr0 2026-12-02: at 60 m+ a drone is a dot that matches the background). View only: a small hot orange-white
+    // diamond glow billboarded at the head of every drone, placed enemy and maintenance droid. It never gets smaller than MinPixels on
+    // screen, fades in from 25 m to 40 m (inside that the mob reads on its own) and out from 120 m to 135 m. Pooled quads and one shared
+    // material: nothing is allocated per frame. SoDroneFx.Reduced halves it and stops the pulse. Does nothing with no mobs.
+    public class SoMobMarker : MonoBehaviour
+    {
+        public static bool Off;                       // a look or a test can switch it off
+        public static float MinPixels = 30f;          // at 1080 p; scaled with the screen height
+        public static float NearStart = 25f, NearFull = 40f, FarStart = 120f, FarEnd = 135f;
+        public static int Shown { get; private set; } // markers drawn this frame (tests, captures)
+        const int Pool = 48;
+
+        static readonly Color Drone = new Color(3.2f, 1.1f, 0.45f, 1f), Other = new Color(3.2f, 2.2f, 1.2f, 1f);
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        Renderer[] quads; Transform[] qt; MaterialPropertyBlock mpb;
+        Material mat; Mesh mesh;
+        readonly Dictionary<Component, float> top = new Dictionary<Component, float>();   // mob -> head height above the mob's pivot
+        readonly List<Renderer> buf = new List<Renderer>();
+        bool reduced;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (FindFirstObjectByType<SoMobMarker>()) return;
+            var go = new GameObject("Mob marker");
+            go.AddComponent<SoMobMarker>();
+        }
+
+        void Awake()
+        {
+            reduced = SoDroneFx.Reduced || PlayerPrefs.GetInt("so.reducedfx", 0) == 1;
+            mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = Diamond(), color = Color.white, hideFlags = HideFlags.DontSave };
+            mesh = new Mesh { name = "marker quad", hideFlags = HideFlags.DontSave };
+            mesh.vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) };
+            mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4f);
+            mpb = new MaterialPropertyBlock();
+            quads = new Renderer[Pool]; qt = new Transform[Pool];
+            for (int i = 0; i < Pool; i++)
+            {
+                var g = new GameObject("m") { layer = 2 }; g.transform.SetParent(transform, false);
+                g.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                r.enabled = false; quads[i] = r; qt[i] = g.transform;
+            }
+        }
+
+        void OnDestroy() { if (mat) Destroy(mat); if (mesh) Destroy(mesh); }
+
+        // A hot core inside a soft diamond, white in the middle so a bloom pass takes it.
+        static Texture2D Diamond()
+        {
+            const int N = 64;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float u = Mathf.Abs((x + 0.5f) / N * 2f - 1f), v = Mathf.Abs((y + 0.5f) / N * 2f - 1f);
+                float dia = Mathf.Clamp01(1f - (u + v) * 1.05f); dia = Mathf.Sqrt(dia) * (1f - 0.1f * (u + v));
+                float core = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v) * 3.2f);
+                float a = Mathf.Clamp01(dia * 0.8f + core);
+                float w = Mathf.Clamp01(core * 1.4f);
+                t.SetPixel(x, y, new Color(1f, Mathf.Lerp(1f, 1f, w), Mathf.Lerp(1f, 1f, w), a));
+            }
+            t.Apply(); return t;
+        }
+
+        float Head(Component c)
+        {
+            if (top.TryGetValue(c, out float h)) return h;
+            c.GetComponentsInChildren(false, buf);
+            float y0 = c.transform.position.y, y1 = y0 + 0.4f; bool any = false;
+            foreach (var r in buf) if (r && !(r is ParticleSystemRenderer) && !(r is LineRenderer)) { float t = r.bounds.max.y; if (!any || t > y1) y1 = t; any = true; }
+            h = Mathf.Clamp(y1 - y0, 0.4f, 6f); top[c] = h; return h;
+        }
+
+        void LateUpdate()
+        {
+            Shown = 0;
+            var cam = Camera.main;
+            int nd = SoDrone.All.Count, nm = SoMaintDroid.All.Count, ns = SoSpawnTarget.All.Count;
+            if (Off || !cam || nd + nm + ns == 0) { Hide(0); return; }
+            if (top.Count > 256) top.Clear();
+            var cp = cam.transform.position; var cr = cam.transform.rotation;
+            float px = Mathf.Max(8f, MinPixels * cam.pixelHeight / 1080f) * 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, cam.pixelHeight);
+            float pulse = reduced ? 1f : 1f + 0.1f * Mathf.Sin(Time.unscaledTime * 7f);
+            int n = 0;
+            for (int i = 0; i < nd && n < Pool; i++) { var d = SoDrone.All[i]; if (d && !d.Dead && !d.Lifting) n = Put(n, d, d.transform.position, Drone, cp, cr, px, pulse); }
+            for (int i = 0; i < nm && n < Pool; i++) { var d = SoMaintDroid.All[i]; if (d && d.Mode != SoMaintDroid.State.Broken) n = Put(n, d, d.transform.position, Other, cp, cr, px, pulse); }
+            for (int i = 0; i < ns && n < Pool; i++) { var t = SoSpawnTarget.All[i]; if (t) n = Put(n, t, t.transform.position, Other, cp, cr, px, pulse); }
+            Shown = n; Hide(n);
+        }
+
+        int Put(int n, Component c, Vector3 pos, Color col, Vector3 cp, Quaternion cr, float px, float pulse)
+        {
+            pos.y += Head(c);
+            float d = Vector3.Distance(cp, pos);
+            float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(NearStart, NearFull, d)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(FarStart, FarEnd, d)));
+            if (a <= 0.01f) return n;
+            if (reduced) a *= 0.6f;
+            var q = qt[n];
+            q.position = pos + (cp - pos) * Mathf.Min(0.5f / d, 0.2f);   // a little toward the camera so a wall edge or the mob's own head does not cut it
+            q.rotation = cr;
+            float size = Mathf.Max(0.5f, px * d) * pulse; q.localScale = new Vector3(size, size, 1f);
+            col.a = a; mpb.SetColor(ColorId, col);
+            quads[n].SetPropertyBlock(mpb); quads[n].enabled = true;
+            return n + 1;
+        }
+
+        void Hide(int from) { for (int i = from; i < Pool; i++) if (quads[i].enabled) quads[i].enabled = false; }
     }
 }
