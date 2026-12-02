@@ -51,18 +51,32 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// The N/S street and alley mouths the edge builds a gantry or fence at (centre, width), read from the edge's own mouth list.
-        public static List<Vector2> NsMouths(bool south)
+        /// <param name="map">The authored map (RaidLevel.MapName; null: "undercity"). GDD-D256: First Light's walled slum is "firstlight".</param>
+        public static List<Vector2> NsMouths(bool south, string map = null)
         {
             var o = new List<Vector2>();
-            try { foreach (var m in UndercityEdge.Mouths(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity"))) if (m.Side == (south ? EdgeSide.South : EdgeSide.North)) o.Add(new Vector2(m.Centre, m.Width)); }
+            try { foreach (var m in UndercityEdge.Mouths(Hardlight.Gen.Maps.AuthoredMap.LoadCached(map ?? "undercity"))) if (m.Side == (south ? EdgeSide.South : EdgeSide.North)) o.Add(new Vector2(m.Centre, m.Width)); }
             catch (System.Exception) { }
             return o;
         }
         public const float MouthRoadDepth = 36f;   // rows 0 and 1 (out to 36 m) stay open behind a gantry or fence: the road runs on
 
         public static List<MoatBlock> MoatPlan(float L, float D) => MoatPlan(L, D, NsMouths(true), NsMouths(false));
+        /// <summary>GDD-D256: the moat round another authored map (its own north, south and west mouths).</summary>
+        public static List<MoatBlock> MoatPlan(float L, float D, string map) => map == null || map == "undercity" ? MoatPlan(L, D) : MoatPlan(L, D, NsMouths(true, map), NsMouths(false, map), WestMouths(map));
 
-        public static List<MoatBlock> MoatPlan(float L, float D, List<Vector2> southMouths, List<Vector2> northMouths)
+        /// <summary>GDD-D256: the west street mouths of another authored map (each street's low z, as WestMouthZ holds the Undercity's).</summary>
+        public static float[] WestMouths(string map)
+        {
+            var o = new List<float>();
+            try { foreach (var m in UndercityEdge.Mouths(Hardlight.Gen.Maps.AuthoredMap.LoadCached(map))) if (m.Side == EdgeSide.West) o.Add(m.Centre - m.Width * 0.5f); }
+            catch (System.Exception) { }
+            return o.ToArray();
+        }
+
+        public static List<MoatBlock> MoatPlan(float L, float D, List<Vector2> southMouths, List<Vector2> northMouths) => MoatPlan(L, D, southMouths, northMouths, WestMouthZ);
+
+        public static List<MoatBlock> MoatPlan(float L, float D, List<Vector2> southMouths, List<Vector2> northMouths, float[] westMouthZ)
         {
             var list = new List<MoatBlock>(); float tris = 0f;
             for (int side = 0; side < SidesCount; side++)
@@ -91,7 +105,7 @@ namespace Hardlight.Runtime.Dressing
                         cur = a1 + 0.6f;
                         if (a1 - a0 < 4f) continue;
                         float oLo = MoatOutLo[row];
-                        if (side == 2 && row == 0) foreach (float m in WestMouthZ) if (a0 < m + MouthHalf && a1 > m - MouthHalf) oLo = MoatMouthNear;
+                        if (side == 2 && row == 0) foreach (float m in westMouthZ) if (a0 < m + MouthHalf && a1 > m - MouthHalf) oLo = MoatMouthNear;
                         float oHi = MoatOutHi[row];
                         var b = new MoatBlock { Side = side, Row = row, BaseY = -1f };
                         b.H = Mathf.Lerp(MoatHLo[row], MoatHHi[row], Hash(side * 3 + row, n, 12)) + (east ? 0f : 1f);
@@ -308,7 +322,7 @@ namespace Hardlight.Runtime.Dressing
                     if (b.V.Count > 0) Done(Emit(root, "ring s" + side + " r" + row, b, RingMat(), false), b);
                 }
 
-            BuildMoat(root, L, D, ref tris, ref draws);
+            BuildMoat(root, L, D, d.Level?.MapName, ref tris, ref draws);
             BuildFarLandmarks(root, hw, L, D, ref tris, ref draws);
             SkylineTris = tris; SkylineDraws = draws;
         }
@@ -319,10 +333,10 @@ namespace Hardlight.Runtime.Dressing
         static readonly Color MoatBand = HlPalette.Hex("ffb85a"), MoatTank = HlPalette.Hex("2a2d33");
         public int MoatBlocks { get; private set; }
 
-        void BuildMoat(GameObject root, int L, int D, ref int tris, ref int draws)
+        void BuildMoat(GameObject root, int L, int D, string map, ref int tris, ref int draws)
         {
             MoatBlocks = 0;
-            var plan = UndercityRing.MoatPlan(L, D);
+            var plan = UndercityRing.MoatPlan(L, D, map);
             var bs = new MeshB[UndercityRing.SidesCount];
             for (int i = 0; i < bs.Length; i++) bs[i] = new MeshB();
             foreach (var k in plan)

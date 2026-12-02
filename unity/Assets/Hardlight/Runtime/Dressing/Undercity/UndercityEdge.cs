@@ -83,7 +83,8 @@ namespace Hardlight.Runtime.Dressing
                 {
                     float zc = r.Z + r.D * 0.5f;
                     if (r.X <= 0) o.Add(new EdgeMouth { Side = EdgeSide.West, What = "street", Centre = zc, Width = r.D, At = new Vector2(0, zc) });
-                    if (r.X <= 0 && podX > 0 && r.X + r.W > podX && !HasStair(s, r)) o.Add(new EdgeMouth { Side = EdgeSide.Podium, What = "street", Centre = zc, Width = r.D, At = new Vector2(podX, zc) });
+                    if (Walled(s) && r.X + r.W >= s.L) o.Add(new EdgeMouth { Side = EdgeSide.East, What = "street", Centre = zc, Width = r.D, At = new Vector2(s.L, zc) });   // GDD-D256: a walled map's east side
+                    else if (r.X <= 0 && podX > 0 && r.X + r.W > podX && !HasStair(s, r)) o.Add(new EdgeMouth { Side = EdgeSide.Podium, What = "street", Centre = zc, Width = r.D, At = new Vector2(podX, zc) });
                 }
                 else if (r.D > r.W)   // runs north to south
                 {
@@ -116,9 +117,13 @@ namespace Hardlight.Runtime.Dressing
         static EdgePiece Mass(string id, EdgeKind k, EdgeSide side, Vector3 baseCentre, Vector3 size, float yaw = 0f)
             => new EdgePiece { Id = id, Kind = k, Side = side, Mouth = -1, Pos = baseCentre, Yaw = yaw, Lo = new Vector3(-size.x * 0.5f, 0, -size.z * 0.5f), Hi = new Vector3(size.x * 0.5f, size.y, size.z * 0.5f) };
 
+        /// GDD-D256: a map cropped out of another (ext.crop, First Light's walled slum) is walled on all four sides.
+        public static bool Walled(MapSpec s) => s != null && s.Ext.ContainsKey("crop");
+
         /// The edge's pieces for a map. Same map, same list.
         public static List<EdgePiece> Plan(MapSpec s)
         {
+            if (Walled(s)) return WalledPlan(s);
             var p = new List<EdgePiece>(); var mouths = Mouths(s); float L = s.L, D = s.D;
             // ---- west: a back slab, front blocks between the alcoves, a lintel over each, then the gate modules in each mouth
             var west = new List<int>(); for (int i = 0; i < mouths.Count; i++) if (mouths[i].Side == EdgeSide.West) west.Add(i);
@@ -180,6 +185,41 @@ namespace Hardlight.Runtime.Dressing
             {
                 float sl = Mathf.Min(Seg, D - z);
                 p.Add(Mass("uc_edge_rimface", EdgeKind.RimFace, EdgeSide.East, new Vector3(L + 1.5f, top - 1f - RimDepth - 20f, z + sl * 0.5f), new Vector3(3f, RimDepth + 21f, sl), 0f));
+            }
+            return p;
+        }
+
+        /// GDD-D256: the four-sided wall of a cropped map: the West side's megablock wall on every side, a shutter alcove (two jambs, a row of bays,
+        /// a lintel over it) at every street mouth, the corners closed by the slabs running 20 m past each end. A plain first pass; the art is later.
+        static List<EdgePiece> WalledPlan(MapSpec s)
+        {
+            var p = new List<EdgePiece>(); var mouths = Mouths(s); float L = s.L, D = s.D;
+            foreach (var side in new[] { EdgeSide.West, EdgeSide.East, EdgeSide.South, EdgeSide.North })
+            {
+                bool alongZ = side == EdgeSide.West || side == EdgeSide.East; float len = alongZ ? D : L;
+                float yaw = side == EdgeSide.West ? 90f : side == EdgeSide.East ? 270f : side == EdgeSide.South ? 0f : 180f;
+                // a point `out` metres beyond the edge (out > 0 is outside), `a` metres along it
+                Vector3 At(float a, float y, float o) => side == EdgeSide.West ? new Vector3(-o, y, a) : side == EdgeSide.East ? new Vector3(L + o, y, a)
+                    : side == EdgeSide.South ? new Vector3(a, y, -o) : new Vector3(a, y, D + o);
+                Vector3 Size(float acrossOut, float h, float along) => alongZ ? new Vector3(acrossOut, h, along) : new Vector3(along, h, acrossOut);
+                var mine = new List<int>(); for (int i = 0; i < mouths.Count; i++) if (mouths[i].Side == side && mouths[i].What == "street") mine.Add(i);
+                mine.Sort((a, b) => mouths[a].Centre.CompareTo(mouths[b].Centre));
+                p.Add(Mass("uc_edge_wall", EdgeKind.Wall, side, At(len * 0.5f, GroundY - 0.5f, 19f), Size(14f, WallTop, len + 40f)));
+                float a0 = -20f;
+                foreach (int i in mine)
+                {
+                    var m = mouths[i]; float lo = m.Centre - m.Width * 0.5f, hi = m.Centre + m.Width * 0.5f;
+                    if (lo > a0) p.Add(Mass("uc_edge_wall", EdgeKind.Wall, side, At((a0 + lo) * 0.5f, GroundY - 0.5f, 6.8f), Size(10.4f, WallTop, lo - a0)));
+                    p.Add(Mass("uc_edge_wall", EdgeKind.Wall, side, At(m.Centre, GroundY + 14f, 6.8f), Size(10.4f, WallTop - 14.5f, m.Width)));   // the lintel
+                    a0 = hi;
+                }
+                if (a0 < len + 20f) p.Add(Mass("uc_edge_wall", EdgeKind.Wall, side, At((a0 + len + 20f) * 0.5f, GroundY - 0.5f, 6.8f), Size(10.4f, WallTop, len + 20f - a0)));
+                foreach (int i in mine)
+                {
+                    var m = mouths[i]; int nb = Mathf.Max(1, Mathf.FloorToInt((m.Width - 2f) / 4f));
+                    foreach (float sg in new[] { -1f, 1f }) p.Add(Mod("uc_edge_shutter_jamb", EdgeKind.ShutterJamb, side, i, At(m.Centre + sg * (nb * 2f + 1.2f), GroundY, 2.6f), yaw));
+                    for (int k = 0; k < nb; k++) p.Add(Mod("uc_edge_shutter_bay", EdgeKind.ShutterBay, side, i, At(m.Centre + (k - (nb - 1) * 0.5f) * 4f, GroundY, 2.6f), yaw));
+                }
             }
             return p;
         }
@@ -296,7 +336,7 @@ namespace Hardlight.Runtime.Dressing
             }
             Draws = 0; Triangles = 0;
             if (!LookProfile.Undercity || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
-            MapSpec spec; try { spec = AuthoredMap.LoadCached("undercity"); } catch (Exception) { return null; }
+            MapSpec spec; try { spec = AuthoredMap.LoadCached(d.Level.MapName ?? "undercity"); } catch (Exception) { return null; }
             var lit = HlPalette.Lit; var atlas = HlMeshRefs.Texture(KitMeshes.AtlasName);
             var massMat = new Material(lit) { name = "uc edge mass" }; massMat.SetColor("_BaseColor", Color.white); massMat.SetFloat("_UseVertexColor", 1f); massMat.SetFloat("_WashScale", 0.6f);
             var massGlow = new Material(lit) { name = "uc edge mass glow" }; massGlow.SetColor("_BaseColor", Color.white); massGlow.SetFloat("_UseVertexColor", 1f); massGlow.SetFloat("_EmissionFromVertex", 1f); massGlow.SetColor("_EmissionColor", new Color(1.7f, 1.7f, 1.7f, 1f));
