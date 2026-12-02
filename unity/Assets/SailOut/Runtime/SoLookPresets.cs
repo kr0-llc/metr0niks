@@ -8,7 +8,7 @@ namespace SailOut
     // rim and ink so drones (government red) and Bell-E (crew cyan) read against every light.
     public static class SoLookPresets
     {
-        public const string Default = "Neon dusk";
+        public const string Default = "Current bright";
         public static readonly string[] Titles = { "Current", "Current bright", "Night neon", "Neon dusk", "Golden hour", "Overcast day", "Neon night", "Steel rain", "Sodium district", "Noir neon" };
 
         static Color C(float r, float g, float b, float a = 1f) => new Color(r, g, b, a);
@@ -25,7 +25,7 @@ namespace SailOut
                 case "Steel rain": return "Cold teal-steel rain alley: wet grey-green air, low saturation, signs pop as cyan and white.";
                 case "Sodium district": return "Sodium-lamp orange night: amber haze, brown shadows, government red and crew cyan stay the clear accents.";
                 case "Noir neon": return "Near-monochrome ink noir: hard contrast, thick ink, one hot pink and cyan neon accent.";
-                case "Current bright": return "Current's violet palette, fog and ink with the light lifted everywhere; mobs get a hot orange rim, thick ink and a bright core.";
+                case "Current bright": return "Current's violet palette, fog and ink with the light lifted everywhere; mobs get a white-hot rim, thick ink and a bright core.";
                 default: return "The look as it was: scene light, dark violet fog.";
             }
         }
@@ -46,8 +46,8 @@ namespace SailOut
             p.GroundMist = C(0.2f, 0.26f, 0.44f, 0.35f); p.GroundMistAmount = 0.25f;
             p.PostExposure = 1.4f; p.PostSaturation = 12f; p.PostContrast = 4f; p.BloomThreshold = 1.1f; p.BloomIntensity = 1.5f;
             p.Mobs.Mode = SoLookShader.OwnToon;
-            p.Mobs.Shade = 0.75f; p.Mobs.Rim = 0.55f; p.Mobs.RimColor = C(2.6f, 1.0f, 0.3f);
-            p.Mobs.Outline = 1.8f; p.Mobs.OutlineColor = C(0.02f, 0.01f, 0.04f); p.Mobs.Glow = 4f;
+            p.Mobs.Shade = 0.9f; p.Mobs.Rim = 0.8f; p.Mobs.RimColor = C(3f, 2.4f, 1.6f);   // M3: white-hot rim
+            p.Mobs.Outline = 2f; p.Mobs.OutlineColor = C(0.02f, 0.01f, 0.04f); p.Mobs.Glow = 4f;
         }
 
         /// <summary>Writes a look's values onto a fresh profile (the field defaults are Current).</summary>
