@@ -6493,6 +6493,33 @@
       "rev": "a1a8b7a0",
       "at": "2026-12-01T21:04:26.013Z",
       "done": false
+    },
+    "q-minimap-radar": {
+      "mark": "B Krew Ears (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202054931-028",
+      "rev": "c5f3ccf4",
+      "at": "2026-12-02T05:45:27.725Z",
+      "done": false
+    },
+    "q-cam-patrol-edges": {
+      "mark": "Keep all three as built (recommended)",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202054931-028",
+      "rev": "9e431f36",
+      "at": "2026-12-02T05:25:07.360Z",
+      "done": false
+    },
+    "dec-gdd-d253": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "submission": "sub-20261202054931-028",
+      "rev": "6c1a025e",
+      "at": "2026-12-02T05:45:23.431Z",
+      "done": false
     }
   }
 }

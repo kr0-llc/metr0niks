@@ -1,0 +1,40 @@
+{
+  "id": "sub-20261202054931-028",
+  "at": "2026-12-02T05:49:31.028Z",
+  "status": "new",
+  "via": "desk",
+  "count": 3,
+  "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
+  "items": [
+    {
+      "id": "q-minimap-radar",
+      "title": "Minimap radar: pick a design",
+      "mark": "B Krew Ears (recommended)",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    },
+    {
+      "id": "q-cam-patrol-edges",
+      "title": "Liberation camera patrol: three edge cases",
+      "mark": "Keep all three as built (recommended)",
+      "note": "",
+      "tags": [],
+      "thread": "coordinator",
+      "owner": "Project coordinator (routes it)",
+      "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
+    },
+    {
+      "id": "dec-gdd-d253",
+      "title": "GDD-D253 (2026-12-02)",
+      "mark": "accept",
+      "note": "",
+      "tags": [],
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqCfvH8Wb9dkbn916wQftL1A",
+      "owner": "Build Hardlight master plan workstreams",
+      "next": "architect: set the row Accepted (kr0, date) and fold it into the GDD/TDD"
+    }
+  ]
+}
