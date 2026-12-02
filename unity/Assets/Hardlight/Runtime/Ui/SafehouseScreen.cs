@@ -1,6 +1,7 @@
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
 using PInk = Hardlight.InkKit.Ink;
@@ -206,24 +207,71 @@ namespace Hardlight.Runtime.Ui
             Title = HlUi.Label(p, "SAFEHOUSE", 60, HlUi.Ink0, new Vector2(0, 470), new Vector2(700, 70), TextAnchor.MiddleCenter, true);
             Sub = HlUi.Label(p, "", 24, HlUi.Ink0, new Vector2(0, 418), new Vector2(700, 36), TextAnchor.MiddleCenter);
             RouteText = HlUi.Label(p, "", 20, PInk.Hex("6a5a8a"), new Vector2(0, 372), new Vector2(720, 50), TextAnchor.MiddleCenter);
+            RouteText.gameObject.SetActive(false);   // kr0 77e888aa (2026-12-02): less text; the title and the STEP n OF m line already say where this is (the text is still set)
             Prompt = HlUi.Label(p, VowText.Prompt, 22, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
             VowsLine = HlUi.Label(p, "", 20, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
             Cards = new Button[3];
             for (int i = 0; i < 3; i++) { int at = i; Cards[i] = HlUi.Button(p, "Vow " + (i + 1), new Vector2(0, CardYFor(i, 3)), new Vector2(700, 100), HlUi.Paper, () => DoTake(at), 20, false); }
             Faces = new VowCardFace[3];
-            for (int i = 0; i < 3; i++) { Faces[i] = VowCardFace.Wide((RectTransform)Cards[i].transform); Faces[i].SetActive(false); }   // GDD-D233 (4): built after the label, so HlUi.SetText still finds the label first
-            WalkOn = HlUi.Button(p, VowText.WalkOn, new Vector2(0, -82), new Vector2(420, 50), HlUi.Paper, () => DoWalkOn(), 22, false);
+            for (int i = 0; i < 3; i++) { Faces[i] = VowCardFace.Wide((RectTransform)Cards[i].transform); Faces[i].SetActive(false); Faces[i].Collapsed = true; AddHover(Cards[i].gameObject, i); }   // 77e888aa: a card shows its name; the details open on hover or focus   // GDD-D233 (4): built after the label, so HlUi.SetText still finds the label first
+            WalkOn = Link(p, VowText.WalkOn, new Vector2(0, -82), () => DoWalkOn());   // 77e888aa: a small text link, not a button
             Info = HlUi.Label(p, StopFeel.SavedWords, 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(StopFeel.InfoW, 32), TextAnchor.MiddleCenter);
             armour = HlUi.MakeBar(p, "ARMOUR", new Vector2(0, -165), 620);
             Note = HlUi.Label(p, "", 22, HlUi.Ink0, new Vector2(0, -207), new Vector2(700, 36), TextAnchor.MiddleCenter);
-            Repair = HlUi.Button(p, "REPAIR", new Vector2(0, -252), new Vector2(700, 64), HlUi.Paper, () => DoRepair(), 24, false);   // kr0 2026-11-30: Repair is an option, drawn like the option cards
+            Repair = Link(p, "REPAIR", new Vector2(0, -252), () => DoRepair());   // 77e888aa (kr0 2026-12-02): Repair is a small text link; CONTINUE is the one button
             Msg = HlUi.Label(p, "", 22, PInk.Pink, new Vector2(0, -306), new Vector2(700, 34), TextAnchor.MiddleCenter);
             CoopLine = HlUi.Label(p, VowText.CoopSleeps, 18, PInk.Hex("6a5a8a"), new Vector2(0, -336), new Vector2(700, 26), TextAnchor.MiddleCenter);
             Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -388), new Vector2(560, 84), PInk.Pink, () => DoContinue(), 40);
-            Quit = HlUi.Button(p, "SAVE & QUIT", new Vector2(0, -462), new Vector2(560, 64), HlUi.Dark, () => DoQuit(), 28, false);   // kr0 2026-11-30: the second CTA; Esc abandons, the title then reads CONTINUE: <next step>
+            Quit = Link(p, "SAVE & QUIT", new Vector2(0, -462), () => DoQuit());   // kr0 2026-11-30: Esc abandons, the title then reads CONTINUE: <next step>; 77e888aa: a text link under CONTINUE
             BuildFeel(root, p);
             foreach (var rt in new RectTransform[] { Info.rectTransform, (RectTransform)armour.Label.rectTransform.parent, Note.rectTransform, Repair.GetComponent<RectTransform>(), Msg.rectTransform, CoopLine.rectTransform, Continue.GetComponent<RectTransform>(), Quit.GetComponent<RectTransform>() })
                 lower.Add((rt, rt.anchoredPosition));
+        }
+
+        // ---- 77e888aa (kr0 2026-12-02: "keep it simple like slay the spire. use on hover. have less buttons."): one pink button (CONTINUE), the rest are
+        // small ink text links; every option card shows only its headline (name, price) and opens its details while the pointer or focus is on it.
+        static Button Link(Transform parent, string text, Vector2 pos, System.Action click)
+        {
+            var b = HlUi.Word(parent, text, pos, () => click(), 24, HlUi.Ink0, false);
+            ((RectTransform)b.transform).sizeDelta = new Vector2(200, 40);
+            HlUi.FitWord(b); return b;
+        }
+        public static readonly Color LinkDim = new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.35f);
+        /// <summary>A text link that cannot be used is dimmed, not boxed.</summary>
+        static void GreyLink(Button b)
+        {
+            if (b == null) return;
+            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? HlUi.Ink0 : LinkDim;
+            HlUi.FitWord(b);
+        }
+
+        readonly string[] cardHead = new string[3], cardFull = new string[3];
+        int hover = -1;
+        /// <summary>The card the pointer or focus is on (-1 none); its details show.</summary>
+        public int HoveredCard => hover;
+        /// <summary>The card's first line: its name and price. The rest (the effect, the warning, the part it replaces) is the hover detail.</summary>
+        public static string Head(string full) { if (full == null) return ""; int n = full.IndexOf('\n'); return n < 0 ? full : full.Substring(0, n); }
+
+        void AddHover(GameObject go, int i)
+        {
+            var tr = go.AddComponent<EventTrigger>();
+            void On(EventTriggerType t, System.Action a) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => a()); tr.triggers.Add(e); }
+            On(EventTriggerType.PointerEnter, () => HoverCard(i)); On(EventTriggerType.Select, () => HoverCard(i));
+            On(EventTriggerType.PointerExit, () => { if (hover == i) HoverCard(-1); }); On(EventTriggerType.Deselect, () => { if (hover == i) HoverCard(-1); });
+        }
+
+        /// <summary>The pointer or focus moved onto card i (-1: off every card): the card opens its details, the others close.</summary>
+        public void HoverCard(int i) { hover = i; PaintCards(); }
+
+        void PaintCards()
+        {
+            for (int i = 0; i < Cards.Length; i++)
+            {
+                if (!Cards[i].gameObject.activeSelf) continue;
+                bool open = hover == i || pending == i;   // a selected deal keeps its details up
+                if (Faces[i] != null) Faces[i].Collapsed = !open;
+                if (cardFull[i] != null) HlUi.SetText(Cards[i], open ? cardFull[i] : cardHead[i]);
+            }
         }
 
         // ---- the chapel, full screen behind the panel (kr0 2026-11-20: "full screen and animated like the start screen. Cyber punk Catholic. Friendly.")
@@ -514,7 +562,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Show(bool on)
         {
-            pending = -1;
+            pending = -1; hover = -1;
             if (on) { msg = ""; if (!gameObject.activeSelf) { StartReveal(); StartIntro(); } }   // the "?" opens once a visit, not on every Phase set
             if (!on) { StopChapel(); visitShown = false; EndFeel(); EndIntro(); }   // the next visit starts its chapel afresh
             gameObject.SetActive(on);
@@ -576,6 +624,8 @@ namespace Hardlight.Runtime.Ui
             for (int i = cards; i < Cards.Length; i++) Cards[i].gameObject.SetActive(false);
             for (int i = 0; i < cards && i < Cards.Length; i++) ((RectTransform)Cards[i].transform).anchoredPosition = new Vector2(0, CardYFor(i, cards));   // GDD-D224: one or two cards sit centred in the three-card band
             if (stop != StopType.Defector) pending = -1; else for (int i = 0; i < cards; i++) MarkSelected(Cards[i], i == pending);
+            if (hover >= cards) hover = -1;
+            PaintCards();
             Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(open);
             foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
             VowsLine.gameObject.SetActive(cards == 0);
@@ -592,10 +642,10 @@ namespace Hardlight.Runtime.Ui
             }
             else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
             Continue.interactable = !asking; Quit.interactable = !asking;
-            Grey(Continue, PInk.Pink); Grey(Quit, HlUi.Dark); Grey(Repair, HlUi.Paper, true);   // a button that cannot be pressed looks it: flat grey, dim text
+            Grey(Continue, PInk.Pink); GreyLink(Quit); GreyLink(Repair);   // CONTINUE greys flat when it cannot be pressed; the links dim
             Msg.text = msg;
             HlUi.SetText(Continue, $"CONTINUE: {StopFeel.RouteName(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
-            HlUi.SetText(Quit, "SAVE & QUIT");
+            HlUi.SetText(Quit, "SAVE & QUIT"); HlUi.FitWord(Quit);
         }
 
         /// The route as text with the current step in brackets and an Unknown step as "?", e.g. "Convoy > [?] > Sabotage > ? > Uplink raid".
@@ -639,7 +689,7 @@ namespace Hardlight.Runtime.Ui
         void SetCard(int i, string text, bool live)
         {
             if (i < 0 || i >= Cards.Length) return;
-            Cards[i].gameObject.SetActive(true); HlUi.SetText(Cards[i], text); Cards[i].interactable = live;   // greyed when the bank is short
+            Cards[i].gameObject.SetActive(true); cardFull[i] = text; cardHead[i] = Head(text); HlUi.SetText(Cards[i], cardHead[i]); Cards[i].interactable = live;   // greyed when the bank is short; the details open on hover (PaintCards)
             if (Faces != null && Faces[i] != null) Faces[i].SetActive(false);   // a vow card turns its face back on after this
         }
 

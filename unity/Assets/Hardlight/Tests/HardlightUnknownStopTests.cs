@@ -67,7 +67,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, (int)(byte)StepKind.Uplink); Assert.AreEqual(1, (int)(byte)StepKind.Strike); Assert.AreEqual(2, (int)(byte)StepKind.Convoy);
             Assert.AreEqual(3, (int)(byte)StepKind.Unknown); Assert.AreEqual(4, (int)(byte)StepKind.Hold);
-            Assert.AreEqual(128, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
+            Assert.AreEqual(129, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
         }
 
         [Test] public void ASoloDropIn_AtAnUnknownStop_StandsAtTheStop()
@@ -162,7 +162,8 @@ namespace Hardlight.Tests
             Stops.SetBuilt(StopType.Chapel, false); Stops.SetBuilt(StopType.Bazaar, false); Stops.SetBuilt(StopType.Defector, true);
             var c = AtFirstStop(); c.Save.Bank = 500; var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
-            Assert.IsFalse(sh.Cards[0].interactable); StringAssert.Contains(StopText.ExpungeNone, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Assert.IsFalse(sh.Cards[0].interactable); sh.HoverCard(0);   // 77e888aa: the reason is a detail: it opens on hover
+            StringAssert.Contains(StopText.ExpungeNone, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
             Assert.IsNotNull(sh.DoTake(0)); Assert.AreEqual(-1, sh.PendingDeal, "a greyed card never selects");
         }
 
@@ -205,12 +206,15 @@ namespace Hardlight.Tests
             var offer = c.PlansOffer();
             for (int i = 0; i < offer.Length; i++)
             {
-                var t = sh.Cards[1 + i].GetComponentInChildren<UnityEngine.UI.Text>().text;
-                StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), t); StringAssert.Contains($"{c.PlansPrice()} scrap", t);
+                var label = sh.Cards[1 + i].GetComponentInChildren<UnityEngine.UI.Text>();
+                StringAssert.Contains(Stops.UnitName(offer[i]).ToUpperInvariant(), label.text); StringAssert.Contains($"{c.PlansPrice()} scrap", label.text);
+                StringAssert.DoesNotContain("WARNING", label.text, "77e888aa: closed, the card is its name and price only");
+                sh.HoverCard(1 + i); var t = label.text;   // the details open on hover
                 bool boss = offer[i] == (int)Stops.Unit.Juggernaut || offer[i] == (int)Stops.Unit.Warden;   // a boss has one weak point of its own: not "1 in 10"
                 if (boss) StringAssert.Contains("weak point", t); else StringAssert.Contains("1 in 10", t);
                 StringAssert.Contains("x1.5", t); StringAssert.Contains("WARNING: Alert Level 3 -> 4 (+1,250) for this op.", t);
             }
+            sh.HoverCard(-1);
         }
 
         [Test] public void EveryPlansCard_FitsItsCard()

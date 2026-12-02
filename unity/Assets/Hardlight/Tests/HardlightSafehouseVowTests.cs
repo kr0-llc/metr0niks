@@ -47,7 +47,7 @@ namespace Hardlight.Tests
             foreach (var v in Vows.All)
             {
                 if (!Vows.Kept(v.Id)) continue;
-                f.Show(v); Canvas.ForceUpdateCanvases();
+                f.Collapsed = false; f.Show(v); Canvas.ForceUpdateCanvases();   // 77e888aa: closed, a card shows only its name; the fit holds for the open card
                 foreach (var t in new[] { f.Name, f.Lore, f.Stats[0], f.Stats[1] })
                 {
                     if (!t.gameObject.activeSelf) continue;
@@ -139,8 +139,34 @@ namespace Hardlight.Tests
         {
             var sh = Open(AtSafehouse());
             Assert.IsFalse(sh.Repair.interactable); Assert.IsFalse(sh.Continue.interactable); Assert.IsFalse(sh.Quit.interactable);
-            foreach (var b in new[] { sh.Repair, sh.Continue, sh.Quit })
-                Assert.Less(b.GetComponent<Image>().color.r, 0.3f, b.name + " is drawn flat grey while it cannot be pressed");
+            Assert.Less(sh.Continue.GetComponent<Image>().color.r, 0.3f, "CONTINUE is drawn flat grey while it cannot be pressed");
+            foreach (var b in new[] { sh.Repair, sh.Quit })   // 77e888aa: the links dim, they are not boxed
+                Assert.Less(b.GetComponentInChildren<Text>().color.a, 0.5f, b.name + " is dimmed while it cannot be pressed");
+        }
+
+        // kr0 77e888aa (2026-12-02): "keep it simple like slay the spire. use on hover. have less buttons."
+        [Test]
+        public void OnlyContinueIsAButtonShape_RepairQuitAndWalkOnAreTextLinks()
+        {
+            var sh = Open(AtSafehouse());
+            foreach (var b in new[] { sh.Repair, sh.Quit, sh.WalkOn }) Assert.AreEqual(0f, b.GetComponent<Image>().color.a, b.name + " is a text link, no panel");
+            Assert.AreEqual(1f, sh.Continue.GetComponent<Image>().color.a);
+            Assert.IsFalse(sh.RouteText.gameObject.activeSelf, "less text: the route line is not drawn");
+        }
+
+        [Test]
+        public void AVowCard_ShowsOnlyItsName_UntilItIsHovered()
+        {
+            var c = AtSafehouse(); var sh = Open(c); var offer = c.VowOffer();
+            for (int i = 0; i < offer.Length; i++)
+            {
+                Assert.IsFalse(sh.Faces[i].Lore.gameObject.activeSelf, "closed: no lore"); Assert.IsFalse(sh.Faces[i].Stats[0].gameObject.activeSelf, "closed: no stat rows");
+                StringAssert.Contains(offer[i].Name.ToUpperInvariant(), sh.Faces[i].Name.text);
+            }
+            sh.HoverCard(1);
+            Assert.AreEqual(1, sh.HoveredCard); Assert.IsTrue(sh.Faces[1].Lore.gameObject.activeSelf, "hover opens the lore"); Assert.IsTrue(sh.Faces[1].Stats[0].gameObject.activeSelf, "and the stat rows");
+            Assert.IsFalse(sh.Faces[0].Lore.gameObject.activeSelf, "the others stay closed");
+            sh.HoverCard(-1); Assert.IsFalse(sh.Faces[1].Lore.gameObject.activeSelf);
         }
 
         [Test]

@@ -203,7 +203,7 @@ namespace Hardlight.Runtime.Feel
         public GarageHook Last { get; private set; }
 
         // the beats in flight
-        float countT = -1f, popT = -1f, glintT = -1f, thenAt = -1f, ventT = 3f, lastTick = -99f;
+        float countT = -1f, popT = -1f, glintT = -1f, thenAt = -1f, lastTick = -99f;
         int countFrom, countTo, countShown = int.MinValue;
         GarageSound thenSound; float thenVol;
         Light glint;
@@ -479,12 +479,7 @@ namespace Hardlight.Runtime.Feel
                 glint.intensity = glintPeak * GarageMotion.Glint(glintT);
                 if (glintT >= GarageMotion.GlintTime) { glintT = -1f; glint.intensity = 0f; glint.enabled = false; }   // off between fits: it lives on into the raid
             }
-            // the mech's vents puff now and then while it hangs in the bay
-            if (inBay && mech != null && mech.Mech != null && stage != null && stage.Ambient != null && (ventT -= dt) <= 0f)
-            {
-                ventT = 3.2f + Mathf.PerlinNoise(Time.unscaledTime * 0.37f, 3.1f) * 2.5f;
-                stage.Ambient.Puff(mech.VentWorld, Vector3.up * 0.45f + Vector3.right * 0.35f + Vector3.forward * 0.3f, 2, 0.6f);   // round 3: smaller, drifting back and aside, not toward the lens
-            }
+            // kr0 dae341ab (2026-12-02): "why are there little bubbles coming out. remove them.": the mech's reactor vent puffs are gone (the bay's own pipe and grate steam stays)
         }
 
         // ---- the part tiles (layout A, r7): a pick squashes the tile and settles the pink rim; a buy or fit pops FITTED on the new tile,

@@ -480,6 +480,34 @@ namespace Hardlight.Tests
             Assert.AreEqual(Navigation.Mode.None, page.navigation.mode);
         }
 
+        // kr0 28f59145 (2026-12-02): "this poster image is empty... i should be able to click these and see a detailed view"
+        [Test]
+        public void ANewPosterTile_IsClickable_AndOpensTheLargeView()
+        {
+            WithCampaign();
+            var r = MakeRaid(); g.LastPlan = r.Plan; g.PostersBefore = 0; g.Campaign.Save.Records.Posters = 1;
+            var rep = ReportScreen.Create(g); rep.Show(true); rep.Open(r);
+            Assert.AreEqual(1, rep.StripShown);
+            var tile = rep.GetComponentsInChildren<Button>(true).First(b => b.name == "New poster 0");
+            Assert.IsTrue(tile.GetComponent<Graphic>().raycastTarget, "HlUi.Img draws with raycastTarget off: the tile must turn it on or no click lands");
+            tile.onClick.Invoke();
+            Assert.IsTrue(rep.NewDetailOpen); Assert.IsTrue(rep.CloseDetail()); Assert.IsFalse(rep.NewDetailOpen);
+        }
+
+        [Test]
+        public void ANewPosterTile_NeverShowsBlank_WithoutAPictureItShowsItsNumber()
+        {
+            WithCampaign();
+            Assert.IsFalse(ReportScreen.PictureDrawable(null, 0), "no refs, no picture");
+            Assert.AreEqual("No. 1", ReportScreen.PosterNo(0)); Assert.AreEqual("No. 1", ReportScreen.PosterNo(Collection.StateCuts), "numbered within its section, as the collection numbers it");
+            var r = MakeRaid(); g.LastPlan = r.Plan; g.PostersBefore = 0; g.Campaign.Save.Records.Posters = 1;
+            var rep = ReportScreen.Create(g); rep.Show(true); rep.Open(r);
+            bool pic = ReportScreen.PictureDrawable(Resources.Load<Hardlight.Runtime.Dressing.BoardRefs>("HlBoardRefs"), 0);
+            Assert.AreEqual(pic, rep.StripHasPicture(0), "a tile draws its picture exactly when there is one");
+            if (!pic) Assert.AreEqual("No. 1", rep.StripNumber(0), "else the title card with its number");
+            else Assert.IsNull(rep.StripNumber(0));
+        }
+
         [Test]
         public void TheCoopSnapshot_UsesTheGuestSlot_AndShowsThePartnerLine()
         {

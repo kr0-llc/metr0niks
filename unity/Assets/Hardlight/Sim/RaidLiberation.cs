@@ -21,7 +21,7 @@ namespace Hardlight.Sim
         public const int Sectors = 3;                // 120 degree sectors; each wave from another than the last
         public const float CallR = 80f;              // the called point (LibIncoming's X, Z): the sector's middle this far out
         public const int Bounty = 30;                // LIBERATED: scrap x the alert's scrap scale, to every living pilot, once a run
-        public const float PodLo = 15f, PodHi = 40f; // pods land this far from the zone's centre
+        public const float PodLo = 30f, PodHi = 55f; // pods land this far from the zone's centre (kr0 2026-12-02, report 4f15e796: "move the repair pods further from the hill"; was 15 to 40)
         public const int FirstLightLateFromWave = 2;   // kr0 2026-12-01 (D251): in the three-wave First Light mission the time counts double from wave 2's end
         public const int LateFromWave = 4;           // Crackdown time counts double (HlTune.CrackLateMul) from this wave's end
         public const int VaultBand = 2;              // the one vault band a Liberation opens (default, a kr0 question)

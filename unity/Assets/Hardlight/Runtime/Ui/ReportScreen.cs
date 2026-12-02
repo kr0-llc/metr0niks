@@ -381,8 +381,18 @@ namespace Hardlight.Runtime.Ui
         public int StripShown => stripN;
 
         // kr0 2026-12-01 (239269dd): "click on new art and get an enlarged preview without leaving this screen". The collection's large view, here.
-        readonly int[] stripCut = new int[StripMax];
-        RectTransform newDetail; RawImage newDetailPic; Text newDetailName;
+        readonly int[] stripCut = new int[StripMax]; readonly Text[] stripNo = new Text[StripMax];   // 28f59145: the title card's number, shown when the picture cannot be drawn
+        RectTransform newDetail, newDetailCard; RawImage newDetailPic; Text newDetailName, newDetailNo;
+        /// The refs the strip draws from: the cached asset, else one fresh Resources.Load (a stale null must never leave a blank tile).
+        static Dressing.BoardRefs RefsNow() => Dressing.BoardRefs.Load() ?? Resources.Load<Dressing.BoardRefs>("HlBoardRefs");
+        /// True when poster i has a real picture to draw: the refs, its atlas texture and a UV rect that is not the empty one (28f59145: a blank tile has none of these).
+        public static bool PictureDrawable(Dressing.BoardRefs refs, int i)
+            => refs != null && CollectionScreen.AtlasOf(refs, i) != null && CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16)).width > 0.01f;
+        /// The number a poster carries, as the collection numbers it ("No. 3").
+        public static string PosterNo(int i) => $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)}";
+        /// Tests: whether strip tile j draws a picture (false: its title card shows).
+        public bool StripHasPicture(int j) => j >= 0 && j < stripN && strip[j].enabled;
+        public string StripNumber(int j) => j >= 0 && j < stripN && stripNo[j].gameObject.activeSelf ? stripNo[j].text : null;
         public bool NewDetailOpen => newDetail != null && newDetail.gameObject.activeSelf;
         void BuildNewDetail(RectTransform root)
         {
@@ -392,6 +402,9 @@ namespace Hardlight.Runtime.Ui
             var pic = new GameObject("NewDetailPicture", typeof(RectTransform), typeof(RawImage)); pic.transform.SetParent(newDetail, false);
             var rt = (RectTransform)pic.transform; rt.anchorMin = rt.anchorMax = rt.pivot = Mid; rt.anchoredPosition = new Vector2(0, 30);
             newDetailPic = pic.GetComponent<RawImage>(); newDetailPic.raycastTarget = false;
+            newDetailCard = HlUi.Img(newDetail, "NewDetailCard", HlUi.Panel, HlUi.Paper, new Vector2(0, 30), new Vector2(620, 780), Mid).rectTransform; newDetailCard.GetComponent<Graphic>().raycastTarget = false;
+            newDetailNo = HlUi.Label(newDetailCard, "", 96, HlUi.Ink0, Vector2.zero, new Vector2(560, 140), TextAnchor.MiddleCenter, true);
+            newDetailCard.gameObject.SetActive(false);
             newDetailName = HlUi.Label(newDetail, "", 44, Color.white, new Vector2(0, -490), new Vector2(900, 60), TextAnchor.MiddleCenter, true, 2f);
             HlUi.Label(newDetail, "CLICK OR ESC TO CLOSE", 22, PInk.Hex("cfc8e0"), new Vector2(0, -535), new Vector2(900, 30), TextAnchor.MiddleCenter, false, 1.5f);
             newDetail.gameObject.SetActive(false);
@@ -401,14 +414,16 @@ namespace Hardlight.Runtime.Ui
         public bool OpenNew(int j)
         {
             if (j < 0 || j >= stripN || newDetail == null) return false;
-            int i = stripCut[j]; var refs = Dressing.BoardRefs.Load();
+            int i = stripCut[j]; var refs = RefsNow();
+            bool pic = PictureDrawable(refs, i);
+            newDetailPic.gameObject.SetActive(pic); newDetailCard.gameObject.SetActive(!pic); newDetailNo.text = PosterNo(i);
             int cut = System.Array.FindIndex(Dressing.BoardRefs.Cuts, c => c.Id == Collection.PosterIds[i]);
             float aspect = cut >= 0 ? Dressing.BoardRefs.Cuts[cut].PicAspect : (StripW - 16) / (StripH - 16);
             newDetailPic.texture = strip[j].texture; newDetailPic.uvRect = CollectionScreen.PictureUv(refs, i, aspect); newDetailPic.color = Color.white;
             float w = Mathf.Min(1300f, 880f * aspect), h = w / aspect;
             newDetailPic.rectTransform.sizeDelta = new Vector2(w, h);
-            newDetailName.text = $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)}";   // numbered as the collection numbers it
-            newDetail.gameObject.SetActive(true);
+            newDetailName.text = PosterNo(i);   // numbered as the collection numbers it
+            newDetail.SetAsLastSibling(); newDetail.gameObject.SetActive(true);   // on top of the Crackdown stamp too
             return true;
         }
 
@@ -422,10 +437,12 @@ namespace Hardlight.Runtime.Ui
             {
                 var card = HlUi.Img(root, "New poster " + j, HlUi.Panel, HlUi.Paper, StripPos(j), new Vector2(StripW, StripH), Mid);
                 card.rectTransform.localRotation = Quaternion.Euler(0, 0, CollectionScreen.Tilt(j));
+                card.raycastTarget = true;   // 28f59145: HlUi.Img draws with raycastTarget off, so the tile's Button never got a click
                 stripGroup[j] = card.gameObject.AddComponent<CanvasGroup>();
                 var go = new GameObject("Picture", typeof(RectTransform), typeof(RawImage)); go.transform.SetParent(card.rectTransform, false);
                 var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = rt.pivot = Mid; rt.sizeDelta = new Vector2(StripW - 16, StripH - 16);
                 strip[j] = go.GetComponent<RawImage>(); strip[j].raycastTarget = false;
+                stripNo[j] = HlUi.Label(card.rectTransform, "", 30, HlUi.Ink0, Vector2.zero, new Vector2(StripW - 12, 50), TextAnchor.MiddleCenter, true); stripNo[j].raycastTarget = false; stripNo[j].gameObject.SetActive(false);
                 { int jj = j; var b = card.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => OpenNew(jj)); }   // 239269dd
                 card.gameObject.SetActive(false);
             }
@@ -434,13 +451,15 @@ namespace Hardlight.Runtime.Ui
 
         void ShowNewStrip(int mask)
         {
-            var refs = Dressing.BoardRefs.Load();
+            var refs = RefsNow();
             stripN = 0; stripT = 0f; stripSlapped = 0;
             for (int i = 0; i < Collection.PosterCuts && stripN < StripMax; i++)
             {
                 if (!Collection.Has(mask, i)) continue;
                 stripCut[stripN] = i;
                 var img = strip[stripN];
+                bool ok = PictureDrawable(refs, i);   // 28f59145: no picture, no blank tile: the poster's title card with its number
+                img.enabled = ok; stripNo[stripN].text = PosterNo(i); stripNo[stripN].gameObject.SetActive(!ok);
                 img.texture = CollectionScreen.AtlasOf(refs, i); img.color = refs != null ? Color.white : CollectionScreen.Shadow;   // an ad's thumbnail from the Commerce atlas
                 img.uvRect = CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16));
                 { int sgCut = System.Array.FindIndex(Dressing.BoardRefs.Cuts, x => x.Id == Collection.PosterIds[i]); img.rectTransform.sizeDelta = sgCut >= 0 && Dressing.BoardRefs.Cuts[sgCut].Slogan ? Dressing.BoardRefs.Contain(Dressing.BoardRefs.Cuts[sgCut], new Vector2(StripW - 16, StripH - 16)) : new Vector2(StripW - 16, StripH - 16); }

@@ -150,6 +150,22 @@ namespace Hardlight.Runtime.Ui
         /// The icon key each row shows now (tests).
         public readonly string[] IconKeys = new string[MaxStats];
         readonly bool wide;
+        Image rule; int rows; bool collapsed;
+        /// <summary>77e888aa (kr0 2026-12-02): collapsed, the Wide card shows only its name and kind, centred; the lore and the stat rows open on hover. Off by default (the Collection's card is always open).</summary>
+        public bool Collapsed { get => collapsed; set { if (collapsed == value) return; collapsed = value; Apply(); } }
+        void Apply()
+        {
+            if (Root == null) return;
+            if (Lore != null) Lore.gameObject.SetActive(!collapsed);
+            if (rule != null) rule.gameObject.SetActive(!collapsed);
+            for (int i = 0; i < MaxStats; i++) { bool on = !collapsed && i < rows; Chips[i].gameObject.SetActive(on); Stats[i].gameObject.SetActive(on); }
+            if (wide && Name != null)
+            {
+                Name.rectTransform.anchoredPosition = collapsed ? Vector2.zero : new Vector2(-160, 27);
+                Name.rectTransform.sizeDelta = collapsed ? new Vector2(640, 32) : new Vector2(360, 32);
+                Name.alignment = collapsed ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            }
+        }
 
         public static string Tag(VowKind k) => k == VowKind.Buff ? "BUFF" : k == VowKind.Price ? "PRICE" : "MIX";
         public static Color TagColour(VowKind k) => k == VowKind.Buff ? TagBuff : k == VowKind.Price ? TagPrice : TagMix;
@@ -166,7 +182,7 @@ namespace Hardlight.Runtime.Ui
             f.Name = HlUi.Label(f.Root, "", NameSize, HlUi.Ink0, new Vector2(-160, 27), new Vector2(360, 32), TextAnchor.MiddleLeft, true);
             f.Lore = HlUi.Label(f.Root, "", LoreSize, LoreInk, new Vector2(-160, -17), new Vector2(360, 58), TextAnchor.UpperLeft);
             f.Lore.fontStyle = FontStyle.Italic; f.Lore.lineSpacing = 0.92f;
-            HlUi.Img(f.Root, "Rule", null, new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.25f), new Vector2(31, 0), new Vector2(2, 80), new Vector2(0.5f, 0.5f));
+            f.rule = HlUi.Img(f.Root, "Rule", null, new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.25f), new Vector2(31, 0), new Vector2(2, 80), new Vector2(0.5f, 0.5f));
             for (int i = 0; i < MaxStats; i++) f.Row(i, new Vector2(42, 0), 258f);
             return f;
         }
@@ -216,6 +232,7 @@ namespace Hardlight.Runtime.Ui
                 var c = Chips[i].rectTransform; c.anchoredPosition = new Vector2(c.anchoredPosition.x, y);
                 var s = Stats[i].rectTransform; s.anchoredPosition = new Vector2(s.anchoredPosition.x, y);
             }
+            rows = n; Apply();
         }
     }
 }
