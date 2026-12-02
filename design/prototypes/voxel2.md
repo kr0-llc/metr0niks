@@ -1,13 +1,13 @@
 # Voxel2 prototype spec
 
-Updated Nov 6, 2026 · @kr0 · An exploration scene, not a build of the GDD's rules. It has no sim, no combat and no Hardlight, Core or Legacy references. Goal: explore the voxel packs kr0 bought (the voxel mecha, the animated robots, the part kit, the dystopian characters, the city) and see what a voxel Metr0niks game could look like. Sources, licences and clip tables: `unity/Assets/Voxel2/Packs/SOURCES.md`.
+Updated Nov 6, 2026 · @kr0 · An exploration scene, not a build of the GDD's rules. It has no sim, no combat and no Hardlight, Core or Legacy references. Goal: explore the voxel packs kr0 bought (the voxel mecha, the animated robots, the part kit, the dystopian characters, the city) and see what a voxel Metr0niks game could look like. Sources, licences and clip tables: `unity/Archive/Voxel2/Packs/SOURCES.md`.
 
-Gated behind `METR0NIKS_LABS` since 2026-11-16 (TDD-D34): run `node tools/legacy.mjs labs on` to compile and open it, `labs off` when done.
+Archived to `unity/Archive/Voxel2/` on 2026-12-02 (outside Assets, not imported, kept in git). The `METR0NIKS_LABS` switch and `tools/legacy.mjs` are gone.
 
 ## What it is
 
-- **Scene:** `unity/Assets/Voxel2/Scenes/Voxel2.unity`, built by the menu `Metr0niks > Voxel2 > Build Scene` (one app object that builds the rest on Play). Plain URP Lit as the packs ship: no ink pass, no recolouring or editing of any model (the characters are CC BY-ND 4.0).
-- **Packs (checked in, as shipped):** the Mecha01 Deluxe zip, seven dystopian-character zips, the Extra Content zip, and two unitypackages: Voxel Robots Dev Pack and Voxel Cyberpunk City. Every pack is **CC BY-ND 4.0** per its itch.io page (checked 2026-11-06; the Voxel Robots scripts are MPL 2.0): credit is required, and no derivatives. Models are shown as shipped; recombining parts in the part kit makes an adapted work that must not be shared publicly. The packs are sold, so keep the repo private. Pack URLs, prices and the credit line are in `unity/Assets/Voxel2/Packs/SOURCES.md`.
+- **Scene:** `unity/Archive/Voxel2/Scenes/Voxel2.unity`, built by the menu `Metr0niks > Voxel2 > Build Scene` (one app object that builds the rest on Play). Plain URP Lit as the packs ship: no ink pass, no recolouring or editing of any model (the characters are CC BY-ND 4.0).
+- **Packs (checked in, as shipped):** the Mecha01 Deluxe zip, seven dystopian-character zips, the Extra Content zip, and two unitypackages: Voxel Robots Dev Pack and Voxel Cyberpunk City. Every pack is **CC BY-ND 4.0** per its itch.io page (checked 2026-11-06; the Voxel Robots scripts are MPL 2.0): credit is required, and no derivatives. Models are shown as shipped; recombining parts in the part kit makes an adapted work that must not be shared publicly. The packs are sold, so keep the repo private. Pack URLs, prices and the credit line are in `unity/Archive/Voxel2/Packs/SOURCES.md`.
 - **Credit:** Max Parata / monogon (characters, mecha, robots, city).
 
 ## What it does

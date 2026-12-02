@@ -1,6 +1,8 @@
 # Voxel2 technical design
 
-Updated Nov 6, 2026 · @kr0 · The technical design of the Voxel2 exploration scene as it is in the code today. Spec (what it does, controls): `design/prototypes/voxel2.md`. Pack sources, licences, clip tables: `unity/Assets/Voxel2/Packs/SOURCES.md`.
+Archived to `unity/Archive/Voxel2/` on 2026-12-02 (outside Assets, not imported, kept in git); the `METR0NIKS_LABS` switch and `tools/legacy.mjs` are gone.
+
+Updated Nov 6, 2026 · @kr0 · The technical design of the Voxel2 exploration scene as it is in the code today. Spec (what it does, controls): `design/prototypes/voxel2.md`. Pack sources, licences, clip tables: `unity/Archive/Voxel2/Packs/SOURCES.md`.
 
 ## 1 Purpose and relation
 
@@ -9,7 +11,7 @@ Updated Nov 6, 2026 · @kr0 · The technical design of the Voxel2 exploration sc
 | Purpose | Look at and drive the bought voxel packs; no rules. No sim, no combat, no netplay; the code references no other prototype's assemblies |
 | General TDD | `design/tdd.md` holds the project-wide technical rules (units, test policy, repo layout); this file only adds what is Voxel2-specific |
 | GDD | Not a build of the GDD's rules. The only GDD number used is the 6.5 m mech height (GDD-D72) |
-| Root | `unity/Assets/Voxel2/` (Unity 6000.6.5f1, URP, Input System) |
+| Root | `unity/Archive/Voxel2/` (Unity 6000.6.5f1, URP, Input System) |
 
 ## 2 Assemblies
 

@@ -1,5 +1,7 @@
 # Legacy
 
+**Archived 2026-12-02 to `unity/Archive/Legacy` (outside Assets, so Unity does not import it; kept in git, GUIDs intact).** The define switches and `tools/legacy.mjs` are gone. To bring a folder back: `git mv unity/Archive/<Folder> unity/Assets/<Folder>` and the same for `<Folder>.meta`.
+
 The voxel game and the old labs, kept in case we want them again (kr0, 2026-11-03: "keep the legacy with readme just in case"). Hardlight Raid is the current prototype; nothing in here ships in a Hardlight build and nothing in here is compiled by default.
 
 | Folder | What it was | Scene |
@@ -13,14 +15,10 @@ The voxel game and the old labs, kept in case we want them again (kr0, 2026-11-0
 
 ## Running it
 
-Everything here is gated by the `METR0NIKS_LEGACY` scripting define (set on each assembly's `defineConstraints`), so the Editor skips it unless the define is on.
 
-- Tests: `npm run test:legacy` at the repo root runs the reference-sim checks and, through `tools/legacy.mjs test`, the legacy EditMode suites in the open Editor with the define set.
-- Playing a scene: `node tools/legacy.mjs on` adds the define (the Editor recompiles), open the scene from the table, then `node tools/legacy.mjs off` when done so Hardlight builds stay small.
 - Hardlight assemblies never reference anything in here; `npm test` fails if they do (`tests/legacy/legacy-check.mjs`).
 
 ## Labs
 
-The five old labs outside this folder (`MetroLab`, `Voxel2`, `FrameMech`, `ProtofactorMech`, `CircuitForms`) are gated the same way by `METR0NIKS_LABS` (TDD-D34, kr0, 2026-11-16). `node tools/legacy.mjs labs on` (or `npm run labs -- on`) adds the define and recompiles; `labs off` removes it; `labs status` shows it. With it off, their scenes lose their scripts (expected). `tests/legacy/labs-check.mjs` keeps every lab asmdef gated and every lab script under one.
 
 If a legacy scene stops compiling after a Core change, it is not worth fixing unless someone needs it: note it in `BOARD.md` and move on.

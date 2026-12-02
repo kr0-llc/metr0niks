@@ -5,12 +5,12 @@ Each prototype is a build that explores or implements part of [the GDD](../gdd.m
 | Prototype | Spec and TDD | Where it lives | State |
 | --- | --- | --- | --- |
 | Hardlight | [hardlight.md](hardlight.md), [hardlight-tdd.md](hardlight-tdd.md) | `unity/Assets/Hardlight/`, shared rules in `unity/Assets/Core/` | **The game** (since 2026-11-15). The GDD describes it as it plays |
-| Voxel2 | [voxel2.md](voxel2.md), [voxel2-tdd.md](voxel2-tdd.md) | `unity/Assets/Voxel2/` | Exploration: voxel packs, animated robots, part kit. No game rules |
-| Metro Lab | [metrolab.md](metrolab.md), [metrolab-tdd.md](metrolab-tdd.md) | `unity/Assets/MetroLab/` | Lab: level design at Hardlight scale, procedural maps, showcase of buildings and objects. No game rules |
+| Voxel2 | [voxel2.md](voxel2.md), [voxel2-tdd.md](voxel2-tdd.md) | `unity/Archive/Voxel2/` | Exploration: voxel packs, animated robots, part kit. No game rules |
+| Metro Lab | [metrolab.md](metrolab.md), [metrolab-tdd.md](metrolab-tdd.md) | `unity/Archive/MetroLab/` | Lab: level design at Hardlight scale, procedural maps, showcase of buildings and objects. No game rules |
 | SailOut | [sailout.md](sailout.md), [sailout-tdd.md](sailout-tdd.md) | `unity/Assets/SailOut/` | Prototype (2026-11-29): Neon City look with Flat Kit toon shading and a drivable FRAME mech; packs out of git |
-| CircuitForms, FrameMech | none yet | `unity/Assets/CircuitForms/`, `unity/Assets/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |
-| Voxel Excursion (legacy) | [../legacy/voxel-gdd.md](../legacy/voxel-gdd.md), [../legacy/voxel-tdd.md](../legacy/voxel-tdd.md) | `unity/Assets/Legacy/` | Frozen |
+| CircuitForms, FrameMech | none yet | `unity/Archive/CircuitForms/`, `unity/Assets/FrameMech/` | Pack showcase scenes by other threads; see `BOARD.md` |
+| Voxel Excursion (legacy) | [../legacy/voxel-gdd.md](../legacy/voxel-gdd.md), [../legacy/voxel-tdd.md](../legacy/voxel-tdd.md) | `unity/Archive/Legacy/` | Frozen |
 
-The five old labs (Voxel2, Metro Lab, CircuitForms, FrameMech, ProtofactorMech) compile only with the `METR0NIKS_LABS` define (TDD-D34, kr0, 2026-11-16): `node tools/legacy.mjs labs on` (or `npm run labs -- on`) to work in one, `labs off` after. Hardlight and Core never reference them.
+Voxel2, Metro Lab, CircuitForms, ProtofactorMech and the legacy voxel game were archived to `unity/Archive/` on 2026-12-02 (not imported, kept in git; FrameMech follows). Hardlight and Core never reference them.
 
 New prototype: add a spec and a TDD here, a row above and rows in `INDEX.md`.

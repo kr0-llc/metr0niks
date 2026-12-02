@@ -1,5 +1,7 @@
 # Metro Lab technical design
 
+Archived to `unity/Archive/MetroLab/` on 2026-12-02 (outside Assets, not imported, kept in git); the `METR0NIKS_LABS` switch and `tools/legacy.mjs` are gone.
+
 Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Slice 2 is built and verified (2026-11-07, review round 2 no must-fix; swap timings in section 11, tests on `BOARD.md`); Slice 3 commits 1 and 2 (Showcase Street, colour roles) are built and verified 2026-11-07, kit layer and cuts not built; lines marked *(Slice 3)* or *(Slice 4)* are planned.
 
 ## 1 Purpose and relation
@@ -10,7 +12,7 @@ Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: 
 | General TDD | `design/tdd.md` holds the project-wide rules; this file adds what is Metro Lab's |
 | GDD | Not a build of the GDD's rules. Nothing is exported to Hardlight (kr0, 2026-11-07) |
 | Decisions | TDD-D27 put Metro Lab under Legacy; TDD-D32 (Accepted) takes it out; TDD-D33 (Accepted) lets one assembly reference Hardlight |
-| Root | `unity/Assets/MetroLab/`; moved out of `Legacy/` in Slice 1 |
+| Root | `unity/Archive/MetroLab/`; moved out of `Legacy/` in Slice 1 |
 
 ## 2 Assemblies
 
@@ -134,7 +136,7 @@ The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to 
 | Piece | Fact |
 | --- | --- |
 | Data | `Gen/Kit/KitPlacement.cs` *(built, 2026-11-08)*: `KitCut`, `KitCatalog` (rects by code), `KitPlacement` (row, code, cut id, centre x, bottom y, plane z, size, facing along z) and `KitPlan.Build(plan, catalog)`: engine-free and deterministic, for the Showcase only (null `Gallery` gives none), kept out of `PlanHash` and `ShowcaseHash`, so no golden moved. It walks the plan's lots and boxes for a flat street-facing wall; a code with no rect draws nothing |
-| Cuts | ASSET-042 r2, canon in `art/levels/megacity/canon/kit/` (cut list `art/levels/megacity/cuts/kit-cuts.json`, cutter `cut_drafts.py`; no `cut_kit.py` was needed). `unity/Assets/MetroLab/Art/Kit/kit-atlas.png` (4096 x 2048) and `kit-atlas.json` (pixel rect, UV with v up, `size_m`, `words`) are copies. Shop signs E and U have `words` false; State posters, ads, billboards and tags may have words (kr0, 2026-11-08). `Levels/Editor/KitAtlasImport.cs` sets the import (clamp, mipmaps, bilinear) and dilates the colour under alpha below 128 so a cut edge shows no cream halo |
+| Cuts | ASSET-042 r2, canon in `art/levels/megacity/canon/kit/` (cut list `art/levels/megacity/cuts/kit-cuts.json`, cutter `cut_drafts.py`; no `cut_kit.py` was needed). `unity/Archive/MetroLab/Art/Kit/kit-atlas.png` (4096 x 2048) and `kit-atlas.json` (pixel rect, UV with v up, `size_m`, `words`) are copies. Shop signs E and U have `words` false; State posters, ads, billboards and tags may have words (kr0, 2026-11-08). `Levels/Editor/KitAtlasImport.cs` sets the import (clamp, mipmaps, bilinear) and dilates the colour under alpha below 128 so a cut edge shows no cream halo |
 | Draw | `Runtime/MetroKitLayer.cs` *(built)*: one mesh of quads (64 cards, 128 triangles; not per chunk, no instancing, the count does not need it) under the runner, added only when `Plan.Gallery` is set; the atlas is loaded by `AssetDatabase` in the Editor. `Rendering/Shaders/MetroInkCard.shader` is an alpha-cut card (cut 0.5, no tint, a little moon light) that writes depth and normals, so the Sobel outline sees it |
 | Meshes | Six shapes built in code at start |
 
