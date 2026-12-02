@@ -40,10 +40,25 @@ namespace Hardlight.Tests
                     Canvas.ForceUpdateCanvases(); cam.Render();
                     var old = RenderTexture.active; RenderTexture.active = rt;
                     var tex = new Texture2D(W, H, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply(); RenderTexture.active = old;
-                    File.WriteAllBytes(Path.Combine(outDir, name + ".jpg"), tex.EncodeToJPG(90));
+                    File.WriteAllBytes(Path.IsPathRooted(name) ? name + ".jpg" : Path.Combine(outDir, name + ".jpg"), tex.EncodeToJPG(90));
                     Object.DestroyImmediate(tex);
                 }
 
+                var frames = System.Environment.GetEnvironmentVariable("INTRO_FRAMES");
+                if (!string.IsNullOrEmpty(frames))
+                {   // the whole reel and Dz33's window at 20 fps, for a video (ffmpeg -framerate 20 -i f%04d.jpg)
+                    Directory.CreateDirectory(frames); int n = 0;
+                    void Frame() { Shoot(Path.Combine(frames, $"f{n++:0000}")); }
+                    void Run(float s) { for (float u = 0f; u < s; u += 0.05f) { reel.Tick(0.05f); foreach (var fx in host.GetComponentsInChildren<GlitchFx>(true)) fx.Tick(0.05f); Frame(); } }
+                    tr.Black.color = Color.black;
+                    reel.Play(() => tr.Say(KrewSpeaker.Dz33, Hardlight.Runtime.HlGame.OpeningLines.Contact));
+                    Run(IntroMachine.Total + 0.1f);
+                    var wf = tr.Window.GetComponent<GlitchFx>();
+                    var line = Hardlight.Runtime.HlGame.OpeningLines.Contact;
+                    for (int i = 0; i < 120; i++) { wf.Tick(0.05f); tr.TypeTo(Mathf.Min(line.Length, (int)(i * 0.05f * Transmission.CharsPerSecond))); Frame(); }
+                    tr.Advance(); reel.gameObject.SetActive(false);
+                    reel = IntroReel.Create(host.transform); Hook(reel.GetComponent<Canvas>());
+                }
                 reel.Play(null);
                 Step(2.6f); Shoot("1-crowd");
                 Step(IntroMachine.Times[0] - 2.6f + 0.05f); Step(2.4f); Shoot("2-visor");

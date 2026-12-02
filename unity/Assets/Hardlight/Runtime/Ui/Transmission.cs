@@ -105,6 +105,9 @@ namespace Hardlight.Runtime.Ui
             Close();
         }
 
+        /// Shows the first n characters typed (captures step the typing by hand; Update types it in play).
+        public void TypeTo(int n) { if (now == null) return; typed = Mathf.Clamp(n, 0, full); body.text = now.Text.Substring(0, (int)typed); }
+
         /// Esc: the line goes at once.
         public void Skip() { if (now != null) Close(); }
 
