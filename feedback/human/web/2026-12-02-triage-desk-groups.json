@@ -1,0 +1,52 @@
+{
+  "triage": "2026-12-02-triage-desk.md",
+  "at": "2026-12-02T22:37:42.279Z",
+  "summary": "Five new Hardlight reports: two overlapping asks to remove unspecified on-screen messages, a missing interaction prompt, a citymap layout overlap, and a request to match the Metr0niks logo's pink zero styling to the website.",
+  "groups": [
+    {
+      "id": "remove-unnecessary-hud-messages",
+      "title": "remove unnecessary on-screen messages",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261202085409-3fd17365",
+        "20261202085409-aa9659f4"
+      ],
+      "summary": "Two players ask to remove unspecified on-screen messages/info shown during the level 1 Undercity raid."
+    },
+    {
+      "id": "interactable-prompt-not-visible",
+      "title": "hold E prompt not visible near interactable",
+      "kind": "bug",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261202085409-70732977"
+      ],
+      "summary": "Player can't see a hold-E interaction prompt when standing next to an interactable in level 1 Undercity."
+    },
+    {
+      "id": "citymap-layout-overlap",
+      "title": "citymap screen layout overlapping",
+      "kind": "ux",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261202085409-17c0f764"
+      ],
+      "summary": "Player reports overlapping info on the citymap screen and asks for a layout review."
+    },
+    {
+      "id": "logo-zero-pink-slash",
+      "title": "logo zero should match website's pink slash",
+      "kind": "content",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "reports": [
+        "20261202085409-20c483f5"
+      ],
+      "summary": "Player wants the in-game Metr0niks wordmark's zero to match the website's pink-zero-with-slash styling."
+    }
+  ]
+}

@@ -99,23 +99,20 @@ namespace Hardlight.Tests
             var inc = ev.Find(e => e.Type == HlEv.BossIncoming);
             Assert.AreEqual(HlEv.BossIncoming, inc.Type);
             Assert.AreEqual(HlTune.BossLandDelay, IncomingFeel.Total); Assert.AreEqual(r.BossLandAt, inc.B);
-            var m = r.Mechs[0]; bool sawLanding = false; string last = null; int changes = 0;
+            var m = r.Mechs[0]; bool sawLanding = false;
             for (int t = 0; t < 600 && !sawLanding; t++)
             {
                 if (r.BossIncomingT > 0f)
                 {
                     Assert.AreEqual(IncomingFeel.LeftAt(inc.B, r.Tick), r.BossIncomingT, 1e-4f, "the payload and the sim agree");
                     Assert.AreEqual(Mathf.CeilToInt((inc.B - r.Tick) / 60f - 1e-4f), IncomingFeel.Whole(r.BossIncomingT));
-                    string s = ExtractHud.Strip(r, m); Assert.AreEqual(IncomingFeel.Strip(r.BossIncomingT), s); Assert.IsTrue(s.StartsWith("INCOMING"));
-                    if (s != last) { changes++; last = s; }
+                    Assert.IsNull(ExtractHud.Strip(r, m), "no INCOMING words (kr0 2026-12-02)");
                 }
                 r.Step(Stand(r));
                 foreach (var e in r.Events) if (e.Type == HlEv.ChargeStart && e.B == 1) { sawLanding = true; Assert.IsTrue(r.BossLanded); Assert.GreaterOrEqual(r.Tick, inc.B, "landing tick"); }
                 r.Events.Clear();
             }
             Assert.IsTrue(sawLanding, "ChargeStart B 1 is the landing"); Assert.AreEqual(0f, r.BossIncomingT);
-            Assert.AreEqual(8, changes, "one strip text a second, 8 down to 1");
-            Assert.IsFalse(IncomingFeel.Strip(0.5f).Contains("0"), "1 in the last second");
         }
 
         [Test]

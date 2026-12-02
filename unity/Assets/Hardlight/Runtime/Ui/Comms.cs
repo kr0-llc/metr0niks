@@ -23,11 +23,9 @@ namespace Hardlight.Runtime.Ui
         ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
         SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
         TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack (kr0 2026-12-01, 44dfcb32: hold RMB, let go on the ring) and the first tick on the local hull (dash it off); fallback words
-        TicksAgain,                                                              // side beat (kr0 2026-12-01, 44dfcb32): every TicksAgainEvery-th tick latched on the local hull after the first, onboarding or not: dash them off; fallback words
         VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): the relay nudge (an Uplink raid: the second splice's reminder, GDD-D228), the lock, all spliced early; words only from the lines file (RelayFx toasts without them)
-        WardenLanded,                                                            // side beat (GF-2, game-feel 2026-11-23): the Warden touches down; teaches the safe spot under the hull. Words only from the lines file (placeholder: lore-writer to replace)
         HazardLure,                                                              // side beat (GDD-D206 GF-10): two or more enemies first stand in an armed crew hazard's area (CrewHazardView); words only from the lines file
         ResponseFirst, ResponseSecond, ResponseOpen,                             // side beats (GDD-D209 GF-10): a splice kicks the nest: the first splice's response, a later one's, the splice that opens the Uplink (ResponseFeel.Beat); words only from the lines file
         LibCamsNudge,                                                            // side beat (kr0 2026-12-01, aef55fec): a Liberation's wave 2 (First Light: wave 3) is called and no State camera is down yet: go break them; fallback words
@@ -37,12 +35,12 @@ namespace Hardlight.Runtime.Ui
         FlSnipers,                                                               // side beat (kr0 2026-12-02): First Light's hunt, two cameras left and snipers drop in, Spooky J, once a raid
         FlScout, FlHuntCleared,                                                  // side beats (kr0 2026-12-02): First Light's Scout (open Netsight) and its hunt cleared (secure the area), Dz33, once a raid each; the hunt itself is silent (the strip carries the counts); words only from the lines file
         LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
-        GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
+        GetToUplink, InReach, Activated, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
         // GDD-D213: First Light's beats, Dz33, in story order (a later beat drops a waiting earlier one); each beat's line, its 30 s help line, the
         // HEAVY Miss count and the last line. Words only from the lines file (placeholders marked proposed until kr0 accepts the lore-writer's)
         TutMove, TutMoveHelp, TutJetDash, TutJetDashHelp, TutShoot, TutShootHelp, TutHeavy, TutHeavyMiss, TutHeavyHelp, TutBox, TutBoxHelp, TutDone,
-        BossWipeTip,                                                             // side beat (kr0 2026-12-02): an Uplink raid's Juggernaut touches down: kill it and the rest die with it (BossWipe), Spooky J; once a raid; words only from the lines file
+        BossFocus,                                                               // side beat (kr0 2026-12-02): an Uplink raid's boss touches down; a few seconds after its name banner Spooky J tells the pilot to focus the boss and its weak point (the one boss line); once a raid; words only from the lines file
     }
 
     public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }
@@ -113,7 +111,6 @@ namespace Hardlight.Runtime.Ui
         public const string TicksInbound = "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.";
         public const string LibCamsNudge = "Three State cameras watch this block. Look up, find them on the map, shoot them out.";
         public const string VaultRemind = "Find a vault with Netsight. They have repair pods.";
-        public const string TicksAgain = "They keep grabbing you. Dash the second a tick lands.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
         public const string OverclockFirst = "Careful overclocking you will end up overheated!";   // GDD-D189: kr0's line; the lines file carries it verbatim
 
@@ -139,7 +136,6 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.PickupLit: return PickupLit;
                 case CommsBeat.TicksInbound: return TicksInbound;
                 case CommsBeat.TickLatched: return TickLatched;
-                case CommsBeat.TicksAgain: return TicksAgain;
                 case CommsBeat.VaultRemind: return VaultRemind;
                 case CommsBeat.LibCamsNudge: return LibCamsNudge;
                 default: return null;
@@ -155,10 +151,10 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
-                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.BossWipeTip: case CommsBeat.LowArmour: case CommsBeat.FlSnipers: return KrewSpeaker.SpookyJ;
+                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.BossFocus: case CommsBeat.LowArmour: case CommsBeat.FlSnipers: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
-                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: case CommsBeat.TicksAgain: return KrewSpeaker.SpookyJ;                                                       // the hardware
-                case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.ForkAhead: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultRemind: case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
@@ -348,16 +344,11 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.TickLatched:   // GDD-D171: the first is the dash call; kr0 2026-12-01 (44dfcb32): a pilot ticks keep catching hears it again
                     if (!(LocalIdx < 0 || e.B == LocalIdx)) return CommsBeat.None;
                     if (!Said(CommsBeat.TickLatched)) return Once(CommsBeat.TickLatched);
-                    if (++ticksSince < TicksAgainEvery) return CommsBeat.None;
-                    ticksSince = 0; return CommsBeat.TicksAgain;
-                case HlEv.EnemyLanded:
-                    if (e.B != (int)EnemyKind.Boss) return CommsBeat.None;
-                    if (IsWarden(e.A)) return Once(CommsBeat.WardenLanded);
-                    // kr0 2026-12-02: an Uplink raid's Juggernaut fight (First Light and the other kinds have none): its death takes the rest with it
-                    return Raid != null && Raid.Spec != null && Raid.Spec.Kind == RaidKind.Uplink && Raid.Responses && IsJuggernaut(e.A) ? Once(CommsBeat.BossWipeTip) : CommsBeat.None;   // GF-2: the Warden's touch-down
+                    return CommsBeat.None;   // kr0 2026-12-02: Spooky's tick warning plays once only
+                case HlEv.EnemyLanded:   // kr0 2026-12-02: an Uplink raid's boss fight (First Light and the other kinds have none) has this one line
+                    return e.B == (int)EnemyKind.Boss && Raid != null && Raid.Spec != null && Raid.Spec.Kind == RaidKind.Uplink && Raid.Responses ? Once(CommsBeat.BossFocus) : CommsBeat.None;
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
-                    if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
                     return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
                 default: return CommsBeat.None;
             }
@@ -383,20 +374,6 @@ namespace Hardlight.Runtime.Ui
         /// (the first splice's ResponseFirst, a later one's ResponseSecond). With no splice to read (no raid) the event's own number stands.
         public static int ResponseRoster(int spliced, int eventA) => spliced > 0 ? spliced + 1 : eventA;
 
-        bool IsWarden(int id)
-        {
-            if (Raid == null) return false;
-            foreach (var en in Raid.Enemies) if (en.Id == id) return en.Kind == EnemyKind.Boss && en.W != null;
-            return false;
-        }
-
-        bool IsJuggernaut(int id)
-        {
-            if (Raid == null) return false;
-            foreach (var en in Raid.Enemies) if (en.Id == id) return en.Kind == EnemyKind.Boss && en.Boss == BossKind.Juggernaut;
-            return false;
-        }
-
         /// The local pilot's moments: the first frame they stand in the terminal's reach while it waits; the first frame the charge pauses
         /// with nobody in the zone; the first frame they can afford a power (canCast: the HUD's TAB light).
         public CommsBeat Watch(Raid r, Mech m, bool canCast = false)
@@ -410,7 +387,7 @@ namespace Hardlight.Runtime.Ui
                 if (r.Strikes.Count > 0 && !Said(CommsBeat.SabotageStart)) return Once(CommsBeat.SabotageStart);
             }
             if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m) && !r.RelaysLocked) return Once(CommsBeat.InReach);   // GDD-D167: never "Hold E" at a terminal that refuses
-            if (ExtractHud.Paused(r)) return Once(CommsBeat.ZonePaused);
+            if (ExtractHud.Paused(r) && r.Phase != ExtractPhase.Boss) return Once(CommsBeat.ZonePaused);   // kr0 2026-12-02: the boss fight carries no other hint
             if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
             if (Hardlight.Runtime.LowArmour.Low(r, m) && !r.TutActive) return Once(CommsBeat.LowArmour);   // P2 (DP-2): the frame is about to go
             if (VaultRemindDue(r, m)) { vaultReminds++; vaultRemindTick = r.Tick; return CommsBeat.VaultRemind; }
@@ -426,7 +403,7 @@ namespace Hardlight.Runtime.Ui
 
         const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
-        public void Clear() { said = 0; ticksSince = 0; vaultReminds = 0; vaultRemindTick = -1; }
+        public void Clear() { said = 0; vaultReminds = 0; vaultRemindTick = -1; }
 
         /// kr0 2026-12-01 (4cb4305d): "remind users to get vaults if they haven't in a while or are hurt". Due while a vault can still be breached,
         /// the raid is live and not the training, and the local mech is under VaultHurtShare of its armour or nothing opened a vault for
@@ -452,9 +429,6 @@ namespace Hardlight.Runtime.Ui
             return hurt || quiet;
         }
 
-        /// kr0 2026-12-01 (44dfcb32): ticks latched on the local hull since the last tick line; every TicksAgainEvery-th one is a reminder.
-        int ticksSince;
-        public const int TicksAgainEvery = 4;
     }
 
     // One line at a time: a line stays up until it has typed on and been read (Hold seconds), or, once it has been up MinShow, until a later
@@ -650,9 +624,16 @@ namespace Hardlight.Runtime.Ui
         {
             var b = Picker.Note(e);
             if (b == CommsBeat.None || Queue.Lines(b) == null) return CommsBeat.None;
+            if (b == CommsBeat.BossFocus) { focusIn = BossFocusDelay; return b; }   // after the boss's name banner (BossBanner.Seconds), Tick pushes it
             Queue.Push(b, reduced);
             return b;
         }
+
+        /// Seconds from the boss's touch-down to Spooky J's line: the name banner first (BossBanner.Seconds), then a beat of quiet.
+        public const float BossFocusDelay = 3f;
+        float focusIn = -1f;
+        /// Tests: seconds left before the boss line is pushed (negative: none waiting).
+        public float BossFocusIn => focusIn;
 
         /// The beat the card took from the local pilot's own moments on the last Tick (NetsightReady, InReach, ZonePaused), None when it had
         /// no words or nothing came.
@@ -664,11 +645,12 @@ namespace Hardlight.Runtime.Ui
         /// Returns true on the frame a new line starts (the HUD plays the radio click). canCast: the HUD's TAB light (a power is affordable).
         public bool Tick(Raid r, Mech m, float dt, bool reduced, bool canCast = false)
         {
-            if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; extOn = false; lineKey = 0; }
+            if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; extOn = false; lineKey = 0; focusIn = -1f; }
             Picker.Raid = r; Picker.LocalIdx = m != null ? m.Idx : -1;
             var w = Picker.Watch(r, m, canCast);
             Watched = w != CommsBeat.None && Queue.Lines(w) != null ? w : CommsBeat.None;
             Queue.Push(w, reduced);
+            if (focusIn >= 0f && (focusIn -= dt) < 0f) { focusIn = -1f; Queue.Push(CommsBeat.BossFocus, reduced); }
             Queue.Step(dt, reduced);
             var now = Queue.Current;
             if (now != CommsBeat.None) extOn = false;                 // a beat cuts a race line short

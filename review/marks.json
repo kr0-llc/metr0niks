@@ -6528,7 +6528,8 @@
       "submission": "sub-20261202221416-974",
       "rev": "c192bdc3",
       "at": "2026-12-02T21:43:22.577Z",
-      "done": false
+      "done": true,
+      "done_note": "Recorded in art/specs/ASSET-115-foundry2-sections.md (kr0's marks). No images starred, so nothing moves to canon; the art-director acts when kr0 stars images. Desk owner thread 2026-12-02."
     },
     "dec-gdd-d256": {
       "mark": "accept",
@@ -6546,7 +6547,8 @@
       "submission": "sub-20261202221416-974",
       "rev": "4af0daf3",
       "at": "2026-12-02T22:09:35.754Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered in review/questions.json (the vault is built in First Light, 419a58285; docs match). Desk owner thread 2026-12-02."
     }
   }
 }

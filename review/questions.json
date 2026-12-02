@@ -3228,7 +3228,9 @@
       ],
       "from": "Playthrough QA and fix bugs for release",
       "added": "2026-12-02",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-12-02",
+      "answer": "kr0 (Review Desk 2026-12-02, sub-20261202221416-974): changed one: \"there are vaults in first light.\" The vault is not sealed in First Light (edge 2 changes); it is built (419a58285) and the docs match. The other edges stay as built."
     },
     {
       "id": "q-qa-2026-12-02-undercity-playtest",

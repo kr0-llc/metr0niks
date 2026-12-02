@@ -41,4 +41,4 @@ Source: `art/source/foundry2_sections_gen.mjs` (area text plus a view line plus 
 
 ## kr0's marks
 
-None yet.
+- 2026-12-02, kr0 (Review Desk, sub-20261202221416-974): **keep**. No images starred and no note, so nothing moves to canon (art/README.md section 5); the spec stays `review` until kr0 stars the images to keep. Recorded by the desk owner thread; the art-director follows up.

@@ -108,9 +108,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(2, lv.Route.Length, "insertion and zone"); Assert.IsNotNull(lv.Extract);
         }
 
-        [Test] public void NoVault_StandsInsideTheWalls()
+        // 2026-12-02 (kr0: the hunt walks the pilot past a vault and prompts it, GDD First Light): the map carries exactly one onboarding vault mark and no camera mark.
+        [Test] public void OneOnboardingVault_NoCameraMark_StandsInsideTheWalls()
         {
-            foreach (var m in Hunt().Level.Marks) { Assert.AreNotEqual(MarkKind.Vault, m.Kind); Assert.AreNotEqual(MarkKind.Camera, m.Kind); }
+            int vaults = 0;
+            foreach (var m in Hunt().Level.Marks) { if (m.Kind == MarkKind.Vault) vaults++; Assert.AreNotEqual(MarkKind.Camera, m.Kind); }
+            Assert.AreEqual(1, vaults, "the onboarding vault");
         }
 
         [Test] public void TheInsertion_TheZone_AndTheFourTrainingSpots_ReachEachOther()
@@ -128,7 +131,7 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void Seeds1To8_PlaceSixCamerasInsideTheWalls_OnWalkableStreets_AndFourPatrolDrones()
+        [Test] public void Seeds1To8_PlaceSixCamerasInsideTheWalls_OnWalkableStreets_AndThePatrolDrones()
         {
             for (int seed = 1; seed <= 8; seed++)
             {
@@ -141,7 +144,7 @@ namespace Hardlight.Tests
                     int n = r.Nav.NodeAt(c.X, c.Y - FlTune.LensUp, c.Z);
                     Assert.GreaterOrEqual(n, 0); Assert.AreNotEqual(float.MaxValue, r.Nav.PathMetres(r.Flow, n), $"seed {seed}: a mech walks to {c.X},{c.Z}");
                 }
-                Assert.AreEqual(4, r.FlDronesLeft, "seed " + seed);
+                Assert.AreEqual(FlTune.PatrolGroups * FlTune.PatrolDrones, r.FlDronesLeft, "seed " + seed);
             }
         }
 

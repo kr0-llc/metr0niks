@@ -275,17 +275,17 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Hud_BossBeatUnderBar_NotTopLine()
+        public void Hud_BossBarDocksNearTheTop_NoTopLine()
         {
             using (var rig = new Rig())
             {
                 var r = rig.Raid; r.DevSetStage(5); r.Phase = ExtractPhase.Boss;
                 r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = r.Mechs[0].X, Z = r.Mechs[0].Z + 40, R = 4, H = 12 });
                 rig.Tick();
-                Assert.IsNull(rig.Hud.WaveText, "the top line hides while the bar carries the beat");
-                Assert.AreEqual(ExtractHud.UnderBar(r), rig.Hud.BossBeatText);
+                Assert.IsNull(rig.Hud.WaveText, "the top line hides while the boss bar is up");
+                Assert.IsNull(rig.Hud.StripText, "the boss fight writes no line (kr0 2026-12-02)");
                 Assert.AreEqual("JUGGERNAUT", rig.Hud.BossLabel);
-                // review S5: the bar docks near the top while it carries the beat (canon hud-v1)
+                // review S5: the bar docks near the top (canon hud-v1)
                 var c = new Vector2(1920f, 1080f);
                 Assert.LessOrEqual(c.y - (BossBarPlace.TopY(c, true) + BossBarPlace.BarH), 40f, "docked: JUGGERNAUT within 40 px of the top");
                 var size = ((RectTransform)rig.Hud.transform).rect.size;
@@ -295,15 +295,6 @@ namespace Hardlight.Tests
             StringAssert.StartsWith("UPLINK CHARGING ", PlayerWords.UplinkCharging(40)); Assert.AreEqual("UPLINK CHARGING 40% · HOLD THE ZONE", PlayerWords.UplinkCharging(40));
             Assert.AreEqual("UPLINK CHARGED · KILL THE JUGGERNAUT", ExtractHud.ChargedText, "NC-1: names what to kill (S4 review M3: one word, KILL)");
             Assert.AreEqual("UPLINK CHARGED · KILL THE ELITE", ExtractHud.ChargedElite, "NC-1: the Elite variant");
-            // every beat fits under the bar at its size
-            var go = new GameObject("beat width", typeof(RectTransform), typeof(Text));
-            try
-            {
-                var t = go.GetComponent<Text>(); t.font = HlUi.Shout; t.fontSize = HlHud.BeatSize; t.horizontalOverflow = HorizontalWrapMode.Overflow;
-                foreach (var s in new[] { PlayerWords.UplinkCharging(100), ExtractHud.ChargedText, ExtractHud.ChargedElite, ExtractHud.PausedText, ExtractHud.DropBoss })
-                { t.text = s; Assert.LessOrEqual(t.preferredWidth + 8f, BossBarPlace.BarW, s + " fits under the bar"); }
-            }
-            finally { Object.DestroyImmediate(go); }
         }
 
         // Review R2-M1: in co-op the partner card takes the docked band (16:9, 16:10), so the bar goes to the old home under it, never to the bottom.
@@ -490,7 +481,7 @@ namespace Hardlight.Tests
             for (var b = CommsBeat.GetToUplink; b <= CommsBeat.ChargeDone; b++)
             {
                 var line = CommsLines.For(b);
-                if (line == null) continue;   // JuggernautIncoming and ZonePaused speak only from the lines file
+                if (line == null) continue;   // ZonePaused speaks only from the lines file
                 Assert.IsFalse(IsBad(CommsLines.Styled(line, line.Length)), b + ": " + CommsLines.Styled(line, line.Length));
             }
             StringAssert.Contains("Upl<color=#ff4f9a>1</color>nk", CommsLines.Styled(CommsLines.GetToUplink, CommsLines.GetToUplink.Length));

@@ -290,9 +290,7 @@ namespace Hardlight.Tests
         {
             var s = New(); Feed(s, HlEv.Overheat); StringAssert.Contains("Heat 100", s.Current);
             s = New(); Feed(s, HlEv.CrateDropped); StringAssert.Contains("crate", s.Current);
-            s = New(); Feed(s, HlEv.EnemySpawn, 0, (int)EnemyKind.Boss); StringAssert.Contains("weak points", s.Current);
             s = New(); s.EliteSeen(); StringAssert.Contains("Elite", s.Current);
-            s = New(); s.ZoneChargeStarted(); Assert.AreEqual(TipText.ZoneChargeTip, s.Current);
         }
 
         [Test] public void AnotherPilotsOverheat_IsNotMine()
@@ -357,12 +355,6 @@ namespace Hardlight.Tests
         {
             var marked = new List<string>(); var s = New(mark: marked.Add); s.KrewSaid(TipId.Overheat);
             CollectionAssert.DoesNotContain(marked, "overheat", "a raid whose lines have no words for it still tips");
-        }
-
-        [Test] public void TheBossTip_NamesNoBoss_AndHasNoApostrophe()
-        {
-            var t = New().TextOf(TipId.Boss);
-            StringAssert.DoesNotContain("boss", t.ToLowerInvariant()); StringAssert.DoesNotContain("'", t);
         }
 
         // ---- GDD-D213 (5): First Light's beats teach moving, jets and dash, the gun and the heavy

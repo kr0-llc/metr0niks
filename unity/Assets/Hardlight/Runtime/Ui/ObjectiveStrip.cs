@@ -34,7 +34,6 @@ namespace Hardlight.Runtime.Ui
         public const string HoldBlock = "HOLD THE BLOCK", ClearWave = "CLEAR THE WAVE", StateIn = "STATE IN THE ZONE", GetIn = "GET IN THE ZONE",
             BreakCams = "BREAK THE CAMERAS", Liberated = "LIBERATED · EXTRACT ▸ ENTER";
         public const string Splice = "SPLICE THE RELAYS", Hack = "HACK THE UPLINK", HoldZone = "HOLD THE ZONE", ExtractEnter = "EXTRACT ▸ ENTER",
-            KillJuggernaut = "KILL THE " + PlayerWords.Juggernaut, KillWarden = "KILL THE " + PlayerWords.Warden, KillElite = "KILL THE ELITE",
             GetReady = "GET READY";
         // GDD-D213, kr0 2026-12-02 (desk 608bd4da, 7dede434): First Light's card is a quest line, two or three words, no key names
         // (the small icon hint names the key only when the pilot stalls, GDD-D245)
@@ -185,24 +184,14 @@ namespace Hardlight.Runtime.Ui
             switch (r.Phase)
             {
                 case ExtractPhase.Approach: return r.RelaysShown ? Splice : Hack;
-                case ExtractPhase.Boss:   // the zone charges alongside the boss (GDD-D112): HOLD THE ZONE while it fills, KILL once it is full
-                    if (r.BossIncomingT > 0f) return Incoming(r.BossIncomingT);
-                    if (r.Charging && !r.ChargedHold) return r.InsideCount() == 0 ? GetIn : HoldZone;
-                    return Kill(r);
+                case ExtractPhase.Boss: return null;   // kr0 2026-12-02: the boss fight has no strip words, only the name banner and Spooky J's one line
                 case ExtractPhase.Charge:
-                    if (r.BossIncomingT > 0f) return Incoming(r.BossIncomingT);
-                    if (r.ChargedHold) return Kill(r);
+                    if (r.ChargedHold) return null;
                     return r.InsideCount() == 0 ? GetIn : HoldZone;
                 default:
                     if (r.RelaysShown) return Splice;
                     return r.Wave <= 0 ? GetReady : ClearWave;   // the old counted waves (no splice responses): no counter, the line only
             }
-        }
-
-        static string Kill(Raid r)
-        {
-            string drop = ExtractHud.BossStrip(r);
-            return drop == ExtractHud.DropElite ? KillElite : drop == ExtractHud.DropWarden ? KillWarden : KillJuggernaut;
         }
 
         /// <summary>The readout under the line.</summary>
@@ -249,10 +238,6 @@ namespace Hardlight.Runtime.Ui
             }
             return o;
         }
-
-        static readonly string[] incoming = new string[16];
-        /// <summary>INCOMING · n, built once per whole second and kept (every line is a kept string, so the HUD compares by reference, no garbage).</summary>
-        static string Incoming(float t) { int n = Mathf.Clamp(Feel.IncomingFeel.Whole(t), 0, incoming.Length - 1); return incoming[n] ??= Feel.IncomingFeel.Strip(n); }
 
         // ---- toasts (GDD-D211 (4)): a wave's arrival, its Elite and its end, 2 s under the strip; never a standing counter
 

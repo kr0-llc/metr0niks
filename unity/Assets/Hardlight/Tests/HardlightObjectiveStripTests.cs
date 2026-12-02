@@ -64,8 +64,6 @@ namespace Hardlight.Tests
             { var r = Uplink(); yield return ("uplink: drop", r); }
             { var r = Uplink(); Run(r, 1f); yield return ("uplink: first second", r); }
             { var r = Uplink(); Run(r, 1f); r.Phase = ExtractPhase.Approach; yield return ("uplink: approach", r); }
-            { var r = Uplink(); r.Phase = ExtractPhase.Boss; yield return ("uplink: boss on its way", r); }
-            { var r = Uplink(); r.Phase = ExtractPhase.Boss; r.ChargeBossId = 77; yield return ("uplink: the Elite alone", r); }
             { var r = Uplink(); r.Phase = ExtractPhase.Charge; yield return ("uplink: charge", r); }
             { var r = Uplink(); r.Choosing = true; yield return ("uplink: extract", r); }
         }
@@ -276,10 +274,8 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void UnderTheBossBar_TheStripsLineAndTheZoneBarShow_InOneWordKill()   // M3
+        public void UnderTheBossBar_OnlyTheZoneBarShows_NoLine()   // M3
         {
-            Assert.AreEqual(ObjectiveStrip.KillJuggernaut, ExtractHud.DropBoss, "one word for the boss action");
-            StringAssert.StartsWith("KILL ", ExtractHud.DropElite); StringAssert.StartsWith("KILL ", ExtractHud.DropWarden);
             var r = Uplink(); r.Phase = ExtractPhase.Boss; r.Charge = 0.4f;
             var m = r.Mechs[0];
             r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = m.X, Z = m.Z + 40, R = 4, H = 12 });
@@ -287,9 +283,8 @@ namespace Hardlight.Tests
             {
                 rig.Tick();
                 Assert.IsNull(rig.Hud.ObjectiveLine, "the top strip yields to the bar");
-                Assert.AreEqual(ExtractHud.Printable(ObjectiveStrip.Line(r)), rig.Hud.BossBeatText, "the strip's line under the bar");
+                Assert.IsNull(ObjectiveStrip.Line(r), "no line under the bar");
                 Assert.AreEqual(0.4f, rig.Hud.BossZoneFill, 1e-4f, "the zone bar under it");
-                Assert.IsTrue(rig.Hud.BeatPlateShown, "the beat has its dark plate (it read badly over the cyan beacon)");
             }
         }
 

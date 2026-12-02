@@ -1,7 +1,7 @@
 {
   "id": "sub-20261202221416-974",
   "at": "2026-12-02T22:14:16.974Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 3,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -36,5 +36,9 @@
       "owner": "Project coordinator (routes it)",
       "next": "architect or the asking agent: record the answer where it belongs; set the question answered in review/questions.json"
     }
+  ],
+  "received_at": "2026-12-02T22:40:00Z",
+  "routed": [
+    "coordinator (message received): dec-gdd-d256 to the First Light map thread (gdd-keeper folding it); q-first-light-edges answered; art-asset-115 keep recorded in the spec for the art-director"
   ]
 }

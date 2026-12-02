@@ -220,7 +220,7 @@ namespace Hardlight.Runtime
                 return title;
             }
             int left = raid.Phase == ExtractPhase.Waves ? HudText.Left(raid) : 0;
-            long key = raid.Wave * 1000L + left + (int)raid.Phase * 1000000L + (raid.Choosing ? 10000000L : 0) + (raid.Phase == ExtractPhase.Boss ? 20000000L * (1 + ExtractHud.BossKey(raid)) : 0);
+            long key = raid.Wave * 1000L + left + (int)raid.Phase * 1000000L + (raid.Choosing ? 10000000L : 0);
             if (key != titleKey) { titleKey = key; title = Title(raid); }
             return title;
         }
@@ -234,7 +234,6 @@ namespace Hardlight.Runtime
             if (Ui.ObjectiveStrip.Owns(raid)) { var line = Ui.ObjectiveStrip.Line(raid); return line != null ? "NETSIGHT  ·  " + ExtractHud.Printable(line) : "NETSIGHT"; }   // GDD-D211: the strip's one line
             if (raid.Choosing) return "NETSIGHT  ·  " + ExtractHud.Ready;
             if (raid.Phase == ExtractPhase.Approach) return "NETSIGHT  ·  " + ExtractHud.GetTo;
-            if (raid.Phase == ExtractPhase.Boss) return "NETSIGHT  ·  " + ExtractHud.BossBeat(raid);
             if (raid.Phase == ExtractPhase.Charge) return "NETSIGHT  ·  " + ExtractHud.HoldZone;
             var wave = HudText.WaveLine(raid);
             return wave != null ? "NETSIGHT  ·  " + wave : "NETSIGHT";

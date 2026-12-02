@@ -7,7 +7,6 @@ namespace Hardlight.Runtime
         /// Workstream D (the extraction zone, GDD-D101) has landed: every D-dependent text below follows this.
         public const bool ExtractionZone = true;
 
-        public const string ZoneChargeTip = "Stay in the ring to charge it";
         public const string BriefingOld = "Clear five waves, then extract.";
         // The one-line job on the drop splash (UI build S1 round 2; no waves in the Uplink, GDD-D228). kr0: "boss" is never on screen, so it names the boss the raid meets: the
         // Juggernaut, or the Warden when GDD-D133's switch (`bosses warden`, off by default) puts it at the Uplink.

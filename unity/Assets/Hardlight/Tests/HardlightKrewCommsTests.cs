@@ -44,8 +44,8 @@ namespace Hardlight.Tests
                 for (int i = 0; i < k.VariantCount(b); i++)
                 {
                     var s = k.Variant(b, i);
-                    // lore/style.md caps a bark at 8 words; kr0 wrote three longer comms lines (Review Desk 2026-11-20), so the card allows up to 16
-                    Assert.LessOrEqual(s.Split(' ').Length, 16, "a comms line is at most 16 words (8 for barks, kr0's own lines up to 16): " + s);
+                    // lore/style.md caps a bark at 8 words; kr0 wrote three longer comms lines (Review Desk 2026-11-20) and the boss line (2026-12-02, 17 words), so the card allows up to 17
+                    Assert.LessOrEqual(s.Split(' ').Length, 17, "a comms line is at most 17 words (8 for barks, kr0's own lines up to 17): " + s);
                 }
             }
             Assert.GreaterOrEqual(beats, 5, "at least the five Uplink beats");
@@ -172,38 +172,26 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheJuggernautLanding_IsItsOwnBeat()
-        {
-            var r = BossStage.AtApproach(); var ev = new List<HlEvent>();
-            BossStage.Activate(r, ev);
-            for (int t = 0; t < 30 * BossStage.Hz && BossStage.Boss(r) == null; t++) { r.Step(BossStage.Frame(r)); ev.AddRange(r.Events); r.Events.Clear(); }
-            var boss = BossStage.Boss(r);
-            Assert.IsNotNull(boss, "the boss spawned");
-            Assume.That(boss.Boss == BossKind.Juggernaut, "the default switch drops a Juggernaut");
-            var p = new CommsPicker { Raid = r };
-            var got = CommsBeat.None;
-            foreach (var e in ev) { var b = p.Note(e); if (b == CommsBeat.JuggernautIncoming) got = b; }
-            Assert.AreEqual(CommsBeat.JuggernautIncoming, got);
-        }
-
-        [Test]
-        public void TheJuggernautLanding_TellsThePilotItsDeathWipesTheRest_OncePerRaid()
+        public void TheBossLanding_IsTheOneBossLine_SpookyJ_OncePerRaid()
         {
             var r = BossStage.AtApproach(); var ev = new List<HlEvent>();
             BossStage.Activate(r, ev);
             for (int t = 0; t < 30 * BossStage.Hz && !ev.Exists(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss); t++) { r.Step(BossStage.Frame(r)); ev.AddRange(r.Events); r.Events.Clear(); }
-            Assume.That(BossStage.Boss(r) != null && BossStage.Boss(r).Boss == BossKind.Juggernaut, "the default switch drops a Juggernaut");
+            Assume.That(BossStage.Boss(r) != null, "a boss landed");
             var p = new CommsPicker { Raid = r };
             int n = 0;
-            foreach (var e in ev) if (p.Note(e) == CommsBeat.BossWipeTip) n++;
+            foreach (var e in ev) if (p.Note(e) == CommsBeat.BossFocus) n++;
             Assert.AreEqual(1, n, "once");
-            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsLines.SpeakerFor(CommsBeat.BossWipeTip));
+            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsLines.SpeakerFor(CommsBeat.BossFocus));
             var landed = ev.Find(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss);
             Assert.AreEqual(CommsBeat.None, p.Note(landed), "never twice");
+            var krew = KrewLines.Parse(Resources.Load<TextAsset>(KrewLines.ResourcePath).text);
+            Assert.AreEqual("Focus on the boss only! Target his weak point and all the rest will die with him!", krew.Variant(CommsBeat.BossFocus, 0));
+            Assert.AreEqual(1, krew.VariantCount(CommsBeat.BossFocus), "the one line, no others");
         }
 
         [Test]
-        public void TheBossWipeTip_IsSilent_InFirstLight()
+        public void TheBossLine_IsSilent_InFirstLight()
         {
             var r = new Raid(RaidSpec.Liberation(1), 77, 1);
             var p = new CommsPicker { Raid = r };

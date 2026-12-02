@@ -66,20 +66,6 @@ namespace Hardlight.Tests
             finally { HlPhoto.On = false; Object.DestroyImmediate(go); }
         }
 
-        // ---- the Krew line
-        [Test] public void TheWardenLanding_IsAKrewBeat_AndTheLineIsDz33()
-        {
-            var r = HardlightWardenTests.Quick(out var w);
-            var p = new CommsPicker { Raid = r };
-            var ev = new HlEvent { Type = HlEv.EnemyLanded, A = w.Id, B = (int)EnemyKind.Boss };
-            Assert.AreEqual(CommsBeat.WardenLanded, p.Note(ev));
-            Assert.AreEqual(CommsBeat.None, p.Note(ev), "once");
-            var krew = KrewLines.Parse(Resources.Load<TextAsset>(KrewLines.ResourcePath).text);
-            Assert.IsTrue(krew.Has(CommsBeat.WardenLanded));
-            Assert.AreEqual(KrewSpeaker.Dz33, krew.Speaker(CommsBeat.WardenLanded));
-            StringAssert.Contains("under the hull", krew.Variant(CommsBeat.WardenLanded, 0));
-        }
-
         // ---- the boss bar's pips
         [Test] public void PipFill_IsThePartsHealthShare_AndBrokenIsZeroAndBroken()
         {
