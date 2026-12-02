@@ -410,7 +410,7 @@ namespace Hardlight.Tests
         public void ALostOp1Uplink_ReadsAsALostOp_BackToTheLiberation()
         {
             var d = ReportScreen.OpDestroyedLines(Snap(), new OpStamp { OpId = 1, Step = 2, Kind = StepKind.Uplink, Alert = 1 }, 0, 50, HlTune.CrackTierAt(2) + 5);
-            StringAssert.StartsWith("OP LOST · BACK TO STEP 1 LIBERATION", d.reached); StringAssert.DoesNotContain("RETRY", d.reached);
+            StringAssert.StartsWith("OP LOST · BACK TO STEP 1 FIRST LIGHT", d.reached); StringAssert.DoesNotContain("RETRY", d.reached);
             StringAssert.Contains("the op's route", d.lost); StringAssert.Contains("(wave 4)", d.lost); StringAssert.Contains("Alert Level 2", d.lost);
             StringAssert.DoesNotContain("the op's route", d.kept);
         }

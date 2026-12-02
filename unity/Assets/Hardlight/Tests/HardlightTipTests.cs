@@ -115,10 +115,10 @@ namespace Hardlight.Tests
                 g.Campaign = new Campaign(CampaignSave.NewCampaign(7));
                 var b = DropSplash.Create(g); b.Show(true);
                 var next = g.NextRaidPreview();   // a new save drops into First Light: the splash letters that raid's plan (stale since the op rule)
-                Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "op 1, alert 1"); Assert.AreEqual("OP 1 · LIBERATION", b.Level.text);
+                Assert.IsTrue(next.HasValue); Assert.AreEqual(1, next.Value.level, "op 1, alert 1"); Assert.AreEqual("OP 1 · FIRST LIGHT", b.Level.text);
                 var p = g.NextRaidPlan() ?? LevelPlan.For(next.Value.seed, next.Value.level);   // GDD-D185: the splash shows the op step's own roll
                 Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);
-                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == SplashWords.Liberation), "GDD-D210: First Light's job line is the Liberation's");
+                Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == SplashWords.FirstLight), "GDD-D255: op 1 starts with First Light, so the splash carries its job line");
                 Assert.AreEqual("Splice the relays, hack the Uplink, drop the Juggernaut, hold the zone.", TipText.BriefingLine, "kr0: never \"boss\" on screen");
             }
             finally { Object.DestroyImmediate(g.gameObject); }

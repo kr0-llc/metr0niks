@@ -101,8 +101,8 @@ namespace Hardlight.Runtime.CityMap
     {
         /// The loop for a step kind; null for Hold, which keeps StepHolo's generic scan.
         public static HoloLoop For(StepKind k) =>
-            k == StepKind.Uplink ? new UplinkLoop() : k == StepKind.Liberation || k == StepKind.FirstLight ? new LiberationLoop() :   // First Light shows the Liberation diagram until it has its own
-             k == StepKind.Strike ? new SabotageLoop()
+            k == StepKind.Uplink ? new UplinkLoop() : k == StepKind.Liberation ? new LiberationLoop() : k == StepKind.FirstLight ? new FirstLightLoop()
+            : k == StepKind.Strike ? new SabotageLoop()
             : k == StepKind.Convoy ? (HoloLoop)new ConvoyLoop() : k == StepKind.Unknown ? new UnknownLoop() : null;
     }
 
@@ -314,6 +314,134 @@ namespace Hardlight.Runtime.CityMap
             if (t >= FreeAt) return Liberated;
             int w = WaveAt(t); if (w < 0) return GetIn;
             return t < CamDown(2) ? WaveCams[w] : WaveOnly[w];
+        }
+    }
+
+    // ---- First Light: six State cameras spread round a wide ellipse, two pairs of patrol drones roam between them; the mech breaks the
+    // cameras one by one with a short tracer (each goes dim) and the drones fall with the last two; then the zone ring lights near the
+    // insertion side and three waves land round it and break on its edge, one ring segment a wave; the ring turns pink: LIBERATED.
+    public sealed class FirstLightLoop : HoloLoop
+    {
+        public override StepKind Kind => StepKind.FirstLight;
+        public override float Length => 11.2f;
+        public const int Cameras = 6, Waves = 3;
+        public const float ZoneOn = 6.0f, FirstWave = 6.4f, WaveGap = 1.1f, FreeAt = 9.8f, RingR = 34f;
+        static readonly Vector2 Zone = new Vector2(-70, -6), Cen = new Vector2(20, 0), P0 = new Vector2(-176, -66);
+        static readonly float[] CamAng = { 250f, 115f, 60f, 10f, 350f, 300f };   // in the order the mech visits them
+        static readonly float[] Side = { 60f, 330f, 10f };                       // each wave from another side of the zone
+        static readonly float[] DronePhase = { 0f, 0.6f, 3.14f, 3.74f }, DroneSpeed = { 0.7f, 0.7f, -0.6f, -0.6f }, DroneDie = { 4.9f, 5.0f, 5.7f, 5.8f };
+        public static float BreakAt(int i) => 1.2f + 0.85f * i;
+        public static float WaveStart(int i) => FirstWave + i * WaveGap;
+        static Vector2 Ell(Vector2 c, float deg, float rx, float ry) { float a = deg * Mathf.Deg2Rad; return c + new Vector2(Mathf.Cos(a) * rx, Mathf.Sin(a) * ry); }
+        static Vector2 CamPos(int i) => Ell(Cen, CamAng[i], 148f, 68f);
+        static Vector2 Stand(int i) => Cen + (CamPos(i) - Cen) * 0.6f;
+        static readonly float[] KeyT = MakeKeyT();
+        static readonly Vector2[] KeyP = MakeKeyP();
+        static float[] MakeKeyT()
+        {
+            var k = new float[2 * Cameras + 2]; k[0] = 0f;
+            for (int i = 0; i < Cameras; i++) { k[1 + 2 * i] = BreakAt(i) - 0.4f; k[2 + 2 * i] = BreakAt(i) + 0.1f; }
+            k[k.Length - 1] = ZoneOn + 0.3f; return k;
+        }
+        static Vector2[] MakeKeyP()
+        {
+            var k = new Vector2[2 * Cameras + 2]; k[0] = P0;
+            for (int i = 0; i < Cameras; i++) { k[1 + 2 * i] = Stand(i); k[2 + 2 * i] = Stand(i); }
+            k[k.Length - 1] = Zone; return k;
+        }
+
+        Image ring, disc, mech, tracer;
+        readonly Image[] pips = new Image[Waves], cams = new Image[Cameras], drones = new Image[4], dots = new Image[3];
+
+        protected override void Make()
+        {
+            P("Insertion", A(NetsightMesh.Pink, 0.6f), P0 + new Vector2(0, -16), new Vector2(18, 12), HlUi.Down);
+            disc = P("Fill", NetsightMesh.Pink, Zone, new Vector2(RingR * 2f, RingR * 2f), NetsightArt.Disc());
+            ring = P("Ring", NetsightMesh.Cyan, Zone, new Vector2(RingR * 2f + 8f, RingR * 2f + 8f), HlUi.Ring);
+            for (int i = 0; i < Waves; i++)
+            {
+                float a = 90f - i * 120f - 60f;
+                pips[i] = P("Segment", NetsightMesh.Cyan, Ell(Zone, a, RingR + 12f, RingR + 12f), new Vector2(28, 6));
+                pips[i].rectTransform.localEulerAngles = new Vector3(0, 0, a + 90f);
+            }
+            for (int i = 0; i < Cameras; i++) cams[i] = P("Camera", NetsightMesh.StateRed, CamPos(i), new Vector2(16, 10));
+            tracer = P("Tracer", NetsightMesh.Pink, Vector2.zero, Vector2.one);
+            for (int i = 0; i < drones.Length; i++) drones[i] = Unit("Drone", 16f);
+            for (int i = 0; i < dots.Length; i++) dots[i] = Unit("Wave", 16f, i == 1);
+            mech = Mech();
+        }
+
+        int WaveAt(float t) { for (int i = Waves - 1; i >= 0; i--) if (t >= WaveStart(i)) return i; return -1; }
+        public static int BrokenAt(float t) { int n = 0; for (int i = 0; i < Cameras; i++) if (t >= BreakAt(i)) n++; return n; }
+
+        protected override void PoseParts(float t, bool reduced)
+        {
+            int w = WaveAt(t);
+            // the mech: in from the insertion, camera to camera, then to the zone, leaning a little toward each wave's side
+            Vector2 Lean(int i) => i < 0 ? Zone : Ell(Zone, Side[i], 14f, 10f);
+            var m = Track(t, KeyT, KeyP);
+            if (w >= 0) m = Vector2.Lerp(Lean(w - 1), Lean(w), Ease(Seg(t, WaveStart(w), WaveStart(w) + 0.3f)));
+            if (t >= FreeAt) m = Vector2.Lerp(Lean(Waves - 1), Zone, Ease(Seg(t, FreeAt, FreeAt + 0.3f)));
+            At(mech, m);
+
+            // the cameras: red until broken, then dim; a short tracer from the mech while it breaks one
+            Show(tracer, false);
+            for (int i = 0; i < Cameras; i++)
+            {
+                float down = BreakAt(i); bool up = t < down;
+                cams[i].color = up ? NetsightMesh.StateRed : A(NetsightMesh.Dim, 0.6f);
+                Size(cams[i], up ? 1f : 0.8f);
+                if (t >= down - 0.25f && t < down) { Show(tracer, true); Line(tracer, m, CamPos(i), 2f); }
+            }
+
+            // the patrols: two pairs roam the ellipse between the cameras and fall as the last cameras go
+            for (int i = 0; i < drones.Length; i++)
+            {
+                var d = drones[i]; float die = DroneDie[i];
+                bool on = t >= 0.2f && t < die + Pop;
+                Show(d, on); if (!on) continue;
+                float ph = DronePhase[i] + DroneSpeed[i] * t;
+                At(d, Cen + new Vector2(Mathf.Cos(ph) * 118f, Mathf.Sin(ph) * 50f));
+                float k = Seg(t, die, die + Pop);
+                d.color = A(k > 0f ? NetsightMesh.Cream : NetsightMesh.StateRed, Seg(t, 0.2f, 0.5f) * (1f - k));
+                Size(d, k > 0f ? PopSize(k, reduced) : 1f);
+            }
+
+            // the zone: dim until the cameras are down, then lit; a segment a wave, pink as it fills
+            bool lit = t >= ZoneOn, free = t >= FreeAt;
+            float total = 0f;
+            for (int i = 0; i < Waves; i++)
+            {
+                float k = Seg(t, WaveStart(i), WaveStart(i) + WaveGap - 0.1f); total += k;
+                Show(pips[i], lit);
+                pips[i].color = k >= 1f ? NetsightMesh.Pink : Color.Lerp(A(NetsightMesh.Cyan, 0.35f), NetsightMesh.Pink, k * 0.7f);
+            }
+            disc.color = A(NetsightMesh.Pink, lit ? 0.06f + 0.16f * total / Waves + (free ? 0.12f : 0f) : 0.02f);
+            ring.color = free ? NetsightMesh.Pink : A(NetsightMesh.Cyan, lit ? 1f : 0.25f);
+            Size(ring, free ? PopSize(1f - Seg(t, FreeAt, FreeAt + 0.4f), reduced) * 0.5f + 0.5f : 1f);
+
+            // the wave: three land out on its side, walk in and break on the ring's edge
+            if (w >= 0 && t < FreeAt)
+            {
+                float s = WaveStart(w);
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = Side[w] + (i - 1) * 16f;
+                    Lands(dots[i], t, s + 0.2f + 0.05f * i, s + 0.75f + 0.1f * i, Ell(Zone, a, 150f, 70f), Ell(Zone, a, RingR + 20f, RingR + 14f), 1f, reduced);
+                }
+            }
+            else foreach (var d in dots) Show(d, false);
+        }
+
+        public const string Liberated = "LIBERATED", Down = "CAMERAS DOWN · HOLD THE ZONE";
+        static readonly string[] Broken = { "BREAK THE CAMERAS · 0/6", "BREAK THE CAMERAS · 1/6", "BREAK THE CAMERAS · 2/6", "BREAK THE CAMERAS · 3/6", "BREAK THE CAMERAS · 4/6", "BREAK THE CAMERAS · 5/6", "BREAK THE CAMERAS · 6/6" };
+        static readonly string[] WaveBeat = { "HOLD THE ZONE · WAVE 1/3", "HOLD THE ZONE · WAVE 2/3", "HOLD THE ZONE · WAVE 3/3" };
+        public override string BeatAt(float t)
+        {
+            t = Wrap(t, Length);
+            if (t >= FreeAt) return Liberated;
+            int w = WaveAt(t); if (w >= 0) return WaveBeat[w];
+            return t >= ZoneOn ? Down : Broken[BrokenAt(t)];
         }
     }
 

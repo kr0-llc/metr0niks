@@ -10,7 +10,7 @@ namespace Hardlight.Tests
     // The step card's per-mission hologram loops (GDD-D230 (4), plan slice C; juicer 2026-11-30). View rules only, one rule per test.
     public class HardlightStepHoloTests
     {
-        static readonly StepKind[] Looped = { StepKind.Uplink, StepKind.Liberation, StepKind.Strike, StepKind.Convoy, StepKind.Unknown };
+        static readonly StepKind[] Looped = { StepKind.Uplink, StepKind.Liberation, StepKind.FirstLight, StepKind.Strike, StepKind.Convoy, StepKind.Unknown };
         const float Dt = 0.04f;
 
         static IEnumerable<StepKind> RoutedKinds()
@@ -45,6 +45,9 @@ namespace Hardlight.Tests
         {
             Assert.IsInstanceOf<UplinkLoop>(HoloLoops.For(StepKind.Uplink));
             Assert.IsInstanceOf<LiberationLoop>(HoloLoops.For(StepKind.Liberation));
+            Assert.IsInstanceOf<FirstLightLoop>(HoloLoops.For(StepKind.FirstLight));
+            Assert.AreEqual(StepKind.FirstLight, HoloLoops.For(StepKind.FirstLight).Kind);
+            Assert.IsNotInstanceOf<LiberationLoop>(HoloLoops.For(StepKind.FirstLight));
             Assert.IsInstanceOf<SabotageLoop>(HoloLoops.For(StepKind.Strike));
             Assert.IsInstanceOf<ConvoyLoop>(HoloLoops.For(StepKind.Convoy));
             Assert.IsInstanceOf<UnknownLoop>(HoloLoops.For(StepKind.Unknown));
@@ -81,6 +84,33 @@ namespace Hardlight.Tests
                 Assert.IsTrue(found, "wave " + w);
             }
             Assert.AreEqual(LiberationLoop.Liberated, l.BeatAt(l.Length - 0.5f));
+        }
+
+        [Test]
+        public void TheFirstLightLoop_BreaksSixCameras_ThenHoldsThreeWaves_ThenLiberated()
+        {
+            var l = HoloLoops.For(StepKind.FirstLight);
+            Assert.AreEqual("BREAK THE CAMERAS · 0/6", l.BeatAt(0.1f));
+            Assert.AreEqual("BREAK THE CAMERAS · 6/6", l.BeatAt(FirstLightLoop.BreakAt(5) + 0.01f));
+            for (int i = 1; i < FirstLightLoop.Cameras; i++) Assert.Less(FirstLightLoop.BreakAt(i - 1), FirstLightLoop.BreakAt(i));
+            Assert.Less(FirstLightLoop.BreakAt(FirstLightLoop.Cameras - 1), FirstLightLoop.ZoneOn, "the zone lights after the last camera");
+            for (int w = 1; w <= 3; w++) Assert.AreEqual("HOLD THE ZONE · WAVE " + w + "/3", l.BeatAt(FirstLightLoop.WaveStart(w - 1) + 0.01f));
+            Assert.AreEqual(FirstLightLoop.Liberated, l.BeatAt(l.Length - 0.5f));
+            Assert.That(l.Length, Is.InRange(10f, 12f));
+        }
+
+        [Test]
+        public void TheFirstLightLoop_ReducedEffects_ShowsThreeSegmentsAndSixCameras()
+        {
+            WithHolo(h =>
+            {
+                h.Show(StepKind.FirstLight);
+                int segs = 0, cams = 0;
+                foreach (var img in h.Loop.Parts) { if (img.name == "Segment") segs++; if (img.name == "Camera") cams++; }
+                Assert.AreEqual(3, segs); Assert.AreEqual(6, cams);
+                h.Loop.Pose(h.Loop.Length - 0.5f, true);
+                foreach (var img in h.Loop.Parts) if (img.name == "Ring") Assert.AreEqual(NetsightMesh.Pink, img.color, "the ring ends pink");
+            });
         }
 
         [Test]
