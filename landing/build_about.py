@@ -15,7 +15,7 @@ def split(raw):
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 def figs(items): return '<div class="gal g3">'+''.join(f'<figure><button type="button" class="zoom" data-src="{IMG}{f}.webp" aria-label="Enlarge: {c}"><img src="{IMG}{f}.webp" loading="lazy" alt="{c}"></button><figcaption>{c}</figcaption></figure>' for f,c in items)+'</div>'
 ART=[]
-STAMPS={'early-prototypes':'Oct 23 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Oct 2026 to now','propaganda':'The world','sailout':'Nov 29 to now'}
+STAMPS={'early-prototypes':'Oct 23 to Nov 8','hardlight':'Nov 1 to now','cast':'The cast','bosses':'Nov 2026','look':'Oct 2026 to now','levels':'Oct 2026 to now','propaganda':'The world','sailout':'Nov 29 to now'}
 def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None,stamp=''):
     ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js,stamp=STAMPS.get(id,'')))
 # 01 game
@@ -78,7 +78,52 @@ art('bosses','Bosses','The Juggernaut and the Warden.','boss-jugg-turn',re.sub('
 # 06 look
 st,h2,pre,subs=split(frag('look'))
 art('look','The look','Every look and shader we tried, from the first tests to SailOut.','look-ink-shader',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
-# 07 propaganda
+# 07 levels
+def _p(t): return f'<p class="lede">{t}</p>'
+LV=[
+ ('Seeded voxel cities','Oct 31 to Nov 1',
+  _p('Before Hardlight, a map was one long strip of destructible voxels, and every building had to break. The first question was whether a generator could draw that city for us. Five sketches, each a different street grammar from one seed: the strip we already had, terraces cut into a hill, a glass grid, rings of ruins round an arena, and canal islands joined by bridges.')+
+  _f([('lv-cl-overpass','Overpass Canyon: a deck over a lot grid, pillars every 12 m'),('lv-cl-terraces','Hillside Terraces: a heightfield cut into steps'),('lv-cl-glass','Glass Grid: towers that rise toward the centre'),('lv-cl-ring','Ring Ruins: rubble, mid-rise and towers round a clear arena'),('lv-cl-canal','Canal Districts: islands with bridges as chokepoints')])+
+  '<h3>Raid Lab</h3><p>Then the same idea in the ink look. Raid Lab built a raid district from a seed twice, once in the browser and once in Unity, and both had to agree to the last block so one seed always meant one district. Districts were 192 m square with 12 m streets, sized for 10 m mechs.</p>'+
+  _f([('lv-rl-overview','Raid Lab, seed 4, in the browser'),('lv-rl-unity','The same seed in Unity'),('lv-rl-street','Street level'),('lv-rl-net','Netsight view of seed 11')])),
+ ('Endless city: Metro Lab','Nov 2 to Nov 8',
+  _p('The biggest swing at an endless map. Metro Lab planned a whole metropolis from one seed: avenues, highways, rail, districts and lots on 8 m cells. Only the part near the camera was cut into voxel chunks and streamed in, with a box skyline beyond, so the city could keep going in every direction. A Manhattan-sized plan built in about 140 ms and ran at 250 to 350 fps.')+
+  _f([('lv-ml-manhattan','A Manhattan-sized plan from one seed'),('lv-ml-network','Road and rail networks drawn over the city'),('lv-ml-megablock','A megablock and its elevated line'),('lv-ml-walk','Walking the avenue at mech height'),('lv-ml-bazaar','A kit bazaar piece up close')])+
+  '<h3>What it taught us</h3><p>It worked as tech, but every district came out of the same street grammar, so the city read clean and repetitive however the sliders were set. And it spent its detail evenly over kilometres while a raid only uses a few hundred metres. The ideas that stayed: a plan kept separate from the geometry, streaming with budgets, and a skyline that makes the edge of a map feel like more city.</p>'),
+ ('Concept art for the city','Nov 2 to Nov 6',
+  _p('Meanwhile we painted the places we wanted to fight in. kr0 kept these as level references: long avenue canyons, a stacked highway interchange, a plaza under siege, a rail junction and a factory district. They are the brief every map since has been measured against.')+
+  _f([('lv-cc-avenue','Avenue canyon'),('lv-cc-interchange','Stacked interchange'),('lv-cc-plaza','Plaza siege'),('lv-cc-junction','Junction station'),('lv-cc-factory','Cyber factory')])),
+ ('From seeds to authored maps','Nov 16 to Nov 23',
+  _p('The Foundry Belt, op 2, started life as a generated district too. A generator laid out its zones and placed every raid\'s sites, and any seed gave a new layout.')+
+  _f([('lv-fb-seed-map','A generated Foundry Belt, seed 42: the plan'),('lv-fb-seed-iso','The same seed from above')])+
+  '<h3>A few solid maps</h3><p>Generated variety kept giving us levels that did not play well: routes too open, cover in the wrong places, nothing to remember a place by. On Nov 23 kr0 called it: no more generated or multiple maps, just "a few solid well designed maps" built from our kits. A map is now hand-placed data, the seed no longer moves the layout, and the Undercity was the first map built that way.</p>'),
+ ('The Foundry Belt','Nov 16 to Nov 24',
+  _p('The State\'s armour foundry: furnace halls, slag yards and cooling towers, where the Krew first runs a Convoy and a Sabotage. It went through more rounds than any other map.')+
+  '<h3>The plan and the paintings</h3><p>A district map came first, with zones, hazards and each mission\'s route on one sheet, then concept paintings of the industry and three looks for the building kit. kr0 liked all three and asked for a mix.</p>'+
+  _f([('lv-fb-map','The first district map: zones, hazards and routes'),('lv-fb-furnace','Blast furnace'),('lv-fb-street','The key street'),('lv-fb-tower','Cooling tower'),('lv-fb-kit-a','Kit look A: bright and graphic'),('lv-fb-kit-b','Kit look B: clean industrial'),('lv-fb-kit-c','Kit look C: soot and dystopia')])+
+  '<h3>Playable, then a kit</h3><p>Op 2 was first playable on Nov 19 with plain blocks. A modular city kit followed on Nov 20 so the buildings stopped looking random and stayed fast: housing, works, chimneys and towers that snap to one grid.</p>'+
+  _f([('lv-fb-op2','Nov 19: the Convoy depot, first playable'),('lv-fb-kitoff','Nov 20: the street before the kit'),('lv-fb-kiton','The same street with the kit'),('lv-fb-high','Kit roofs from above at night'),('lv-fb-stack','A chimney stack and the towers'),('lv-fb-bridge','A conveyor bridge over a canyon street'),('lv-fb-tenements','Workers\' tenements')])+
+  '<h3>Authored, then hotter</h3><p>On Nov 23 the Foundry became one authored map. Rounds of furnace light, smog and slag followed. It still did not read as a mega factory, so the next critique asked: should part of it be inside? That led to a casting hall over the Convoy run.</p>'+
+  _f([('lv-fb-authored','Nov 23: the authored map from the south'),('lv-fb-gate','The Convoy\'s furnace gate'),('lv-fb-depot-night','The depot at night'),('lv-fb-smog','Nov 24: smog over the depot'),('lv-fb-inside','The furnace gate today, next to a 2D mock of going inside')])),
+ ('Foundry 2','Dec 1 to now',
+  _p('Foundry 2 is a new map, not another pass. It is laid out bigger, in three tiers (the ground, decks at 8 m and 16 m) round a slag pit, with a war works where the State builds its machines, and the Uplink raid ends on an open floor where the Warden waits. A grey-box version tests the layout and the missions; the finished look will be built from a new industrial asset pack. Work is paused while the current game comes first.')+
+  _f([('lv-f2-top','The grey-box layout from above'),('lv-f2-deck','The 8 m deck over a canyon'),('lv-f2-reactor','The reactor block in grey box')])+
+  '<h3>Concept art: nine areas</h3><p>Made on Dec 2 on Scenario from written prompts only, in the ink-comic night look, with tiny workers and 2 m doors for scale. Three areas are fully indoor. These are first drafts kr0 has not marked yet, so none of them is final.</p>'+
+  _f([('lv-f2c-rail','Rail depot'),('lv-f2c-pipe','Pipe canyon'),('lv-f2c-refinery','Refinery quarter'),('lv-f2c-works','War works hall (indoor)'),('lv-f2c-smelt','Smelting hall (indoor)'),('lv-f2c-tunnel','Service tunnel (indoor)'),('lv-f2c-warden','The Warden\'s floor'),('lv-f2c-slag','Slag pit'),('lv-f2c-reactor','Reactor block')])),
+ ('The Undercity','Nov 2 to now',
+  _p('Op 1, where every run starts: slums stacked under the highways, a market in the pillars, megablocks and a State podium at the far end. It started as concept paintings kr0 kept, and it has been rebuilt round after round since.')+
+  _f([('lv-uc-valley','Concept: the valley under the decks'),('lv-uc-market','Concept: the market'),('lv-uc-stacks','Concept: the stacks'),('lv-uc-terrace','Concept: a stack terrace')])+
+  '<h3>Neon, signs and a floor</h3><p>Nov 22: kr0 asked for the district to be cooler, with Kowloon walled city and favela ideas. Props got grounded, the street got a real floor, the old neon came back by shop kind with rain and warm fog at night, and kr0\'s kit housing went over the voxel blocks.</p>'+
+  _f([('lv-uc-v3','Grounded props and a laid-out floor'),('lv-uc-passa','Pass A: neon and rain at night'),('lv-uc-passb','Pass B: kit housing from above')])+
+  '<h3>The first authored map</h3><p>Nov 23, pass C: one hand-placed map of whole kit buildings, with the insertion, the relays and the Uplink placed on purpose. A swarm of look passes followed: skyline edges, lanes, market and the State podium.</p>'+
+  _f([('lv-uc-passc','Pass C: the authored layout from above'),('lv-uc-tour','The market square'),('lv-uc-high','The district from high up'),('lv-uc-lane','A narrow lane at night')])+
+  '<h3>Playable first, then the waves changed</h3><p>Nov 25: kr0 asked for a map that plays well before more polish. Shootable hazards went into every mission: a few deliberate hits trip a prop that hurts the State, not you. On Nov 30 the Uplink raid stopped coming in waves; it is now a steady stream that answers each splice, and only Liberation keeps waves.</p>'+
+  _f([('lv-uc-kite','Nov 25: kiting the first wave'),('lv-uc-boss','The Juggernaut answers the Uplink')])+
+  '<h3>Ads, roads and edges</h3><p>Nov 30 to Dec 1: holograms and ad screens placed by street and wall logic, roads that read as roads and join up, and clearances under the decks. The same Undercity was also rebuilt in a second look, on the <a href="/metr0niks/about/sailout">SailOut</a> page.</p>'+
+  _f([('lv-uc-holo','Holograms over the Liberation square'),('lv-uc-deck','The overpass deck'),('lv-uc-screens','Market screens'),('lv-uc-gate','The walled gateway'),('lv-uc-w1high','The district at night from high up'),('lv-uc-w1top','The whole map from above')])),
+]
+art('levels','Levels','How the maps evolved: generated cities, the Foundry, the Undercity.','lv-fb-furnace','How our maps evolved: from seeded voxel cities and an endless streamed metropolis to a few hand-built maps, with every round of the Foundry Belt and the Undercity.',LV,stat=[('4','generated-map experiments before authored maps'),('2','playable districts today')])
+# 08 propaganda
 st,h2,pre,subs=split(frag('propaganda'))
 lede=re.search(r'<p class="lede">(.*?)</p>',pre).group(1)
 art('propaganda','Propag4nda and The World','Posters and signs from the city we are tearing down.','prop-state',lede,[('Posters and ads','',pre.replace(re.search(r'<p class="lede">.*?</p>',pre).group(0),''))])
