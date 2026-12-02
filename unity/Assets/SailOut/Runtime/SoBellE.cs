@@ -414,7 +414,7 @@ namespace SailOut
             var t = col.GetComponentInParent<SoTarget>();
             if (t)
             {
-                t.Hit(dmg, at, push);
+                t.Hit(dmg, at, push, true);   // the saw is a light gun (U-1: half against the Juggernaut's armour)
                 hitMark = 0.18f;
                 nums[numAt++ % nums.Length] = new Num { At = at, T = Time.time, Amount = dmg };
             }
@@ -731,9 +731,13 @@ namespace SailOut
             return g.GetComponent<Renderer>();
         }
 
-        public void Hit(float dmg, Vector3 at, Vector3 push)
+        // U-1: a boss rewrites each hit (raw damage, where, push, from a light gun) before it lands; 0 or less and the hit does nothing.
+        public System.Func<float, Vector3, Vector3, bool, float> Armour;
+
+        public void Hit(float dmg, Vector3 at, Vector3 push, bool light = false)
         {
             if (Down) return;
+            if (Armour != null) { dmg = Armour(dmg, at, push, light); if (dmg <= 0f) return; }
             Health -= dmg; flash = 0.12f;
             vel += new Vector3(push.x, 0f, push.z) * 0.15f;
             if (Health <= 0f) { Down = true; downT = 3.5f; vel = new Vector3(push.x, 0f, push.z).normalized * 3f; }

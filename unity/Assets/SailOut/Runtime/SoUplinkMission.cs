@@ -20,6 +20,9 @@ namespace SailOut
         // GDD, The Uplink raid: a splice needs a living mech within 7 m in plan and 4 m up or down, a clear line from its chest, and E held 2.5 s; progress is kept.
         public float SpliceReach = 7f, SpliceHeight = 4f, SpliceSeconds = 2.5f, ActivateReach = 7f, ActivateHeight = 8f, ActivateSeconds = 2f;
         public Material[] KrewScreens, KrewHolos;
+        // U-1: the Juggernaut's body (Assets/SailOut/Enemies/so_juggernaut.prefab, Hardlight's r12 parts baked by SoJuggernautModel); null: a primitive stand-in.
+        public GameObject JuggernautPrefab;
+        public bool BossAlive => SoJuggernaut.Instance && !SoJuggernaut.Instance.Dead;
 
         enum Phase { Waiting, Relays, Ready, Charging, Extract, Taken, Failed }
         Phase phase = Phase.Waiting;
@@ -48,6 +51,13 @@ namespace SailOut
         public string PhaseName => phase.ToString();
         public float RunTime => runT;
         public string Summary => summary;
+        // U-3 (SoGameHud) read-outs: hold progress 0..1, the extract run-out, a relay's splice progress.
+        public float ExtractLeft => Mathf.Max(0f, extractT);
+        public float TerminalHold01 => phase == Phase.Ready ? Mathf.Clamp01(hold / ActivateSeconds) : 0f;
+        public float RelayProgress01(int i) => beacons[i].Done ? 1f : Mathf.Clamp01(beacons[i].Progress / SpliceSeconds);
+        public string RelayName(int i) => beacons[i].Name;
+        public bool InZone => Mech && Inside(Mech.transform.position, Airborne());
+        public float ZoneGrown => Mathf.Clamp01(zoneT / ZoneGrow);
 
         // R-4's hooks (SoDrones): the splice event (count so far, the splicing pilot's spot), the next goal, the relay spots, and which relay a pilot is holding.
         public event System.Action<int, Vector3> OnSpliced;
@@ -255,7 +265,9 @@ namespace SailOut
             }
             MakeRing();
             if (fx) { fx.Activated(TerminalBase); fx.PadHide(terminal.Pad); }
-            Say($"UPLINK ACTIVATED. The zone is growing: stay inside it to charge ({ChargeSeconds:0} s). {screens.Count} screens in the zone.");
+            // GDD, Activate: the boss's marker goes up 18 m from the terminal, away from the pilot; it lands 8 s later and the charge starts then
+            SoJuggernaut.Begin(this, JuggernautPrefab, TerminalBase, Mech ? Mech.transform.position : TerminalBase);
+            Say($"UPLINK ACTIVATED. The Juggernaut is coming: kill it and hold the zone ({ChargeSeconds:0} s). {screens.Count} screens in the zone.");
         }
 
         // The zone's ring on the ground: 96 points, each dropped onto whatever is under it near the terminal's floor.
@@ -315,11 +327,13 @@ namespace SailOut
             UpdateRing();
             Glitch(charge);
             if (zoneT < ZoneGrow) return;
+            var boss = SoJuggernaut.Instance;
+            if (boss && !boss.Landed) return;   // the charge starts at the boss's landing
             // the charge: the share of living mechs inside; nobody inside pauses it, it never drains
             int living = 0, inside = 0;
             if (Mech && !(SoHealth.Player && SoHealth.Player.Down)) { living = 1; if (Inside(Mech.transform.position, Airborne())) inside = 1; }
             if (living > 0) charge = Mathf.Min(1f, charge + dt / ChargeSeconds * inside / living);
-            if (charge >= 1f) Charged();
+            if (charge >= 1f && (!boss || boss.Dead)) Charged();   // at 100% with the boss alive it holds: CHARGED, KILL THE BOSS
         }
 
         // Flicker every screen in the zone and cut it to Krew content for a moment, more often as the hack climbs.
@@ -396,6 +410,7 @@ namespace SailOut
         {
             if (phase != Phase.Charging) return "not charging (phase " + phase + ")";
             charge = Mathf.Clamp01(f);
+            if (charge >= 1f && BossAlive) SoJuggernaut.Instance.DevKill();   // dev `uplink charge 1` / `uplink win`: the boss goes down too
             if (charge >= 1f) Charged();
             return $"charge {charge * 100f:0}%";
         }
@@ -410,6 +425,7 @@ namespace SailOut
             if (terminal != null && terminal.Root) Destroy(terminal.Root.gameObject);
             beacons.Clear(); terminal = null; hold = 0f; zoneT = 0f; charge = 0f; zoneR = 0f; runT = 0f; extractT = 0f; summary = null;
             if (ring) Destroy(ring.gameObject);
+            SoJuggernaut.Clear();
             if (Levels) Levels.Spawn();
             SoMaintDroid.ResetAll();   // R brings the droids back
             Setup();
@@ -422,7 +438,7 @@ namespace SailOut
         GUIStyle big, small;
         void OnGUI()
         {
-            if (phase == Phase.Waiting) return;
+            if (phase == Phase.Waiting || SoGameHud.On) return;
             if (big == null)
             {
                 big = new GUIStyle { fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, normal = { textColor = Color.white } };
@@ -442,7 +458,10 @@ namespace SailOut
                 {
                     title = $"<color=#ff4f9a>HOLD THE ZONE  {charge * 100f:0}%</color>";
                     bool grown = zoneT >= ZoneGrow, inZone = Mech && Inside(Mech.transform.position, Airborne());
-                    line = !grown ? $"The zone is growing ({zoneR:0} / {ZoneMax:0} m)" : inZone ? "Charging: stay in the ring, drones are coming" : "Paused: get back inside the ring";
+                    var boss = SoJuggernaut.Instance;
+                    if (charge >= 1f && boss && !boss.Dead) { title = "<color=#ff4f9a>CHARGED · KILL THE BOSS</color>"; line = "The Juggernaut still stands: kill it to extract"; break; }
+                    line = boss && !boss.Landed ? $"JUGGERNAUT INBOUND {boss.LandIn:0.0} s: get clear of the red ring" : !grown ? $"The zone is growing ({zoneR:0} / {ZoneMax:0} m)"
+                        : (inZone ? "Charging" : "Paused: get back inside the ring") + (boss && !boss.Dead ? ": kill the Juggernaut" : ": the Juggernaut is down, hold the ring");
                     break;
                 }
                 case Phase.Extract: title = $"<color=#ff4f9a>EXTRACT  {Mathf.Max(0f, extractT):0}</color>"; line = "UPL1NK TAKEN. Press Enter to go now"; break;

@@ -19,7 +19,7 @@ namespace SailOut.EditorTools
     {
         public const string LogPath = "/tmp/claude-1000/uplink-check.log";
         public static float TimeScale = 2f;            // game seconds per real second while it runs
-        public const float RunLimit = 480f;            // 8 minutes of game time
+        public const float RunLimit = 600f;            // 10 minutes of game time (U-1: the boss fight)
         const string On = "SoUplinkCheck.On";
 
         static Run run;
@@ -275,9 +275,7 @@ namespace SailOut.EditorTools
                     if (vt && !vt.Sealed) { Finish(false, "the vault doors did not seal at the activation"); yield break; }
                     Log($"VAULT doors sealed at the activation: {(vt ? vt.DevBreach(3, null) : "no vaults")}");
                 }
-                yield return Until(() => m.ZoneRadiusNow >= m.ZoneMax - 0.05f, 15f, "the zone to grow");
-                if (finished) yield break;
-                yield return Until(() => m.PhaseName == "Extract", m.ChargeSeconds + 30f, "the charge to reach 100%");
+                yield return Boss();
                 if (finished) yield break;
                 Log("EXTRACT prompt up, waiting out the timer");
                 yield return Until(() => m.PhaseName == "Taken", m.ExtractSeconds + 10f, "the extract to finish");
@@ -287,6 +285,92 @@ namespace SailOut.EditorTools
                 if (m.Spliced != m.RelayCount) { Finish(false, $"only {m.Spliced} of {m.RelayCount} spliced at the end"); yield break; }
                 Finish(true, $"run complete in {m.RunTime:0.0} s of game time, {m.Spliced} splices, armour {hp.Hp:0}/{hp.Max:0}");
             }
+
+            // U-1 -------------------------------------------------------------------------------------------------------
+            // The Juggernaut: its marker (18 m from the terminal, away from the pilot, 12 m clear of the mech), the 8 s landing, a tour of
+            // distances so its kit fires (smash and charge range, hurl range, hugging it for the bash), the armour rules through the same
+            // SoTarget.Hit the weapons call, the hold at 100% while it lives, the phases, then a scripted kill: its drones die with it and
+            // the extract opens. Bell-E stays inside the zone between the tour's stops.
+            IEnumerator Boss()
+            {
+                var mech = m.Mech; float t0a = Time.time;
+                yield return Until(() => SoJuggernaut.Instance, 2f, "the Juggernaut's marker at the activation");
+                if (finished) yield break;
+                var j = SoJuggernaut.Instance;
+                j.OnBeat += (w, at) => { if (w != "hit mech" && w != "blocked") Log($"BOSS {w} at {Fmt(at)}  [hp {j.Hp:0}, phase {j.Phase}, move {j.MoveName}]"); };
+                float fromT = Flat(j.LandAt, m.TerminalBase), fromM = Flat(j.LandAt, mech.transform.position);
+                Log($"BOSS marker at {Fmt(j.LandAt)}: {fromT:0.0} m from the terminal, {fromM:0.0} m from Bell-E, prefab {(m.JuggernautPrefab ? m.JuggernautPrefab.name : "none (stand-in)")}, height {j.Height:0.0} m");
+                if (fromM < 11.9f) { Finish(false, $"the boss marker is {fromM:0.0} m from Bell-E (want 12 or more)"); yield break; }
+                yield return Until(() => j.Landed, 10f, "the Juggernaut to land");
+                if (finished) yield break;
+                float landAfter = Time.time - t0a;
+                Log($"BOSS LANDED {landAfter:0.0} s after the activation  {Status()}");
+                if (landAfter < 7.5f || landAfter > 8.6f) { Finish(false, $"the boss landed {landAfter:0.0} s after the activation (want 8)"); yield break; }
+                if (m.Charge > 0.001f) { Finish(false, "the charge started before the boss landed"); yield break; }
+
+                // the armour, through the weapons' own path: a heavy hit on its back 60%, a light one 30%
+                var tg = j.Target; var back = j.transform.position + Vector3.up * j.Height * 0.45f - j.transform.forward * j.Radius;
+                float h0 = j.Hp; tg.Hit(100f, back, Vector3.zero); float heavy = h0 - j.Hp;
+                h0 = j.Hp; tg.Hit(100f, back, Vector3.zero, true); float light = h0 - j.Hp;
+                Log($"BOSS armour: heavy 100 -> {heavy:0.0}, light 100 -> {light:0.0}");
+                if (Mathf.Abs(heavy - 60f) > 0.01f || Mathf.Abs(light - 30f) > 0.01f) { Finish(false, $"armour wrong: heavy {heavy}, light {light} (want 60, 30)"); yield break; }
+
+                // the tour: stops at 15 m, 40 m and hugging it, each on the terminal's side so Bell-E stays in the zone
+                foreach (var (dist, secs, what) in new[] { (15f, 9f, "15 m (smash, charge)"), (40f, 9f, "40 m (hurl, throw)"), (j.Radius + 3f, 7f, "hugging it (bash)"), (15f, 8f, "15 m again") })
+                {
+                    var bp = j.transform.position; var dir = m.TerminalBase - bp; dir.y = 0f; dir = dir.sqrMagnitude > 0.1f ? dir.normalized : Vector3.forward;
+                    var spot = Ground(bp + dir * dist);
+                    mech.Warp(spot + Vector3.up * 0.05f, Quaternion.LookRotation(-dir).eulerAngles.y, false);
+                    Log($"BOSS tour: Bell-E {what} at {Fmt(spot)}");
+                    yield return Wait(secs);
+                    if (finished) yield break;
+                }
+                // a hit into the front while it blocks does nothing; into the open core, double with armour ignored
+                yield return Until(() => j.Blocking, 20f, "a shield block");
+                if (finished) yield break;
+                var front = j.transform.position + Vector3.up * j.Height * 0.45f + j.transform.forward * j.Radius;
+                h0 = j.Hp; tg.Hit(100f, front, Vector3.zero); float blocked = h0 - j.Hp;
+                yield return Until(() => j.CoreOpen && !j.Blocking, 20f, "the chest core to open");
+                if (finished) yield break;
+                h0 = j.Hp; tg.Hit(50f, j.CorePoint, Vector3.zero); float core = h0 - j.Hp;
+                Log($"BOSS shield front 100 -> {blocked:0.0}; open core 50 -> {core:0.0}; hp {j.Hp:0}, phase {j.Phase}");
+                if (blocked > 0.001f || Mathf.Abs(core - 100f) > 0.01f) { Finish(false, $"shield {blocked} (want 0) or core {core} (want 100) wrong"); yield break; }
+                if (j.Phase != 1) { Finish(false, $"at {j.Hp:0} of {j.MaxHp:0} the phase is {j.Phase}, want 1"); yield break; }
+
+                var moves = new[] { "block", "block ricochet", "smash", "charge", "hurl", "throw", "call", "bash", "grab" };
+                var seen = new List<string>(); foreach (var mv in moves) if (j.Counts.ContainsKey(mv)) seen.Add(mv + " x" + j.Counts[mv]);
+                Log("BOSS moves seen: " + string.Join(", ", seen));
+                if (seen.Count < 4) { Finish(false, $"only {seen.Count} of the boss's moves fired in the tour: {string.Join(", ", seen)}"); yield break; }
+
+                // back to the terminal; the charge runs to 100% and holds while the boss lives
+                yield return Until(() => m.ZoneRadiusNow >= m.ZoneMax - 0.05f, 15f, "the zone to grow");
+                if (finished) yield break;
+                float tc = Time.time;
+                while (m.Charge < 1f)
+                {
+                    if (!m.Inside(mech.transform.position, false)) mech.Warp(m.TerminalBase + Vector3.up * 0.05f, mech.transform.eulerAngles.y, false);
+                    yield return Wait(2f);
+                    if (finished) yield break;
+                    if (Time.time - tc > m.ChargeSeconds + 40f) { Finish(false, "STUCK: the charge did not reach 100% " + Status()); yield break; }
+                }
+                yield return Wait(2f);
+                if (finished) yield break;
+                if (m.PhaseName != "Charging" || !m.BossAlive) { Finish(false, $"at 100% with the boss alive the run should hold (phase {m.PhaseName}, boss alive {m.BossAlive})"); yield break; }
+                Log("CHARGED, KILL THE BOSS: the run holds at 100% while the boss lives");
+                tg.Hit(j.Hp - 100f, back, Vector3.zero);   // heavy 60%: into its last third
+                Log($"BOSS hp {j.Hp:0}, phase {j.Phase}, enraged {j.Enraged}");
+                if (!j.Enraged) { Finish(false, "the boss did not enrage in its last third"); yield break; }
+                int called = j.CalledAlive;
+                Log($"BOSS scripted kill: {j.DevKill()} ({called} called drones alive)");
+                yield return Wait(1f);
+                if (finished) yield break;
+                int left = 0; foreach (var d in SoDrone.All) if (d && !d.Dead && d.name.Contains("Juggernaut")) left++;
+                if (left > 0) { Finish(false, $"{left} of the boss's drones outlived it"); yield break; }
+                yield return Until(() => m.PhaseName == "Extract", 5f, "the extract once the boss is dead at 100%");
+                if (finished) yield break;
+            }
+
+            static Vector3 Ground(Vector3 p) => Physics.Raycast(p + Vector3.up * 15f, Vector3.down, out var h, 40f, SoDrones.LevelMask, QueryTriggerInteraction.Ignore) ? h.point : p;
 
             IEnumerator Wait(float secs) { float e = Time.time + secs; while (Time.time < e) { yield return null; if (finished) yield break; } }
 

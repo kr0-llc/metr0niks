@@ -66,10 +66,33 @@ namespace SailOut.EditorTools
             m.KrewScreens = krew.Where(p => !p.EndsWith("_holo.mat")).Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();
             m.KrewHolos = krew.Where(p => p.EndsWith("_holo.mat")).Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();
 
+            m.JuggernautPrefab = BossPrefab();   // U-1: the boss's body, by asset path
             int droids = levels.GetComponent<SoMaintDroidSet>()?.Items.Length ?? 0;
             EditorSceneManager.SaveScene(scene, ScenePath, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             return $"built {ScenePath}: {m.Relays.Length} relays, terminal {m.Terminal}, {m.KrewScreens.Length} Krew screens, {droids} droids, {SoRebuild.VaultSpots().Length} vaults";
+        }
+
+        // U-1: the Juggernaut prefab (Hardlight's r12 body baked by SoJuggernautModel.Build), built on first use.
+        static GameObject BossPrefab()
+        {
+            var p = AssetDatabase.LoadAssetAtPath<GameObject>(SoJuggernautModel.PrefabPath);
+            if (!p) { Debug.Log(SoJuggernautModel.Build()); p = AssetDatabase.LoadAssetAtPath<GameObject>(SoJuggernautModel.PrefabPath); }
+            return p;
+        }
+
+        // U-1: wires the boss into the open Uplink scene without a full rebuild (the scene stays as it is, only the mission's prefab field changes).
+        [MenuItem("Metr0niks/SailOut/Wire Juggernaut Into Uplink Scene")]
+        public static string WireBoss()
+        {
+            if (EditorApplication.isPlaying) return "in Play: stop first";
+            var m = Object.FindAnyObjectByType<SoUplinkMission>();
+            if (!m) return "no SoUplinkMission in the open scene (open SailOutUplink.unity)";
+            m.JuggernautPrefab = BossPrefab();
+            EditorUtility.SetDirty(m);
+            EditorSceneManager.MarkSceneDirty(m.gameObject.scene);
+            EditorSceneManager.SaveScene(m.gameObject.scene);
+            return "Juggernaut prefab " + (m.JuggernautPrefab ? AssetDatabase.GetAssetPath(m.JuggernautPrefab) : "MISSING (stand-in)") + " wired into " + m.gameObject.scene.path;
         }
     }
 }
