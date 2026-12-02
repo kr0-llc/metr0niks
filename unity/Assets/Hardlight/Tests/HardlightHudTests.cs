@@ -210,5 +210,28 @@ namespace Hardlight.Tests
             }
             finally { Hardlight.Runtime.Feel.FeelSettings.Reduced = was; }
         }
+
+        // kr0 desk 70732977: standing at First Light's junction box shows an obvious HOLD E, with a fill ring that follows the hold.
+        [Test]
+        public void TheJunctionBox_ShowsABigHoldE_InReach_AndNotAway()
+        {
+            var r = new Raid(RaidSpec.FirstLightTraining(1), 77, 1, true, HlTune.Seed, null, null); r.Dev.God = true;
+            r.Step(new[] { default(PilotInput) }); r.DevTutorialBeat((int)TutStep.Box);
+            var hud = HlHud.Create(); var go = new GameObject("use prompt cam"); var cam = go.AddComponent<Camera>();
+            try
+            {
+                var m = r.Mechs[0];
+                r.DevTeleport(m, r.TutBoxX - 3f, r.TutBoxZ);
+                go.transform.position = new Vector3(m.X, m.Y + 12f, m.Z - 20f); go.transform.LookAt(new Vector3(r.TutBoxX, r.TutBoxY, r.TutBoxZ));
+                Assert.IsTrue(HlHud.UsePromptOn(r, r.Mechs[0]), "in reach of the box: the prompt is called for");
+                hud.Tick(r, 0, cam, Vector3.zero, false);
+                StringAssert.StartsWith("HOLD", hud.UsePromptShown, "big words, with the bound Use key");
+                r.DevTeleport(r.Mechs[0], r.TutBoxX - 60f, r.TutBoxZ);
+                Assert.IsFalse(HlHud.UsePromptOn(r, r.Mechs[0]), "out of reach: no prompt");
+                hud.Tick(r, 0, cam, Vector3.zero, false);
+                Assert.IsNull(hud.UsePromptShown);
+            }
+            finally { Object.DestroyImmediate(hud.gameObject); Object.DestroyImmediate(go); }
+        }
     }
 }

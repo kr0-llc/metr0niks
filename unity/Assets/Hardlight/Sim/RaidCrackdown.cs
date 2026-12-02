@@ -42,7 +42,13 @@ namespace Hardlight.Sim
         public float CrackdownTierShare => HlTune.CrackTierShare(CrackdownPts);
         /// <summary>GDD-D158 (3): the tier enemies land at (the stat scale and the extra wave mobs): the tier now, or the start's before the first
         /// tick has set it, so a guard site placed with the raid lands at the op's tier.</summary>
-        public int CrackdownScaleTier => Math.Max(CrackdownTier, HlTune.CrackTierOf(CrackdownStart));
+        public int CrackdownScaleTier => bossOpening ? 0 : Math.Max(CrackdownTier, HlTune.CrackTierOf(CrackdownStart));
+
+        /// <summary>kr0 2026-12-02: an Uplink raid's boss fight (the hack is done, the boss is not down: ExtractPhase.Boss) holds only the boss and the mobs it
+        /// summons. The Crackdown adds nothing to it: no patrol lands (crackPatrol) and the boss stage's roster carries no extra wave mobs (bossOpening
+        /// reads the scale tier as 0 while RaidExtract.activate builds it). The meter keeps counting and the Alert Level still pays out.</summary>
+        public bool BossFightUp => Responses && Phase == ExtractPhase.Boss;
+        bool bossOpening;   // set only inside RaidExtract.activate's beginWave: the boss stage's roster is built without the tier's extra mobs
 
         /// <summary>Seconds to the next patrol drop (0 when none is planned).</summary>
         public float CrackdownNextT => crackNext < 0 ? 0f : Math.Max(0, crackNext - Tick) * FixedClock.Dt;
@@ -74,7 +80,7 @@ namespace Hardlight.Sim
                 CrackdownTier = HlTune.CrackTierOf(CrackdownStart);   // noise added before the first tick is a climb, and says so below
                 crackNext = -1; planCrack();
             }
-            if (Tick % FixedClock.Hz == 0 && !TutActive) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));   // GDD-D213 (EX-3): the clock stands still during First Light's beats; noise still counts
+            if (Tick % FixedClock.Hz == 0 && !CrackdownHeld) CrackdownNoise(HlTune.CrackPerSecond * (CrackdownLate ? HlTune.CrackLateMul : 1));   // GDD-D213 (EX-3): the clock stands still during First Light's beats; noise still counts
             for (int i = garrEv; i < Events.Count; i++) CrackdownNoise(noiseOf(Events[i]));
             int tier = HlTune.CrackTierOf(CrackdownPts);
             if (tier > CrackdownTier)
@@ -129,7 +135,8 @@ namespace Hardlight.Sim
         readonly byte[] crackKinds = new byte[HlTune.CrackMaxGroup];
         void crackPatrol()
         {
-            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze || Liberated || TutActive) return;   // GDD-D213: nor while First Light's beats run   // GDD-D208: no patrol lands once the block is LIBERATED
+            if (BossFightUp) return;   // kr0 2026-12-02: no patrol joins an Uplink boss fight (only the boss and its adds)
+            if (Choosing || Phase == ExtractPhase.Choose || Dev.Freeze || Liberated || CrackdownHeld) return;   // GDD-D213: nor while First Light's beats run   // GDD-D208: no patrol lands once the block is LIBERATED
             int tier = CrackdownTier, living = 0, elites = 0;
             if (tier == 0) return;
             foreach (var e in Enemies) if (e.Alive && e.Crack) { living++; if (e.Elite) elites++; }

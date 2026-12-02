@@ -38,12 +38,8 @@ namespace Hardlight.Runtime
         {
             if (!s.IsOp) return null;
             var def = Ops.Get(s.OpId);
-            if (def != null && s.Kind == StepKind.Liberation)
-            {
-                var lib = RaidSpec.Liberation(s.Alert);
-                lib.FirstLight = MissionTitle(s) != null;   // GDD-D251 (kr0 2026-12-01): only the First Light mission (op 1 step 0) is the easier Liberation, solo and co-op
-                return lib;
-            }   // GDD-D210: op 1's First Light is a Liberation (GDD-D208) on the Undercity
+            if (def != null && s.Kind == StepKind.FirstLight) return RaidSpec.FirstLightMission(s.Alert);   // kr0 2026-12-02: op 1's first mission (the cameras-and-drones hunt, then three waves) on the Liberation machinery, solo and co-op
+            if (def != null && s.Kind == StepKind.Liberation) return RaidSpec.Liberation(s.Alert);   // GDD-D208: the plain five-wave Liberation (a mission type for later ops; GDD-D251's easier one is First Light only)
             if (def == null || def.District != DistrictId.FoundryBelt) return null;
             switch (s.Kind)
             {
@@ -69,7 +65,7 @@ namespace Hardlight.Runtime
         {
             bool sweep = SweepShare(c, s);
             var spec = SpecFor(s, sweep);
-            if (spec != null && spec.Kind == RaidKind.Liberation && c != null && Opening.Trains(c.Save.Opening, solo, s.OpId, s.Step, sweep || c.Progress != null && c.Progress.Sweep)) { spec.Tutorial = true; spec.FirstLight = true; }
+            if (spec != null && spec.FirstLight && c != null && Opening.Trains(c.Save.Opening, solo, s.OpId, s.Step, sweep || c.Progress != null && c.Progress.Sweep)) spec.Tutorial = true;   // kr0 2026-12-02: only the First Light mission trains
             return spec;
         }
 
@@ -161,6 +157,7 @@ namespace Hardlight.Runtime
                 case StepKind.Strike: return "Sabotage";   // GDD-D151: the Strike mission type reads Sabotage
                 case StepKind.Unknown: return "Unknown";   // GDD-D153 (11): UNKNOWN as its label, "?" on the route; the type shows only on arrival
                 case StepKind.Liberation: return "Liberation";   // GDD-D208
+                case StepKind.FirstLight: return FirstLightTitle;   // kr0 2026-12-02: op 1's first mission, the onboarding
                 default: return k.ToString();
             }
         }
@@ -182,7 +179,7 @@ namespace Hardlight.Runtime
         public const string FirstLightTitle = "First Light";
         /// GDD-D210: a mission's own title, or null when it has none: First Light is the Undercity op's first mission (step 0, the Liberation),
         /// the pilot's first mission and tutorial.
-        public static string MissionTitle(OpStamp s) => s.IsOp && s.OpId == Ops.FirstLight && s.Step == 0 ? FirstLightTitle : null;
+        public static string MissionTitle(OpStamp s) => s.IsOp && s.OpId == Ops.FirstLight && s.Step == 0 && s.Kind == StepKind.FirstLight ? FirstLightTitle : null;
 
         // ---- the raid a step builds
 
@@ -395,7 +392,7 @@ namespace Hardlight.Runtime
             if (!s.IsOp) { save.InRaid = false; note = "Your team extracted while you were cut off: nothing banked."; return true; }
             // The reset keys on the kind, not on a recorded LIBERATED: today a Liberation extracts only LIBERATED (RaidLiberation's prompt);
             // if a Liberation ever gets an earlier extract, the host must record LIBERATED and this must read it.
-            c.EndCrack(s.OpId, crack, s.Kind == StepKind.Liberation);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower); GDD-D208 (EX-5/GF-5): a Liberation extracts only LIBERATED, which resets the op's meter (Raid.CrackdownResets)
+            c.EndCrack(s.OpId, crack, s.Kind == StepKind.Liberation || s.Kind == StepKind.FirstLight);   // round 5: the mission's end meter, as for a pilot who stayed (only this pilot's own op takes it, never lower); GDD-D208 (EX-5/GF-5): a Liberation extracts only LIBERATED, which resets the op's meter (Raid.CrackdownResets)
             var res = new RaidResult { MaxArmor = c.MaxArmorNow(), ArmorEnd = 1f, OpId = s.OpId, OpStep = s.Step, Kind = s.Kind, Present = true, Coop = true };
             Extracted(c, s, res, false, out var why);
             save.InRaid = false;

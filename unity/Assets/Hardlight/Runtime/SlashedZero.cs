@@ -4,20 +4,19 @@ using UnityEngine.UI;
 
 namespace Hardlight.Runtime
 {
-    // kr0 2026-12-01: the 0 looks like the website's wordmark: a THICK pink ring cut by ONE thin diagonal in the background colour (it interrupts
-    // the ring; it is not a bar laid over it). The font's 0 is thin, so when the Text builds its mesh this finds each glyph quad whose vertex colour is
-    // Brand pink (in a Brand-styled line the 0 is the only pink glyph) and draws it again offset in 8 directions (RingK of its height): the ring thickens.
-    // Place then lays ONE Image, the cut, over it from the glyph's lower left to its upper right, as a sibling just above the Text, in the colour behind the
-    // text (the nearest opaque Image up the tree, else ink). On a pink button (TO METR0NIKS) the pink 0 would vanish into the pink, so there the ring keeps
-    // its dark rim (ink copies offset RimK, drawn behind it) and the cut is the dark. It follows every layout, alignment and best-fit size.
+    // kr0 2026-12-02 (desk 20c483f5): the 0 is the website's wordmark 0: a THICK pink ring with a PINK slash through it. The font's 0 is thin, so when the Text builds its mesh
+    // this finds each glyph quad whose vertex colour is Brand pink (in a Brand-styled line the 0 is the only pink glyph) and draws it again offset in 8 directions (RingK of its
+    // height): the ring thickens. Place then lays two bars as siblings of the Text: a thin dark OUTLINE bar just below it (the ring hides it where they cross, so it shows only in the
+    // hole and round the ends that poke out) and the PINK bar just above it, from the glyph's lower left to its upper right and a little past the ring. On a pink button
+    // (TO METR0NIKS) the ring keeps its dark rim (ink copies offset RimK, drawn behind it) so the pink 0 reads on the pink. It follows every layout, alignment and best-fit size.
     [RequireComponent(typeof(Text))]
     public sealed class SlashedZero : BaseMeshEffect
     {
-        public const string CutName = "Slash cut";
+        public const string BarName = "Slash", EdgeName = "Slash edge";
         static readonly Color32 PinkVert = Brand.Pink;
         static readonly List<UIVertex> stream = new List<UIVertex>();
         readonly List<Rect> zeros = new List<Rect>();
-        readonly List<RectTransform> bars = new List<RectTransform>();   // one cut per 0
+        readonly List<RectTransform> bars = new List<RectTransform>(), edges = new List<RectTransform>();   // one pink bar and one outline per 0
         bool dirty;
 
         /// The pink glyph boxes (Text-local units) the last mesh build found: one per styled 0. For tests.
@@ -66,8 +65,8 @@ namespace Hardlight.Runtime
 
         // the bars move after the mesh is built (never during a canvas rebuild)
         void LateUpdate() { if (dirty || zeros.Count > 0) Place(); }
-        void OnDisable() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) bars[i].gameObject.SetActive(false); }
-        void OnDestroy() { for (int i = 0; i < bars.Count; i++) if (bars[i] != null) { if (Application.isPlaying) Destroy(bars[i].gameObject); } }   // edit mode: the host canvas takes them down
+        void OnDisable() { for (int i = 0; i < bars.Count; i++) { if (bars[i] != null) bars[i].gameObject.SetActive(false); if (edges[i] != null) edges[i].gameObject.SetActive(false); } }
+        void OnDestroy() { for (int i = 0; i < bars.Count; i++) { if (Application.isPlaying) { if (bars[i] != null) Destroy(bars[i].gameObject); if (edges[i] != null) Destroy(edges[i].gameObject); } } }   // edit mode: the host canvas takes them down
 
         /// Lays the bars on the glyph boxes the last mesh build found (tests call it after Canvas.ForceUpdateCanvases).
         public void Place()
@@ -76,43 +75,38 @@ namespace Hardlight.Runtime
             var rt = (RectTransform)transform; var host = rt.parent as RectTransform;
             if (host == null) return;
             float ratio = host.lossyScale.x > 1e-6f ? rt.lossyScale.x / host.lossyScale.x : 1f;
-            while (bars.Count < zeros.Count) bars.Add(Bar(host, CutName, Color.black));
-            var cut = CutColor();
+            while (bars.Count < zeros.Count) { bars.Add(Bar(host, BarName, Brand.Pink)); edges.Add(Bar(host, EdgeName, EdgeColor())); }
             for (int i = 0; i < bars.Count; i++)
             {
                 bool on = i < zeros.Count;
-                if (bars[i].gameObject.activeSelf != on) bars[i].gameObject.SetActive(on);
+                if (bars[i].gameObject.activeSelf != on) { bars[i].gameObject.SetActive(on); edges[i].gameObject.SetActive(on); }
                 if (!on) continue;
-                bars[i].GetComponent<Image>().color = cut;
+                bars[i].GetComponent<Image>().color = Brand.Pink; edges[i].GetComponent<Image>().color = EdgeColor();
                 Brand.SlashEnds(zeros[i], out var a, out var b);
-                float t = zeros[i].width * Brand.SlashThickness;
+                float t = zeros[i].width * Brand.SlashThickness, e = zeros[i].width * Brand.SlashEdgeK;
                 var d = b - a; float len = d.magnitude + t * 0.5f;
-                // Text-local to the parent's local space (the cut lives beside the Text)
+                // Text-local to the parent's local space (the bars live beside the Text)
                 var mid = (Vector2)host.InverseTransformPoint(rt.TransformPoint((a + b) * 0.5f));
-                var pv = host.pivot;
-                bars[i].anchorMin = bars[i].anchorMax = pv; bars[i].pivot = new Vector2(0.5f, 0.5f);
-                bars[i].anchoredPosition = mid;
-                bars[i].sizeDelta = new Vector2(len, t) * ratio;
-                bars[i].localRotation = rt.localRotation * Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                var pv = host.pivot; var rot = rt.localRotation * Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                Lay(bars[i], pv, mid, new Vector2(len, t) * ratio, rot);
+                Lay(edges[i], pv, mid, new Vector2(len + 2f * e, t + 2f * e) * ratio, rot);
             }
-            // above the glyphs: the Text, then the cuts, adjacent in the parent (only reordered when they are not)
-            int n = zeros.Count, at = rt.GetSiblingIndex();
+            // the outline just below the Text, the pink bar just above it, adjacent in the parent (only reordered when they are not)
+            int n = zeros.Count;
+            for (int i = 0; i < n; i++) if (edges[i].GetSiblingIndex() > rt.GetSiblingIndex()) edges[i].SetSiblingIndex(rt.GetSiblingIndex());
+            int at = rt.GetSiblingIndex();
             for (int i = 0; i < n; i++)
                 if (bars[i].GetSiblingIndex() != at + 1 + i) { bars[i].SetSiblingIndex(Mathf.Min(at + 1 + i, host.childCount - 1)); at = rt.GetSiblingIndex(); }
         }
 
-        /// The colour the cut shows: the background of where the text sits (the nearest Image up the tree that is not pink and not see-through), ink when none, and ink on a pink button.
-        public Color CutColor()
+        static void Lay(RectTransform bar, Vector2 pivot, Vector2 at, Vector2 size, Quaternion rot)
         {
-            var ink = (Color)Hardlight.InkKit.Ink.Ink0;
-            if (OnPinkButton()) return ink;
-            for (var t = transform.parent; t != null; t = t.parent)
-            {
-                var img = t.GetComponent<Image>();
-                if (img != null && img.enabled && img.color.a > 0.5f && !IsPink(img.color)) { var c = img.color; c.a = 1f; return c; }
-            }
-            return ink;
+            bar.anchorMin = bar.anchorMax = pivot; bar.pivot = new Vector2(0.5f, 0.5f);
+            bar.anchoredPosition = at; bar.sizeDelta = size; bar.localRotation = rot;
         }
+
+        /// The outline's colour: the ink, always (the slash is pink; the outline is what sets it apart from the ring inside the hole).
+        public static Color EdgeColor() => (Color)Hardlight.InkKit.Ink.Ink0;
 
         static RectTransform Bar(RectTransform parent, string name, Color c)
         {

@@ -28,10 +28,10 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void InFirstLight_ThePauseNamesTheUndercityAndTheLiberation()   // GDD-D210
+        public void InFirstLight_ThePauseNamesTheUndercityAndFirstLight()   // GDD-D210; kr0 2026-12-02: First Light is its own mission kind
         {
-            var s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Liberation, Alert = 1 };
-            Assert.AreEqual("UNDERCITY · Liberation", PauseScreen.WhereLine(Plain(1), s));
+            var s = new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.FirstLight, Alert = 1 };
+            Assert.AreEqual("UNDERCITY · First Light", PauseScreen.WhereLine(Plain(1), s));
             Assert.AreEqual("UNDERCITY · Uplink raid", PauseScreen.WhereLine(Plain(1), new OpStamp { OpId = Ops.FirstLight, Step = 2, Kind = StepKind.Uplink, Alert = 1 }), "op 1's Uplink raid");
         }
 

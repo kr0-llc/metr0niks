@@ -96,6 +96,19 @@
       ]
     },
     {
+      "event": "BossWipeTip",
+      "speaker": "spooky-j",
+      "proposed": true,
+      "note": "kr0 2026-12-02: tells the pilot the Juggernaut's death wipes the other bots; fires once, on its touch-down, Uplink only; lore-writer to polish",
+      "variants": [
+        "Take the Juggernaut down and every other bot drops with it. Go for the big one."
+      ],
+      "lore": [
+        "char.spooky-j",
+        "enemy.juggernaut"
+      ]
+    },
+    {
       "event": "ZonePaused",
       "speaker": "dz33",
       "variants": [
@@ -637,7 +650,39 @@
       "speaker": "dz33",
       "proposed": true,
       "variants": [
-        "Street is ours. Three State cameras. One mech. Break them."
+        "Street is ours. Open the map."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.crew"
+      ]
+    },
+    {
+      "event": "FlScout",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.fl-scout",
+      "note": "kr0 2026-12-02: First Light, the training is done and the SCOUT phase opens: send the pilot to Netsight to see the State's cameras; one line, no key names; once a raid; lore-writer to polish",
+      "variants": [
+        "Street is ours. Open Netsight. Every State camera in the slums lights up.",
+        "Open Netsight. The State has eyes all over this neighbourhood.",
+        "Look at the map. You will see every camera they have out here."
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "FlHuntCleared",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.fl-hunt-cleared",
+      "note": "kr0 2026-12-02: First Light, every camera and patrol drone is down and the waves start: secure the area outside the garage so the Krew can move in; one line, once a raid; lore-writer to polish",
+      "variants": [
+        "Neighbourhood's quiet. Now secure the area outside the garage so we can move in.",
+        "No cameras, no patrols. Hold the zone by the garage and the block is ours.",
+        "That's the slums clean. Secure the area outside the garage. We move in after."
       ],
       "lore": [
         "char.dz33",

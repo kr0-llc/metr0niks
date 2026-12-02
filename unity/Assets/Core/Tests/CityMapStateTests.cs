@@ -14,11 +14,11 @@ namespace Metr0niks.Core.Tests
         static CityMapState Map(Campaign c, bool opening = false) { var m = new CityMapState { Progress = c.Progress, Opening = opening }; m.Open(); return m; }
         static RaidResult Out(Campaign c) { var op = c.CurrentOp; return new RaidResult { MaxArmor = 100f, ArmorEnd = 60f, Present = true, OpId = op.Id, OpStep = c.Progress.Step, Kind = op.Route[c.Progress.Step] }; }
 
-        [Test] public void Op1_Rows_AreLiberationStopUplink_FromTheOpTable()
+        [Test] public void Op1_Rows_AreFirstLightStopUplink_FromTheOpTable()
         {
             var rows = Map(Fresh()).Rows(Ops.FirstLight);
             Assert.AreEqual(3, rows.Length);
-            Assert.AreEqual(StepKind.Liberation, rows[0].Kind); Assert.IsTrue(rows[1].Unknown); Assert.IsTrue(rows[2].Uplink);
+            Assert.AreEqual(StepKind.FirstLight, rows[0].Kind); Assert.IsTrue(rows[1].Unknown); Assert.IsTrue(rows[2].Uplink);
         }
 
         [Test] public void Op1_Rows_MarkDoneCurrentAhead_FromARealOpProgress()

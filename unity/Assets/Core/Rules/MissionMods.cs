@@ -55,7 +55,7 @@ namespace Metr0niks.Core
         public static bool Fits(Twist t, StepKind kind, MissionFacts f) => kind == StepKind.Uplink && t == Twist.DeeperInsertion;
 
         /// A Convoy or a Sabotage has no waves: Scrap storm there is only its scrap (GDD-D185 (2)). The splash and the Esc menu read this.
-        public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink || kind == StepKind.Liberation;   // GDD-D208: a Liberation is five waves
+        public static bool HasWaves(StepKind kind) => kind == StepKind.Uplink || kind == StepKind.Liberation || kind == StepKind.FirstLight;   // GDD-D208: a Liberation is five waves
 
         /// The facts the op table alone gives (no district built): a deck as the Undercity has it, the furnace draft where the op's
         /// rule is the draft and the mission is not a Convoy (RaidSpec.FurnaceDraftOn). Hardlight passes measured facts instead (OpFlow.Facts).

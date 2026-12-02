@@ -183,7 +183,7 @@ namespace Hardlight.Tests
         void ReportThenRoomMap(bool hostAlive, bool guestAlive)
         {
             var h = InOp1(); var g = InOp1(); var s = OpFlow.RoomOp(h);
-            Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.Liberation, s.Kind);
+            Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.FirstLight, s.Kind);
             Extract(h, s, hostAlive); Extract(g, s, guestAlive);
             hostCampaign = h; guestCampaign = g; var rs = OpFlow.RoomOp(h); RoomOp = rs.OpId; RoomPlay = rs.Step;
             Assert.AreEqual(2, RoomPlay, "the room plays the Uplink after the ?");

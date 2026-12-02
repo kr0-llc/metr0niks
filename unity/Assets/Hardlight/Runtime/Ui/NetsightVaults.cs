@@ -19,7 +19,8 @@ namespace Hardlight.Runtime.Ui
         /// A vault's word on the map: VAULT, CRACKED once opened, SEALED once the doors seal (from the Uplink's activation).
         public static string WordFor(bool cracked, bool shut) => cracked ? CrackedWord : shut ? SealedWord : Word;
         /// The legend rows' words (NetsightScreen.LegendRow.Vault and .Camera).
-        public const string LegendWords = "VAULT  ·  red line: camera", CameraLegendWords = "CAMERA: +1 WALKER";
+        public const string LegendWords = "VAULT  ·  red line: camera", CameraLegendWords = "CAMERA: +1 WALKER",
+            FirstLightCameraWords = "STATE CAMERA";   // kr0 2026-12-02: First Light's six cameras (a mission to break, no walker price)
         public const float PulseTime = 8f, BoxSize = 40f, CamSize = 16f, LineWidth = 3f, PingTime = 2f;
         /// The chevrons' keep-in box on the 1920 x 1080 map canvas: clear of the flaps, the header and the power cards (bottom, to about 170 px).
         public const float EdgeX = 80f, EdgeBottom = 230f, EdgeTop = 150f;
@@ -48,9 +49,15 @@ namespace Hardlight.Runtime.Ui
         /// The VAULT and CAMERA legend rows whenever the district has a vault (NetsightScreen ORs them into LegendFor's rows).
         public static NetsightScreen.LegendRow LegendFor(Raid raid)
         {
+            if (raid != null && FirstLightCams(raid)) return NetsightScreen.LegendRow.Camera | (raid.Vaults.Count > 0 ? NetsightScreen.LegendRow.Vault : NetsightScreen.LegendRow.None);
             if (raid == null || raid.Vaults.Count == 0) return NetsightScreen.LegendRow.None;
             return raid.Cameras.Count > 0 ? NetsightScreen.LegendRow.Vault | NetsightScreen.LegendRow.Camera : NetsightScreen.LegendRow.Vault;
         }
+
+        /// kr0 2026-12-02: First Light's hunt shows its six State cameras on the map (Scout on, Raid.LibCamsShown), until the waves are called.
+        public static bool FirstLightCams(Raid raid) => raid != null && raid.FlOn && raid.FlPhase >= FlPhase.Scout && raid.FlPhase <= FlPhase.Hunt && raid.LibCamsShown && raid.LibCameras.Count > 0;
+        /// The camera legend row's words for this raid.
+        public static string CameraWords(Raid raid) => raid != null && raid.FlOn ? FirstLightCameraWords : CameraLegendWords;
 
         /// The pulse's ring scale and alpha at age (0..PulseTime): a slow outward ring, never a flash.
         public static float PulseScale(float age) => 1f + 0.9f * Frac(age * 0.8f);
@@ -203,10 +210,12 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < libDots.Count; i++)
             {
                 Vector2 q = default;
-                bool on = i < ls.Count && !ls[i].Broken && !raid.Liberated && raid.LibCamsShown && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
+                // kr0 2026-12-02: in First Light a broken camera stays on the map, dimmed and small, so the pilot counts what is left (the strip says 3/6)
+                bool broken = i < ls.Count && ls[i].Broken;
+                bool on = i < ls.Count && (!broken || FirstLightCams(raid)) && !raid.Liberated && raid.LibCamsShown && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
                 Set(libDots[i].gameObject, on);
                 if (!on) continue;
-                libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = CamRed; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * 1.25f;
+                libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = broken ? Grey : CamRed; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * (broken ? 0.9f : 1.25f);
             }
         }
 

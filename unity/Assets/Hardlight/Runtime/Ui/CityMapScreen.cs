@@ -108,6 +108,7 @@ namespace Hardlight.Runtime.Ui
         public static string JobLine(StepKind k, OpBoss b) => k == StepKind.Unknown ? "A Chapel, the Night Bazaar or the Defector. You only find out when you get there." : SplashWords.Job(k, b == OpBoss.Warden ? BossKind.Warden : BossKind.Juggernaut);
         /// [Draft] one line on what waits at a step (the lore-writer owns these words: plan slice B). No "wave" in an Uplink line (GDD-D228).
         public static string WaitsLine(StepKind k, OpBoss b) =>
+            k == StepKind.FirstLight ? "Check Netsight for the State's cameras. Their patrol drones loop between them. When the slums are quiet the waves start at the zone." :
             k == StepKind.Liberation ? "State waves break on the zone's edge. Keep the cameras alive and the ring fills." :
             k == StepKind.Unknown ? "Repair, a vow, a deal or exotic goods, depending on what it turns out to be." :
             k == StepKind.Uplink ? $"At the Uplink: {GuardName(b)}. The State keeps sending units while you splice." :
@@ -122,15 +123,17 @@ namespace Hardlight.Runtime.Ui
         static readonly Color ChipBack = new Color(0.106f, 0.106f, 0.141f, 0.88f);
 
         // ---- the layout, in the 1920 x 1080 reference (canvas centre 0, 0); the tests check every element against it
-        public static readonly Vector2 OrbitCardAt = new Vector2(30, -332), OrbitCardSize = new Vector2(1180, 376);
-        public static readonly Vector2 HeaderAt = new Vector2(-250, 470), HeaderSize = new Vector2(900, 104);   // kr0 2026-12-02: the title bar (CITY MAP, KREW SIGNAL) is gone
+        // kr0 desk 17c0f764 (2026-12-02): every piece has its own zone, so nothing overlaps: top left the stack of Dao's webcam (DaoFeed.At/Size) with the bank under it,
+        // top centre the title bar (narrower, centred), top right the crackdown plate over the step card (right), bottom left OPEN CITY VIEW, bottom centre the orbit card.
+        public static readonly Vector2 OrbitCardAt = new Vector2(0, -332), OrbitCardSize = new Vector2(1180, 376);
+        public static readonly Vector2 HeaderAt = new Vector2(0, 470), HeaderSize = new Vector2(760, 104);   // kr0 2026-12-02: the title bar (CITY MAP, KREW SIGNAL) is gone
         public static readonly Vector2 StepCardAt = new Vector2(700, -30), StepCardSize = new Vector2(460, 900);
-        public static readonly Vector2 CrackAt = new Vector2(700, 492), BankAt = new Vector2(-710, 452);   // the bank sits on the left, just above Dao's webcam (kr0 desk 7083e28b)
+        public static readonly Vector2 CrackAt = new Vector2(700, 492), BankAt = new Vector2(-820, 231), BankSize = new Vector2(220, 52);   // the bank sits under Dao's webcam, same width (kr0 desk 17c0f764; it was above it, desk 7083e28b)
         public const float CrackW = 340f, CrackH = 52f, CrackBarH = 8f, BlackTime = 0.6f, PickRadius = 60f;
         public const int Garage = CityMapState.Garage, MaxNodes = 6;
         public const string GarageName = "KREW'S GARAGE";
         /// The key hint line is gone (kr0 desk 6bee529f: "remove the key descriptions"); the keys still work and the hint text stays empty.
-        public static readonly Vector2 HintDistrictAt = new Vector2(-250, -500), HintDistrictSize = new Vector2(760, 28);
+        public static readonly Vector2 HintDistrictAt = new Vector2(0, -500), HintDistrictSize = new Vector2(760, 28);
         /// OPEN CITY VIEW: the one way back up to the planet from a district, bottom left (kr0 desk e47f87c8); it replaces the ORBIT and BACK TO GARAGE buttons.
         public static readonly Vector2 CityViewAt = new Vector2(-770, -492), CityViewSize = new Vector2(300, 64);
         public const string CityViewLabel = "OPEN CITY VIEW";
@@ -200,6 +203,7 @@ namespace Hardlight.Runtime.Ui
         public RectTransform OrbitCardRect => orbitCard;
         public RectTransform HeaderRect => header;
         public RectTransform StepCardRect => stepCard;
+        public RectTransform CrackRect => crackPlate != null ? crackPlate.rectTransform : null;
         public Button MarkerButton(int id) => markers[id].Button;
         public RectTransform MarkerTag(int id) => markers[id].Rt;
         public RectTransform NodeTag(int i) => nodeTags[i].Rt;
@@ -244,8 +248,8 @@ namespace Hardlight.Runtime.Ui
             insertionTag = MakeTag(labels, 150, 36, null); insertionTag.Text.text = "INSERTION";
 
             // kr0 desk 7a0277a0: no CITY MAP title and no KREW SIGNAL count; the header card below is the map's top bar
-            var bk = bankRt = HlUi.Img(rootRt, "Bank", HlUi.Panel, Ink, BankAt, new Vector2(230, 52), new Vector2(0.5f, 0.5f));
-            BankText = HlUi.Label(bk.rectTransform, "", 28, Cream, Vector2.zero, new Vector2(210, 48), TextAnchor.MiddleCenter, true);
+            var bk = bankRt = HlUi.Img(rootRt, "Bank", HlUi.Panel, Ink, BankAt, BankSize, new Vector2(0.5f, 0.5f));
+            BankText = HlUi.Label(bk.rectTransform, "", 28, Cream, Vector2.zero, new Vector2(BankSize.x - 10, 48), TextAnchor.MiddleCenter, true);
             BuildCrack(rootRt);   // GDD-D158: the op meter
             daoFeed = DaoFeed.Build(rootRt, () => DaoFeedShows(game), () => game.ReplayDao());   // GDD-D222 (2): Dao's webcam, top left; in co-op too (slice D2: briefings play only for the clicker)
 
@@ -360,9 +364,9 @@ namespace Hardlight.Runtime.Ui
         {
             districtUi = HlUi.Node(rootRt, "District");
             var h = header = Card(districtUi, HeaderAt, HeaderSize);
-            DistrictTitle = HlUi.Label(h, "", 42, Ink, new Vector2(-250, 18), new Vector2(380, 52), TextAnchor.MiddleLeft, true);
-            DistrictTag = HlUi.Label(h, "", 22, Magenta, new Vector2(180, 18), new Vector2(520, 44), TextAnchor.MiddleLeft, true);
-            LeaveButton = HlUi.Button(h, "LEAVE OP", new Vector2(0, -28), new Vector2(840, 36), HlUi.Dark, () => PressLeave(), 16, false);   // kr0 desk 4815dd1a: no SAVE CODE here
+            DistrictTitle = HlUi.Label(h, "", 42, Ink, new Vector2(-185, 18), new Vector2(380, 52), TextAnchor.MiddleLeft, true);
+            DistrictTag = HlUi.Label(h, "", 22, Magenta, new Vector2(195, 18), new Vector2(340, 44), TextAnchor.MiddleLeft, true);
+            LeaveButton = HlUi.Button(h, "LEAVE OP", new Vector2(0, -28), new Vector2(700, 36), HlUi.Dark, () => PressLeave(), 16, false);   // kr0 desk 4815dd1a: no SAVE CODE here
 
             var c = stepCard = Card(districtUi, StepCardAt, StepCardSize);
             StepHead = HlUi.Label(c, "", 19, Blue, new Vector2(0, 415), new Vector2(410, 30), TextAnchor.MiddleLeft);

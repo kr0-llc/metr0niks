@@ -209,6 +209,7 @@ namespace Hardlight.Runtime.Ui
         public NetsightVaults Vaults => vaults;
         RectTransform legendCard; readonly RectTransform[] legendLines = new RectTransform[LegendRows];
         public LegendRow LegendShown { get; private set; } = (LegendRow)(-1);
+        Text camRowText;   // kr0 2026-12-02: the camera row reads "STATE CAMERA" in First Light (its cameras are a mission to break, not a price)
 
         /// The rows the map legend shows for what is on the map: crew alive, drones (drone and tick pictograms), walkers (walker, sniper,
         /// bulwark, the Juggernaut), an Elite, a pod, a Decoy, a crew Ping (flags live), and the dash key while a Blackout, a Decoy or a Trace
@@ -261,7 +262,7 @@ namespace Hardlight.Runtime.Ui
             legendLines[VaultRow] = vault;
             var camRow = Node(legendCard, "row camera"); camRow.anchorMin = camRow.anchorMax = new Vector2(0, 1); camRow.pivot = new Vector2(0, 0.5f); camRow.sizeDelta = new Vector2(300, 36);
             Box(camRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(18, 18), EnemyRed, NetsightArt.Disc());
-            Words(camRow, NetsightVaults.CameraLegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
+            camRowText = Words(camRow, NetsightVaults.CameraLegendWords, letter, 22, Ink, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(62, 0), new Vector2(230, 30), TextAnchor.MiddleLeft, false);
             legendLines[CameraRow] = camRow;   // GDD-D166, GF-5: the price of a standing camera
             var relayRow = Node(legendCard, "row relay"); relayRow.anchorMin = relayRow.anchorMax = new Vector2(0, 1); relayRow.pivot = new Vector2(0, 0.5f); relayRow.sizeDelta = new Vector2(300, 36);
             Box(relayRow, "icon", new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(30, 30), PodCyan, NetsightArt.Beacon());
@@ -527,6 +528,7 @@ namespace Hardlight.Runtime.Ui
             int pings = DrawFlags(now);
             vaults.Draw(raid, localIdx, now);
             relays.Draw(raid, localIdx, now);
+            if (camRowText != null) { string cw = NetsightVaults.CameraWords(raid); if (camRowText.text != cw) camRowText.text = cw; }
             ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid) | NetsightRelays.LegendFor(raid));
         }
 

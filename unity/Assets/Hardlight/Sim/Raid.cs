@@ -1189,6 +1189,7 @@ namespace Hardlight.Sim
             HashGarrisons(ref h);
             HashConvoy(ref h);
             HashStrike(ref h);
+            HashFirstLight(ref h);
             HashLiberation(ref h);   // GDD-D208: nothing outside a Liberation
             HashTutorial(ref h);     // GDD-D213: nothing unless the raid trains
             if (Truck == null) HashConvoyHazards(ref h);   // GDD-D206: an Uplink's or a Sabotage's crew hazards, only once one is tripped (a Convoy hashes them in HashConvoy)
@@ -1234,6 +1235,7 @@ namespace Hardlight.Sim
                 if (e.SwarmUnit) h.U(0x5A7A);   // GDD-D244: a swarm unit (only a raid under the Swarm vow sets it)
                 if (e.Spill) h.U(0x5B11);   // GDD-D171: a wave unit left up after its wave's kill count was met
                 if (e.Crack) h.U(0xC2A);   // GDD-D137: a Crackdown patrol unit
+                if (e.Patrol != 0) { h.U(0xF1D); h.U(e.Patrol); h.U((ulong)e.PatrolWp); h.B(e.PatrolHot); }   // kr0 2026-12-02: a First Light patrol drone
                 if (e.Tut != 0) { h.U(0x7E7C); h.U(e.Tut); }   // GDD-D213: a First Light training unit
                 if (e.Exposed) h.U(0xE805);   // GDD-D153 (8): a marked weak-point mob (only a raid under the Plans sets it)
                 if (e.Climbing) { h.U(0xC11B); h.U((ulong)(e.Nx + 1)); h.U((ulong)(e.Nz + 1)); h.B(e.ClimbUp); h.F(e.StuckY); }

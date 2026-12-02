@@ -68,14 +68,16 @@ namespace Hardlight.Tests
         {
             var c = Fresh();
             Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out var s));
-            Assert.AreEqual(Ops.FirstLight, s.OpId); Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.Liberation, s.Kind); Assert.AreEqual(1, s.Alert);
+            Assert.AreEqual(Ops.FirstLight, s.OpId); Assert.AreEqual(0, s.Step); Assert.AreEqual(StepKind.FirstLight, s.Kind); Assert.AreEqual(1, s.Alert);
             Assert.IsTrue(c.Progress.InOp);
         }
 
-        [Test] public void FirstLight_BuildsALiberationSpec_AndTheUplinkStepThePlainRaid()
+        [Test] public void FirstLight_BuildsTheFirstLightMissionSpec_AndTheUplinkStepThePlainRaid()
         {
             var spec = OpFlow.SpecFor(Stamp(1, 0));
-            Assert.IsNotNull(spec); Assert.AreEqual(RaidKind.Liberation, spec.Kind); Assert.AreEqual(1, spec.Alert);
+            Assert.IsNotNull(spec); Assert.AreEqual(RaidKind.Liberation, spec.Kind); Assert.IsTrue(spec.FirstLight, "kr0 2026-12-02: the First Light kind runs the hunt then three waves"); Assert.AreEqual(1, spec.Alert);
+            var plain = OpFlow.SpecFor(new OpStamp { OpId = 1, Step = 0, Kind = StepKind.Liberation, Alert = 1 });
+            Assert.AreEqual(RaidKind.Liberation, plain.Kind); Assert.IsFalse(plain.FirstLight, "a plain Liberation stays the five-wave mission");
             Assert.IsNull(OpFlow.SpecFor(Stamp(1, 2)), "the Undercity's Uplink raid is the plain raid");
         }
 
@@ -83,7 +85,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual("Undercity", OpFlow.OpName(1)); Assert.AreEqual("Foundry Belt", OpFlow.OpName(2));
             Assert.AreEqual("First Light", OpFlow.MissionTitle(Stamp(1, 0))); Assert.IsNull(OpFlow.MissionTitle(Stamp(1, 2))); Assert.IsNull(OpFlow.MissionTitle(Stamp(2, 0)));
-            Assert.AreEqual("Liberation", OpFlow.Name(StepKind.Liberation));
+            Assert.AreEqual("Liberation", OpFlow.Name(StepKind.Liberation)); Assert.AreEqual("First Light", OpFlow.Name(StepKind.FirstLight));
         }
 
         [Test] public void FirstLightExtract_GoesToTheStop_NotTheMap()
@@ -99,7 +101,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(StepKind.Uplink, s.Kind);
             Assert.AreEqual(OpAfter.CityMap, OpFlow.Lost(c, s));
             Assert.IsTrue(c.Progress.InOp); Assert.AreEqual(0, c.Progress.Step); Assert.AreEqual(c.MaxArmorNow(), c.ArmorNow());
-            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.Liberation, s.Kind, "Drop in plays First Light again");
+            Assert.AreEqual(OpFlow.Drop.Raid, OpFlow.SoloDrop(c, 77, out s)); Assert.AreEqual(StepKind.FirstLight, s.Kind, "Drop in plays First Light again");
         }
 
         [Test] public void TheUndercityUplinkExtract_OpensTheCityMap()
@@ -288,7 +290,8 @@ namespace Hardlight.Tests
             Ops.ResetBuilt(); Ops.SetBuilt(StepKind.Strike, false);
             Assert.IsFalse(OpFlow.CheckRoomStamp(2, 2, (byte)StepKind.Strike, 2, 2, RulesProfile.Default).IsOp);
             Assert.IsTrue(OpFlow.CheckRoomStamp(1, 2, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp);
-            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Liberation, 1, 1, RulesProfile.Default).IsOp, "GDD-D210: First Light's Liberation");
+            Assert.IsTrue(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.FirstLight, 1, 1, RulesProfile.Default).IsOp, "kr0 2026-12-02: op 1 step 0 is First Light");
+            Assert.IsFalse(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Liberation, 1, 1, RulesProfile.Default).IsOp, "a plain Liberation is no longer op 1's first step");
             Assert.IsFalse(OpFlow.CheckRoomStamp(1, 0, (byte)StepKind.Uplink, 1, 1, RulesProfile.Default).IsOp, "op 1 step 0 is no Uplink raid any more");
         }
 

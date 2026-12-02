@@ -102,6 +102,10 @@ namespace Hardlight.Sim
                 LibR = m.Holds != null && m.Holds.Length > 0 && m.Holds[0] > 0 ? m.Holds[0] : LibTune.Radius;
                 LibY = FloorAt(LibX, LibZ, 0.5f, m.Y + 4f);
                 if (m.Holds != null && m.Holds.Length >= 3) { ix = m.Holds[1] + 0.5f; iz = m.Holds[2] + 0.5f; }
+                if (Spec.FirstLight && m.Holds != null && m.Holds.Length >= 3)   // kr0 2026-12-02: First Light's zone is the area just outside the drop (the Krew garage side): the insertion's street, not the market square
+                {
+                    LibX = ix + FlTune.ZoneFromInsert; LibZ = iz; LibY = FloorAt(LibX, LibZ, 0.5f, m.Y + 4f);
+                }
                 return;
             }
             LibX = ExtractX; LibY = ExtractY; LibZ = ExtractZ; LibR = LibTune.Radius;   // a map without the mark (not the Undercity): the zone sits on the extraction point
@@ -137,6 +141,7 @@ namespace Hardlight.Sim
         void updateLiberation(float dt)
         {
             if (State != RaidState.Playing || Liberated) return;
+            if (FlPre) return;   // kr0 2026-12-02: First Light's beats, SCOUT and HUNT come first (RaidFirstLight): no fill, no wave, no camera patrol
             if (libCamPatrolMask != 0) libCamPatrols();
             libFillStep(dt);
             if (LibWavesEnded >= LibWaveCount)   // GDD-D214 (3, 4): every wave ended; the bar holds full until the last camera falls
@@ -147,7 +152,8 @@ namespace Hardlight.Sim
             if (!LibStarted)
             {
                 if (TutActive) return;   // GDD-D213 (3): no wave is called while First Light's beats run
-                float since = TutDoneTick >= 0 ? (Tick - TutDoneTick) * FixedClock.Dt : Clock;   // ... and the StartAfter (12 s) count from their end
+                int from = LibFirstLight ? FlHuntClearedTick : TutDoneTick;   // kr0 2026-12-02: First Light's wave 1 counts from the cleared hunt
+                float since = from >= 0 ? (Tick - from) * FixedClock.Dt : Clock;   // ... and the StartAfter (12 s) count from their end
                 if (since >= LibTune.StartAfter || LibInside > 0) { LibStarted = true; libCall(1); }
                 return;
             }
@@ -270,6 +276,7 @@ namespace Hardlight.Sim
         {
             if (Liberated) return;
             Liberated = true;
+            if (LibFirstLight && FlPhase != FlPhase.Extract) flEnter(FlPhase.Extract);   // kr0 2026-12-02: the extract prompt follows the same tick
             Queue.Clear(); Held.Clear(); LullT = 0;
             int pay = (int)Math.Floor(LibTune.Bounty * LevelScale.Scrap(Rules, LevelNo) + 0.5f), n = 0;
             LibBounty = pay;
@@ -335,6 +342,7 @@ namespace Hardlight.Sim
         public void DevLibJump(int n)
         {
             n = Math.Max(1, Math.Min(LibWaveCount, n));
+            if (LibFirstLight && FlPre) DevFlClearHunt();   // the wave jump skips First Light's training and hunt
             Enemies.Clear(); Orbs.Clear(); Queue.Clear(); Held.Clear(); LullT = 0; Shells.Clear(); WardenShells.Clear();
             Choosing = false; Done = false; Liberated = false; libCamsAsked = false; clearPods();
             LibStarted = true; LibNext = 0; LibCallAt = -1; Breather = 0; LibWaveCleared = false;
@@ -350,8 +358,8 @@ namespace Hardlight.Sim
             if (!LibCamsShown) return;   // GDD-D213 (review minor 4): First Light's cameras cannot be hit before the box shows them
             c.Broken = true; c.BrokenBy = by; c.BrokenTick = Tick;
             LibCamsBroken++; LastLibCamTick = Tick;
-            CrackdownNoise(VaultTune.CamNoise);
-            libCamPatrolMask |= 1 << Math.Min(30, c.Index);   // kr0 2026-12-02: the alarm calls a patrol (landed at the next updateLiberation, never inside the hit's own loop)
+            if (!LibFirstLight) CrackdownNoise(VaultTune.CamNoise);   // kr0 2026-12-02: in First Light the standing patrol drones are the alarm: no noise, no camera patrol
+            if (!LibFirstLight) libCamPatrolMask |= 1 << Math.Min(30, c.Index);   // kr0 2026-12-02: the alarm calls a patrol (landed at the next updateLiberation, never inside the hit's own loop)
             Emit(HlEv.LibCamBroken, c.Index, by, c.X, c.Y, c.Z, LibCamsLeft, Grade.None, SectorOf(c.X, c.Z));
         }
 

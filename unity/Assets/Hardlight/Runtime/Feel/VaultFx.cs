@@ -341,7 +341,7 @@ namespace Hardlight.Runtime.Feel
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();
             TakeCounters(raid);
-            if (raid == null || raid.Vaults.Count == 0) return;
+            if (raid == null || raid.Vaults.Count == 0 && raid.LibCameras.Count == 0) return;   // kr0 2026-12-02: a First Light raid may have cameras and no vault
             world = new GameObject("vaults").transform; world.SetParent(transform, false);
             if (plateMat == null) { plateMat = new Material(HlPalette.Lit) { name = "vault gunmetal" }; plateMat.SetColor("_BaseColor", Gunmetal); }
             for (int i = 0; i < raid.Vaults.Count; i++) doors.Add(MakeDoor(raid, raid.Vaults[i]));
@@ -396,10 +396,13 @@ namespace Hardlight.Runtime.Feel
             var look = target.HasValue ? target.Value - at : v != null ? new Vector3(v.X, v.DoorY, v.Z) - at : Vector3.down;
             if (look.sqrMagnitude < 0.01f) look = Vector3.forward;
             float ground = Mast(raid.District, c);
+            bool flCam = target.HasValue && raid.FlOn;
+            if (flCam) ground = c.Y - FlTune.LensUp;                                  // kr0 2026-12-02: First Light's lens floats 6 m over a street node: a slim pole always stands under it
             if (ground >= 0f)                                                         // no wall holds it: a pole down to the street
             {
                 float h = c.Y - ground;
-                Piece(root, PrimitiveType.Cylinder, new Vector3(0f, -h * 0.5f, 0f), new Vector3(0.3f, h * 0.5f, 0.3f), plateMat, "mast");
+                Piece(root, PrimitiveType.Cylinder, new Vector3(0f, -h * 0.5f, 0f), new Vector3(flCam ? 0.22f : 0.3f, h * 0.5f, flCam ? 0.22f : 0.3f), plateMat, "mast");
+                if (flCam) Piece(root, PrimitiveType.Cube, new Vector3(0f, -h + 0.12f, 0f), new Vector3(0.9f, 0.24f, 0.9f), plateMat, "mast foot");
             }
             var body = new GameObject("body").transform; body.SetParent(root, false); body.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
             bool lib = target.HasValue;
@@ -468,7 +471,23 @@ namespace Hardlight.Runtime.Feel
             var raid = runner != null ? runner.Raid : null;
             if (!ReferenceEquals(raid, seen)) Rebuild(raid);
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (raid == null || doors.Count == 0) { ShowPrompt(-1, null, null, false, 1f); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null); return; }
+            if (raid == null || doors.Count == 0)
+            {
+                ShowPrompt(-1, null, null, false, 1f); ShowPrice(-1); TickHud(dt, null); TickPayoff(dt, null, null);
+                if (raid != null && libCamViews.Count > 0)   // kr0 2026-12-02: First Light's cameras on a map with no vault still sweep and fall
+                {
+                    if (feel == null && runner != null) feel = runner.FeelLayer;
+                    for (int i = 0; i < libCamViews.Count && i < raid.LibCameras.Count; i++)
+                    {
+                        var cv = libCamViews[i];
+                        if (raid.LibCameras[i].Broken && !cv.Broken) Break(cv, true);
+                        cv.Cone.enabled = !cv.Broken;
+                        if (!cv.Broken) cv.Body.rotation = Quaternion.Euler(cv.Pitch, cv.Yaw + VaultFeel.LibSweep(now, cv.Index, FeelSettings.Reduced), 0f);
+                    }
+                    LibCamerasDown(raid, Mathf.Clamp(runner.LocalIdx, 0, Mathf.Max(0, raid.Mechs.Count - 1)));
+                }
+                return;
+            }
             if (feel == null && runner != null) feel = runner.FeelLayer;
             if (raid.Tick - lastTick > VaultFeel.JumpTicks) { TakeCounters(raid); nudge.Skip(); beats.Skip(raid); }   // a rejoin's fast-forward: no late beats
             lastTick = raid.Tick;
@@ -612,7 +631,7 @@ namespace Hardlight.Runtime.Feel
                 feel.Audio.Play(Sfx.Ping, LibCamFeel.GlassVol, LibCamFeel.GlassPitch, at);     // the glass tinkle
                 feel.Audio.Play(Sfx.Crack, LibCamFeel.SnapVol, LibCamFeel.SnapPitch, at);
                 feel.Audio.Play(Sfx.Clang, LibCamFeel.ClunkVol, LibCamFeel.ClunkPitch, at);    // the low clunk of the mount
-                feel.Audio.Play(Sfx.FarSiren, 0.75f, 1.12f, at);                               // kr0 2026-12-02: the alarm; the patrol it calls lands near the camera
+                if (!raid.FlOn) feel.Audio.Play(Sfx.FarSiren, 0.75f, 1.12f, at);                               // kr0 2026-12-02: the alarm; the patrol it calls lands near the camera
                 if (last) feel.Audio.Play(Sfx.PowerDown, LibCamFeel.DeadVol, LibCamFeel.DeadPitch, at);
                 float dist = cam != null ? Vector3.Distance(cam.transform.position, at) : float.MaxValue;
                 feel.CameraFx.Shake.Add(LibCamFeel.Trauma(mine, last, dist));

@@ -123,7 +123,8 @@ namespace Hardlight.Sim
             if (vaults != null) return;
             vaults = new List<Vault>(); cameras = new List<VaultCamera>(); libCams = new List<VaultCamera>();
             var marks = Level.Marks;
-            if (Spec.Kind == RaidKind.Liberation)   // GDD-D214: a Liberation's cameras, a list of their own so the vault list, its hash and every Uplink golden stay put
+            if (LibFirstLight) flPlaceCams();   // kr0 2026-12-02: the First Light mission's six cameras over the slums, in place of the map's three by the zone (RaidFirstLight)
+            else if (Spec.Kind == RaidKind.Liberation)   // GDD-D214: a Liberation's cameras, a list of their own so the vault list, its hash and every Uplink golden stay put
                 for (int i = 0; i < marks.Count; i++)
                 {
                     if (marks[i].Kind != MarkKind.LibCamera) continue;

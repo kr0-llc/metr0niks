@@ -287,6 +287,9 @@ namespace Hardlight.Sim
         // ---- the Uplink director (GDD-D229, RaidDirector); appended, never renumber
         StreamGroup,     // a stream group lands (its units' EnemySpawn events follow in ring order): A the card's EnemyKind (an Elite walker: Walker with Y2 1), B units; X..Z the spot (Y its floor); V credits left after it; X2 the target pilot; Y2 1 an Elite group; Z2 1 the alert-1 opener (2 drones in sight of the insertion)
         StreamHold,      // a splice response holds the stream off a pilot (A the pilot, B 1 the hold starts at the splice / 0 it ends: the response is down or away, or HoldMax ran out); X..Z the pilot
+        // ---- First Light, the onboarding mission (kr0 2026-12-02, RaidFirstLight); appended, never renumber
+        FlPhase,         // First Light enters a phase: A the new phase (FlPhase: 0 Training, 1 Scout, 2 Hunt, 3 Waves, 4 Extract), B the one before it (the first Training event has B = A); X..Z the zone's centre; V the cameras placed (FlCamsTotal, 6). Scout: Dz33 says "check Netsight"; Hunt: the patrol drones drop (their EnemySpawn events follow)
+        FlHuntCleared,   // once: every State camera is broken and every patrol drone down: A cameras (6), B patrol drones dropped (4); X..Z the zone's centre. FlPhase Waves follows the same tick
     }
 
     public struct HlEvent

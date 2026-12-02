@@ -38,7 +38,7 @@ namespace Hardlight.Tests
             yield return null; yield return null;
             Assert.AreEqual(2, fx.Live, "one beacon for each pod on the floor");
             Assert.IsFalse(fx.Warning, "four enemies left: no warning yet");
-            StringAssert.Contains("expire at wave clear", fx.Hud.LineText);
+            Assert.AreEqual("", fx.Hud.LineText, "no bottom-centre pod status chip (desk aa9659f4)");
 
             raid.Enemies[0].Alive = false; raid.Enemies[1].Alive = false;
             yield return null; yield return null;

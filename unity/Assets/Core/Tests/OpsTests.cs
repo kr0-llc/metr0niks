@@ -23,11 +23,11 @@ namespace Metr0niks.Core.Tests
             Assert.AreEqual(4, Ops.Count, "GDD-D172: Undercity, Foundry Belt, Ministry Core, Glass Quarter");
         }
 
-        [Test] public void Op1_IsTheUndercity_LiberationThenAStopThenTheUplinkRaid()   // GDD-D210
+        [Test] public void Op1_IsTheUndercity_FirstLightThenAStopThenTheUplinkRaid()   // GDD-D210; kr0 2026-12-02: First Light is its own mission kind
         {
             var op = Ops.Get(Ops.FirstLight);
             Assert.AreEqual(DistrictId.Undercity, op.District); Assert.AreEqual(1, op.Alert);
-            CollectionAssert.AreEqual(new[] { StepKind.Liberation, StepKind.Unknown, StepKind.Uplink }, op.Route); Assert.IsEmpty(op.Requires);
+            CollectionAssert.AreEqual(new[] { StepKind.FirstLight, StepKind.Unknown, StepKind.Uplink }, op.Route); Assert.IsEmpty(op.Requires);
             Assert.AreEqual(OpBoss.Juggernaut, op.Boss);
         }
 
@@ -42,8 +42,8 @@ namespace Metr0niks.Core.Tests
         // GDD-D153 (1): routes are data; every step that is not a mission is an Unknown stop ("?"). S = Sabotage (StepKind.Strike), ? = Unknown.
         [Test] public void TheRoutes_AreGddD153s()
         {
-            const StepKind S = StepKind.Strike, C = StepKind.Convoy, Q = StepKind.Unknown, U = StepKind.Uplink, L = StepKind.Liberation;
-            CollectionAssert.AreEqual(new[] { L, Q, U }, Ops.Get(1).Route, "op 1 Undercity: Liberation, ?, Uplink (GDD-D210)");
+            const StepKind S = StepKind.Strike, C = StepKind.Convoy, Q = StepKind.Unknown, U = StepKind.Uplink, L = StepKind.FirstLight;
+            CollectionAssert.AreEqual(new[] { L, Q, U }, Ops.Get(1).Route, "op 1 Undercity: First Light, ?, Uplink (kr0 2026-12-02)");
             CollectionAssert.AreEqual(new[] { C, Q, S, Q, U }, Ops.Get(2).Route, "op 2 Foundry Belt: Convoy, ?, Sabotage, ?, Uplink");
             CollectionAssert.AreEqual(new[] { S, Q, C, Q, S, U }, Ops.Get(3).Route, "op 3 Ministry Core: Sabotage, ?, Convoy, ?, Sabotage, Uplink");
             CollectionAssert.AreEqual(new[] { S, Q, C, Q, U }, Ops.Get(4).Route, "op 4 Glass Quarter: Sabotage, ?, Convoy, ?, Uplink");
@@ -51,11 +51,13 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void NoKnownStopsRemain_TheStepKindsAreFiveMissionsAndTheUnknownStop()
         {
-            CollectionAssert.AreEqual(new[] { StepKind.Uplink, StepKind.Strike, StepKind.Convoy, StepKind.Unknown, StepKind.Hold, StepKind.Liberation }, (StepKind[])System.Enum.GetValues(typeof(StepKind)));
+            CollectionAssert.AreEqual(new[] { StepKind.Uplink, StepKind.Strike, StepKind.Convoy, StepKind.Unknown, StepKind.Hold, StepKind.Liberation, StepKind.FirstLight }, (StepKind[])System.Enum.GetValues(typeof(StepKind)));
             Assert.AreEqual(3, (int)StepKind.Unknown); Assert.AreEqual(4, (int)StepKind.Hold);   // the co-op op kind byte (HlBuild.Protocol 28)
             Assert.AreEqual(5, (int)StepKind.Liberation);   // appended (GDD-D210, HlBuild.Protocol 110)
+            Assert.AreEqual(6, (int)StepKind.FirstLight);   // appended (kr0 2026-12-02): the co-op op kind byte, a protocol bump
         }
 
+        [Test] public void FirstLight_IsABuiltRaidKind() { Assert.IsTrue(Ops.KindBuilt(StepKind.FirstLight)); Assert.IsTrue(Ops.IsRaid(StepKind.FirstLight)); }
         [Test] public void Liberation_IsABuiltRaidKind() { Assert.IsTrue(Ops.KindBuilt(StepKind.Liberation)); Assert.IsTrue(Ops.IsRaid(StepKind.Liberation)); Assert.IsTrue(Ops.Startable(Ops.FirstLight)); }
 
         [Test] public void TheAlerts_Are1_2_4_5_AndTheDistrictsRunInStoryOrder_GddD172()

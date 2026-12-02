@@ -134,7 +134,7 @@ namespace Hardlight.Runtime.Garage
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
             if (Brand.IsStyled(text))
             {
-                Brand.Style(tm, Mat(Hardlight.InkKit.Ink.Ink0));   // the 0's cut: the sign's dark, over a thick pink ring (kr0 2026-12-01, the website's 0)
+                Brand.Style(tm, Mat(Brand.Pink), Mat(Hardlight.InkKit.Ink.Ink0));   // a pink slash with a thin dark outline across the pink ring (kr0 2026-12-02, the website's 0)
                 // kr0 2026-11-20 (match ASSET-082 r2 P2): the GUI text shader drops the colour tag on a TextMesh, so the 0 came out cream; a pink
                 // 0 drawn over it, on its own glyph box, makes the wordmark read right on the bay's signs
                 if (Brand.ZeroBox(tm, mr.localBounds, out var box))

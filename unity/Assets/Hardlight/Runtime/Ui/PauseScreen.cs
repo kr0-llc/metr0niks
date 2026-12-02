@@ -129,7 +129,7 @@ namespace Hardlight.Runtime.Ui
         public static StepKind KindOf(Raid r)
         {
             var k = r != null && r.Spec != null ? r.Spec.Kind : RaidKind.Uplink;
-            return k == RaidKind.Convoy ? StepKind.Convoy : k == RaidKind.Strike ? StepKind.Strike : k == RaidKind.Liberation ? StepKind.Liberation : StepKind.Uplink;
+            return k == RaidKind.Convoy ? StepKind.Convoy : k == RaidKind.Strike ? StepKind.Strike : k == RaidKind.Liberation ? (r.Spec.FirstLight ? StepKind.FirstLight : StepKind.Liberation) : StepKind.Uplink;
         }
 
         /// The line under PAUSED in a paused co-op raid: who paused it (either pilot resumes).

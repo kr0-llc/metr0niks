@@ -274,13 +274,13 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void FirstLight_APatrolOfTwoDrones()
+        [Test] public void FirstLight_ABrokenCamera_CallsNoPatrol_AndAddsNoNoise()
         {
-            var r = LiveLib(new RaidSpec { Kind = RaidKind.Liberation, Alert = 1, FirstLight = true }); r.DevLibJump(1);
+            var r = LiveLib(RaidSpec.FirstLightMission(1)); Run(r, 0.1f);   // the hunt: the standing patrol drones replace the D254 camera patrol
+            int pts = r.CrackdownPts;
             r.DevLibCamBreak(1);
-            var units = Landed(r, Run(r, 0.1f));
-            Assert.AreEqual(2, units.Count);
-            foreach (var u in units) Assert.AreEqual(EnemyKind.Drone, u.Kind);
+            var ev = Run(r, 0.1f);
+            Assert.AreEqual(0, Count(ev, HlEv.CrackdownDrop)); Assert.AreEqual(1, r.LibCamsBroken); Assert.AreEqual(pts, r.CrackdownPts);
         }
 
         [Test] public void OneCamera_LandsItsPatrolOnce()

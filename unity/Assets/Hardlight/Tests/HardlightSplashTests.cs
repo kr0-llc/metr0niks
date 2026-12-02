@@ -137,7 +137,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheOpLine_MatchesTheArtPackagesWords()
         {
-            Assert.AreEqual("OP 1 · LIBERATION", DropSplash.OpLine(Step(1, 0)), "kr0 2026-12-01: the mission, not First Light");
+            Assert.AreEqual("OP 1 · FIRST LIGHT", DropSplash.OpLine(Step(1, 0)), "kr0 2026-12-02: op 1 step 1 is the First Light mission");
             Assert.AreEqual(Seq("smelter-row").Op, DropSplash.OpLine(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").Op, DropSplash.OpLine(Step(2, 2)));
         }
@@ -145,7 +145,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheDropButton_NamesTheMissionType()
         {
-            Assert.AreEqual("DROP IN · LIBERATION", SplashWords.DropButton(Step(1, 0)), "GDD-D210: First Light");
+            Assert.AreEqual("DROP IN · FIRST LIGHT", SplashWords.DropButton(Step(1, 0)), "kr0 2026-12-02: First Light");
             Assert.AreEqual(Seq("underpass").DropButton, SplashWords.DropButton(Step(1, 2)), "the Undercity's Uplink raid");
             Assert.AreEqual(Seq("smelter-row").DropButton, SplashWords.DropButton(Step(2, 0)));
             Assert.AreEqual(Seq("freight-yard").DropButton, SplashWords.DropButton(Step(2, 2)));
@@ -159,6 +159,9 @@ namespace Hardlight.Tests
             Assert.AreEqual(Seq("freight-yard").Job, SplashWords.Job(StepKind.Strike));
             Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line");
             Assert.AreEqual(SplashWords.Liberation, SplashWords.Job(StepKind.Liberation), "GDD-D208: a Liberation names its zone, no boss");
+            Assert.AreEqual(SplashWords.FirstLight, SplashWords.Job(StepKind.FirstLight), "kr0 2026-12-02: First Light's job is the cameras, the drones, then the zone");
+            StringAssert.Contains("six cameras", SplashWords.FirstLight); StringAssert.Contains("three waves", SplashWords.FirstLight);
+            StringAssert.Contains("three waves", SplashWords.MissionInfo(StepKind.FirstLight)); StringAssert.DoesNotContain("five", SplashWords.MissionInfo(StepKind.FirstLight).ToLowerInvariant());
         }
 
         // GDD-D185 (6): each card shows its modifier's name and its line; GDD-D236: no contract card, its slot is the MISSION card (kr0 2026-12-01)
@@ -174,7 +177,7 @@ namespace Hardlight.Tests
                     s.Fill(Step(1, 0), 1, plan, BossKind.Juggernaut, rules);
                     Assert.IsTrue(s.LayerNodes[3].gameObject.activeSelf, "the MISSION card in the old contract slot");
                     Assert.IsNotEmpty(s.Mission.text, "First Light's name");
-                    Assert.AreEqual(SplashWords.MissionInfo(StepKind.Liberation), s.MissionLine.text);
+                    Assert.AreEqual(SplashWords.MissionInfo(StepKind.FirstLight), s.MissionLine.text);
                     Assert.IsFalse(s.GetComponentsInChildren<UnityEngine.UI.Text>(true).Any(x => x.text.ToUpperInvariant().Contains("CONTRACT")));
                     Assert.AreEqual(LevelPlan.Name(cd), s.Condition.text);
                     Assert.AreEqual(LevelPlan.Desc(cd), s.ConditionLine.text); Assert.IsNotEmpty(s.ConditionLine.text);
@@ -199,7 +202,7 @@ namespace Hardlight.Tests
                     Assert.AreEqual(SplashWords.MissionInfo(kind), s.MissionLine.text); Assert.IsNotEmpty(s.MissionLine.text);
                     StringAssert.DoesNotContain("boss", s.MissionLine.text.ToLowerInvariant(), "kr0: never the word boss on screen");
                 }
-                s.Fill(Step(1, 0), 3, null); Assert.AreEqual(OpFlow.Name(StepKind.Liberation), s.Mission.text, "kr0 2026-12-01: the mission, not First Light");
+                s.Fill(Step(1, 0), 3, null); Assert.AreEqual(OpFlow.Name(StepKind.FirstLight), s.Mission.text, "kr0 2026-12-02: op 1 step 0 is the First Light mission");
                 StringAssert.Contains("Warden", SplashWords.MissionInfo(StepKind.Uplink, BossKind.Warden));
             }
             finally { Object.DestroyImmediate(s.gameObject); }

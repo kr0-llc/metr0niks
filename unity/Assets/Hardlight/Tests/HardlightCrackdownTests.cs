@@ -134,6 +134,47 @@ namespace Hardlight.Tests
             Assert.IsTrue(still, "the recall takes the approach trickle only: the patrol is still on the field");
         }
 
+        // kr0 2026-12-02: an Uplink boss fight holds only the boss and its adds; the Crackdown lands nothing in it.
+        [Test]
+        public void TheBossFight_LandsNoPatrol_AtTheTopTier()
+        {
+            var r = BossStage.AtApproach(freeze: false);
+            r.DevCrackdown(HlTune.CrackMax);
+            BossStage.Activate(r);
+            r.Events.Clear();
+            Assume.That(r.BossFightUp, "the boss stage is up");
+            int drops = 0, crack = 0;
+            for (int t = 0; t < 40 * Hz && r.Phase == ExtractPhase.Boss; t++)
+            {
+                r.Step(BossStage.Frame(r)); drops += Count(r.Events, HlEv.CrackdownDrop); r.Events.Clear();
+                foreach (var e in r.Enemies) if (e.Alive && e.Crack) crack++;
+            }
+            Assert.AreEqual(ExtractPhase.Boss, r.Phase, "the boss is still up");
+            Assert.AreEqual(0, drops, "no CrackdownDrop in the boss fight");
+            Assert.AreEqual(0, crack, "no patrol unit on the field");
+            Assert.AreEqual(HlTune.CrackMax, r.CrackdownPts, "the meter keeps counting");
+        }
+
+        [Test]
+        public void TheBossStageRoster_CarriesNoCrackdownExtraMobs()
+        {
+            var lo = BossStage.AtApproach(freeze: false); BossStage.Activate(lo);
+            var hi = BossStage.AtApproach(freeze: false); hi.DevCrackdown(HlTune.CrackMax); BossStage.Activate(hi);
+            Assert.AreEqual(lo.Queue.Count + lo.Held.Count, hi.Queue.Count + hi.Held.Count, "the same adds at tier 0 and at the top tier");
+            Assert.IsTrue(hi.CrackdownScaleTier > 0, "the scale tier reads normally again once the stage is built");
+        }
+
+        [Test]
+        public void BeforeTheBossFight_PatrolsStillLand_InAnUplinkRaid()
+        {
+            var r = BossStage.AtApproach(freeze: false);
+            r.DevCrackdown(HlTune.CrackMax);
+            Assert.IsFalse(r.BossFightUp);
+            int drops = 0;
+            for (int t = 0; t < 40 * Hz; t++) { r.Step(BossStage.Frame(r)); drops += Count(r.Events, HlEv.CrackdownDrop); r.Events.Clear(); }
+            Assert.Greater(drops, 0, "the approach still gets patrols");
+        }
+
         [Test]
         public void TwoRaids_WithTheSameNoise_HashTheSame()
         {

@@ -187,6 +187,33 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheJuggernautLanding_TellsThePilotItsDeathWipesTheRest_OncePerRaid()
+        {
+            var r = BossStage.AtApproach(); var ev = new List<HlEvent>();
+            BossStage.Activate(r, ev);
+            for (int t = 0; t < 30 * BossStage.Hz && !ev.Exists(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss); t++) { r.Step(BossStage.Frame(r)); ev.AddRange(r.Events); r.Events.Clear(); }
+            Assume.That(BossStage.Boss(r) != null && BossStage.Boss(r).Boss == BossKind.Juggernaut, "the default switch drops a Juggernaut");
+            var p = new CommsPicker { Raid = r };
+            int n = 0;
+            foreach (var e in ev) if (p.Note(e) == CommsBeat.BossWipeTip) n++;
+            Assert.AreEqual(1, n, "once");
+            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsPicker.SpeakerFor(CommsBeat.BossWipeTip));
+            var landed = ev.Find(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss);
+            Assert.AreEqual(CommsBeat.None, p.Note(landed), "never twice");
+        }
+
+        [Test]
+        public void TheBossWipeTip_IsSilent_InFirstLight()
+        {
+            var r = new Raid(RaidSpec.Liberation(1), 77, 1);
+            var p = new CommsPicker { Raid = r };
+            var boss = r.SpawnAt(EnemyKind.Boss, false, r.Mechs[0].X + 30, r.Mechs[0].Z);
+            boss.Boss = BossKind.Juggernaut;
+            var e = new HlEvent { Type = HlEv.EnemyLanded, A = boss.Id, B = (int)EnemyKind.Boss };
+            Assert.AreEqual(CommsBeat.None, p.Note(e), "a non-Uplink raid has no boss fight to warn of");
+        }
+
+        [Test]
         public void ThePausedCharge_AndTheFirstAffordablePower_AreWatched()
         {
             var r = BossStage.AtApproach(); var m = r.Mechs[0];

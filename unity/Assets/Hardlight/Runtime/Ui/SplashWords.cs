@@ -9,12 +9,13 @@ namespace Hardlight.Runtime.Ui
         public static string Convoy => Loc.T("sp.convoy");
         public static string Sabotage => Loc.T("sp.sabotage");
         public static string Liberation => Loc.T("sp.liberation");   // GDD-D208: hold the zone through five waves (no boss to name)
+        public static string FirstLight => Loc.T("sp.firstlight");   // kr0 2026-12-02: the onboarding mission: the cameras and patrol drones first, then the zone through three waves
         public static string DropIn => Loc.T("sp.dropin");
         public const string Loading = "LOADING";   // kr0 2026-12-01 (7c982cdf): the held splash label while the raid builds
 
         /// The one-line job for the mission type (GDD: Convoy, Sabotage); an Uplink raid, or no op, names the boss it meets (TipText.BriefingFor):
         /// never the word "boss" on screen (kr0). A Liberation (GDD-D208) has no boss: its line is the zone.
-        public static string Job(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : k == StepKind.Liberation ? Liberation : TipText.BriefingFor(boss);
+        public static string Job(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Convoy : k == StepKind.Strike ? Sabotage : k == StepKind.FirstLight ? FirstLight : k == StepKind.Liberation ? Liberation : TipText.BriefingFor(boss);
 
         /// The Uplink boss the next raid meets: the Warden when the raid's spec asks for it (GDD-D187: the Foundry Uplink, OpFlow.SpecFor) or
         /// with GDD-D133's switch on in the rules the raid builds with (the dev console's `bosses warden`); otherwise the Juggernaut.
@@ -36,9 +37,9 @@ namespace Hardlight.Runtime.Ui
 
         /// The MISSION card (kr0 2026-12-01, where the contract card was): the mission type, or First Light's own name, and a line of what it
         /// asks beyond the job line: how it runs and how it ends.
-        public static string MissionName(OpStamp s) => OpFlow.Name(s.IsOp ? s.Kind : StepKind.Uplink);   // kr0 2026-12-01 (7c982cdf): the mission, never First Light
+        public static string MissionName(OpStamp s) => OpFlow.Name(s.IsOp ? s.Kind : StepKind.Uplink);   // kr0 2026-12-02: op 1 step 0 is First Light, the onboarding mission (a plain Liberation reads Liberation)
         public static string MissionInfo(StepKind k, BossKind boss = BossKind.Juggernaut) => k == StepKind.Convoy ? Loc.T("sp.info.convoy") : k == StepKind.Strike ? Loc.T("sp.info.sabotage")
-            : k == StepKind.Liberation ? Loc.T("sp.info.liberation") : Loc.T("sp.info.uplink", boss == BossKind.Warden ? "Warden" : "Juggernaut");   // never the word "boss" on screen (kr0)
+            : k == StepKind.FirstLight ? Loc.T("sp.info.firstlight") : k == StepKind.Liberation ? Loc.T("sp.info.liberation") : Loc.T("sp.info.uplink", boss == BossKind.Warden ? "Warden" : "Juggernaut");   // never the word "boss" on screen (kr0)
 
         /// The card lines: what each modifier does, in the words the garage used to show (LevelPlan.Desc).
         public static string ConditionLine(LevelPlan p, StepKind k = StepKind.Uplink) => p == null ? "" : LevelPlan.Desc(p.Condition, MissionMods.HasWaves(k));   // GDD-D185 (2): Scrap storm on a Convoy or a Sabotage is only its scrap

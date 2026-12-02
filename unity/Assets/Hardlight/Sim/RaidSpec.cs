@@ -37,6 +37,9 @@ namespace Hardlight.Sim
         public static RaidSpec Liberation(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert };
         /// <summary>GDD-D213: First Light as the tutorial: the Liberation at an alert with its training beats first.</summary>
         public static RaidSpec FirstLightTraining(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert, Tutorial = true, FirstLight = true };
+        /// <summary>kr0 2026-12-02: the First Light mission (op 1 step 0, StepKind.FirstLight) on the Liberation machinery: the hunt first (six State cameras and the patrol
+        /// drones across the slums, RaidFirstLight), then three waves at the zone, then the extract. No training; OpFlow.SpecFor(c, s, solo) adds it for a solo first run.</summary>
+        public static RaidSpec FirstLightMission(int alert = 1) => new RaidSpec { Kind = RaidKind.Liberation, Alert = alert, FirstLight = true };
         public RaidSpec With(System.Action<RaidSpec> edit) { var c = (RaidSpec)MemberwiseClone(); c.hashed = false; edit(c); return c; }
 
         /// <summary>True for the spec the old constructor builds (Uplink on the Undercity, no rule, the Juggernaut): it adds nothing to the hash or the wire.</summary>

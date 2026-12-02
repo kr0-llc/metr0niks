@@ -398,7 +398,38 @@ namespace Hardlight.Tests
             Open(Fresh()); Dive();
             foreach (var t in map.GetComponentsInChildren<Text>(true)) StringAssert.DoesNotContain("SAVE CODE", t.text.ToUpperInvariant());
             var bank = InRef((RectTransform)map.BankChip.transform, map.transform); var feed = InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, map.transform);
-            Assert.Less(bank.center.x, -500f, "left"); Assert.GreaterOrEqual(bank.yMin, feed.yMax, "just above the webcam"); Assert.IsTrue(Reference.Contains(bank.min) && Reference.Contains(bank.max));
+            Assert.Less(bank.center.x, -500f, "left"); Assert.LessOrEqual(bank.yMax, feed.yMin, "under the webcam (desk 17c0f764)"); Assert.Greater(bank.yMax, feed.yMin - 30f, "right under it, one stack"); Assert.IsTrue(Reference.Contains(bank.min) && Reference.Contains(bank.max));
+        }
+
+        // kr0 desk 17c0f764: every piece of the map screen has its own zone; no two rects overlap, in the orbit view and in the district view, at the 1920 x 1080 reference
+        // (the canvas is never smaller than it: CanvasSizeAt, so the 16:10 and 21:9 canvases only add room at the sides and the top and bottom).
+        static Rect Grown(Rect r, float m) => new Rect(r.xMin - m, r.yMin - m, r.width + 2 * m, r.height + 2 * m);
+        static void NoOverlap(System.Collections.Generic.List<(string, Rect)> zones, string view)
+        {
+            for (int i = 0; i < zones.Count; i++)
+            {
+                Assert.IsTrue(Reference.Contains(zones[i].Item2.min) && Reference.Contains(zones[i].Item2.max), $"{view}: {zones[i].Item1} on screen {zones[i].Item2}");
+                for (int j = i + 1; j < zones.Count; j++) Assert.IsFalse(zones[i].Item2.Overlaps(zones[j].Item2), $"{view}: {zones[i].Item1} {zones[i].Item2} overlaps {zones[j].Item1} {zones[j].Item2}");
+            }
+        }
+        [Test] public void TheMapScreens_GiveEveryPieceItsOwnZone_InOrbitAndInTheDistrict()
+        {
+            Open(WithDone(1));
+            var T = map.transform;
+            Rect Card(RectTransform rt) => Grown(InRef(rt, T), 4f);   // the cards wear a 4 px ink edge
+            var bank = InRef((RectTransform)map.BankChip.transform, T); var dao = InRef(map.GetComponentInChildren<DaoFeed>(true).Rect, T); var crack = InRef(map.CrackRect, T);
+            var orbit = new System.Collections.Generic.List<(string, Rect)> { ("bank", bank), ("Dao", dao), ("crack plate", crack), ("orbit card", Card(map.OrbitCardRect)) };
+            NoOverlap(orbit, "orbit");
+            Assert.Greater(dao.yMin, bank.yMax - 1f, "the stack: webcam above, bank under it");
+            Assert.Less(Mathf.Abs(Card(map.OrbitCardRect).center.x), 40f, "the orbit card sits bottom centre");
+            Dive();
+            var city = InRef((RectTransform)map.CityViewButton.transform, T);
+            var district = new System.Collections.Generic.List<(string, Rect)> { ("bank", bank), ("Dao", dao), ("crack plate", crack), ("title bar", Card(map.HeaderRect)), ("step card", Card(map.StepCardRect)), ("OPEN CITY VIEW", city) };
+            NoOverlap(district, "district");
+            var head = Card(map.HeaderRect);
+            Assert.Less(Mathf.Abs(head.center.x), 40f, "the title bar is centred"); Assert.Less(head.width, 800f, "and narrower than before");
+            Assert.Less(city.center.x, 0f); Assert.Less(city.center.y, 0f, "OPEN CITY VIEW bottom left");
+            Assert.Greater(Card(map.StepCardRect).center.x, 300f, "the step card on the right");
         }
 
         [Test] public void TheInsertion_IsLit_WhileTheOpenHasNotStarted()   // kr0 desk 4815dd1a
@@ -419,7 +450,7 @@ namespace Hardlight.Tests
             Open(Fresh());
             var rows = Ops.Get(map.Selected).Route; Assert.AreEqual(rows.Length, map.StripChips);
             Assert.AreEqual(rows[0], map.StripKind(0));
-            Assert.IsNotNull(StepIcons.Of(StepKind.Liberation)); Assert.IsNotNull(StepIcons.Of(StepKind.Uplink)); Assert.IsNull(StepIcons.Of(StepKind.Unknown), "the ? prints its own mark");
+            Assert.IsNotNull(StepIcons.Of(StepKind.Liberation)); Assert.IsNotNull(StepIcons.Of(StepKind.FirstLight)); Assert.IsNotNull(StepIcons.Of(StepKind.Uplink)); Assert.IsNull(StepIcons.Of(StepKind.Unknown), "the ? prints its own mark");
             Assert.IsNotNull(map.BossPortrait.texture, "a canon portrait exists for the guard");
             map.Select(CityMapScreen.Garage); Assert.IsFalse(map.StripRoot.gameObject.activeSelf, "no route on the garage");
         }

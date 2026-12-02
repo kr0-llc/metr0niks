@@ -14,6 +14,7 @@ namespace Metr0niks.Core.Tests
             l.Set("op.1", "u1", "u2");
             l.Set("op.2", "f1");
             l.Set("liberation", "lib1", "lib2", "lib3");
+            l.Set("firstlight", "fl1", "fl2", "fl3");
             l.Set("uplink", "up-a", "up-b");
             l.Set("uplink.1", "jugg");
             l.Set("stop", "s1", "s2");
@@ -43,7 +44,7 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void InTheDistrict_TheViewedStepPicksTheLines_Op1()
         {
-            Assert.AreEqual("liberation", DaoBriefing.KeysFor(Map(MapPhase.District, 1, 0))[0]);
+            Assert.AreEqual("firstlight", DaoBriefing.KeysFor(Map(MapPhase.District, 1, 0))[0], "kr0 2026-12-02: op 1 step 1 is First Light");
             Assert.AreEqual("stop", DaoBriefing.KeysFor(Map(MapPhase.District, 1, 1))[0], "the ? stop");
             CollectionAssert.AreEqual(new[] { "uplink", "uplink.1" }, DaoBriefing.KeysFor(Map(MapPhase.District, 1, 2)), "any Uplink's, then the Undercity's");
         }
@@ -56,24 +57,24 @@ namespace Metr0niks.Core.Tests
 
         [Test] public void Deploying_StillBriefsTheViewedStep()
         {
-            Assert.AreEqual("liberation", DaoBriefing.KeysFor(Map(MapPhase.Deploying, 1, 0))[0]);
+            Assert.AreEqual("firstlight", DaoBriefing.KeysFor(Map(MapPhase.Deploying, 1, 0))[0]);
         }
 
         [Test] public void UsefulLines_CycleInOrder_AndWrap()
         {
             var b = new DaoBriefing(); var m = Map(MapPhase.District, 1, 0); var l = Lines();
-            Assert.AreEqual("lib1", b.Click(0f, false, m, l));
-            Assert.AreEqual("lib2", b.Click(30f, false, m, l));
-            Assert.AreEqual("lib3", b.Click(60f, false, m, l));
-            Assert.AreEqual("lib1", b.Click(90f, false, m, l), "wraps");
+            Assert.AreEqual("fl1", b.Click(0f, false, m, l));
+            Assert.AreEqual("fl2", b.Click(30f, false, m, l));
+            Assert.AreEqual("fl3", b.Click(60f, false, m, l));
+            Assert.AreEqual("fl1", b.Click(90f, false, m, l), "wraps");
         }
 
         [Test] public void EachSelection_KeepsItsOwnPlaceInItsCycle()
         {
             var b = new DaoBriefing(); var l = Lines();
-            Assert.AreEqual("lib1", b.Click(0f, false, Map(MapPhase.District, 1, 0), l));
+            Assert.AreEqual("fl1", b.Click(0f, false, Map(MapPhase.District, 1, 0), l));
             Assert.AreEqual("s1", b.Click(30f, false, Map(MapPhase.District, 1, 1), l));
-            Assert.AreEqual("lib2", b.Click(60f, false, Map(MapPhase.District, 1, 0), l), "back on the Liberation: its next line");
+            Assert.AreEqual("fl2", b.Click(60f, false, Map(MapPhase.District, 1, 0), l), "back on the Liberation: its next line");
         }
 
         [Test] public void TheUplinkCard_GivesTheJobLineFirst_ThenTheDistrictsFacts_ThenTheRest()
@@ -142,7 +143,7 @@ namespace Metr0niks.Core.Tests
             for (int i = 0; i < 3; i++) b.Click(i, false, m, l);
             Assert.IsNull(b.Click(3f, true, m, l));
             Assert.AreEqual(3, b.Streak(3f));
-            Assert.AreEqual("lib1", b.Click(30f, false, m, l), "the busy click moved no cycle either");
+            Assert.AreEqual("fl1", b.Click(30f, false, m, l), "the busy click moved no cycle either");
         }
 
         [Test] public void AStepKindWithNoLines_FallsBackToItsOp()

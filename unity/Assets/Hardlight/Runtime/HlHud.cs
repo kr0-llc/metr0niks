@@ -334,7 +334,7 @@ namespace Hardlight.Runtime
             Gate(0, heat.rectTransform.parent); Gate(0, heatLabel); Gate(0, heatNum);                     // GDD-D250: HEAT from JET AND DASH
             Gate(2, atb.rectTransform.parent);                                                              // the heavy's line from HEAVY
             Gate(3, bw.rectTransform.parent); Gate(3, bwLabel); Gate(3, bwNum); Gate(3, hintRoot); Gate(3, castWrap);   // Bandwidth, the cast list and TAB when the beats end
-            BuildHintIcons();
+            BuildHintIcons(); BuildUsePrompt();
             effects = Ui.EffectsRow.Create(combatRoot);          // active effects under the vitals (GDD-D107)
             { var ht = (RectTransform)heat.rectTransform.parent; heatGlow = Img(ht, "OverclockGlow", border, PInk.Pink, Vector2.zero, Vector2.zero, new Vector2(0, 0)); var g = heatGlow.rectTransform; g.anchorMin = Vector2.zero; g.anchorMax = Vector2.one; g.offsetMin = new Vector2(-9, -9); g.offsetMax = new Vector2(9, 9); heatGlow.enabled = false; }
             Partner = Ui.PartnerCard.Create(combatRoot);
@@ -464,7 +464,7 @@ namespace Hardlight.Runtime
         // zone or Extract bar; three camera pips right of the segments while S7's cameras stand (hidden until then). Built once; Tick tints.
         RectTransform readoutRoot, barRoot; Image barFill;
         readonly Image[] segTrack = new Image[5], segFill = new Image[5], segElite = new Image[5], segLock = new Image[5];
-        readonly Image[] relayPip = new Image[3], camPip = new Image[3];
+        readonly Image[] relayPip = new Image[6], camPip = new Image[3];   // kr0 2026-12-02: six pips for First Light's State cameras
         string shownLine; float lockPulse;
         // GDD-D250: the pieces First Light's beats reveal one by one (Ui.TrainingReveal); a CanvasGroup per piece, alpha 0 until its beat
         readonly System.Collections.Generic.List<CanvasGroup>[] revealGroups = { new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>(), new System.Collections.Generic.List<CanvasGroup>() };
@@ -488,9 +488,43 @@ namespace Hardlight.Runtime
             hintWords = Label(hintIcons, "", shout, 20, Color.white, new Vector2(0f, -HintCapW * 0.5f - 18f), 2f);
             hintIcons.gameObject.SetActive(false);
         }
+        // kr0 2026-12-02 (desk 70732977): standing next to First Light's junction box showed no HOLD E (only relays, vaults and the terminal drew one).
+        // The box gets a big world-anchored prompt: cream HOLD E with an ink outline over a pink fill ring that follows the hold, in reach only.
+        RectTransform usePrompt; Image useTrack, useRing; Text useWords; public const float UsePromptRise = 2.2f;
+        /// <summary>Tests: the world-anchored use prompt is up now (its words, null when down) and its ring fill.</summary>
+        public string UsePromptShown => usePrompt != null && usePrompt.gameObject.activeSelf ? useWords.text : null;
+        public float UsePromptFill => useRing != null ? useRing.fillAmount : 0f;
+        public Vector2 UsePromptAt => usePrompt != null ? usePrompt.anchoredPosition : Vector2.zero;
+        /// <summary>The prompt shows while the local mech's hold would take the box (the sim's own pick, E held or not).</summary>
+        public static bool UsePromptOn(Raid r, Mech m) => r != null && m != null && r.TutActive && r.State == RaidState.Playing && !m.Dead && !m.InMap && r.HoldPick(m.Idx, out _) == Raid.HoldBox;
+        void BuildUsePrompt()
+        {
+            usePrompt = Node(combatRoot, "UsePrompt"); usePrompt.anchorMin = usePrompt.anchorMax = new Vector2(0.5f, 0.5f); usePrompt.sizeDelta = Vector2.zero;
+            useTrack = Img(usePrompt, "Track", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.6f), Vector2.zero, new Vector2(150, 150), new Vector2(0.5f, 0.5f));
+            useRing = Img(usePrompt, "Fill", ringPlain, PInk.Pink, Vector2.zero, new Vector2(150, 150), new Vector2(0.5f, 0.5f));
+            useRing.type = Image.Type.Filled; useRing.fillMethod = Image.FillMethod.Radial360; useRing.fillOrigin = (int)Image.Origin360.Top; useRing.fillClockwise = true;
+            useWords = Label(usePrompt, "HOLD E", shout, 54, new Color(0.98f, 0.96f, 0.92f), new Vector2(0f, 0f), 4f);
+            useWords.rectTransform.sizeDelta = new Vector2(420, 90);
+            usePrompt.gameObject.SetActive(false);
+        }
+        void TickUsePrompt(Raid r, Mech m, Camera cam)
+        {
+            bool on = cam != null && UsePromptOn(r, m);
+            if (!on) { if (usePrompt.gameObject.activeSelf) usePrompt.gameObject.SetActive(false); return; }
+            var size = ((RectTransform)transform).rect.size;
+            var vp = cam.WorldToViewportPoint(new Vector3(r.TutBoxX, r.TutBoxPointY + UsePromptRise, r.TutBoxZ));
+            Vector2 at = vp.z > 0 ? new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y) : new Vector2(0f, size.y * 0.12f);
+            at.x = Mathf.Clamp(at.x, -size.x * 0.42f, size.x * 0.42f); at.y = Mathf.Clamp(at.y, -size.y * 0.30f, size.y * 0.40f);   // always on screen, clear of the bars and the radar
+            usePrompt.anchoredPosition = at;
+            if (!usePrompt.gameObject.activeSelf) usePrompt.gameObject.SetActive(true);
+            string key = KeyMap.KeyLabel(KeyMap.Current.Get(Act.Use)).ToUpperInvariant();
+            string words = "HOLD " + key; if (useWords.text != words) useWords.text = words;
+            useRing.fillAmount = r.TutBoxHold;
+            useRing.rectTransform.localScale = Vector3.one * (Feel.FeelSettings.Reduced ? 1f : 1f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f));
+        }
         void TickHintIcons(Raid r, Mech m, float dt)
         {
-            TipId? id = r.TutActive ? Ui.ControlHint.TrainingTip(r) : tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null;
+            TipId? id = r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null;  // outside First Light no key pills (desk 3fd17365)
             var caps = id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
             int sig = (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
@@ -556,10 +590,11 @@ namespace Hardlight.Runtime
                 segLock[i] = Img(segTrack[i].rectTransform, "Lock", null, Color.white, new Vector2(Ui.ObjectiveStrip.SegW * 0.5f - 5f, 0f), new Vector2(6f, Ui.ObjectiveStrip.ReadoutH + 8f), new Vector2(0.5f, 0.5f));
                 segLock[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 6; i++)
             {
                 relayPip[i] = Img(readoutRoot, "Relay" + (i + 1), Ui.NetsightArt.Disc(), ReadoutDim, new Vector2(Ui.ObjectiveStrip.PipX(i, 3), 0f), new Vector2(Ui.ObjectiveStrip.PipD, Ui.ObjectiveStrip.PipD), new Vector2(0.5f, 0.5f));
                 { var po = relayPip[i].gameObject.AddComponent<Outline>(); po.effectColor = PipRing; po.effectDistance = new Vector2(2f, -2f); }   // S4 verify: unlit pips vanished over dark streets
+                if (i >= 3) continue;
                 camPip[i] = Img(readoutRoot, "Cam" + (i + 1), Ui.NetsightArt.Disc(), Feel.HlPalette.GovRed, new Vector2(Ui.ObjectiveStrip.CamX(i), 0f), new Vector2(Ui.ObjectiveStrip.CamD, Ui.ObjectiveStrip.CamD), new Vector2(0.5f, 0.5f));
                 camPip[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
             }
@@ -599,11 +634,12 @@ namespace Hardlight.Runtime
                 SetShown(segLock[i].rectTransform, lockHere);
                 if (lockHere) segLock[i].rectTransform.localScale = Vector3.one * (o.Pulse && !calm ? 1f + 0.35f * (0.5f + 0.5f * Mathf.Sin(lockPulse * 2f * Mathf.PI * 2f)) : 1f);
             }
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 6; i++)
             {
                 bool pipOn = pips && i < o.Count;
                 SetShown(relayPip[i].rectTransform, pipOn);
                 if (pipOn) { relayPip[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.PipX(i, o.Count), 0f); relayPip[i].color = i < o.Lit ? PInk.Cyan : PipUnlit; }
+                if (i >= 3) continue;
                 bool cam = seg && o.Cams >= 0;
                 SetShown(camPip[i].rectTransform, cam);
                 if (cam) camPip[i].color = i < o.Cams ? Feel.HlPalette.GovRed : ReadoutDim;   // a standing camera red, a broken one dim
@@ -1543,6 +1579,7 @@ namespace Hardlight.Runtime
             if (drawn) tips.ConfirmShown();
             tips.Tick(drawn && KeysLive ? dt : 0f);
             TickHintIcons(r, m, dt);
+            TickUsePrompt(r, m, cam);
         }
 
         // The R cap or the TAB cap wiggles while its nudge is drawn (UI build S2: the GDD-D106 wiggles moved with the keys into the vitals): a short

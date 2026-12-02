@@ -169,6 +169,7 @@ namespace Hardlight.Sim
             var p = huntTarget(b);
             float gx = b.X, gz = b.Z, want = 0;
             float floor = FloorAt(b.X, b.Z, 1f, b.Y);
+            bool roam = b.Patrol != 0 && flPatrolling(b, p);   // kr0 2026-12-02: a First Light patrol drone roams its camera loop until a pilot comes within FlTune.AggroR or hits it
             float alt = Math.Max(floor + 4f, (p != null ? p.Y : floor) + HlTune.DroneHover);
             bool lured = DecoyFor(b.X, b.Z, out var dec);       // a Decoy beats the hunt: it flies at the hologram and holds its fire
             if (lured || p == null || !squadOn(b, p)) squadLeave(b);   // GDD-D145: a Decoy, a pod, Marked or the truck: out of the squad (and out of cover at once, EX-6)
@@ -181,6 +182,7 @@ namespace Hardlight.Sim
                 b.Head = AngTo(b.Head, DetMath.Atan2(lx, lz), 4f, dt);
                 alt = Math.Max(alt, dec.Y + HlTune.DroneHover);
             }
+            else if (roam) flPatrolGoal(b, floor, dt, ref gx, ref gz, ref want, ref alt);
             else if (p != null)
             {
                 float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);
@@ -243,8 +245,8 @@ namespace Hardlight.Sim
                     Emit(HlEv.EnemyShot, b.Id, 0, ox, oy, oz);
                 }
             }
-            if (!lured && p != null) hoverCap(b, p, floor, ref gx, ref gz, ref want, ref alt);   // P1 (DP-1): in reach, never more than DroneHoverMax over the target's floor
-            var pod = podFor(b);                          // a pod it wants beats the hunt (M2)
+            if (!lured && !roam && p != null) hoverCap(b, p, floor, ref gx, ref gz, ref want, ref alt);   // P1 (DP-1): in reach, never more than DroneHoverMax over the target's floor
+            var pod = roam ? null : podFor(b);            // a pod it wants beats the hunt (M2); a roaming patrol drone wants none
             b.PodId = pod != null ? pod.Id : -1;
             if (pod != null) { gx = pod.X; gz = pod.Z; want = Move.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);

@@ -180,11 +180,13 @@ namespace Hardlight.Runtime.Feel
             hud.HideArrows(arrows);
             arrowsShown = arrows;
 
-            string text = shown ? PodWatch.Line(raid) : "";
+            string text = ShowStatusChip && shown ? PodWatch.Line(raid) : "";   // kr0 2026-12-02 (desk aa9659f4): the bottom-centre "POD n - expire at wave clear" chip is gone; the arrows and the warning stay
             hud.SetLine(text, Pulse, Warning);
             hud.Tick(dt, shown);
         }
 
+        /// The bottom-centre pod status chip (PodWatch.Line). Off since kr0's desk report aa9659f4.
+        public const bool ShowStatusChip = false;
         public int ArrowsShown => arrowsShown;
 
         // insert nearer first (a handful of pods: insertion is enough)

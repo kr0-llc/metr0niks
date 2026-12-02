@@ -39,7 +39,7 @@ namespace Hardlight.Tests
         public void ThePauseWhereLine_SaysNoAlert()
         {
             None(PauseScreen.WhereLine(Plain(2), new OpStamp { OpId = 2, Step = 1, Kind = StepKind.Convoy, Alert = 2 }), "op 2");
-            None(PauseScreen.WhereLine(Plain(1), new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Liberation, Alert = 1 }), "First Light");
+            None(PauseScreen.WhereLine(Plain(1), new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.FirstLight, Alert = 1 }), "First Light");
             None(PauseScreen.WhereLine(Plain(1), new OpStamp { OpId = Ops.FirstLight, Step = 2, Kind = StepKind.Uplink, Alert = 1 }), "op 1's Uplink raid");
             None(PauseScreen.WhereLine(Plain(3), OpStamp.None), "a co-op climb room");
         }
@@ -47,9 +47,11 @@ namespace Hardlight.Tests
         [Test]
         public void TheDropSplashOpLine_SaysNoAlert()
         {
-            None(DropSplash.OpLine(new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.Liberation, Alert = 1 }), "First Light");
+            None(DropSplash.OpLine(new OpStamp { OpId = Ops.FirstLight, Step = 0, Kind = StepKind.FirstLight, Alert = 1 }), "First Light");
             None(DropSplash.OpLine(new OpStamp { OpId = Ops.FirstLight, Step = 2, Kind = StepKind.Uplink, Alert = 1 }), "op 1's Uplink raid");
             None(SplashWords.Job(StepKind.Liberation), "the Liberation's job line");
+            None(SplashWords.Job(StepKind.FirstLight), "First Light's job line");
+            None(ObjectiveStrip.HuntLine(3, 2), "First Light's hunt line");
             None(DropSplash.OpLine(new OpStamp { OpId = 2, Step = 1, Kind = StepKind.Strike, Alert = 2 }), "a Sabotage");
         }
 

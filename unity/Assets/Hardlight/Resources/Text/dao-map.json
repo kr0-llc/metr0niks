@@ -14,8 +14,8 @@
       "[Draft] Every op ends on the district's Uplink. Take it and the district is ours for good."
     ] },
     { "key": "op.1", "lines": [
-      "[Draft] Undercity. A Liberation, then a ?, then their Uplink. The Juggernaut waits at the end.",
-      "[Draft] Take one block, flip their Uplink, and the Undercity is Krew-held. Cheapest district in town.",
+      "[Draft] Undercity. First Light, then a ?, then their Uplink. The Juggernaut waits at the end.",
+      "[Draft] Clean up the slums, flip their Uplink, and the Undercity is Krew-held. Cheapest district in town.",
       "[Draft] Juggernaut guards the Undercity Uplink. Big, knuckle-walker. Its chest core is the price tag."
     ] },
     { "key": "op.2", "lines": [
@@ -38,6 +38,12 @@
       "[Draft] Three State cameras watch the zone. One hit each. No LIBERATED while one stands.",
       "[Draft] Each wave's side is called before it lands. Red arc on the ring. Face that way.",
       "[Draft] A State unit standing in the zone stops the fill. Clear it out and the bar moves again."
+    ] },
+    { "key": "firstlight", "lines": [
+      "[Draft] First Light. Clean up the neighbourhood before the Krew moves in. Netsight shows you where to start.",
+      "[Draft] Six State cameras in the slums, and drones looping between them. Break every lens, down every drone.",
+      "[Draft] Cameras and drones first. After that, secure the zone outside the garage through three waves.",
+      "[Draft] The waves hold off until the slums are quiet. Take your time on the glass."
     ] },
     { "key": "uplink", "lines": [
       "[Draft] Uplink raid. Splice three relays, hack the terminal, kill the boss, charge the zone.",

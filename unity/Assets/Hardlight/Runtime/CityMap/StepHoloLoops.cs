@@ -101,7 +101,8 @@ namespace Hardlight.Runtime.CityMap
     {
         /// The loop for a step kind; null for Hold, which keeps StepHolo's generic scan.
         public static HoloLoop For(StepKind k) =>
-            k == StepKind.Uplink ? new UplinkLoop() : k == StepKind.Liberation ? new LiberationLoop() : k == StepKind.Strike ? new SabotageLoop()
+            k == StepKind.Uplink ? new UplinkLoop() : k == StepKind.Liberation || k == StepKind.FirstLight ? new LiberationLoop() :   // First Light shows the Liberation diagram until it has its own
+             k == StepKind.Strike ? new SabotageLoop()
             : k == StepKind.Convoy ? (HoloLoop)new ConvoyLoop() : k == StepKind.Unknown ? new UnknownLoop() : null;
     }
 

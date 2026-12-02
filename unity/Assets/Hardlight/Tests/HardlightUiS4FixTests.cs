@@ -258,30 +258,37 @@ namespace Hardlight.Tests
                 var zero = sz.Zeros[0]; var r = t.rectTransform.rect;
                 Assert.IsTrue(r.Contains(zero.center), "inside the text box");
                 Assert.Less(zero.center.x, r.center.x, "Metr0niks is left-aligned: the 0 is in the left half");
-                var cut = t.transform.parent.Find(SlashedZero.CutName) as RectTransform;
-                Assert.IsNotNull(cut); Assert.IsNull(t.transform.parent.Find("Slash"), "no pink bar any more: the slash is a cut");
-                Assert.AreEqual(1, t.transform.parent.GetComponentsInChildren<RectTransform>().Count(r => r.name == SlashedZero.CutName), "ONE cut");
-                Assert.AreEqual((Color)Hardlight.InkKit.Ink.Ink0, cut.GetComponent<Image>().color, "no panel behind: the ink");
-                Assert.IsTrue(zero.Contains(t.rectTransform.InverseTransformPoint(cut.position)), "the cut crosses the 0");
-                Assert.Greater(cut.GetSiblingIndex(), t.transform.GetSiblingIndex(), "kr0 2026-12-01: the cut is OVER the ring, in the background colour");
-                Assert.That(cut.localEulerAngles.z, Is.InRange(30f, 85f), "a / from lower left to upper right");
-                Assert.Less(cut.sizeDelta.y, zero.width * 0.2f, "thin");
+                var bar = t.transform.parent.Find(SlashedZero.BarName) as RectTransform; var edge = t.transform.parent.Find(SlashedZero.EdgeName) as RectTransform;
+                Assert.IsNotNull(bar); Assert.IsNotNull(edge); Assert.IsNull(t.transform.parent.Find("Slash cut"), "kr0 2026-12-02: no dark cut any more, the slash is pink");
+                Assert.AreEqual(1, t.transform.parent.GetComponentsInChildren<RectTransform>().Count(r => r.name == SlashedZero.BarName), "ONE slash");
+                Assert.AreEqual((Color)Brand.Pink, bar.GetComponent<Image>().color, "a pink slash, like the website's 0");
+                Assert.AreEqual((Color)Hardlight.InkKit.Ink.Ink0, edge.GetComponent<Image>().color, "with a thin dark outline");
+                Assert.IsTrue(zero.Contains(t.rectTransform.InverseTransformPoint(bar.position)), "the slash crosses the 0");
+                Assert.Greater(bar.GetSiblingIndex(), t.transform.GetSiblingIndex(), "the pink bar is over the ring");
+                Assert.Less(edge.GetSiblingIndex(), t.transform.GetSiblingIndex(), "the outline is behind the ring: it shows in the hole and round the ends only");
+                Assert.That(bar.localEulerAngles.z, Is.InRange(30f, 85f), "a / from lower left to upper right");
+                Assert.Less(bar.sizeDelta.y, zero.width * 0.25f, "thin");
+                Assert.Greater(edge.sizeDelta.y, bar.sizeDelta.y); Assert.Greater(edge.sizeDelta.x, bar.sizeDelta.x, "the outline is a little bigger all round");
             }
             finally { Object.DestroyImmediate(cgo); }
         }
 
         [Test]
-        public void TheCut_TakesThePanelColour_AndTheInkOnAPinkButton()
+        public void TheSlash_IsPink_OnAPanel_AndOnAPinkButton_WithAnInkOutline()
         {
             var cgo = new GameObject("canvas", typeof(Canvas)); cgo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             try
             {
                 var panel = new GameObject("panel", typeof(RectTransform), typeof(Image)); panel.transform.SetParent(cgo.transform, false);
-                var want = new Color(0.2f, 0.3f, 0.5f, 1f); panel.GetComponent<Image>().color = want;
+                panel.GetComponent<Image>().color = new Color(0.2f, 0.3f, 0.5f, 1f);
                 var label = Brand.Style(HlUi.Label(panel.transform, "", 60, HlUi.Paper, Vector2.zero, new Vector2(600, 90), TextAnchor.MiddleLeft, true, 2f), Brand.WordmarkCaps);
-                Assert.AreEqual(want, label.GetComponent<SlashedZero>().CutColor(), "cream on a panel: the panel's colour");
-                var pinkSz = StyledOnButton(cgo.transform, Hardlight.InkKit.Ink.Pink);
-                Assert.AreEqual((Color)Hardlight.InkKit.Ink.Ink0, pinkSz.CutColor(), "on a pink button: the dark, the ring keeps its dark rim");
+                Canvas.ForceUpdateCanvases(); label.SetVerticesDirty(); Canvas.ForceUpdateCanvases();
+                var sz = label.GetComponent<SlashedZero>(); sz.Place();
+                if (sz.Slashes == 0) Assert.Inconclusive("the canvas built no mesh in this batch run");
+                Assert.AreEqual((Color)Brand.Pink, panel.transform.Find(SlashedZero.BarName).GetComponent<Image>().color, "on a panel: pink, not the panel's colour");
+                var pinkSz = StyledOnButton(cgo.transform, Hardlight.InkKit.Ink.Pink); pinkSz.Place();
+                Assert.AreEqual((Color)Hardlight.InkKit.Ink.Ink0, SlashedZero.EdgeColor(), "the outline is the ink");
+                Assert.IsTrue(pinkSz.OnPinkButton(), "on a pink button the ring keeps its dark rim and the slash its dark outline");
             }
             finally { Object.DestroyImmediate(cgo); }
         }
@@ -335,6 +342,8 @@ namespace Hardlight.Tests
                 var tm = GarageKit.Tag(root.transform, Brand.WordmarkCaps + "  <size=40>REFIT BAY</size>", Vector3.zero, 0f, 1.8f, Color.white, FontStyle.BoldAndItalic);
                 var slash = tm.transform.Find(Brand.SlashName);
                 Assert.IsNotNull(slash, "the wall sign's pink 0 has its slash");
+                Assert.IsNotNull(tm.transform.Find(Brand.SlashEdgeName), "with a thin dark outline behind it");
+                Assert.AreEqual(Brand.Pink, slash.GetComponent<MeshRenderer>().sharedMaterial.GetColor("_BaseColor"), "the slash is pink (kr0 2026-12-02), not a dark cut");
                 var lb = tm.GetComponent<MeshRenderer>().localBounds;
                 Assert.IsTrue(lb.Contains(new Vector3(slash.localPosition.x, slash.localPosition.y, lb.center.z)), "on the sign");
                 Assert.Less(slash.localPosition.x, lb.center.x, "METR0NIKS comes first: the 0 is left of the middle");

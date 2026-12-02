@@ -34,12 +34,14 @@ namespace Hardlight.Runtime.Ui
         LibCamFirst, LibCamNext, LibCamsBlind,                                   // side beats (GDD-D214 S7 juice): the first Liberation camera down, any later but the last (each time), the last ("they're blind"); LibCamFeel.Beat; words only from the lines file
         VaultRemind,                                                             // side beat (kr0 2026-12-01, 4cb4305d): a breachable vault is still shut and the local mech is hurt (under VaultHurtShare) or has gone VaultQuietSecs without a vault; at most VaultRemindMax a raid, VaultRemindGap apart; fallback words
         LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
+        FlScout, FlHuntCleared,                                                  // side beats (kr0 2026-12-02): First Light's Scout (open Netsight) and its hunt cleared (secure the area), Dz33, once a raid each; the hunt itself is silent (the strip carries the counts); words only from the lines file
         LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
         GetToUplink, InReach, Activated, JuggernautIncoming, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
         // GDD-D213: First Light's beats, Dz33, in story order (a later beat drops a waiting earlier one); each beat's line, its 30 s help line, the
         // HEAVY Miss count and the last line. Words only from the lines file (placeholders marked proposed until kr0 accepts the lore-writer's)
         TutMove, TutMoveHelp, TutJetDash, TutJetDashHelp, TutShoot, TutShootHelp, TutHeavy, TutHeavyMiss, TutHeavyHelp, TutBox, TutBoxHelp, TutDone,
+        BossWipeTip,                                                             // side beat (kr0 2026-12-02): an Uplink raid's Juggernaut touches down: kill it and the rest die with it (BossWipe), Spooky J; once a raid; words only from the lines file
     }
 
     public enum KrewSpeaker : byte { None, Dz33, Dao, SpookyJ }
@@ -152,7 +154,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.NetsightReady: case CommsBeat.GetToUplink: case CommsBeat.InReach: case CommsBeat.Activated: case CommsBeat.ZonePaused: return KrewSpeaker.Dz33;
                 case CommsBeat.Grown: case CommsBeat.ChargeDone: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownMax: return KrewSpeaker.Dao;
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
-                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.LowArmour: return KrewSpeaker.SpookyJ;
+                case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.BossWipeTip: case CommsBeat.LowArmour: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
                 case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: case CommsBeat.TicksAgain: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
@@ -160,7 +162,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
                 case CommsBeat.LibCamsNudge: case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
-                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
+                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: case CommsBeat.FlScout: case CommsBeat.FlHuntCleared: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
                 default: return KrewSpeaker.None;
             }
         }
@@ -323,6 +325,8 @@ namespace Hardlight.Runtime.Ui
                         return lb == CommsBeat.LibCamNext ? lb : Once(lb);
                     }
                 case HlEv.LibIncoming: { var h = HintFor(e.A); return h != CommsBeat.None ? h : CamsNudge(e.A); }   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
+                case HlEv.FlPhase: return e.A == (int)FlPhase.Scout ? Once(CommsBeat.FlScout) : CommsBeat.None;   // kr0 2026-12-02: First Light's SCOUT: open Netsight (the hunt's own phases say nothing: the strip carries them)
+                case HlEv.FlHuntCleared: return Once(CommsBeat.FlHuntCleared);
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
@@ -344,7 +348,11 @@ namespace Hardlight.Runtime.Ui
                     if (!Said(CommsBeat.TickLatched)) return Once(CommsBeat.TickLatched);
                     if (++ticksSince < TicksAgainEvery) return CommsBeat.None;
                     ticksSince = 0; return CommsBeat.TicksAgain;
-                case HlEv.EnemyLanded: return e.B == (int)EnemyKind.Boss && IsWarden(e.A) ? Once(CommsBeat.WardenLanded) : CommsBeat.None;   // GF-2: the Warden's touch-down
+                case HlEv.EnemyLanded:
+                    if (e.B != (int)EnemyKind.Boss) return CommsBeat.None;
+                    if (IsWarden(e.A)) return Once(CommsBeat.WardenLanded);
+                    // kr0 2026-12-02: an Uplink raid's Juggernaut fight (First Light and the other kinds have none): its death takes the rest with it
+                    return Raid != null && Raid.Spec != null && Raid.Spec.Kind == RaidKind.Uplink && Raid.Responses && IsJuggernaut(e.A) ? Once(CommsBeat.BossWipeTip) : CommsBeat.None;   // GF-2: the Warden's touch-down
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
                     if (e.B == (int)EnemyKind.Boss) return IsJuggernaut(e.A) ? Once(CommsBeat.JuggernautIncoming) : CommsBeat.None;
@@ -568,7 +576,8 @@ namespace Hardlight.Runtime.Ui
         /// the camera pips and the vault cards already show, so the card stays quiet for them (their lines stay in the file).</summary>
         public static bool Quiet(CommsBeat b, Raid r)
             => r != null && r.Spec != null && r.Spec.Kind == RaidKind.Liberation
-               && (b == CommsBeat.LibCamFirst || b == CommsBeat.LibCamNext || b == CommsBeat.VaultNearby || b == CommsBeat.VaultCameras
+               && ((r.FlOn && (b == CommsBeat.LibCamsBlind || b == CommsBeat.LibCamsNudge || b == CommsBeat.TutDone))   // kr0 2026-12-02: First Light's hunt is silent (the strip counts); FlScout says what TutDone would
+                   || b == CommsBeat.LibCamFirst || b == CommsBeat.LibCamNext || b == CommsBeat.VaultNearby || b == CommsBeat.VaultCameras
                    || b == CommsBeat.VaultCracked || b == CommsBeat.VaultSealed || b == CommsBeat.VaultRemind);
 
         /// Builds the card under the HUD's combat root (top-left anchored at At).

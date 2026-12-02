@@ -21,7 +21,7 @@ namespace Hardlight.Tests
             /// nudges: false marks every training nudge seen, so a test of the card or a moment tip is not interrupted by one.
             public Rig(bool nudges = false)
             {
-                TipSettings.ResetAll();
+                TipSettings.ResetAll(); TipNudges.ControlNudges = nudges;   // the control nudges are off outside First Light (desk 3fd17365); these tests turn them on
                 if (!nudges) for (var id = TipId.Move; id <= TipId.NetsightCast; id++) TipSettings.MarkSeen(TipNudges.IdName(id));
                 Raid = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
                 Hud = HlHud.Create(); Hud.TipDt = 0.05f;
@@ -31,7 +31,7 @@ namespace Hardlight.Tests
             }
             public void Tick(float dt = 0.1f) { for (int i = 0; i < Mathf.Max(1, Mathf.RoundToInt(dt / 0.05f)); i++) Hud.Tick(Raid, 0, Cam, Vector3.zero, false); }
             public void Settle() { for (int i = 0; i < 60; i++) Hud.Tick(Raid, 0, Cam, Vector3.zero, false); }
-            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); TipSettings.ResetAll(); }
+            public void Dispose() { Object.DestroyImmediate(Hud.gameObject); Object.DestroyImmediate(Cam.gameObject); TipSettings.ResetAll(); TipNudges.ControlNudges = false; }
         }
 
         [Test]

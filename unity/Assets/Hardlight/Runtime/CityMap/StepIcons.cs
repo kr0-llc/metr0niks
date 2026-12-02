@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Hardlight.Runtime.CityMap
 {
     // The icons of the game types (kr0 desk 3b8a25c6, 2026-12-02): one small white glyph per step kind, drawn here so they tint to any
-    // colour. Liberation a held zone (ring and core), Uplink a mast with its signal, Convoy a truck, Strike a blast star, Hold a block.
+    // colour. Liberation a held zone (ring and core), First Light a State camera (lens and beam), Uplink a mast with its signal, Convoy a truck, Strike a blast star, Hold a block.
     // The ? stop has no glyph: its chip prints the question mark. View only.
     public static class StepIcons
     {
@@ -41,6 +41,13 @@ namespace Hardlight.Runtime.CityMap
         {
             switch (k)
             {
+                case StepKind.FirstLight:   // kr0 2026-12-02: a State camera: a lens (ring and core) with its beam running down and to the right
+                    {
+                        float lens = Mathf.Max(RingAt(x, y, 0.34f, 0.64f, 0.2f, 0.055f), Circle(x, y, 0.34f, 0.64f, 0.08f));
+                        float along = x - 0.5f, centre = 0.64f - (x - 0.34f) * 0.85f, half = (x - 0.34f) * 0.3f;
+                        float beam = along > 0f && y > 0.03f ? Soft(Mathf.Abs(y - centre) - half) * Mathf.Clamp01(along * 14f) : 0f;
+                        return Mathf.Max(lens, beam * 0.9f);
+                    }
                 case StepKind.Liberation: return Mathf.Max(RingAt(x, y, 0.5f, 0.5f, 0.38f, 0.055f), Circle(x, y, 0.5f, 0.5f, 0.17f));
                 case StepKind.Uplink:   // a mast: a tapering tower, a beacon on top and two signal arcs
                     {
@@ -61,7 +68,7 @@ namespace Hardlight.Runtime.CityMap
         }
 
         /// The short name under an icon.
-        public static string Caption(StepKind k) => k == StepKind.Liberation ? "LIBERATE" : k == StepKind.Uplink ? "UPLINK" : k == StepKind.Convoy ? "CONVOY" : k == StepKind.Strike ? "STRIKE" : k == StepKind.Unknown ? "STOP" : "HOLD";
+        public static string Caption(StepKind k) => k == StepKind.FirstLight ? "FIRST LIGHT" : k == StepKind.Liberation ? "LIBERATE" : k == StepKind.Uplink ? "UPLINK" : k == StepKind.Convoy ? "CONVOY" : k == StepKind.Strike ? "STRIKE" : k == StepKind.Unknown ? "STOP" : "HOLD";
 
         /// The boss portrait under Resources for a district's guard (null when none is built).
         public static string PortraitName(OpBoss b) => b == OpBoss.Warden ? "warden" : b == OpBoss.SniperTeam || b == OpBoss.SniperTeamLarge ? "sniper" : "juggernaut";

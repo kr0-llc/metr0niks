@@ -27,7 +27,7 @@ namespace Metr0niks.Core
         public int Streak(float now) => now - last <= Window ? streak : 0;
 
         /// The keys of the lines for what the map has selected, most specific first; the useful lines are every listed set in this order.
-        /// Garage: "garage". Orbit: "op.N", "op". District (or deploying): the viewed step's kind ("liberation", "uplink" then "uplink.N",
+        /// Garage: "garage". Orbit: "op.N", "op". District (or deploying): the viewed step's kind ("firstlight", "liberation", "uplink" then "uplink.N",
         /// "sabotage", "convoy", "stop"); a kind with no lines of its own (Hold, or a key missing from the file) falls back to its op's (Click).
         public static string[] KeysFor(CityMapState m)
         {
@@ -39,6 +39,7 @@ namespace Metr0niks.Core
             switch (k)
             {
                 case StepKind.Liberation: return new[] { "liberation" };
+                case StepKind.FirstLight: return new[] { "firstlight" };   // kr0 2026-12-02: the onboarding mission's own lines (drafts; the lore-writer owns the words)
                 case StepKind.Uplink: return new[] { "uplink", "uplink." + m.District };
                 case StepKind.Strike: return new[] { "sabotage" };   // GDD-D151: the Strike mission reads Sabotage
                 case StepKind.Convoy: return new[] { "convoy" };

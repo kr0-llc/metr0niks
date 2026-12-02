@@ -45,6 +45,9 @@ namespace Hardlight.Runtime.Ui
         public const float BoxDelay = 1.2f;
         // P2 (DP-6): the cameras are named from wave 1 while they stand (the pips beside the segments count them)
         public const string HoldBlock3 = HoldBlock + " · 3 CAMERAS", HoldBlock2 = HoldBlock + " · 2 CAMERAS", HoldBlock1 = HoldBlock + " · 1 CAMERA";
+        // kr0 2026-12-02: First Light's hunt. The line is the counts left ("DESTROY 3 CAMERAS · 2 DRONES", 28 characters at most); the six camera pips under it
+        // show how many of the six are down. SECURE THE AREA is the zone (the waves), as before.
+        public const string CheckNetsight = "CHECK NETSIGHT", SecureArea = "SECURE THE AREA";
         public const int MaxChars = 28;
 
         // ---- layout, canvas px at the 1920 x 1080 reference (HlHud's scaler expands, so 1280 x 720 is the same canvas)
@@ -100,9 +103,36 @@ namespace Hardlight.Runtime.Ui
             return r.Spec.Kind == RaidKind.Liberation ? LibLine(r) : UplinkLine(r);
         }
 
+        /// <summary>kr0 2026-12-02: First Light's own line for its Scout, Hunt and Waves phases (pure; null for Training, whose beats TutLine speaks, for Extract,
+        /// whose prompt is LIBERATED, and for any raid that is not First Light).</summary>
+        public static string FirstLightText(Raid r)
+        {
+            if (r == null || !r.FlOn || r.Liberated) return null;
+            switch (r.FlPhase)
+            {
+                case FlPhase.Scout: return CheckNetsight;
+                case FlPhase.Hunt: return HuntLine(r.FlCamsLeft, r.FlDronesLeft);
+                case FlPhase.Waves:
+                    if (!r.LibStarted) return SecureArea;
+                    if (r.LibHeld) return StateIn;
+                    if (LibCapped(r)) return ClearWave;
+                    if (r.LibInside == 0 && r.Breather <= 0f) return GetIn;
+                    return SecureArea;
+                default: return null;
+            }
+        }
+
+        /// "DESTROY 3 CAMERAS · 2 DRONES": what is left of the hunt; one of the two once the other is done (28 characters at most).
+        public static string HuntLine(int cams, int drones)
+        {
+            string c = cams <= 0 ? null : cams + (cams == 1 ? " CAMERA" : " CAMERAS"), d = drones <= 0 ? null : drones + (drones == 1 ? " DRONE" : " DRONES");
+            return c != null && d != null ? "DESTROY " + c + " · " + d : "DESTROY " + (c ?? d ?? "THE STATE");
+        }
+
         static string LibLine(Raid r)
         {
             if (r.TutActive) return TutLine(r);   // GDD-D213: First Light's beats
+            var fl = FirstLightText(r); if (fl != null) return fl;
             if (r.Liberated) return Liberated;
             if (r.LibCamsWait) return BreakCams;   // GDD-D214 (4): the sim's own wait (S7 review minor 5); the count is the camera pips beside the bar (D211: no count in the line)
             if (!r.LibStarted) return GetIn;
@@ -195,6 +225,12 @@ namespace Hardlight.Runtime.Ui
                 }
                 return o;
             }
+            if (r.FlOn && r.FlPhase == FlPhase.Hunt)   // kr0 2026-12-02: a pip per State camera, lit once it is down
+            {
+                o.Kind = ReadoutKind.Pips; o.Count = Mathf.Max(1, r.FlCamsTotal); o.Lit = Mathf.Clamp(r.FlCamsTotal - r.FlCamsLeft, 0, o.Count);
+                return o;
+            }
+            if (r.FlOn && r.FlPhase == FlPhase.Scout) return o;   // nothing to count yet
             if (r.Spec.Kind == RaidKind.Liberation)
             {
                 o.Kind = ReadoutKind.Segments; o.Count = r.LibSegmentsTotal;

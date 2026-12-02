@@ -19,7 +19,7 @@ namespace Hardlight.Tests
         static void ToUndercityUplink(Metr0niks.Core.Campaign c)
         {
             Assert.IsNull(c.StartOp(Metr0niks.Core.Ops.FirstLight));
-            Assert.IsNull(c.CompleteRaid(new Metr0niks.Core.RaidResult { MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = Metr0niks.Core.Ops.FirstLight, OpStep = 0, Kind = Metr0niks.Core.StepKind.Liberation }));
+            Assert.IsNull(c.CompleteRaid(new Metr0niks.Core.RaidResult { MaxArmor = 100f, ArmorEnd = c.MaxArmorNow(), Present = true, OpId = Metr0niks.Core.Ops.FirstLight, OpStep = 0, Kind = Metr0niks.Core.StepKind.FirstLight }));
             Assert.IsNull(c.LeaveRestStop());
         }
         HlRunner run; HlGame game;

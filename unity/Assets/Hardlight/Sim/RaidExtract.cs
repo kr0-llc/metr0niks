@@ -290,7 +290,9 @@ namespace Hardlight.Sim
             relaysActivated();   // GDD-D167 (AH-5): the relay sites go quiet and call nothing more
             cancelResponses();   // GDD-D209 (EX-4): every splice response not landed yet is cancelled (the living count inside wave 5's cap)
             Emit(HlEv.Activated, q.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ZoneGrowTime);
+            bossOpening = Responses;   // kr0 2026-12-02: the boss stage's roster takes no Crackdown extra mobs (RaidCrackdown.BossFightUp)
             beginWave(Rules.Waves.Length);   // GDD-D228 (2): in an Uplink raid the boss stage (beginBossStage), no wave
+            bossOpening = false;
             stageLanding();
         }
 

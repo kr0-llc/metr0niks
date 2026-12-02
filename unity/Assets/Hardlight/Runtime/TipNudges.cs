@@ -62,6 +62,9 @@ namespace Hardlight.Runtime
 
         /// GDD-D245: what the control-hint icons read: the legs dash, the jets and dash used so far.
         public bool CanDash => canDash; public bool Jetted => jetted; public bool Dashed => dashed;
+        /// kr0 2026-12-02 (desk 3fd17365, GDD-D245): outside First Light's training there are no key hint pills: the move, fire, heavy and jump-dash nudges are off.
+        /// Tests of the clocks set this on.
+        public static bool ControlNudges = false;
         public bool Enabled = true, Hidden;
         public TipId? CurrentId => Hidden || !Enabled ? null : current;
         public string Current => CurrentId.HasValue ? TextOf(current.Value) : null;
@@ -153,10 +156,10 @@ namespace Hardlight.Runtime
             while (moments.Count > 0) { var mo = moments.Dequeue(); if (krew[(int)mo]) continue; Show(mo, MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
             // each branch falls through when its nudge is refused (seen or used), so a spent one never blocks the rest
-            if (!v.Training && idle >= IdleMove && Offer(TipId.Move)) { }
-            else if (!v.Training && enemyT >= FireAfter && Offer(TipId.Fire)) { }
-            else if (!v.Training && hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
-            else if (!v.Training && canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
+            if (ControlNudges && !v.Training && idle >= IdleMove && Offer(TipId.Move)) { }
+            else if (ControlNudges && !v.Training && enemyT >= FireAfter && Offer(TipId.Fire)) { }
+            else if (ControlNudges && !v.Training && hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
+            else if (ControlNudges && !v.Training && canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
             else if (quietT >= TraceAfter && Offer(TipId.Trace)) { }
             else if (bwT >= NetsightAfter && Offer(TipId.Netsight)) { }
         }

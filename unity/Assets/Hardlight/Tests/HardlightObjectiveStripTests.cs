@@ -512,9 +512,10 @@ namespace Hardlight.Tests
         {
             var r = Training(TutStep.Move);
             Assert.AreEqual(-1, ObjectiveStrip.Readout(r).Cams);
-            r.SkipTutorial();
-            Assert.AreEqual(3, ObjectiveStrip.Readout(r).Cams);
-            Assert.AreEqual(ObjectiveStrip.GetIn, ObjectiveStrip.Line(r), "the plain Liberation's line after the beats");
+            r.SkipTutorial(); Run(r, 0.1f);
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase);
+            Assert.AreEqual(ReadoutKind.None, ObjectiveStrip.Readout(r).Kind, "kr0 2026-12-02: SCOUT counts nothing; the hunt's pips are the six cameras");
+            Assert.AreEqual(ObjectiveStrip.CheckNetsight, ObjectiveStrip.Line(r), "First Light's next line after the beats: check Netsight");
         }
     }
 }

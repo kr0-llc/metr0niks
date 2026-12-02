@@ -24,6 +24,7 @@ namespace Hardlight.Tests.QA
         public static RaidSpec SpecFor(Stamp s)
         {
             var def = Ops.Get(s.OpId);
+            if (def != null && s.Kind == StepKind.FirstLight) return RaidSpec.FirstLightMission(s.Alert);   // kr0 2026-12-02
             if (def != null && s.Kind == StepKind.Liberation) return RaidSpec.Liberation(s.Alert);
             if (def == null || def.District != DistrictId.FoundryBelt) return null;
             switch (s.Kind)

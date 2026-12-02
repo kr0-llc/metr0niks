@@ -12,6 +12,15 @@ namespace Hardlight.Tests
     public class HardlightTipNudgeTests
     {
         const float Dt = 0.05f;
+        [SetUp] public void On() { TipNudges.ControlNudges = true; }
+        [TearDown] public void Off() { TipNudges.ControlNudges = false; }
+
+        [Test] public void ControlNudges_AreOffByDefault_OutsideFirstLight()
+        {
+            TipNudges.ControlNudges = false;
+            var s = New(); Run(s, V(moving: false, enemy: true), 40f);
+            Assert.IsNull(s.CurrentId, "no move, fire, heavy or jump-dash pill outside the training (desk 3fd17365)");
+        }
         static HlEvent Ev(HlEv t, int a = 0, int b = 0) => new HlEvent { Type = t, A = a, B = b };
         static TipNudges New(Loadout l = null, bool enabled = true, ICollection<string> seen = null, System.Action<string> mark = null) =>
             new TipNudges(l ?? Loadout.Starter(), 0, enabled, seen, mark);

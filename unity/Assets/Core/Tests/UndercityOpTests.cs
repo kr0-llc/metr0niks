@@ -24,10 +24,10 @@ namespace Metr0niks.Core.Tests
         static string Extract(Campaign c, float armourEnd = 60f, int scrap = 0) => c.CompleteRaid(Out(c, armourEnd, scrap));
         static Campaign AtUplink() { var c = Started(); Assert.IsNull(Extract(c)); Assert.IsNull(c.LeaveRestStop()); return c; }
 
-        [Test] public void TheOp_StartsAtTheLiberation()
+        [Test] public void TheOp_StartsAtFirstLight()
         {
             var c = Started();
-            Assert.AreEqual(Liberation, c.Progress.Step); Assert.AreEqual(StepKind.Liberation, c.CurrentStep); Assert.IsNull(c.Save.Validate(P));
+            Assert.AreEqual(Liberation, c.Progress.Step); Assert.AreEqual(StepKind.FirstLight, c.CurrentStep); Assert.IsNull(c.Save.Validate(P));
         }
 
         [Test] public void ALiberationExtract_GoesOnToTheStop_AndSavesThere()
@@ -96,7 +96,7 @@ namespace Metr0niks.Core.Tests
                 kinds.Add(c.CurrentStep.Value);
                 if (c.AtRestStop) Assert.IsNull(c.LeaveRestStop()); else Assert.IsNull(Extract(c));
             }
-            CollectionAssert.AreEqual(new[] { StepKind.Liberation, StepKind.Unknown, StepKind.Uplink }, kinds);
+            CollectionAssert.AreEqual(new[] { StepKind.FirstLight, StepKind.Unknown, StepKind.Uplink }, kinds);
         }
 
         [Test] public void TheLiberation_DrawsNoTwist()
