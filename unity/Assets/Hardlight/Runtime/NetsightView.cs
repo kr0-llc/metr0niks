@@ -191,7 +191,7 @@ namespace Hardlight.Runtime
             Map.SetCastSlots(Ui.PlayerWords.CastSlots(LocalMech != null ? LocalMech.Loadout : null));
             DrawHandFootprints(phase);
             DrawLivePowers(phase, t);
-            DrawHazards(phase);   // GDD-D206 GF-4: the crew hazards and the Decoy / Blackout overlap note (NetsightView.Hazards.cs)
+            if (!raid.FlFirstLook) DrawHazards(phase);   // GDD-D206 GF-4: the crew hazards and the Decoy / Blackout overlap note (NetsightView.Hazards.cs)
             DrawExtract(cam, phase);
             // the range line from the casting mech to the cursor
             if (runner != null && runner.LocalIdx < raid.Mechs.Count && !raid.Mechs[runner.LocalIdx].Dead)
@@ -302,7 +302,7 @@ namespace Hardlight.Runtime
 
         void DrawExtract(Camera cam, float phase)
         {
-            ExtractDrawn = raid.Phase != ExtractPhase.Waves || (raid.Spec != null && raid.Spec.Kind == RaidKind.Uplink);   // QA 2026-12-02: an Uplink raid shows its terminal and the distance from the drop
+            ExtractDrawn = !raid.FlFirstLook && (raid.Phase != ExtractPhase.Waves || (raid.Spec != null && raid.Spec.Kind == RaidKind.Uplink));   // kr0 2026-12-02: First Light's first Netsight look shows the cameras alone. QA 2026-12-02: an Uplink raid shows its terminal and the distance from the drop
             if (picto != null && picto.gameObject.activeSelf != ExtractDrawn) picto.gameObject.SetActive(ExtractDrawn);
             if (!ExtractDrawn) return;
             var p = new Vector3(raid.ExtractX, raid.ExtractY + 0.9f, raid.ExtractZ);

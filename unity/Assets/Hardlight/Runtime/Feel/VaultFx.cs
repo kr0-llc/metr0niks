@@ -352,6 +352,13 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < raid.LibCameras.Count; i++) libCamViews.Add(MakeCam(raid, raid.LibCameras[i], lz));
         }
 
+        // kr0 2026-12-02: First Light's cameras stand in the world only once the hunt begins (Raid.LibCamsShown), like their markers.
+        static void ShowLibCam(CamView cv, Raid raid)
+        {
+            var g = cv.Body.parent.gameObject; bool on = raid.LibCamsShown;
+            if (g.activeSelf != on) g.SetActive(on);
+        }
+
         // The counters as they stand now: nothing before this frame is played.
         void TakeCounters(Raid raid)
         {
@@ -482,6 +489,7 @@ namespace Hardlight.Runtime.Feel
                     for (int i = 0; i < libCamViews.Count && i < raid.LibCameras.Count; i++)
                     {
                         var cv = libCamViews[i];
+                        ShowLibCam(cv, raid);
                         if (raid.LibCameras[i].Broken && !cv.Broken) Break(cv, true);
                         cv.Cone.enabled = !cv.Broken;
                         if (!cv.Broken) cv.Body.rotation = Quaternion.Euler(cv.Pitch, cv.Yaw + VaultFeel.LibSweep(now, cv.Index, FeelSettings.Reduced), 0f);
@@ -520,6 +528,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < libCamViews.Count && i < raid.LibCameras.Count; i++)   // GDD-D214: no cone (it watches the whole block), a droop once broken
             {
                 var cv = libCamViews[i];
+                ShowLibCam(cv, raid);
                 if (raid.LibCameras[i].Broken && !cv.Broken) Break(cv, true);
                 cv.Cone.enabled = !cv.Broken;   // kr0 2026-12-02: the beam sweeps until the camera falls (decoration: the sim reads none of it)
                 if (!cv.Broken) cv.Body.rotation = Quaternion.Euler(cv.Pitch, cv.Yaw + VaultFeel.LibSweep(now, cv.Index, FeelSettings.Reduced), 0f);

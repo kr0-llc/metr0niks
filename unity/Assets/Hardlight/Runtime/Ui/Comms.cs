@@ -33,7 +33,7 @@ namespace Hardlight.Runtime.Ui
         VaultRemind,                                                             // side beat (kr0 2026-12-01, 4cb4305d): a breachable vault is still shut and the local mech is hurt (under VaultHurtShare) or has gone VaultQuietSecs without a vault; at most VaultRemindMax a raid, VaultRemindGap apart; fallback words
         LowArmour,                                                               // side beat (P2, DP-2): the local mech first under Feel.LowArmour.Share this raid, Spooky J; words only from the lines file (a draft until kr0 picks)
         FlSnipers,                                                               // side beat (kr0 2026-12-02): First Light's hunt, two cameras left and snipers drop in, Spooky J, once a raid
-        FlScout, FlHuntCleared,                                                  // side beats (kr0 2026-12-02): First Light's Scout (open Netsight) and its hunt cleared (secure the area), Dz33, once a raid each; the hunt itself is silent (the strip carries the counts); words only from the lines file
+        FlScout, FlCams, FlHuntCleared,                                                // side beats (kr0 2026-12-02): First Light's Scout (open Netsight) and its hunt cleared (secure the area), Dz33, once a raid each; the hunt itself is silent (the strip carries the counts); words only from the lines file
         LibWave1Hint, LibWave2Hint,                                              // side beats (GDD-D242 (3)): First Light's waves 1 and 2 as each is called (HlEv.LibIncoming), one lesson each, Dz33; words only from the lines file ([Draft] until kr0 picks)
         GetToUplink, InReach, Activated, Grown, ZonePaused, ChargeDone,
         OverclockFirst,                                                          // side beat (GDD-D189): the first Overclock a pilot ever takes on this device (the tips seen set), Spooky J
@@ -159,7 +159,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
                 case CommsBeat.LibCamsNudge: case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
-                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: case CommsBeat.FlScout: case CommsBeat.FlHuntCleared: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
+                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: case CommsBeat.FlScout: case CommsBeat.FlCams: case CommsBeat.FlHuntCleared: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
                 default: return KrewSpeaker.None;
             }
         }
@@ -323,6 +323,7 @@ namespace Hardlight.Runtime.Ui
                     }
                 case HlEv.LibIncoming: { var h = HintFor(e.A); return h != CommsBeat.None ? h : CamsNudge(e.A); }   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
                 case HlEv.FlPhase: return e.A == (int)FlPhase.Scout ? Once(CommsBeat.FlScout) : CommsBeat.None;   // kr0 2026-12-02: First Light's SCOUT: open Netsight (the hunt's own phases say nothing: the strip carries them)
+                case HlEv.FlNetsightOpened: return Once(CommsBeat.FlCams);   // kr0 2026-12-02: the first Netsight look: "There they are! Leave Netsight and get going!"
                 case HlEv.FlHuntCleared: return Once(CommsBeat.FlHuntCleared);
                 case HlEv.FlSnipers: return Once(CommsBeat.FlSnipers);
                 case HlEv.Activated: return Once(CommsBeat.Activated);

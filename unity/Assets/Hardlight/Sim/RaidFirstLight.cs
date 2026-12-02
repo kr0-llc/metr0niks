@@ -32,7 +32,7 @@ namespace Hardlight.Sim
         public const int Snipers = 2;                // ... two of them (three with two or more pilots)
         public const float SniperFromZone = 60f, SniperFromDrop = 60f;   // ... never within this of the zone's centre or of where the pilot dropped
         public const float VaultCamLo = 10f, VaultCamHi = 28f;   // kr0 2026-12-02: camera 0 stands this far (in plan) from a band-2 vault's door, so the hunt shows the pilot a vault
-        public const float ScoutMax = 20f;           // SCOUT ends after this long if the pilot never opens Netsight
+        public const float ScoutMax = 60f;           // SCOUT ends after this long if the pilot never opens Netsight (kr0 2026-12-02: the big key hint stays up that long; the hunt then begins as before)
     }
 
     /// <summary>The First Light mission's phases (RaidFirstLight). Training: the beats (RaidTutorial; absent without a tutorial). Scout: "check Netsight". Hunt: break the
@@ -72,8 +72,14 @@ namespace Hardlight.Sim
         public int FlDronesLeft { get { if (!LibFirstLight) return 0; int n = 0; foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) n++; return n; } }
         /// <summary>Patrol drones dropped at the hunt's start (0 before it).</summary>
         public int FlDronesTotal { get; private set; }
-        /// <summary>The pilot opened Netsight during SCOUT (else SCOUT ran out after FlTune.ScoutMax seconds).</summary>
+        /// <summary>The pilot opened Netsight during SCOUT (else SCOUT runs out after FlTune.ScoutMax seconds). From then on the six cameras show on the Netsight map alone.</summary>
         public bool FlNetsightSeen { get; private set; }
+        /// <summary>kr0 2026-12-02: SCOUT, Netsight opened once: the map's first look. Only the six cameras and the pilots show on it; nothing is spawned yet. The hunt begins when it closes.</summary>
+        public bool FlFirstLook => LibFirstLight && FlPhase == FlPhase.Scout && FlNetsightSeen;
+        /// <summary>The hunt has begun: the cameras show in the world, on the radar and on the map, and can be hit (Raid.LibCamsShown).</summary>
+        public bool FlCamsRevealed => LibFirstLight && FlPhase >= FlPhase.Hunt;
+        /// <summary>The cameras are on the Netsight map: from the first look on, or once revealed.</summary>
+        public bool LibCamsOnMap => LibCamsShown || FlFirstLook;
         /// <summary>Seconds in SCOUT so far.</summary>
         public float FlScoutT { get; private set; }
         /// <summary>The tick the hunt was cleared (-1 not yet) and the tick HUNT began (-1 not yet).</summary>
@@ -177,8 +183,15 @@ namespace Hardlight.Sim
                 case FlPhase.Scout:
                 {
                     FlScoutT += dt;
-                    foreach (var q in Mechs) if (!q.Dead && q.InMap) FlNetsightSeen = true;
-                    if (FlNetsightSeen || FlScoutT >= FlTune.ScoutMax) flEnter(FlPhase.Hunt);
+                    bool open = false;
+                    foreach (var q in Mechs) if (!q.Dead && q.InMap) open = true;
+                    if (!FlNetsightSeen && open)
+                    {   // kr0 2026-12-02: the first look: the cameras light up on the map (nothing else), Dz33 says leave; nothing has spawned and nothing does while it is open
+                        FlNetsightSeen = true;
+                        Emit(HlEv.FlNetsightOpened, LibCameras.Count, 0, LibX, LibY, LibZ);
+                    }
+                    else if (FlNetsightSeen && !open) flEnter(FlPhase.Hunt);   // closed again: the hunt
+                    else if (!FlNetsightSeen && FlScoutT >= FlTune.ScoutMax) flEnter(FlPhase.Hunt);   // never opened: the hunt after the fallback
                     break;
                 }
                 case FlPhase.Hunt:

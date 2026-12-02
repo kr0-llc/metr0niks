@@ -438,11 +438,13 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.LibContests(w));
         }
 
-        [Test] public void TheCameras_ShowOnlyOnceTheBeatsEnd()
+        [Test] public void TheCameras_ShowOnlyOnceTheNetsightLookIsOver()
         {
             var r = Tut(); Step(r, default);
             Assert.IsFalse(r.LibCamsShown);
-            r.SkipTutorial();
+            r.SkipTutorial(); Step(r, default);
+            Assert.IsFalse(r.LibCamsShown, "kr0 2026-12-02: not in Scout either");
+            RevealCams(r);
             Assert.IsTrue(r.LibCamsShown);
         }
 
@@ -556,8 +558,17 @@ namespace Hardlight.Tests
             var r = Tut(); Step(r, default);
             r.DevLibCamBreak();
             Assert.AreEqual(0, r.LibCamsBroken);
-            r.SkipTutorial(); r.DevLibCamBreak(0);
+            r.SkipTutorial(); Step(r, default); r.DevLibCamBreak(0);
+            Assert.AreEqual(0, r.LibCamsBroken, "kr0 2026-12-02: nor in Scout, before Netsight has been looked at");
+            RevealCams(r); r.DevLibCamBreak(0);
             Assert.AreEqual(1, r.LibCamsBroken);
+        }
+
+        // First Light, after the beats: Scout, Netsight open (the look), Netsight closed (the hunt).
+        static void RevealCams(Raid r)
+        {
+            var m = r.Mechs[0]; var net = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, PilotInput.Netsight);
+            Step(r, net); Step(r, net); Step(r, default); Step(r, default);
         }
     }
 }

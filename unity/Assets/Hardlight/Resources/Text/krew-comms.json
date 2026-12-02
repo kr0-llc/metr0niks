@@ -631,6 +631,20 @@
       ]
     },
     {
+      "event": "FlCams",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.fl-cams",
+      "note": "kr0 2026-12-02, his exact words: the first Netsight look in First Light, the six cameras lit on the map; once a raid",
+      "variants": [
+        "There they are! Leave Netsight and get going!"
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
       "event": "FlSnipers",
       "speaker": "spooky-j",
       "proposed": true,

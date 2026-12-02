@@ -54,8 +54,8 @@ namespace Hardlight.Runtime.Ui
             return raid.Cameras.Count > 0 ? NetsightScreen.LegendRow.Vault | NetsightScreen.LegendRow.Camera : NetsightScreen.LegendRow.Vault;
         }
 
-        /// kr0 2026-12-02: First Light's hunt shows its six State cameras on the map (Scout on, Raid.LibCamsShown), until the waves are called.
-        public static bool FirstLightCams(Raid raid) => raid != null && raid.FlOn && raid.FlPhase >= FlPhase.Scout && raid.FlPhase <= FlPhase.Hunt && raid.LibCamsShown && raid.LibCameras.Count > 0;
+        /// kr0 2026-12-02: First Light's hunt shows its six State cameras on the map (from the first Netsight look on, Raid.LibCamsOnMap), until the waves are called.
+        public static bool FirstLightCams(Raid raid) => raid != null && raid.FlOn && raid.FlPhase >= FlPhase.Scout && raid.FlPhase <= FlPhase.Hunt && raid.LibCamsOnMap && raid.LibCameras.Count > 0;
         /// The camera legend row's words for this raid.
         public static string CameraWords(Raid raid) => raid != null && raid.FlOn ? FirstLightCameraWords : CameraLegendWords;
 
@@ -124,6 +124,9 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// Draws every vault, camera, chevron and ping (called by NetsightScreen.DrawMarkers while the map is open).
+        /// kr0 2026-12-02: First Light's first Netsight look draws the six cameras and nothing else of the vaults.
+        public void DrawCamsOnly(Raid raid) { Hide(); DrawLibCams(raid); }
+
         public void Draw(Raid raid, int localIdx, float now)
         {
             var vs = raid != null ? raid.Vaults : null;
@@ -212,7 +215,7 @@ namespace Hardlight.Runtime.Ui
                 Vector2 q = default;
                 // kr0 2026-12-02: in First Light a broken camera stays on the map, dimmed and small, so the pilot counts what is left (the strip says 3/6)
                 bool broken = i < ls.Count && ls[i].Broken;
-                bool on = i < ls.Count && (!broken || FirstLightCams(raid)) && !raid.Liberated && raid.LibCamsShown && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
+                bool on = i < ls.Count && (!broken || FirstLightCams(raid)) && !raid.Liberated && raid.LibCamsOnMap && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
                 Set(libDots[i].gameObject, on);
                 if (!on) continue;
                 libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = broken ? Grey : CamRed; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * (broken ? 0.9f : 1.25f);

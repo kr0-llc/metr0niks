@@ -90,8 +90,8 @@ namespace Hardlight.Sim
         public float TutBoxReach => TutTune.BoxReach * (TutStage == TutStep.Box && TutEased ? TutTune.EaseReach : 1f);
         /// <summary>The box's splice point (the hold's line ends here).</summary>
         public float TutBoxPointY => TutBoxY + RelaySites.RelayMid;
-        /// <summary>GDD-D213 (2): the State's cameras show once the box is spliced (or with no training at all, or skipped).</summary>
-        public bool LibCamsShown => !TutOn || TutStage == TutStep.Done;
+        /// <summary>GDD-D213 (2): a Liberation's State cameras show once the box is spliced (or with no training at all, or skipped); First Light's (kr0 2026-12-02) once the hunt begins, after the Netsight look: in the world, on the radar, hittable.</summary>
+        public bool LibCamsShown => LibFirstLight ? FlCamsRevealed : !TutOn || TutStage == TutStep.Done;
         /// <summary>The beat's target now (the views' marker): the move mark, the nearest tutorial drone, the walker, the box. False when none.</summary>
         public bool TutTarget(out float x, out float y, out float z)
         {

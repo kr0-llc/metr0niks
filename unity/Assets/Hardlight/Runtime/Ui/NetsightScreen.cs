@@ -463,6 +463,7 @@ namespace Hardlight.Runtime.Ui
         {
             float now = Time.unscaledTime;
             int k = 0;
+            bool look = raid.FlFirstLook;   // kr0 2026-12-02: First Light's first Netsight look: the pilots and the six cameras, nothing else on the map
             foreach (var m in raid.Mechs)
             {
                 if (m.Dead) continue;
@@ -484,7 +485,7 @@ namespace Hardlight.Runtime.Ui
             k = 0;
             foreach (var e in raid.Enemies)
             {
-                if (!e.Alive || !OnTheMap(e)) continue;
+                if (look || !e.Alive || !OnTheMap(e)) continue;
                 var mk = Get(foes, k++, e.Id, now);
                 int kind = (int)e.Kind;      // 0 drone, 1 walker; the roster packs add 2 sniper, 3 tick, 4 bulwark, 5 boss (read by number so this view does not need them to build)
                 bool heavy = kind == 1 || kind == 2 || kind == 4 || kind == 5, roster = kind >= 2;
@@ -505,6 +506,7 @@ namespace Hardlight.Runtime.Ui
             k = 0;
             foreach (var o in raid.Pods)
             {
+                if (look) break;
                 var mk = Get(pods, k++, o.Id, now);
                 Place(mk, new Vector3(o.X, o.Y + 3f, o.Z), 40f, PodCyan, now);
                 mk.Icon.sprite = NetsightArt.Crate();
@@ -519,15 +521,16 @@ namespace Hardlight.Runtime.Ui
             k = 0;
             foreach (var d in raid.Decoys)
             {
+                if (look) break;
                 var mk = Get(holos, k++, 2000 + k, now);
                 Place(mk, new Vector3(d.X, d.Y + 12f, d.Z), 52f, CrewPink, now);
                 mk.Icon.sprite = NetsightArt.MechHolo();
                 mk.Label.gameObject.SetActive(true); mk.Label.color = CrewPink; mk.Label.text = "DECOY  " + Mathf.CeilToInt(d.T) + "s";
             }
             Trim(holos, k);
-            int pings = DrawFlags(now);
-            vaults.Draw(raid, localIdx, now);
-            relays.Draw(raid, localIdx, now);
+            int pings = look ? 0 : DrawFlags(now);
+            if (look) { vaults.DrawCamsOnly(raid); relays.Hide(); }
+            else { vaults.Draw(raid, localIdx, now); relays.Draw(raid, localIdx, now); }
             if (camRowText != null) { string cw = NetsightVaults.CameraWords(raid); if (camRowText.text != cw) camRowText.text = cw; }
             ShowLegend(LegendFor(raid, pings) | NetsightVaults.LegendFor(raid) | NetsightRelays.LegendFor(raid));
         }

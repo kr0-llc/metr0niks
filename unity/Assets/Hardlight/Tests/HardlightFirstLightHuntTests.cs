@@ -84,19 +84,36 @@ namespace Hardlight.Tests
             Assert.AreEqual(FlPhase.Training, r.FlPhase); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Training));
             r.SkipTutorial(); seen = Run(r, 0.1f);
             Assert.AreEqual(FlPhase.Scout, r.FlPhase); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Scout));
-            Assert.IsTrue(r.LibCamsShown, "Netsight shows all six from Scout on"); Assert.AreEqual(6, r.LibCameras.Count);
+            Assert.IsFalse(r.LibCamsShown, "kr0 2026-12-02: no camera shows before Netsight opens"); Assert.AreEqual(6, r.LibCameras.Count); Assert.IsFalse(r.LibCamsOnMap);
             seen = Run(r, 0.1f, Net(r));
-            Assert.AreEqual(FlPhase.Hunt, r.FlPhase); Assert.IsTrue(r.FlNetsightSeen); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Hunt));
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "open: the hunt waits"); Assert.IsTrue(r.FlNetsightSeen); Assert.IsTrue(r.FlFirstLook);
+            Assert.AreEqual(1, Count(seen, HlEv.FlNetsightOpened)); Assert.IsTrue(r.LibCamsOnMap); Assert.IsFalse(r.LibCamsShown);
+            seen = Run(r, 0.1f);
+            Assert.AreEqual(FlPhase.Hunt, r.FlPhase, "closed: the hunt"); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Hunt)); Assert.IsTrue(r.LibCamsShown); Assert.IsFalse(r.FlFirstLook);
             r.DevFlClearHunt();
             Assert.AreEqual(FlPhase.Waves, r.FlPhase);
             r.DevLibJump(3); r.DevLibFill(1f); r.DevLibJump(3);
             Assert.AreEqual(FlPhase.Waves, r.FlPhase);
         }
 
-        [Test] public void Scout_RunsOutAfterTwentySeconds_WithoutNetsight()
+        [Test] public void Scout_SpawnsNothing_AndTheCamerasAreNotHittable_WhileNetsightIsOpen_EvenForAMinute()
+        {
+            var r = Train(); Run(r, 0.1f); r.SkipTutorial(); Run(r, 0.1f);
+            Assert.AreEqual(0, Patrols(r).Count); Assert.AreEqual(0, r.FlDronesTotal);
+            Run(r, 2f, Net(r));
+            Run(r, FlTune.ScoutMax + 5f, Net(r));
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "open for long: nothing begins");
+            Assert.AreEqual(0, Patrols(r).Count); Assert.AreEqual(0, r.FlDronesTotal); Assert.AreEqual(0, r.FlWalkersTotal); Assert.AreEqual(0, r.Pods.Count);
+            r.DevLibCamBreak(-1, 0); Assert.AreEqual(0, r.LibCamsBroken, "not hittable before the hunt");
+            Run(r, 0.1f);
+            Assert.AreEqual(FlPhase.Hunt, r.FlPhase); Assert.Greater(Patrols(r).Count, 0);
+            r.DevLibCamBreak(0, 0); Assert.AreEqual(1, r.LibCamsBroken, "hittable once the hunt began");
+        }
+
+        [Test] public void Scout_RunsOutAfterTheFallback_WithoutNetsight()
         {
             var r = Train(); Run(r, 0.1f); r.SkipTutorial(); Run(r, FlTune.ScoutMax - 1f);
-            Assert.AreEqual(FlPhase.Scout, r.FlPhase);
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase); Assert.AreEqual(0, Patrols(r).Count);
             Run(r, 2f);
             Assert.AreEqual(FlPhase.Hunt, r.FlPhase); Assert.IsFalse(r.FlNetsightSeen);
         }

@@ -217,7 +217,7 @@ namespace Hardlight.Runtime.Ui
             // State cameras: latched once any living mech has seen one (checked as the pulse crosses it)
             int nc = CamCount(r); if (nc > camSeen.Length) System.Array.Resize(ref camSeen, nc);   // the lists fill lazily (Raid.initVaults)
             LatchCams(r.Cameras, 0, r, me, grid, now, reduced);
-            if (r.Spec != null && r.Spec.Kind == RaidKind.Liberation) LatchCams(r.LibCameras, r.Cameras != null ? r.Cameras.Count : 0, r, me, grid, now, reduced);
+            if (r.Spec != null && r.Spec.Kind == RaidKind.Liberation && r.LibCamsShown) LatchCams(r.LibCameras, r.Cameras != null ? r.Cameras.Count : 0, r, me, grid, now, reduced);
         }
 
         void LatchCams(System.Collections.Generic.IReadOnlyList<VaultCamera> cs, int from, Raid r, Mech me, VoxelGrid grid, float now, bool reduced)
@@ -324,7 +324,7 @@ namespace Hardlight.Runtime.Ui
             else { SetOn(zone, false); SetOn(zonePip, false); }
             // State cameras once seen
             int c = 0; DrawCams(r.Cameras, 0, me, yaw, ref c);
-            if (lib) DrawCams(r.LibCameras, r.Cameras != null ? r.Cameras.Count : 0, me, yaw, ref c);
+            if (lib && r.LibCamsShown) DrawCams(r.LibCameras, r.Cameras != null ? r.Cameras.Count : 0, me, yaw, ref c);
             for (; c < MaxCams; c++) SetOn(cams[c], false);
         }
 

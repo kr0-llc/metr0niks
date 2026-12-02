@@ -18,9 +18,10 @@ namespace Hardlight.Tests
         static Raid Hunt(int seed = 77) { var r = new Raid(RaidSpec.FirstLightMission(1), seed, 1); r.Dev.God = true; return r; }
         static Raid Train(int seed = 77) { var r = new Raid(RaidSpec.FirstLightTraining(1), seed, 1); r.Dev.God = true; return r; }
 
-        static List<HlEvent> Run(Raid r, float secs)
+        static List<HlEvent> Run(Raid r, float secs, PilotInput? held = null)
         {
             var seen = new List<HlEvent>(); var inp = new PilotInput[r.Mechs.Count];
+            if (held.HasValue) inp[0] = held.Value;
             for (int t = 0, n = (int)Math.Round(secs * Hz); t < n && r.State == RaidState.Playing; t++) { r.Step(inp); seen.AddRange(r.Events); r.Events.Clear(); }
             return seen;
         }
@@ -95,7 +96,10 @@ namespace Hardlight.Tests
             var r = Train(); Run(r, 0.2f);
             Assert.IsFalse(NetsightVaults.FirstLightCams(r), "not during the training");
             r.SkipTutorial(); Run(r, 0.1f);
-            Assert.IsTrue(NetsightVaults.FirstLightCams(r)); Assert.AreEqual(6, r.LibCameras.Count);
+            Assert.IsFalse(NetsightVaults.FirstLightCams(r), "kr0 2026-12-02: not in Scout until Netsight has been opened"); Assert.IsFalse(r.FlFirstLook);
+            var m = r.Mechs[0]; Run(r, 0.1f, PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, PilotInput.Netsight));
+            Assert.IsTrue(r.FlFirstLook); Assert.IsTrue(NetsightVaults.FirstLightCams(r), "the first look lights the six"); Assert.AreEqual(6, r.LibCameras.Count);
+            Assert.IsTrue(NetsightVaults.FirstLightCams(r));
             Assert.AreEqual(NetsightVaults.FirstLightCameraWords, NetsightVaults.CameraWords(r));
             Assert.AreNotEqual(0, (int)(NetsightVaults.LegendFor(r) & NetsightScreen.LegendRow.Camera), "the legend names the camera mark");
             r.DevFlClearHunt();
@@ -120,6 +124,20 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.FlPhase, A = (int)FlPhase.Scout, B = 0 }));
             Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.FlPhase, A = (int)FlPhase.Hunt, B = (int)FlPhase.Scout }), "the hunt says nothing");
             Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.FlPhase, A = (int)FlPhase.Waves, B = (int)FlPhase.Hunt }));
+        }
+
+        [Test] public void FlCams_IsSaidOnce_OnTheFirstNetsightLook_WithKr0sWords()
+        {
+            var r = Train(); Run(r, 0.2f); r.SkipTutorial(); Run(r, 0.1f);
+            var m = r.Mechs[0]; var net = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, PilotInput.Netsight);
+            var ev = Run(r, 0.2f, net);
+            var p = new CommsPicker { Raid = r, LocalIdx = 0 };
+            int n = 0; foreach (var e in ev) if (p.Note(e) == CommsBeat.FlCams) n++;
+            Assert.AreEqual(1, n); foreach (var e in ev) if (p.Note(e) == CommsBeat.FlCams) n++;
+            Assert.AreEqual(1, n, "never twice");
+            var k = KrewLines.Load();
+            Assert.AreEqual(KrewSpeaker.Dz33, k.Speaker(CommsBeat.FlCams)); Assert.AreEqual(1, k.VariantCount(CommsBeat.FlCams));
+            Assert.AreEqual("There they are! Leave Netsight and get going!", k.Variant(CommsBeat.FlCams, 0));
         }
 
         [Test] public void FlHuntCleared_IsSaidOnce()
