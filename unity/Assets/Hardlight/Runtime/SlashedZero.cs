@@ -4,26 +4,20 @@ using UnityEngine.UI;
 
 namespace Hardlight.Runtime
 {
-    // kr0 2026-11-17: the pink 0 of a styled wordmark carries a slash so it reads as a zero (Brand.Style puts this on every styled UI Text).
-    // Neither display font has a slashed-zero glyph, so the slash is drawn: when the Text builds its mesh, this finds each glyph quad whose
-    // vertex colour is Brand pink (in a Brand-styled line the 0 is the only pink glyph; Outline copies carry the outline colour) and keeps
-    // its box; Place then lays an ink bar and a pink bar on it as two Images, from the glyph's lower left to its upper right. kr0 2026-11-23:
-    // the slash goes BEHIND the 0 ("the slash should be behind"; it read as a bean when drawn over the ring), so the bars are siblings placed
-    // just under the Text in its parent, not children, and the ring draws over them with the slash showing through the hole and poking past
-    // the top and bottom. They follow every layout, alignment and best-fit size, and the mesh is not touched.
-    // kr0 2026-11-30: on a pink button (TO METR0NIKS) the pink 0 vanished into the pink, so there the 0 gets a dark rim: ink copies of its
-    // glyph, offset in 8 directions by RimK of its height, drawn behind it (0.2: thinner was lost under the text outline). Only when the nearest Button's image is Brand pink; elsewhere the
-    // 0 stays as it was.
+    // kr0 2026-12-01: the 0 looks like the website's wordmark: a THICK pink ring cut by ONE thin diagonal in the background colour (it interrupts
+    // the ring; it is not a bar laid over it). The font's 0 is thin, so when the Text builds its mesh this finds each glyph quad whose vertex colour is
+    // Brand pink (in a Brand-styled line the 0 is the only pink glyph) and draws it again offset in 8 directions (RingK of its height): the ring thickens.
+    // Place then lays ONE Image, the cut, over it from the glyph's lower left to its upper right, as a sibling just above the Text, in the colour behind the
+    // text (the nearest opaque Image up the tree, else ink). On a pink button (TO METR0NIKS) the pink 0 would vanish into the pink, so there the ring keeps
+    // its dark rim (ink copies offset RimK, drawn behind it) and the cut is the dark. It follows every layout, alignment and best-fit size.
     [RequireComponent(typeof(Text))]
     public sealed class SlashedZero : BaseMeshEffect
     {
-        /// The ink edge round the pink bar, as a share of the bar's thickness on each side.
-        public const float EdgeK = 0.4f;
-        public const string InkName = "Slash ink", PinkName = "Slash";
+        public const string CutName = "Slash cut";
         static readonly Color32 PinkVert = Brand.Pink;
         static readonly List<UIVertex> stream = new List<UIVertex>();
         readonly List<Rect> zeros = new List<Rect>();
-        readonly List<RectTransform> bars = new List<RectTransform>();   // ink, pink, ink, pink, ...
+        readonly List<RectTransform> bars = new List<RectTransform>();   // one cut per 0
         bool dirty;
 
         /// The pink glyph boxes (Text-local units) the last mesh build found: one per styled 0. For tests.
@@ -32,7 +26,7 @@ namespace Hardlight.Runtime
         /// The dark rim's width as a share of the 0's height, and whether the last mesh build drew it (on a pink button only).
         public const float RimK = 0.2f;
         public bool Rimmed { get; private set; }
-        static readonly List<UIVertex> rim = new List<UIVertex>();
+        static readonly List<UIVertex> rim = new List<UIVertex>(), ring = new List<UIVertex>();
         static readonly Vector2[] RimDirs = { new Vector2(1, 0), new Vector2(-1, 0), new Vector2(0, 1), new Vector2(0, -1), new Vector2(0.7071f, 0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, -0.7071f) };
         /// True when this Text sits on a pink button (its nearest Button's image is Brand pink).
         public bool OnPinkButton() { var b = GetComponentInParent<Button>(true); var img = b != null ? b.targetGraphic as Image : null; return img != null && IsPink(img.color); }
@@ -44,7 +38,7 @@ namespace Hardlight.Runtime
             zeros.Clear(); dirty = true; Rimmed = false;
             if (!IsActive() || vh.currentVertCount == 0) return;
             stream.Clear(); vh.GetUIVertexStream(stream);
-            bool pinkButton = OnPinkButton(); rim.Clear();
+            bool pinkButton = OnPinkButton(); rim.Clear(); ring.Clear();
             for (int q = 0; q + 5 < stream.Count; q += 6)
             {
                 bool pink = true;
@@ -58,6 +52,8 @@ namespace Hardlight.Runtime
                 if (pink && x1 > x0 && y1 > y0)
                 {
                     zeros.Add(Rect.MinMaxRect(x0, y0, x1, y1));
+                    float rw = (y1 - y0) * Brand.RingK;
+                    foreach (var d in Brand.RingDirs) for (int k = 0; k < 6; k++) { var v = stream[q + k]; v.position += (Vector3)(d * rw); ring.Add(v); }
                     if (pinkButton)
                     {
                         float w = (y1 - y0) * RimK; Color32 ink = Hardlight.InkKit.Ink.Ink0;
@@ -65,7 +61,7 @@ namespace Hardlight.Runtime
                     }
                 }
             }
-            if (rim.Count > 0) { rim.AddRange(stream); vh.Clear(); vh.AddUIVertexTriangleStream(rim); Rimmed = true; }   // the rim first: behind every glyph
+            if (ring.Count > 0) { rim.AddRange(ring); rim.AddRange(stream); vh.Clear(); vh.AddUIVertexTriangleStream(rim); Rimmed = pinkButton; }   // the rim first, then the ring copies: behind every glyph
         }
 
         // the bars move after the mesh is built (never during a canvas rebuild)
@@ -80,16 +76,18 @@ namespace Hardlight.Runtime
             var rt = (RectTransform)transform; var host = rt.parent as RectTransform;
             if (host == null) return;
             float ratio = host.lossyScale.x > 1e-6f ? rt.lossyScale.x / host.lossyScale.x : 1f;
-            while (bars.Count < zeros.Count * 2) { bars.Add(Bar(host, bars.Count % 2 == 0 ? InkName : PinkName, bars.Count % 2 == 0 ? (Color)Hardlight.InkKit.Ink.Ink0 : Brand.Pink)); }
+            while (bars.Count < zeros.Count) bars.Add(Bar(host, CutName, Color.black));
+            var cut = CutColor();
             for (int i = 0; i < bars.Count; i++)
             {
-                int z = i / 2; bool on = z < zeros.Count;
+                bool on = i < zeros.Count;
                 if (bars[i].gameObject.activeSelf != on) bars[i].gameObject.SetActive(on);
                 if (!on) continue;
-                Brand.SlashEnds(zeros[z], out var a, out var b);
-                float t = zeros[z].width * Brand.SlashThickness * (i % 2 == 0 ? 1f + 2f * EdgeK : 1f);
+                bars[i].GetComponent<Image>().color = cut;
+                Brand.SlashEnds(zeros[i], out var a, out var b);
+                float t = zeros[i].width * Brand.SlashThickness;
                 var d = b - a; float len = d.magnitude + t * 0.5f;
-                // Text-local to the parent's local space (the bars live beside the Text)
+                // Text-local to the parent's local space (the cut lives beside the Text)
                 var mid = (Vector2)host.InverseTransformPoint(rt.TransformPoint((a + b) * 0.5f));
                 var pv = host.pivot;
                 bars[i].anchorMin = bars[i].anchorMax = pv; bars[i].pivot = new Vector2(0.5f, 0.5f);
@@ -97,10 +95,23 @@ namespace Hardlight.Runtime
                 bars[i].sizeDelta = new Vector2(len, t) * ratio;
                 bars[i].localRotation = rt.localRotation * Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             }
-            // behind the glyphs: ink, pink, ink, pink, then the Text, all adjacent in the parent (only reordered when they are not)
-            int n = zeros.Count * 2, at = rt.GetSiblingIndex();
+            // above the glyphs: the Text, then the cuts, adjacent in the parent (only reordered when they are not)
+            int n = zeros.Count, at = rt.GetSiblingIndex();
             for (int i = 0; i < n; i++)
-                if (bars[i].GetSiblingIndex() != at - n + i) { bars[i].SetSiblingIndex(rt.GetSiblingIndex()); at = rt.GetSiblingIndex(); }
+                if (bars[i].GetSiblingIndex() != at + 1 + i) { bars[i].SetSiblingIndex(Mathf.Min(at + 1 + i, host.childCount - 1)); at = rt.GetSiblingIndex(); }
+        }
+
+        /// The colour the cut shows: the background of where the text sits (the nearest Image up the tree that is not pink and not see-through), ink when none, and ink on a pink button.
+        public Color CutColor()
+        {
+            var ink = (Color)Hardlight.InkKit.Ink.Ink0;
+            if (OnPinkButton()) return ink;
+            for (var t = transform.parent; t != null; t = t.parent)
+            {
+                var img = t.GetComponent<Image>();
+                if (img != null && img.enabled && img.color.a > 0.5f && !IsPink(img.color)) { var c = img.color; c.a = 1f; return c; }
+            }
+            return ink;
         }
 
         static RectTransform Bar(RectTransform parent, string name, Color c)

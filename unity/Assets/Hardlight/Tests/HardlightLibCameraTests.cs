@@ -248,6 +248,66 @@ namespace Hardlight.Tests
             Assert.AreEqual(0.25f + 3f / (LibTune.SegmentTime * LibTune.Segments), r.LibFill, 0.002f);   // GDD-D227: 100 s in all
         }
 
+        // ---- kr0 2026-12-02: a broken camera sounds the alarm and a patrol lands near it
+
+        static Raid LiveLib(RaidSpec spec) { var r = new Raid(spec, 77, 1); r.Dev.God = true; return r; }
+        static List<Enemy> Landed(Raid r, List<HlEvent> ev)
+        {
+            var l = new List<Enemy>();
+            foreach (var e in ev) if (e.Type == HlEv.CrackdownDrop) foreach (var u in r.Enemies) if (u.Id == e.A) l.Add(u);
+            return l;
+        }
+
+        [Test] public void ABrokenCamera_LandsAPatrolOfTwoToFour_NearIt()
+        {
+            var r = LiveLib(RaidSpec.Liberation(1)); r.DevLibJump(2);
+            var cam = r.LibCameras[0];
+            r.DevLibCamBreak(0);
+            var ev = Run(r, 0.1f);
+            var units = Landed(r, ev);
+            Assert.GreaterOrEqual(units.Count, LibTune.CamPatrolMin); Assert.LessOrEqual(units.Count, LibTune.CamPatrolMax);
+            foreach (var u in units)
+            {
+                Assert.IsTrue(u.Crack && u.Trickle, "a normal patrol unit, not the wave");
+                float d = (float)Math.Sqrt((u.X - cam.X) * (u.X - cam.X) + (u.Z - cam.Z) * (u.Z - cam.Z));
+                Assert.LessOrEqual(d, LibTune.CamPatrolHi + 1f, "near the camera (or the usual spawn when no node is near)");
+            }
+        }
+
+        [Test] public void FirstLight_APatrolOfTwoDrones()
+        {
+            var r = LiveLib(new RaidSpec { Kind = RaidKind.Liberation, Alert = 1, FirstLight = true }); r.DevLibJump(1);
+            r.DevLibCamBreak(1);
+            var units = Landed(r, Run(r, 0.1f));
+            Assert.AreEqual(2, units.Count);
+            foreach (var u in units) Assert.AreEqual(EnemyKind.Drone, u.Kind);
+        }
+
+        [Test] public void OneCamera_LandsItsPatrolOnce()
+        {
+            var r = LiveLib(RaidSpec.Liberation(1)); r.DevLibJump(2);
+            r.DevLibCamBreak(0);
+            int first = Count(Run(r, 0.1f), HlEv.CrackdownDrop);
+            Assert.GreaterOrEqual(first, 2);
+            r.DevLibCamBreak(0);   // already down: no second call
+            Assert.AreEqual(0, Count(Run(r, 0.1f), HlEv.CrackdownDrop));
+            Assert.AreEqual(1, r.LibCamsBroken);
+        }
+
+        [Test] public void ThePatrol_DoesNotChangeTheCameraCount_OrHoldLiberated()
+        {
+            var r = LiveLib(RaidSpec.Liberation(1)); r.DevLibJump(2);
+            r.DevLibCamBreak(0); Run(r, 0.1f);
+            Assert.AreEqual(2, r.LibCamsLeft); Assert.AreEqual(LibTune.Cameras, r.LibCameras.Count);
+            Assert.IsFalse(r.Liberated);
+        }
+
+        [Test] public void FrozenEnemies_LandNoCameraPatrol()
+        {
+            var r = Lib(); r.DevLibJump(2); r.DevLibCamBreak(0);
+            Assert.AreEqual(0, Count(Run(r, 0.1f), HlEv.CrackdownDrop));
+        }
+
         // ---- the hash
 
         [Test] public void TheHash_MovesWithABrokenCamera()

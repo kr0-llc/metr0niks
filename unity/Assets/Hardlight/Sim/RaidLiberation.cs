@@ -25,6 +25,8 @@ namespace Hardlight.Sim
         public const int FirstLightLateFromWave = 2;   // kr0 2026-12-01 (D251): in the three-wave First Light mission the time counts double from wave 2's end
         public const int LateFromWave = 4;           // Crackdown time counts double (HlTune.CrackLateMul) from this wave's end
         public const int VaultBand = 2;              // the one vault band a Liberation opens (default, a kr0 question)
+        public const float CamPatrolLo = 12f, CamPatrolHi = 40f;   // kr0 2026-12-02: a broken camera calls a patrol down this far from it (the Crackdown's group, 2 to 4 units)
+        public const int CamPatrolMin = 2, CamPatrolMax = 4;
         public const int Cameras = 3;                // GDD-D214: the State cameras by the zone (the map's lib-camera marks); all down before LIBERATED
     }
 
@@ -58,6 +60,7 @@ namespace Hardlight.Sim
         /// <summary>GDD-D214: State cameras by the zone broken so far, the tick of the last (-1 none). Views poll and compare, or take HlEv.LibCamBroken.</summary>
         public int LibCamsBroken { get; private set; }
         public int LastLibCamTick { get; private set; } = -1;
+        int libCamPatrolMask;                         // kr0 2026-12-02: cameras broken whose patrol has not landed yet (bit per camera; drained in the same or next tick)
         bool libCamsAsked;                            // HlEv.LibCamsWait said (once: the fill full and the last wave ended with a camera standing)
         /// <summary>GDD-D214: State cameras by the zone still standing (0 on any raid but a Liberation).</summary>
         public int LibCamsLeft { get { var cs = LibCameras; int n = 0; for (int i = 0; i < cs.Count; i++) if (!cs[i].Broken) n++; return n; } }
@@ -134,6 +137,7 @@ namespace Hardlight.Sim
         void updateLiberation(float dt)
         {
             if (State != RaidState.Playing || Liberated) return;
+            if (libCamPatrolMask != 0) libCamPatrols();
             libFillStep(dt);
             if (LibWavesEnded >= LibWaveCount)   // GDD-D214 (3, 4): every wave ended; the bar holds full until the last camera falls
             {
@@ -347,7 +351,55 @@ namespace Hardlight.Sim
             c.Broken = true; c.BrokenBy = by; c.BrokenTick = Tick;
             LibCamsBroken++; LastLibCamTick = Tick;
             CrackdownNoise(VaultTune.CamNoise);
+            libCamPatrolMask |= 1 << Math.Min(30, c.Index);   // kr0 2026-12-02: the alarm calls a patrol (landed at the next updateLiberation, never inside the hit's own loop)
             Emit(HlEv.LibCamBroken, c.Index, by, c.X, c.Y, c.Z, LibCamsLeft, Grade.None, SectorOf(c.X, c.Z));
+        }
+
+        // kr0 2026-12-02: a broken State camera sounds the alarm and a patrol lands near it: the Crackdown's group for the tier (never an Elite), at least
+        // CamPatrolMin and at most CamPatrolMax units; the First Light mission sends a pair of drones. Normal enemies: Crack and Trickle (not the wave quota),
+        // they do not hold LIBERATED. Nothing lands while the dev freeze holds the enemies.
+        readonly byte[] libCamKinds = new byte[LibTune.CamPatrolMax];
+        void libCamPatrols()
+        {
+            var cs = LibCameras;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                int bit = 1 << Math.Min(30, cs[i].Index);
+                if ((libCamPatrolMask & bit) == 0) continue;
+                libCamPatrolMask &= ~bit;
+                if (Dev.Freeze) continue;
+                int tier = CrackdownTier, n;
+                if (LibFirstLight) { n = LibTune.CamPatrolMin; for (int k = 0; k < n; k++) libCamKinds[k] = 0; }
+                else
+                {
+                    n = HlTune.CrackGroupPlan(tier, LibTune.CamPatrolMax, int.MaxValue / 2, libCamKinds);
+                    if (n < LibTune.CamPatrolMin) { n = LibTune.CamPatrolMin; for (int k = 0; k < n; k++) libCamKinds[k] = 0; }
+                }
+                for (int k = 0; k < n; k++)
+                {
+                    byte code = libCamKinds[k];
+                    bool walks = code != 0;
+                    int node = pickNearPoint(cs[i].X, cs[i].Z, LibTune.CamPatrolLo, LibTune.CamPatrolHi, walks);
+                    if (node < 0) break;
+                    var kind = code == 0 ? EnemyKind.Drone : code == 5 ? EnemyKind.Bulwark : EnemyKind.Walker;
+                    var e = dropIn(kind, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
+                    e.Trickle = true; e.Crack = true; chargeHunter(e);
+                    Emit(HlEv.CrackdownDrop, e.Id, tier, e.X, Nav.NY[node], e.Z);
+                }
+            }
+        }
+
+        // A nav node lo to hi metres from (x, z), reachable on foot for a walker and never by the extraction zone; with none, the usual spawn pick.
+        int pickNearPoint(float x, float z, float lo, float hi, bool walks)
+        {
+            cands.Clear();
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || nearZone(n) || (walks && Nav.PathMetres(Flow, n) == float.MaxValue)) continue;
+                float d2 = Dist2(Nav.NX[n], Nav.NZ[n], x, z);
+                if (d2 >= lo * lo && d2 <= hi * hi) cands.Add(n);
+            }
+            return cands.Count > 0 ? cands[Rng.Range(0, cands.Count)] : pickSpawn(0, walks);
         }
 
         /// <summary>Dev and test hook (the console's `libcams break`): breaks Liberation camera i (every standing one with i -1) as pilot by, by the same
@@ -369,7 +421,7 @@ namespace Hardlight.Sim
             foreach (var e in Enemies) if (e.LibIn > 0) { h.U((ulong)e.Id); h.F(e.LibIn); }
             if (LibCamsBroken > 0 || libCamsAsked)   // GDD-D214: hashed once a camera falls or the bar waits on one, so a run that breaks none hashes as before
             {
-                h.U(0x1BCAUL); h.B(libCamsAsked);
+                h.U(0x1BCAUL); h.B(libCamsAsked); h.U((ulong)libCamPatrolMask);
                 foreach (var c in LibCameras) { h.B(c.Broken); h.U((ulong)(c.BrokenBy + 1)); h.U((ulong)(c.BrokenTick + 1)); }
             }
         }

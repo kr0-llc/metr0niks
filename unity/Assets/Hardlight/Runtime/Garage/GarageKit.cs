@@ -134,7 +134,7 @@ namespace Hardlight.Runtime.Garage
             mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
             if (Brand.IsStyled(text))
             {
-                Brand.Style(tm, Mat(Brand.Pink, 1.4f));   // the slashed pink 0 (kr0 2026-11-17)
+                Brand.Style(tm, Mat(Hardlight.InkKit.Ink.Ink0));   // the 0's cut: the sign's dark, over a thick pink ring (kr0 2026-12-01, the website's 0)
                 // kr0 2026-11-20 (match ASSET-082 r2 P2): the GUI text shader drops the colour tag on a TextMesh, so the 0 came out cream; a pink
                 // 0 drawn over it, on its own glyph box, makes the wordmark read right on the bay's signs
                 if (Brand.ZeroBox(tm, mr.localBounds, out var box))
@@ -144,6 +144,12 @@ namespace Hardlight.Runtime.Garage
                     var zt = z.AddComponent<TextMesh>(); zt.font = Font; zt.text = "0"; zt.fontStyle = style; zt.anchor = TextAnchor.MiddleCenter; zt.alignment = TextAlignment.Center;
                     zt.fontSize = 64; zt.characterSize = 1f; zt.color = Brand.Pink; zt.richText = false;
                     var zr = z.GetComponent<MeshRenderer>(); zr.sharedMaterial = mr.sharedMaterial; zr.shadowCastingMode = ShadowCastingMode.Off; zr.receiveShadows = false;
+                    // kr0 2026-12-01: a THICK ring like the website's: eight more pink 0s offset round the first (the hole shrinks, the stroke grows)
+                    for (int k = 0; k < Brand.RingDirs.Length; k++)
+                    {
+                        var ringZ = Object.Instantiate(z, go.transform, false); ringZ.name = "pink 0 ring";
+                        ringZ.transform.localPosition = z.transform.localPosition + (Vector3)(Brand.RingDirs[k] * box.height * Brand.RingK) + new Vector3(0, 0, box.width * 0.005f);
+                    }
                 }
             }
             return tm;

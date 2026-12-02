@@ -35,6 +35,10 @@ namespace Hardlight.Runtime.Feel
     public static class VaultFeel
     {
         public const float GlowR = 60f, ConeR = 50f, HoldTickGap = 0.5f;
+        // kr0 2026-12-02: a State camera by the zone is 1.6x the vault camera, throws a slow red-amber beam to the ground and pans +-35 degrees over 7 s (decoration only).
+        public const float LibCamScale = 1.6f, LibSweepDeg = 35f, LibSweepPeriod = 7f, LibBeamR = 4.5f, LibBeamAlpha = 0.2f, LibBeamReach = 26f;
+        /// <summary>The beam's pan off its heading (degrees): a sine (ease in and out at each end), phase-offset per camera; steady with reduced effects.</summary>
+        public static float LibSweep(float t, int index, bool reduced) => reduced ? 0f : LibSweepDeg * Mathf.Sin((t / LibSweepPeriod + index * 0.31f) * Mathf.PI * 2f);
         public const float BreachTrauma = InteractFeel.DoneShake, BreachHold = 0.07f, BreachPunch = InteractFeel.LensPunch, NearR = 12f, FarR = 80f;
         public const float CallLife = 3.2f, NudgeLife = 1.7f, CamDownLife = 1f, SealLife = 3f, CallIn = 0.18f, CallOut = 0.6f, SquadCallDelay = 0.35f;
         public const float EaseSide = 3.5f, EaseUp = 1.5f, EaseTime = 0.4f, DropTickLife = 2f;
@@ -267,7 +271,7 @@ namespace Hardlight.Runtime.Feel
     public sealed partial class VaultFx : MonoBehaviour
     {
         sealed class Door { public Transform Root, Plate; public Material Frame; public Renderer Spill; public Material SpillMat; public Vector3 At, Normal; public float Open; }
-        sealed class CamView { public Transform Body; public Renderer Cone; public Material Lens, ConeMat; public bool Broken; }
+        sealed class CamView { public Transform Body; public Renderer Cone; public Material Lens, ConeMat; public bool Broken; public bool Lib; public float Yaw, Pitch; public int Index; }
 
         static readonly Color Gunmetal = HlPalette.Hex("3b4048"), Amber = HlPalette.Hex("ffb02e"), GreyFrame = HlPalette.Hex("6c6f7a");
         HlRunner runner; HlFeel feel;
@@ -398,6 +402,8 @@ namespace Hardlight.Runtime.Feel
                 Piece(root, PrimitiveType.Cylinder, new Vector3(0f, -h * 0.5f, 0f), new Vector3(0.3f, h * 0.5f, 0.3f), plateMat, "mast");
             }
             var body = new GameObject("body").transform; body.SetParent(root, false); body.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            bool lib = target.HasValue;
+            if (lib) body.localScale = Vector3.one * VaultFeel.LibCamScale;      // kr0 2026-12-02: bigger, so it reads as a thing to shoot
             Piece(body, PrimitiveType.Cube, Vector3.zero, new Vector3(0.8f, 0.7f, 1.4f), plateMat, "housing");
             var lens = new Material(HlPalette.Lit) { name = "vault camera lens" };
             Piece(body, PrimitiveType.Sphere, new Vector3(0f, 0f, 0.72f), Vector3.one * 0.5f, lens, "lens");
@@ -409,16 +415,31 @@ namespace Hardlight.Runtime.Feel
             cg.transform.localScale = new Vector3(2.6f, 2.6f, len);
             cg.GetComponent<MeshFilter>().sharedMesh = cone;
             var cr = cg.GetComponent<MeshRenderer>(); cr.sharedMaterial = coneMat; cr.shadowCastingMode = ShadowCastingMode.Off; cr.receiveShadows = false;
-            var cv = new CamView { Body = body, Cone = cr, Lens = lens, ConeMat = coneMat };
+            var cv = new CamView { Body = body, Cone = cr, Lens = lens, ConeMat = coneMat, Lib = lib, Index = c.Index };
+            if (lib)
+            {
+                // the beam: from the lens toward the ground ahead of it (heading = the zone), swept by Update; the cone's rim is VaultFeel.LibBeamR wide at the far end
+                var flat = new Vector3(look.x, 0f, look.z); if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
+                float reach = Mathf.Min(VaultFeel.LibBeamReach, flat.magnitude * 0.7f + 6f), floor = ground >= 0f ? ground : raid.LibY, h = Mathf.Max(3f, c.Y - floor);
+                cv.Yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg; cv.Pitch = Mathf.Atan2(h, reach) * Mathf.Rad2Deg;
+                float blen = Mathf.Sqrt(h * h + reach * reach);
+                cg.transform.localPosition = new Vector3(0f, 0f, 0.72f);
+                cg.transform.localScale = new Vector3(VaultFeel.LibBeamR, VaultFeel.LibBeamR, blen) / VaultFeel.LibCamScale;
+                coneMat.color = BeamColor();
+                body.rotation = Quaternion.Euler(cv.Pitch, cv.Yaw, 0f);
+            }
             Break(cv, c.Broken);
             return cv;
         }
+
+        static Color BeamColor() { var col = Color.Lerp(HlPalette.GovGlow, Amber, 0.35f); col.a = VaultFeel.LibBeamAlpha; return col; }
 
         static void Break(CamView cv, bool broken)
         {
             cv.Broken = broken;
             cv.Lens.SetColor("_BaseColor", broken ? HlPalette.Hex("3a3a40") : HlPalette.GovGlow);
             cv.Lens.SetColor("_EmissionColor", broken ? Color.black : HlPalette.GovGlow * 2.6f);
+            if (broken && cv.Lib) cv.Body.rotation = Quaternion.Euler(cv.Pitch, cv.Yaw, 0f);   // the droop starts from the heading, not from wherever the sweep was
             if (broken) cv.Body.rotation = Quaternion.AngleAxis(38f, cv.Body.right) * cv.Body.rotation * Quaternion.Euler(0f, 0f, 14f);   // it droops on its mount
             cv.Cone.enabled = !broken;
         }
@@ -479,7 +500,8 @@ namespace Hardlight.Runtime.Feel
             {
                 var cv = libCamViews[i];
                 if (raid.LibCameras[i].Broken && !cv.Broken) Break(cv, true);
-                cv.Cone.enabled = false;
+                cv.Cone.enabled = !cv.Broken;   // kr0 2026-12-02: the beam sweeps until the camera falls (decoration: the sim reads none of it)
+                if (!cv.Broken) cv.Body.rotation = Quaternion.Euler(cv.Pitch, cv.Yaw + VaultFeel.LibSweep(now, cv.Index, FeelSettings.Reduced), 0f);
             }
             Breach(raid, local);
             CamerasDown(raid, local);
@@ -590,6 +612,7 @@ namespace Hardlight.Runtime.Feel
                 feel.Audio.Play(Sfx.Ping, LibCamFeel.GlassVol, LibCamFeel.GlassPitch, at);     // the glass tinkle
                 feel.Audio.Play(Sfx.Crack, LibCamFeel.SnapVol, LibCamFeel.SnapPitch, at);
                 feel.Audio.Play(Sfx.Clang, LibCamFeel.ClunkVol, LibCamFeel.ClunkPitch, at);    // the low clunk of the mount
+                feel.Audio.Play(Sfx.FarSiren, 0.75f, 1.12f, at);                               // kr0 2026-12-02: the alarm; the patrol it calls lands near the camera
                 if (last) feel.Audio.Play(Sfx.PowerDown, LibCamFeel.DeadVol, LibCamFeel.DeadPitch, at);
                 float dist = cam != null ? Vector3.Distance(cam.transform.position, at) : float.MaxValue;
                 feel.CameraFx.Shake.Add(LibCamFeel.Trauma(mine, last, dist));

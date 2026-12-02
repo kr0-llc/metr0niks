@@ -6,7 +6,7 @@ namespace Hardlight.Runtime
     // The studio's name and colour in one place: kr0 and Metr0niks are written with a zero, and the 0 is crew pink (CLAUDE.md, Brand).
     // kr0 2026-11-17: wherever the name is styled, the pink 0 carries a slash so it reads as a zero. Neither display font has a slashed-zero
     // glyph (Bangers and Patrick Hand SC have no U+0338, and their Ø is a letter), so the slash is drawn: SlashedZero on a UI Text, a thin
-    // pink bar on a 3D TextMesh. Every styled wordmark is built from the strings below and goes through Style.
+    // dark cut on a 3D TextMesh. Every styled wordmark is built from the strings below and goes through Style.
     public static class Brand
     {
         public const string PinkHex = "#ff4f9a";
@@ -24,7 +24,11 @@ namespace Hardlight.Runtime
         public static bool IsStyled(string s) => s != null && s.Contains(PinkZero);
 
         /// The slash's two ends inside the 0's glyph box (local units): from the lower left to the upper right, inset so it stays on the digit (the top and bottom overshoot a little, as a slashed zero does).
-        public const float SlashInsetX = 0.06f, SlashInsetY = -0.04f, SlashThickness = 0.17f;   // of the glyph's width, height, width (a negative inset pokes past the ring, kr0 2026-11-23: the slash sits behind the 0)
+        // kr0 2026-12-01: the 0 is the website's: a THICK pink ring (the font's own 0 is thin, so the ring is the glyph drawn again offset in 8 directions by RingK of its height)
+        // cut by ONE thin diagonal in the colour of what is behind the text (it interrupts the ring and shows the background, it is not a bar over it), running a little past the ring.
+        public const float RingK = 0.035f;
+        public static readonly Vector2[] RingDirs = { new Vector2(1, 0), new Vector2(-1, 0), new Vector2(0, 1), new Vector2(0, -1), new Vector2(0.7071f, 0.7071f), new Vector2(-0.7071f, 0.7071f), new Vector2(0.7071f, -0.7071f), new Vector2(-0.7071f, -0.7071f) };
+        public const float SlashInsetX = 0.14f, SlashInsetY = -0.04f, SlashThickness = 0.11f;   // of the glyph's width, height, width (a negative inset pokes past the ring)
         public static void SlashEnds(Rect zero, out Vector2 a, out Vector2 b)
         {
             a = new Vector2(zero.xMin + zero.width * SlashInsetX, zero.yMin + zero.height * SlashInsetY);
@@ -53,7 +57,7 @@ namespace Hardlight.Runtime
             var d = b - a; float len = d.magnitude, ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             var go = new GameObject(SlashName, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(tm.transform, false);
-            go.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, box.width * 0.05f);   // kr0 2026-11-23: just BEHIND the letters (away from the viewer)
+            go.transform.localPosition = new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, -box.width * 0.05f);   // kr0 2026-12-01: IN FRONT of the ring, as a cut (the caller passes the sign's dark)
             go.transform.localRotation = Quaternion.Euler(0, 0, ang);
             go.transform.localScale = new Vector3(len, box.width * SlashThickness, box.width * 0.04f);
             go.GetComponent<MeshFilter>().sharedMesh = PrimitiveMeshes.Get(PrimitiveType.Cube);

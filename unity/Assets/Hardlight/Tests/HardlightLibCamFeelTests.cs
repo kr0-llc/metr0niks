@@ -228,5 +228,22 @@ namespace Hardlight.Tests
         }
 
         static int Lines(GameObject host) { int n = 0; foreach (var t in host.GetComponentsInChildren<Transform>(true)) if (t.name == "watch line") n++; return n; }
+
+        // ---- kr0 2026-12-02: bigger cameras with a slow sweeping beam (decoration only)
+
+        [Test] public void TheCamera_IsAboutOnePointSixTimesTheVaultCamera() => Assert.AreEqual(1.6f, VaultFeel.LibCamScale, 1e-6f);
+
+        [Test]
+        public void TheSweep_StaysInsidePlusMinus35Degrees_OverASevenSecondPeriod()
+        {
+            float max = 0f;
+            for (int i = 0; i < 700; i++) max = Mathf.Max(max, Mathf.Abs(VaultFeel.LibSweep(i * 0.01f, 0, false)));
+            Assert.AreEqual(35f, max, 0.1f);
+            Assert.AreEqual(VaultFeel.LibSweep(1.3f, 1, false), VaultFeel.LibSweep(1.3f + 7f, 1, false), 1e-3f);
+        }
+
+        [Test] public void TheSweep_IsPhaseOffsetPerCamera() => Assert.AreNotEqual(VaultFeel.LibSweep(2f, 0, false), VaultFeel.LibSweep(2f, 1, false));
+
+        [Test] public void TheSweep_IsSteadyWithReducedEffects() { for (int i = 0; i < 20; i++) Assert.AreEqual(0f, VaultFeel.LibSweep(i * 0.7f, i % 3, true)); }
     }
 }

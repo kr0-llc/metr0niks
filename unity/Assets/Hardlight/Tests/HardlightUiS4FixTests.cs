@@ -258,14 +258,30 @@ namespace Hardlight.Tests
                 var zero = sz.Zeros[0]; var r = t.rectTransform.rect;
                 Assert.IsTrue(r.Contains(zero.center), "inside the text box");
                 Assert.Less(zero.center.x, r.center.x, "Metr0niks is left-aligned: the 0 is in the left half");
-                var pink = t.transform.parent.Find(SlashedZero.PinkName) as RectTransform; var ink = t.transform.parent.Find(SlashedZero.InkName) as RectTransform;
-                Assert.IsNotNull(pink); Assert.IsNotNull(ink);
-                Assert.AreEqual(Brand.Pink, pink.GetComponent<Image>().color);
-                Assert.IsTrue(zero.Contains(t.rectTransform.InverseTransformPoint(pink.position)), "the slash crosses the 0");
-                Assert.Less(pink.GetSiblingIndex(), t.transform.GetSiblingIndex(), "kr0 2026-11-23: the slash is BEHIND the 0's glyph");
-                Assert.That(pink.localEulerAngles.z, Is.InRange(30f, 85f), "a / from lower left to upper right");
-                Assert.Greater(ink.sizeDelta.y, pink.sizeDelta.y, "an ink edge under the pink bar");
-                Assert.Less(ink.GetSiblingIndex(), pink.GetSiblingIndex());
+                var cut = t.transform.parent.Find(SlashedZero.CutName) as RectTransform;
+                Assert.IsNotNull(cut); Assert.IsNull(t.transform.parent.Find("Slash"), "no pink bar any more: the slash is a cut");
+                Assert.AreEqual(1, t.transform.parent.GetComponentsInChildren<RectTransform>().Count(r => r.name == SlashedZero.CutName), "ONE cut");
+                Assert.AreEqual((Color)Hardlight.InkKit.Ink.Ink0, cut.GetComponent<Image>().color, "no panel behind: the ink");
+                Assert.IsTrue(zero.Contains(t.rectTransform.InverseTransformPoint(cut.position)), "the cut crosses the 0");
+                Assert.Greater(cut.GetSiblingIndex(), t.transform.GetSiblingIndex(), "kr0 2026-12-01: the cut is OVER the ring, in the background colour");
+                Assert.That(cut.localEulerAngles.z, Is.InRange(30f, 85f), "a / from lower left to upper right");
+                Assert.Less(cut.sizeDelta.y, zero.width * 0.2f, "thin");
+            }
+            finally { Object.DestroyImmediate(cgo); }
+        }
+
+        [Test]
+        public void TheCut_TakesThePanelColour_AndTheInkOnAPinkButton()
+        {
+            var cgo = new GameObject("canvas", typeof(Canvas)); cgo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            try
+            {
+                var panel = new GameObject("panel", typeof(RectTransform), typeof(Image)); panel.transform.SetParent(cgo.transform, false);
+                var want = new Color(0.2f, 0.3f, 0.5f, 1f); panel.GetComponent<Image>().color = want;
+                var label = Brand.Style(HlUi.Label(panel.transform, "", 60, HlUi.Paper, Vector2.zero, new Vector2(600, 90), TextAnchor.MiddleLeft, true, 2f), Brand.WordmarkCaps);
+                Assert.AreEqual(want, label.GetComponent<SlashedZero>().CutColor(), "cream on a panel: the panel's colour");
+                var pinkSz = StyledOnButton(cgo.transform, Hardlight.InkKit.Ink.Pink);
+                Assert.AreEqual((Color)Hardlight.InkKit.Ink.Ink0, pinkSz.CutColor(), "on a pink button: the dark, the ring keeps its dark rim");
             }
             finally { Object.DestroyImmediate(cgo); }
         }
