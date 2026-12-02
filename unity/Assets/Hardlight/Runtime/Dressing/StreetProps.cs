@@ -351,7 +351,7 @@ namespace Hardlight.Runtime.Dressing
             BuildDebris(d, seed, root);
         }
 
-        /// R4: the Undercity's street debris (UndercityDebris), merged into one lit mesh per 128 m cell (a few draws, no objects). Not a Foundry or `undercity off` piece.
+        /// R4: the Undercity's street debris (UndercityDebris), merged into one lit mesh per 256 m cell (kept under the renderer budget) (a few draws, no objects). Not a Foundry or `undercity off` piece.
         public readonly List<DebrisPiece> DebrisList = new List<DebrisPiece>();
         public int DebrisMeshes { get; private set; }
 
@@ -363,7 +363,7 @@ namespace Hardlight.Runtime.Dressing
             var cells = new Dictionary<int, MeshB>();
             foreach (var p in DebrisList)
             {
-                int key = Mathf.Clamp((int)p.Pos.x / 128, 0, 99) * 100 + Mathf.Clamp((int)p.Pos.z / 128, 0, 99);
+                int key = Mathf.Clamp((int)p.Pos.x / 256, 0, 99) * 100 + Mathf.Clamp((int)p.Pos.z / 256, 0, 99);
                 if (!cells.TryGetValue(key, out var b)) cells[key] = b = new MeshB();
                 DebrisShape(b, p);
             }

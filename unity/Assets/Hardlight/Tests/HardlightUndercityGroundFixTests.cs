@@ -71,7 +71,7 @@ namespace Hardlight.Tests
         {
             var src = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInkLit.shader");
             StringAssert.Contains("float puddleK = 1.0 - 0.7 * smoothstep(2.0, 6.0, ws.y);", src);
-            StringAssert.Contains("c *= lerp(1.0, 0.84, puddle * _HlWet.w * puddleK);", src);
+            StringAssert.Contains("c *= lerp(1.0, 0.84 - 0.10 * saturate(_HlWetK.w), puddle * _HlWet.w * puddleK);", src);   // the sheen strength deepens the water a little (0.74 at most); puddleK still thins it on a podium or a roof
         }
 
         // uclook fix2 (kr0 2026-11-25: the puddles read as leopard spots): fewer, larger, lower contrast, gathered at kerbs and wall feet.
