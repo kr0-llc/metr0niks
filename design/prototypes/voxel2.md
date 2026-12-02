@@ -2,7 +2,7 @@
 
 Updated Nov 6, 2026 · @kr0 · An exploration scene, not a build of the GDD's rules. It has no sim, no combat and no Hardlight, Core or Legacy references. Goal: explore the voxel packs kr0 bought (the voxel mecha, the animated robots, the part kit, the dystopian characters, the city) and see what a voxel Metr0niks game could look like. Sources, licences and clip tables: `unity/Archive/Voxel2/Packs/SOURCES.md`.
 
-Archived to `unity/Archive/Voxel2/` on 2026-12-02 (outside Assets, not imported, kept in git). The `METR0NIKS_LABS` switch and `tools/legacy.mjs` are gone.
+Archived to `unity/Archive/Voxel2/` on 2026-12-02 (outside Assets, not imported, kept in git). The `METR0NIKS_LABS` switch and the legacy define script are gone.
 
 ## What it is
 

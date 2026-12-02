@@ -1,6 +1,6 @@
 # Metro Lab technical design
 
-Archived to `unity/Archive/MetroLab/` on 2026-12-02 (outside Assets, not imported, kept in git); the `METR0NIKS_LABS` switch and `tools/legacy.mjs` are gone.
+Archived to `unity/Archive/MetroLab/` on 2026-12-02 (outside Assets, not imported, kept in git); the `METR0NIKS_LABS` switch and the legacy define script are gone.
 
 Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: the code as it is, and what the plans on `BOARD.md` change. Spec (what it does, keys, knobs): `design/prototypes/metrolab.md`. City rules: `design/city-planning.md`. Slice 2 is built and verified (2026-11-07, review round 2 no must-fix; swap timings in section 11, tests on `BOARD.md`); Slice 3 commits 1 and 2 (Showcase Street, colour roles) are built and verified 2026-11-07, kit layer and cuts not built; lines marked *(Slice 3)* or *(Slice 4)* are planned.
 
@@ -26,7 +26,7 @@ Updated Nov 7, 2026 · architect, for kr0 · The technical design of Metro Lab: 
 | `Metr0niks.MetroLab.PlayTests` | `Tests/PlayMode/` | `.Gen`, `.Rendering`, `.Runtime`, `.Levels`, test runner, nunit | The scene starts (the city first) |
 | `Metr0niks.MetroLab.Levels.PlayTests` | `Tests/PlayMode/Levels/` | `.Gen`, `.Levels`, `.Runtime`, Hardlight and Core (as `.Levels`), test runner, nunit | Level loads, holds, swaps, leaks |
 
-Names stay, so nothing serialized moves. Every assembly has the define constraint `METR0NIKS_LABS` (TDD-D34, 2026-11-16; before that, none had one); the test assemblies also have `UNITY_INCLUDE_TESTS`. `node tools/legacy.mjs labs on` turns it on. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` and its PlayMode tests `.Levels.PlayTests` (which look inside Hardlight's runner), none references Core or Hardlight; `.Levels.Editor` references only `.Levels`.
+Names stay, so nothing serialized moves. Every assembly has the define constraint `METR0NIKS_LABS` (TDD-D34, 2026-11-16; before that, none had one); the test assemblies also have `UNITY_INCLUDE_TESTS`. the labs define switch (removed) turns it on. All have `autoReferenced: false`. None references Legacy, and nothing outside `MetroLab/` references them. Apart from `.Levels` and its PlayMode tests `.Levels.PlayTests` (which look inside Hardlight's runner), none references Core or Hardlight; `.Levels.Editor` references only `.Levels`.
 
 ## 3 The move
 
@@ -113,7 +113,7 @@ A `ShowcaseLevel : IMetroLevel` (`Levels/ShowcaseLevel.cs`), hand-laid, Stage 1 
 | Walk | `ShowcaseWalk.Step` over the plan's nav nodes; `MetroCamera.WalkStep` is the delegate that puts the fly camera on foot |
 | Shots | `ShowcaseLevel.EyeAt`, `HeroAt` lift a start point in 8 m steps until it is clear of lots, boxes and discs (a block across the street) |
 | Voxel size | Chunks are 2 m voxels, and a voxel's centre is on an odd metre on every axis. A box or disc with no odd metre inside it draws nothing, so a 1 m element can vanish. Every Showcase box and disc covers a voxel centre: `EveryBox_AndDisc_CoversAtLeastOneVoxelCentre_AtVm2` fails otherwise (decks' 1 m top plates are skipped: the body under them draws the surface). Where the city's own builder draws a 1 m part (the hospital ring, the base's cradle lights and bay lights, the data strip), the Showcase draws it 2 m behind the `Gallery` flag |
-| Tests | `MetroShowcaseTests` (60 EditMode), `ShowcasePlayTests` (9 PlayMode, real key events), the manifest check in `tests/metrolab/metrolab-check.mjs`. Golden: plan, Showcase hash and chunk 8,8 at vm 2, recorded with the colour roles |
+| Tests | `MetroShowcaseTests` (60 EditMode), `ShowcasePlayTests` (9 PlayMode, real key events), the manifest check in the Metro Lab layering check (removed 2026-12-02). Golden: plan, Showcase hash and chunk 8,8 at vm 2, recorded with the colour roles |
 
 **Fix pass (2026-11-07), from the city-planner and game-feel reviews of the build.**
 
@@ -129,7 +129,7 @@ A `ShowcaseLevel : IMetroLevel` (`Levels/ShowcaseLevel.cs`), hand-laid, Stage 1 
 
 `MetroLabRunner.Shot` assumes `Avenue`, `Plaza` and `Interchange` exist; stage 1 has none, so the Showcase uses stop shots instead. Overlays that read those fields need the same guard.
 
-The manifest is written by hand. `tests/metrolab/metrolab-check.mjs` ties it to the doc: it parses section 4's table and fails on any row, spec id or canon file missing from the manifest or from disk.
+The manifest is written by hand. the Metro Lab layering check (removed 2026-12-02) ties it to the doc: it parses section 4's table and fails on any row, spec id or canon file missing from the manifest or from disk.
 
 ### Prop and decal layer
 
@@ -157,9 +157,9 @@ Accepted by the architect, as `design/city-planning.md` section 6 left open. The
 | Tests | `Tests/`: `MetroGenTests`, `MetroNetworkTests`, `MetroScaleTests`, `MetroSettingsTests`, `MetroZoneTests`, `MetroInkLookTests`; 119 `[Test]` and `[TestCase]` lines. The last verify counted 532 cases (2026-11-02); Slice 1 records the real count before the move |
 | Goldens | Plan and chunk hashes in `MetroGenTests` and `MetroSettingsTests`. Slice 1 changes none |
 | Starts | EditMode opens the scene: runner present, `InkVolume` set, no missing scripts. PlayMode enters the scene: plan built, live chunks above 0, no error logged |
-| Repo check | `tests/metrolab/metrolab-check.mjs` in `npm test`: only the `METR0NIKS_LABS` define constraint (plus `UNITY_INCLUDE_TESTS` on tests), references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
+| Repo check | the Metro Lab layering check (removed 2026-12-02) in `npm test`: only the `METR0NIKS_LABS` define constraint (plus `UNITY_INCLUDE_TESTS` on tests), references only `Metr0niks.MetroLab.*` and Unity, no `CityLab`, `RaidLab` or `InkPoc` in any `.cs`, no scene GUID that resolves under `Legacy/`, no `Resources` folder, no `RuntimeInitializeOnLoadMethod` or `AlwaysLinkAssembly`, scene not in Build Settings, Gen free of `UnityEngine` |
 | Levels *(Slice 2)* | Hardlight level's grid equals `RaidGen.Generate(HlTune.Seed)` on two builds (the district is fixed, see section 6); the sandbox prefab matches the scene's transforms and holds no pack GUID (this checkout has no pack, which proves it); swaps leave one camera, one listener, no strays. PlayMode: Play lands in Hardlight's level at tick 0. `MetroLabStartPlayTests` picks the city first, since it no longer loads by default. The repo check allows Hardlight references on `.Levels` only and fails on a prefab GUID missing from disk. Verify: no diff under `Assets/Hardlight` or `Assets/FrameMech` |
-| Run | `unity command test run --mode EditMode --filter Metr0niks.MetroLab`; turn the labs on first (`node tools/legacy.mjs labs on`) |
+| Run | `unity command test run --mode EditMode --filter Metr0niks.MetroLab`; turn the labs on first (the labs define switch (removed)) |
 | Not covered | Real keys and mouse; how the walk feels; whether a silhouette reads (a person and `city-planner` on captures) |
 
 ## 11 Performance and size

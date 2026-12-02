@@ -1,6 +1,6 @@
 # Legacy
 
-**Archived 2026-12-02 to `unity/Archive/Legacy` (outside Assets, so Unity does not import it; kept in git, GUIDs intact).** The define switches and `tools/legacy.mjs` are gone. To bring a folder back: `git mv unity/Archive/<Folder> unity/Assets/<Folder>` and the same for `<Folder>.meta`.
+**Archived 2026-12-02 to `unity/Archive/Legacy` (outside Assets, so Unity does not import it; kept in git, GUIDs intact).** The define switches and the legacy define script are gone. To bring a folder back: `git mv unity/Archive/<Folder> unity/Assets/<Folder>` and the same for `<Folder>.meta`.
 
 The voxel game and the old labs, kept in case we want them again (kr0, 2026-11-03: "keep the legacy with readme just in case"). Hardlight Raid is the current prototype; nothing in here ships in a Hardlight build and nothing in here is compiled by default.
 

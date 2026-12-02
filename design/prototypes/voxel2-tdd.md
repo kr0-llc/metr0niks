@@ -1,6 +1,6 @@
 # Voxel2 technical design
 
-Archived to `unity/Archive/Voxel2/` on 2026-12-02 (outside Assets, not imported, kept in git); the `METR0NIKS_LABS` switch and `tools/legacy.mjs` are gone.
+Archived to `unity/Archive/Voxel2/` on 2026-12-02 (outside Assets, not imported, kept in git); the `METR0NIKS_LABS` switch and the legacy define script are gone.
 
 Updated Nov 6, 2026 · @kr0 · The technical design of the Voxel2 exploration scene as it is in the code today. Spec (what it does, controls): `design/prototypes/voxel2.md`. Pack sources, licences, clip tables: `unity/Archive/Voxel2/Packs/SOURCES.md`.
 
