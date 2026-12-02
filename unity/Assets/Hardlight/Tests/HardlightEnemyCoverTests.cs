@@ -50,5 +50,15 @@ namespace Hardlight.Tests
 
         [Test] public void ALensInsideABlock_NeverHides() =>
             Assert.IsFalse(EnemyCover.Hidden(Street(), new Vector3(29.5f, 10f, 25f), 30f, 2f, 50f, 1f, 1f, false));
+
+        // kr0 2026-12-02 (cae739d3 again, "the elite still disappears"): an Elite and a boss are never hidden by cover; the rest still are
+        [Test]
+        public void AnEliteOrABoss_IsNeverHiddenByCover_TheRestAre()
+        {
+            Assert.IsFalse(Hardlight.Runtime.EnemyView.CoverMayHide(true, Hardlight.Sim.EnemyKind.Walker), "the Elite");
+            Assert.IsFalse(Hardlight.Runtime.EnemyView.CoverMayHide(false, Hardlight.Sim.EnemyKind.Boss), "a boss");
+            Assert.IsTrue(Hardlight.Runtime.EnemyView.CoverMayHide(false, Hardlight.Sim.EnemyKind.Walker));
+            Assert.IsTrue(Hardlight.Runtime.EnemyView.CoverMayHide(false, Hardlight.Sim.EnemyKind.Drone));
+        }
     }
 }

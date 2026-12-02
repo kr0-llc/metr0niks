@@ -660,9 +660,12 @@ namespace Hardlight.Runtime
         /// The district's grid while the street lens is on (null in Netsight, the free camera and photo mode): an enemy behind a block is not drawn (EnemyCover).
         public static Hardlight.Gen.VoxelGrid CoverGrid;
         bool coverHid;
+        /// kr0 2026-12-01 (cae739d3, again 2026-12-02 03:23Z: "the elite still disappears"): an Elite or a boss is a threat the pilot must always see, so
+        /// the cover rule (an enemy behind a block is not drawn) never hides them; the drones, walkers and the rest still hide.
+        public static bool CoverMayHide(bool elite, EnemyKind kind) => !elite && kind != EnemyKind.Boss;
         void HideBehindCover(Enemy e)
         {
-            bool hide = CoverGrid != null && EnemyCover.Hidden(CoverGrid, LensAt, e.X, e.CentreY, e.Z, e.R, e.H * 0.5f, e.Ping > 0f);
+            bool hide = CoverGrid != null && CoverMayHide(e.Elite, e.Kind) && EnemyCover.Hidden(CoverGrid, LensAt, e.X, e.CentreY, e.Z, e.R, e.H * 0.5f, e.Ping > 0f);
             if (!hide && !coverHid) return;
             coverHid = hide;
             foreach (var r in rends)
