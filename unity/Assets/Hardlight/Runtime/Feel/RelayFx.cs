@@ -84,9 +84,8 @@ namespace Hardlight.Runtime.Feel
         /// The beacon reads locked: the point is lit (the approach) and the lock still holds.
         /// GF-8: the sky beam over an unspliced relay in the approach, BeamH tall and BeamW wide (reads to about 450 m).
         public const float BeamH = 90f, BeamW = 0.9f;
-        /// GF-6: the jet cell's ring (JetRingD across) shows within JetNear of it; the chip within JetChipR while the mech is below the roof.
-        public const float JetRingD = 6f, JetNear = 40f, JetChipR = 12f;
-        public static string JetChip(string key) => "JET \u00b7 " + key;
+        /// GF-6: the jet cell's ring (JetRingD across) shows within JetNear of it (kr0 2026-12-02: no chip text).
+        public const float JetRingD = 6f, JetNear = 40f;
         public static bool BeaconLocked(Raid r) => r != null && r.RelaysShown;   // GF-1 (kr0 2026-11-23): from wave 1's clear, not only the approach
 
         /// The mast's glow at plan distance d: 0 beyond GlowR, rising to 1 at the mast (eased).
@@ -319,8 +318,7 @@ namespace Hardlight.Runtime.Feel
         readonly LockedPress press = new LockedPress();
         Transform world; Material bodyMat, notchOn, notchOff, segOff, segOn, inkMat, beamMat; Texture2D soft;
         Transform segRoot; Renderer[] segs = new Renderer[0]; Renderer beaconR; MaterialPropertyBlock mpb; bool tinted; float segFlash = -1f;
-        int lastSpliceTick = -1, lastMoveTick = -1, lastTick = -1, lastHold = -1, lastLitSeg = -1, jetChipFor = -1;
-        bool jetChipShown;
+        int lastSpliceTick = -1, lastMoveTick = -1, lastTick = -1, lastHold = -1, lastLitSeg = -1;
         float holdTickT;
         bool wasLocked;
 
@@ -485,9 +483,6 @@ namespace Hardlight.Runtime.Feel
                 {
                     bool near = wanted && m != null && Plan(m.X, m.Z, r.JetX, r.JetZ) < RelayFeel.JetNear;
                     if (mast.JetRing.activeSelf != near) mast.JetRing.SetActive(near);
-                    bool chip = near && Plan(m.X, m.Z, r.JetX, r.JetZ) < RelayFeel.JetChipR && m.Y < r.Floor - 2f;
-                    if (chip && !jetChipShown) Tip(RelayFeel.JetChip(KeyMap.KeyLabel(KeyMap.Current.Get(Act.Jet)).ToUpperInvariant()));
-                    if (i == jetChipFor || chip) { jetChipShown = chip; jetChipFor = chip ? i : -1; }
                 }
             }
             // The breather call-out ("RELAYS n OF N · NEXT m M") is gone (playtest 2026-11-25): the Uplink strip already says SPLICE RELAYS n OF N with NEXT RELAY m M live,

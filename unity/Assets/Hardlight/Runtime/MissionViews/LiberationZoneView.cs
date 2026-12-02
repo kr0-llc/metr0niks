@@ -28,6 +28,15 @@ namespace Hardlight.Runtime.Mission
         public const string CamWord = "CAMERA";
         public const float CamBoxHalfW = 100f, CamBoxHalfH = 50f;   // the marker's box (its word 200 wide, 38 above the arrow), canvas units, kept out of the HUD plates
         public static string CamText(int metres) => CamWord + " · " + metres + " M";
+        /// kr0 2026-12-02 (First Light report b5608543): once the waves start the zone is marked in the world: a cyan arrow and "ZONE · n M" over its centre,
+        /// at the screen's edge pointing the way while it is off screen; it goes once the pilot is inside the ring.
+        public static readonly Color ZoneMark = PInk.Cyan;
+        public const string ZoneWord = "ZONE";
+        public const float ZoneLift = 8f, ZoneArrowMargin = 120f;
+        public static readonly Vector2 ZoneArrowSize = new Vector2(34f, 26f);
+        public static string ZoneText(int metres) => ZoneWord + " · " + metres + " M";
+        /// The zone marker shows in First Light's Waves phase until LIBERATED, while the pilot is outside the ring.
+        public static bool ZoneMarkShown(Raid r, float distToCentre) => r != null && r.FlOn && !r.Liberated && r.FlPhase == FlPhase.Waves && r.State == RaidState.Playing && distToCentre > r.LibR;
 
         /// <summary>The ring's colour now: pink once LIBERATED, red while a unit holds the fill, cyan while it fills, bone otherwise.</summary>
         public static Color Ring(Raid r)
@@ -55,6 +64,10 @@ namespace Hardlight.Runtime.Mission
         float stampT;
         readonly Vector3[] arcPts = new Vector3[LiberationLook.ArcSegments + 1];
         sealed class CamMark { public RectTransform Rt; public Image Arrow, Glyph, Lens; public Text Label; public int Metres = -1; public float Fall = -1f; }
+        RectTransform zoneRt; Image zoneArrow; Text zoneLabel; int zoneMetres = -1;
+        /// The zone marker is up now (tests).
+        public bool ZoneMarkUp => zoneRt != null && zoneRt.gameObject.activeSelf;
+        public string ZoneMarkText => zoneLabel != null ? zoneLabel.text : "";
         readonly List<CamMark> camMarks = new List<CamMark>();
         Material brokenMat; Texture2D dashTex;
         readonly List<LineRenderer> brokenArcs = new List<LineRenderer>();   // one per camera, lit while it is broken
@@ -121,6 +134,12 @@ namespace Hardlight.Runtime.Mission
             Anchor(stamp.rectTransform, -StampTop);
             stamp.horizontalOverflow = HorizontalWrapMode.Overflow;
             for (int i = 0; i < raid.LibCameras.Count; i++) camMarks.Add(MakeCamMark(top));
+            zoneRt = HlUi.Node(top, "zone marker"); zoneRt.anchorMin = zoneRt.anchorMax = Vector2.zero; zoneRt.sizeDelta = Vector2.zero;
+            zoneArrow = HlUi.Img(zoneRt, "arrow", HlUi.Down, LiberationLook.ZoneMark, Vector2.zero, LiberationLook.ZoneArrowSize, new Vector2(0.5f, 0.5f));
+            zoneArrow.gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+            zoneLabel = HlUi.Label(zoneRt, LiberationLook.ZoneWord, 24, LiberationLook.ZoneMark, new Vector2(0, 30), new Vector2(240, 30), TextAnchor.MiddleCenter, true, 3f);
+            zoneLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            zoneRt.gameObject.SetActive(false);
             dashTex = new Texture2D(2, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point, name = "liberation broken dashes" };
             dashTex.SetPixel(0, 0, Color.white); dashTex.SetPixel(1, 0, new Color(1, 1, 1, 0)); dashTex.Apply();
             brokenMat = new Material(HlShaderRefs.Find("Sprites/Default")) { name = "liberation broken arc", mainTexture = dashTex };
@@ -168,7 +187,7 @@ namespace Hardlight.Runtime.Mission
             if (arcMat != null) { Kill(arcMat); arcMat = null; }
             if (brokenMat != null) { Kill(brokenMat); brokenMat = null; }
             if (dashTex != null) { Kill(dashTex); dashTex = null; }
-            arc = null; stamp = null; stampT = 0f; camMarks.Clear(); brokenArcs.Clear(); brokenAge.Clear();
+            arc = null; stamp = null; stampT = 0f; zoneRt = null; zoneArrow = null; zoneLabel = null; zoneMetres = -1; camMarks.Clear(); brokenArcs.Clear(); brokenAge.Clear();
         }
 
         static void Kill(Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -208,6 +227,27 @@ namespace Hardlight.Runtime.Mission
             if (stampT > 0f) stampT -= dt;
             stamp.enabled = stampT > 0f;
             CamMarks(dt, raid);
+            ZoneMarker(raid);
+        }
+
+        // kr0 2026-12-02: the zone marker (see LiberationLook.ZoneMark).
+        void ZoneMarker(Raid raid)
+        {
+            var cam = runner != null ? runner.Cam : null;
+            var me = runner != null && raid.Mechs.Count > 0 ? raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)] : null;
+            float d = me != null ? Mathf.Sqrt((me.X - raid.LibX) * (me.X - raid.LibX) + (me.Z - raid.LibZ) * (me.Z - raid.LibZ)) : 0f;
+            bool show = cam != null && me != null && LiberationLook.ZoneMarkShown(raid, d);
+            if (zoneRt.gameObject.activeSelf != show) zoneRt.gameObject.SetActive(show);
+            if (!show) return;
+            var size = ((RectTransform)canvas.transform).rect.size;
+            float sx = Screen.width > 0 ? size.x / Screen.width : 1f, sy = Screen.height > 0 ? size.y / Screen.height : 1f;
+            var sp = cam.WorldToScreenPoint(new Vector3(raid.LibX, raid.LibY + LiberationLook.ZoneLift, raid.LibZ));
+            bool edge = PodWatch.EdgeArrow(sp, Screen.width, Screen.height, LiberationLook.ZoneArrowMargin * Screen.height / 1080f, out var pos, out float ang);
+            if (!edge) pos = new Vector2(sp.x, sp.y);
+            else if (Dressing.LookProfile.HudKeep) pos = PodWatch.KeepOutBox(pos, Screen.width, Screen.height, LiberationLook.CamBoxHalfW, LiberationLook.CamBoxHalfH);
+            zoneRt.anchoredPosition = new Vector2(pos.x * sx, pos.y * sy);
+            zoneArrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, edge ? ang + 90f : 0f);
+            int m = Mathf.RoundToInt(d); if (m != zoneMetres) { zoneMetres = m; zoneLabel.text = LiberationLook.ZoneText(m); }
         }
 
         // GDD-D214 (2): each broken camera's sector, dim and dashed just inside the ring, for the rest of the raid (D214 gives it no end).

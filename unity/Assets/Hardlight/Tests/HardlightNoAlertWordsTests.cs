@@ -51,7 +51,7 @@ namespace Hardlight.Tests
             None(DropSplash.OpLine(new OpStamp { OpId = Ops.FirstLight, Step = 2, Kind = StepKind.Uplink, Alert = 1 }), "op 1's Uplink raid");
             None(SplashWords.Job(StepKind.Liberation), "the Liberation's job line");
             None(SplashWords.Job(StepKind.FirstLight), "First Light's job line");
-            None(ObjectiveStrip.HuntLine(3, 2), "First Light's hunt line");
+            None(ObjectiveStrip.DestroyCameras, "First Light's hunt line");
             None(DropSplash.OpLine(new OpStamp { OpId = 2, Step = 1, Kind = StepKind.Strike, Alert = 2 }), "a Sabotage");
         }
 

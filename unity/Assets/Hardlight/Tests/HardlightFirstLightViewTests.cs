@@ -27,27 +27,30 @@ namespace Hardlight.Tests
 
         // ---- the strip
 
-        [Test] public void TheHuntLine_NamesWhatIsLeft_AndFitsTheStrip()
+        [Test] public void TheHuntLine_IsDestroyTheCameras_AndFitsTheStrip()
         {
-            Assert.AreEqual("DESTROY 3 CAMERAS · 2 DRONES", ObjectiveStrip.HuntLine(3, 2));
-            Assert.AreEqual("DESTROY 1 CAMERA · 1 DRONE", ObjectiveStrip.HuntLine(1, 1));
-            Assert.AreEqual("DESTROY 6 CAMERAS", ObjectiveStrip.HuntLine(6, 0), "the drones are down");
-            Assert.AreEqual("DESTROY 2 DRONES", ObjectiveStrip.HuntLine(0, 2), "the cameras are down");
-            for (int c = 0; c <= 6; c++) for (int d = 0; d <= 4; d++)
-                Assert.LessOrEqual(ObjectiveStrip.HuntLine(c, d).Length, ObjectiveStrip.MaxChars, c + "/" + d);
+            Assert.AreEqual("DESTROY THE CAMERAS", ObjectiveStrip.DestroyCameras);
+            Assert.LessOrEqual(ObjectiveStrip.DestroyCameras.Length, ObjectiveStrip.MaxChars);
         }
 
-        [Test] public void TheStrip_Hunting_ReadsTheCountsAndShowsSixCameraPips()
+        [Test] public void TheZoneMarker_ShowsInTheWavesOutsideTheRing_AndNeverBefore()
+        {
+            var r = Hunt(); Run(r, 0.2f);
+            Assert.IsFalse(Hardlight.Runtime.Mission.LiberationLook.ZoneMarkShown(r, r.LibR + 50f), "the hunt");
+            Assert.AreEqual("ZONE \u00b7 120 M", Hardlight.Runtime.Mission.LiberationLook.ZoneText(120));
+        }
+
+        [Test] public void TheStrip_Hunting_SaysDestroyTheCamerasAndShowsSixCameraPips()
         {
             var r = Hunt(); Run(r, 0.2f);
             Assert.AreEqual(FlPhase.Hunt, r.FlPhase);
-            Assert.AreEqual(ObjectiveStrip.HuntLine(6, r.FlDronesLeft), ObjectiveStrip.Line(r));
+            Assert.AreEqual(ObjectiveStrip.DestroyCameras, ObjectiveStrip.Line(r));
             Assert.AreEqual(ObjectiveStrip.FirstLightText(r), ObjectiveStrip.Line(r));
             var o = ObjectiveStrip.Readout(r);
             Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(6, o.Count); Assert.AreEqual(0, o.Lit);
             r.DevLibCamBreak(0); r.DevLibCamBreak(1);
             o = ObjectiveStrip.Readout(r);
-            Assert.AreEqual(2, o.Lit, "a lit pip per camera down"); Assert.AreEqual(ObjectiveStrip.HuntLine(4, r.FlDronesLeft), ObjectiveStrip.Line(r));
+            Assert.AreEqual(2, o.Lit, "a lit pip per camera down"); Assert.AreEqual(ObjectiveStrip.DestroyCameras, ObjectiveStrip.Line(r));
             Assert.IsTrue(ObjectiveStrip.Shown(r, true, false));
         }
 

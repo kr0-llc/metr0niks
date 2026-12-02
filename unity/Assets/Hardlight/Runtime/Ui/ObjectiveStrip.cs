@@ -45,7 +45,7 @@ namespace Hardlight.Runtime.Ui
         public const float BoxDelay = 1.2f;
         // P2 (DP-6): the cameras are named from wave 1 while they stand (the pips beside the segments count them)
         public const string HoldBlock3 = HoldBlock + " · 3 CAMERAS", HoldBlock2 = HoldBlock + " · 2 CAMERAS", HoldBlock1 = HoldBlock + " · 1 CAMERA";
-        // kr0 2026-12-02: First Light's hunt. The line is the counts left ("DESTROY 3 CAMERAS · 2 DRONES", 28 characters at most); the six camera pips under it
+        // kr0 2026-12-02: First Light's hunt. The line is DESTROY THE CAMERAS; the six camera pips under it
         // show how many of the six are down. SECURE THE AREA is the zone (the waves), as before.
         public const string CheckNetsight = "CHECK NETSIGHT", SecureArea = "SECURE THE AREA";
         public const int MaxChars = 28;
@@ -111,7 +111,7 @@ namespace Hardlight.Runtime.Ui
             switch (r.FlPhase)
             {
                 case FlPhase.Scout: return CheckNetsight;
-                case FlPhase.Hunt: if (!r.LibCamsShown) return CheckNetsight; return HuntLine(r.FlCamsLeft, r.FlDronesLeft);
+                case FlPhase.Hunt: if (!r.LibCamsShown) return CheckNetsight; return DestroyCameras;
                 case FlPhase.Waves:
                     if (!r.LibStarted) return SecureArea;
                     if (r.LibHeld) return StateIn;
@@ -122,12 +122,8 @@ namespace Hardlight.Runtime.Ui
             }
         }
 
-        /// "DESTROY 3 CAMERAS · 2 DRONES": what is left of the hunt; one of the two once the other is done (28 characters at most).
-        public static string HuntLine(int cams, int drones)
-        {
-            string c = cams <= 0 ? null : cams + (cams == 1 ? " CAMERA" : " CAMERAS"), d = drones <= 0 ? null : drones + (drones == 1 ? " DRONE" : " DRONES");
-            return c != null && d != null ? "DESTROY " + c + " · " + d : "DESTROY " + (c ?? d ?? "THE STATE");
-        }
+        /// kr0 2026-12-02: the hunt's line is just DESTROY THE CAMERAS; the six pips under it count the cameras down.
+        public const string DestroyCameras = "DESTROY THE CAMERAS";
 
         static string LibLine(Raid r)
         {
