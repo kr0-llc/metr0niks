@@ -8,16 +8,16 @@ namespace Metr0niks.Sandbox
     /// What the Sandbox is doing this frame, for the key strip: only keys that do something now are shown.
     public struct SandboxState
     {
-        public bool Panel, Playing, Frozen, Watching, FreeCam, CombatOn, HasLast, Possessing;
+        public bool Panel, Playing, Paused, Frozen, Watching, FreeCam, CombatOn, HasLast, Possessing;
         public string Pick;                 // the unit F3 spawns again (when HasLast)
         public List<string> Puppet;         // the possessed enemy's controls; null when not possessing
     }
 
-    // The Sandbox's own keys (kr0 2026-12-02). F2 is the shared feedback modal, F9 the game's autopilot and Esc the game's pause: not ours. None of these is a
+    // The Sandbox's own keys (kr0 2026-12-02). F2 is the shared feedback modal, F9 the game's autopilot: not ours. Esc is the Sandbox's own pause (the scene has no HlGame to own it). None of these is a
     // KeyMap default or a rebindable key (KeyMap refuses F1 to F12), so a Sandbox press never also drives the mech. P (possess) is LabPossess's own.
     public static class SandboxKeys
     {
-        public const Key Panel = Key.F6, Again = Key.F3, Freeze = Key.F4, Combat = Key.F5, Clear = Key.F7, Watch = Key.F10, Step = Key.Period;
+        public const Key Pause = Key.Escape, Panel = Key.F6, Again = Key.F3, Freeze = Key.F4, Combat = Key.F5, Clear = Key.F7, Watch = Key.F10, Step = Key.Period;
         public static readonly Key[] All = { Panel, Again, Freeze, Combat, Clear, Watch, Step };
 
         public static List<string> Strip(SandboxState s, KeyMap map)
@@ -34,11 +34,12 @@ namespace Metr0niks.Sandbox
                 l.Add("F7 clear enemies");
                 l.Add("F10 " + (s.Watching ? "take the mech back" : "watch the AI"));
             }
-            l.Add("Esc pause");
+            l.Add(s.Paused ? "Esc resume" : "Esc pause");
             if (s.Panel) { l.Add("mouse: click the panel"); return l; }
             if (s.Possessing && s.Puppet != null) { l.AddRange(s.Puppet); l.Add("P back to the mech"); return l; }
             if (!s.Playing) { l.Add("R restart"); return l; }
             if (s.FreeCam) { l.Add("WASD fly"); l.Add("Q/E down/up"); l.Add("Shift faster"); l.Add("mouse look"); }
+            else if (s.Watching) l.Add("the AI plays: the camera follows");
             else
             {
                 l.Add("P possess the aimed enemy");

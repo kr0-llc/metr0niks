@@ -85,6 +85,53 @@ namespace Metr0niks.Sandbox.Tests
         }
 
         [Test]
+        public void KeyGate_StandsDownForTextFocusAndTheFeedbackCard()
+        {
+            Assert.That(SandboxGate.KeysLive(false, false), Is.True);
+            Assert.That(SandboxGate.KeysLive(true, false), Is.False, "a Sandbox text field has focus");
+            Assert.That(SandboxGate.KeysLive(false, true), Is.False, "the feedback card owns the keyboard");
+        }
+
+        [Test]
+        public void Watch_EndsWhenF9TurnsTheAutopilotOff_AndDoesNotFreeTheCamera()
+        {
+            var m = new SandboxMode();
+            Assert.That(m.ToggleWatch(), Is.True);
+            Assert.That(m.WantFree, Is.False, "Watch keeps the chase camera so the HUD keeps ticking");
+            Assert.That(m.Reconcile(true), Is.False, "autopilot still on: Watch goes on");
+            Assert.That(m.Reconcile(false), Is.True, "F9 turned the autopilot off: Watch is over");
+            Assert.That(m.Watching, Is.False);
+            Assert.That(m.Reconcile(false), Is.False, "outside Watch F9 is the game's own");
+            Assert.That(m.ToggleWatch(), Is.True); Assert.That(m.ToggleWatch(), Is.False, "F10 again hands the mech back");
+        }
+
+        [Test]
+        public void EscPause_FreezesTheWorldButKeepsTheCamera_AndComposesWithTheFreeze()
+        {
+            var m = new SandboxMode();
+            m.ToggleEsc();
+            Assert.That(m.WantPaused, Is.True); Assert.That(m.WantFree, Is.False);
+            m.Frozen = true; m.EscPaused = false;
+            Assert.That(m.WantPaused, Is.True, "F4 alone still freezes"); Assert.That(m.WantFree, Is.True);
+            m.EscPaused = true; m.Frozen = false;
+            Assert.That(m.WantPaused, Is.True, "unfreezing under the Esc card does not run the world");
+            m.Reset();
+            Assert.That(m.WantPaused, Is.False); Assert.That(m.Watching, Is.False);
+        }
+
+        [Test]
+        public void Strip_EscSaysPauseOrResume_AndWatchDoesNotListMechControls()
+        {
+            var s = new SandboxState { Playing = true };
+            Assert.That(SandboxKeys.StripText(s, KeyMap.Default), Does.Contain("Esc pause"));
+            s.Paused = true;
+            Assert.That(SandboxKeys.StripText(s, KeyMap.Default), Does.Contain("Esc resume"));
+            var w = new SandboxState { Playing = true, Watching = true };
+            string t = SandboxKeys.StripText(w, KeyMap.Default);
+            Assert.That(t, Does.Contain("the AI plays")); Assert.That(t, Does.Not.Contain("LMB fire")); Assert.That(t, Does.Not.Contain("F9"));
+        }
+
+        [Test]
         public void Keys_AreNotKeyMapDefaultsOrGameFKeys_AndStripShowsOnlyLiveKeys()
         {
             foreach (Act a in System.Enum.GetValues(typeof(Act))) Assert.That(SandboxKeys.All, Has.No.Member(KeyMap.DefaultKey(a)), a.ToString());

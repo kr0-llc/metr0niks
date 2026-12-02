@@ -16,6 +16,10 @@ namespace Hardlight.Lab
         public const float PickRange = 90f, PickCone = 0.82f;   // nearest in front: within 90 m and about 35 degrees of the mech's aim
 
         public LabPanel Panel;
+        /// Another owner of a text field (the Sandbox's) says it has focus: P is a letter then, not possess.
+        public System.Func<bool> TextBlocked;
+        // P is typed text while the feedback card is open or a panel text field has focus
+        bool KeysBlocked => Metr0niks.Feedback.FeedbackModal.OwnsKeys || (Panel != null && Panel.TextFocused) || (TextBlocked != null && TextBlocked());
         HlRunner runner;
         Raid raid;                              // the raid the puppet lives in; a rebuilt raid drops it
         bool autopilotWas;
@@ -32,7 +36,7 @@ namespace Hardlight.Lab
             if (runner == null || runner.Raid == null) return;
             if (raid != null && raid != runner.Raid) { Drop(); }                     // the panel rebuilt the raid: the puppet went with it
             var k = Keyboard.current;
-            if (k != null && k[LabKeys.Possess].wasPressedThisFrame && runner.Raid.State == RaidState.Playing)
+            if (k != null && !KeysBlocked && k[LabKeys.Possess].wasPressedThisFrame && runner.Raid.State == RaidState.Playing)
             {
                 if (Active) End("Back in your mech");
                 else TryPossess();

@@ -14,13 +14,6 @@ const ALLOWED = [
   'unity/Assets/Scenes/HardlightLab.unity',
   'unity/Assets/Scenes/FoundryLab.unity',
   'unity/Assets/SailOut/Scenes/*.unity',
-  // Transitional: old labs waiting for the move to unity/Archive/. Remove each line once its folder has moved.
-  'unity/Assets/Legacy/**/*.unity',
-  'unity/Assets/Voxel2/**/*.unity',
-  'unity/Assets/MetroLab/**/*.unity',
-  'unity/Assets/ProtofactorMech/**/*.unity',
-  'unity/Assets/CircuitForms/**/*.unity',
-  'unity/Assets/FrameMech/**/*.unity',
 ];
 const rx = (g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*') + '$');
 const allowed = ALLOWED.map(rx);

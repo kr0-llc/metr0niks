@@ -25,8 +25,9 @@ namespace Metr0niks.Sandbox
         public string WorldName => world != null ? world.Label : "";
         public string MissionName => mission != null ? mission.Label : "";
         public int Tuning => level;
-        public bool Frozen => frozen;
-        public bool Watching => watching;
+        public bool Frozen => mode.Frozen;
+        public bool Watching => mode.Watching;
+        public bool EscPaused => mode.EscPaused;
         public bool CombatOn => combatOn;
         public bool God => god;
         public bool FreeCam => freeNow;
@@ -40,8 +41,9 @@ namespace Metr0niks.Sandbox
         List<WorldEntry> worlds; List<MissionEntry> missions;
         WorldEntry world; MissionEntry mission;
         Tab tab = Tab.World;
-        int level = 2, pushedRev;
-        bool panel = true, god = true, combatOn = true, frozen, watching, freeManual, freeNow, cover = true, uiWas, heldStill;
+        readonly SandboxMode mode = new SandboxMode();
+        int level = 1, pushedRev;   // 1: HlRunner.Awake builds the first raid at level 1, and the Sandbox adopts it instead of building again
+        bool panel = true, god = true, combatOn = true, freeNow, cover = true, uiWas, heldStill;
         Raid ours;
         float yaw, pitch;
         string status = "Sandbox ready", filter = "", presetName = "my-preset";
@@ -51,7 +53,11 @@ namespace Metr0niks.Sandbox
         static readonly Color Orange = new Color(1f, 0.62f, 0.2f), Green = new Color(0.45f, 0.95f, 0.55f), Red = new Color(1f, 0.4f, 0.4f), Grey = new Color(0.5f, 0.52f, 0.58f);
         const string FilterField = "sb.find", PresetField = "sb.preset";
 
-        bool Ui => panel || (feedback != null && feedback.Busy);
+        bool Ui => panel || mode.EscPaused || (feedback != null && feedback.Busy);
+
+        // The world flags are statics read inside a Raid constructor (ArenaGen.Open): clear them on every Play start, also with domain reload off.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { ArenaGen.Open = false; ArenaGen.OpenCover = true; District.FoundryMapName = "foundry"; }
 
         // before HlRunner.Awake builds its first raid: that raid is the open arena, not the whole Undercity
         void Awake()
@@ -69,8 +75,9 @@ namespace Metr0niks.Sandbox
             possess = GetComponent<LabPossess>(); if (possess == null) possess = gameObject.AddComponent<LabPossess>();
             feedback = GetComponent<SandboxFeedback>(); if (feedback == null) feedback = gameObject.AddComponent<SandboxFeedback>();
             feedback.App = this;
+            possess.TextBlocked = () => TextFocused;
             presets = LabSession.PresetNames(LabPaths.Presets);
-            Begin(world, mission);
+            Adopt(world, mission);   // the raid HlRunner.Awake built from our Spec is the one we want: no second build
         }
 
         void OnDestroy()
@@ -105,12 +112,19 @@ namespace Metr0niks.Sandbox
 
         void Begin(WorldEntry w, MissionEntry m)
         {
-            world = w; mission = m;
-            frozen = false; watching = false; freeManual = false;
+            if (possess != null && possess.Active) possess.End("");   // the puppet goes first: its Drop would put the old autopilot back after ours
             ApplyWorldFlags(w);
-            runner.Autopilot = false; runner.ScriptedInput = null; heldStill = false;
             runner.Spec = SandboxCatalogue.SpecFor(w, m, level);
             runner.Restart(null, level, null);
+            Adopt(w, m);
+        }
+
+        // The settings a freshly built raid gets (also the first one, which HlRunner.Awake built from our Spec).
+        void Adopt(WorldEntry w, MissionEntry m)
+        {
+            world = w; mission = m;
+            mode.Reset();
+            runner.Autopilot = false; runner.ScriptedInput = null; heldStill = false;
             runner.Paused = false;
             var r = runner.Raid; ours = r; spawner.ResetCount();
             bool arena = w.Kind == WorldKind.Arena || w.Kind == WorldKind.OpenArena;
@@ -128,8 +142,6 @@ namespace Metr0niks.Sandbox
         }
 
         // ---- free cam and Watch
-        bool WantFree => watching || frozen || freeManual;
-
         void SetFree(bool on)
         {
             if (possess != null && possess.Active) return;     // possess owns the camera
@@ -143,15 +155,31 @@ namespace Metr0niks.Sandbox
 
         void SetWatch(bool on)
         {
-            watching = on; runner.Autopilot = on; runner.ScriptedInput = null; heldStill = false;
+            mode.Watching = on; runner.Autopilot = on; runner.ScriptedInput = null; heldStill = false;
             if (on) panel = false;
-            status = on ? "Watching: the AI plays, the camera is free. F10 takes the mech back." : "You have the mech again where it stands";
+            status = on ? "Watching: the AI plays and the camera follows it. F10 takes the mech back." : "You have the mech again where it stands";
         }
 
         void SetFrozen(bool on)
         {
-            frozen = on; runner.Paused = on;
+            mode.Frozen = on; runner.Paused = mode.WantPaused;
             status = on ? "World frozen: the camera is free, . steps one tick, F4 resumes" : "World running";
+        }
+
+        void SetEscPause(bool on)
+        {
+            mode.EscPaused = on; runner.Paused = mode.WantPaused;
+            if (on) panel = false;
+            UpdateCursor(true);
+        }
+
+        static void QuitPlay()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void SetCombat(bool on) { combatOn = on; if (runner.Raid != null) runner.Raid.Dev.Freeze = !on; status = on ? "Combat running" : "Combat stopped: enemies hold still"; }
@@ -170,27 +198,33 @@ namespace Metr0niks.Sandbox
         void Update()
         {
             if (runner == null || runner.Raid == null) return;
-            if (runner.Raid != ours) { Begin(world, mission); status = "The raid restarted: " + status; }   // R after an end builds a plain raid: put the Sandbox's back
-            var raid = runner.Raid;
             var k = Keyboard.current;
-            if (k != null && !TextFocused)
+            bool keys = k != null && SandboxGate.KeysLive(TextFocused, FeedbackModal.OwnsKeys);
+            // R after an end: build the Sandbox's raid here (we run before HlRunner, whose own R then finds a live raid and does nothing)
+            if (keys && k.rKey.wasPressedThisFrame && runner.Raid.State != RaidState.Playing) { Begin(world, mission); status = "Restarted: " + status; }
+            else if (runner.Raid != ours) { Begin(world, mission); status = "The raid restarted: " + status; }   // the end card's own button built a plain raid: put the Sandbox's back
+            var raid = runner.Raid;
+            if (mode.Reconcile(runner.Autopilot)) status = "Autopilot off (F9): you have the mech again";   // F9 ends Watch
+            if (keys)
             {
                 if (k[SandboxKeys.Panel].wasPressedThisFrame) panel = !panel;
                 bool playing = raid.State == RaidState.Playing && !(possess != null && possess.Active);
-                if (playing)
+                if (raid.State == RaidState.Playing && k[SandboxKeys.Pause].wasPressedThisFrame) SetEscPause(!mode.EscPaused);
+                if (playing && !mode.EscPaused)
                 {
                     if (k[SandboxKeys.Again].wasPressedThisFrame && spawner.HasLast) DoSpawn(spawner.Unit, LabSpawner.Where.AimPoint);
-                    if (k[SandboxKeys.Freeze].wasPressedThisFrame) SetFrozen(!frozen);
-                    if (k[SandboxKeys.Step].wasPressedThisFrame && frozen) { runner.StepOnce(); status = "Stepped to tick " + raid.Tick; }
+                    if (k[SandboxKeys.Freeze].wasPressedThisFrame) SetFrozen(!mode.Frozen);
+                    if (k[SandboxKeys.Step].wasPressedThisFrame && mode.Frozen) { runner.StepOnce(); status = "Stepped to tick " + raid.Tick; }
                     if (k[SandboxKeys.Combat].wasPressedThisFrame) SetCombat(!combatOn);
                     if (k[SandboxKeys.Clear].wasPressedThisFrame) DoClear();
-                    if (k[SandboxKeys.Watch].wasPressedThisFrame) SetWatch(!watching);
+                    if (k[SandboxKeys.Watch].wasPressedThisFrame) SetWatch(!mode.Watching);
                 }
             }
-            if (frozen) runner.Paused = true;
+            if (mode.WantPaused) runner.Paused = true;
             if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
-            SetFree(WantFree && !(possess != null && possess.Active));
-            // the panel or the feedback card is up: the mouse is free and the mech holds still (not while the AI plays: that is the point of Watch)
+            SetFree(mode.WantFree && !(possess != null && possess.Active));
+            // the panel, the Esc card or the feedback card is up: the mouse is free and the mech holds still (not while the AI plays: that is the point of Watch)
+            bool watching = mode.Watching;
             bool hold = Ui && !watching && (possess == null || !possess.Active);
             runner.InputMuted = Ui && !watching;
             if (hold) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); heldStill = true; }
@@ -198,19 +232,19 @@ namespace Metr0niks.Sandbox
             UpdateCursor(false);
             if (possess != null && possess.Status.Length > 0 && possess.Status != lastPossess) { lastPossess = possess.Status; status = lastPossess; }
             raid.Dev.God = god;
-            FlyCamera(k);
+            FlyCamera(k, keys);
         }
         string lastPossess = "";
         LabSession Session => session;
 
-        void FlyCamera(Keyboard k)
+        void FlyCamera(Keyboard k, bool keys)
         {
             if (!freeNow || k == null || runner.Cam == null) return;
             var t = runner.Cam.transform; var mo = Mouse.current;
             if (!Ui && mo != null && Cursor.lockState == CursorLockMode.Locked)
             { var d = mo.delta.ReadValue(); yaw += d.x * 0.15f; pitch = Mathf.Clamp(pitch - d.y * 0.15f, -89f, 89f); }
             t.rotation = Quaternion.Euler(pitch, yaw, 0f);
-            if (TextFocused) return;
+            if (!keys) return;
             float sp = (k.leftShiftKey.isPressed ? 120f : 30f) * Time.unscaledDeltaTime;
             var mv = Vector3.zero;
             if (k.wKey.isPressed) mv += Vector3.forward; if (k.sKey.isPressed) mv += Vector3.back;
@@ -231,7 +265,7 @@ namespace Metr0niks.Sandbox
 
         SandboxState State => new SandboxState
         {
-            Panel = panel, Playing = runner.Raid != null && runner.Raid.State == RaidState.Playing, Frozen = frozen, Watching = watching, FreeCam = freeNow,
+            Panel = panel, Playing = runner.Raid != null && runner.Raid.State == RaidState.Playing, Paused = mode.EscPaused, Frozen = mode.Frozen, Watching = mode.Watching, FreeCam = freeNow,
             CombatOn = combatOn, HasLast = spawner.HasLast, Pick = LabSpawner.Name(spawner.Unit), Possessing = possess != null && possess.Active,
             Puppet = possess != null && possess.Body != null ? LabPossess.Controls(possess.Body, KeyMap.Current) : null,
         };
@@ -244,14 +278,29 @@ namespace Metr0niks.Sandbox
             LabUi.Begin(out float w, out float h);
             var top = new Rect(w / 2 - 340, 6, 680, 30);
             GUI.Box(top, GUIContent.none);
-            string mode = (watching ? "WATCHING  ·  " : "") + (frozen ? "FROZEN  ·  " : "") + (combatOn ? "" : "COMBAT STOPPED  ·  ");
-            GUI.Label(new Rect(top.x + 10, top.y + 3, top.width - 20, 26), $"<b>SANDBOX</b>  {mode}{status}", LabUi.Help);
+            string tag = (mode.Watching ? "WATCHING  ·  " : "") + (mode.EscPaused ? "PAUSED  ·  " : "") + (mode.Frozen ? "FROZEN  ·  " : "") + (combatOn ? "" : "COMBAT STOPPED  ·  ");
+            GUI.Label(new Rect(top.x + 10, top.y + 3, top.width - 20, 26), $"<b>SANDBOX</b>  {tag}{status}", LabUi.Help);
             var strip = new Rect(0, h - 36, w, 36);
             GUI.Box(strip, GUIContent.none);
             GUI.Label(new Rect(8, h - 33, w - 16, 30), SandboxKeys.StripText(State, KeyMap.Current), LabUi.Help);
-            if (!panel || (feedback != null && feedback.Busy)) return;
+            if (feedback != null && feedback.Busy) return;
+            if (mode.EscPaused) DrawPauseCard(w, h);
+            if (!panel) return;
             DrawPanel(new Rect(8, 8, 380, h - 8 - 36 - 8));
             if (tab == Tab.Tuning) DrawSliders(new Rect(w - 428, 8, 420, h - 8 - 36 - 8));
+        }
+
+        // The Sandbox's own Esc pause: the scene has no HlGame, so no game pause menu. The world is frozen (runner.Paused), the camera stays on the mech.
+        void DrawPauseCard(float w, float h)
+        {
+            var r = new Rect(w / 2 - 130, h / 2 - 120, 260, 240);
+            GUILayout.BeginArea(r, GUI.skin.box);
+            GUILayout.Label("<b>PAUSED</b>", LabUi.Heading);
+            if (GUILayout.Button("Resume (Esc)", GUILayout.Height(36))) SetEscPause(false);
+            if (GUILayout.Button("Restart mission", GUILayout.Height(36))) Begin(world, mission);
+            if (GUILayout.Button("Open panel (F6)", GUILayout.Height(36))) { SetEscPause(false); panel = true; }
+            if (GUILayout.Button(Application.isEditor ? "Quit Play" : "Quit", GUILayout.Height(36))) QuitPlay();
+            GUILayout.EndArea();
         }
 
         void DrawPanel(Rect r)
@@ -318,9 +367,9 @@ namespace Metr0niks.Sandbox
             GUI.contentColor = combatOn ? Green : Red;
             if (GUILayout.Button(combatOn ? "Stop combat (F5)" : "Start combat (F5)", GUILayout.Height(30))) SetCombat(!combatOn);
             GUI.contentColor = Color.white;
-            if (GUILayout.Button(frozen ? "Unfreeze the world (F4)" : "Freeze the world (F4)", GUILayout.Height(30))) SetFrozen(!frozen);
-            if (GUILayout.Button(watching ? "Take the mech back (F10)" : "Watch the AI play (F10)", GUILayout.Height(30))) SetWatch(!watching);
-            freeManual = LabUi.Check(freeManual, "Free camera (WASD, Q/E, Shift, mouse)");
+            if (GUILayout.Button(mode.Frozen ? "Unfreeze the world (F4)" : "Freeze the world (F4)", GUILayout.Height(30))) SetFrozen(!mode.Frozen);
+            if (GUILayout.Button(mode.Watching ? "Take the mech back (F10)" : "Watch the AI play (F10)", GUILayout.Height(30))) SetWatch(!mode.Watching);
+            mode.FreeManual = LabUi.Check(mode.FreeManual, "Free camera (WASD, Q/E, Shift, mouse)");
         }
 
         void DrawSpawn()
@@ -439,7 +488,7 @@ namespace Metr0niks.Sandbox
             ("Showroom (assets and animations)", new[] { "Assets/Scenes/Tools/HardlightShowroom.unity", "Assets/Scenes/HardlightShowroom.unity" }),
             ("Kitbash Preview (kit pieces)", new[] { "Assets/Scenes/Tools/KitbashPreview.unity", "Assets/Hardlight/Lab/KitbashPreview.unity" }),
         };
-        static readonly string[] LatestGame = { "Assets/Scenes/Metr0niks - Latest Game.unity", "Assets/Scenes/HardlightRaid.unity" };
+        const string LatestGame = "Assets/Scenes/Metr0niks - Latest Game.unity";
 
         static string First(string[] paths) { foreach (var p in paths) if (File.Exists(p)) return p; return null; }
 
@@ -456,8 +505,8 @@ namespace Metr0niks.Sandbox
             }
             GUILayout.Label("GARAGE", LabUi.Heading);
             GUILayout.Label("The garage is part of the game's title and map flow, which the Sandbox runs without. This opens the Latest Game scene, where the garage lives.", LabUi.Small);
-            string g = First(LatestGame); GUI.enabled = g != null;
-            if (GUILayout.Button("Open Latest Game (garage)", GUILayout.Height(30))) status = LabScenes.Load(g) ? "Loading Latest Game" : "Could not load the game scene";
+            string g = File.Exists(LatestGame) ? LatestGame : null; GUI.enabled = g != null;
+            if (GUILayout.Button("Open Metr0niks - Latest Game (garage)", GUILayout.Height(30))) status = LabScenes.Load(g) ? "Loading Latest Game" : "Could not load the game scene";
             GUI.enabled = true;
         }
     }
