@@ -3167,6 +3167,32 @@
       "added": "2026-12-01",
       "status": "answered",
       "answer": "kr0 2026-12-01 (desk submission sub-20261201162648-909): Go wave 1 and the recommended edge (west megablock wall with shut State shutters; north and south State checkpoints with the deck and avenue running on as a viaduct; east parapet over a canyon drop). Deck beam height (S1) was not part of this answer: asked separately."
+    },
+    {
+      "id": "q-minimap-radar",
+      "kind": "question",
+      "title": "Minimap radar: pick a design",
+      "ask": "Your report 7933d672 asked for a radar with a sweep that shows enemies and fades them. Three designs, live at https://claude.ai/artifact/V9dp6g1KeidyYYnU69mkNC. A Ink Scope: every enemy in 60 m through walls (a wallhack; breaks Cover hides and most of Trace). B Krew Ears (recommended): the sweep paints enemies the team sees as solid blips and ones behind cover only when they make noise, as a fading ring where heard; Trace shows all for 8 s; patrol landings flash on the rim. C Grid Tap: a Netsight tile that sees only round spliced relays. All are view-only, bottom left, no protocol change. Picking B also accepts GDD-D253 as written unless your note changes it.",
+      "options": [
+        "B Krew Ears (recommended)",
+        "A Ink Scope, see through walls",
+        "C Grid Tap",
+        "Hold"
+      ],
+      "links": [
+        "design/plans/2026-12-02-minimap-radar.md",
+        "decisions/gdd-decisions.md",
+        "https://claude.ai/artifact/V9dp6g1KeidyYYnU69mkNC"
+      ],
+      "images": [
+        "art/hardlight/ui/minimap-radar/options-sheet.png",
+        "art/hardlight/ui/minimap-radar/b-krew-ears-hud.jpg",
+        "art/hardlight/ui/minimap-radar/a-ink-scope-hud.jpg",
+        "art/hardlight/ui/minimap-radar/c-grid-tap-hud.jpg"
+      ],
+      "from": "Design minimap radar widget",
+      "added": "2026-12-02",
+      "status": "open"
     }
   ]
 }

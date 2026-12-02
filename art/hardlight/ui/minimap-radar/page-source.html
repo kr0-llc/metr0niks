@@ -1,0 +1,602 @@
+<title>Minimap Radar Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand+SC&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: one column of three live scopes, each a "HUD corner" on night street, spec beside it; shared rules and the decision row after. Single dark look: the HUD sits on a night street. */
+:root {
+  --ink: #0e1118;        /* night, shadow (art bible) */
+  --ink-2: #171c27;
+  --ink-3: #232a38;
+  --paper: #f3ead6;      /* HUD card cream */
+  --paper-dim: #b9b1a0;
+  --pink: #ff4f9a;       /* crew pink, the 0 */
+  --cyan: #38e1ff;       /* Netsight, crew hacker light */
+  --red: #e0283c;        /* State units */
+  --gun: #3b4048;        /* State gunmetal */
+  --grey: #8a94a3;       /* wet street highlight */
+  --display: "Bangers", "Impact", "Arial Narrow", sans-serif;
+  --hud: "Patrick Hand SC", "Comic Sans MS", "Trebuchet MS", sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html { background: var(--ink); }
+body { background: var(--ink); color: var(--paper); font: 16px/1.55 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: .03em; margin: 0; text-wrap: balance; line-height: 1.05; }
+h1 { font-size: clamp(2.4rem, 7vw, 4rem); }
+h1 .z, .z { color: var(--pink); }
+h2 { font-size: clamp(1.7rem, 4.5vw, 2.4rem); }
+h3 { font-size: 1.25rem; color: var(--cyan); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--cyan); }
+.lede { display: grid; gap: 14px; }
+.ask { font-family: var(--hud); font-size: 1.2rem; background: var(--paper); color: var(--ink); border: 3px solid #000; border-radius: 10px; padding: 10px 14px; max-width: 62ch; box-shadow: 4px 4px 0 #000; }
+.ask small { display: block; font-family: var(--body); font-size: .8rem; color: #555; margin-top: 4px; }
+.pick { border: 2px solid var(--pink); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; background: linear-gradient(180deg, rgba(255,79,154,.10), transparent); }
+.pick b { color: var(--pink); }
+.muted { color: var(--paper-dim); }
+
+/* controls */
+.controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(14,17,24,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--ink-3); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink); }
+.controls .lbl { font-family: var(--hud); font-size: 1rem; color: var(--paper-dim); }
+button, .tog { font: 1rem var(--hud); color: var(--ink); background: var(--paper); border: 2px solid #000; border-radius: 8px; padding: 5px 11px; cursor: pointer; box-shadow: 2px 2px 0 #000; display: inline-flex; align-items: center; gap: 6px; }
+button:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 #000; }
+button:focus-visible, .tog:focus-within { outline: 3px solid var(--cyan); outline-offset: 2px; }
+button.trace { background: var(--cyan); }
+button.trace[aria-pressed="true"] { background: var(--pink); color: #fff; }
+.tog input { accent-color: var(--pink); width: 16px; height: 16px; margin: 0; }
+.alert { display: inline-flex; align-items: center; gap: 6px; }
+.alert output { font-family: var(--display); font-size: 1.3rem; min-width: 1.6ch; text-align: center; color: var(--paper); }
+.alert button { padding: 2px 9px; }
+
+/* options */
+.opt { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 22px 28px; align-items: start; border-top: 2px solid var(--ink-3); padding-top: 26px; }
+.opt.rec { border-top-color: var(--pink); }
+.opt header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.tag { font-family: var(--hud); font-size: .95rem; padding: 1px 9px; border-radius: 999px; border: 2px solid currentColor; }
+.tag.rec { color: var(--pink); }
+.tag.risk { color: #ffb36b; }
+.stage { display: grid; gap: 8px; justify-items: center; min-width: 0; }
+.street { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background:
+  radial-gradient(120% 80% at 70% 20%, rgba(255,154,46,.16), transparent 60%),
+  radial-gradient(90% 70% at 20% 90%, rgba(255,79,154,.10), transparent 60%),
+  repeating-linear-gradient(100deg, rgba(138,148,163,.05) 0 2px, transparent 2px 9px), #121621; border: 1px solid var(--ink-3); }
+.street canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cap { font-family: var(--hud); font-size: .95rem; color: var(--paper-dim); text-align: center; }
+.spec { display: grid; gap: 12px; min-width: 0; }
+.spec dl { display: grid; grid-template-columns: 9.5em minmax(0,1fr); gap: 8px 14px; margin: 0; }
+.spec dt { font-family: var(--hud); font-size: 1.05rem; color: var(--cyan); }
+.spec dd { margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; color: var(--paper-dim); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+@media (max-width: 720px) {
+  .opt { grid-template-columns: minmax(0,1fr); }
+  .spec dl { grid-template-columns: minmax(0,1fr); gap: 2px; }
+  .spec dd { margin-bottom: 8px; }
+}
+
+/* placement */
+.place { display: grid; gap: 14px; }
+.screen { position: relative; width: 100%; max-width: 760px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 2px solid #000; background: linear-gradient(180deg, #1a2030, #0d1017); }
+.screen > * { position: absolute; font-family: var(--hud); color: var(--ink); font-size: clamp(7px, 1.4vw, 12px); line-height: 1.1; }
+.box { background: rgba(243,234,214,.92); border: 2px solid #000; border-radius: 6px; padding: 3px 6px; }
+.s-bars { left: 2.5%; top: 4%; width: 22%; display: grid; gap: 3px; background: transparent; border: 0; padding: 0; color: var(--paper); }
+.s-bars i { display: block; height: .7em; border: 1.5px solid #000; border-radius: 3px; background: var(--pink); }
+.s-bars i:nth-child(2) { background: var(--paper); width: 80%; }
+.s-bars i:nth-child(3) { background: var(--pink); width: 90%; opacity: .8; }
+.s-cast { left: 2.5%; top: 21%; color: var(--paper); }
+.s-comms { left: 2.5%; top: 36%; width: 20%; }
+.s-obj { left: 50%; top: 3%; transform: translateX(-50%); white-space: nowrap; }
+.s-alert { right: 2.5%; top: 3%; width: 18%; background: var(--gun); color: var(--paper); border: 2px solid #000; border-radius: 6px; padding: 3px 6px; }
+.s-scrap { right: 2.5%; top: 21%; color: var(--paper); }
+.s-cross { left: 50%; top: 50%; width: 5%; aspect-ratio: 1; border: 2px solid var(--cyan); border-radius: 50%; transform: translate(-50%,-50%); }
+.s-tip { left: 50%; bottom: 5%; transform: translateX(-50%); }
+.s-radar { left: 2.2%; bottom: 4%; width: 16.3%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--pink); background: rgba(255,79,154,.18); display: grid; place-items: center; color: var(--pink); text-align: center; font-size: clamp(7px, 1.3vw, 11px); }
+.s-edge { left: 1%; top: 58%; color: var(--pink); }
+
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: .95rem; }
+.tw { overflow-x: auto; border: 1px solid var(--ink-3); border-radius: 10px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--ink-3); vertical-align: top; }
+th { font-family: var(--hud); font-weight: 400; color: var(--cyan); font-size: 1.05rem; }
+td:first-child { color: var(--paper-dim); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.good { color: #8fe3a6; } .bad { color: #ff8a8a; } .meh { color: #ffcf7a; }
+
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.rule { background: var(--ink-2); border: 1px solid var(--ink-3); border-radius: 10px; padding: 14px; display: grid; gap: 6px; align-content: start; }
+.rule h3 { font-size: 1.1rem; }
+.row { background: var(--paper); color: var(--ink); border: 3px solid #000; border-radius: 10px; padding: 16px; box-shadow: 4px 4px 0 #000; display: grid; gap: 8px; }
+.row h3 { color: var(--ink); }
+.row code { font-size: .85em; }
+ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <section class="lede">
+    <h1>Minimap radar <span class="muted" style="font-size:.5em">three options</span></h1>
+    <div class="ask">"giving the user a minimap radar widget for the UI. with a radar sweep that show enemies that fade away."<small>kr0, desk report 7933d672, 2026-12-02 (Uplink raid, Undercity)</small></div>
+    <p>Each option below is live: the scope sweeps a made-up Undercity crossing with drones, walkers, a rooftop sniper and an Elite wandering the streets. Use the bar to cast Trace, raise the Alert Level, land a patrol, turn on reduced effects, or show the enemies the pilot can't see.</p>
+    <div class="pick"><b>Recommended: B, Krew Ears.</b><span>It gives kr0's sweep and fade, keeps the rule that cover hides enemies, and keeps Trace worth casting. Everything it needs already runs on every machine, so it is view-only with no protocol change.</span></div>
+  </section>
+
+  <div class="controls" role="group" aria-label="Demo controls">
+    <button id="btnTrace" class="trace" aria-pressed="false" type="button">R · Trace 8 s</button>
+    <button id="btnPatrol" type="button">Land a patrol</button>
+    <span class="alert"><span class="lbl">Alert Level</span><button id="alDown" type="button" aria-label="Lower Alert Level">−</button><output id="alOut">1</output><button id="alUp" type="button" aria-label="Raise Alert Level">+</button></span>
+    <label class="tog" for="chkReduced"><input id="chkReduced" type="checkbox"> Reduced effects</label>
+    <label class="tog" for="chkTruth"><input id="chkTruth" type="checkbox"> Show hidden enemies</label>
+  </div>
+
+  <!-- Option A -->
+  <section class="opt" id="opt-a">
+    <header><h2>A · Ink Scope</h2><span class="tag risk">Changes a rule</span></header>
+    <div class="stage">
+      <div class="street"><canvas id="cvA" width="680" height="680" aria-label="Option A radar demo"></canvas></div>
+      <div class="cap">Classic radar: everything in 60 m, walls or not.</div>
+    </div>
+    <div class="spec">
+      <p>The radar kr0 described, played straight. A round ink scope with the street plan drawn in faint cream lines; a cyan beam turns once every 2 s and paints every State unit within 60 m, through walls. Each blip fades in 1.6 s, so it blinks out just before the beam comes back.</p>
+      <dl>
+        <dt>Shows</dt><dd>Every enemy within 60 m, by shape: dot drone, square walker, diamond sniper, big ring Elite. Partner mech and Pings live. Relays, the terminal, the zone and State cameras as pips, pinned to the rim when out of range.</dd>
+        <dt>Sweep and fade</dt><dd>2.0 s a turn, camera-up (the scope turns with the camera). A blip holds its painted spot and fades over 1.6 s.</dd>
+        <dt>Trace and Netsight</dt><dd>Trace doubles the range to 120 m and the beam to 1 s a turn for its 8 s. The Netsight map hides the scope while it is open.</dd>
+        <dt>Alert Level</dt><dd>From level 5 the rim turns State red, like the panel.</dd>
+        <dt>Cost</dt><dd>The scope is a wallhack. It breaks "Cover hides" (kr0 2026-11-29), takes most of Trace's reason to exist, and spoils patrols that land out of sight and Liberation's hunt for cameras. Needs a GDD rule change.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Option B -->
+  <section class="opt rec" id="opt-b">
+    <header><h2>B · Krew Ears</h2><span class="tag rec">Recommended</span></header>
+    <div class="stage">
+      <div class="street"><canvas id="cvB" width="680" height="680" aria-label="Option B radar demo"></canvas></div>
+      <div class="cap">Solid blip: seen now. Hollow ring: heard, last place.</div>
+    </div>
+    <div class="spec">
+      <p>The same sweep, but it paints only what the team knows. An enemy any mech can see paints solid red. An enemy behind cover paints only when it makes noise: a shot, a landing, a stomp, a guard site waking. Then it leaves a hollow ring where it was heard, which fades and never moves. Quiet enemies behind walls stay off the scope.</p>
+      <dl>
+        <dt>Shows</dt><dd>Seen enemies (solid, by shape) and heard ones (hollow ring, last heard spot) within 60 m; the boss as a large red pip always. Partner mech and Pings live. Relays as numbered pink pips (filled once spliced), the terminal beacon, the Liberation zone as a cyan ring, State cameras as red eyes once seen. Off-range objectives sit on the rim.</dd>
+        <dt>Sweep and fade</dt><dd>2.4 s a turn, camera-up. A blip fades over one full turn, so each enemy shows at most one ghost. Noise counts if it was made within 3 s of the beam passing.</dd>
+        <dt>Trace and Netsight</dt><dd>Trace is the one thing that makes every enemy in the district paint solid, with a cyan ring, for its 8 s; those out of range stack on the rim as pips with their direction. The Netsight map hides the scope (it is the big version).</dd>
+        <dt>Alert Level</dt><dd>A patrol landing is noise: a red chevron flashes on the rim toward it for 2 s. A level-up sends one ripple out from the centre; from level 5 the rim turns State red with the panel.</dd>
+        <dt>Onboarding</dt><dd>Fades in with First Light's SHOOT beat, so the two training drones are its first blips. No text, no tip.</dd>
+        <dt>Cost</dt><dd>View-only. It reuses the view's cover test from the mech's eye instead of the lens, about 12 short ray marches a second. Adds one GDD rule (the scope) and leaves "Cover hides" as it is.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Option C -->
+  <section class="opt" id="opt-c">
+    <header><h2>C · Grid Tap</h2><span class="tag risk">Most new rules</span></header>
+    <div class="stage">
+      <div class="street"><canvas id="cvC" width="680" height="680" aria-label="Option C radar demo"></canvas></div>
+      <div class="cap">Netsight tile: sees only where the Krew holds the grid.</div>
+    </div>
+    <div class="spec">
+      <p>A square Netsight tile, a small piece of the Tab map. A cyan scanline wipes it top to bottom every 3 s and paints heat signatures, but only inside the grid the Krew has hacked: 40 m round every spliced relay, the Krew junction box, and a held Liberation zone. Outside that the tile is static.</p>
+      <dl>
+        <dt>Shows</dt><dd>Heat signatures in hacked grid only, through walls. Hacked grid in cyan, the rest in hatching. Relays, terminal, zone and cameras as on the Netsight map. Blackout circles show as dead spots.</dd>
+        <dt>Sweep and fade</dt><dd>A 3.0 s scanline, north-up like the Netsight map. Signatures fade over 2.5 s.</dd>
+        <dt>Trace and Netsight</dt><dd>Trace lights the whole tile for 8 s. Splicing a relay grows the tile's reach, so splices pay twice.</dd>
+        <dt>Alert Level</dt><dd>The State jams the tap: from level 3 a few grid cells drop to static, more each level.</dd>
+        <dt>Cost</dt><dd>Blank for most of a Liberation and the start of every raid, which is when a new pilot needs it. Three new rules to teach (grid reach, jamming, dead spots). Still view-only.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="place">
+    <h2>Where it sits</h2>
+    <p>Bottom left. The top of the screen is full (bars and cast list left, the objective strip centre, the Alert Level panel and scrap right) and the solo bottom holds only tips and pods, centred. The left edge arrows for relays sit above it. 176 px across at 1080p (about 16% of the height), 24 px from the left and bottom edges, scaled with the UI.</p>
+    <div class="screen" aria-label="HUD layout with the radar bottom left">
+      <div class="s-bars box"><i></i><i></i><i></i></div>
+      <div class="s-cast">[1] BLACKOUT 40<br>[2] DECOY 25<br>[R] TRACE 20</div>
+      <div class="s-comms box">DZ33 · comms card</div>
+      <div class="s-obj box">SPLICE THE RELAYS · ● ○ ○</div>
+      <div class="s-alert">ALERT LEVEL 2<br>04:12.38</div>
+      <div class="s-scrap">SCRAP 77</div>
+      <div class="s-cross"></div>
+      <div class="s-edge">◀ relay</div>
+      <div class="s-tip box">tips · pods</div>
+      <div class="s-radar">RADAR</div>
+    </div>
+  </section>
+
+  <section class="place">
+    <h2>Side by side</h2>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>A · Ink Scope</th><th>B · Krew Ears</th><th>C · Grid Tap</th></tr></thead>
+      <tbody>
+        <tr><td>kr0's ask (sweep, enemies, fade)</td><td class="good">Exactly</td><td class="good">Yes, enemies the team sees or hears</td><td class="meh">Scanline, only in hacked grid</td></tr>
+        <tr><td>"Cover hides" rule</td><td class="bad">Broken</td><td class="good">Kept</td><td class="meh">Bent inside the grid</td></tr>
+        <tr><td>Trace still worth R</td><td class="bad">Barely</td><td class="good">Yes: the only full reveal</td><td class="good">Yes</td></tr>
+        <tr><td>Patrol and camera surprise</td><td class="bad">Gone</td><td class="good">Kept, with a landing cue</td><td class="meh">Gone near relays</td></tr>
+        <tr><td>Useful to a new pilot</td><td class="good">Always</td><td class="good">From the first shot</td><td class="bad">Blank early</td></tr>
+        <tr><td>New rules to teach</td><td>1</td><td>1</td><td>3</td></tr>
+        <tr><td>Sim or protocol change</td><td class="good">None</td><td class="good">None</td><td class="good">None</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="place">
+    <h2>Rules for every option</h2>
+    <div class="rules">
+      <div class="rule"><h3>Never shown</h3><p>Scrap cubes, pods, the crate, walls (B and C draw no street plan), damage numbers, text labels. The world markers and edge arrows keep direction and distance; the scope never names anything.</p></div>
+      <div class="rule"><h3>Hidden when</h3><p>The Netsight map is open, the game is paused, the mission report or MECH DESTROYED card is up, and during the drop splash. A Settings row, Radar on or off, defaults to on.</p></div>
+      <div class="rule"><h3>Reduced effects (F8)</h3><p>No turning beam or scanline. The whole scope refreshes at once each period and blips cross-fade; ripples and chevrons become a short colour fade. Try the toggle above.</p></div>
+      <div class="rule"><h3>Co-op</h3><p>Hardlight co-op is host-run lockstep: every machine runs the full sim, so each draws its own scope from its own state. In B, "seen" means seen by either mech, so partners share sight.</p></div>
+      <div class="rule"><h3>Sim and perf</h3><p>Views only: a new HUD view class reading enemy positions, the Ping timer (Trace) and events the view already gets (shots, landings, SiteAlert). No sim field, no save change, no protocol bump. At most 48 pooled blips; one draw call for the scope.</p></div>
+      <div class="rule"><h3>Build later, not now</h3><p>No code in this thread. The HUD file is being edited by the playthrough QA crew; the radar would be its own view file, built after kr0 picks and accepts the decision row.</p></div>
+    </div>
+  </section>
+
+  <section class="row" id="decision">
+    <h3>Proposed decision row (for B)</h3>
+    <p><b>GDD-D253, Proposed.</b> <b>A minimap radar, "Krew Ears", sits bottom left in the mission HUD.</b> A round scope, camera-up, 60 m, its beam turning every 2.4 s. It paints State units any mech can see as solid blips, and units behind cover only when they made noise in the last 3 s (a shot, a landing, a stomp, a guard site waking), as a hollow ring at the spot heard. Blips fade over one turn and never move. Trace paints every enemy solid for its 8 s, with those out of range on the rim. A patrol landing flashes a red chevron on the rim; a level-up ripples the scope; from Alert Level 5 the rim turns State red. Relays, the terminal, the zone, State cameras once seen, the partner and Pings show as pips. Hidden while the Netsight map is open. It fades in with First Light's SHOOT beat. Reduced effects swaps the beam for a whole-scope fade. Views only: no rule of the fight, save or protocol change; "Cover hides" stands.</p>
+    <p class="muted" style="color:#555">Not in the GDD until kr0 accepts it. Mark the pick on the Review Desk (question "Minimap radar: pick a design").</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const C = { ink: "#0e1118", paper: "#f3ead6", pink: "#ff4f9a", cyan: "#38e1ff", red: "#e0283c", gun: "#3b4048", grey: "#8a94a3" };
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const S = { traceUntil: 0, alert: 1, reduced: reduceMotion, truth: false, lastLevelUp: -99, patrolCue: null };
+  document.getElementById("chkReduced").checked = S.reduced;
+
+  // ---- world: Undercity-ish grid, streets every 44 m, blocks 30 m ----
+  const P = 44, HB = 15;
+  const blocks = [];
+  for (let i = -4; i <= 3; i++) for (let j = -4; j <= 3; j++) {
+    if ((i === 0 && j === -1) || (i === -2 && j === 1)) continue; // two plazas
+    const cx = i * P + P / 2, cz = j * P + P / 2;
+    const sx = HB - ((i * 7 + j * 3) & 3), sz = HB - ((i * 5 + j * 11) & 3);
+    blocks.push({ x0: cx - sx, x1: cx + sx, z0: cz - sz, z1: cz + sz });
+  }
+  const relays = [{ x: -70, z: 50, done: true, n: 1 }, { x: 95, z: -40, done: false, n: 2 }, { x: 30, z: 150, done: false, n: 3 }];
+  const terminal = { x: 160, z: 120 };
+  const camerasSeen = [{ x: -44, z: -30 }];
+  const partner = { x: -30, z: 18 };
+
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const KINDS = { drone: { r: 3.2, speed: 7 }, walker: { r: 4.2, speed: 4.5 }, sniper: { r: 3.6, speed: 0 }, elite: { r: 6.5, speed: 3.5 } };
+  const enemies = [];
+  function addEnemy(kind, x, z, roof) {
+    const e = { kind, x, z, dir: Math.floor(rnd() * 4), roof: !!roof, nextShot: 1 + rnd() * 6, noiseAt: -99, nx: x, nz: z, ping: 0 };
+    enemies.push(e); return e;
+  }
+  const spawn = [["drone", 0, -30], ["drone", 44, 20], ["drone", -44, 30], ["walker", 0, 52], ["walker", -44, -44], ["walker", 44, 44], ["elite", -60, 0], ["drone", 30, -44], ["walker", 44, -20], ["drone", -20, 44], ["drone", -44, -10]];
+  spawn.forEach(s => addEnemy(s[0], s[1], s[2]));
+  addEnemy("sniper", 66, 22 + 8, true); // on a roof
+
+  function insideBlock(x, z) { return blocks.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1); }
+  function segHitsRect(ax, az, bx, bz, r) {
+    // slab test, shrink the far end a little so an enemy's own corner doesn't hide it
+    let t0 = 0, t1 = 0.96; const dx = bx - ax, dz = bz - az;
+    for (const [p, d, lo, hi] of [[ax, dx, r.x0, r.x1], [az, dz, r.z0, r.z1]]) {
+      if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; }
+      let u = (lo - p) / d, v = (hi - p) / d; if (u > v) [u, v] = [v, u];
+      t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false;
+    }
+    return true;
+  }
+  function seenBy(m, e) {
+    if (e.roof) return Math.hypot(e.x - m.x, e.z - m.z) < 70; // a roof sniper's laser is in sight
+    return !blocks.some(b => segHitsRect(m.x, m.z, e.x, e.z, b));
+  }
+  const seen = e => seenBy({ x: 0, z: 0 }, e) || seenBy(partner, e);
+
+  const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  function stepWorld(dt, now) {
+    for (const e of enemies) {
+      const k = KINDS[e.kind];
+      if (k.speed > 0) {
+        const [dx, dz] = DIRS[e.dir];
+        const ox = e.x, oz = e.z;
+        e.x += dx * k.speed * dt; e.z += dz * k.speed * dt;
+        // at a crossing, maybe turn
+        const gx = Math.round(e.x / P) * P, gz = Math.round(e.z / P) * P;
+        const crossedX = (ox - gx) * (e.x - gx) <= 0 && dx !== 0, crossedZ = (oz - gz) * (e.z - gz) <= 0 && dz !== 0;
+        if ((crossedX && Math.abs(e.z - gz) < 0.5) || (crossedZ && Math.abs(e.x - gx) < 0.5)) {
+          if (rnd() < 0.55) { e.x = gx; e.z = gz; e.dir = (e.dir + (rnd() < 0.5 ? 1 : 3)) % 4; }
+        }
+        if ((e.x > 80 && dx > 0) || (e.x < -80 && dx < 0) || (e.z > 80 && dz > 0) || (e.z < -80 && dz < 0)) e.dir = (e.dir + 2) % 4;
+      }
+      e.nextShot -= dt;
+      const d = Math.hypot(e.x, e.z);
+      if (e.nextShot <= 0) { e.nextShot = 2 + rnd() * 5; if (d < 90) { e.noiseAt = now; e.nx = e.x; e.nz = e.z; } }
+    }
+  }
+  function landPatrol(now) {
+    // out of sight, 45-55 m away
+    for (let tries = 0; tries < 40; tries++) {
+      const a = rnd() * Math.PI * 2, d = 45 + rnd() * 10;
+      const x = Math.round(Math.cos(a) * d / P) * P, z = Math.sin(a) * d;
+      const probe = { x, z, roof: false };
+      if (insideBlock(x, z) || seen(probe)) continue;
+      for (let i = 0; i < 2; i++) { const e = addEnemy(i ? "drone" : "walker", x, z + i * 4); e.noiseAt = now; e.nx = x; e.nz = z; }
+      S.patrolCue = { x, z, t: now };
+      while (enemies.length > 16) enemies.splice(0, 1);
+      return;
+    }
+  }
+
+  // ---- scope drawing ----
+  const R_WORLD = 60;
+  function makeScope(id, opt) {
+    const cv = document.getElementById(id), g = cv.getContext("2d");
+    return { cv, g, opt, paints: new Map(), lastPhase: 0, lastStep: -1 };
+  }
+  const scopes = [makeScope("cvA", "A"), makeScope("cvB", "B"), makeScope("cvC", "C")];
+  const PERIOD = { A: 2.0, B: 2.4, C: 3.0 }, FADE = { A: 1.6, B: 2.4, C: 2.5 };
+
+  function camYaw(now) { return Math.sin(now * 0.11) * 0.9; }
+  function toScope(x, z, yaw) { // camera-up: rotate world so camera forward is up
+    const c = Math.cos(-yaw), s = Math.sin(-yaw);
+    return { u: x * c - z * s, v: -(x * s + z * c) };
+  }
+
+  function grid(sc, now) {
+    // Option C: hacked grid reach = 40 m round spliced relays + a held zone near the mech
+    const nodes = relays.filter(r => r.done).map(r => ({ x: r.x, z: r.z, r: 40 })).concat([{ x: 10, z: 10, r: 26 }]);
+    return nodes;
+  }
+  function inGrid(nodes, x, z, now) {
+    if (now < S.traceUntil) return true;
+    return nodes.some(n => Math.hypot(x - n.x, z - n.z) < n.r);
+  }
+
+  function paintCheck(sc, now, phase0, phase1, wrapped) {
+    const opt = sc.opt, yaw = opt === "C" ? 0 : camYaw(now), tracing = now < S.traceUntil;
+    const range = opt === "A" && tracing ? 120 : R_WORLD;
+    const nodes = opt === "C" ? grid(sc, now) : null;
+    for (const e of enemies) {
+      const p = toScope(e.x, e.z, yaw);
+      let hit;
+      if (S.reduced) hit = true;
+      else if (opt === "C") { const y = (p.v / (R_WORLD * 1.0) + 1) / 2; hit = wrapped ? (y >= phase0 || y < phase1) : (y >= phase0 && y < phase1); }
+      else { let a = Math.atan2(p.u, -p.v); if (a < 0) a += Math.PI * 2; const f = a / (Math.PI * 2); hit = wrapped ? (f >= phase0 || f < phase1) : (f >= phase0 && f < phase1); }
+      if (!hit) continue;
+      const d = Math.hypot(e.x, e.z);
+      if (opt === "A") { if (d <= range) sc.paints.set(e, { x: e.x, z: e.z, t: now, kind: e.kind, mode: "solid", trace: tracing }); }
+      else if (opt === "B") {
+        if (tracing) sc.paints.set(e, { x: e.x, z: e.z, t: now, kind: e.kind, mode: "solid", trace: true });
+        else if (d <= R_WORLD && seen(e)) sc.paints.set(e, { x: e.x, z: e.z, t: now, kind: e.kind, mode: "solid" });
+        else if (now - e.noiseAt < 3 && Math.hypot(e.nx, e.nz) <= R_WORLD) sc.paints.set(e, { x: e.nx, z: e.nz, t: now, kind: e.kind, mode: "heard" });
+      } else {
+        if (Math.abs(p.u) <= R_WORLD && Math.abs(p.v) <= R_WORLD && inGrid(nodes, e.x, e.z, now) && !jammed(e.x, e.z, now)) sc.paints.set(e, { x: e.x, z: e.z, t: now, kind: e.kind, mode: "heat" });
+      }
+    }
+  }
+  function cellOf(x, z) { return [Math.floor(x / 20), Math.floor(z / 20)]; }
+  function jammed(x, z, now) {
+    if (S.alert < 3) return false;
+    const [i, j] = cellOf(x, z), slot = S.reduced ? 0 : Math.floor(now / 1.5);
+    const h = Math.abs((i * 73856093) ^ (j * 19349663) ^ (slot * 83492791)) % 100;
+    return h < (S.alert - 2) * 9;
+  }
+
+  function shape(g, kind, x, y, s, mode, alpha, traceRing) {
+    g.save(); g.globalAlpha = alpha;
+    const r = { drone: 4.5, walker: 6, sniper: 6, elite: 10 }[kind] * s;
+    g.lineWidth = 2.2 * s;
+    g.beginPath();
+    if (kind === "drone") g.arc(x, y, r, 0, Math.PI * 2);
+    else if (kind === "walker") g.rect(x - r, y - r, r * 2, r * 2);
+    else if (kind === "sniper") { g.moveTo(x, y - r * 1.2); g.lineTo(x + r, y); g.lineTo(x, y + r * 1.2); g.lineTo(x - r, y); g.closePath(); }
+    else g.arc(x, y, r, 0, Math.PI * 2);
+    if (mode === "heard") { g.strokeStyle = C.red; g.setLineDash([3 * s, 2.5 * s]); g.stroke(); }
+    else if (mode === "heat") {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r * 1.9);
+      gr.addColorStop(0, "rgba(255,120,80,0.95)"); gr.addColorStop(0.5, "rgba(224,40,60,0.6)"); gr.addColorStop(1, "rgba(224,40,60,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 1.9, 0, Math.PI * 2); g.fill();
+    } else { g.fillStyle = C.red; g.fill(); g.strokeStyle = "#000"; g.stroke(); }
+    if (kind === "elite" && mode !== "heat") { g.setLineDash([]); g.beginPath(); g.arc(x, y, r + 4 * s, 0, Math.PI * 2); g.strokeStyle = C.red; g.lineWidth = 1.6 * s; g.stroke(); }
+    if (traceRing) { g.setLineDash([]); g.beginPath(); g.arc(x, y, r + 3.5 * s, 0, Math.PI * 2); g.strokeStyle = C.cyan; g.lineWidth = 2 * s; g.stroke(); }
+    g.restore();
+  }
+  function ghost(g, kind, x, y, s) { // "show hidden enemies": where they really are, grey
+    g.save(); g.globalAlpha = 0.45; g.strokeStyle = C.grey; g.lineWidth = 1.2 * s; g.setLineDash([2 * s, 2 * s]);
+    g.beginPath(); g.arc(x, y, (kind === "elite" ? 9 : 5) * s, 0, Math.PI * 2); g.stroke(); g.restore();
+  }
+  function pip(g, x, y, s, fill, stroke, label, square) {
+    g.save(); g.beginPath();
+    if (square) g.rect(x - 6 * s, y - 6 * s, 12 * s, 12 * s); else g.arc(x, y, 6.5 * s, 0, Math.PI * 2);
+    g.fillStyle = fill; g.fill(); g.lineWidth = 2 * s; g.strokeStyle = stroke; g.stroke();
+    if (label) { g.fillStyle = fill === C.pink ? "#fff" : C.pink; g.font = `${11 * s}px "Patrick Hand SC", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, x, y + 0.5 * s); }
+    g.restore();
+  }
+
+  function drawRound(sc, now) {
+    const { g, cv, opt } = sc, W = cv.width, H = cv.height, s = W / 340;
+    const cx = W / 2, cy = H / 2, R = W * 0.40, yaw = camYaw(now), tracing = now < S.traceUntil;
+    const rangeW = opt === "A" && tracing ? 120 : R_WORLD, k = R / rangeW;
+    g.clearRect(0, 0, W, H);
+    const red5 = S.alert >= 5;
+    // bezel
+    g.save();
+    g.beginPath(); g.arc(cx, cy, R + 14 * s, 0, Math.PI * 2);
+    g.fillStyle = opt === "B" ? C.paper : "#1b2130"; g.fill();
+    g.lineWidth = 3 * s; g.strokeStyle = "#000"; g.stroke();
+    if (red5) { g.beginPath(); g.arc(cx, cy, R + 14 * s, 0, Math.PI * 2); g.lineWidth = 5 * s; g.strokeStyle = C.red; g.stroke(); }
+    // ticks
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2 - yaw; const r0 = R + 3 * s, r1 = R + (i % 6 === 0 ? 11 : 7) * s;
+      g.beginPath(); g.moveTo(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0); g.lineTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1);
+      g.strokeStyle = opt === "B" ? "#000" : C.grey; g.lineWidth = 1.5 * s; g.stroke();
+    }
+    // face
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+    g.fillStyle = "rgba(10,13,20,0.94)"; g.fillRect(0, 0, W, H);
+    if (red5) { g.fillStyle = "rgba(224,40,60,0.07)"; g.fillRect(0, 0, W, H); }
+    // range rings
+    g.strokeStyle = "rgba(56,225,255,0.16)"; g.lineWidth = 1 * s;
+    [0.33, 0.66].forEach(f => { g.beginPath(); g.arc(cx, cy, R * f, 0, Math.PI * 2); g.stroke(); });
+    // street plan (A only)
+    if (opt === "A") {
+      g.strokeStyle = "rgba(243,234,214,0.22)"; g.lineWidth = 1.3 * s;
+      for (const b of blocks) {
+        const pts = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]].map(([x, z]) => toScope(x, z, yaw));
+        g.beginPath(); pts.forEach((p, i) => { const X = cx + p.u * k, Y = cy + p.v * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.stroke();
+      }
+    }
+    // truth overlay
+    if (S.truth) for (const e of enemies) { const p = toScope(e.x, e.z, yaw); ghost(g, e.kind, cx + p.u * k, cy + p.v * k, s); }
+    // sweep beam
+    const period = PERIOD[opt] / (opt === "A" && tracing ? 2 : 1);
+    if (!S.reduced) {
+      const ph = (now / period) % 1, a = ph * Math.PI * 2;
+      for (let i = 0; i < 26; i++) {
+        const a0 = a - (i + 1) * 0.04, a1 = a - i * 0.04;
+        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a0 - Math.PI / 2, a1 - Math.PI / 2); g.closePath();
+        g.fillStyle = `rgba(56,225,255,${0.20 * (1 - i / 26)})`; g.fill();
+      }
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a) * R, cy - Math.cos(a) * R); g.strokeStyle = C.cyan; g.lineWidth = 2.2 * s; g.stroke();
+    }
+    // level-up ripple (B)
+    if (opt === "B" && now - S.lastLevelUp < 1.2) {
+      const t = (now - S.lastLevelUp) / 1.2;
+      g.beginPath(); g.arc(cx, cy, S.reduced ? R * 0.98 : R * t, 0, Math.PI * 2);
+      g.strokeStyle = S.alert >= 5 ? C.red : C.pink; g.globalAlpha = 1 - t; g.lineWidth = (S.reduced ? 8 : 4) * s; g.stroke(); g.globalAlpha = 1;
+    }
+    // objectives inside range
+    const objs = [];
+    relays.forEach(r => objs.push({ x: r.x, z: r.z, kind: "relay", r }));
+    objs.push({ x: terminal.x, z: terminal.z, kind: "terminal" });
+    if (opt !== "A" || true) camerasSeen.forEach(c => objs.push({ x: c.x, z: c.z, kind: "camera" }));
+    const rim = [];
+    for (const o of objs) {
+      const p = toScope(o.x, o.z, yaw), d = Math.hypot(p.u, p.v);
+      if (d * k > R - 9 * s) { rim.push({ o, a: Math.atan2(p.u, -p.v) }); continue; }
+      drawObj(g, o, cx + p.u * k, cy + p.v * k, s);
+    }
+    // blips
+    const fade = FADE[opt];
+    for (const [e, pnt] of sc.paints) {
+      const age = now - pnt.t; if (age > fade) { sc.paints.delete(e); continue; }
+      const p = toScope(pnt.x, pnt.z, yaw), d = Math.hypot(p.u, p.v);
+      let X = cx + p.u * k, Y = cy + p.v * k;
+      if (d * k > R - 8 * s) { const f = (R - 8 * s) / (d * k); X = cx + p.u * k * f; Y = cy + p.v * k * f; }
+      shape(g, pnt.kind, X, Y, s, pnt.mode, Math.max(0, 1 - age / fade), pnt.trace && opt === "B");
+    }
+    // partner + you
+    const pp = toScope(partner.x, partner.z, yaw);
+    g.save(); g.translate(cx + pp.u * k, cy + pp.v * k); g.rotate(0.6 - yaw);
+    g.beginPath(); g.moveTo(0, -8 * s); g.lineTo(6 * s, 6 * s); g.lineTo(-6 * s, 6 * s); g.closePath(); g.fillStyle = C.cyan; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 1.5 * s; g.stroke(); g.restore();
+    g.beginPath(); g.moveTo(cx, cy - 10 * s); g.lineTo(cx + 7.5 * s, cy + 7 * s); g.lineTo(cx, cy + 3 * s); g.lineTo(cx - 7.5 * s, cy + 7 * s); g.closePath();
+    g.fillStyle = C.pink; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2 * s; g.stroke();
+    g.restore(); // unclip
+    // rim pips
+    for (const { o, a } of rim) drawObj(g, o, cx + Math.sin(a) * (R + 1 * s), cy - Math.cos(a) * (R + 1 * s), s * 0.85);
+    // patrol chevron (B)
+    if (opt === "B" && S.patrolCue && now - S.patrolCue.t < 2) {
+      const p = toScope(S.patrolCue.x, S.patrolCue.z, yaw), a = Math.atan2(p.u, -p.v), t = (now - S.patrolCue.t) / 2;
+      const X = cx + Math.sin(a) * (R + 7 * s), Y = cy - Math.cos(a) * (R + 7 * s);
+      g.save(); g.translate(X, Y); g.rotate(a); g.globalAlpha = S.reduced ? 1 - t : (Math.sin(t * 18) > -0.3 ? 1 : 0.35) * (1 - t * 0.6);
+      g.beginPath(); g.moveTo(-11 * s, 4 * s); g.lineTo(0, -8 * s); g.lineTo(11 * s, 4 * s); g.lineTo(0, -1 * s); g.closePath();
+      g.fillStyle = C.red; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2 * s; g.stroke(); g.restore();
+    }
+    // range label
+    g.font = `${13 * s}px "Patrick Hand SC", sans-serif`; g.textAlign = "center"; g.fillStyle = opt === "B" ? C.paper : C.grey;
+    g.fillText(`${rangeW} M`, cx, cy + R + 32 * s);
+    if (tracing) { g.fillStyle = C.cyan; g.fillText(`TRACE ${(S.traceUntil - now).toFixed(1)}`, cx, cy - R - 22 * s); }
+  }
+  function drawObj(g, o, X, Y, s) {
+    if (o.kind === "relay") pip(g, X, Y, s, o.r.done ? C.pink : C.ink, C.pink, String(o.r.n));
+    else if (o.kind === "terminal") { g.save(); g.translate(X, Y); g.rotate(Math.PI / 4); g.fillStyle = C.paper; g.strokeStyle = C.pink; g.lineWidth = 2.4 * s; g.fillRect(-6 * s, -6 * s, 12 * s, 12 * s); g.strokeRect(-6 * s, -6 * s, 12 * s, 12 * s); g.restore(); }
+    else if (o.kind === "camera") { g.save(); g.beginPath(); g.ellipse(X, Y, 7 * s, 4.5 * s, 0, 0, Math.PI * 2); g.fillStyle = C.gun; g.fill(); g.strokeStyle = C.red; g.lineWidth = 2 * s; g.stroke(); g.beginPath(); g.arc(X, Y, 2 * s, 0, Math.PI * 2); g.fillStyle = C.red; g.fill(); g.restore(); }
+  }
+
+  function drawSquare(sc, now) {
+    const { g, cv } = sc, W = cv.width, H = cv.height, s = W / 340;
+    const half = W * 0.38, x0 = W / 2 - half, y0 = H / 2 - half, side = half * 2, k = half / R_WORLD;
+    const tracing = now < S.traceUntil, nodes = grid(sc, now);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = "rgba(8,14,22,0.95)"; g.strokeStyle = C.cyan; g.lineWidth = 2.5 * s;
+    g.beginPath(); g.roundRect ? g.roundRect(x0 - 8 * s, y0 - 8 * s, side + 16 * s, side + 16 * s, 8 * s) : g.rect(x0 - 8 * s, y0 - 8 * s, side + 16 * s, side + 16 * s); g.fill(); g.stroke();
+    g.save(); g.beginPath(); g.rect(x0, y0, side, side); g.clip();
+    // grid cells 10 m
+    const cell = 10;
+    for (let wx = -R_WORLD; wx < R_WORLD; wx += cell) for (let wz = -R_WORLD; wz < R_WORLD; wz += cell) {
+      const mx = wx + cell / 2, mz = wz + cell / 2, X = x0 + (wx + R_WORLD) * k, Y = y0 + (-wz - cell + R_WORLD) * k, w = cell * k;
+      const on = inGrid(nodes, mx, mz, now), jam = on && jammed(mx, mz, now);
+      if (on && !jam) { g.fillStyle = "rgba(56,225,255,0.13)"; g.fillRect(X + 0.5, Y + 0.5, w - 1, w - 1); }
+      else {
+        g.fillStyle = jam ? "rgba(224,40,60,0.12)" : "rgba(138,148,163,0.06)"; g.fillRect(X + 0.5, Y + 0.5, w - 1, w - 1);
+        g.strokeStyle = jam ? "rgba(224,40,60,0.35)" : "rgba(138,148,163,0.16)"; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(X + 2, Y + w - 2); g.lineTo(X + w - 2, Y + 2); g.stroke();
+      }
+    }
+    if (S.truth) for (const e of enemies) ghost(g, e.kind, x0 + (e.x + R_WORLD) * k, y0 + (-e.z + R_WORLD) * k, s);
+    // scanline
+    const period = PERIOD.C;
+    if (!S.reduced) {
+      const ph = (now / period) % 1, Y = y0 + ph * side;
+      const gr = g.createLinearGradient(0, Y - 40 * s, 0, Y);
+      gr.addColorStop(0, "rgba(56,225,255,0)"); gr.addColorStop(1, "rgba(56,225,255,0.28)");
+      g.fillStyle = gr; g.fillRect(x0, Y - 40 * s, side, 40 * s);
+      g.beginPath(); g.moveTo(x0, Y); g.lineTo(x0 + side, Y); g.strokeStyle = C.cyan; g.lineWidth = 2 * s; g.stroke();
+    }
+    // objectives
+    for (const r of relays) { const X = x0 + (r.x + R_WORLD) * k, Y = y0 + (-r.z + R_WORLD) * k; if (X > x0 && X < x0 + side && Y > y0 && Y < y0 + side) pip(g, X, Y, s, r.done ? C.pink : C.ink, C.pink, String(r.n)); }
+    camerasSeen.forEach(c => drawObj(g, { kind: "camera" }, x0 + (c.x + R_WORLD) * k, y0 + (-c.z + R_WORLD) * k, s));
+    // signatures
+    for (const [e, pnt] of sc.paints) {
+      const age = now - pnt.t; if (age > FADE.C) { sc.paints.delete(e); continue; }
+      shape(g, pnt.kind, x0 + (pnt.x + R_WORLD) * k, y0 + (-pnt.z + R_WORLD) * k, s, "heat", Math.max(0, 1 - age / FADE.C), false);
+    }
+    // partner, you
+    pip(g, x0 + (partner.x + R_WORLD) * k, y0 + (-partner.z + R_WORLD) * k, s * 0.8, C.cyan, "#000", "");
+    const cx = W / 2, cy = H / 2, yaw = camYaw(now);
+    g.save(); g.translate(cx, cy); g.rotate(yaw);
+    g.beginPath(); g.moveTo(0, -10 * s); g.lineTo(7.5 * s, 7 * s); g.lineTo(0, 3 * s); g.lineTo(-7.5 * s, 7 * s); g.closePath(); g.fillStyle = C.pink; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2 * s; g.stroke(); g.restore();
+    g.restore();
+    g.font = `${13 * s}px "Patrick Hand SC", sans-serif`; g.textAlign = "center"; g.fillStyle = C.cyan;
+    g.fillText(tracing ? `TRACE ${(S.traceUntil - now).toFixed(1)}` : "NETSIGHT · N", W / 2, y0 + side + 30 * s);
+    if (S.alert >= 3) { g.fillStyle = C.red; g.fillText("JAMMED", W / 2, y0 - 16 * s); }
+  }
+
+  // ---- loop ----
+  let last = performance.now() / 1000, simT = 0;
+  const visible = new Set(scopes);
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => es.forEach(en => { const sc = scopes.find(x => x.cv === en.target); if (en.isIntersecting) visible.add(sc); else visible.delete(sc); }));
+    scopes.forEach(sc => io.observe(sc.cv));
+  }
+  function frame() {
+    const t = performance.now() / 1000; const dt = Math.min(0.05, t - last); last = t; simT += dt;
+    stepWorld(dt, simT);
+    for (const sc of scopes) {
+      const period = PERIOD[sc.opt] / (sc.opt === "A" && simT < S.traceUntil ? 2 : 1);
+      if (S.reduced) {
+        const step = Math.floor(simT / period);
+        if (step !== sc.lastStep) { sc.lastStep = step; paintCheck(sc, simT, 0, 1, false); }
+      } else {
+        const ph = (simT / period) % 1; const p0 = sc.lastPhase;
+        paintCheck(sc, simT, p0, ph, ph < p0); sc.lastPhase = ph;
+      }
+      if (visible.has(sc)) (sc.opt === "C" ? drawSquare : drawRound)(sc, simT);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---- controls ----
+  const bt = document.getElementById("btnTrace");
+  bt.addEventListener("click", () => { S.traceUntil = simT + 8; bt.setAttribute("aria-pressed", "true"); setTimeout(() => bt.setAttribute("aria-pressed", "false"), 8000); });
+  document.getElementById("btnPatrol").addEventListener("click", () => landPatrol(simT));
+  const out = document.getElementById("alOut");
+  const setAlert = v => { const up = v > S.alert; S.alert = Math.max(0, Math.min(8, v)); out.textContent = S.alert; if (up) S.lastLevelUp = simT; };
+  document.getElementById("alUp").addEventListener("click", () => setAlert(S.alert + 1));
+  document.getElementById("alDown").addEventListener("click", () => setAlert(S.alert - 1));
+  document.getElementById("chkReduced").addEventListener("change", e => { S.reduced = e.target.checked; scopes.forEach(sc => sc.lastStep = -1); });
+  document.getElementById("chkTruth").addEventListener("change", e => { S.truth = e.target.checked; });
+  document.addEventListener("keydown", e => { if ((e.key === "r" || e.key === "R") && !e.target.closest("input")) bt.click(); });
+})();
+</script>
