@@ -67,6 +67,7 @@ Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissi
 - **Desk, player reports:** 5 new reports not triaged; press Analyze on the desk.
 - **Delete stale remote branches:** 38 are safe (merged, already on main, or superseded snapshots); one command in [design/handoffs/2026-12-02-branch-audit.md](design/handoffs/2026-12-02-branch-audit.md). Say drop or keep for the 19 probably-superseded ones listed there. The 8 `backup/*` branches stay.
 - **Proposed decision rows (accept or reject; most are built ship-first):** GDD-D238 (Foundry 2), D230 to D232 (Ops Orbit defaults), D206 (hazards in every mission), D197, D195, D192, D191, D183, D172, D171; TDD-D56; LORE-D14, D12, D11, D10, D9, D6, D5, D4, D3, D1.
+- **Unity scenes and Sandbox plan** ([page](https://claude.ai/artifact/QYpNj1eBEFU1MyDAp187ai)): four choices (archive outside Assets, scene names with spaces, Sandbox in dev builds only, Showroom stays a tool scene; all recommended yes) and a go for cleanup tasks 1 to 4.
 - **Play** the latest main (First Light, radar, Uplink boss) before the next cut; say "cut release" when ready.
 - **Smaller calls (thread only):** UPLINK READY auto-extract after 6 s; co-op boss card credit (last damager or team); State tú or usted in Spanish; is the old shared wave 1 roster retired everywhere (co-op climb too); D241's reason text cites a dead sell-back (architect to reword); street-scale projector holograms and the megacorp colour pair (tech-artist review 2026-11-30); landing site credits list and Bell-E art on the Making page; buy the Industrial Zone and Cyberpunk packs still wanted?; keep the 14 kitbash source blends in git?
 
@@ -87,6 +88,10 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 ## Plans
 
 Every plan up to 2026-12-02 (minimap radar, drone orb falloff, Undercity visual waves 0 to 2 and round 4, shared feedback modal, QA fixes 2, kr0 tuning answers, Alert Level, Ops Orbit, contracts removed, lose a mission lose the op, ? stop powers, Undercity polish, Uplink director, District 1 polish, Liberation and Uplink split, Liberation tutorial, Foundry authored map, Crackdown, Convoy rounds, Warden at the Foundry Uplink, kr0 calls 2026-11-23, cloud save bridge, relay spacing, vault loot) is word for word in [archive/board-2026-12-02.md](archive/board-2026-12-02.md). Only the plans not finished stay here, as pointers.
+
+### Unity scenes and Sandbox (plan 2026-12-02, no code yet, [page](https://claude.ai/artifact/QYpNj1eBEFU1MyDAp187ai), [file](design/plans/2026-12-02-unity-scenes-sandbox.html))
+
+Two main scenes: `Metr0niks - Latest Game` (HardlightRaid renamed, the build's only scene) and `Metr0niks - Sandbox` (replaces HardlightLab and FoundryLab: any map, any mission, Open Arena, F6 panel, F4 freeze, F10 AI plays + free cam, F2). Both use one root prefab; the Sandbox only calls game entry points. Archive Legacy, Voxel2, MetroLab, FrameMech, ProtofactorMech, CircuitForms, TutorialInfo to `unity/Archive/` (move `FrameMech/FmMech.controller` into SailOut first: both SailOut scenes use it). 12 ranked tasks on the page; 1 to 4 cleanup, 5 (full crew, Sim) then 6 to 11, 12 after kr0 plays it. Waits on kr0's four choices.
 
 ### First Light map: a walled slum subset (architect 2026-12-02, [GDD-D256](decisions/gdd-decisions.md) Proposed)
 

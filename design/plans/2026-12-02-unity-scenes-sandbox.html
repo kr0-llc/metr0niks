@@ -1,0 +1,207 @@
+<title>Metr0niks Scenes and Sandbox</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column of plan sections; tables scroll on their own; ink-on-paper with the brand pink as the one accent. */
+:root {
+  --paper: #f3f4f6; --card: #ffffff; --ink: #15171c; --muted: #5b6070; --line: #d9dce3;
+  --pink: #ff4f9a; --pinkInk: #c0256a; --cyan: #0f8fa3; --amber: #a86a00; --green: #2c7a3f;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #111318; --card: #1a1d24; --ink: #e9ebf0; --muted: #9aa0b0; --line: #2c303a;
+  --pinkInk: #ff7ab4; --cyan: #4fd0e2; --amber: #e0a63a; --green: #6cc483; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #111318; --card: #1a1d24; --ink: #e9ebf0; --muted: #9aa0b0; --line: #2c303a;
+  --pinkInk: #ff7ab4; --cyan: #4fd0e2; --amber: #e0a63a; --green: #6cc483; color-scheme: dark }
+body { background: var(--paper); color: var(--ink); font: 15px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+main { max-width: 760px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.02rem; }
+.z { color: var(--pink); }
+.eyebrow { font: 600 .72rem/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 14px; min-width: 0; }
+p { margin: 0; max-width: 66ch; }
+code, .mono { font-family: var(--f-mono); font-size: .84em; }
+code { background: color-mix(in srgb, var(--line) 55%, transparent); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.lede { font-size: 1.05rem; }
+.answer { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--pink); border-radius: 6px; padding: 16px 18px; display: grid; gap: 10px; }
+.answer ul { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font: 600 .72rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+.pill { display: inline-block; font: 600 .7rem/1 var(--f-mono); padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.ship { color: var(--green); } .dev { color: var(--cyan); } .arch { color: var(--muted); } .keep { color: var(--amber); } .new { color: var(--pinkInk); }
+.tree { font: .82rem/1.55 var(--f-mono); white-space: pre; padding: 14px 16px; margin: 0; }
+.tree b { color: var(--pinkInk); font-weight: 600; } .tree i { color: var(--muted); font-style: normal; }
+.scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.scene { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.scene.main { border-top: 3px solid var(--pink); }
+.scene small { color: var(--muted); }
+ol.build { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: b; }
+ol.build li { counter-increment: b; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px 12px 52px; position: relative; display: grid; gap: 4px; }
+ol.build li::before { content: counter(b); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 .85rem/1 var(--f-display); background: var(--ink); color: var(--paper); }
+ol.build .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.keys td:first-child { font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
+.note { color: var(--muted); font-size: .88rem; }
+.decide { display: grid; gap: 10px; }
+.decide div { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 4px; }
+.decide b { font-family: var(--f-display); }
+</style>
+
+<main>
+  <header style="display:grid;gap:10px">
+    <span class="eyebrow">Plan · 2026-12-02 · no code yet</span>
+    <h1>Metr<span class="z">0</span>niks scenes and the Sandbox</h1>
+    <p class="lede">How to cut 22 Unity scenes down to two that matter, what moves to an archive, and how a Sandbox scene lets kr<span class="z">0</span> load any map, start any mission, fight any mob, pause, fly a free cam and hand the mech to the AI, while always running the game's own code.</p>
+  </header>
+
+  <section class="answer">
+    <span class="eyebrow">The short answer</span>
+    <ul>
+      <li><b>Two main scenes.</b> <code>Metr0niks - Latest Game</code> is today's <code>HardlightRaid.unity</code>, renamed, and the only scene in the build. <code>Metr0niks - Sandbox</code> is new and replaces the Hardlight Lab and the Foundry Lab.</li>
+      <li><b>Both hold the same one root object.</b> The game builds its world at runtime from map files, so a scene holds almost nothing. The Sandbox adds one Sandbox object on top. No copied game code.</li>
+      <li><b>Archive about 130 MB</b> of old labs and legacy (Voxel2, CircuitForms, Metro Lab, FrameMech, Protofactor, Legacy, the Unity template files) to a folder outside <code>Assets</code>, so Unity stops importing them. Nothing is deleted.</li>
+      <li><b>SailOut stays its own prototype</b> with its two scenes; the Sandbox lists them and opens them.</li>
+      <li><b>12 small tasks</b>, ranked below. The first four are cleanup only and can land this week.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="eyebrow">What's in the project today</span>
+    <h2>22 scenes, 4 of them Hardlight</h2>
+    <p>Only <code>HardlightRaid.unity</code> is in Build Settings. Every Hardlight scene file is a few kilobytes: one object (<code>HlRunner</code>, plus a lab app for the labs) that builds the map from <code>Resources/Maps/*.json</code> on Play.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Scene</th><th>What it is</th><th>Plan</th></tr></thead>
+      <tbody>
+        <tr><td><code>Scenes/HardlightRaid</code></td><td>The game: title, garage, city map, every mission</td><td><span class="pill ship">Latest Game</span></td></tr>
+        <tr><td><code>Scenes/HardlightLab</code></td><td>Arena district, spawn any unit, possess, sliders, presets (F3 to F7)</td><td><span class="pill new">into Sandbox</span></td></tr>
+        <tr><td><code>Scenes/FoundryLab</code></td><td>Foundry map, pick Convoy, Sabotage, Uplink, Warden, tuning, free cam, teleport</td><td><span class="pill new">into Sandbox</span></td></tr>
+        <tr><td><code>Scenes/HardlightShowroom</code></td><td>Assets and animations, no raid</td><td><span class="pill dev">tool scene</span></td></tr>
+        <tr><td><code>Hardlight/Lab/KitbashPreview</code></td><td>Kit piece preview for art</td><td><span class="pill dev">tool scene</span></td></tr>
+        <tr><td><code>SailOut/Scenes/SailOutLab</code>, <code>SailOutUplink</code></td><td>SailOut prototype: Neon Undercity, own rig, pause, console, free cam, F2</td><td><span class="pill keep">keep, listed in Sandbox</span></td></tr>
+        <tr><td><code>MetroLab/Scenes/MetroLab</code></td><td>Level lab, parked</td><td><span class="pill arch">archive</span></td></tr>
+        <tr><td><code>Voxel2</code>, <code>FrameMech</code>, <code>ProtofactorMech</code>, <code>CircuitForms</code> (+2 pack demos)</td><td>Old labs, already switched off by <code>METR0NIKS_LABS</code></td><td><span class="pill arch">archive</span></td></tr>
+        <tr><td><code>Legacy/Scenes/*</code> (6) and <code>Legacy/_Archive/Scenes/*</code> (2)</td><td>Voxel game, ink and net proofs, old labs; off by <code>METR0NIKS_LEGACY</code></td><td><span class="pill arch">archive</span></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Reference check (GUID scan of every live scene, prefab, material and asmdef): nothing in Hardlight, Core, Feedback or SailOut points into the archive candidates, with one exception: both SailOut scenes use <code>FrameMech/FmMech.controller</code>. That file moves into SailOut first.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Recommended hierarchy</span>
+    <h2>Two main scenes, a few tool scenes</h2>
+    <div class="scenes">
+      <div class="scene main"><h3>Metr<span class="z">0</span>niks - Latest Game</h3><span class="pill ship" style="justify-self:start">in the build</span><p>The whole game as it ships. Today that is all Hardlight. One root object; maps load as data.</p></div>
+      <div class="scene main"><h3>Metr<span class="z">0</span>niks - Sandbox</h3><span class="pill dev" style="justify-self:start">Editor and dev builds</span><p>The same root object plus a Sandbox object: any map, any mission, any mob, pause, free cam, AI play, F2, F6.</p></div>
+      <div class="scene"><h3>Tool scenes</h3><span class="pill dev" style="justify-self:start">Editor only</span><p>Showroom and Kitbash Preview. Opened from the Sandbox panel, F6 goes back.</p></div>
+      <div class="scene"><h3>SailOut</h3><span class="pill keep" style="justify-self:start">prototype</span><p>SailOut Lab and SailOut Uplink stay in <code>SailOut/Scenes</code>, with their level scenes loaded additively as now.</p></div>
+    </div>
+    <h3>Why no bootstrap scene yet</h3>
+    <p>A bootstrap scene pays off when services must survive a scene change (save, network session, audio). Here the game never changes scene: <code>HlRunner</code> rebuilds the world in place, and co-op hashes the map data, not a scene. So the best-practice step that fits is a shared <b>root prefab</b> (<code>Metr0niks Root</code>) placed in both scenes. If the game later splits title and raid into separate scenes, that prefab becomes the bootstrap with no other change.</p>
+    <h3>Where additive loading helps</h3>
+    <p>SailOut already loads each level scene additively under its rig, which suits big authored art scenes. Hardlight maps stay data, not scenes. Later, the Neon dressing of the Undercity (built from the same <code>undercity.json</code>) can load additively over a Hardlight raid as a look, which is how SailOut work flows back into the game.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Folder structure</span>
+    <h2>What <code>unity/</code> looks like after</h2>
+    <div class="scroll"><pre class="tree">unity/
+  Assets/
+    <b>Scenes/</b>
+      <b>Metr0niks - Latest Game.unity</b>   <i>the build's only scene (was HardlightRaid)</i>
+      <b>Metr0niks - Sandbox.unity</b>       <i>new</i>
+      Tools/  HardlightShowroom, KitbashPreview
+    <b>Sandbox/</b>                         <i>new: SandboxApp, panel, watch mode (own asmdef, dev only)</i>
+    Core/          <i>engine-free rules, unchanged</i>
+    Hardlight/     <i>the game: Sim, Gen, Net, Runtime, Dev, Lab, Art, Resources, Tests</i>
+    Feedback/      <i>the shared F2 modal</i>
+    SailOut/       <i>prototype, gets FmMech.controller</i>
+    Settings/, WebGLTemplates/, InputSystem_Actions
+  <b>Archive/</b>                         <i>outside Assets: kept in git, never imported</i>
+    Legacy/  Voxel2/  MetroLab/  FrameMech/  ProtofactorMech/
+    CircuitForms/  TutorialInfo/  Readme.asset
+    Scenes/  HardlightLab, FoundryLab   <i>after the Sandbox is approved</i></pre></div>
+    <p class="note">Archive moves keep every <code>.meta</code> file beside its asset, so GUIDs survive and a folder comes back with one <code>git mv</code>. Lab code that the Sandbox reuses (LabSpawner, LabPossess, LabSession, LabKnobs, the feedback hooks) stays in <code>Hardlight/Lab</code>; only the two lab scene files and their one-off app scripts retire.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">The Sandbox</span>
+    <h2>What it does and what it reuses</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>You asked for</th><th>How</th><th>Reuses</th></tr></thead>
+      <tbody>
+        <tr><td>See every map</td><td>World list: Arena, Open Arena, Undercity, Foundry, Foundry 2, First Light when it lands, and any new <code>Resources/Maps/*.json</code> automatically. SailOut Lab and Uplink open their own scene.</td><td>District, AuthoredMap, FoundryLabApp's map switch</td></tr>
+        <tr><td>Start any mission on the loaded map</td><td>Mission list: Walk (no enemies), Liberation, Convoy, Strike, Uplink, Warden, with tuning 1 to 5. A mission the map has no spots for is greyed out with the reason.</td><td>RaidSpec, HlRunner.Restart, the dev console's mission commands</td></tr>
+        <tr><td>Garage</td><td>Panel button opens the game's own garage screen with a dev bank; Launch returns to the Sandbox map.</td><td>GarageScreen, the dev console's bank and loadout commands</td></tr>
+        <tr><td>Wide open arena, any mob</td><td>New Open Arena: a flat 300 m floor with no buildings, cover toggle. Spawn any unit, count, at the aim point, elites, possess with P.</td><td>ArenaGen, LabSpawner, LabPossess</td></tr>
+        <tr><td>Easy pause in a mission</td><td>Esc gives the game's pause card. F4 freezes the world but keeps the camera; <code>.</code> steps one tick while frozen.</td><td>The game's pause, the sim's dev Freeze flag</td></tr>
+        <tr><td>Free cam and AI play</td><td>F10 Watch: the AI takes the mech and the camera goes free (WASD, mouse, Q/E height). Press F10 again to take the mech back where it stands.</td><td>HlAutopilot (F9 today), FoundryLabApp's free cam</td></tr>
+        <tr><td>F2 feedback</td><td>Unchanged. Reports add the map, mission, tuning, frozen or watching.</td><td>Feedback modal, LabFeedback</td></tr>
+        <tr><td>F6 Sandbox panel</td><td>One panel with tabs: World, Mission, Spawn, Tuning, Tools.</td><td>LabPanel, LabUi, LabSession presets</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Keys</h3>
+    <div class="scroll"><table class="keys">
+      <thead><tr><th>Key</th><th>Sandbox</th><th>Change from today</th></tr></thead>
+      <tbody>
+        <tr><td>F2</td><td>Feedback</td><td>none</td></tr>
+        <tr><td>F3</td><td>Spawn the last unit again at the aim</td><td>was F6 in the Lab</td></tr>
+        <tr><td>F4</td><td>Freeze the world (camera stays free)</td><td>was Lab mode; mode is now a panel tab</td></tr>
+        <tr><td>F5 / F7</td><td>Combat on or off / clear enemies</td><td>none</td></tr>
+        <tr><td>F6</td><td>Sandbox panel</td><td>was F3 in both labs. In SailOut, F6 restart-on-update moves to Shift+F6 so F6 means one thing</td></tr>
+        <tr><td>F9</td><td>Autopilot only (camera stays on the mech)</td><td>none</td></tr>
+        <tr><td>F10</td><td>Watch: AI plays, free cam</td><td>new</td></tr>
+        <tr><td>Esc, P, `</td><td>Pause card, possess, dev console</td><td>none</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Staying in sync</span>
+    <h2>How the Sandbox never drifts from the game</h2>
+    <ol style="margin:0;padding-left:1.2em;display:grid;gap:8px">
+      <li><b>Same root.</b> Both scenes use the one <code>Metr0niks Root</code> prefab. A change to the game is in the Sandbox the moment it lands.</li>
+      <li><b>Lists come from the game.</b> Maps from <code>Resources/Maps</code>, missions from <code>RaidKind</code>, units from the spawn catalogue, frames from the garage data. A new map, mission or enemy appears in the Sandbox with no Sandbox edit.</li>
+      <li><b>Sandbox only calls game entry points.</b> RaidSpec, HlRunner.Restart, the dev flags, DevScenario. It never moves a body or holds a rule, the same rule the Lab already follows.</li>
+      <li><b>A guard test.</b> A node check in <code>npm test</code>: Build Settings holds only Latest Game; every <code>.unity</code> under <code>Assets</code> is on an allowed list; the Sandbox scene holds only the root prefab and the Sandbox object; no game assembly references <code>Sandbox</code>.</li>
+      <li><b>SailOut joins by scene, not by code.</b> The Sandbox opens SailOut scenes by path and never references SailOut code, so the two prototypes stay independent until SailOut's look runs on Hardlight's sim, at which point it becomes a world option.</li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="eyebrow">Build list, ranked</span>
+    <h2>12 small tasks</h2>
+    <ol class="build">
+      <li><b>Move <code>FmMech.controller</code> into SailOut</b> and write the scene registry (one table of allowed scenes, in the Hardlight TDD).<div class="meta"><span class="pill dev">quick fix</span><span class="pill arch">1 Editor</span></div></li>
+      <li><b>Archive the old labs and Legacy</b> to <code>unity/Archive/</code> with their metas; update <code>tools/legacy.mjs</code>, the legacy and labs checks, INDEX and the CLAUDE.md folder row. About 130 MB less to import, so a faster Editor and faster utest.<div class="meta"><span class="pill dev">quick fix</span><span class="pill arch">Editors closed</span></div></li>
+      <li><b>Rename <code>HardlightRaid.unity</code></b> to <code>Metr0niks - Latest Game.unity</code> (GUID kept); fix the 48 files that name the old path (build.sh, utest, autodeploy, tests, docs) in the same commit; menu item Metr<span class="z">0</span>niks › Latest Game.<div class="meta"><span class="pill dev">quick fix</span></div></li>
+      <li><b>Root prefab</b>: the scene's <code>HlRunner</code> object becomes <code>Metr0niks Root</code>, used by Latest Game.<div class="meta"><span class="pill dev">quick fix</span></div></li>
+      <li><b>Sandbox scene and panel v1</b>: <code>Assets/Sandbox</code>, SandboxApp merging the Lab panel and the Foundry Lab app, World and Mission tabs on F6, any authored map. Needs a small rules change so a raid can name its map.<div class="meta"><span class="pill new">full crew</span><span class="pill arch">touches Sim</span></div></li>
+      <li><b>Watch mode on F10</b>: autopilot plus free cam, take back control in place.<div class="meta"><span class="pill dev">quick fix</span><span class="pill arch">views only</span></div></li>
+      <li><b>Freeze and step</b> on F4 and <code>.</code>, through the sim's dev Freeze flag.<div class="meta"><span class="pill dev">quick fix</span></div></li>
+      <li><b>Open Arena</b>: a 300 m flat variant of the Arena with a cover toggle; Spawn tab from LabSpawner.<div class="meta"><span class="pill new">full crew</span><span class="pill arch">touches Gen</span></div></li>
+      <li><b>Garage and Tools tab</b>: the game's garage over the Sandbox; Showroom and Kitbash Preview open from the panel, F6 back.<div class="meta"><span class="pill dev">quick fix</span></div></li>
+      <li><b>SailOut in the World list</b>, and SailOut's restart-on-update moves to Shift+F6.<div class="meta"><span class="pill dev">quick fix</span></div></li>
+      <li><b>Guard test</b> for scenes, Build Settings and the Sandbox boundary.<div class="meta"><span class="pill dev">quick fix</span><span class="pill arch">node, npm test</span></div></li>
+      <li><b>Retire the Lab and Foundry Lab scenes</b> to the archive after kr<span class="z">0</span> plays the Sandbox and says it covers them.<div class="meta"><span class="pill keep">needs kr0's OK</span></div></li>
+    </ol>
+    <p class="note">Tasks 1 to 4 are cleanup with no gameplay change and can run in one thread. Tasks 5 to 11 are one Sandbox thread; 5 goes first, then 6 to 11 in any order. Tests per slice only, one review round, no nightly runs.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">For kr<span class="z">0</span> to decide</span>
+    <h2>Four choices, each with a recommendation</h2>
+    <div class="decide">
+      <div><b>Archive location</b><p><code>unity/Archive/</code>, outside Assets (recommended): Unity skips it, so the Editor and tests get faster; to open one, move it back. The other option, <code>Assets/_Archive/</code>, keeps it one click away but still imports 130 MB.</p></div>
+      <div><b>Scene file names</b><p>Use your names exactly, with spaces (recommended). Unity is fine with them; the scripts quote paths.</p></div>
+      <div><b>Where the Sandbox runs</b><p>Editor and development builds only (recommended), never in the release or web build.</p></div>
+      <div><b>Showroom</b><p>Keep it as its own tool scene opened from the Sandbox (recommended), rather than rebuilding it as a Sandbox tab.</p></div>
+    </div>
+  </section>
+</main>

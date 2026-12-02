@@ -223,6 +223,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/2026-11-02-shared-rules-core.md](decisions/2026-11-02-shared-rules-core.md) | One shared rules core across prototypes, Hardlight as the default (TDD-D26, Accepted, built through stage 6) |
 | [design/prototypes/README.md](design/prototypes/README.md) | Metr0niks prototypes: how specs relate to the GDD |
 | [design/prototypes/sailout.md](design/prototypes/sailout.md) | SailOut prototype spec: Neon City look, Flat Kit toon shading, FRAME mech, controls |
+| [design/plans/2026-12-02-unity-scenes-sandbox.html](design/plans/2026-12-02-unity-scenes-sandbox.html) | Unity scenes and Sandbox plan: two main scenes (Latest Game, Sandbox), archive list for old labs and legacy, Sandbox design (maps, missions, Open Arena, pause, free cam, AI play), sync rules, 12 ranked tasks (proposed) |
 | [design/plans/2026-11-30-sailout-undercity-rebuild.md](design/plans/2026-11-30-sailout-undercity-rebuild.md) | SailOut: plan to rebuild the Undercity section by section from the Neon demo scenes, milestones M1 to M5 (proposed) |
 | [design/sailout-neon-levels.md](design/sailout-neon-levels.md) | SailOut: three Undercity-style level plans from the Neon packs (proposed), with the kit-scale call |
 | [design/prototypes/sailout-tdd.md](design/prototypes/sailout-tdd.md) | SailOut technical design: assemblies, render swap, pack conversion |
