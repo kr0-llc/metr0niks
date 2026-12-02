@@ -55,6 +55,7 @@ namespace SailOut.EditorTools
         public static string Run(Transform root)
         {
             var h = Holder(root, "Uplink plaza dress");
+            int cleared = ClearSkyline(root);
             Physics.SyncTransforms();
             var ps = root.gameObject.scene.GetPhysicsScene();
             int ground = Paving(Sub(h, "Ground"), ps);
@@ -65,8 +66,31 @@ namespace SailOut.EditorTools
             int east = StateFrontage(Sub(h, "State frontage"));
             int band = Band(Sub(h, "Edge band")) + Ring(Sub(h, "Plaza ring"));
             int lamps = Lights(Sub(h, "Plaza lights"));
-            var msg = $"[SailOut] SoDressUplinkPlaza: {ground} ground tiles, {pyl} pylon pieces, {via} viaduct pieces, {north} north, {south} south, {east} State, {band} band props, {lamps} lights";
+            var msg = $"[SailOut] SoDressUplinkPlaza: {cleared} far-skyline parts cleared off the square, {ground} ground tiles, {pyl} pylon pieces, {via} viaduct pieces, {north} north, {south} south, {east} State, {band} band props, {lamps} lights";
             Debug.Log(msg); return msg;
+        }
+
+        // The row's far skyline (SoRebuild.AddM4, "4 Podium/Skyline*") was laid out for the old podium: one of its towers stands a
+        // 37 m glass pyramid in the middle of the square. Every skyline part whose bounds reach into the plaza's lots goes.
+        static int ClearSkyline(Transform root)
+        {
+            var pd = root.Find("4 Podium"); if (!pd) return 0;
+            var lot = new Rect(436f, -44f, 150f, 210f); int n = 0;
+            foreach (Transform sky in pd) if (sky.name.StartsWith("Skyline"))
+                foreach (var r in sky.GetComponentsInChildren<Renderer>(true).ToArray())
+                {
+                    if (!r) continue; var b = r.bounds;
+                    if (!lot.Overlaps(new Rect(b.min.x, b.min.z, b.size.x, b.size.z))) continue;
+                    var go = r.gameObject; if (go.transform.childCount > 0) { Object.DestroyImmediate(r); n++; continue; }
+                    Object.DestroyImmediate(go); n++;
+                }
+            foreach (Transform sky in pd) if (sky.name.StartsWith("Skyline"))
+                foreach (var c in sky.GetComponentsInChildren<Collider>(true).ToArray())
+                {
+                    if (!c) continue; var b = c.bounds;
+                    if (lot.Overlaps(new Rect(b.min.x, b.min.z, b.size.x, b.size.z))) { Object.DestroyImmediate(c); n++; }
+                }
+            return n;
         }
 
         static Transform Sub(Transform h, string name) { var t = new GameObject(name).transform; t.SetParent(h, false); return t; }
