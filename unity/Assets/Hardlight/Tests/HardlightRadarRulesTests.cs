@@ -61,7 +61,7 @@ namespace Hardlight.Tests
         public void ANoiseKinds_AreHeard_AWalkerStompShockwaveOnly()
         {
             var n = new NoiseLog();
-            Assert.IsTrue(n.Note(new HlEvent { Type = HlEv.EnemySpawn, A = 1 }, null, 0f));
+            Assert.IsFalse(n.Note(new HlEvent { Type = HlEv.EnemySpawn, A = 1 }, null, 0f), "a spawn behind cover is not a noise (kr0 2026-12-02)");
             Assert.IsTrue(n.Note(new HlEvent { Type = HlEv.WalkerStompTell, A = 2 }, null, 0f));
             Assert.IsTrue(n.Note(new HlEvent { Type = HlEv.WardenStomp, A = 3 }, null, 0f));
             Assert.IsTrue(n.Note(new HlEvent { Type = HlEv.Shockwave, A = 4, B = 2 }, null, 0f), "a police walker's stomp");

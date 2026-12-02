@@ -140,8 +140,8 @@ namespace Hardlight.Runtime.Ui
 
     /// <summary>
     /// GDD-D253: what the Krew heard, per enemy id: the last noise time and the spot heard (it never follows the enemy). Noises: EnemyShot (from),
-    /// EnemyLanded (where the enemy stood then), EnemySpawn (the landing point), WalkerStompTell, Shockwave B 2 (a walker's stomp), WardenStomp, and
-    /// SiteAlert (every guard of that garrison, at the site's centre). Clear it per mission. Allocates only when a new enemy is first heard.
+    /// EnemyLanded (where the enemy stood then), WalkerStompTell, Shockwave B 2 (a walker's stomp), WardenStomp, and
+    /// SiteAlert (every guard of that garrison, at the site's centre). A spawn is not a noise (kr0 2026-12-02). Clear it per mission. Allocates only when a new enemy is first heard.
     /// </summary>
     public sealed class NoiseLog
     {
@@ -161,7 +161,7 @@ namespace Hardlight.Runtime.Ui
         {
             switch (e.Type)
             {
-                case HlEv.EnemyShot: case HlEv.EnemySpawn: case HlEv.WalkerStompTell: case HlEv.WardenStomp:
+                case HlEv.EnemyShot: case HlEv.WalkerStompTell: case HlEv.WardenStomp:
                     Set(e.A, now, e.X, e.Z); return true;
                 case HlEv.Shockwave:
                     if (e.B != 2) return false;
