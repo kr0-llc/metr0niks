@@ -76,6 +76,7 @@ namespace Hardlight.Runtime.Ui
             Root = Node(parent, "MinimapRadar");
             Root.anchorMin = Root.anchorMax = Root.pivot = new Vector2(1f, 0f);
             Root.anchoredPosition = new Vector2(-Margin, Margin); Root.sizeDelta = new Vector2(Size, Size);
+            Root.gameObject.AddComponent<Canvas>();   // its own nested canvas: the scope changes every frame, so the combat HUD is not re-batched with it (no raycaster: nothing here is clickable)
             Img(Root, "Bezel", RadarArt.Bezel, Paper, Size);
             rimRed = Img(Root, "RimRed", RadarArt.RimRing, Red, Size); rimRed.gameObject.SetActive(false);
             ticks = Img(Root, "Ticks", RadarArt.Ticks, Color.white, Size).rectTransform;
@@ -203,14 +204,15 @@ namespace Hardlight.Runtime.Ui
             {
                 var e = list[i];
                 if (!e.Alive || e.Kind == EnemyKind.Part || e.Kind == EnemyKind.Boss || e.Dropping) continue;
-                float dx = e.X - me.X, dz = e.Z - me.Z;
-                if (!RadarRules.Swept(prevT, now, Mathf.Sqrt(dx * dx + dz * dz), reduced)) continue;
+                float dx = e.X - me.X, dz = e.Z - me.Z, live = Mathf.Sqrt(dx * dx + dz * dz), heardD = float.MaxValue;
+                bool heard = noise.Heard(e.Id, now, out float hx, out float hz);
+                if (heard) { float ax = hx - me.X, az = hz - me.Z; heardD = Mathf.Sqrt(ax * ax + az * az); }
+                // only judge (the rays) when the pulse crosses where it stands or where it was heard
+                if (!RadarRules.Swept(prevT, now, live, reduced) && !(heard && RadarRules.Swept(prevT, now, heardD, reduced))) continue;
                 var mark = RadarRules.Judge(grid, r.Mechs, e, noise, now);
-                float px = e.X, pz = e.Z;
-                if (mark == RadarMark.Heard) noise.Heard(e.Id, now, out px, out pz);
-                float hx = px - me.X, hz = pz - me.Z;
-                if (!RadarRules.Paints(mark, Mathf.Sqrt(hx * hx + hz * hz))) continue;
-                Put(e.Id, px, pz, now, ShapeOf(e), mark);
+                if (!RadarRules.PaintsNow(mark, prevT, now, live, heardD, reduced)) continue;
+                if (mark == RadarMark.Heard) Put(e.Id, hx, hz, now, ShapeOf(e), mark);
+                else Put(e.Id, e.X, e.Z, now, ShapeOf(e), mark);
             }
             // State cameras: latched once any living mech has seen one (checked as the pulse crosses it)
             int nc = CamCount(r); if (nc > camSeen.Length) System.Array.Resize(ref camSeen, nc);   // the lists fill lazily (Raid.initVaults)

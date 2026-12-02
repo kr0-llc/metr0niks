@@ -76,6 +76,18 @@ namespace Hardlight.Runtime.Ui
         /// <summary>The scope draws this mark at this distance from my mech: Traced always (pinned to the rim past Range), the rest within Range.</summary>
         public static bool Paints(RadarMark mark, float dist) => mark == RadarMark.Traced || mark != RadarMark.None && dist <= Range;
 
+        /// <summary>Which distance the pulse is timed on (review must-fix 2): a seen or traced enemy where it stands, a heard one at the spot heard, so
+        /// a ring never pops in when the pulse is elsewhere and never tells where the hidden enemy is now.</summary>
+        public static float SweepDist(RadarMark mark, float liveDist, float heardDist) => mark == RadarMark.Heard ? heardDist : liveDist;
+
+        /// <summary>The pulse paints this mark this frame: crossed on its SweepDist and in range (Paints on the distance drawn).</summary>
+        public static bool PaintsNow(RadarMark mark, float prevT, float t, float liveDist, float heardDist, bool reduced = false)
+        {
+            if (mark == RadarMark.None) return false;
+            float d = SweepDist(mark, liveDist, heardDist);
+            return Swept(prevT, t, d, reduced) && Paints(mark, d);
+        }
+
         /// <summary>The pulse's phase (0 at the centre, 1 at the rim) at time t.</summary>
         public static float Phase(float t) { float p = t / Period; return p - MathF.Floor(p); }
 
@@ -142,7 +154,10 @@ namespace Hardlight.Runtime.Ui
         public void Set(int id, float now, float x, float z) => heard[id] = new Noise { T = now, X = x, Z = z };
 
         /// <summary>Notes one sim event; returns true when it was a noise.</summary>
-        public bool Note(in HlEvent e, Raid raid, float now)
+        public bool Note(in HlEvent e, Raid raid, float now) => NoteIn(e, raid != null ? raid.Enemies : null, now);
+
+        /// <summary>As Note, with the raid's enemy list (EnemyLanded reads the enemy's spot, SiteAlert the garrison's living guards).</summary>
+        public bool NoteIn(in HlEvent e, IReadOnlyList<Enemy> enemies, float now)
         {
             switch (e.Type)
             {
@@ -153,15 +168,15 @@ namespace Hardlight.Runtime.Ui
                     Set(e.A, now, e.X, e.Z); return true;
                 case HlEv.EnemyLanded:
                     {
-                        var en = Find(raid, e.A);
+                        var en = Find(enemies, e.A);
                         if (en == null) return false;
                         Set(e.A, now, en.X, en.Z); return true;
                     }
                 case HlEv.SiteAlert:
                     {
-                        if (raid == null) return false;
+                        if (enemies == null) return false;
                         bool any = false;
-                        var list = raid.Enemies;
+                        var list = enemies;
                         for (int i = 0; i < list.Count; i++) if (list[i].Site == e.A && list[i].Alive) { Set(list[i].Id, now, e.X, e.Z); any = true; }
                         return any;
                     }
@@ -176,10 +191,9 @@ namespace Hardlight.Runtime.Ui
             x = z = 0f; return false;
         }
 
-        static Enemy Find(Raid raid, int id)
+        static Enemy Find(IReadOnlyList<Enemy> list, int id)
         {
-            if (raid == null) return null;
-            var list = raid.Enemies;
+            if (list == null) return null;
             for (int i = 0; i < list.Count; i++) if (list[i].Id == id) return list[i];
             return null;
         }

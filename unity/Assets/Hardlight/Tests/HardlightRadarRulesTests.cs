@@ -95,6 +95,51 @@ namespace Hardlight.Tests
             Assert.AreEqual(RadarMark.None, RadarRules.Judge(Street(), new List<Mech> { North }, e, new NoiseLog(), 0f));
         }
 
+        // the pulse's radius is Range x phase: the frame step that crosses d metres
+        static (float, float) Crossing(float d) { float t = d / RadarRules.Range * RadarRules.Period; return (t - 0.01f, t + 0.01f); }
+
+        [Test]
+        public void AHeardRing_IsPaintedWhenThePulseCrossesTheSpotHeard_NotWhereTheEnemyIsNow()   // review must-fix 2
+        {
+            var (a10, b10) = Crossing(10f); var (a50, b50) = Crossing(50f);
+            Assert.IsFalse(RadarRules.PaintsNow(RadarMark.Heard, a10, b10, 10f, 50f), "the pulse at 10 m, where it stands now: no ring (no leak)");
+            Assert.IsTrue(RadarRules.PaintsNow(RadarMark.Heard, a50, b50, 10f, 50f), "the pulse at 50 m, where it was heard");
+            Assert.AreEqual(50f, RadarRules.SweepDist(RadarMark.Heard, 10f, 50f));
+        }
+
+        [Test]
+        public void ASeenOrTracedBlip_IsPaintedWhereItStands()
+        {
+            var (a10, b10) = Crossing(10f); var (a50, b50) = Crossing(50f);
+            Assert.IsTrue(RadarRules.PaintsNow(RadarMark.Seen, a10, b10, 10f, 50f));
+            Assert.IsFalse(RadarRules.PaintsNow(RadarMark.Seen, a50, b50, 10f, 50f));
+            Assert.IsTrue(RadarRules.PaintsNow(RadarMark.Traced, a10, b10, 10f, float.MaxValue));
+            Assert.IsFalse(RadarRules.PaintsNow(RadarMark.None, a10, b10, 10f, 10f));
+        }
+
+        [Test]
+        public void ASiteAlert_IsHeardForThatGarrisonsLivingGuards_AtTheSiteCentre()
+        {
+            var a = Drone(10f, 10f, 1); a.Site = 4; var b = Drone(12f, 10f, 2); b.Site = 4; b.Alive = false;
+            var c = Drone(14f, 10f, 3); c.Site = 5; var d = Drone(16f, 10f, 4);
+            var n = new NoiseLog();
+            Assert.IsTrue(n.NoteIn(new HlEvent { Type = HlEv.SiteAlert, A = 4, X = 40f, Z = 44f }, new List<Enemy> { a, b, c, d }, 1f));
+            Assert.IsTrue(n.Heard(1, 2f, out float x, out float z)); Assert.AreEqual(40f, x); Assert.AreEqual(44f, z);
+            Assert.IsFalse(n.Heard(2, 2f, out _, out _), "a dead guard");
+            Assert.IsFalse(n.Heard(3, 2f, out _, out _), "another site's guard");
+            Assert.IsFalse(n.Heard(4, 2f, out _, out _), "no site");
+        }
+
+        [Test]
+        public void ALanding_IsHeardWhereTheEnemyStoodThen_AndTheSpotDoesNotFollowIt()
+        {
+            var e = Drone(20f, 30f, 9); var n = new NoiseLog();
+            Assert.IsTrue(n.NoteIn(new HlEvent { Type = HlEv.EnemyLanded, A = 9 }, new List<Enemy> { e }, 1f));
+            e.X = 35f; e.Z = 12f;
+            Assert.IsTrue(n.Heard(9, 2f, out float x, out float z));
+            Assert.AreEqual(20f, x); Assert.AreEqual(30f, z);
+        }
+
         [Test]
         public void ThePulse_PaintsEachDistanceOncePerPass()
         {
