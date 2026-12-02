@@ -53,3 +53,5 @@ unity/Assets/Hardlight/Tests/HardlightFirstLightSpecTests.cs  # does not build o
 unity/Assets/Hardlight/Tests/HardlightUndercityMoatTests.cs  # does not build outside Unity (2026-12-01)
 unity/Assets/Hardlight/Runtime/Ui/ControlHint.cs  # does not build outside Unity (2026-12-02)
 unity/Assets/Hardlight/Tests/HardlightUndercityR3PaletteTests.cs  # does not build outside Unity (2026-12-02)
+unity/Assets/Hardlight/Tests/HardlightShaderPassTests.cs  # does not build outside Unity (2026-12-02)
+unity/Assets/Hardlight/Tests/HardlightUndercityAdsRenderTests.cs  # does not build outside Unity (2026-12-02)
