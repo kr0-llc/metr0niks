@@ -48,7 +48,7 @@ Frame (free-standing, as the cranes): metres, +X across the opening or along the
 | `uc_edge_rubble` | 16 x 6 x 8 | 255 / 67 | 320 / 72 | West edge: a blocked street mouth in place of a shutter row. Sloped mound, seven slabs, three chunks, six rebar spikes, leaning State plate on +z. 16 m wide: a wider mouth takes two plugs or a fence at each side |
 | `uc_edge_podium_door` | 20 x 16 x 2.15 | 80 / 32 | 220 / 48 | East edge: where an E-W street meets the podium wall at x 515. 20 m frame (piers 2 m, header 14..16), closed 16 x 14 m freight leaf in two halves behind a 0.8 m reveal, red band, hazard feet, sodium signal strip |
 
-Budgets: shutter bay, barrier and fence use the `kit_common` bay defaults (80 / 16) and the jamb and parapets its pier default (120 / 24); the corner's LOD1 (38) and the gantries, rubble and podium door are over the defaults because they are 15 to 32 m structures, not wall bays; the brief set no number for them, so these are proposals for kr0.
+Budgets: shutter bay, barrier and fence use the `kit_common` bay defaults (80 / 16) and the jamb and parapets its pier default (120 / 24); the corner's LOD1 (38) and the gantries, rubble and podium door are over the defaults because they are 15 to 32 m structures, not wall bays; the brief set no number for them, kr0 accepted these budgets on 2026-12-01 (22:18Z, "go with your suggestions").
 
 ## For the integrator
 
@@ -74,7 +74,7 @@ The build exits 1 on a vertex outside its box, a GLB without COLOR_0, TEXCOORD_0
 
 ## Open
 
-- Pending ids need a yes before the Undercity edge file takes them. Budgets over the kit defaults (gantries, rubble, podium door, corner LOD1) are proposals for kr0.
+- Pending ids need a yes before the Undercity edge file takes them. Budgets over the kit defaults (gantries, rubble, podium door, corner LOD1) were accepted by kr0 on 2026-12-01 (22:18Z).
 - The tunnel mouth and the deck continuation span of plan row M2 are not built here (the brief named six pieces).
 - Preview figures show a 6.5 m mech and an 8 m mech block; kit scale is whichever kr0 keeps.
 
