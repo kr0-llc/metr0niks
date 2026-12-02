@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Dressing
     // toward the building's axis; a centroid over air takes the nearest solid cell below or inward, else the building's commonest chunk). A
     // bucket is merged into HlDressing's 32 m region of its own centre (lit and neon meshes, +0 materials). While its chunk is whole the
     // bucket draws and DistrictView keeps the chunk's voxels out of the column meshes (DistrictView.UcKit.cs, the PlazaHide pattern). On the
-    // chunk's first damage (Hp under MaxHp, or not Standing) the bucket drops out and the voxels show, in the baked inks; the falling chunk,
+    // chunk's first damage stage (a third of its Hp gone, or not Standing) the bucket drops out and the voxels show, in the baked inks; the falling chunk,
     // the rubble and the dust are today's. Both sides read the same test (Whole), so they never disagree.
     //
     // Colour: the kit's own palette (vertex colour, already ours: resign.py), a saturated red face drawn terracotta (red is the State's only).
@@ -60,7 +60,7 @@ namespace Hardlight.Runtime.Dressing
         public static bool Wanted(District d) => LookProfile.UcBldg && d?.Level?.Under != null && d.Level.Under.Kit;
 
         /// A chunk the kit mesh stands for: whole (never damaged) and standing. The voxels show from the first hit on.
-        public static bool Whole(Chunk c) => c != null && c.State == ChunkState.Standing && c.Hp >= c.MaxHp;
+        public static bool Whole(Chunk c) => c != null && c.State == ChunkState.Standing && c.Stage == 0;   // kr0 c12b6bbe: a first scratch no longer swaps the whole building to voxels; it swaps at the first damage stage (a third gone)
 
         /// The mesh placement of a lot: the world point the mesh origin sits on and the yaw.
         public static Vector3 Origin(UcLot l) => new Vector3(l.KX + l.KW * 0.5f, 1f + l.Y, l.KZ + l.KD * 0.5f);
