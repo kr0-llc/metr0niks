@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hardlight.Gen;
 using Metr0niks.Core;
 
 namespace Hardlight.Sim
@@ -12,11 +13,25 @@ namespace Hardlight.Sim
         public const float CamApart = 45f;           // ... and this far from each other (the last pass relaxes it to CamApartMin)
         public const float CamApartMin = 35f;
         public const float LensUp = 6f;              // the lens this far over its street node
-        public const int PatrolGroups = 2, PatrolDrones = 2;   // two groups of two riot drones, each looping between its three nearest cameras
+        public const int PatrolGroups = 2, PatrolDrones = 3;   // two groups of three riot drones (kr0 2026-12-02, report cc345912: a few more; was two each), one per camera of its three-camera loop
         public const float WaypointR = 6f;           // a patrol drone has reached a waypoint inside this (plan)
         public const float PatrolSpeedMul = 0.5f;    // the roam is half a hunting drone's speed
         public const float AggroR = 40f;             // a patrol drone hunts the nearest pilot once one is this close (or once it is hit)
         public const float ZoneFromInsert = 28f;   // the zone sits this far down the street from the insertion (3 m of its 25 m radius reach back past the drop)
+        public const int PatrolWalkers = 3;          // kr0 2026-12-02 (report cc345912): walkers on patrol, each pacing between two points on the street, anywhere over the slums (not by the cameras)
+        public const float WalkerLegLo = 14f, WalkerLegHi = 24f;   // the two points of a walker's beat are this far apart
+        public const float WalkerApart = 40f;        // a patrol walker's post is this far from every camera and from the other walkers
+        public const float WalkerAggroR = 30f;       // a patrol walker hunts the nearest pilot once one is this close (or once it is hit)
+        public const float WalkerSpeedMul = 0.5f;    // its pace is half a hunting walker's speed
+        public const int OverdrivePods = 4;          // kr0 2026-12-02 (report 6a714ddf): Overclock pods laid round the map when the hunt begins, 50 m or more apart, to take on the run
+        public const float OverdriveApart = 50f;
+        public const float PodEvery = 30f;           // the hunt drops a repair pod this often (while fewer than PodCap lie on the ground), anywhere 25 to 90 m from a pilot
+        public const int PodCap = 3;
+        public const float PodNearLo = 25f, PodNearHi = 90f;
+        public const int SniperAtCamsLeft = 2;       // kr0 2026-12-02: when this many cameras are left the snipers begin (once)
+        public const int Snipers = 2;                // ... two of them (three with two or more pilots)
+        public const float SniperFromZone = 60f, SniperFromDrop = 60f;   // ... never within this of the zone's centre or of where the pilot dropped
+        public const float VaultCamLo = 10f, VaultCamHi = 28f;   // kr0 2026-12-02: camera 0 stands this far (in plan) from a band-2 vault's door, so the hunt shows the pilot a vault
         public const float ScoutMax = 20f;           // SCOUT ends after this long if the pilot never opens Netsight
     }
 
@@ -54,7 +69,7 @@ namespace Hardlight.Sim
         /// <summary>HUNT: the State cameras placed (6), those still standing, and the patrol drones alive (0 outside First Light).</summary>
         public int FlCamsTotal => LibFirstLight ? LibCameras.Count : 0;
         public int FlCamsLeft => LibFirstLight ? LibCamsLeft : 0;
-        public int FlDronesLeft { get { if (!LibFirstLight) return 0; int n = 0; foreach (var e in Enemies) if (e.Alive && e.Patrol > 0) n++; return n; } }
+        public int FlDronesLeft { get { if (!LibFirstLight) return 0; int n = 0; foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) n++; return n; } }
         /// <summary>Patrol drones dropped at the hunt's start (0 before it).</summary>
         public int FlDronesTotal { get; private set; }
         /// <summary>The pilot opened Netsight during SCOUT (else SCOUT ran out after FlTune.ScoutMax seconds).</summary>
@@ -65,8 +80,13 @@ namespace Hardlight.Sim
         public int FlHuntClearedTick { get; private set; } = -1;
         public int FlHuntTick { get; private set; } = -1;
 
-        bool flStarted, flAllHot;
+        /// <summary>The map mark of the band-2 vault camera 0 stands by (-1 none on this map).</summary>
+        public int FlVaultMark { get; private set; } = -1;
+        bool flStarted, flAllHot, flSniped;
+        float flDropX, flDropZ;                            // where the first pilot stood when First Light began
         int[] flNode = Array.Empty<int>();                 // each camera's street node
+        float flPodT;                                       // seconds to the hunt's next repair pod
+        float[] flWkX = Array.Empty<float>(), flWkZ = Array.Empty<float>();   // each patrol walker's two beat points (2 w, 2 w + 1), plan
         float[] flWpX = Array.Empty<float>(), flWpZ = Array.Empty<float>();   // each camera's plan point (a patrol group's waypoints are its three cameras)
 
         // ---- the cameras' places (initVaults, in place of the map's three marks)
@@ -78,11 +98,24 @@ namespace Hardlight.Sim
             for (int n = 0; n < Nav.Count; n++) if (Nav.Alive[n] && Nav.NY[n] < lowY) lowY = Nav.NY[n];
             flNode = new int[FlTune.Cams]; flWpX = new float[FlTune.Cams]; flWpZ = new float[FlTune.Cams];
             float sector = 2f * (float)Math.PI / FlTune.Cams;
+            // kr0 2026-12-02: "we need a vault near a camera too so the players learn what a vault is": camera 0 is put near a band-2 street vault (the one band
+            // First Light opens, once the training is done), one that lies over the slums and not by the zone. No such vault on the map: camera 0 is placed as the others.
+            var vm = new List<int>();
+            for (int i = 0; i < Level.Marks.Count; i++)
+            {
+                var m = Level.Marks[i];
+                if (m.Kind != MarkKind.Vault || m.Y >= RaidGen.PodY || m.Holds == null || m.Holds.Length == 0 || m.Holds[0] != LibTune.VaultBand) continue;
+                float dz = Dist2(m.X + .5f, m.Z + .5f, LibX, LibZ);
+                if (dz >= FlTune.CamLo * FlTune.CamLo && dz <= FlTune.CamHi * FlTune.CamHi) vm.Add(i);
+            }
+            int vaultMark = vm.Count > 0 ? vm[rng.Range(0, vm.Count)] : -1;
+            FlVaultMark = vaultMark;
             for (int s = 0; s < FlTune.Cams; s++)
             {
                 int pick = -1;
                 for (int pass = 0; pass < 3 && pick < 0; pass++)
                 {
+                    bool byVault = s == 0 && vaultMark >= 0 && pass < 2;   // passes 0 and 1 by the vault (the second wider), the last as any camera
                     float lo = pass < 2 ? FlTune.CamLo : FlTune.CamLo * 0.7f, hi = pass < 2 ? FlTune.CamHi : FlTune.CamHi * 1.2f;
                     float apart = pass < 2 ? FlTune.CamApart : FlTune.CamApartMin;
                     cands.Clear();
@@ -90,6 +123,14 @@ namespace Hardlight.Sim
                     {
                         if (!Nav.Alive[n] || Nav.NY[n] > lowY + 3) continue;
                         float d2 = Dist2(Nav.NX[n], Nav.NZ[n], LibX, LibZ);
+                        if (byVault)
+                        {
+                            float vr = pass == 0 ? FlTune.VaultCamHi : FlTune.VaultCamHi * 1.6f;
+                            float dv = Dist2(Nav.NX[n] + .5f, Nav.NZ[n] + .5f, Level.Marks[vaultMark].X + .5f, Level.Marks[vaultMark].Z + .5f);
+                            if (dv < FlTune.VaultCamLo * FlTune.VaultCamLo || dv > vr * vr) continue;
+                            if (Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                            cands.Add(n); continue;
+                        }
                         if (d2 < lo * lo || d2 > hi * hi) continue;
                         if (pass == 0)
                         {
@@ -124,6 +165,7 @@ namespace Hardlight.Sim
             if (!flStarted)
             {
                 flStarted = true;
+                if (Mechs.Count > 0) { flDropX = Mechs[0].X; flDropZ = Mechs[0].Z; }
                 if (TutOn) { FlPhase = FlPhase.Training; Emit(HlEv.FlPhase, (int)FlPhase.Training, (int)FlPhase.Training, LibX, LibY, LibZ, FlCamsTotal); }
                 else { flEnter(FlPhase.Hunt); return; }   // no tutorial (co-op, a replay): the hunt at once
             }
@@ -140,10 +182,12 @@ namespace Hardlight.Sim
                     break;
                 }
                 case FlPhase.Hunt:
+                    flPodTick(dt);
+                    if (!flSniped && LibCamsLeft <= FlTune.SniperAtCamsLeft && LibCamsLeft > 0) flSpawnSnipers();
                     if (!flAllHot && LibCamsLeft == 0)   // the last camera is down: what patrol is left hunts the pilot, so the hunt never waits on a drone that roams far off
                     {
                         flAllHot = true;
-                        foreach (var e in Enemies) if (e.Alive && e.Patrol > 0) e.PatrolHot = true;
+                        foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) e.PatrolHot = true;
                     }
                     if (LibCamsLeft == 0 && FlDronesLeft == 0) flClear();
                     break;
@@ -154,13 +198,14 @@ namespace Hardlight.Sim
         {
             var prev = FlPhase; FlPhase = p;
             Emit(HlEv.FlPhase, (int)p, (int)prev, LibX, LibY, LibZ, FlCamsTotal);
-            if (p == FlPhase.Hunt) { FlHuntTick = Tick; flSpawnPatrols(); }
+            if (p == FlPhase.Hunt) { FlHuntTick = Tick; flSpawnPatrols(); flSpawnWalkers(); flLayOverdrive(); flPodT = FlTune.PodEvery; }
             if (p == FlPhase.Waves) FlHuntClearedTick = FlHuntClearedTick >= 0 ? FlHuntClearedTick : Tick;
         }
 
         // The hunt is cleared: the waves officially start (updateLiberation calls wave 1 on the first zone entry or LibTune.StartAfter later).
         void flClear()
         {
+            foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind != EnemyKind.Drone) { e.Alive = false; e.Hp = 0; Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z); }   // the beat walkers and the hunt's snipers belong to the hunt: they lift off unpaid
             Emit(HlEv.FlHuntCleared, FlCamsTotal, FlDronesTotal, LibX, LibY, LibZ);
             FlHuntClearedTick = Tick;
             flEnter(FlPhase.Waves);
@@ -180,6 +225,195 @@ namespace Hardlight.Sim
                     e.Trickle = true; e.Patrol = (byte)(g + 1); e.PatrolWp = (k + 1) % 3;
                     FlDronesTotal++;
                 }
+        }
+
+
+        // ---- patrol walkers: a beat of two street points each, placed in a stream of their own, anywhere over the slums
+
+        void flSpawnWalkers()
+        {
+            if (Dev.Freeze || FlTune.PatrolWalkers <= 0) return;
+            var rng = new SplitMix(unchecked(Seed * 0x2F1 + 0x3B9));
+            int lowY = int.MaxValue;
+            for (int n = 0; n < Nav.Count; n++) if (Nav.Alive[n] && Nav.NY[n] < lowY) lowY = Nav.NY[n];
+            flWkX = new float[FlTune.PatrolWalkers * 2]; flWkZ = new float[FlTune.PatrolWalkers * 2];
+            int placed = 0;
+            for (int w = 0; w < FlTune.PatrolWalkers; w++)
+            {
+                cands.Clear();
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n] || Nav.NY[n] > lowY + 3) continue;
+                    float dz = Dist2(Nav.NX[n], Nav.NZ[n], LibX, LibZ);
+                    if (dz < FlTune.CamLo * FlTune.CamLo * 0.25f || dz > FlTune.CamHi * FlTune.CamHi * 1.4f) continue;   // off the zone itself, still over the slums
+                    if (Nav.PathMetres(Flow, n) == float.MaxValue || !flClearOfPosts(Nav.NX[n], Nav.NZ[n], w)) continue;
+                    cands.Add(n);
+                }
+                bool done = false;
+                for (int tries = 0; tries < 60 && cands.Count > 0 && !done; tries++)
+                {
+                    int i = rng.Range(0, cands.Count), a = cands[i];
+                    cands[i] = cands[cands.Count - 1]; cands.RemoveAt(cands.Count - 1);
+                    // the other end of the beat: a street node on the same floor, a leg away, with a clear line between them
+                    int b = -1;
+                    for (int k = 0; k < 40 && b < 0; k++)
+                    {
+                        int c = rng.Range(0, Nav.Count);
+                        if (!Nav.Alive[c] || Nav.NY[c] != Nav.NY[a]) continue;
+                        float d2 = Dist2(Nav.NX[c], Nav.NZ[c], Nav.NX[a], Nav.NZ[a]);
+                        if (d2 < FlTune.WalkerLegLo * FlTune.WalkerLegLo || d2 > FlTune.WalkerLegHi * FlTune.WalkerLegHi) continue;
+                        if (Nav.PathMetres(Flow, c) == float.MaxValue) continue;
+                        if (Los(Nav.NX[a] + .5f, Nav.NY[a] + 1.5f, Nav.NZ[a] + .5f, Nav.NX[c] + .5f, Nav.NY[c] + 1.5f, Nav.NZ[c] + .5f)) b = c;
+                    }
+                    if (b < 0) continue;
+                    flWkX[w * 2] = Nav.NX[a] + .5f; flWkZ[w * 2] = Nav.NZ[a] + .5f; flWkX[w * 2 + 1] = Nav.NX[b] + .5f; flWkZ[w * 2 + 1] = Nav.NZ[b] + .5f;
+                    var e = dropIn(EnemyKind.Walker, false, Nav.NX[a], Nav.NZ[a], Nav.NY[a]);
+                    e.Trickle = true; e.Patrol = (byte)(10 + w); e.PatrolWp = 1;
+                    placed++; done = true;
+                }
+            }
+            FlWalkersTotal = placed;
+        }
+
+        /// <summary>Patrol walkers dropped at the hunt's start.</summary>
+        public int FlWalkersTotal { get; private set; }
+
+        // A walker's post is FlTune.WalkerApart from every camera and from the posts of the walkers placed before it.
+        bool flClearOfPosts(float x, float z, int w)
+        {
+            float a2 = FlTune.WalkerApart * FlTune.WalkerApart;
+            for (int k = 0; k < flWpX.Length; k++) if (Dist2(x, z, flWpX[k], flWpZ[k]) < a2) return false;
+            for (int k = 0; k < w; k++) if (flWkX[k * 2] != 0f && Dist2(x, z, flWkX[k * 2], flWkZ[k * 2]) < a2) return false;
+            return true;
+        }
+
+        // The roaming walker's turn (RaidEnemies.loaderAI): paces its beat at half speed; true while it does. A pilot within FlTune.WalkerAggroR on its floor, or a hit, ends it for good.
+        bool flWalkerRoam(Enemy b, Mech p, float dt)
+        {
+            if (b.Patrol < 10 || b.PatrolHot) return false;
+            if (b.Hp < b.MaxHp - 1e-3f || (p != null && Math.Abs(p.Y - b.Y) < 6 && Dist2(p.X, p.Z, b.X, b.Z) <= FlTune.WalkerAggroR * FlTune.WalkerAggroR)) { b.PatrolHot = true; return false; }
+            int w = b.Patrol - 10;
+            if (w * 2 + 1 >= flWkX.Length) return false;
+            int wi = w * 2 + (b.PatrolWp & 1);
+            float mx = flWkX[wi] - b.X, mz = flWkZ[wi] - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
+            if (ml <= 2f) { b.PatrolWp ^= 1; b.Vx *= .8f; b.Vz *= .8f; Fall(b, dt); return true; }
+            float th = DetMath.Atan2(mx, mz);
+            b.Head = AngTo(b.Head, th, 3f, dt);
+            float fw = Math.Max(0, DetMath.Cos(DetMath.Atan2(DetMath.Sin(th - b.Head), DetMath.Cos(th - b.Head))));
+            b.Vx = DetMath.Sin(b.Head) * Move.WalkerSpeed * FlTune.WalkerSpeedMul * fw; b.Vz = DetMath.Cos(b.Head) * Move.WalkerSpeed * FlTune.WalkerSpeedMul * fw;
+            bool gr = true;
+            MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref gr, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
+            return true;
+        }
+
+
+        // ---- the snipers (kr0 2026-12-02): with two cameras left a few snipers drop in, away from the zone and the drop; they are the hunt's (Patrol 20), no wave unit
+
+        /// <summary>Snipers dropped when two cameras were left (0 before).</summary>
+        public int FlSnipersTotal { get; private set; }
+
+        void flSpawnSnipers()
+        {
+            flSniped = true;
+            if (Dev.Freeze) return;
+            var near = nearestPlayer(LibX, LibZ);
+            if (near == null) return;
+            int want = Mechs.Count > 1 ? FlTune.Snipers + 1 : FlTune.Snipers, got = 0;
+            float z2 = FlTune.SniperFromZone * FlTune.SniperFromZone, d2 = FlTune.SniperFromDrop * FlTune.SniperFromDrop;
+            for (int k = 0; k < want; k++)
+            {
+                Enemy s = null;
+                var target = nearestPlayer(near.X, near.Z);
+                gatherPerches(target, -1);
+                podCands.Clear();
+                for (int i = 0; i < perches.Count; i++)
+                {
+                    var pc = perches[i];
+                    if (Dist2(pc.X, pc.Z, LibX, LibZ) < z2 || Dist2(pc.X, pc.Z, flDropX, flDropZ) < d2) continue;
+                    podCands.Add(i);
+                }
+                if (podCands.Count > 0) { var pc = perches[podCands[Rng.Range(0, podCands.Count)]]; s = dropIn(EnemyKind.Sniper, false, pc.X, pc.Z, pc.Y); }
+                else
+                {
+                    // no roof in range: a street node 35 to 80 m from the pilot, off the zone and the drop
+                    podCands.Clear();
+                    for (int n = 0; n < Nav.Count; n++)
+                    {
+                        if (!Nav.Alive[n] || !nodeClearOfMechs(n)) continue;
+                        float px = Nav.NX[n], pz = Nav.NZ[n];
+                        float dn = Dist2(px, pz, target.X, target.Z);
+                        if (dn < 35f * 35f || dn > 80f * 80f || Dist2(px, pz, LibX, LibZ) < z2 || Dist2(px, pz, flDropX, flDropZ) < d2 || Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                        podCands.Add(n);
+                    }
+                    if (podCands.Count > 0) { int n = podCands[Rng.Range(0, podCands.Count)]; s = dropIn(EnemyKind.Sniper, false, Nav.NX[n], Nav.NZ[n], Nav.NY[n]); }
+                }
+                if (s == null) continue;
+                dephase(s); s.Trickle = true; s.Patrol = 20; got++;
+                if (got == 1) { flSnipeX = s.X; flSnipeY = s.Y; flSnipeZ = s.Z; }
+            }
+            FlSnipersTotal = got;
+            Emit(HlEv.FlSnipers, got, LibCamsLeft, flSnipeX, flSnipeY, flSnipeZ);
+        }
+        float flSnipeX, flSnipeY, flSnipeZ;
+
+        // ---- pods in the hunt (kr0 2026-12-02, report 6a714ddf)
+
+        // The hunt's start: FlTune.OverdrivePods Overclock pods round the map, on the street floor, FlTune.OverdriveApart or more from each other, in a stream of their own.
+        void flLayOverdrive()
+        {
+            var rng = new SplitMix(unchecked(Seed * 0x2F1 + 0x2A7));
+            int lowY = int.MaxValue;
+            for (int n = 0; n < Nav.Count; n++) if (Nav.Alive[n] && Nav.NY[n] < lowY) lowY = Nav.NY[n];
+            var placedX = new List<float>(); var placedZ = new List<float>();
+            float a2 = FlTune.OverdriveApart * FlTune.OverdriveApart;
+            for (int k = 0; k < FlTune.OverdrivePods; k++)
+            {
+                cands.Clear();
+                for (int n = 0; n < Nav.Count; n++)
+                {
+                    if (!Nav.Alive[n] || Nav.NY[n] > lowY + 3 || !nodeClearOfMechs(n)) continue;
+                    float d2 = Dist2(Nav.NX[n], Nav.NZ[n], LibX, LibZ);
+                    if (d2 < FlTune.CamLo * FlTune.CamLo * 0.25f || d2 > FlTune.CamHi * FlTune.CamHi * 1.4f) continue;
+                    bool near = false;
+                    for (int j = 0; j < placedX.Count; j++) if (Dist2(Nav.NX[n], Nav.NZ[n], placedX[j], placedZ[j]) < a2) { near = true; break; }
+                    if (near || Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                    cands.Add(n);
+                }
+                if (cands.Count == 0) break;
+                int pick = cands[rng.Range(0, cands.Count)];
+                placedX.Add(Nav.NX[pick]); placedZ.Add(Nav.NZ[pick]);
+                var o = new Pod { Id = ++podIds, Type = PodType.Overclock, X = Nav.NX[pick], Y = Nav.NY[pick], Z = Nav.NZ[pick], T = HlTune.PodMarker };
+                Pods.Add(o); PodsDropped++; FlOverdriveLaid++;
+                Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
+            }
+        }
+
+        /// <summary>Overclock pods laid at the hunt's start.</summary>
+        public int FlOverdriveLaid { get; private set; }
+
+        // Every FlTune.PodEvery seconds of the hunt a repair pod lands 25 to 90 m from a pilot (while fewer than FlTune.PodCap repair pods lie on the ground).
+        void flPodTick(float dt)
+        {
+            if ((flPodT -= dt) > 0) return;
+            flPodT = FlTune.PodEvery;
+            int repairs = 0; foreach (var q in Pods) if (q.Type == PodType.Repair) repairs++;
+            if (repairs >= FlTune.PodCap) return;   // the Overdrive pods laid round the map do not count
+            var near = nearestPlayer(LibX, LibZ);
+            if (near == null) return;
+            podCands.Clear();
+            float lo2 = FlTune.PodNearLo * FlTune.PodNearLo, hi2 = FlTune.PodNearHi * FlTune.PodNearHi;
+            for (int n = 0; n < Nav.Count; n++)
+            {
+                if (!Nav.Alive[n] || !nodeClearOfMechs(n)) continue;
+                float d2 = Dist2(Nav.NX[n], Nav.NZ[n], near.X, near.Z);
+                if (d2 < lo2 || d2 > hi2 || Math.Abs(Nav.NY[n] - near.Y) > 6 || Nav.PathMetres(Flow, n) == float.MaxValue) continue;
+                podCands.Add(n);
+            }
+            if (podCands.Count == 0) return;
+            int pick = podCands[Rng.Range(0, podCands.Count)];
+            var o = new Pod { Id = ++podIds, Type = PodType.Repair, X = Nav.NX[pick], Y = Nav.NY[pick], Z = Nav.NZ[pick], T = HlTune.PodMarker };
+            Pods.Add(o); PodsDropped++;
+            Emit(HlEv.PodMarker, o.Id, (int)o.Type, o.X, o.Y, o.Z, o.T);
         }
 
         // ---- the patrol drone's roam (RaidEnemies.droneAI): false once it hunts
@@ -208,7 +442,7 @@ namespace Hardlight.Sim
         public bool FlPatrolTarget(Enemy e, out float x, out float z)
         {
             x = z = 0;
-            if (e == null || e.Patrol == 0 || e.PatrolHot || flWpX.Length == 0) return false;
+            if (e == null || e.Patrol == 0 || e.Kind != EnemyKind.Drone || e.PatrolHot || flWpX.Length == 0) return false;
             int baseI = (e.Patrol - 1) * 3, count = Math.Max(1, Math.Min(3, flWpX.Length - baseI)), wi = Math.Min(flWpX.Length - 1, baseI + e.PatrolWp % count);
             x = flWpX[wi]; z = flWpZ[wi]; return true;
         }
@@ -230,7 +464,7 @@ namespace Hardlight.Sim
         void HashFirstLight(ref StateHasher h)
         {
             if (!LibFirstLight) return;
-            h.U(0xF1F1UL); h.U((ulong)FlPhase); h.U((ulong)(FlHuntTick + 1)); h.U((ulong)(FlHuntClearedTick + 1)); h.U((ulong)FlDronesTotal); h.B(FlNetsightSeen); h.F(FlScoutT); h.B(flAllHot);
+            h.U(0xF1F1UL); h.U((ulong)FlPhase); h.U((ulong)(FlHuntTick + 1)); h.U((ulong)(FlHuntClearedTick + 1)); h.U((ulong)FlDronesTotal); h.B(FlNetsightSeen); h.F(FlScoutT); h.B(flAllHot); h.B(flSniped); h.U((ulong)FlSnipersTotal); h.F(flPodT); h.U((ulong)FlWalkersTotal); h.U((ulong)FlOverdriveLaid); foreach (var v in flWkX) h.F(v); foreach (var v in flWkZ) h.F(v);
             foreach (var c in LibCameras) { h.F(c.X); h.F(c.Y); h.F(c.Z); }
         }
     }

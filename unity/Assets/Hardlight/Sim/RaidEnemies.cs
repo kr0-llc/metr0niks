@@ -350,6 +350,7 @@ namespace Hardlight.Sim
                 MoveBody(ref b.X, ref b.Y, ref b.Z, ref b.Vy, ref gd, b.Vx * dt, b.Vz * dt, b.R, b.H, Move.Gravity, dt);
                 return;
             }
+            if (b.Patrol >= 10 && flWalkerRoam(b, p, dt)) return;   // kr0 2026-12-02: a First Light patrol walker paces its beat until a pilot comes near or hits it
             if (p == null) { Fall(b, dt); return; }
             if (packStep(b, p, dt)) return;                // GDD-D149 (RaidPack): lurking out of sight of a roof camper, or the rush when it comes down
             float dx = p.X - b.X, dz = p.Z - b.Z, dist = (float)Math.Sqrt(dx * dx + dz * dz);

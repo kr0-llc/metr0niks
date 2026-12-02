@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hardlight.Gen;
 using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
@@ -31,7 +32,8 @@ namespace Hardlight.Tests
         }
 
         static int Count(List<HlEvent> ev, HlEv t, int a = -1) { int n = 0; foreach (var e in ev) if (e.Type == t && (a < 0 || e.A == a)) n++; return n; }
-        static List<Enemy> Patrols(Raid r) { var l = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && e.Patrol > 0) l.Add(e); return l; }
+        static List<Enemy> Patrols(Raid r) { var l = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) l.Add(e); return l; }
+        static List<Enemy> Walkers(Raid r) { var l = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Walker) l.Add(e); return l; }
         static float Plan(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
         static PilotInput Net(Raid r) { var p = r.Mechs[0]; return PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Netsight); }
         static void KillPatrols(Raid r) { foreach (var e in Patrols(r)) r.DevKill(e); }
@@ -116,14 +118,14 @@ namespace Hardlight.Tests
 
         // ---- the patrol drones
 
-        [Test] public void TwoGroupsOfTwoPatrolDrones_DropAtTheHuntsStart_AndAreNoWaveUnits()
+        [Test] public void TwoGroupsOfThreePatrolDrones_DropAtTheHuntsStart_AndAreNoWaveUnits()
         {
             var r = Hunt(); Run(r, 0.2f);
             var ps = Patrols(r);
-            Assert.AreEqual(4, ps.Count); Assert.AreEqual(4, r.FlDronesLeft); Assert.AreEqual(4, r.FlDronesTotal);
+            Assert.AreEqual(6, ps.Count); Assert.AreEqual(6, r.FlDronesLeft); Assert.AreEqual(6, r.FlDronesTotal);
             int g1 = 0, g2 = 0;
             foreach (var e in ps) { Assert.AreEqual(EnemyKind.Drone, e.Kind); Assert.IsTrue(e.Trickle); Assert.IsFalse(Raid.isWaveUnit(e)); if (e.Patrol == 1) g1++; else g2++; }
-            Assert.AreEqual(2, g1); Assert.AreEqual(2, g2);
+            Assert.AreEqual(3, g1); Assert.AreEqual(3, g2);
         }
 
         [Test] public void APatrolDrone_RoamsTowardItsWaypoint_UntilAPilotComesNear()
@@ -137,6 +139,121 @@ namespace Hardlight.Tests
             Assert.IsFalse(d.PatrolHot, "the pilot is far away");
             r.DevTeleport(r.Mechs[0], d.X + 10f, d.Z, null); Run(r, 0.2f);
             Assert.IsTrue(d.PatrolHot, "within 40 m it hunts");
+        }
+
+        // ---- the patrol walkers (kr0 2026-12-02, report cc345912)
+
+        [Test] public void ThreePatrolWalkers_DropAtTheHuntsStart_FarFromTheCameras_AndAreNoWaveUnits_NorCountInTheHunt()
+        {
+            var r = Hunt(); Run(r, 0.2f);
+            var ws = Walkers(r);
+            Assert.AreEqual(FlTune.PatrolWalkers, ws.Count); Assert.AreEqual(FlTune.PatrolWalkers, r.FlWalkersTotal);
+            Assert.AreEqual(6, r.FlDronesLeft, "walkers are not counted among the drones left");
+            foreach (var w in ws)
+            {
+                Assert.IsTrue(w.Trickle); Assert.IsFalse(Raid.isWaveUnit(w));
+                foreach (var c in r.LibCameras) Assert.GreaterOrEqual(Plan(w.X, w.Z, c.X, c.Z), FlTune.WalkerApart - 1f, "a post is not by a camera");
+            }
+        }
+
+        [Test] public void APatrolWalker_PacesItsBeat_UntilAPilotComesNear()
+        {
+            var r = Hunt(); Run(r, 1f);
+            var w = Walkers(r)[0]; float x0 = w.X, z0 = w.Z;
+            Run(r, 8f);
+            Assert.Greater(Plan(w.X, w.Z, x0, z0), 3f, "it walks"); Assert.IsFalse(w.PatrolHot, "the pilot is far away");
+            r.DevTeleport(r.Mechs[0], w.X + 10f, w.Z, null); Run(r, 0.2f);
+            Assert.IsTrue(w.PatrolHot, "within 30 m it hunts");
+        }
+
+        [Test] public void ThePatrolWalkers_LiftOffUnpaid_WhenTheHuntIsCleared_AndAreSameForTheSameSeed()
+        {
+            var a = Hunt(77); var b = Hunt(77); Run(a, 2f); Run(b, 2f);
+            Assert.AreEqual(a.StateHash(), b.StateHash());
+            var ws = Walkers(a); Assert.Greater(ws.Count, 0);
+            a.DevLibCamBreak(-1, 0); KillPatrols(a); Run(a, 0.2f);
+            Assert.AreEqual(FlPhase.Waves, a.FlPhase); Assert.AreEqual(0, Walkers(a).Count);
+        }
+
+        // ---- the hunt's pods (kr0 2026-12-02, report 6a714ddf)
+
+        [Test] public void TheHuntLaysOverclockPodsRoundTheMap_SpacedApart()
+        {
+            var r = Hunt(); Run(r, 0.2f);
+            int od = 0; var xs = new List<Pod>();
+            foreach (var o in r.Pods) if (o.Type == PodType.Overclock) { od++; xs.Add(o); }
+            Assert.AreEqual(FlTune.OverdrivePods, od); Assert.AreEqual(FlTune.OverdrivePods, r.FlOverdriveLaid);
+            for (int i = 0; i < xs.Count; i++) for (int j = i + 1; j < xs.Count; j++) Assert.GreaterOrEqual(Plan(xs[i].X, xs[i].Z, xs[j].X, xs[j].Z), FlTune.OverdriveApart - 0.1f);
+        }
+
+        [Test] public void TheHunt_DropsARepairPodEveryHalfMinute_UpToTheCap()
+        {
+            var r = Hunt(); Run(r, 0.2f);
+            var ev = Run(r, FlTune.PodEvery + 1f);
+            Assert.GreaterOrEqual(Count(ev, HlEv.PodMarker), 1, "a pod lands in the hunt");
+            int repairs = 0; foreach (var o in r.Pods) if (o.Type == PodType.Repair) repairs++;
+            Assert.AreEqual(1, repairs);
+            Run(r, FlTune.PodEvery * 6f); repairs = 0; foreach (var o in r.Pods) if (o.Type == PodType.Repair) repairs++;
+            Assert.LessOrEqual(repairs, FlTune.PodCap, "never above the cap");
+        }
+
+        [Test] public void APlainLiberation_LaysNoHuntPods()
+        {
+            var r = new Raid(RaidSpec.Liberation(1), 77, 1); r.Dev.God = true; Run(r, 3f);
+            Assert.AreEqual(0, r.FlOverdriveLaid); Assert.AreEqual(0, r.FlWalkersTotal);
+        }
+
+        // ---- the snipers (kr0 2026-12-02: "when there are 2 cameras left lets start introducing the sniper")
+
+        [Test] public void WithTwoCamerasLeft_SnipersDropInOnce_AwayFromTheZoneAndTheDrop_AndSayWatchOut()
+        {
+            var r = Hunt(); Run(r, 3f);
+            float dx = r.Mechs[0].X, dz = r.Mechs[0].Z;
+            r.DevLibCamBreak(0, 0); r.DevLibCamBreak(1, 0); r.DevLibCamBreak(2, 0);
+            var ev = Run(r, 0.3f);
+            Assert.AreEqual(3, r.FlCamsLeft); Assert.AreEqual(0, Count(ev, HlEv.FlSnipers), "not before two are left"); Assert.AreEqual(0, r.FlSnipersTotal);
+            r.DevLibCamBreak(3, 0); ev = Run(r, 0.3f);
+            Assert.AreEqual(2, r.FlCamsLeft); Assert.AreEqual(1, Count(ev, HlEv.FlSnipers)); Assert.AreEqual(FlTune.Snipers, r.FlSnipersTotal);
+            int n = 0;
+            foreach (var e in r.Enemies)
+                if (e.Alive && e.Kind == EnemyKind.Sniper)
+                {
+                    n++; Assert.IsTrue(e.Trickle); Assert.IsFalse(Raid.isWaveUnit(e));
+                    Assert.GreaterOrEqual(Plan(e.X, e.Z, r.LibX, r.LibZ), FlTune.SniperFromZone - 1f, "not by the zone");
+                    Assert.GreaterOrEqual(Plan(e.X, e.Z, dx, dz), FlTune.SniperFromDrop - 1f, "not by the drop");
+                }
+            Assert.AreEqual(FlTune.Snipers, n);
+            r.DevLibCamBreak(4, 0); ev = Run(r, 0.3f);
+            Assert.AreEqual(0, Count(ev, HlEv.FlSnipers), "once");
+            Assert.AreEqual(FlTune.PatrolDrones * FlTune.PatrolGroups, r.FlDronesLeft, "snipers are no drones for the hunt's count");
+        }
+
+        [Test] public void TheHuntsSnipers_LiftOffUnpaid_WhenTheHuntIsCleared()
+        {
+            var r = Hunt(); Run(r, 2f);
+            for (int i = 0; i < 4; i++) r.DevLibCamBreak(i, 0);
+            Run(r, 0.3f); Assert.Greater(r.FlSnipersTotal, 0);
+            r.DevLibCamBreak(-1, 0); KillPatrols(r); Run(r, 0.3f);
+            Assert.AreEqual(FlPhase.Waves, r.FlPhase);
+            foreach (var e in r.Enemies) Assert.IsFalse(e.Alive && e.Kind == EnemyKind.Sniper && e.Patrol > 0);
+        }
+
+        // ---- the vault by a camera (kr0 2026-12-02: "so the players learn what a vault is")
+
+        [Test] public void CameraZero_StandsByABandTwoVault_WhichOpensInTheHunt()
+        {
+            var r = Hunt(); Run(r, 0.2f);
+            if (r.FlVaultMark < 0) { var sb = new System.Text.StringBuilder(); foreach (var q in r.Level.Marks) if (q.Kind == MarkKind.Vault) sb.Append(q.X + "," + q.Z + " y" + q.Y + " b" + (q.Holds != null && q.Holds.Length > 0 ? q.Holds[0] : -1) + " d" + (int)Plan(q.X, q.Z, r.LibX, r.LibZ) + "; "); Assert.Fail("none: " + sb); }
+            var m = r.Level.Marks[r.FlVaultMark]; var c = r.LibCameras[0];
+            Assert.LessOrEqual(Plan(c.X, c.Z, m.X + .5f, m.Z + .5f), FlTune.VaultCamHi * 1.6f + 1f, "the camera is by the vault");
+            Vault v = null; foreach (var q in r.Vaults) if (q.Mark == r.FlVaultMark) v = q;
+            Assert.IsNotNull(v); Assert.AreEqual(LibTune.VaultBand, v.Band); Assert.IsFalse(r.VaultShut(v.Index), "openable in the hunt");
+        }
+
+        [Test] public void TheVaultByTheCamera_IsShutDuringTheTraining()
+        {
+            var r = Train(); Run(r, 0.2f);
+            foreach (var v in r.Vaults) Assert.IsTrue(r.VaultShut(v.Index), "every door is shut while the beats run");
         }
 
         // ---- the hunt's end

@@ -290,6 +290,7 @@ namespace Hardlight.Sim
         // ---- First Light, the onboarding mission (kr0 2026-12-02, RaidFirstLight); appended, never renumber
         FlPhase,         // First Light enters a phase: A the new phase (FlPhase: 0 Training, 1 Scout, 2 Hunt, 3 Waves, 4 Extract), B the one before it (the first Training event has B = A); X..Z the zone's centre; V the cameras placed (FlCamsTotal, 6). Scout: Dz33 says "check Netsight"; Hunt: the patrol drones drop (their EnemySpawn events follow)
         FlHuntCleared,   // once: every State camera is broken and every patrol drone down: A cameras (6), B patrol drones dropped (4); X..Z the zone's centre. FlPhase Waves follows the same tick
+        FlSnipers,       // once: two State cameras are left in the hunt and snipers drop in: A snipers landed, B cameras left (2); X..Z the first sniper (kr0 2026-12-02: Spooky J warns)
     }
 
     public struct HlEvent

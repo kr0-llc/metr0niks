@@ -674,6 +674,20 @@
       ]
     },
     {
+      "event": "FlSnipers",
+      "speaker": "spooky-j",
+      "proposed": true,
+      "id": "bark.fl-snipers",
+      "note": "kr0 2026-12-02: First Light's hunt, two cameras left and the snipers drop in; kr0's own words; once a raid",
+      "variants": [
+        "Watch out for snipers!"
+      ],
+      "lore": [
+        "char.spooky-j",
+        "faction.government"
+      ]
+    },
+    {
       "event": "FlHuntCleared",
       "speaker": "dz33",
       "proposed": true,
