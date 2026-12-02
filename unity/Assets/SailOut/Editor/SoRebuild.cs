@@ -428,6 +428,7 @@ namespace SailOut.EditorTools
             SoDressPodium.Run(root);   // C-7 podium underwall, east lot blocks (the vault compound is built by AddVaults) (Dress/SoDressPodium.cs), before Slim so it merges
             SoDressSkyline.Run(root);   // C-11 State tower behind the podium and a crown tower on the row (Dress/SoDressSkyline.cs), before Slim so it merges
             SoDressTraffic.Run(root);   // C-10 lane ends (garage mouths, loops), air lanes to the far ring, flying train, freight line (Dress/SoDressTraffic.cs)
+            SoDressLights.Run(root);   // C-9 light pass: weak demo lights pruned, street lamps, uplights, floods (Dress/SoDressLights.cs), after the other dress calls, before Slim so the poles merge
             Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             AddVaults(root);  // V-1: four State vaults with their cameras
             AddStartShop(root);   // V-1: CYBERBR0 shop front and the small pink hologram at the insertion
