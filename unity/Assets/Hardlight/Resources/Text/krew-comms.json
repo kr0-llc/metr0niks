@@ -240,20 +240,6 @@
       ]
     },
     {
-      "event": "TicksAgain",
-      "speaker": "spooky-j",
-      "proposed": true,
-      "variants": [
-        "They keep grabbing you. Dash the second a tick lands.",
-        "Ticks all over the hull again. Dash, shake them.",
-        "Stop wearing ticks. Dash them off, then heavy the pack."
-      ],
-      "lore": [
-        "char.spooky-j",
-        "enemy.tick-drone"
-      ]
-    },
-    {
       "event": "VaultNearby",
       "speaker": "dz33",
       "proposed": true,

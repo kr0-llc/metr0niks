@@ -23,7 +23,6 @@ namespace Hardlight.Runtime.Ui
         ConvoyStart, TruckStalled, ForkAhead, ConvoyDelivered,                   // side beats (playtest 2026-11-21): the Convoy said, not only shown; fallback words
         SabotageStart, ChargeSet, PickupLit,                                     // side beats (playtest 2026-11-21): Sabotage's start, first charge, pickup
         TicksInbound, TickLatched,                                               // side beats (GDD-D171, kr0 2026-11-22): the first tick pack (kr0 2026-12-01, 44dfcb32: hold RMB, let go on the ring) and the first tick on the local hull (dash it off); fallback words
-        TicksAgain,                                                              // side beat (kr0 2026-12-01, 44dfcb32): every TicksAgainEvery-th tick latched on the local hull after the first, onboarding or not: dash them off; fallback words
         VaultNearby,                                                             // side beat (GDD-D166): the first shut vault within 60 m, or First Light's nudge; words only from the lines file (VaultFx shows its toast without them)
         VaultCameras, VaultCracked, VaultSealed,                                 // side beats (playtest 2026-11-22): a standing camera over a shut door, the breach, the seal at activation; words only from the lines file (VaultFx)
         RelaysNearby, RelaysLocked, UplinkOpen,                                  // side beats (GDD-D167): the relay nudge (an Uplink raid: the second splice's reminder, GDD-D228), the lock, all spliced early; words only from the lines file (RelayFx toasts without them)
@@ -113,7 +112,6 @@ namespace Hardlight.Runtime.Ui
         public const string TicksInbound = "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.";
         public const string LibCamsNudge = "Three State cameras watch this block. Look up, find them on the map, shoot them out.";
         public const string VaultRemind = "Find a vault with Netsight. They have repair pods.";
-        public const string TicksAgain = "They keep grabbing you. Dash the second a tick lands.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
         public const string OverclockFirst = "Careful overclocking you will end up overheated!";   // GDD-D189: kr0's line; the lines file carries it verbatim
 
@@ -139,7 +137,6 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.PickupLit: return PickupLit;
                 case CommsBeat.TicksInbound: return TicksInbound;
                 case CommsBeat.TickLatched: return TickLatched;
-                case CommsBeat.TicksAgain: return TicksAgain;
                 case CommsBeat.VaultRemind: return VaultRemind;
                 case CommsBeat.LibCamsNudge: return LibCamsNudge;
                 default: return null;
@@ -157,7 +154,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.CrackdownHigh: return KrewSpeaker.Dz33;   // she reads the State's traffic
                 case CommsBeat.Overheat: case CommsBeat.OverclockFirst: case CommsBeat.JuggernautIncoming: case CommsBeat.BossWipeTip: case CommsBeat.LowArmour: case CommsBeat.FlSnipers: return KrewSpeaker.SpookyJ;
                 case CommsBeat.ConvoyStart: case CommsBeat.ConvoyDelivered: case CommsBeat.SabotageStart: case CommsBeat.PickupLit: return KrewSpeaker.Dao;   // the job and the pay
-                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: case CommsBeat.TicksAgain: return KrewSpeaker.SpookyJ;                                                       // the hardware
+                case CommsBeat.TruckStalled: case CommsBeat.ChargeSet: case CommsBeat.TicksInbound: case CommsBeat.TickLatched: return KrewSpeaker.SpookyJ;                                                       // the hardware
                 case CommsBeat.ForkAhead: case CommsBeat.WardenLanded: case CommsBeat.HazardLure: return KrewSpeaker.Dz33;                                                                                       // she reads the routes
                 case CommsBeat.VaultRemind: case CommsBeat.VaultNearby: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed: return KrewSpeaker.Dz33;   // she reads the State's cameras (GDD-D166)
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
@@ -348,8 +345,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.TickLatched:   // GDD-D171: the first is the dash call; kr0 2026-12-01 (44dfcb32): a pilot ticks keep catching hears it again
                     if (!(LocalIdx < 0 || e.B == LocalIdx)) return CommsBeat.None;
                     if (!Said(CommsBeat.TickLatched)) return Once(CommsBeat.TickLatched);
-                    if (++ticksSince < TicksAgainEvery) return CommsBeat.None;
-                    ticksSince = 0; return CommsBeat.TicksAgain;
+                    return CommsBeat.None;   // kr0 2026-12-02: Spooky's tick warning plays once only
                 case HlEv.EnemyLanded:
                     if (e.B != (int)EnemyKind.Boss) return CommsBeat.None;
                     if (IsWarden(e.A)) return Once(CommsBeat.WardenLanded);
@@ -426,7 +422,7 @@ namespace Hardlight.Runtime.Ui
 
         const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
-        public void Clear() { said = 0; ticksSince = 0; vaultReminds = 0; vaultRemindTick = -1; }
+        public void Clear() { said = 0; vaultReminds = 0; vaultRemindTick = -1; }
 
         /// kr0 2026-12-01 (4cb4305d): "remind users to get vaults if they haven't in a while or are hurt". Due while a vault can still be breached,
         /// the raid is live and not the training, and the local mech is under VaultHurtShare of its armour or nothing opened a vault for
@@ -452,9 +448,6 @@ namespace Hardlight.Runtime.Ui
             return hurt || quiet;
         }
 
-        /// kr0 2026-12-01 (44dfcb32): ticks latched on the local hull since the last tick line; every TicksAgainEvery-th one is a reminder.
-        int ticksSince;
-        public const int TicksAgainEvery = 4;
     }
 
     // One line at a time: a line stays up until it has typed on and been read (Hold seconds), or, once it has been up MinShow, until a later

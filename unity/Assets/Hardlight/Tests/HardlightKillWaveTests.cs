@@ -134,20 +134,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TicksThatKeepCatchingThePilot_BringTheDashReminderBack()
+        public void TicksLatchingThePilot_WarnOnlyOnce()
         {
-            // kr0 2026-12-01 (44dfcb32): onboarding or not, a pilot the ticks keep catching hears Spooky J again, every TicksAgainEvery-th latch
             var p = new CommsPicker { LocalIdx = 0 };
             var mine = new HlEvent { Type = HlEv.TickLatched, A = 3, B = 0 };
             Assert.AreEqual(CommsBeat.TickLatched, p.Note(mine));
-            for (int round = 0; round < 2; round++)
-            {
-                for (int i = 1; i < CommsPicker.TicksAgainEvery; i++) Assert.AreEqual(CommsBeat.None, p.Note(mine), "not every latch");
-                Assert.AreEqual(CommsBeat.TicksAgain, p.Note(mine), "the reminder");
-            }
-            Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.TickLatched, A = 3, B = 1 }), "a partner's ticks never count");
-            StringAssert.Contains("Dash", CommsLines.For(CommsBeat.TicksAgain));
-            Assert.AreEqual(KrewSpeaker.SpookyJ, CommsLines.SpeakerFor(CommsBeat.TicksAgain));
+            for (int i = 0; i < 12; i++) Assert.AreEqual(CommsBeat.None, p.Note(mine), "kr0 2026-12-02: never again");
         }
 
         [Test]
