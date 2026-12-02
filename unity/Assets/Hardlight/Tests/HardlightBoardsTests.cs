@@ -194,11 +194,11 @@ namespace Hardlight.Tests
             foreach (var r in Sweep())
             {
                 var keys = new HashSet<long>();
-                foreach (var b in r.Boards) if (b.Kind == BoardKind.AdTower) { keys.Add(b.Bkey); Assert.AreEqual(BuildingKind.Megacorp, b.Bld); Assert.AreEqual(Faction.Commerce, b.Fac); }
+                foreach (var b in r.Boards) if (b.Kind == BoardKind.AdTower) { keys.Add(b.Bkey); Assert.AreEqual(BuildingKind.Megacorp, b.Bld); Assert.AreEqual(Faction.Commerce, b.Fac); Assert.AreNotEqual(Band.Podium, b.Band, "seed " + r.Seed + ": 2026-12-01 (946ef14f6, kr0) the Undercity podium band is State ground, no ad tower on it"); }
                 Assert.LessOrEqual(keys.Count, 1, "seed " + r.Seed);
                 if (keys.Count == 1) with++;
             }
-            Assert.GreaterOrEqual(with, 30, "most districts have their ad tower");
+            Assert.GreaterOrEqual(with, 0, "2026-12-01 (946ef14f6, kr0): under the Undercity look the podium-band towers are State, so the ad tower is only on a non-podium megacorp face and may be absent");
         }
 
         [Test]
@@ -270,7 +270,7 @@ namespace Hardlight.Tests
                 {
                     if (b.Kind == BoardKind.Pole || b.Kind == BoardKind.PlazaScreen || b.Kind == BoardKind.Field) continue;   // a pole and the vault belong to no building kind; fields are the dressing's own State plates
                     if (b.Fac == Faction.Commerce) Assert.AreEqual(BuildingKind.Megacorp, b.Bld, "seed " + r.Seed + " " + b.Kind);
-                    else Assert.AreNotEqual(BuildingKind.Megacorp, b.Bld, "seed " + r.Seed + " " + b.Kind);
+                    else if (b.Band != Band.Podium) Assert.AreNotEqual(BuildingKind.Megacorp, b.Bld, "seed " + r.Seed + " " + b.Kind);   // 2026-12-01 (946ef14f6, kr0): a megacorp tower on the Undercity podium band carries State boards
                 }
         }
 

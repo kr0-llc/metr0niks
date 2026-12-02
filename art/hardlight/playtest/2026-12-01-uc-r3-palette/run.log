@@ -1,0 +1,363 @@
+UCCR district Undercity t 0.3533333 only a6 noday True seed 4242 raidSeed 645673987 runSeed 4242 raid.Seed 645673987
+UCCR census Hardlight/actors/.../Cylinder renderers 16 verts 1408
+UCCR census Hardlight/actors/.../tripo barrels (one piece) renderers 1 verts 8388
+UCCR census Hardlight/actors/.../tripo bunker renderers 1 verts 8543
+UCCR census Hardlight/actors/.../tripo minigun renderers 1 verts 8388
+UCCR census Hardlight/actors/.../tripo pelvis mesh renderers 1 verts 9321
+UCCR census Hardlight/actors/.../tripo shin mesh renderers 2 verts 16910
+UCCR census Hardlight/actors/.../tripo spike renderers 1 verts 8543
+UCCR census Hardlight/actors/.../tripo thigh mesh renderers 2 verts 17756
+UCCR census Hardlight/actors/.../tripo torso renderers 1 verts 10365
+UCCR census Hardlight/crew hazards/.../accent renderers 6 verts 380
+UCCR census Hardlight/crew hazards/.../body renderers 6 verts 2300
+UCCR census Hardlight/crew pool renderers 1 verts 49
+UCCR census Hardlight/district/.../cap renderers 1 verts 24
+UCCR census Hardlight/district/.../console renderers 1 verts 24
+UCCR census Hardlight/district/.../dish renderers 1 verts 515
+UCCR census Hardlight/district/.../lamp renderers 1 verts 24
+UCCR census Hardlight/district/.../mast renderers 1 verts 88
+UCCR census Hardlight/district/.../mesh renderers 21 verts 113998
+UCCR census Hardlight/district/.../plinth renderers 1 verts 24
+UCCR census Hardlight/district/.../screen renderers 1 verts 24
+UCCR census Hardlight/district/column #,# renderers 1536 verts 36140
+UCCR census Hardlight/dressing/.../barrel renderers 3 verts 216
+UCCR census Hardlight/dressing/.../boards state renderers 17 verts 173
+UCCR census Hardlight/dressing/.../boards state lit renderers 1 verts 4
+UCCR census Hardlight/dressing/.../bollard renderers 19 verts 912
+UCCR census Hardlight/dressing/.../cable renderers 24 verts 312
+UCCR census Hardlight/dressing/.../crate renderers 73 verts 1752
+UCCR census Hardlight/dressing/.../decals renderers 1 verts 170788
+UCCR census Hardlight/dressing/.../decals region # renderers 43 verts 65064
+UCCR census Hardlight/dressing/.../face renderers 12 verts 48
+UCCR census Hardlight/dressing/.../far light strips renderers 1 verts 1024
+UCCR census Hardlight/dressing/.../frame renderers 12 verts 3816
+UCCR census Hardlight/dressing/.../ground renderers 1 verts 16
+UCCR census Hardlight/dressing/.../halo renderers 28 verts 1924
+UCCR census Hardlight/dressing/.../highways renderers 1 verts 9312
+UCCR census Hardlight/dressing/.../hologram renderers 1 verts 1123
+UCCR census Hardlight/dressing/.../kiosk renderers 5 verts 27625
+UCCR census Hardlight/dressing/.../kit East renderers 1 verts 8196
+UCCR census Hardlight/dressing/.../kit far renderers 219 verts 653290
+UCCR census Hardlight/dressing/.../kit glow North renderers 1 verts 108
+UCCR census Hardlight/dressing/.../kit glow Podium renderers 1 verts 12
+UCCR census Hardlight/dressing/.../kit glow South renderers 1 verts 108
+UCCR census Hardlight/dressing/.../kit near renderers 219 verts 1584373
+UCCR census Hardlight/dressing/.../kit North renderers 1 verts 2248
+UCCR census Hardlight/dressing/.../kit Podium renderers 1 verts 474
+UCCR census Hardlight/dressing/.../kit South renderers 1 verts 2664
+UCCR census Hardlight/dressing/.../kit West renderers 1 verts 3277
+UCCR census Hardlight/dressing/.../lit renderers 246 verts 256588
+UCCR census Hardlight/dressing/.../mass East renderers 1 verts 1600
+UCCR census Hardlight/dressing/.../mass glow East renderers 1 verts 320
+UCCR census Hardlight/dressing/.../mass glow West renderers 1 verts 960
+UCCR census Hardlight/dressing/.../mass West renderers 1 verts 500
+UCCR census Hardlight/dressing/.../mast renderers 6 verts 26532
+UCCR census Hardlight/dressing/.../mesh renderers 21 verts 96499
+UCCR census Hardlight/dressing/.../moat s# renderers 4 verts 15624
+UCCR census Hardlight/dressing/.../neon renderers 228 verts 304712
+UCCR census Hardlight/dressing/.../newsbox renderers 5 verts 360
+UCCR census Hardlight/dressing/.../ring s# r# renderers 12 verts 383918
+UCCR census Hardlight/dressing/.../rubble pile renderers 20 verts 87360
+UCCR census Hardlight/dressing/.../screens renderers 1 verts 6384
+UCCR census Hardlight/dressing/.../shutters renderers 61 verts 4416
+UCCR census Hardlight/dressing/.../skybridge renderers 5 verts 24415
+UCCR census Hardlight/dressing/.../stencil plates renderers 1 verts 1056
+UCCR census Hardlight/dressing/.../street holograms renderers 1 verts 3192
+UCCR census Hardlight/dressing/.../street-ambulance-derelict renderers 2 verts 19200
+UCCR census Hardlight/dressing/.../street-patrol-car-derelict renderers 1 verts 9596
+UCCR census Hardlight/dressing/.../vending renderers 7 verts 26824
+UCCR census Hardlight/feel/fx charges renderers 1 verts 0
+UCCR census Hardlight/feel/fx glows renderers 1 verts 0
+UCCR census Hardlight/feel/fx puffs renderers 1 verts 0
+UCCR census Hardlight/feel/fx shards renderers 1 verts 0
+UCCR census Hardlight/feel/fx streaks renderers 1 verts 0
+UCCR census Hardlight/liberation zone/liberation ring renderers 1 verts 48
+UCCR census Hardlight/rain renderers 1 verts 0
+UCCR census Hardlight/rain/rain ripples renderers 1 verts 0
+UCCR census Hardlight/vaults/.../frame left renderers 4 verts 96
+UCCR census Hardlight/vaults/.../frame right renderers 4 verts 96
+UCCR census Hardlight/vaults/.../frame top renderers 4 verts 96
+UCCR census Hardlight/vaults/.../housing renderers 11 verts 264
+UCCR census Hardlight/vaults/.../lens renderers 11 verts 5665
+UCCR census Hardlight/vaults/.../lock renderers 4 verts 96
+UCCR census Hardlight/vaults/.../plate renderers 4 verts 96
+UCCR census Hardlight/weather/lamp heads renderers 1 verts 6960
+UCCR census Hardlight/weather/lamp posts and barricades renderers 1 verts 22464
+UCCR census uc ground/glow # renderers 1 verts 1540
+UCCR census uc ground/lit # renderers 1 verts 2356
+UCCR census uc ground/lit white # renderers 1 verts 3952
+UCCR census uc ground/pool # renderers 3 verts 15925
+UCCR census uc ground/tone # renderers 1 verts 9240
+UCCR census total renderers 2975 verts 4121021 classes 89
+UCCR census lights 23
+UCCR plan Antenna RoofClutter n 56
+UCCR plan Awning Mouth n 37
+UCCR plan CableLine Line n 690
+UCCR plan Counter Mouth n 50
+UCCR plan Dish RoofClutter n 53
+UCCR plan LaundryLine Line n 4
+UCCR plan MouthGlow Mouth n 27
+UCCR plan Puddle Ground n 54
+UCCR plan RoofFrame Roof n 2
+UCCR plan RoofShack RoofClutter n 46
+UCCR plan SignArrow Blade n 4
+UCCR plan SignBlade Blade n 31
+UCCR plan SignBladeStack Blade n 13
+UCCR plan SignBox Stall n 14
+UCCR plan SignGrille Blade n 13
+UCCR plan SignPill Stall n 17
+UCCR plan SignRound Stall n 10
+UCCR plan StateNotice Stall n 22
+UCCR plan WaterTank RoofClutter n 40
+UCCR plan total n 1183
+UCCR drawn Antenna RoofClutter n 56
+UCCR drawn Awning Mouth n 37
+UCCR drawn CableLine Line n 690
+UCCR drawn Counter Mouth n 50
+UCCR drawn Dish RoofClutter n 53
+UCCR drawn LaundryLine Line n 4
+UCCR drawn MouthGlow Mouth n 27
+UCCR drawn Puddle Ground n 54
+UCCR drawn RoofFrame Roof n 2
+UCCR drawn RoofShack RoofClutter n 46
+UCCR drawn SignArrow Blade n 4
+UCCR drawn SignBlade Blade n 31
+UCCR drawn SignBladeStack Blade n 13
+UCCR drawn SignBox Stall n 14
+UCCR drawn SignGrille Blade n 13
+UCCR drawn SignPill Stall n 17
+UCCR drawn SignRound Stall n 10
+UCCR drawn StateNotice Stall n 22
+UCCR drawn WaterTank RoofClutter n 40
+UCCR drawn total n 1183
+UCCR items AcUnit n 171
+UCCR items AcUnit hidden n 156
+UCCR items AcUnit ucHidden n 514
+UCCR items BladeSign n 6
+UCCR items BladeSign hidden n 1
+UCCR items BladeSign ucHidden n 10
+UCCR items Cable n 24
+UCCR items Cable ucHidden n 226
+UCCR items Crate n 23
+UCCR items Crate hidden n 64
+UCCR items Crate ucHidden n 55
+UCCR items FasciaSign n 4
+UCCR items FasciaSign hidden n 12
+UCCR items FasciaSign ucHidden n 22
+UCCR items Graffiti n 114
+UCCR items Graffiti hidden n 294
+UCCR items Graffiti ucHidden n 631
+UCCR items Pipe n 131
+UCCR items Pipe ucHidden n 425
+UCCR items Shutter n 184
+UCCR items Shutter hidden n 702
+UCCR items Shutter ucHidden n 864
+UCCR items Trim n 779
+UCCR items Trim hidden n 554
+UCCR items Trim ucHidden n 2099
+UCCR items VerticalSign n 2
+UCCR items VerticalSign hidden n 30
+UCCR items VerticalSign ucHidden n 57
+UCCR streetprop Barrel n 3
+UCCR streetprop Bollard n 19
+UCCR streetprop Kiosk n 5
+UCCR streetprop Mast n 6
+UCCR streetprop NewsBox n 5
+UCCR streetprop StencilPlate n 11
+UCCR streetprop Vending n 7
+UCCR streetprop Wreck n 3
+UCCR board Field State n 47
+UCCR board PasteUp State n 19
+UCCR board PasteUp State torn n 24
+UCCR board PlazaScreen State n 1
+UCCR board Pole Commerce n 1
+UCCR board Pole State n 6
+UCCR board Rooftop State n 5
+UCCR board Wall State n 5
+UCCR state Leg n 8
+UCCR state Fortress n 4
+UCCR state Mast n 30
+UCCR state Dock n 6
+UCCR state Screen n 6
+UCCR state Banner n 2
+UCCR state cams 30 clad 192
+UCCR screens wall 5 mast 10 route 9 market 3
+UCCR holos n 4
+UCCR class Antenna RoofClutter n 56 bands 22 34 0 0 0 floats 0
+UCCR class Awning Mouth n 27 bands 4 21 2 0 0 floats 0
+UCCR class corner stack blade (unlit) n 17 bands 5 12 0 0 0 floats 0
+UCCR class Counter Mouth n 27 bands 4 21 2 0 0 floats 0
+UCCR class Dish RoofClutter n 53 bands 20 33 0 0 0 floats 0
+UCCR class ground mark BayBox n 12 bands 8 4 0 0 0 floats 0
+UCCR class ground mark Bays n 34 bands 18 16 0 0 0 floats 0
+UCCR class ground mark Cones n 24 bands 16 8 0 0 0 floats 0
+UCCR class ground mark Crates n 3 bands 1 2 0 0 0 floats 0
+UCCR class ground mark Grate n 11 bands 5 6 0 0 0 floats 0
+UCCR class ground mark Gutter n 31 bands 21 10 0 0 0 floats 0
+UCCR class ground mark Hatch n 6 bands 4 2 0 0 0 floats 0
+UCCR class ground mark Manhole n 46 bands 30 16 0 0 0 floats 0
+UCCR class ground mark Oil n 90 bands 55 35 0 0 0 floats 0
+UCCR class ground mark Patch n 136 bands 83 53 0 0 0 floats 0
+UCCR class ground mark Stencil n 61 bands 37 24 0 0 0 floats 0
+UCCR class ground mark Tyre n 6 bands 5 1 0 0 0 floats 0
+UCCR class kerb awning n 10 bands 9 1 0 0 0 floats 0
+UCCR class kerb pile (counter canvas) n 23 bands 5 16 2 0 0 floats 0
+UCCR class lane wire n 93 bands 37 56 0 0 0 floats 0
+UCCR class market barrels n 1 bands 1 0 0 0 0 floats 0
+UCCR class market cart n 5 bands 3 2 0 0 0 floats 0
+UCCR class market kiosk n 1 bands 0 1 0 0 0 floats 0
+UCCR class market pole pair n 2 bands 2 0 0 0 0 floats 0
+UCCR class market stall (canvas awning) n 18 bands 11 7 0 0 0 floats 0
+UCCR class market vehicle n 1 bands 1 0 0 0 0 floats 0
+UCCR class MouthGlow Mouth n 27 bands 4 21 2 0 0 floats 0
+UCCR class Puddle Ground n 54 bands 17 35 2 0 0 floats 0
+UCCR class RoofFrame Roof n 2 bands 2 0 0 0 0 floats 0
+UCCR class RoofShack RoofClutter n 46 bands 23 23 0 0 0 floats 0
+UCCR class SignArrow Blade n 4 bands 1 3 0 0 0 floats 0
+UCCR class SignBlade Blade n 14 bands 4 9 1 0 0 floats 0
+UCCR class SignBladeStack Blade n 13 bands 4 9 0 0 0 floats 0
+UCCR class SignBox Stall n 14 bands 6 8 0 0 0 floats 0
+UCCR class SignGrille Blade n 13 bands 3 10 0 0 0 floats 0
+UCCR class SignPill Stall n 17 bands 3 13 1 0 0 floats 0
+UCCR class SignRound Stall n 10 bands 5 5 0 0 0 floats 0
+UCCR class span banner (cloth) n 1 bands 1 0 0 0 0 floats 0
+UCCR class span cable n 55 bands 34 21 0 0 0 floats 0
+UCCR class span string lights n 23 bands 9 14 0 0 0 floats 0
+UCCR class StateNotice Stall n 22 bands 0 22 0 0 0 floats 0
+UCCR class swag string lights n 34 bands 16 18 0 0 0 floats 0
+UCCR class WaterTank RoofClutter n 40 bands 16 24 0 0 0 floats 0
+UCCR lane Awning Mouth ground n 27 within6 0 minoffset_dm 90 narrowest 20
+UCCR lane Counter Mouth ground n 27 within6 0 minoffset_dm 85 narrowest 20
+UCCR lane kerb awning ground n 10 within6 0 minoffset_dm 65 narrowest 14
+UCCR lane kerb pile (counter canvas) ground n 23 within6 2 minoffset_dm 0 narrowest 14
+UCCR lane market barrels ground n 1 within6 0 minoffset_dm 215 narrowest 52
+UCCR lane market cart ground n 5 within6 0 minoffset_dm 180 narrowest 48
+UCCR lane market kiosk ground n 1 within6 0 minoffset_dm 225 narrowest 48
+UCCR lane market pole pair ground n 2 within6 0 minoffset_dm 130 narrowest 52
+UCCR lane market stall (canvas awning) ground n 18 within6 0 minoffset_dm 115 narrowest 48
+UCCR lane market vehicle ground n 1 within6 0 minoffset_dm 225 narrowest 48
+UCCR lane MouthGlow Mouth ground n 27 within6 0 minoffset_dm 90 narrowest 20
+UCCR sprop StencilPlate pos 391 2 25 offset 19.0 width 39 stands True
+UCCR sprop StencilPlate pos 391 2 107 offset 29.5 width 62 stands True
+UCCR sprop StencilPlate pos 391 2 130 offset 20.5 width 42 stands True
+UCCR sprop StencilPlate pos 391 2 170 offset 19.5 width 42 stands True
+UCCR sprop StencilPlate pos 391 2 195 offset 13.0 width 27 stands True
+UCCR sprop StencilPlate pos 391 2 220 offset 12.0 width 27 stands True
+UCCR sprop StencilPlate pos 391 2 297 offset 26.0 width 53 stands True
+UCCR sprop StencilPlate pos 391 2 348 offset 25.0 width 53 stands True
+UCCR sprop StencilPlate pos 391 2 380 offset 24.0 width 49 stands True
+UCCR sprop StencilPlate pos 391 2 427 offset 23.0 width 49 stands True
+UCCR sprop StencilPlate pos 391 2 451 offset 30.0 width 61 stands True
+UCCR sprop NewsBox pos 475 5 223 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 238 1 79 offset 14.5 width 32 stands True
+UCCR sprop Bollard pos 39 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 37 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 36 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 34 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 420 1 20 offset 22.0 width 47 stands True
+UCCR sprop Bollard pos 418 1 20 offset 22.0 width 47 stands True
+UCCR sprop Bollard pos 417 1 20 offset 22.0 width 47 stands True
+UCCR sprop Bollard pos 415 1 20 offset 22.0 width 47 stands True
+UCCR sprop Barrel pos 230 1 463 offset 10.5 width 22 stands True
+UCCR sprop Barrel pos 306 1 388 offset 30.0 width 61 stands True
+UCCR sprop Bollard pos 253 1 241 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 239 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 238 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 236 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 234 offset 9.5 width 22 stands True
+UCCR sprop NewsBox pos 395 16 265 offset 0.0 width 1 stands True
+UCCR sprop NewsBox pos 398 12 361 offset 0.0 width 1 stands True
+UCCR sprop Barrel pos 154 19 373 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 230 1 487 offset 11.5 width 26 stands True
+UCCR sprop Vending pos 131 21 370 offset 0.0 width 1 stands True
+UCCR sprop Mast pos 625 21 350 offset 0.0 width 1 stands True
+UCCR sprop Vending pos 298 1 320 offset 16.0 width 33 stands True
+UCCR sprop Vending pos 187 1 484 offset 11.5 width 24 stands True
+UCCR sprop Bollard pos 330 15 383 offset 25.5 width 70 stands True
+UCCR sprop Bollard pos 330 15 385 offset 25.5 width 70 stands True
+UCCR sprop Bollard pos 330 15 386 offset 18.5 width 84 stands True
+UCCR sprop Bollard pos 503 1 452 offset 14.5 width 32 stands True
+UCCR sprop Bollard pos 502 1 452 offset 14.5 width 32 stands True
+UCCR sprop Bollard pos 500 1 452 offset 14.5 width 32 stands True
+UCCR sprop NewsBox pos 397 1 65 offset 19.0 width 39 stands True
+UCCR sprop Vending pos 43 1 450 offset 6.5 width 34 stands True
+UCCR sprop Vending pos 657 21 385 offset 0.0 width 1 stands True
+UCCR sprop Vending pos 268 17 349 offset 0.0 width 1 stands True
+UCCR sprop NewsBox pos 440 1 190 offset 27.5 width 56 stands True
+UCCR sprop Vending pos 265 15 169 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 180 1 475 offset 8.5 width 30 stands True
+UCCR sprop Kiosk pos 244 1 333 offset 11.5 width 44 stands True
+UCCR sprop Mast pos 576 21 31 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 304 1 178 offset 29.5 width 62 stands True
+UCCR sprop Mast pos 718 21 215 offset 0.0 width 1 stands True
+UCCR sprop Mast pos 607 21 250 offset 0.0 width 1 stands True
+UCCR sprop Mast pos 529 21 220 offset 0.0 width 1 stands True
+UCCR sprop Mast pos 576 21 493 offset 0.0 width 1 stands True
+UCCR sprop Wreck pos 41 1 328 offset 29.0 width 63 stands True
+UCCR sprop Wreck pos 305 1 130 offset 29.0 width 63 stands True
+UCCR sprop Wreck pos 202 1 235 offset 12.0 width 29 stands True
+UCCR stpiece Banner pos 525 65 42 offset 0.0 width 1
+UCCR stpiece Banner pos 525 65 394 offset 0.0 width 1
+UCCR stpiece Mast pos 480 1 505 offset 27.0 width 67
+UCCR stpiece Mast pos 237 1 21 offset 24.0 width 73
+UCCR stpiece Mast pos 121 1 106 offset 18.0 width 85
+UCCR stpiece Mast pos 111 1 471 offset 16.0 width 65
+UCCR stpiece Mast pos 254 1 297 offset 11.5 width 98
+UCCR stpiece Mast pos 303 1 268 offset 29.5 width 62
+UCCR stpiece Mast pos 15 1 470 offset 2.5 width 34
+UCCR stpiece Mast pos 251 1 445 offset 9.5 width 52
+UCCR stpiece Mast pos 75 1 25 offset 17.5 width 38
+UCCR stpiece Mast pos 173 1 76 offset 10.5 width 40
+UCCR stpiece Mast pos 484 1 225 offset 5.0 width 51
+UCCR stpiece Mast pos 401 1 195 offset 7.0 width 37
+UCCR stpiece Mast pos 323 15 37 offset 3.5 width 14
+UCCR stpiece Mast pos 352 15 91 offset 6.5 width 14
+UCCR stpiece Mast pos 323 15 149 offset 3.5 width 14
+UCCR stpiece Mast pos 352 15 201 offset 7.0 width 15
+UCCR stpiece Mast pos 323 15 252 offset 5.5 width 14
+UCCR stpiece Mast pos 352 15 304 offset 1.5 width 14
+UCCR stpiece Mast pos 323 15 411 offset 6.5 width 14
+UCCR stpiece Mast pos 352 15 465 offset 0.5 width 14
+UCCR stpiece Mast pos 495 77 339 offset 0.0 width 1
+UCCR stpiece Screen pos 499 13 343 offset 21.0 width 43
+UCCR stpiece Mast pos 393 18 244 offset 0.0 width 1
+UCCR stpiece Screen pos 401 13 296 offset 19.0 width 39
+UCCR stpiece Mast pos 408 80 80 offset 0.0 width 1
+UCCR stpiece Screen pos 399 13 65 offset 0.0 width 1
+UCCR stpiece Mast pos 505 15 189 offset 0.0 width 1
+UCCR stpiece Mast pos 399 15 15 offset 0.0 width 1
+UCCR stpiece Mast pos 426 26 259 offset 0.0 width 1
+UCCR stpiece Mast pos 426 80 432 offset 21.0 width 45
+UCCR stpiece Screen pos 436 13 440 offset 28.0 width 57
+UCCR stpiece Mast pos 464 26 405 offset 0.0 width 1
+UCCR stpiece Mast pos 427 28 245 offset 0.0 width 1
+UCCR stpiece Mast pos 496 49 496 offset 0.0 width 1
+UCCR stpiece Screen pos 493 13 490 offset 0.0 width 1
+UCCR stpiece Screen pos 503 13 271 offset 0.0 width 1
+UCCR cloth laundry lines 4 cloths 17
+UCCR cloth tarp lines 4 strips 25
+UCCR cloth sail pieces 0 strips 0
+UCCR cloth banner pieces 1
+UCCR housing total n 0
+UCCR streetcells open 191874 grid 768x512
+UCCR shot night--a6-podium-plaza cam (592.39, 28.60, 187.98) rot (12.00, 60.00, 0.00) fov 60 draws 1372 tris 871771
+UCCR holo liberation road at (205.50, 1.00, 205.50)
+UCCR holo uplink street at (300.50, 1.00, 420.50)
+UCCR holo avenue at (470.50, 1.00, 262.50)
+UCCR holo podium edge at (532.50, 21.00, 240.50)
+UCCR screen look 0 route False market False mast False pos (426.00, 20.00, 87.30) n (0.00, 0.00, 1.00) 5.5x16.5 cant 12
+UCCR screen look 1 route False market False mast False pos (503.00, 20.00, 320.70) n (0.00, 0.00, -1.00) 5.5x16.5 cant 12
+UCCR screen look 2 route False market False mast False pos (465.00, 18.50, 407.30) n (0.00, 0.00, 1.00) 5.5x13.5 cant 12
+UCCR screen look 8 route False market True mast False pos (162.00, 17.00, 179.30) n (0.00, 0.00, 1.00) 3.2x10.5 cant 12
+UCCR screen look 9 route False market True mast False pos (167.00, 18.00, 230.70) n (0.00, 0.00, -1.00) 3.2x10.5 cant 12
+UCCR screen look 10 route False market True mast True pos (182.50, 16.50, 227.50) n (-0.71, 0.00, -0.71) 3.2x9 cant -18
+UCCR screen look 11 route True market False mast True pos (121.50, 14.50, 192.50) n (-1.00, 0.00, 0.00) 3.6x5 cant -18
+UCCR screen look 12 route True market False mast True pos (245.50, 14.50, 192.50) n (-1.00, 0.00, 0.00) 3.6x5 cant -18
+UCCR screen look 13 route True market False mast True pos (368.50, 14.50, 192.50) n (-1.00, 0.00, 0.00) 3.6x5 cant -18
+UCCR screen look 14 route True market False mast True pos (83.50, 14.50, 430.50) n (-1.00, 0.00, 0.00) 3.6x5 cant -18
+UCCR screen look 15 route True market False mast True pos (222.50, 14.50, 405.50) n (-1.00, 0.00, 0.00) 3.6x5 cant -18
+UCCR screen look 16 route True market False mast True pos (360.50, 14.50, 430.50) n (-1.00, 0.00, 0.00) 3.6x5 cant -18
+UCCR screen look 17 route True market False mast True pos (463.50, 14.50, 365.50) n (0.00, 0.00, 1.00) 3.6x5 cant -18
+UCCR screen look 18 route True market False mast True pos (437.50, 14.50, 279.50) n (0.00, 0.00, 1.00) 3.6x5 cant -18
+UCCR screen look 19 route True market False mast True pos (463.50, 14.50, 187.50) n (0.00, 0.00, 1.00) 3.6x5 cant -18
+UCCR done

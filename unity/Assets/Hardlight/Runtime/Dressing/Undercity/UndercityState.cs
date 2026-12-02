@@ -72,10 +72,11 @@ namespace Hardlight.Runtime.Dressing
                 case Hardlight.Gen.Ink.Slate: return "5b6272";
                 case Hardlight.Gen.Ink.AwnTeal: return "3e4350";
                 case Hardlight.Gen.Ink.AwnRed: return "b8283c";     // State red
-                case Hardlight.Gen.Ink.Magenta: return "c8283c";
+                case Hardlight.Gen.Ink.Magenta: return "e5301e";   // round 3: State red (c8283c read pink in the glare)
                 case Hardlight.Gen.Ink.NeonPink: return "e5301e";
                 case Hardlight.Gen.Ink.NeonCyan: return "ff9a2e";   // sodium
                 case Hardlight.Gen.Ink.WinCyan: return "efe9d8";    // a white window
+                case Hardlight.Gen.Ink.Holo: return "efe9d8";       // round 3: the hospital sign's cross is white on the State podium, never Krew cyan (its glow takes this as emission)
                 case Hardlight.Gen.Ink.Tram: return "d8d8dc";
                 default: return null;
             }

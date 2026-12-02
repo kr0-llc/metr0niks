@@ -51,7 +51,7 @@ namespace Hardlight.Runtime.Dressing
         {
             if (!pics) return ((look & 1) == 0 ? AdAmber : AdOrange) * SpillGain;
             int i = Cycle(look, t, motion, out float since);
-            var c = BoardRefs.GlowOf(ScreenPics[(look * 2 + i) % ScreenPics.Length].Id) * BoardRefs.CommerceTint;   // PicsOf without the array (HlNightPools calls this every frame)
+            var c = BoardPalette.CommerceSafe(BoardRefs.GlowOf(ScreenPics[(look * 2 + i) % ScreenPics.Length].Id)) * BoardRefs.CommerceTint;   // PicsOf without the array (HlNightPools calls this every frame)
             float pulse = motion ? 1f + 0.8f * Mathf.Exp(-5f * since) : 1f;
             c *= SpillGain * pulse; c.a = 1f; return c;
         }
@@ -72,7 +72,7 @@ namespace Hardlight.Runtime.Dressing
         {
             var m = HlShaderRefs.NewMaterial("Hardlight/Screen", "uc screens"); if (m == null) return null;
             refs.commerce.wrapMode = TextureWrapMode.Clamp;
-            m.SetTexture("_BaseMap", refs.commerce); m.SetColor("_BaseColor", BoardRefs.CommerceTint); m.SetFloat("_Mode", 0f);
+            m.SetTexture("_BaseMap", BoardPalette.UndercityLevel && LookProfile.Undercity ? BoardRefs.UndercityCommerce(refs.commerce) : refs.commerce); m.SetColor("_BaseColor", BoardRefs.CommerceTint);   // round 3: no cyan or Krew pink on commerce m.SetFloat("_Mode", 0f);
             m.SetFloat("_Day", 0.95f); m.SetFloat("_Glow", 1.35f);
             m.SetFloat("_Motion", LookProfile.AdMotion ? 1f : 0f); m.SetFloat("_Pirate", LookProfile.AdPirate ? 1f : 0f); m.SetColor("_PirateCol", HlPalette.Hex("ff4f9a"));
             bool read = LookProfile.AdRead;   // P3 (DP-21, `look adread`): punch, a peak cap and a still word band

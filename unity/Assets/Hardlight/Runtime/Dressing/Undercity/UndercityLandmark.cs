@@ -39,8 +39,8 @@ namespace Hardlight.Runtime.Dressing
         /// or its state; it is built whenever the district is the Undercity and HoloSiteOk finds the slab under it and air round its plane.
         public const float HoloFootY = 21f, HoloPlinthY0 = 2f;
         public static readonly Vector3 HoloAt = new Vector3(572f, HoloFootY - HoloPlinthY0 * HoloScale, 262f);
-        /// The way the figure's front looks (world, flat): at the plaza, east. It does not turn.
-        public static readonly Vector3 HoloFace = Vector3.right;
+        /// The way the figure's front looks (world, flat): west, down the approach street it serves (kr0 2026-12-01 round 3). It does not turn.
+        public static readonly Vector3 HoloFace = Vector3.left;
         /// The mesh is built 80 m tall and drawn HoloScale times larger: 160 m tall, 112 m across, so it stands over the skyline.
         public const float HoloHeight = 80f, HoloWidth = 66f, HoloScale = 2f;
         /// The dim: full strength past 60 m from the camera, DimMin of it inside 24 m (the shader's _DimFar, _DimNear, _DimMin).

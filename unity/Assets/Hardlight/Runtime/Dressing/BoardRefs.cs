@@ -160,6 +160,36 @@ namespace Hardlight.Runtime.Dressing
             return Rect.MinMaxRect(x0 + texel, y0 + texel, x1 - texel, y1 - texel);
         }
 
+        // ---- Round 3: the commerce atlas under the Undercity look (kr0 2026-12-01: no cyan on commerce, pink only 35 degrees or more off the Krew pink).
+        // The canon art file is never edited: a copy of the atlas is hue-mapped once at runtime (BoardPalette.CommerceSafe) and the commerce materials use it.
+        static Texture2D ucCommerce; static readonly Dictionary<Texture, Texture2D> ucMapped = new Dictionary<Texture, Texture2D>();
+        public static Texture2D UndercityCommerceCached => ucCommerce;
+        /// The commerce atlas with its cyan turned white or amber and its pinks moved off the Krew pink; the source texture is untouched. Cached per source.
+        public static Texture2D UndercityCommerce(Texture2D src) { var o = UndercityRemap(src); if (!ReferenceEquals(o, src)) ucCommerce = o; return o; }
+
+        /// A copy of any texture (the atlas, a kit GLB's baked colour) hue-mapped by BoardPalette.CommerceSafe: cyan and teal go white or amber, pink moves 35 degrees or more off the Krew pink. The source is never edited;
+        /// the copy is cached per source and read back through the GPU, so a non-readable texture works. Returns the source when it is null or there is no GPU.
+        public static Texture2D UndercityRemap(Texture2D src)
+        {
+            if (src == null) return null;
+            if (ucMapped.TryGetValue(src, out var hit) && hit != null) return hit;
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return src;
+            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var prev = RenderTexture.active;
+            var o = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true, false) { name = src.name + " undercity", wrapMode = src.wrapMode, filterMode = src.filterMode, anisoLevel = src.anisoLevel };
+            Graphics.Blit(src, rt); RenderTexture.active = rt;
+            o.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0, false); RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+            var px = o.GetPixels32();
+            for (int i = 0; i < px.Length; i++)
+            {
+                var p = px[i]; int mx = Mathf.Max(p.r, Mathf.Max(p.g, p.b)), mn = Mathf.Min(p.r, Mathf.Min(p.g, p.b));
+                if (mx < 77 || mx - mn < 0.08f * mx) continue;   // dark or grey: no hue to move
+                var c = BoardPalette.CommerceSafe(new Color32(p.r, p.g, p.b, p.a), 0.08f); px[i] = new Color32((byte)Mathf.RoundToInt(c.r * 255f), (byte)Mathf.RoundToInt(c.g * 255f), (byte)Mathf.RoundToInt(c.b * 255f), p.a);
+            }
+            o.SetPixels32(px); o.Apply(true, false);
+            ucMapped[src] = o; return o;
+        }
+
         static BoardRefs cached; static bool tried;
         /// The refs asset (one Resources.Load, cached); null when it is missing (the boards then draw frames and slots only).
         public static BoardRefs Load()

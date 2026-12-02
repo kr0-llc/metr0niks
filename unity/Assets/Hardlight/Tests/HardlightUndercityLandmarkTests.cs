@@ -36,7 +36,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(UndercityLandmark.HoloSiteOk(new District(seed, new List<HlEvent>())), "seed " + seed);
             var term = new Vector2(D.Level.Extract[0], D.Level.Extract[2]);
             Assert.Greater(Vector2.Distance(new Vector2(UndercityLandmark.HoloAt.x, UndercityLandmark.HoloAt.z), term), D.Level.ExtractR + 10f, "outside the Uplink ring");
-            Assert.Greater(Vector3.Dot(UndercityLandmark.HoloFace, new Vector3(term.x - UndercityLandmark.HoloAt.x, 0f, term.y - UndercityLandmark.HoloAt.z).normalized), 0.9f, "it faces the plaza it serves");
+            Assert.Less(UndercityLandmark.HoloFace.x, -0.99f, "round 3 (kr0): it faces west, down the approach street it serves");
         }
 
         [Test] public void Hologram_IsStateRedAndWhiteOnly_NoPinkNoCyan()

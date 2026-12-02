@@ -51,20 +51,36 @@ namespace Hardlight.Runtime.Dressing
         public static readonly Color Flood = new Color(0.4f, 0.38f, 0.34f, 1f);   // added flat on the face: more washes the picture out (captures 2026-11-16)
         static readonly Color SpillWarm = BoardPalette.Hex("fff0d0");
 
+        /// Round 3: a commerce board's spill colour under the Undercity look has no cyan and no Krew pink (BoardPalette.CommerceSafe); every other board keeps the picture's own.
+        static Color UcCommerceSpill(Board b, Color c) => b.Fac == Faction.Commerce && BoardPalette.UndercityLevel && LookProfile.Undercity ? BoardPalette.CommerceSafe(c) : c;
+        bool commerceIsUc;
+        /// Round 3: the materials outlive a level, so each placement re-reads which commerce atlas the level wants (the hue-mapped copy under the Undercity look, the canon file elsewhere).
+        void CommerceAtlasFollowsLevel()
+        {
+            var src = boardRefs != null ? boardRefs.commerce : null; if (src == null) return;
+            bool want = BoardPalette.UndercityLevel && LookProfile.Undercity;
+            if (want == commerceIsUc) return;
+            var tex = want ? BoardRefs.UndercityCommerce(src) : src; commerceIsUc = want && !ReferenceEquals(tex, src);
+            foreach (var m in new[] { commerceMat, commerceLitMat, commerceGlowMat }) if (m != null) m.SetTexture("_BaseMap", tex);
+        }
+
         void PlaceBoards(District d, int seed)
         {
+            CommerceAtlasFollowsLevel();
             Boards.Clear(); ucSpill = null; SpillItems.Clear(); SpillItems.AddRange(Items);
             if (!ReferenceEquals(tornFor, d)) { tornBoards.Clear(); tornFor = d; }
             if (!LookProfile.Boards) return;
             Boards.AddRange(Billboards.Place(d, seed, Items));
             foreach (var b in Boards)
-                if (b.Lit) SpillItems.Add(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = b.Chunk, Pos = b.Pos, Size = new Vector3(b.W, b.H, 0.5f), Dir = b.Dir, Colour = LookProfile.WashSrc ? BoardRefs.GlowOf(b.Cut) : SpillWarm, Cy = b.StreetY });   // `look washsrc`: the picture's own colour (holograms and ads change 7)
+                if (b.Lit) SpillItems.Add(new Item { Kind = Kind.VerticalSign, Ad = true, Chunk = b.Chunk, Pos = b.Pos, Size = new Vector3(b.W, b.H, 0.5f), Dir = b.Dir, Colour = LookProfile.WashSrc ? UcCommerceSpill(b, BoardRefs.GlowOf(b.Cut)) : SpillWarm, Cy = b.StreetY });   // `look washsrc`: the picture's own colour (holograms and ads change 7)
         }
 
         void BoardMaterials()
         {
             boardRefs = BoardRefs.Load();
             Texture2D st = boardRefs != null ? boardRefs.state : null, co = boardRefs != null ? boardRefs.commerce : null;
+            if (co != null && BoardPalette.UndercityLevel && LookProfile.Undercity) co = BoardRefs.UndercityCommerce(co);   // round 3: no cyan, pink 35 degrees off the Krew's, on the commerce art
+            commerceIsUc = ReferenceEquals(co, BoardRefs.UndercityCommerceCached);
             if (st != null) st.wrapMode = TextureWrapMode.Clamp;
             if (co != null) co.wrapMode = TextureWrapMode.Clamp;
             Material M(string name, Texture2D tex, Color tint)

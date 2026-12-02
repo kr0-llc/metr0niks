@@ -87,6 +87,41 @@ namespace Hardlight.Runtime.Dressing
             var o = Color.HSVToRGB((HueDeg(KrewPink) - (MegacorpHueGap + 14f)) / 360f, s, v); o.a = c.a; return o;
         }
 
+        // ---- Round 3 (kr0 2026-12-01): commerce signs, boards and kit neon keep pink only when tinted at least 35 degrees of hue off the Krew pink; cyan stays the Krew's (commerce goes white or amber).
+        /// The commerce pink: a pink pixel's hue is pushed to the violet side (the plum, 49 degrees off) or, for a red-leaning pink, to the orange-red side (49 degrees off), so every pink that
+        /// stays is at least MegacorpHueGap degrees from the Krew pink. Saturation and value are kept. Others are returned unchanged. Pure.
+        public static Color CommercePink(Color c, float minSat = 0.25f)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (s < minSat || v < 0.2f || HueGap(c, KrewPink) >= MegacorpHueGap) return c;
+            float kp = HueDeg(KrewPink), hd = h * 360f, off = MegacorpHueGap + 14f;
+            float nh = hd <= kp ? kp - off : kp + off; nh = (nh % 360f + 360f) % 360f;
+            var o = Color.HSVToRGB(nh / 360f, s, v); o.a = c.a; return o;
+        }
+
+        /// The cyan and teal hue band (degrees) that commerce never shows.
+        public const float CommerceCyanLo = 150f, CommerceCyanHi = 230f;
+        public static bool IsCyanBand(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v); float d = h * 360f;
+            return s >= 0.25f && v >= 0.3f && d >= CommerceCyanLo && d <= CommerceCyanHi;
+        }
+
+        /// A commerce colour under the Undercity look: cyan and teal become warm white (pale) or sodium amber (saturated), same value; pink moves 35 degrees or more off the Krew pink. Pure.
+        public static Color CommerceSafe(Color c, float minSat = 0.25f)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            if (s >= minSat && v >= 0.3f && h * 360f >= CommerceCyanLo && h * 360f <= CommerceCyanHi)
+            {
+                var o = s < 0.6f ? Color.HSVToRGB(0.1f, 0.12f, v) : Color.HSVToRGB(0.11f, 0.85f, v); o.a = c.a; return o;
+            }
+            return CommercePink(c, minSat);
+        }
+
+        /// A State colour under the Undercity look: cyan and teal become white, pink and magenta State red (StateSafe), and a wider cyan band than StateSafe's. Pure.
+        public static Color StateWhiteSafe(Color c) { if (!IsCyanBand(c)) return StateSafe(c); var o = Color.HSVToRGB(0.09f, 0.08f, MaxChan(c)); o.a = c.a; return o; }
+        static float MaxChan(Color c) => Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+
         /// Foundry 2's ink-to-colour table (tech-artist 2026-12-01; kr0 tunes the hex values here): dark gunmetal, grey, red, sodium orange, white; no teal
         /// or blue. Unlisted inks (Street, PadPaint pink, Holo) fall through to the district's. Pure.
         public static bool Foundry2Role(byte i, out Color c)
