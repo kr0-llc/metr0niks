@@ -108,6 +108,9 @@ namespace SailOut.EditorTools
             {
                 var q = Prim(g, PrimitiveType.Quad, "State screen " + (k + 1), new Vector3(x - 0.05f, y0 + 11.4f, zc + (k == 0 ? -2.65f : 2.65f)), new Vector3(5.2f, 2.6f, 1f), k == 0 ? smile : hands);
                 q.transform.rotation = Quaternion.Euler(0, 90, 0);   // the quad's face looks along -z; yaw 90 turns it to face west, toward the approach
+                // the east face of the backing was a blank black slab: the same picture on a second quad facing east (visual critic r2, N4)
+                var qe = Prim(g, PrimitiveType.Quad, "State screen " + (k + 1) + " east", new Vector3(x + 0.75f, y0 + 11.4f, zc + (k == 0 ? -2.65f : 2.65f)), new Vector3(5.2f, 2.6f, 1f), k == 0 ? smile : hands);
+                qe.transform.rotation = Quaternion.Euler(0, 270, 0);
             }
             // sign board above the top rail, text on both faces
             Prim(g, PrimitiveType.Cube, "Sign board", new Vector3(x, y0 + 15.2f, zc), new Vector3(0.5f, 2.5f, 12.5f), steel);

@@ -14,8 +14,9 @@ namespace SailOut
         /// <summary>Fires whenever the look changes (true: toon). Things that own their own materials (Bell-E) follow it.</summary>
         public static event System.Action<bool> OnLook;
         public static bool IsToon;
-        public bool Toon = false;
-        public SoToonProfile Profile;   // kr0 2026-11-30: the packs' own look by default; L shows Flat Kit toon
+        public bool Toon = true;
+        public SoToonProfile Profile;   // kr0 2026-12-02: starts in toon (Current bright); L shows the packs lit look
+        readonly Dictionary<Material, Color> toonTint = new Dictionary<Material, Color>();
         readonly Dictionary<Material, Shader> toonShader = new Dictionary<Material, Shader>();
 
         void Update()
@@ -28,7 +29,7 @@ namespace SailOut
         {
             Toon = toon; IsToon = toon;
             Features(toon);
-            if (Profile) SoLookWorld.Apply(Profile, toon);   // time of day only in the toon look
+            if (Profile) SoLookWorld.Apply(Profile, toon);   // time of day in the toon look; the lit look gets a fair light too (ApplyLit), so L compares like with like
             OnLook?.Invoke(toon);
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
@@ -59,6 +60,13 @@ namespace SailOut
             string orig = m.GetTag(Tag, false);
             if (string.IsNullOrEmpty(orig)) return;
             if (!toonShader.ContainsKey(m)) toonShader[m] = m.shader.name.StartsWith("FlatKit") ? m.shader : Shader.Find("FlatKit/Stylized Surface");
+            // The far city floor's tint (0.3) is tuned for the toon shader; under URP Lit it multiplies a dark dirt texture and reads black
+            // (visual critic r2, B2/N1). The lit look gets a lighter tint for it; toon puts the tuned value back.
+            if (m.name == "SoCityFloor" && m.HasProperty("_BaseColor"))
+            {
+                if (!toon && !toonTint.ContainsKey(m)) { toonTint[m] = m.GetColor("_BaseColor"); m.SetColor("_BaseColor", new Color(1.1f, 1.1f, 1.2f)); }
+                else if (toon && toonTint.TryGetValue(m, out var tc)) { m.SetColor("_BaseColor", tc); toonTint.Remove(m); }
+            }
             var want = toon ? toonShader[m] : Shader.Find(orig);
             if (want && m.shader != want) m.shader = want;
             // Changing the shader resets the render queue to the shader's own (2000): the blended posters (HoloAds*, Ads*b, _Surface 1) then

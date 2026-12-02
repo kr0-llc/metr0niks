@@ -20,3 +20,9 @@ No code references a pack type, Hardlight, Core or FrameMech code, so the assemb
 ## Not yet
 
 No tests (no rules). No player build. No co-op. Neon City packs, when added, need `SoMaterials.ConvertPacks` and a rebuild; the street's missing prefabs come back by GUID.
+
+## Look start, lit lift, beams (tech-artist 2026-12-02)
+
+- Play starts in the toon look (`SoLook.Toon = true`, builder and both scenes); the profile opens on "Current bright" unless `SailOut.Look` is set in PlayerPrefs. `L` switches to the packs' lit look, which `SoLookWorld.ApplyLit` lifts with a cool sun, a trilight ambient and +0.95 exposure (`LitSun`, `LitAmbient`, `LitExposure`, `LitLiftOn` to A/B); `SoLook.Swap` lightens the `SoCityFloor` tint under URP Lit and puts the toon tint back on toon.
+- Light beams (relay, terminal, droid) use `SailOut/Beam` (`Shaders/SoBeam.shader`, made by `SoBeamMat.Make`): alpha blended, both faces, alpha 0 inside 3 m of the camera and full at 9 m, softened toward the silhouette.
+- `SoChaseCam` skips `SoTarget` dummies and `SoDrone`s in its occlusion sweep; `SoTarget.Build` is a training stand (plate, post, board with bullseye), not a pill.

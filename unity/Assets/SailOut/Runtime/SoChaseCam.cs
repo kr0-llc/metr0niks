@@ -9,6 +9,7 @@ namespace SailOut
         public Transform Target;
         public float Height = 7f, Distance = 15f, MinDistance = 6f, MaxDistance = 60f, Sensitivity = 0.12f;
         public float Yaw, Pitch = 12f;
+        readonly RaycastHit[] hits = new RaycastHit[16];
         public LayerMask Blockers = ~(1 << 2);   // the mech sits on Ignore Raycast
 
         // Feel (ported from Hardlight's camera punch, in SailOut's own code): kicks decay on their own and never move the aim.
@@ -77,9 +78,17 @@ namespace SailOut
             }
             var rot = Quaternion.Euler(Pitch, Yaw, 0f);
             float dist = Distance;
-            if (Physics.SphereCast(pivot, 0.5f, rot * Vector3.back, out var hit, Distance, Blockers, QueryTriggerInteraction.Ignore)
-                && !hit.transform.IsChildOf(Target))
-                dist = Mathf.Max(1.5f, hit.distance - 0.3f);
+            // The nearest solid in the way, not counting the mech, training dummies or drones: those stand in the street and must not pull the camera in.
+            int nh = Physics.SphereCastNonAlloc(pivot, 0.5f, rot * Vector3.back, hits, Distance, Blockers, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < nh; i++)
+            {
+                var h = hits[i];
+                if (h.distance <= 0f || h.transform.IsChildOf(Target)) continue;   // a sweep that starts inside a collider reports distance 0: as before, not a blocker
+                if (h.collider.GetComponentInParent<SoTarget>() || h.collider.GetComponentInParent<SoDrone>()) continue;
+                if (h.distance < nearest) nearest = h.distance;
+            }
+            if (nearest < float.MaxValue) dist = Mathf.Max(1.5f, nearest - 0.3f);
             transform.SetPositionAndRotation(pivot + rot * Vector3.back * dist, rot * Quaternion.Euler(-punchP, punchY, roll + shakeRoll));
         }
     }

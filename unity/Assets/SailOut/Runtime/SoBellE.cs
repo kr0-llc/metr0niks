@@ -703,20 +703,32 @@ namespace SailOut
         Quaternion upRot;
         Vector3 home;
 
+        // A training stand rather than a pill: a base plate, a thin post and a round board with a bullseye facing Bell-E.
+        // Slim and low in the middle so it no longer fills the chase camera's lens (visual critic 2026-12-02, N3).
         public void Build(Material m, float size)
         {
-            var post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            post.transform.SetParent(transform, false);
-            post.transform.localScale = new Vector3(2.2f * size, 2f * size, 2.2f * size);
-            post.transform.localPosition = new Vector3(0f, 2f * size, 0f);
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            head.transform.SetParent(transform, false);
-            head.transform.localScale = Vector3.one * 2.2f * size;
-            head.transform.localPosition = new Vector3(0f, 4.6f * size, 0f);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.12f * size, 0f), new Vector3(2.4f * size, 0.12f * size, 2.4f * size), Quaternion.identity, false);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 1.9f * size, 0f), new Vector3(0.28f * size, 1.8f * size, 0.28f * size), Quaternion.identity, true);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 4.0f * size, 0f), new Vector3(2.6f * size, 0.12f * size, 2.6f * size), Quaternion.Euler(90f, 0f, 0f), true);
             foreach (var r in GetComponentsInChildren<Renderer>()) r.sharedMaterial = m;
             rends = GetComponentsInChildren<Renderer>();
+            // the bullseye: two light rings on the face, outside the red tint
+            var mark = new Material(m) { color = new Color(1f, 0.92f, 0.85f) };
+            foreach (float k in new[] { 0.62f, 0.26f })
+            {
+                var ring = Part(PrimitiveType.Cylinder, new Vector3(0f, 4.0f * size, 0.1f * size * (k > 0.5f ? 1f : 1.6f)), new Vector3(2.6f * size * k, 0.1f * size, 2.6f * size * k), Quaternion.Euler(90f, 0f, 0f), false);
+                ring.sharedMaterial = mark;
+            }
             Max = Health = 150f * size;
             home = transform.position; upRot = transform.rotation;
+        }
+
+        Renderer Part(PrimitiveType t, Vector3 pos, Vector3 scale, Quaternion rot, bool keepCollider)
+        {
+            var g = GameObject.CreatePrimitive(t);
+            if (!keepCollider) Destroy(g.GetComponent<Collider>());
+            g.transform.SetParent(transform, false); g.transform.localPosition = pos; g.transform.localScale = scale; g.transform.localRotation = rot;
+            return g.GetComponent<Renderer>();
         }
 
         public void Hit(float dmg, Vector3 at, Vector3 push)

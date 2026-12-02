@@ -149,7 +149,7 @@ namespace SailOut
             beam.transform.SetParent(root, false);
             beam.transform.localPosition = new Vector3(0, 60f, 0);
             beam.transform.localScale = new Vector3(2.2f, 60f, 2.2f);
-            var mat = new Material(Shader.Find("Sprites/Default")) { color = c * new Color(1, 1, 1, 0.55f) };
+            var mat = SoBeamMat.Make(c * new Color(1, 1, 1, 0.55f));
             var r = beam.GetComponent<Renderer>(); r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(pad.GetComponent<Collider>());

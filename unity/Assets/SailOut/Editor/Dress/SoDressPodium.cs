@@ -84,6 +84,7 @@ namespace SailOut.EditorTools
             void Wall(Vector3 centre, float yawDeg, Vector3 scale)
             {
                 var w = Put(W, holder, centre.x, centre.z, door.y, yawDeg, scale, false); if (w == null) return;
+                Retile(w.transform);
                 var b = BoundsOf(w); var box = new GameObject("Wall collider"); box.transform.SetParent(w.transform, true); box.transform.position = b.center;
                 box.AddComponent<BoxCollider>().size = b.size; box.isStatic = true;
             }
@@ -98,6 +99,30 @@ namespace SailOut.EditorTools
             }
             // a red lens over the gate, the vault's own light
             PointAt(holder, "Gate lamp", door + fwd * 1.5f + Vector3.up * 4.8f, new Color(1f, 0.25f, 0.2f), 12f, 12f);
+        }
+
+        // Visual critic r2 N5: the kit wall's brick material is mapped for a 3 m tile, and on a 15 m compound wall it shows as big blotches.
+        // Each of its materials is copied once to an asset with its UVs tiled 4x, and the compound's renderers take the copy.
+        public static void Retile(Transform root)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i]; if (!m || m.name.StartsWith("SoPodiumWall") || !(m.name.StartsWith("Brick") || m.name.StartsWith("Concrete"))) continue;   // only the wall faces: windows, doors and lights keep their own mapping
+                    string path = SoSceneBuilder.Root + "/Materials/SoPodiumWall_" + m.name + ".mat";
+                    var t = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (!t)
+                    {
+                        t = new Material(m) { name = "SoPodiumWall_" + m.name };
+                        foreach (var tex in new[] { "_BaseMap", "_MainTex", "_BumpMap" }) if (t.HasProperty(tex)) t.SetTextureScale(tex, new Vector2(4f, 4f));
+                        AssetDatabase.CreateAsset(t, path);
+                    }
+                    mats[i] = t;
+                }
+                r.sharedMaterials = mats;
+            }
         }
 
         // --- (3) the east lot ---
@@ -143,6 +168,7 @@ namespace SailOut.EditorTools
                     if (SoDressGate2.Taken(ps, x, z, hx + 1.5f, hz + 1.5f)) continue;
                     var go = Put(p.path, parent, x, z, Top, yaw);
                     if (go == null) continue;
+                    Retile(go.transform);   // N5: the kit's deco concrete is mapped too coarse for a 40 m face
                     var b = BoundsOf(go);
                     var box = new GameObject("Block collider"); box.transform.SetParent(go.transform, true); box.transform.position = b.center;
                     box.AddComponent<BoxCollider>().size = b.size; box.isStatic = true;

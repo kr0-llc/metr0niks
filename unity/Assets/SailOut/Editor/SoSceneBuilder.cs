@@ -54,7 +54,7 @@ namespace SailOut.EditorTools
             var lv = rig.AddComponent<SoLevels>();
             lv.Director = dir; lv.Levels = levels;
             dir.Levels = lv;
-            { var look = rig.AddComponent<SoLook>(); look.Toon = false; look.Profile = SoMaterials.Profile(); }
+            { var look = rig.AddComponent<SoLook>(); look.Toon = true; look.Profile = SoMaterials.Profile(); }
             rig.AddComponent<SoHud>().Director = dir;
             rig.AddComponent<SoMenu>().Director = dir;   // Esc: pause menu (levels, look, settings, controls, feedback, quit)
             rig.AddComponent<SoFeedback>();              // F2: the shared feedback modal (unity/Assets/Feedback) tagged "sailout"

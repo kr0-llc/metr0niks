@@ -21,7 +21,8 @@ namespace SailOut
         public static void Apply(SoToonProfile p, bool toon)
         {
             if (!p || !Application.isPlaying) return;
-            if (!(toon && p.TimeOfDay)) { Restore(); return; }
+            if (!toon) { ApplyLit(); return; }
+            if (!p.TimeOfDay) { Restore(); return; }
             Capture();
             var s = Sun(true);
             if (s)
@@ -41,6 +42,32 @@ namespace SailOut
                 RenderSettings.skybox = skyClone;
             }
             Post(p.PostExposure, p.PostSaturation, p.PostContrast);
+        }
+
+        /// <summary>
+        /// The packs' lit look with a fair amount of light (visual critic 2026-12-02: lit route mean 47, 28% near-black, so L was never a fair
+        /// comparison): a cool night sun and a trilight ambient on top of the scene's own lamps. Toon values are untouched; Restore() undoes it.
+        /// </summary>
+        public static float LitSun = 1.4f, LitAmbient = 2.2f, LitExposure = 0.95f;
+        public static bool LitLiftOn = true;
+        public static void ApplyLit()
+        {
+            if (!Application.isPlaying) return;
+            Restore();
+            if (!LitLiftOn) return;
+            Capture();
+            var s = Sun(true);
+            if (s)
+            {
+                s.enabled = true; s.color = new Color(0.78f, 0.82f, 1f); s.intensity = Mathf.Max(s.intensity, LitSun);
+                s.transform.rotation = Quaternion.Euler(52f, 200f, 0f);
+            }
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.46f, 0.66f) * LitAmbient;
+            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.36f, 0.52f) * LitAmbient;
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.22f, 0.34f) * LitAmbient;
+            var v = Object.FindAnyObjectByType<Volume>();
+            if (v && v.sharedProfile && v.profile.TryGet<ColorAdjustments>(out var ca)) Post(LitExposure, ca.saturation.value, ca.contrast.value);   // Capture() above kept the scene's own values for Restore
         }
 
         static void Capture()

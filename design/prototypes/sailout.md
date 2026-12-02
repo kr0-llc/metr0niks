@@ -49,7 +49,7 @@ Always on screen top left; H hides them.
 | Left click | melee swing | | |
 | T | free cam | | |
 | 1 to 0, [ ] | switch level (list top right) | 1 to 0, [ ] | switch level |
-| L | toon or the packs' own look | L | toon or the packs' own look |
+| L | toon (the start look, "Current bright") or the packs' own lit look, lifted with a night sun and ambient so the two compare fairly | L | same |
 
 Esc frees the mouse; a click grabs it again. Walk 2.7 m/s and run 12.6 m/s are the clips' own speeds, so the feet plant.
 

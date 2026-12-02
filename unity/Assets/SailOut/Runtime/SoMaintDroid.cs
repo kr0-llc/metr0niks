@@ -75,7 +75,7 @@ namespace SailOut
                 beam = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(beam.GetComponent<Collider>());
                 beam.transform.SetParent(transform.parent, false);
                 beamR = beam.GetComponent<Renderer>(); beamR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                beamR.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+                beamR.sharedMaterial = SoBeamMat.Make(Color.white);
                 var go = new GameObject("sparks"); go.transform.SetParent(transform, false); go.transform.localPosition = Vector3.up * 0.5f;
                 sparks = go.AddComponent<ParticleSystem>();
                 var main = sparks.main; main.startLifetime = 0.5f; main.startSpeed = 3f; main.startSize = 0.12f; main.gravityModifier = 1.5f; main.startColor = new Color(1f, 0.9f, 0.5f);
