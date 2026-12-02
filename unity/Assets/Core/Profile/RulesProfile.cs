@@ -92,6 +92,15 @@ namespace Metr0niks.Core
         // ATB fill), deals OverclockDmg damage and builds no heat, then overheats at the end (heat 100, HeatLockout x OverclockEndLockMul, GDD-D189). A drone that takes one fires EnemyOverclockMul as often.
         public float OverclockMul = 1.5f, OverclockDmg = 1.25f, OverclockEndLockMul = 1f, OverclockTime = 15f;
         public float EnemyOverclockMul = 2f;
+        // kr0 2026-12-02: an Overclock also moves the frame OverclockMoveMul faster for its first OverclockMoveFull s, then the bonus fades linearly to x1 across the rest of the buff (a buff under 2 x OverclockMoveFull holds the full bonus for half its length)
+        public float OverclockMoveMul = 1.2f, OverclockMoveFull = 2f;
+        public float OverclockMove(float left, float total)
+        {
+            if (left <= 0f || total <= 0f) return 1f;
+            float full = Math.Min(OverclockMoveFull, total * 0.5f), rest = total - full;
+            if (total - left <= full) return OverclockMoveMul;
+            return 1f + (OverclockMoveMul - 1f) * Math.Max(0f, Math.Min(1f, left / rest));
+        }
 
         // ---- conditions
         public float HeatWaveDrain = 0.7f, HeatWaveAtb = 1.15f;
