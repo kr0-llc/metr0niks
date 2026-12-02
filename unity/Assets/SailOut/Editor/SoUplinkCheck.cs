@@ -330,8 +330,13 @@ namespace SailOut.EditorTools
                 if (vt.Scrap != SoVault.CubeCount) { Finish(false, $"walking through the cubes counted {vt.Scrap} scrap, not {SoVault.CubeCount}"); yield break; }
                 Log($"VAULT scrap {vt.Scrap} picked up by walking through");
                 var pp = vt.PodPosition();
-                if (pp == null) { Finish(false, "the pod is gone before it was touched"); yield break; }
-                mech.Warp(pp.Value + Vector3.up * 0.05f, 0f, false); yield return null; yield return null;
+                // the pod lands 6 to 8 m out at a random spot; the cube walk can pass within its 3.2 m pickup radius and take it first (then armour is already up)
+                if (pp == null && vt.PodsAlive == 0 && hp.Hp >= hp0 + 1000f) Log("VAULT repair pod taken on the cube walk");
+                else
+                {
+                    if (pp == null) { Finish(false, "the pod is gone before it was touched"); yield break; }
+                    for (int tries = 0; tries < 6 && vt.PodsAlive != 0; tries++) { mech.Warp(pp.Value + Vector3.up * 0.05f, 0f, false); yield return null; yield return null; }
+                }
                 if (vt.PodsAlive != 0 || hp.Hp < hp0 + 1000f) { Finish(false, $"the repair pod did not heal (hp {hp0:0} -> {hp.Hp:0}, pods left {vt.PodsAlive})"); yield break; }
                 Log($"VAULT repair pod taken: armour {hp0:0} -> {hp.Hp:0}");
                 // the avenue's vault by the console: an Overclock pod
