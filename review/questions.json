@@ -3210,7 +3210,9 @@
       ],
       "from": "Playthrough QA and fix bugs for release",
       "added": "2026-12-02",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-12-02",
+      "answer": "kr0 (Review Desk 2026-12-02): Keep all three as built. In the GDD Patrols line and GDD-D254."
     }
   ]
 }
