@@ -38,6 +38,7 @@ namespace SailOut
         // Test seam (scripted play checks drive these from the Editor; zero in play): move stick, a dash press, a jump press.
         [System.NonSerialized] public Vector2 TestMove;
         [System.NonSerialized] public bool TestDash, TestJump, TestRun;            // true for the jet burst, false for the jump
+        [System.NonSerialized] public bool TestJumpHeld;                        // U-4: Space held through the rise (no short hop)
 
         CharacterController cc;
         SoDrive drive;
@@ -230,7 +231,7 @@ namespace SailOut
                 if (hv.magnitude > RunSpeed) hv = Vector3.MoveTowards(hv, hv.normalized * RunSpeed, 25f * dt);
                 hv = Vector3.MoveTowards(hv, wish * top * 1.0f, top / AccelTime * AirControl * dt);
                 // Short hop: releasing Space cuts the rise (the key is read by Update; jumpBuf only fires the jump).
-                bool held = Keyboard.current != null && Keyboard.current.spaceKey.isPressed && !SoInput.Blocked;
+                bool held = (Keyboard.current != null && Keyboard.current.spaceKey.isPressed && !SoInput.Blocked) || TestJumpHeld;
                 float g = Gravity * (vy < 0f ? FallMul : (held ? 1f : 1.8f));
                 vy -= g * dt;
                 if (jump && jetReady && jetCd <= 0f)

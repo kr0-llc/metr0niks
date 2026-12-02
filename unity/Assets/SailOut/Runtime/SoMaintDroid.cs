@@ -270,12 +270,15 @@ namespace SailOut
     // Input (E) and the world labels for every droid.
     public class SoMaintDroids : MonoBehaviour
     {
-        SoMaintDroid fixing; float hold;
+        SoMaintDroid fixing; float hold; bool testWas;
+        public static bool TestE;   // U-4 test seam: E held by a scripted pilot (the QA playthrough)
 
         void Update()
         {
             var mech = SoMaintDroid.Mech;
             var k = Keyboard.current;
+            bool eHeld = k != null && k.eKey.isPressed || TestE, ePress = k != null && k.eKey.wasPressedThisFrame || TestE && !testWas;
+            testWas = TestE;
             if (k == null || !mech || !mech.Controlled || SoInput.Blocked) { Cancel(); return; }
             SoMaintDroid best = null; float bd = SoMaintDroid.Reach;
             foreach (var d in SoMaintDroid.All) { if (!d || !(d.CanFix || d.CanUse)) continue; float x = d.Dist; if (x <= bd) { bd = x; best = d; } }
@@ -283,7 +286,7 @@ namespace SailOut
             if (best == null) return;
             if (best.CanFix)
             {
-                if (k.eKey.isPressed)
+                if (eHeld)
                 {
                     if (fixing != best) { fixing = best; hold = 0f; best.Mode = SoMaintDroid.State.Fixing; best.Fixed01 = 0f; }
                     hold += Time.deltaTime; best.Fixed01 = hold / SoMaintDroid.FixSeconds;
@@ -291,7 +294,7 @@ namespace SailOut
                 }
                 else Cancel();
             }
-            else if (k.eKey.wasPressedThisFrame) best.Activate();
+            else if (ePress) best.Activate();
         }
 
         void Cancel()
