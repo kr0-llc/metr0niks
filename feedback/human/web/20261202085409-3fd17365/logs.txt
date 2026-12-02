@@ -1,0 +1,7 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-02 03:41:37 · up 760 s
+# this run's log
+[03:28:57] [Hardlight.Net] build dev protocol 129 math 8836efa01e90e6a8
+[03:29:05] [Warning] The current platform does not support the raw buffer path that the GPU Resident Drawer requires.
+[03:33:57] HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 38 ms
+[03:38:01] Hardlight: Extracted on wave 3 at 168 s; first contact 19.6 s, longest gap with no enemy in view 24.2 s
+[03:39:17] [Warning] Netsight open took 4.1 ms (budget 4 ms)
