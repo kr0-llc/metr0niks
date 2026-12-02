@@ -59,8 +59,15 @@ namespace Hardlight.Runtime.Dressing
         /// The view draws: `look ucbldg` and at least one kit lot.
         public static bool Wanted(District d) => LookProfile.UcBldg && d?.Level?.Under != null && d.Level.Under.Kit;
 
-        /// A chunk the kit mesh stands for: whole (never damaged) and standing. The voxels show from the first hit on.
-        public static bool Whole(Chunk c) => c != null && c.State == ChunkState.Standing && c.Stage == 0;   // kr0 c12b6bbe: a first scratch no longer swaps the whole building to voxels; it swaps at the first damage stage (a third gone)
+        /// A chunk the kit mesh stands for: standing and not yet at its first damage stage (a third of its Hp gone). The voxels show from that stage on.
+        public static bool Whole(Chunk c) => c != null && c.State == ChunkState.Standing && c.Stage == 0;   // kr0 c12b6bbe: a first scratch no longer swaps the whole building to voxels
+
+        /// Can a shot ever break this chunk (the sim's own test, District.Damage)? Not a ground chunk, a relay's spot or a hall's shell (District.Standing), nor an immune support.
+        public static bool Destroyable(District d, Chunk c) =>
+            c != null && c.Kind != ChunkKind.Ground && (d == null || (!d.Standing(c.Id) && !(d.Immune.Count > 0 && d.Immune.Contains(c.Id))));
+
+        /// Whole for a district's chunk: one that cannot be destroyed never changes its look whatever its damage counters say (kr0 c12b6bbe: "shooting a building shouldn't change its appearance").
+        public static bool Whole(District d, Chunk c) => c != null && (Destroyable(d, c) ? Whole(c) : c.State == ChunkState.Standing);
 
         /// The mesh placement of a lot: the world point the mesh origin sits on and the yaw.
         public static Vector3 Origin(UcLot l) => new Vector3(l.KX + l.KW * 0.5f, 1f + l.Y, l.KZ + l.KD * 0.5f);
@@ -609,7 +616,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (var kv in kitByChunk)
             {
                 if (kitDropped.Contains(kv.Key)) continue;
-                if (kv.Key < chunks.Count && UndercityKitView.Whole(chunks[kv.Key])) continue;
+                if (kv.Key < chunks.Count && UndercityKitView.Whole(district, chunks[kv.Key])) continue;
                 kitDropped.Add(kv.Key);
                 foreach (int j in kv.Value) dirtyRegions.Add(KitBuckets[j].Region);
             }

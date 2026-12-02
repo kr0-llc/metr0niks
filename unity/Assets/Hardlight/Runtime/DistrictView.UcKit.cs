@@ -72,7 +72,7 @@ namespace Hardlight.Runtime
                         list.Add(kv.Key);
                     }
             }
-            foreach (int id in ucKitChunks) if (!UndercityKitView.Whole(district.Chunks[id])) ucKitShown.Add(id);
+            foreach (int id in ucKitChunks) if (!UndercityKitView.Whole(district, district.Chunks[id])) ucKitShown.Add(id);
         }
 
         // The map's prims that stand on a kit lot (pass 6: a route roof's flat plate at the piece's commonest roof height, the cover crates on
@@ -137,7 +137,7 @@ namespace Hardlight.Runtime
             {
                 if (ucKitShown.Contains(id)) continue;
                 var c = district.Chunks[id];
-                if (UndercityKitView.Whole(c)) continue;
+                if (UndercityKitView.Whole(district, c)) continue;
                 ucKitShown.Add(id);
                 if (c.MaxX < 0) continue;
                 for (int cz = Mathf.Max(0, (c.MinZ - 1) / C); cz <= Mathf.Min(g.ChunksZ - 1, (c.MaxZ + 1) / C); cz++)

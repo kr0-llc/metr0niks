@@ -152,6 +152,28 @@ namespace Hardlight.Tests
             c.Hp = 100f; c.State = ChunkState.Falling; Assert.That(UndercityKitView.Whole(c), Is.False);
         }
 
+        [Test]
+        public void Whole_NeverChanges_ForAChunkNothingCanBreak_AndSwapsAtStageOne_ForTheRest()
+        {
+            var d = new District(4, new List<HlEvent>());
+            var ids = new List<int>(); foreach (var c in d.Chunks) if (c.Kind == ChunkKind.Block && ids.Count < 3) ids.Add(c.Id);
+            Assume.That(ids.Count == 3, "no block chunks");
+            var plain = d.Chunks[ids[0]]; var spot = d.Chunks[ids[1]]; var shell = d.Chunks[ids[2]];
+            d.RelaySpots.Add(spot.Id); d.Shell.Add(shell.Id);
+            Assert.That(UndercityKitView.Destroyable(d, plain), Is.True);
+            Assert.That(UndercityKitView.Destroyable(d, spot), Is.False, "a relay's spot cannot be shot (GDD-D199)");
+            Assert.That(UndercityKitView.Destroyable(d, shell), Is.False, "a hall's shell cannot be shot");
+            Assert.That(UndercityKitView.Destroyable(d, d.Chunks[District.GroundId]), Is.False);
+            foreach (var c in new[] { plain, spot, shell }) { c.Hp = c.MaxHp; Assert.That(UndercityKitView.Whole(d, c), Is.True); }
+            foreach (var c in new[] { plain, spot, shell }) c.Hp = c.MaxHp * 0.95f;
+            Assert.That(UndercityKitView.Whole(d, plain), Is.True, "a scratch");
+            foreach (var c in new[] { plain, spot, shell }) c.Hp = c.MaxHp * 0.5f;
+            Assert.That(UndercityKitView.Whole(d, plain), Is.False, "a destroyable one swaps to voxels at its first damage stage");
+            Assert.That(UndercityKitView.Whole(d, spot), Is.True, "an unbreakable one never changes, whatever its counters say");
+            Assert.That(UndercityKitView.Whole(d, shell), Is.True);
+            spot.State = ChunkState.Gone; Assert.That(UndercityKitView.Whole(d, spot), Is.False);
+        }
+
         static void Call(HlDressing dr, string name) => typeof(HlDressing).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(dr, null);
 
         static int Materials(GameObject go)
@@ -178,7 +200,7 @@ namespace Hardlight.Tests
                 foreach (var b in dr.KitBuckets) if (b.Chunk != b0.Chunk) { other = b.Chunk; break; }
                 Assert.That(dr.KitBucketsShown(b0.Chunk), Is.GreaterThan(0));
                 var ch = d.Chunks[b0.Chunk]; float hp = ch.Hp;
-                ch.Hp = ch.MaxHp * 0.9f;
+                ch.Hp = ch.MaxHp * 0.5f;   // past the first damage stage (kr0 c12b6bbe)
                 Call(dr, "KitPoll");
                 Assert.That(dr.KitBucketsShown(b0.Chunk), Is.EqualTo(0));
                 if (other > 0) Assert.That(dr.KitBucketsShown(other), Is.GreaterThan(0));

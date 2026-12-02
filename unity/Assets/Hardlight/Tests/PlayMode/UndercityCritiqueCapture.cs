@@ -67,9 +67,13 @@ namespace Hardlight.Tests
             // wave 1 (A1): the overhead cloth on seed 4242, looking up a slum side lane from eye level
             ("a8-laundry-lane", Lens.Eye, new Vector3(260f, 1f, 383f), 180f, new Vector3(260f, 4.55f, 388f), -50f, 70f),   // w1 fix: the laundry (253..266, 14 m, z 381.5) in its court, looking up from the south
             ("a9-tarp-lane", Lens.Eye, new Vector3(147f, 1f, 72f), 180f, new Vector3(147f, 4.55f, 84f), -20f, 70f),   // w1 fix: the tarp (140..154, 15 m, z 59.5) over the open lane x 140-153
+            ("r9b-insertion-ads", Lens.Shoulder, new Vector3(72f, 1f, 427.3f), 90f, default, 0f, 0f),   // round 4 (ads): kr0 report ee21e71c, district seed 4
+            ("r9c-insertion-board-close", Lens.Free, new Vector3(72f, 1f, 427.3f), 90f, new Vector3(66f, 12f, 428f), -2f, 40f),   // round 4 (ads): the circled board up close
+            ("r9c-slum-insertion-bare", Lens.Shoulder, new Vector3(64f, 1f, 400f), 180f, default, 0f, 0f),   // round 4 (slum): kr0 report 38faf25a, the alley mouth south of the insertion street
+            ("r9-insertion-kit-wall", Lens.Eye, new Vector3(52f, 1f, 418f), 0f, new Vector3(80f, 7f, 421f), -3f, 60f),   // round 4 (kitview): a kit building near (80, 441), kr0 report c12b6bbe; shot again after scripted hits
         };
 
-        static readonly string[] DayToo = { "h1-high-sw", "h3-high-ne", "r1-spine-junction", "c1-under-deck-relay", "a7-kerb-strip-boards" };
+        static readonly string[] DayToo = { "h1-high-sw", "h3-high-ne", "r1-spine-junction", "c1-under-deck-relay", "a7-kerb-strip-boards", "r9b-insertion-ads", "r9c-insertion-board-close" };
 
 
         // The raid seed is pinned (the dressing is rebuilt on it after the drop-in: the campaign's own seed is random) so before and after frames and counts see the same dressing: UCCR_SEED, or the first line of Temp/uccr-seed.txt, or 4242.
@@ -335,6 +339,23 @@ namespace Hardlight.Tests
                 yield return Render(prefix + "--" + v.Name);
             }
 
+            // round 4 (kitview): hit the chunk of the kit building at (80, 441) and shoot the frame again at a scratch, a quarter gone and two thirds gone
+            IEnumerator KitHits((string Name, Lens Lens, Vector3 Mech, float Yaw, Vector3 Cam, float Pitch, float Fov) v)
+            {
+                Hardlight.Sim.Chunk ch = null; int hx = 80, hy = 3, hz = 441;
+                foreach (var lot in d.Level.Under.Lots) if (Mathf.Abs(lot.KX - 80) < 40 && Mathf.Abs(lot.KZ - 441) < 40) Log($"UCCR kithits lot kind {lot.Kind} shape {lot.Shape} KX {lot.KX} KZ {lot.KZ} W {lot.KW} D {lot.KD} Y {lot.Y}");
+                for (int dz = 0; dz < 30 && ch == null; dz++) for (int dx = -8; dx <= 8 && ch == null; dx += 2) { var c = d.ChunkAtCell(hx + dx, hy, 431 + dz); if (c != null && c.Kind == Hardlight.Sim.ChunkKind.Block) { ch = c; hx += dx; hz = 431 + dz; } }
+                if (ch == null) { Log("UCCR kithits no chunk at 80,441"); yield break; }
+                Log($"UCCR kithits chunk {ch.Id} kind {ch.Kind} hp {ch.Hp} max {ch.MaxHp} cells {ch.Cells.Count} destroyable {UndercityKitView.Destroyable(d, ch)} whole {UndercityKitView.Whole(d, ch)}");
+                foreach (var (tag, frac) in new[] { ("scratch", 0.05f), ("quarter", 0.20f), ("stage", 0.25f) })
+                {
+                    d.Damage(hx, hy, hz, ch.MaxHp * frac, 0);
+                    for (int i = 0; i < 6; i++) yield return null;
+                    Log($"UCCR kithits {tag} hp {ch.Hp:0.0}/{ch.MaxHp:0} stage {ch.Stage} whole {UndercityKitView.Whole(d, ch)} state {ch.State}");
+                    yield return Shot("hit-" + tag, v);
+                }
+            }
+
             IEnumerator TopDown(string prefix)
             {
                 var m0 = run.Raid.Mechs[0]; m0.X = 384f; m0.Y = 1f; m0.Z = 256f; run.Actors.Stand(0, new Vector3(384f, 1f, 256f));
@@ -346,7 +367,12 @@ namespace Hardlight.Tests
 
             LookProfile.SetNight(NightMode.On); for (int i = 0; i < 30; i++) yield return null;
             Census(run, d);
-            foreach (var v in Views) if (Wanted(v.Name)) yield return Shot("night", v);
+            foreach (var v in Views)
+            {
+                if (!Wanted(v.Name)) continue;
+                yield return Shot("night", v);
+                if (v.Name.Contains("kit-wall")) yield return KitHits(v);
+            }
             if (Wanted("t0")) yield return TopDown("night");
 
             LookProfile.SetNight(NightMode.Off); for (int i = 0; i < 30; i++) yield return null;
