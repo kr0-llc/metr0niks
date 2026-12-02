@@ -68,18 +68,24 @@ namespace Hardlight.Runtime.Dressing
             return new Vector4(a.x, a.y, a.width, a.height);
         }
 
+        /// The screens' render queue: inside the prepass range (at most 2500) and after the opaque queue.
+        public const int ScreenQueue = 2450;
+
         public static Material ScreenMaterial(BoardRefs refs)
         {
             var m = HlShaderRefs.NewMaterial("Hardlight/Screen", "uc screens"); if (m == null) return null;
             refs.commerce.wrapMode = TextureWrapMode.Clamp;
-            m.SetTexture("_BaseMap", BoardPalette.UndercityLevel && LookProfile.Undercity ? BoardRefs.UndercityCommerce(refs.commerce) : refs.commerce); m.SetColor("_BaseColor", BoardRefs.CommerceTint);   // round 3: no cyan or Krew pink on commerce m.SetFloat("_Mode", 0f);
+            m.SetTexture("_BaseMap", BoardPalette.UndercityLevel && LookProfile.Undercity ? BoardRefs.UndercityCommerce(refs.commerce) : refs.commerce); m.SetColor("_BaseColor", BoardRefs.CommerceTint); m.SetFloat("_Mode", 0f);   // round 3: no cyan or Krew pink on commerce
             m.SetFloat("_Day", 0.95f); m.SetFloat("_Glow", 1.35f);
             m.SetFloat("_Motion", LookProfile.AdMotion ? 1f : 0f); m.SetFloat("_Pirate", LookProfile.AdPirate ? 1f : 0f); m.SetColor("_PirateCol", HlPalette.Hex("ff4f9a"));
             bool read = LookProfile.AdRead;   // P3 (DP-21, `look adread`): punch, a peak cap and a still word band
             m.SetFloat("_Punch", read ? 1f : 0f); m.SetFloat("_PeakCap", ScreenPeak); if (read) m.SetFloat("_Scroll", 0f);
             m.SetFloat("_StripDim", LookProfile.HoloCap ? HoloStripDim : 0f);
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
-            m.renderQueue = 3000;
+            // Round 4 (ads, kr0 report ee21e71c): AlphaTest-end queue, not Transparent. URP's depth and depth-normals prepasses draw only queues up to 2500, so a
+            // 3000 screen was missing from them and the ink outline saw the walls, cables and poles behind it and drew their lines across the picture. After every
+            // queue 2000 opaque (so a farther wall never paints over it), its main pass still blends and does not write depth.
+            m.renderQueue = ScreenQueue;
             return m;
         }
 
