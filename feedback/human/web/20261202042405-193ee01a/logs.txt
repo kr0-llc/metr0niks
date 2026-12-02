@@ -1,0 +1,4 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-01 23:00:06 · up 154 s
+# this run's log
+[22:57:33] [Hardlight.Net] build dev protocol 127 math 8836efa01e90e6a8
+[22:57:40] [Warning] The current platform does not support the raw buffer path that the GPU Resident Drawer requires.
