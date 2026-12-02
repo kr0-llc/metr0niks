@@ -10,7 +10,7 @@ namespace Hardlight.Lab
     // its one app object, which builds the rest on Play.
     public static class LabSceneSetup
     {
-        public const string ScenePath = "Assets/Scenes/HardlightLab.unity", ShowroomPath = "Assets/Scenes/HardlightShowroom.unity";
+        public const string ScenePath = "Assets/Scenes/HardlightLab.unity", ShowroomPath = "Assets/Scenes/Tools/HardlightShowroom.unity";
 
         [MenuItem("Hardlight/Build Lab Scene")]
         public static void Build()

@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace Hardlight.Tests
 {
-    // M3: Tab in HardlightRaid.unity opens the overlay and the sim keeps full rate and the mech braces.
+    // M3: Tab in Metr0niks - Latest Game.unity opens the overlay and the sim keeps full rate and the mech braces.
     public class NetsightPlayTests
     {
         [UnityTest]
@@ -17,7 +17,7 @@ namespace Hardlight.Tests
             HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-net-" + System.Guid.NewGuid().ToString("N"));
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+                "Assets/Scenes/Metr0niks - Latest Game.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
 #endif
             for (int i = 0; i < 3; i++) yield return null;
             var game = HlGame.Instance; var run = Object.FindFirstObjectByType<HlRunner>();
@@ -50,7 +50,7 @@ namespace Hardlight.Tests
             HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-net-" + System.Guid.NewGuid().ToString("N"));
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+                "Assets/Scenes/Metr0niks - Latest Game.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
 #endif
             for (int i = 0; i < 3; i++) yield return null;
             var game = HlGame.Instance; var run = Object.FindFirstObjectByType<HlRunner>();

@@ -15,9 +15,9 @@ namespace Hardlight.Runtime
     // put back after the build, so ProjectSettings.asset stays unchanged.
     public static class HardlightBuild
     {
-        const string Scene = "Assets/Scenes/HardlightRaid.unity", IdPath = "Assets/Hardlight/Resources/HlBuild.txt";
+        const string Scene = "Assets/Scenes/Metr0niks - Latest Game.unity", IdPath = "Assets/Hardlight/Resources/HlBuild.txt";
 
-        /// Build Settings hold exactly one scene, HardlightRaid, first. The Editor's list is written here (never by hand in
+        /// Build Settings hold exactly one scene, Metr0niks - Latest Game, first. The Editor's list is written here (never by hand in
         /// ProjectSettings), and a build always starts from it. Menu: Hardlight > Build > Set Build Scenes.
         [MenuItem("Hardlight/Build/Set Build Scenes")]
         public static void SetBuildScenes()

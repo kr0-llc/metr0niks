@@ -102,7 +102,7 @@ namespace Hardlight.LabTests
         [Test]
         public void TheShowroomSceneHoldsNoRunner()
         {
-            string scene = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Scenes", "HardlightShowroom.unity"));
+            string scene = System.IO.File.ReadAllText(System.IO.Path.Combine(Application.dataPath, "Scenes", "Tools", "HardlightShowroom.unity"));
             Assert.That(scene, Does.Contain("ShowroomApp")); Assert.That(scene, Does.Not.Contain("HlRunner"));
         }
     }

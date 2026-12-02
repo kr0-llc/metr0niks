@@ -20,11 +20,11 @@ namespace Hardlight.Tests
             HlGame.SaveDirOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));   // never kr0's save
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+                "Assets/Scenes/Metr0niks - Latest Game.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
 #endif
             yield return null;
             runner = Object.FindFirstObjectByType<HlRunner>();
-            Assert.NotNull(runner, "HardlightRaid.unity has no HlRunner");
+            Assert.NotNull(runner, "Metr0niks - Latest Game.unity has no HlRunner");
             runner.Paused = true;                             // the test steps the sim itself
             runner.Raid.WavesOn = false;
             seen.Clear();

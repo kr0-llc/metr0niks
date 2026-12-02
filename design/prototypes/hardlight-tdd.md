@@ -498,6 +498,18 @@ Assembly graph (arrow means "references"); `tests/hardlight/layering-check.mjs` 
 - **Body lag:** `ActorViews.Capture` feeds each mech's `Diag/TickLag` the sim velocity after every tick; a tick's velocity change is an acceleration held for exactly one tick of sim time. `Render` hands the Breaker the interpolated velocity and `TickLag.Impulse`: the lag targets (`Breaker.LagTarget`) of every tick that overlaps the visual time this frame covers (`(ticks - 2 + alpha) * Dt`), integrated, as `Breaker.ExternalLagImpulse`; the Breaker divides by its dt. So a one-tick dash, dash end or jet leans the body once and the same at 30 or 144 fps or with uneven 0/1/2-tick frames, and a frame whose visual time did not move (pause, Held, raid over) gives no lean, so it settles. The first tick has no acceleration (no jump at spawn); a dead mech's clock keeps up. `Breaker.LagStep` eases roll by `1 - exp(-6 dt)`. The Lab, garage and old scenes leave `ExternalLagImpulse` null and keep the frame difference.
 - **Perf trace:** the opt-in log (`Diag/DiagLog`, `PerfLogWriter`) writes `t,dt_ms,ticks,lost_ms,alpha,grounded,jet,dash,cam_low` per frame (rows are formatted into a reused buffer; the camera's private `low` is read by reflection while logging, which boxes one float per frame: a later slice that claims `ChaseCamera.cs` should add a public getter) and `#Error`/`#Exception` lines. The bug report zip (`Diag/BugReport.Build`, pure) flushes the open perf log first, deletes a failed zip and retries it stored (no DeflateStream), then falls back to a plain folder; the copied Player logs and CSVs have the home folder as `~` and relay codes masked. It is the way traces reach the crew: kr0 passes the zip on by hand. Verified 2026-11-15 in the stripped Linux Mono player (Medium stripping, no `link.xml`): the Deflate zip saves on the first try (no stored retry or folder fallback needed), the copied logs carry `~` for the home folder; the Mac player (Metal, Retina off) is unverified until kr0's first zip. Still open: S5 (hit-stop holds the local mech while the sim runs on; a juicer follow-up) and Metal GPU cost (a tech-artist follow-up if the first Mac trace shows the GPU bound with Retina off).
 
+## Scenes
+
+Maps are data, not scenes: a new map, mission or district is a data file, never a new `.unity`. A new scene needs a row here and in `tests/unity/scenes-check.mjs` (run by `npm test`, which also checks that Build Settings hold exactly the Latest Game and that no `Hardlight` or `Core` assembly references `Metr0niks.Sandbox`). Scenes under `unity/Archive/` are ignored.
+
+| Scene | Purpose |
+| --- | --- |
+| `Scenes/Metr0niks - Latest Game.unity` | The game, the only scene in Build Settings (menu Metr0niks > Latest Game). Formerly `HardlightRaid`. |
+| `Scenes/Metr0niks - Sandbox.unity` | Dev sandbox, being built. |
+| `Scenes/Tools/*` | Editor tools: `HardlightShowroom`, `KitbashPreview`. Not in the build. |
+| `Scenes/HardlightLab.unity`, `Scenes/FoundryLab.unity` | Old labs; retire after kr0 plays the Sandbox. |
+| `SailOut/Scenes/*` | SailOut prototype; its generated Levels scenes are not in git. |
+
 ## 12. Technical risks and open questions
 
 | Risk or question | Note |

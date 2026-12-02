@@ -20,7 +20,7 @@ namespace Hardlight.Tests
             HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-pod-" + System.Guid.NewGuid().ToString("N"));
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
-                "Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+                "Assets/Scenes/Metr0niks - Latest Game.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
 #endif
             for (int i = 0; i < 3; i++) yield return null;
             var game = HlGame.Instance; var run = Object.FindFirstObjectByType<HlRunner>();

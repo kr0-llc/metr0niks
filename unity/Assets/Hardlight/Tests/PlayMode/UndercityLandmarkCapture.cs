@@ -23,7 +23,7 @@ namespace Hardlight.Tests
             var only = System.Environment.GetEnvironmentVariable("UCLOOK_ONLY"); var want = string.IsNullOrEmpty(only) ? null : new HashSet<string>(only.Split(','));
             bool night = System.Environment.GetEnvironmentVariable("UCLOOK_NIGHT") == "1";
             HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));
-            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/HardlightRaid.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Metr0niks - Latest Game.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
             yield return null; yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
             game.NewCampaign(); game.ShowGarage(); game.DropIn(); yield return null;

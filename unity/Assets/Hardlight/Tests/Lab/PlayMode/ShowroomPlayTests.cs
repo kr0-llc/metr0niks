@@ -14,7 +14,7 @@ namespace Hardlight.LabTests
     // Any error or exception logged while these run fails them (Unity's default): that is the zero-console-errors check.
     public class ShowroomPlayTests
     {
-        const string ShowroomPath = "Assets/Scenes/HardlightShowroom.unity";
+        const string ShowroomPath = "Assets/Scenes/Tools/HardlightShowroom.unity";
         ShowroomApp app; ShowroomUi ui;
         InputTestFixture fx; Mouse mouse; Keyboard kb;
 

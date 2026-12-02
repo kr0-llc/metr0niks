@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace Hardlight.Runtime
 {
-    // Builds Assets/Scenes/HardlightRaid.unity: the scene file holds only the HlRunner, which builds the rest on Play.
-    // Hardlight > Play Raid opens it and enters Play mode.
+    // Builds Assets/Scenes/Metr0niks - Latest Game.unity: the scene file holds only the HlRunner, which builds the rest on Play.
+    // Metr0niks > Latest Game opens it and enters Play mode.
     public static class HardlightSceneSetup
     {
-        public const string ScenePath = "Assets/Scenes/HardlightRaid.unity";
+        public const string ScenePath = "Assets/Scenes/Metr0niks - Latest Game.unity";
 
         [MenuItem("Hardlight/Build Raid Scene")]
         public static void Build()
@@ -19,7 +19,7 @@ namespace Hardlight.Runtime
             Debug.Log("Hardlight: saved " + ScenePath);
         }
 
-        [MenuItem("Hardlight/Play Raid")]
+        [MenuItem("Metr0niks/Latest Game")]
         public static void Play()
         {
             if (!System.IO.File.Exists(ScenePath)) Build();

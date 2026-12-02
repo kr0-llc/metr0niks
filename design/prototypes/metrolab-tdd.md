@@ -41,7 +41,7 @@ Names stay, so nothing serialized moves. Every assembly has the define constrain
 
 **Why one namespace is not enough.** `Gen/Base` cannot sit in `Metr0niks.MetroLab`: `RaidGen.cs` declares `Mark` and `MarkKind`, and so does `MetroPlan.cs`. A child namespace with `using` keeps today's lookup, where the enclosing namespace wins. It is not called `Base`, because `MetroBuildings.Base` and `Lot.Base` already use that word. `MetroStreetLights.cs:119` names `Metr0niks.RaidLab.Ink` in full and needs its own edit.
 
-**Not a Hardlight cost.** `HardlightRaid` is the only scene in Build Settings and `HardlightBuild` strips at Medium. The rendering pass is enqueued from script, so no shared renderer asset names Metro Lab. Shaders are found by name and no built scene uses them. Rules for this are in section 10. Voxel2 and the pack showcases already compile this way.
+**Not a Hardlight cost.** `Metr0niks - Latest Game` is the only scene in Build Settings and `HardlightBuild` strips at Medium. The rendering pass is enqueued from script, so no shared renderer asset names Metro Lab. Shaders are found by name and no built scene uses them. Rules for this are in section 10. Voxel2 and the pack showcases already compile this way.
 
 ## 4 Plan pipeline and determinism
 
@@ -65,7 +65,7 @@ Names stay, so nothing serialized moves. Every assembly has the define constrain
 
 | Level | Why additive fails |
 | --- | --- |
-| Hardlight | `HardlightRaid.unity` is one object, `HlRunner`, whose `Awake` boots the whole game: title, garage, HUD, its own main camera. Silencing that from outside is the same work as the interface, done worse |
+| Hardlight | `Metr0niks - Latest Game.unity` is one object, `HlRunner`, whose `Awake` boots the whole game: title, garage, HUD, its own main camera. Silencing that from outside is the same work as the interface, done worse |
 | FrameMech | `FrameMechPrototype.unity` holds `FmPilot`, `FmCamera`, `FmHud` and six target mechs that are prefab instances from the gitignored pack. It is not in Build Settings either, so it needs an Editor-only load call |
 | City | Not a scene: it is built in code |
 

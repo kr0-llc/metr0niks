@@ -11,7 +11,7 @@ namespace Hardlight.Runtime
 {
     public enum Phase { Title, Garage, Splash, Raid, Report, Lobby, CityMap, RestStop, Collection }   // CityMap, RestStop: the op flow (slice 6a, HlGame.Ops); Collection: GDD-D140/D140 (CollectionScreen); appended
 
-    // The M2 loop in the one HardlightRaid scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
+    // The M2 loop in the one Metr0niks - Latest Game scene: Title -> Garage -> Raid -> Report -> Garage. The district stays loaded;
     // the title camera orbits it. Writes the save at the moments EX-1 names: Drop in (the in-raid mark, before the first
     // tick), the death event (before anything else), Extracted (bank, level + 1, wear, mark cleared, in one write).
     public sealed partial class HlGame : MonoBehaviour

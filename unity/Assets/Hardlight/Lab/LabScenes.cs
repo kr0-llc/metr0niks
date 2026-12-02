@@ -8,8 +8,7 @@ namespace Hardlight.Lab
     // in a player build a scene loads by name only if it was added to the build, otherwise Load says no.
     public static class LabScenes
     {
-        public const string Showroom = "Assets/Scenes/HardlightShowroom.unity", Lab = "Assets/Scenes/HardlightLab.unity";
-        public const string Sandbox = Lab;   // the old name the Showroom still uses (its F10 into the Lab)
+        public const string Showroom = "Assets/Scenes/Tools/HardlightShowroom.unity", Lab = "Assets/Scenes/HardlightLab.unity";
 
         public static bool Load(string path)
         {

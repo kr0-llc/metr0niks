@@ -330,7 +330,7 @@ namespace Hardlight.Lab
                 Status = "You have an unsaved note. It is kept as a draft. Press F10 again to leave.";
                 return;
             }
-            if (!LabScenes.Load(LabScenes.Sandbox)) Status = "The Lab scene is missing: run the menu Hardlight > Build Lab Scene, or add it to the build";
+            if (!LabScenes.Load(LabScenes.Lab)) Status = "The Lab scene is missing: run the menu Hardlight > Build Lab Scene, or add it to the build";
         }
 
         // ---- text for the notes and the panel

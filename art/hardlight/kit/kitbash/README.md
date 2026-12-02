@@ -22,7 +22,7 @@ then in Unity: Hardlight > Build > Kitbash (ASSET-102), or batchmode `-executeMe
 | `unity/Assets/Hardlight/Art/Kitbash/<pack>/<pack>.glb` | Our GLBs (normals and `COLOR_0`, no UVs; `KB_Lit`, `KB_Glow`, `KB_Glass`) |
 | `unity/Assets/Hardlight/Art/Kitbash/{Prefabs,Materials,Editor}` | Prefabs on our three InkLit materials, the materials, the builder and the UCX postprocessor (Editor only) |
 | `unity/Assets/Hardlight/Art/Meshes/UndercityKit/uc-kit-*.glb` | The 15 kit meshes `UndercityDressing.Kit` takes (through `HlMeshRefs`; the only kitbash bytes in a build) |
-| `unity/Assets/Hardlight/Lab/KitbashPreview.unity` | Every pack laid out, the master city behind (not in Build Settings) |
+| `unity/Assets/Scenes/Tools/KitbashPreview.unity` | Every pack laid out, the master city behind (not in Build Settings) |
 
 ## Contract
 

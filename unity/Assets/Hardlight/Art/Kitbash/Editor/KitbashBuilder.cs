@@ -14,14 +14,14 @@ namespace Hardlight.Kitbash
     //   1. keeps three InkLit materials in Art/Kitbash/Materials (lit and glass: vertex colour; glow: vertex colour as emission);
     //   2. saves a prefab per pack in Art/Kitbash/Prefabs with the glTFast materials remapped onto those three (the master city too: a
     //      preview prefab only, never the level);
-    //   3. lays every prefab out in Hardlight/Lab/KitbashPreview.unity (not in Build Settings);
+    //   3. lays every prefab out in Scenes/Tools/KitbashPreview.unity (not in Build Settings);
     //   4. writes the uc-kit-* entries of HlMeshRefs (only those: the other entries and their textures are left as they are), so the build
     //      carries the kit meshes and nothing else of the kitbash.
     // Menu: Hardlight > Build > Kitbash (ASSET-102).
     public static class KitbashBuilder
     {
         public const string Root = "Assets/Hardlight/Art/Kitbash", PrefabDir = Root + "/Prefabs", MatDir = Root + "/Materials",
-            KitDir = "Assets/Hardlight/Art/Meshes/UndercityKit", Scene = "Assets/Hardlight/Lab/KitbashPreview.unity", RefsPath = "Assets/Hardlight/Resources/HlMeshRefs.asset";
+            KitDir = "Assets/Hardlight/Art/Meshes/UndercityKit", Scene = "Assets/Scenes/Tools/KitbashPreview.unity", RefsPath = "Assets/Hardlight/Resources/HlMeshRefs.asset";
         public static readonly string[] Roles = { "KB_Lit", "KB_Glow", "KB_Glass" };
 
         [MenuItem("Hardlight/Build/Kitbash (ASSET-102)")]

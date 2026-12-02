@@ -6,7 +6,7 @@ Updated Nov 15, 2026 · @kr0 · Hardlight is the game (2026-11-15, [GDD-D113](..
 
 The engine, assemblies, determinism, save and net protocol are in [hardlight-tdd.md](hardlight-tdd.md) (sections 2, 3, 7 and 8).
 
-- **Scenes** (`unity/Assets/Scenes/`): `HardlightRaid` (the game; menu Hardlight > Play Raid), `HardlightLab` (the Lab: an arena with every unit to spawn or possess, live tuning and a feedback form; Hardlight > Play Lab), `HardlightShowroom` (assets and animations, no raid; Hardlight > Play Showroom).
+- **Scenes** (`unity/Assets/Scenes/`): `Metr0niks - Latest Game` (the game; menu Metr0niks > Latest Game), `HardlightLab` (the Lab: an arena with every unit to spawn or possess, live tuning and a feedback form; Hardlight > Play Lab), `Tools/HardlightShowroom` (assets and animations, no raid; Hardlight > Play Showroom).
 - **Lab (2026-11-18, dev tool, TDD-D46 to D48; Editor only, no GDD rule):** opens into the Arena district (no waves, no intro, god on, combat running). Left sidebar: Spawn (Drone, Walker, Elite walker, Sniper, Tick, Bulwark, Juggernaut, Warden; count 1 to 12; 30 m ahead or at the aim, where a button picks and F6 spawns), Combat (Start / Stop, God), Frame (a part list per slot), Possess. Tuning mode: presets, district (Arena or Undercity level 1 to 5), Restart, Reset all, and a right panel of sliders tagged LIVE or restart. A bottom strip shows only the keys that work now. Keys:
 
 | Key | Does |
