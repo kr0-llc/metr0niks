@@ -371,7 +371,7 @@ namespace Hardlight.Runtime.Dressing
             foreach (int k in keys) { if (Emit(root.gameObject, "debris " + k, cells[k], litMat, false) != null) DebrisMeshes++; }
         }
 
-        static readonly string[] BinBody = { "4d5a52", "56524a", "3f4c58" }, BagCol = { "2b2f33", "3a3d44", "55524c", "2f3a36" }, CrateCol = { "7a5a3a", "6b4a36", "8a6a46" }, BoardCol = { "9a8460", "b09a72", "86714f" };
+        static readonly string[] BinBody = { "5f6e66", "6a665c", "506172" }, BagCol = { "4a4d52", "5a564e", "3f4a44", "2f3a36" }, CrateCol = { "7a5a3a", "6b4a36", "8a6a46" }, BoardCol = { "9a8460", "b09a72", "86714f" };
 
         // A piece in its own frame (x along the wall, z out from it) on the mesh. Boxes only, the ink look's own vocabulary; every part rests on the floor or another part.
         static void DebrisShape(MeshB b, in DebrisPiece p)

@@ -575,7 +575,7 @@ namespace Hardlight.Runtime.Dressing
                 }
                 else
                 {
-                    var adMat = new Material(sh) { name = "uc holo screens" }; adMat.renderQueue = 3000; adMat.SetFloat("_Dim", 0f); adMat.SetFloat("_Rate", 0.3f); adMat.SetFloat("_Glow", 1.6f);
+                    var adMat = new Material(sh) { name = "uc holo screens" }; adMat.renderQueue = ScreenQueue; adMat.SetFloat("_Dim", 0f); adMat.SetFloat("_Rate", 0.3f); adMat.SetFloat("_Glow", 1.6f);
                     mf.sharedMesh = ScreensMesh(plan, font, null, rims);
                     Setup(scr.AddComponent<MeshRenderer>(), adMat);
                     scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, null);

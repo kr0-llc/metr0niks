@@ -157,7 +157,18 @@ namespace Hardlight.Runtime.Dressing
                         if (!paved)
                         {
                             int across = pr.Axis == 1 ? x : z, lo = pr.Axis == 1 ? pr.X0 : pr.Z0, hi = pr.Axis == 1 ? pr.X1 : pr.Z1;
-                            paved = Mathf.Min(across - lo, hi - 1 - across) < AlleyBand;
+                            int dLo = across - lo, dHi = hi - 1 - across;
+                            paved = Mathf.Min(dLo, dHi) < AlleyBand;
+                            if (paved)   // R4 fix (critic F3): a band belongs to a wall; an open lot beside the alley stays asphalt
+                            {
+                                int sgn = dLo <= dHi ? -1 : 1, reach = Mathf.Min(dLo, dHi) + AlleyBand + 1; bool wall = false;
+                                for (int k = 1; k <= reach && !wall; k++)
+                                {
+                                    int qx = pr.Axis == 1 ? x + sgn * k : x, qz = pr.Axis == 1 ? z : z + sgn * k;
+                                    wall = qx >= 0 && qz >= 0 && qx < W && qz < D && bld[qz * W + qx];
+                                }
+                                paved = wall;
+                            }
                         }
                         if (!paved) continue;
                         p.Kind[i] = Cell.Sidewalk; p.Width[i] = 0; p.Axis[i] = (byte)(pr.Axis == 1 ? 1 : 0); p.Centre[i] = 0f;
