@@ -722,9 +722,10 @@ function submitPage() {
   }
   if (ids.length > 3) { const sb = el('button', { type: 'button', class: 'btn primary', disabled: submitting || !col, onclick: () => submit(sb) }, submitting ? 'Submitting…' : `Submit ${ids.length} marks`); box.append(el('div', { class: 'bar' }, sb)); }
   const waiting = Object.entries(marks).filter(([id, m]) => BYID[id] && !BYID[id].parent && (m.mark || m.note) && !m.done && m.rev === BYID[id].rev).sort((x, y) => String(x[1].submitted_at || x[1].at).localeCompare(String(y[1].submitted_at || y[1].at)));
+  const recentWaiting = waiting.filter(([, m]) => Date.now() - Date.parse(m.submitted_at || m.at) < 14 * 864e5), olderWaiting = waiting.length - recentWaiting.length;
   if (waiting.length) {
-    box.append(el('h3', { class: 'sh' }, `Sent, waiting on the crew (${waiting.length})`), el('p', { class: 'how', style: 'margin:0' }, 'Marks you already sent that nobody has marked done. No need to send them again; they are in git and routed.'));
-    box.append(el('div', { class: 'panel' }, waiting.slice(0, 30).map(([id, m]) => el('div', { class: 'row', style: 'cursor:default' }, el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, (BYID[id].title || id).slice(0, 110)), el('span', { class: 'chip' }, m.mark || 'note'), el('span', { class: 'how' }, fbAgo(m.submitted_at || m.at)), el('button', { type: 'button', class: 'btn small', onclick: () => go(viewOf(BYID[id]), id) }, 'Open'))))));
+    box.append(el('h3', { class: 'sh' }, `Sent, waiting on the crew (${recentWaiting.length})`), el('p', { class: 'how', style: 'margin:0' }, 'Marks from the last 14 days that nobody has marked done. No need to send them again; they are in git and routed.' + (olderWaiting ? ` ${olderWaiting} older marks (mostly sounds and reference sheets from November) have no done flag recorded and are not listed.` : '')));
+    box.append(el('div', { class: 'panel' }, recentWaiting.slice(0, 30).map(([id, m]) => el('div', { class: 'row', style: 'cursor:default' }, el('div', { class: 'top' }, el('b', { style: 'flex:1;min-width:0' }, (BYID[id].title || id).slice(0, 110)), el('span', { class: 'chip' }, m.mark || 'note'), el('span', { class: 'how' }, fbAgo(m.submitted_at || m.at)), el('button', { type: 'button', class: 'btn small', onclick: () => go(viewOf(BYID[id]), id) }, 'Open'))))));
   }
   const recent = subs.filter(s => !lastSent || s.id !== lastSent.id).slice(0, 8);
   if (recent.length) {
