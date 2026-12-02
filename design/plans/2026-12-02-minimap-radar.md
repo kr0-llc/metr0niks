@@ -15,7 +15,7 @@ Round ink scope with the street plan in faint cream lines, a cyan beam every 2.0
 
 ## B · Krew Ears (recommended)
 
-Same scope on a cream HUD bezel, no street plan. The beam (2.4 s a turn, camera-up, 60 m) paints only what the team knows:
+Same scope on a cream HUD bezel, with faint building outlines drawn behind everything (map data, never a blip; kr0 comment 2026-12-02). A subtle pulse, not a turning beam (kr0 comment 2026-12-02): one thin low-contrast ring leaves the centre every 2.4 s and reaches the rim as it fades. Camera-up, 60 m. Blips are painted as the ring passes them, and it paints only what the team knows:
 
 - **Seen:** an enemy in any mech's sight paints a solid red blip by shape (dot drone, square walker, diamond sniper, ringed Elite). Sight uses the view's existing cover test (`EnemyCover`), from the mech's eye instead of the lens.
 - **Heard:** an enemy behind cover paints only if it made noise in the last 3 s (a shot, a landing, a stomp, a guard site waking): a hollow dashed ring at the spot heard, which never moves.
@@ -35,7 +35,7 @@ A square Netsight tile, north-up, a cyan scanline every 3 s, heat signatures thr
 - **Placement:** bottom left, 176 px across at 1080p (about 16% of the height), 24 px from the left and bottom edges, scaled with the UI. The top of the screen is full (bars and cast list, objective strip, Alert Level panel and scrap) and the solo bottom holds only centred tips and pods.
 - **Never shown:** scrap cubes, pods, the crate, damage numbers, labels. Direction and distance stay on the world markers and edge arrows.
 - **Hidden:** Netsight map open, pause, report or MECH DESTROYED card, drop splash. A Settings row (Radar on or off, default on).
-- **Reduced effects (F8):** no turning beam or scanline; the whole scope refreshes once a period and blips cross-fade; ripples and chevrons become short colour fades.
+- **Reduced effects (F8):** no pulse ring, beam or scanline; the whole scope refreshes once a period and blips cross-fade; ripples and chevrons become short colour fades.
 - **Co-op:** lockstep, every machine runs the full sim, so each draws its own scope. In B, "seen" means seen by either mech.
 
 ## Sim, perf, protocol

@@ -3172,7 +3172,7 @@
       "id": "q-minimap-radar",
       "kind": "question",
       "title": "Minimap radar: pick a design",
-      "ask": "Your report 7933d672 asked for a radar with a sweep that shows enemies and fades them. Three designs, live at https://claude.ai/artifact/V9dp6g1KeidyYYnU69mkNC. A Ink Scope: every enemy in 60 m through walls (a wallhack; breaks Cover hides and most of Trace). B Krew Ears (recommended): the sweep paints enemies the team sees as solid blips and ones behind cover only when they make noise, as a fading ring where heard; Trace shows all for 8 s; patrol landings flash on the rim. C Grid Tap: a Netsight tile that sees only round spliced relays. All are view-only, bottom left, no protocol change. Picking B also accepts GDD-D253 as written unless your note changes it.",
+      "ask": "Your report 7933d672 asked for a radar with a sweep that shows enemies and fades them. Three designs, live at https://claude.ai/artifact/V9dp6g1KeidyYYnU69mkNC. A Ink Scope: every enemy in 60 m through walls (a wallhack; breaks Cover hides and most of Trace). B Krew Ears (recommended, now with building outlines and a subtle centre pulse as you asked): the pulse paints enemies the team sees as solid blips and ones behind cover only when they make noise, as a fading ring where heard; Trace shows all for 8 s; patrol landings flash on the rim. C Grid Tap: a Netsight tile that sees only round spliced relays. All are view-only, bottom left, no protocol change. Picking B also accepts GDD-D253 as written unless your note changes it.",
       "options": [
         "B Krew Ears (recommended)",
         "A Ink Scope, see through walls",
