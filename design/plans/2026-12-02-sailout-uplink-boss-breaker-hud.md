@@ -1,0 +1,16 @@
+# SailOut Uplink: the boss, the Breaker and the game HUD (2026-12-02)
+
+kr0 (2026-12-02 19:32Z): add the boss to the SailOut Uplink; make the Breaker playable in SailOut with its own heavy weapon and UI; the goal is a full Uplink mission in SailOut; finish with a screen recording of a QA playtest agent's playthrough (god mode allowed). The UI follows the SailOut Game UI canvas (https://claude.ai/artifact/9Cx1UHatTbitRTEmGoF2Nv), which follows the GDD's Interface section and the canon UI art.
+
+Rules source: `design/gdd.md` (The Uplink raid; The Juggernaut, the Uplink boss; Combat: heavy weapons and the timing ring; Interface). Numbers at tuning 1, solo. SailOut-only code in `unity/Assets/SailOut/`; Hardlight's `Sim/` stays untouched (read it, port numbers, never edit it).
+
+## Tasks (parallel, separate files)
+
+| Id | Task | Owns | Done when |
+| --- | --- | --- | --- |
+| U-1 | **Juggernaut in SailOut.** Lands by the terminal 8 s after activation; 450 health at tuning 1; phases at 2/3 and 1/3; walk 6 / gallop 8.1 m/s; charge, shield block (ricochet every second block), chest core windows, ground smash, grab and throw of its own drones, rubble hurl, called drones (2 every 16 s, at most 4, die with it), shoulder bash, enrage at the last third. Uses the Hardlight Juggernaut model if one exists in the project (else the closest kit stand-in, said so). Tells read (red rings, tethers). The Uplink run becomes: splice 3, hack, boss lands, kill the boss and hold the zone, extract (as the GDD orders it). `SoUplinkCheck` passes end to end (it may use god mode and a scripted kill). | new `Runtime/SoJuggernaut*.cs`, `Runtime/SoUplinkMission.cs`, `Editor/SoUplinkCheck.cs`, `Editor/SoUplinkScene.cs` (wiring) | boss fight plays in Play; check passes |
+| U-2 | **Breaker armed.** The Breaker frame gets its kit from the GDD: the light gun with heat, and the heavy arm on the timing ring (ATB 6 s, ring 1.0 s, Perfect ±0.086, Good ±0.31, auto Miss at 1.31; the Breaker's starter heavy and its graded effect, e.g. pile-bunker knockback 19/6/0 m). Bell-E keeps its rocket lock. | new `Runtime/SoBreakerArms*.cs`, small hooks in `SoFrames.cs` | F5 to Breaker, fire light and heavy, grades land |
+| U-3 | **Game HUD** for the Uplink scene, replacing the lab HUD there: bars (ARMOUR, HEAT) top left with effect chips; objective strip with relay pips and one line (no distances); scrap counter; beam labels and edge arrows; Krew Ears radar; hold-E key cap, fill ring on pad and reticle, quarter clicks, stamps (SPLICED, HACKED, CRACKED, FIXED); toasts; boss bar with name and phase pips; cursor ring (heat left arc, heavy ATB right arc) per frame, Breaker heavy ring; EXTRACT ▸ ENTER stamp; receipt and MECH DESTROYED cards. Fonts Bangers and Patrick Hand SC (OFL, add under `unity/Assets/SailOut/Fonts/`). Reads mission, boss, frame state; owns no rules. | new `Runtime/SoGameHud*.cs`, `Fonts/` | every Uplink moment shows its UI |
+| U-4 | **God mode and QA playthrough.** Console `god` (no damage), then a playtester run of the whole Uplink (Bell-E or Breaker) recorded to mp4. | `SoCommands.cs` (god), recording script | an mp4 of drop to extract |
+
+Order: U-1, U-2, U-3 in parallel on the one SailOut Editor (flock for Play and builds), then U-4.
