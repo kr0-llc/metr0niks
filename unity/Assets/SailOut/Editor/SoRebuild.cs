@@ -420,6 +420,7 @@ namespace SailOut.EditorTools
             AddEdges(root);   // far ring, ToneHoloAds, TameWater (PinGlow), the wide city floor
             LightAds();       // PinGlow for every Advert* poster
             SoDressNorth.Run(root);    // C-2 north band, slum detour and avenue north street frontage (Dress/SoDressNorth.cs), before the ground dress so its graffiti finds the new walls
+            SoDressGate1.Run(root);    // C-3 slum gate frame, State screens, transit hub kiosk and seam blocks (Dress/SoDressGate1.cs), before the ground dress
             SoDressGround.Run(root);   // A-5 floors, A-6 sign, C-8 ground detail (new Dress/SoDressGround.cs), before Slim so it merges
             SoDressOverpass.Run(root);   // C-6 overpass dress (Dress/SoDressOverpass.cs), before Slim so it merges
             SoDressGate2.Run(root);   // C-4 corporate gate and row-start frontage (Dress/SoDressGate2.cs), before Slim so it merges
