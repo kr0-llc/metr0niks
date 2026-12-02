@@ -3192,7 +3192,8 @@
       ],
       "from": "Design minimap radar widget",
       "added": "2026-12-02",
-      "status": "open"
+      "status": "answered",
+      "answer": "kr0 2026-12-02 (design thread): looks good, add it and push to main, test on main. Option B Krew Ears with building outlines and a centre pulse; radar bottom right, bars bottom left, Netsight powers strip under the bars. Size to be confirmed in play (drawn about 285 px at 1080p)."
     },
     {
       "id": "q-cam-patrol-edges",
