@@ -34,12 +34,12 @@ namespace SailOut.Foundry
         {
             ["Slate"] = Hex("3a3f45"), ["Stone"] = Hex("7b7e82"), ["Rust"] = Hex("d2691e"), ["Ochre"] = Hex("f2a94a"), ["AwnRed"] = Hex("b3231f"),
             ["Podium"] = Hex("1e2024"), ["Deck"] = Hex("34363a"), ["Lane"] = Hex("5a5c5f"), ["Pave"] = Hex("5a5c5f"),
-            ["Rail"] = Hex("4a4d52"), ["PadPaint"] = Hex("ff4f9a"), ["Indigo"] = Hex("3b3f7a"),
+            ["Rail"] = Hex("4a4d52"), ["Floor"] = Hex("8a8c90"), ["PadPaint"] = Hex("ff4f9a"), ["Indigo"] = Hex("3b3f7a"),
         };
         static Color Hex(string h) => new Color(Convert.ToInt32(h.Substring(0, 2), 16) / 255f, Convert.ToInt32(h.Substring(2, 2), 16) / 255f, Convert.ToInt32(h.Substring(4, 2), 16) / 255f);
 
         // ---- V4 night look (plan 3.0 / 3.9): all tuning is here. Intensities are URP's inverse-square units: a pole light 11 m up reaches the lane at about I / 120.
-        const int MaxLights = 48;                         // realtime point lights, the moon not counted; all of them shadowless (about 45 are made)
+        const int MaxLights = 150;                        // realtime point lights, the moon not counted; all of them shadowless (about 45 are made)
         static readonly Color SodiumColour = Hex("ffa23a"), MoltenColour = Hex("ff6a14"), MoonColour = Hex("a0b0c8");   // moon: bluer grey, so shadows read cool against the orange
         const float PoleSpacing = 40f, PoleHeight = 11f, PoleSide = 11f, PoleRange = 55f, PoleIntensity = 120f;   // Convoy-route lamps, one side of the lane: each pole lights ~40 m along the lane
         const float PoleFillRange = 30f, PoleFillIntensity = 40f; const int PoleFillEvery = 3;                  // smaller warm fill at the head of every third pole (light budget)
@@ -73,7 +73,7 @@ namespace SailOut.Foundry
         [Serializable] class LStation { public string station, prefab, note; public float x, z, w; }
         [Serializable] class LHall { public float[] rect; }
         [Serializable] class LWarWorks { public LHall hall; public LStation[] stations; }
-        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; }
+        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; public LEnclosure[] enclosures; }
 
         static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         static Dictionary<string, string> _pieces;
@@ -111,9 +111,10 @@ namespace SailOut.Foundry
             var spawn = new GameObject("SailOut Spawn");   // Bell-E drops at the insertion and heads east along the Convoy road
             spawn.transform.SetPositionAndRotation(new Vector3(lay.insert.x, 1f, lay.insert.z), Quaternion.Euler(0f, 90f, 0f));
             var lit = Lighting(root.transform, lay);
+            var enclRoot = Sub("Enclosures"); var enclNote = BuildEnclosures(lay, enclRoot);
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
-            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
+            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
                 foreach (var tr in t.GetComponentsInChildren<Transform>(true))
                 {
                     if (tr.GetComponentInChildren<Animator>(true) || tr.GetComponentInChildren<SkinnedMeshRenderer>(true)) continue;
@@ -122,7 +123,7 @@ namespace SailOut.Foundry
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
@@ -401,7 +402,7 @@ namespace SailOut.Foundry
         }
 
         // ---- V4 night look (plan 3.0): warm dark ambient, haze, a dim moon, sodium lamps along the Convoy route, red work lights, molten fires, smoke
-        static Transform _lightsRoot; static int _lights;
+        static Transform _lightsRoot; static int _lights; static Material _flameMat, _discMat;
         static Light Lamp(string name, float x, float y, float z, Color c, float range, float intensity)
         {
             if (_lights >= MaxLights) return null;
@@ -493,7 +494,7 @@ namespace SailOut.Foundry
             foreach (var d in new[] { new Vector2(660, 470), new Vector2(780, 470), new Vector2(660, 570), new Vector2(780, 570) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
             foreach (var d in new[] { new Vector2(120, 643), new Vector2(570, 565), new Vector2(1040, 780) }) Lamp("deck lamp " + d, d.x, 14f, d.y, SodiumColour, 60f, 350f);
             // molten fire groups: stove platform, furnace, both cooling towers, the slag pit
-            var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f);
+            var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f); _flameMat = flameMat; _discMat = discMat;
             Fire("stove", new Vector3(320f, 8f, 280f), 1f, flameMat, discMat); Fire("furnace", new Vector3(360f, 16f, 354f), 1.3f, flameMat, discMat);
             Fire("cooling tower a", new Vector3(960f, 0f, 660f), 1f, flameMat, discMat); Fire("cooling tower b", new Vector3(1120f, 0f, 660f), 1f, flameMat, discMat);
             Fire("slag pit", new Vector3(807f, -15f, 115f), 1.6f, flameMat, discMat);
@@ -534,7 +535,7 @@ namespace SailOut.Foundry
         {
             ["Slate"] = T("Concrete_panel_color", 10f, "d0d4da"), ["Stone"] = T("Concrete_basic_color", 10f, "ffffff"), ["Rust"] = T("Rust_panel_color", 6f, "ffffff"),
             ["Ochre"] = T("Yellow_panel_color", 6f, "e8d8b8"), ["Deck"] = T("Metal_panel_main_color", 6f, "c0c0c0"), ["Podium"] = T("dark_grey_color", 6f, "ffffff"),
-            ["Rail"] = T("Metal_panel_main_color", 6f, "c0c0c0"), ["Lane"] = T("Concrete_floor_color", 10f, "b0b0b0"), ["Pave"] = T("Concrete_floor_color", 10f, "b0b0b0"),
+            ["Rail"] = T("Metal_panel_main_color", 6f, "c0c0c0"), ["Lane"] = T("dark_concrete_color", 8f, "b8b8b8"), ["Pave"] = T("dark_concrete_color", 8f, "b8b8b8"), ["Floor"] = T("Concrete_floor_color", 14f, "d8d8d8"),   // the lane is asphalt (no joint grid); only indoors, where it reads as slabs, does the pack's slab-jointed floor show
             ["AwnRed"] = T("Rust_panel_color", 6f, "ffffff"), ["Indigo"] = T("Metal_panel_large_color", 6f, "b0b0d8"),
         };
 
