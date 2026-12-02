@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Metr0niks.Sandbox
 {
-    public enum WorldKind { Arena, OpenArena, Undercity, Authored, SailOutScene, SailOutLevel, Pending }
+    public enum WorldKind { Arena, OpenArena, Undercity, FirstLight, Authored, SailOutScene, SailOutLevel, Pending }
 
     /// One thing the World tab can load. Disabled is the reason it cannot be picked now (null = pickable).
     public sealed class WorldEntry
@@ -36,7 +36,6 @@ namespace Metr0niks.Sandbox
         public const string SailOutLab = "Assets/SailOut/Scenes/SailOutLab.unity", SailOutUplink = "Assets/SailOut/Scenes/SailOutUplink.unity";
         /// The contract with SailOut: the Sandbox writes the picked level's name here (Editor SessionState), then loads SailOutLab; SailOut's SoLevels reads it on Start and clears it.
         public const string SailOutLevelKey = "metr0niks.sandbox.sailoutLevel";
-        public const string FirstLightNote = "needs map loading from the First Light work";
         public const string GroupHardlight = "Hardlight", GroupSailOut = "SailOut";
 
         public static string Title(string map)
@@ -50,7 +49,7 @@ namespace Metr0niks.Sandbox
         }
 
         /// A map file the current code can load: the Undercity, or a Foundry kit map (District.FoundryMapName takes it).
-        public static WorldKind? LoadableKind(string map) => map == "undercity" ? WorldKind.Undercity : map.StartsWith("foundry", StringComparison.Ordinal) ? WorldKind.Authored : (WorldKind?)null;
+        public static WorldKind? LoadableKind(string map) => map == "undercity" ? WorldKind.Undercity : map == "firstlight" ? WorldKind.FirstLight : map.StartsWith("foundry", StringComparison.Ordinal) ? WorldKind.Authored : (WorldKind?)null;
 
         public static List<WorldEntry> Worlds(string mapsDir = MapsDir, string sailoutLevels = SailOutLevelsFile, Func<string, bool> sceneExists = null)
         {
@@ -61,17 +60,13 @@ namespace Metr0niks.Sandbox
             var maps = new List<string>();
             if (Directory.Exists(mapsDir)) foreach (var f in Directory.GetFiles(mapsDir, "*.json")) maps.Add(Path.GetFileNameWithoutExtension(f));
             maps.Sort(StringComparer.Ordinal);
-            bool lit = false;
             foreach (var m in maps)
             {
                 if (m == "example") continue;
-                bool fl = m.StartsWith("firstlight", StringComparison.Ordinal);
-                if (fl) lit = true;
                 var k = LoadableKind(m);
                 l.Add(new WorldEntry { Label = m == "firstlight" ? "First Light" : Title(m), Id = m, Group = GroupHardlight, Map = m, Kind = k ?? WorldKind.Pending,
-                    Disabled = k.HasValue ? null : fl ? FirstLightNote : "no map loader for this file yet" });
+                    Disabled = k.HasValue ? null : "no map loader for this file yet" });
             }
-            if (!lit) l.Add(new WorldEntry { Label = "First Light", Id = "firstlight", Group = GroupHardlight, Kind = WorldKind.Pending, Disabled = FirstLightNote });
 
             // SailOut: the two direct scenes, then every level SailOut lists as data (no reference to its code)
             l.Add(Scene("SailOut Lab", SailOutLab, sceneExists)); l.Add(Scene("SailOut Uplink", SailOutUplink, sceneExists));
@@ -115,6 +110,7 @@ namespace Metr0niks.Sandbox
             {
                 case WorldKind.Arena: case WorldKind.OpenArena: return "the arena has no mission sites: use Walk and the Spawn tab";
                 case WorldKind.Undercity: return m.Kind == RaidKind.Strike || m.Kind == RaidKind.Convoy ? "needs the Foundry's mission sites" : null;
+                case WorldKind.FirstLight: return m.Warden || m.Kind != RaidKind.Liberation ? "First Light is the Liberation mission: use Walk or Liberation" : null;
                 case WorldKind.Authored: return m.Kind == RaidKind.Liberation ? "this map has no Liberation zone" : null;
                 default: return "not a Hardlight map";
             }
@@ -125,6 +121,7 @@ namespace Metr0niks.Sandbox
             switch (w.Kind)
             {
                 case WorldKind.Arena: case WorldKind.OpenArena: return new RaidSpec { Profile = ProfileId.Arena, Alert = level };
+                case WorldKind.FirstLight: return RaidSpec.FirstLightMission(level);   // Walk is the same map with its State asleep (Dev.Freeze in Begin)
                 case WorldKind.Authored:
                     if (m.Walk) return RaidSpec.Convoy(level);   // the same map, asleep
                     if (m.Warden || m.Kind == RaidKind.Uplink) return Hardlight.Runtime.OpFlow.FoundryUplink(level);
