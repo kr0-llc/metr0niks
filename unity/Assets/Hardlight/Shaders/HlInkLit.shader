@@ -132,7 +132,7 @@ Shader "Hardlight/InkLit"
             float _InkNetsight;
             float4 _HlWet;          // Undercity wet street (S3, HlNightPools): x on, y the floor the mech last stood on (only the hologram smear reads it; no light switches on the mech's height), z source count, w strength (the night blend)
             float4 _HlWetCam;       // xyz the camera position, w how much the camera faces the plaza (the hologram's lobe)
-            float4 _HlWetK;         // S3 close: x the hologram's red streak in puddles (default 1), y the thin rim on one puddle in four (default 0)
+            float4 _HlWetK;         // shader pass 2026-12-02: w the cold sheen strength (0 off, the A/B). S3 close: x the hologram's red streak in puddles (default 1), y the thin rim on one puddle in four (default 0)
             float4 _HlLamp[8];      // the nearest lamp heads to the focus: xyz position, w the fade level 0..1 (a warm pool on the road under it and on the wall beside it)
             float4 _HlLampF[8];     // x the lamp's foot height (its road pool lights only the surface near it)
             float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
@@ -140,6 +140,7 @@ Shader "Hardlight/InkLit"
             float4 _HlWetPos[32];   // a lit source: xyz its foot on the street, w its lobe length (m)
             float4 _HlWetCol[32];   // rgb its colour, a the lobe's half width (m)
             float4 _HlStreetNightTint;   // dev knob: rgb tint of the Undercity street at full night, w 1 to use it (0: the built-in)
+            float _HlRimCyan;       // shader pass 2026-12-02: 1 = crew mechs (_SkinRim on) get a thin cyan outer rim as night comes in (LookProfile.RimCyan)
             float _HlNightBlend;    // 0..1 global night blend (S3 sets it; unset is 0)
             float _HlNoWin;         // Foundry 2 (DistrictView.Init): 1 = the old day window cells are off on plain walls
             float _HlSmogFog;       // `look smog` (Foundry only, HlLook): extra built-in fog share on the flat look; 0 = today
@@ -589,7 +590,7 @@ Shader "Hardlight/InkLit"
                     // water reads DARKER than the road; its brightness is only what it reflects (the spill, the lamps, the hologram). The road outside is untouched.
                     // uclook fix1: on a podium, a deck or a roof (above the street's 2 m) the same patches read as leopard camouflage on a big flat slab: there they are a soft hint of wet (30%)
                     float puddleK = 1.0 - 0.7 * smoothstep(2.0, 6.0, ws.y);
-                    c *= lerp(1.0, 0.84, puddle * _HlWet.w * puddleK);
+                    c *= lerp(1.0, 0.84 - 0.10 * saturate(_HlWetK.w), puddle * _HlWet.w * puddleK);   // water is darker than the road (0.74 with the sheen on, so the sheen has something to lift)
                     if (_HlWetK.y > 0.001)
                     {
                         float2 toC = _HlWetCam.xz - ws.xz; toC = toC / max(length(toC), 0.5);
@@ -656,6 +657,15 @@ Shader "Hardlight/InkLit"
                     wetAdd *= lerp(1.0, wetMask, 0.55);   // the spill and the pools show everywhere, the smears most in puddles
                     wetAdd *= min(1.0, 0.75 / max(max(wetAdd.r, max(wetAdd.g, wetAdd.b)), 0.001));   // a hard cap on the summed term, hue kept: stacked sources never blow out to white
                     c += wetAdd * _HlWet.w;
+                    // shader pass 2026-12-02 (wet sheen): a wet street throws back the cold night sky at a grazing angle, so the whole road reads wet without rain, most in the puddles and
+                    // growing with distance from the lens (Fresnel on the view angle). Bible "wet street highlight" cold grey #8a94a3. No texture, no pass; a few ALU on up-facing world surfaces only.
+                    if (_HlWetK.w > 0.001)
+                    {
+                        float vy = saturate((_WorldSpaceCameraPos.y - ws.y) / max(distance(_WorldSpaceCameraPos, ws), 0.5));   // sine of the view elevation: 1 straight down, 0 at the horizon
+                        float grz = pow(1.0 - vy, 2.5);
+                        float dry = lerp(0.22, 1.0, puddle);                                                                    // the whole road holds a little; puddles hold it all
+                        c += float3(0.25, 0.30, 0.38) * (grz * dry * puddleK * _HlWetK.w * _HlWet.w * (1.0 - smoothstep(70.0, 135.0, distC)));
+                    }
                 }
 
                 // a warm pool on the wall beside each of the nearest lamp heads (world walls only)
@@ -696,6 +706,8 @@ Shader "Hardlight/InkLit"
                     // mech skin: a hard-edged rim in the pilot's colour (a drawn neon edge, two steps, not a soft glow)
                     float fr = 1.0 - saturate(dot(n, normalize(_WorldSpaceCameraPos - ws)));
                     c += _SkinTag.rgb * _SkinRim * (smoothstep(0.62, 0.7, fr) * 0.6 + smoothstep(0.82, 0.88, fr) * 0.6);
+                    // bible: crew rim cyan (#38e1ff). Crew skins only (_SkinLight alpha 1; the government orb also uses _SkinRim and must never go cyan). One hard outer step in cyan at night, over the pilot-colour steps, so a mech still reads as one colour block with a cool edge against the warm street
+                    c = lerp(c, float3(0.22, 0.88, 1.0), smoothstep(0.78, 0.84, fr) * 0.6 * _HlRimCyan * step(0.5, _SkinLight.a) * saturate(max(_HlNightBlend, _HlNeon.x)));
                 }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
                 c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35 + _HlSmogFog) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range

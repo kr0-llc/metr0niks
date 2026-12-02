@@ -160,6 +160,16 @@ namespace Hardlight.Runtime.Feel
             BloomThreshold = UcBloomThreshold, BloomIntensity = UcBloomIntensity, BloomScatter = UcBloomScatter, BloomTint = HlNeonPost.BloomTint, LutWeight = UcLut,
             PostExposure = UcExposure, ContrastAdd = UcContrast, LutKind = 1, FlatShadow = new Color(0.44f, 0.60f, 0.66f, 1f),
         };
+        /// Shader pass 2026-12-02: the Undercity night's shadow leans indigo (bible night wash #5a5f8a) instead of teal: the tint (0.30, 0.42, 0.52) times (1.03, 0.90, 1.12) is (0.31, 0.38, 0.58),
+        /// weighted by how far the look is into the Undercity night (LutWeight over UcLut), so day and dusk keep their own tint. `look indigo off` is the old teal (the A/B). Pure, tested.
+        public static readonly Vector3 UcIndigoShift = new Vector3(1.03f, 0.90f, 1.12f);
+        public static Color IndigoShadow(in LookValues v)
+        {
+            if (!LookProfile.Indigo || v.LutKind != 1) return v.ShadowTint;
+            float w = Mathf.Clamp01(v.LutWeight / UcLut);
+            var c = v.ShadowTint;
+            return new Color(Mathf.Min(1f, c.r * Mathf.Lerp(1f, UcIndigoShift.x, w)), Mathf.Min(1f, c.g * Mathf.Lerp(1f, UcIndigoShift.y, w)), Mathf.Min(1f, c.b * Mathf.Lerp(1f, UcIndigoShift.z, w)), c.a);
+        }
         public const float UcLut = 0.85f, UcBloomThreshold = 1.2f, UcBloomIntensity = 2.6f, UcBloomScatter = 0.7f, UcExposure = 0f, UcContrast = 6f;
 
         public static readonly LookValues Day = new LookValues
@@ -212,11 +222,12 @@ namespace Hardlight.Runtime.Feel
         Light[] dirLights; Volume vol;
         float appliedT = -1f;
         const float MinStep = 1f / 4096f;   // the shown blend may lag the true one by under 2.4e-4 (not a pure function at that scale; invisible)
-        static readonly int KitNearDimId = Shader.PropertyToID("_HlKitNearDim"), SkyTId = Shader.PropertyToID("_HlSkyT"), NightBlendId = Shader.PropertyToID("_HlNightBlend");
+        static readonly int KitNearDimId = Shader.PropertyToID("_HlKitNearDim"), SkyTId = Shader.PropertyToID("_HlSkyT"), NightBlendId = Shader.PropertyToID("_HlNightBlend"), RimCyanId = Shader.PropertyToID("_HlRimCyan");
 
         public void ApplyAt(float t, bool full)
         {
             T = t; appliedT = t;
+            Shader.SetGlobalFloat(RimCyanId, LookProfile.RimCyan ? 1f : 0f);   // shader pass 2026-12-02: the crew's cyan night rim (HlInkLit), 0 off
             Shader.SetGlobalFloat(NightBlendId, t);   // S5's kit shader reads it for lit windows (0 by day, 1 at full night)
             bool foundryNow = HlFogRules.IsFoundry(runner != null ? runner.Raid : null);
             bool ucNow = HlFogRules.UndercityLook(runner != null ? runner.Raid : null);
@@ -241,7 +252,7 @@ namespace Hardlight.Runtime.Feel
                 if (ink != null)
                 {
                     ink.skyTop = v.SkyTop.linear; ink.skyBottom = v.SkyBottom.linear;
-                    if (v.Facade) { ink.shadowTint = v.ShadowTint.linear; ink.paperTint = v.PaperTint; }
+                    if (v.Facade) { ink.shadowTint = IndigoShadow(v).linear; ink.paperTint = v.PaperTint; }
                     ink.Apply();
                 }
                 if (v.Facade) Shader.SetGlobalVector(GradeId, v.Grade);

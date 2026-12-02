@@ -82,6 +82,14 @@ namespace Hardlight.Runtime.Dressing
         public static bool Wet = true;
         /// Puddle extras (S3 close): the hologram's red as a thin broken streak inside puddles (default 1; 0 leaves only the smear on the road) and a thin irregular rim on one puddle in four (default 0, off).
         public static float WetHolo = 1f, WetRim = 0f;
+        // Shader pass 2026-12-02 (tech-artist, kr0 desk reply on cae6afa0 and 13cc2d90; feedback/synthetic/tech-artist/2026-12-02-shader-critique.md). View only; each its own A/B
+        // (`look wetsheen|indigo|rimcyan on|off`; not in Names; `look new` restores these defaults, `look old` turns them off).
+        /// 1: the cold wet-street sheen (HlInkLit, _HlWetK.w): the road throws back the night sky at a grazing angle, puddles most, and puddles read darker. Night only.
+        public static bool WetSheen = true;
+        /// 2: the Undercity night's shadow tint leans indigo (bible night wash #5a5f8a) instead of teal (HlLook.UndercityNight.ShadowTint).
+        public static bool Indigo = true;
+        /// 3: crew mechs get a thin cyan outer rim at night (bible: crew rim cyan), over the pilot-colour rim (HlInkLit _HlRimCyan).
+        public static bool RimCyan = true;
         // V3 floor (kr0's web playtest: "the floor is monotone and messy"): the Undercity band's street laid out by UndercityFloor (paver
         // sidewalks and kerb stones, centre-line paint, crossings, manhole covers, drains, squared patches) instead of the scattered marks.
         // `look ucfloor on|off`, on by default; off is the floor as before (the A/B). Not in Names, like undercity.
@@ -254,6 +262,9 @@ namespace Hardlight.Runtime.Dressing
                 case "fog": return Fog;
                 case "smog": return Smog;
                 case "uclanewires": return UcLaneWires;
+                case "wetsheen": return WetSheen;
+                case "indigo": return Indigo;
+                case "rimcyan": return RimCyan;
                 case "crewpool": return CrewPool;
                 case "ucpodium": return UcPodium;
                 case "ucsafered": return UcSafeRed;
@@ -312,6 +323,9 @@ namespace Hardlight.Runtime.Dressing
                 case "fog": Fog = on; break;
                 case "smog": Smog = on; break;
                 case "uclanewires": UcLaneWires = on; break;
+                case "wetsheen": WetSheen = on; break;
+                case "indigo": Indigo = on; break;
+                case "rimcyan": RimCyan = on; break;
                 case "crewpool": CrewPool = on; break;
                 case "ucpodium": UcPodium = on; break;
                 case "ucsafered": UcSafeRed = on; break;
@@ -388,6 +402,8 @@ namespace Hardlight.Runtime.Dressing
             bool any = NightSwitch != mode || Decals != on || SignRule != on || StateSkin != on || Kinds != on || Neon != on || Boards != on || Props != on || Cel != on || Facade != on || SignWords != on || Roofs != on || Rain || RainSet || Fog != on || BoardWords || LowQuality || Kit != on || !KitWarm || !Heroes || Smoke != on || Ground != on || Undercity != on || UcKit != on || UcHousing || UcBldg != on || Fade != on || UcFloor != on || Smog || UcLaneWires != on || CrewPool != on || UcPodium != on || UcSafeRed != on || CoverTone != on || UcWinDim || UcHolos != on || HoloCanon != on || AdPics != on || AdMotion != on || AdPirate || AdFace != on || WashSrc != on || LineNear != on || OrbRed != on || LensNear != on || BossLift != on || HudKeep != on || HoloStreet || HoloCap != on || AdRead != on || Feel.HlLook.WorldLineWeight != lw;
             if (on && StateFleet != 2) { StateFleet = 2; any = true; }   // look new is the defaults, the family included
             NightSwitch = mode; FixedBlend = 0f; Decals = SignRule = StateSkin = Kinds = Neon = Boards = Props = Cel = Facade = SignWords = Roofs = on; Rain = false; RainSet = false; Fog = on; BoardWords = false; LowQuality = false; Kit = on; KitWarm = true; Heroes = true; Smoke = on; Ground = on; Undercity = on; UcKit = on; UcHousing = false; UcBldg = on; Fade = on; UcFloor = on; Wet = true; Smog = false;
+            if (WetSheen != on || Indigo != on || RimCyan != on) any = true;
+            WetSheen = Indigo = RimCyan = on;
             UcLaneWires = CrewPool = UcPodium = UcSafeRed = CoverTone = on; UcWinDim = false;   // the District 1 pass: look new is its defaults (ucwindim off), look old all off
             UcHolos = HoloCanon = AdPics = AdMotion = AdFace = WashSrc = LineNear = on; AdPirate = false;   // the holograms and ads pass: look new is its defaults (adpirate off), look old all off
             OrbRed = LensNear = BossLift = HudKeep = HoloCap = AdRead = on; HoloStreet = false;   // the polish round's P3 look: look new is its defaults (holostreet off), look old all off
