@@ -40,9 +40,19 @@ export function fireFromEnv(env, fetchImpl = globalThis.fetch) {
   };
 }
 
+// Copies review/marks.json into the store: new marks are added, and for a mark already there (same text and time) the crew's `done` and
+// `done_note` follow the file, so a thread that acts on a mark and records it in git shows on the desk (the store alone never learns it).
 export function seedMarks(root, store) {
   const f = path.join(root, 'review/marks.json');
-  return fs.existsSync(f) ? store.seed('marks', JSON.parse(fs.readFileSync(f, 'utf8')).marks || {}) : 0;
+  if (!fs.existsSync(f)) return 0;
+  const file = JSON.parse(fs.readFileSync(f, 'utf8')).marks || {};
+  let n = store.seed('marks', file);
+  const have = store.list('marks').docs;
+  for (const [id, m] of Object.entries(file)) {
+    const cur = have[id];
+    if (cur && cur.at === m.at && cur.mark === m.mark && cur.note === m.note && (!!cur.done !== !!m.done || (cur.done_note || '') !== (m.done_note || ''))) { store.update('marks', id, { done: !!m.done, done_note: m.done_note || '' }); n++; }
+  }
+  return n;
 }
 
 // A routed submission (status received in its file on main) updates the store, so the page shows it.

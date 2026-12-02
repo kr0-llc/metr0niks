@@ -289,6 +289,9 @@ try {
   assert.throws(() => st.set('drafts', 'big', { x: 'y'.repeat(300e3) }), /too large/); n++;
   st.delete('drafts', 'q-a'); ok(st.get('drafts', 'q-a') === undefined, 'store: delete');
   ok(seedMarks(clone, createStore(path.join(tmp, 'data/db2.json'))) === 1, 'seedMarks copies review/marks.json into the store');
+  { const s2 = createStore(path.join(tmp, 'data/db2b.json')); seedMarks(clone, s2);
+    const old = s2.get('marks', 'q-old'); fs.writeFileSync(path.join(clone, 'review/marks.json'), JSON.stringify({ marks: { 'q-old': { ...old, done: true, done_note: 'acted' } } }));
+    seedMarks(clone, s2); ok(s2.get('marks', 'q-old').done === true && s2.get('marks', 'q-old').done_note === 'acted', 'seedMarks: a crew done flag in git reaches the store'); sh(clone, 'checkout', '--', 'review/marks.json'); }
 
   // Submit: transcribe, commit, push (with one rejected push re-applied), idempotent, and the failure paths
   const store = createStore(path.join(tmp, 'data/db3.json'));
