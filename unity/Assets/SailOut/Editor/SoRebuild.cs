@@ -423,6 +423,9 @@ namespace SailOut.EditorTools
             SoDressGround.Run(root);   // A-5 floors, A-6 sign, C-8 ground detail (new Dress/SoDressGround.cs), before Slim so it merges
             SoDressOverpass.Run(root);   // C-6 overpass dress (Dress/SoDressOverpass.cs), before Slim so it merges
             SoDressGate2.Run(root);   // C-4 corporate gate and row-start frontage (Dress/SoDressGate2.cs), before Slim so it merges
+            SoDressForecourt.Run(root);   // C-5 State forecourt at the podium link road's end (Dress/SoDressForecourt.cs), before Slim so it merges
+            SoDressPodium.Run(root);   // C-7 podium underwall, east lot blocks (the vault compound is built by AddVaults) (Dress/SoDressPodium.cs), before Slim so it merges
+            SoDressSkyline.Run(root);   // C-11 State tower behind the podium and a crown tower on the row (Dress/SoDressSkyline.cs), before Slim so it merges
             SoDressTraffic.Run(root);   // C-10 lane ends (garage mouths, loops), air lanes to the far ring, flying train, freight line (Dress/SoDressTraffic.cs)
             Slim(root);       // fewer draws (the merge would swallow the vault gates and cameras, so they come after it)
             AddVaults(root);  // V-1: four State vaults with their cameras
@@ -1086,8 +1089,7 @@ namespace SailOut.EditorTools
                 var vt = new GameObject(v.name).transform; vt.SetParent(group); vt.SetPositionAndRotation(door, Quaternion.LookRotation(fwd, Vector3.up));
                 if (v.name.EndsWith("podium"))   // the free-standing block: 16 m wide, 10 deep, 7 tall, its face on the door plane
                 {
-                    VProp(vt, PrimitiveType.Cube, "Block", new Vector3(0, 3.5f, -5f), new Vector3(16f, 7f, 10f), concrete);
-                    VProp(vt, PrimitiveType.Cube, "Block cap", new Vector3(0, 7.2f, -5f), new Vector3(16.6f, 0.5f, 10.6f), steel);
+                    SoDressPodium.VaultCompound(vt, steel);   // C-7: a kit compound (CityWalls back wall and wings, lamps) in place of the concrete box
                 }
                 if (gate)
                 {
