@@ -189,7 +189,7 @@ namespace Hardlight.Sim
                         flAllHot = true;
                         foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) e.PatrolHot = true;
                     }
-                    if (LibCamsLeft == 0 && FlDronesLeft == 0) flClear();
+                    if (LibCamsLeft == 0) flClear();   // kr0 2026-12-02: the hunt ends on the six cameras; the patrol drones do not gate it, what is left lifts off unpaid
                     break;
             }
         }
@@ -205,7 +205,7 @@ namespace Hardlight.Sim
         // The hunt is cleared: the waves officially start (updateLiberation calls wave 1 on the first zone entry or LibTune.StartAfter later).
         void flClear()
         {
-            foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind != EnemyKind.Drone) { e.Alive = false; e.Hp = 0; Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z); }   // the beat walkers and the hunt's snipers belong to the hunt: they lift off unpaid
+            foreach (var e in Enemies) if (e.Alive && e.Patrol > 0) { e.Alive = false; e.Hp = 0; Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z); }   // the beat walkers and the hunt's snipers belong to the hunt: they lift off unpaid
             Emit(HlEv.FlHuntCleared, FlCamsTotal, FlDronesTotal, LibX, LibY, LibZ);
             FlHuntClearedTick = Tick;
             flEnter(FlPhase.Waves);

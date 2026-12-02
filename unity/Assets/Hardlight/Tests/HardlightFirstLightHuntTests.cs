@@ -46,6 +46,21 @@ namespace Hardlight.Tests
             Assert.AreEqual(RaidKind.Liberation, s.Kind); Assert.IsTrue(s.FirstLight); Assert.IsFalse(s.Tutorial);
         }
 
+        [Test] public void TheHunt_EndsOnTheSixthCamera_WithPatrolDronesStillAlive()   // kr0 2026-12-02: "destroyed all the cameras and nothing happened"
+        {
+            foreach (int seed in new[] { 77, 4, 463827115 })
+            {
+                var r = Hunt(seed); Run(r, 0.2f);
+                Assert.AreEqual(FlPhase.Hunt, r.FlPhase);
+                r.DevLibCamBreak(-1);
+                Run(r, 1f);
+                Assert.AreEqual(0, r.FlCamsLeft, "seed " + seed);
+                Run(r, 0.5f);
+                Assert.AreEqual(FlPhase.Waves, r.FlPhase, "seed " + seed + ": the hunt cleared though patrol drones were not all down");
+                Assert.AreEqual(0, r.FlDronesLeft, "seed " + seed + ": what patrol is left lifts off");
+            }
+        }
+
         [Test] public void APlainLiberation_RunsNoHunt()
         {
             var r = new Raid(RaidSpec.Liberation(1), 77, 1); r.Dev.God = true; Run(r, 3f);
@@ -268,13 +283,12 @@ namespace Hardlight.Tests
             Run(r, 30f); Assert.IsFalse(r.LibStarted, "past the 12 s a wave waits on"); Assert.AreEqual(0, r.Wave);
         }
 
-        [Test] public void AllSixCameras_WithADroneUp_StartNoWaves()
+        [Test] public void AllSixCameras_WithADroneUp_EndTheHunt_AndTheDronesLiftOff()
         {
             var r = Hunt(); Run(r, 3f);
+            Assert.Greater(r.FlDronesLeft, 0);
             r.DevLibCamBreak(-1, 0); Run(r, 0.1f);
-            Assert.AreEqual(0, r.FlCamsLeft); Assert.Greater(r.FlDronesLeft, 0);
-            Assert.AreEqual(FlPhase.Hunt, r.FlPhase);
-            foreach (var e in Patrols(r)) Assert.IsTrue(e.PatrolHot, "with the last camera down the drones left come for the pilot");
+            Assert.AreEqual(FlPhase.Waves, r.FlPhase); Assert.AreEqual(0, r.FlDronesLeft);
         }
 
         [Test] public void TheLastCameraAndTheLastDrone_ClearTheHunt_AndTheWavesStart()
@@ -288,14 +302,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, Count(ev, HlEv.FlHuntCleared)); Assert.AreEqual(1, Count(ev, HlEv.FlPhase, (int)FlPhase.Waves));
             Run(r, LibTune.StartAfter + 1f);
             Assert.IsTrue(r.LibStarted, "wave 1 is called after the hunt, as after the beats"); Assert.AreEqual(3, r.LibWaveCount);
-        }
-
-        [Test] public void LastDroneDownAfterTheCameras_ClearsTheHuntToo()
-        {
-            var r = Hunt(); Run(r, 3f);
-            r.DevLibCamBreak(-1, 0); Run(r, 0.1f);
-            KillPatrols(r); var ev = Run(r, 0.1f);
-            Assert.AreEqual(FlPhase.Waves, r.FlPhase); Assert.AreEqual(1, Count(ev, HlEv.FlHuntCleared));
         }
 
         [Test] public void BeforeTheHuntIsCleared_NoWaveUnitExists_NoFill_NoPatrol_AndTheAlertClockStandsStill()

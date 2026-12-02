@@ -81,6 +81,8 @@ namespace Hardlight.Runtime.Feel
         public static string SquadLine(int standingCams) => "SQUAD " + SquadSize(standingCams) + " · " + standingCams + (standingCams == 1 ? " CAMERA" : " CAMERAS");
 
         /// The fallback nudge (Dz33's comms line replaces it when the lines file has a VaultNearby line): after the wave, never into it.
+        /// kr0 2026-12-02: First Light's hunt sends the pilot to the vault camera 0 stands by.
+        public const string HuntVaultText = "CHECK THE VAULT · HOLD E AT ITS DOOR";
         public static string NudgeText() => "STATE VAULT NEARBY · CHECK NETSIGHT AFTER THIS WAVE";
         /// GDD-D209, D228: an Uplink raid has no waves to wait out: the fallback names no wave there (waves: false in an Uplink raid).
         public static string NudgeText(bool waves) => waves ? NudgeText() : "STATE VAULT NEARBY · CHECK NETSIGHT";
@@ -336,7 +338,7 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
             for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
             libCamViews.Clear();
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && VaultFeel.WaitForNudge(raid.Spec.Alert, UplinkStageFeel.WaveFree(raid)); tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && !raid.FlOn && VaultFeel.WaitForNudge(raid.Spec.Alert, UplinkStageFeel.WaveFree(raid));   // First Light's hunt names its vault as the pilot nears it (kr0 2026-12-02), not after wave 1 tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();

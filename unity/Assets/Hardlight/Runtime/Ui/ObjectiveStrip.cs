@@ -111,7 +111,7 @@ namespace Hardlight.Runtime.Ui
             switch (r.FlPhase)
             {
                 case FlPhase.Scout: return CheckNetsight;
-                case FlPhase.Hunt: if (!r.LibCamsShown) return CheckNetsight; return r.FlCamsLeft == 0 && r.FlDronesLeft > 0 ? DestroyDrones : DestroyCameras;   // the last camera is down but patrol drones still hold the hunt open: say so (kr0 2026-12-02: "destroyed all the cameras and nothing happened")
+                case FlPhase.Hunt: if (!r.LibCamsShown) return CheckNetsight; return DestroyCameras;  
                 case FlPhase.Waves:
                     if (!r.LibStarted) return SecureArea;
                     if (r.LibHeld) return StateIn;
@@ -124,7 +124,6 @@ namespace Hardlight.Runtime.Ui
 
         /// kr0 2026-12-02: the hunt's line is just DESTROY THE CAMERAS; the six pips under it count the cameras down.
         public const string DestroyCameras = "DESTROY THE CAMERAS";
-        public const string DestroyDrones = "DESTROY THE DRONES";
 
         static string LibLine(Raid r)
         {

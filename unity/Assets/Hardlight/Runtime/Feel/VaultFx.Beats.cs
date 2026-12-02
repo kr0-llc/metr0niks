@@ -166,9 +166,10 @@ namespace Hardlight.Runtime.Feel
             var b = beats.Step(raid, m, free, vaultLine);
             if (b != CommsBeat.None)
             {
-                bool spoke = comms != null && comms.Queue.Lines(b) != null;
+                bool huntVault = b == CommsBeat.VaultNearby && raid.FlOn && raid.FlPhase == FlPhase.Hunt;   // the hunt's own words: check the vault
+                bool spoke = !huntVault && comms != null && comms.Queue.Lines(b) != null;
                 if (spoke) comms.Queue.Push(b, FeelSettings.Reduced);
-                else if (b == CommsBeat.VaultNearby) { Call(VaultFeel.NudgeText(!UplinkStageFeel.WaveFree(raid)), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
+                else if (b == CommsBeat.VaultNearby) { Call(huntVault ? VaultFeel.HuntVaultText : VaultFeel.NudgeText(!UplinkStageFeel.WaveFree(raid)), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
                 if (b == CommsBeat.VaultNearby) { NudgesShown++; nudge.Said(); }
             }
             if (beats.TakeTab()) tabPending = true;
