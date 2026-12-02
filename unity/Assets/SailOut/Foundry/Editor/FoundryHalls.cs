@@ -50,7 +50,7 @@ namespace SailOut.Foundry
             var stripMat = EmissiveMat("HallStrip", Hex("ffd9a0"), 3.2f);
             foreach (var e in lay.enclosures)
             {
-                var root = new GameObject("enclosure " + e.id); root.transform.SetParent(parent);
+                var rootGo = new GameObject("enclosure " + e.id); var root = rootGo.transform; root.SetParent(parent);
                 var r = R4(e.rect); var c = new Vector3(r.center.x, 0f, r.center.y); var rot = Quaternion.Euler(0f, -e.ang, 0f); float yaw = -e.ang;
                 float y0 = e.y0, top = e.y0 + e.h, t = e.t; int boxes = 0; var props = new int[1];
                 Vector3 Wp(float lx, float y, float lz) => c + rot * new Vector3(lx - c.x, 0f, lz - c.z) + Vector3.up * y;   // rect-frame point -> world
