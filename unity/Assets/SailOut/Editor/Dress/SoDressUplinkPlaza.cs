@@ -63,7 +63,7 @@ namespace SailOut.EditorTools
             int north = NorthFrontage(Sub(h, "North frontage"));
             int south = SouthStreet(Sub(h, "South street"));
             int east = StateFrontage(Sub(h, "State frontage"));
-            int band = Band(Sub(h, "Edge band"));
+            int band = Band(Sub(h, "Edge band")) + Ring(Sub(h, "Plaza ring"));
             int lamps = Lights(Sub(h, "Plaza lights"));
             var msg = $"[SailOut] SoDressUplinkPlaza: {ground} ground tiles, {pyl} pylon pieces, {via} viaduct pieces, {north} north, {south} south, {east} State, {band} band props, {lamps} lights";
             Debug.Log(msg); return msg;
@@ -72,9 +72,18 @@ namespace SailOut.EditorTools
         static Transform Sub(Transform h, string name) { var t = new GameObject(name).transform; t.SetParent(h, false); return t; }
         static float R(float x, float z) => new Vector2(x - TX, z - TZ).magnitude;
 
+        // Bounds of the solid meshes only: some kit buildings carry particle systems (smoke, sparks) whose renderer bounds reach far past the
+        // building, and a collider or a frontage line taken from those would swallow the square.
+        static Bounds MeshBounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>().Where(r => r is MeshRenderer || r is SkinnedMeshRenderer).ToArray();
+            if (rs.Length == 0) return BoundsOf(go);
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return b;
+        }
+
         static void Solid(GameObject go, string name = "Block collider")
         {
-            var b = BoundsOf(go);
+            var b = MeshBounds(go);
             var box = new GameObject(name); box.transform.SetParent(go.transform, true); box.transform.position = b.center;
             box.AddComponent<BoxCollider>().size = b.size; box.isStatic = true;
         }
@@ -85,14 +94,14 @@ namespace SailOut.EditorTools
         {
             float yaw = facing.z < -0.5f ? 0f : facing.z > 0.5f ? 180f : facing.x < -0.5f ? 90f : 270f;
             var go = Put(path, parent, 0f, 0f, Top, yaw, scale); if (!go) return null;
-            var b = BoundsOf(go);
-            Vector3 d = Vector3.zero;
+            var b = MeshBounds(go);
+            Vector3 d = new Vector3(0f, Top - b.min.y, 0f);
             if (Mathf.Abs(facing.x) > 0.5f) { d.x = facing.x < 0 ? faceLine - b.min.x : faceLine - b.max.x; d.z = along - b.center.z; }
             else { d.z = facing.z < 0 ? faceLine - b.max.z : faceLine - b.min.z; d.x = along - b.center.x; }
             go.transform.position += d;
             Solid(go);
             Physics.SyncTransforms();
-            return BoundsOf(go);
+            return MeshBounds(go);
         }
 
         // Buildings side by side along a frontage from `from` to `to`, `gap` between them.
@@ -104,7 +113,7 @@ namespace SailOut.EditorTools
             {
                 var (path, sc) = list[k++ % list.Length];
                 var probe = Put(path, parent, 0, 0, Top, alongX ? 0f : 90f, Vector3.one * sc); if (!probe) continue;
-                var pb = BoundsOf(probe); float w = alongX ? pb.size.x : pb.size.z; Object.DestroyImmediate(probe);
+                var pb = MeshBounds(probe); float w = alongX ? pb.size.x : pb.size.z; Object.DestroyImmediate(probe);
                 if (at + w > to + 2f) continue;
                 if (Building(parent, path, facing, faceLine, at + w / 2f, Vector3.one * sc) != null) n++;
                 at += w + gap;
@@ -122,7 +131,7 @@ namespace SailOut.EditorTools
                     var c = new Vector3(x + 5f, 3f, z + 5f);
                     if (ps.Raycast(c, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) && hit.point.y > -1.15f) continue;
                     var t = Put(Ground, parent, x + 5f, z + 5f, -1.1f, 0, null, true); if (!t) continue;
-                    t.transform.position += new Vector3(0f, -1.05f - BoundsOf(t).max.y, 0f); n++;   // top just under the street, as SoRebuild.Fill lays it
+                    t.transform.position += new Vector3(0f, -1.05f - MeshBounds(t).max.y, 0f); n++;   // top just under the street, as SoRebuild.Fill lays it
                 }
             return n;
         }
@@ -143,7 +152,7 @@ namespace SailOut.EditorTools
                     var p = c + tan * s;
                     var col = Put(Beams + "BeamColumn02.prefab", parent, p.x, p.z, Top, faceYaw, new Vector3(1.8f, 6f, 1.8f)); if (!col) continue;
                     col.name = "Pylon";
-                    var b = BoundsOf(col);
+                    var b = MeshBounds(col);
                     var box = new GameObject("SlamPillar"); box.transform.SetParent(col.transform, true); box.transform.position = b.center;
                     box.AddComponent<BoxCollider>().size = b.size; box.isStatic = true;
                     n++;
@@ -152,9 +161,9 @@ namespace SailOut.EditorTools
                 var holo = Put(deg < 180f ? HoloA : HoloC, parent, c.x, c.z, Top + 11f, faceYaw + 180f);
                 if (holo)
                 {
-                    var hb = BoundsOf(holo); float w = Mathf.Max(hb.size.x, hb.size.z);
+                    var hb = MeshBounds(holo); float w = Mathf.Max(hb.size.x, hb.size.z);
                     if (w > 0.1f) holo.transform.localScale = Vector3.one * (7f / w);
-                    hb = BoundsOf(holo); holo.transform.position += new Vector3(c.x - hb.center.x, Top + 11f - hb.min.y, c.z - hb.center.z);
+                    hb = MeshBounds(holo); holo.transform.position += new Vector3(c.x - hb.center.x, Top + 11f - hb.min.y, c.z - hb.center.z);
                     n++;
                 }
                 PointAt(parent, "Pylon light", c + Vector3.up * 16f - dir * 2f, deg < 180f ? Teal : Pink, 26f, 18f);
@@ -162,7 +171,7 @@ namespace SailOut.EditorTools
                 var cab = Put(Cable, parent, 0f, 0f, Top, faceYaw + 90f);
                 if (cab)
                 {
-                    var cb = BoundsOf(cab); float len = Mathf.Max(cb.size.x, cb.size.z); Object.DestroyImmediate(cab);
+                    var cb = MeshBounds(cab); float len = Mathf.Max(cb.size.x, cb.size.z); Object.DestroyImmediate(cab);
                     for (float r = 3f + len / 2f; r < PylonR - 1f; r += len)
                     {
                         var q = new Vector3(TX, 0f, TZ) + dir * r;
@@ -194,8 +203,8 @@ namespace SailOut.EditorTools
             for (float x = 441f; x <= 581f; x += 10f)
             {
                 var t = Put(Beams + "BeamStructure00.prefab", parent, x, ViaZ, Top, 0); if (!t) continue;
-                var b = BoundsOf(t); t.transform.localScale = new Vector3(1f, (ViaBottom - Top) / b.size.y, 1f);
-                b = BoundsOf(t); t.transform.position += new Vector3(x - b.center.x, Top - b.min.y, ViaZ - b.center.z);
+                var b = MeshBounds(t); t.transform.localScale = new Vector3(1f, (ViaBottom - Top) / b.size.y, 1f);
+                b = MeshBounds(t); t.transform.position += new Vector3(x - b.center.x, Top - b.min.y, ViaZ - b.center.z);
                 t.name = "Viaduct pillar"; Solid(t, "Pillar collider"); n++;
             }
             var train = Put(NC + "2_Deco/Underground/Metro Vehicles/METRO_Train.prefab", parent, 487f, ViaZ, ViaBottom + 2.9f, 0); if (train) { n++; Solid(train, "Train collider"); }
@@ -296,6 +305,31 @@ namespace SailOut.EditorTools
             return n;
         }
 
+        // --- the plaza ring: lamp posts on a 44 m circle round the terminal (every 30 degrees, between the pylon diagonals), a low planter
+        // island with a bench in every second gap at 40 m; nothing over 1.5 m but the lamp poles, all beyond the boss's 30 m ---
+        static int Ring(Transform parent)
+        {
+            int n = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = (i * 30f + 15f) * Mathf.Deg2Rad;
+                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                var l = new Vector3(TX, 0f, TZ) + d * 44f;
+                if (l.z > 10f && l.z < 118f && l.x > 446f && l.x < 544f && LampAt(parent, l.x, l.z, Top, TX, TZ, i % 2 == 0 ? Teal : Cool, 18f, 12f, LampTall) != null) n++;
+                if (i % 2 == 1) continue;
+                float b = (i * 30f + 30f) * Mathf.Deg2Rad;
+                var e = new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)); var t = new Vector3(-e.z, 0f, e.x);
+                var c = new Vector3(TX, 0f, TZ) + e * 40f;
+                if (c.z < 12f || c.z > 116f || c.x < 448f || c.x > 542f) continue;
+                float yaw = Mathf.Atan2(t.x, t.z) * Mathf.Rad2Deg;
+                foreach (float s in new[] { -2.2f, 0f, 2.2f })
+                { var q = c + t * s; if (Put(Garden2, parent, q.x, q.z, Top, yaw) != null) n++; }
+                var bq = c - e * 1.8f;
+                if (Put(Furn + "StreetFurniture004.prefab", parent, bq.x, bq.z, Top, yaw + 90f) != null) n++;
+            }
+            return n;
+        }
+
         // --- lights: masts at the floor's corners aimed at the terminal, street lamps on South Street, the viaduct's underside and station ---
         static int Lights(Transform parent)
         {
@@ -303,7 +337,7 @@ namespace SailOut.EditorTools
             foreach (var (x, z) in new[] { (446f, 10f), (544f, 10f), (446f, 118f), (544f, 118f), (466f, 8f), (508f, 8f) })
             {
                 var m = LampAt(parent, x, z, Top, TX, TZ, Cool, 34f, 30f, LampTall);
-                if (m) { m.transform.localScale = Vector3.one * 1.8f; var b = BoundsOf(m); m.transform.position += new Vector3(0, Top - b.min.y, 0); n++; }
+                if (m) { m.transform.localScale = Vector3.one * 1.8f; var b = MeshBounds(m); m.transform.position += new Vector3(0, Top - b.min.y, 0); n++; }
             }
             for (float x = 445f; x < 582f; x += 15f)
             {
