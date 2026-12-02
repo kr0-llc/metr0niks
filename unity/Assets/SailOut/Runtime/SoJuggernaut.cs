@@ -608,7 +608,6 @@ namespace SailOut
             if (Physics.SphereCast(c, Rad * 0.6f, d.normalized, out var w, d.magnitude + Rad * 0.4f, Level, QueryTriggerInteraction.Ignore))
             {
                 clear = false;
-                if (charging) return false;
                 var n = w.normal; n.y = 0f;
                 if (n.sqrMagnitude > 0.01f) d -= Vector3.Project(d, n.normalized);
             }
@@ -618,7 +617,8 @@ namespace SailOut
             q.y = Mathf.MoveTowards(p.y, g.point.y, 12f * dt + 0.2f);
             transform.position = q;
             gait += d.magnitude / (H * 0.55f);
-            return clear;
+            // a charge slides along what it brushes and stops only on a wall it meets head on (it keeps under a third of its speed)
+            return charging ? d.magnitude >= v.magnitude * dt * 0.33f : clear;
         }
 
         Vector3 Floor(Vector3 p)
