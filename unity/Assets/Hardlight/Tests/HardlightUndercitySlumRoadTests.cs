@@ -37,7 +37,7 @@ namespace Hardlight.Tests
                 UndercityFloor.Place(d, seed, p, decals);
                 var kerbs = new List<Vector2>(); foreach (var dc in decals) if (dc.Kind == HlDressing.DecalKind.Kerb) kerbs.Add(new Vector2(dc.Pos.x, dc.Pos.z));
                 int slum = 0;
-                foreach (var r in UndercityFloor.StreetRects())
+                foreach (var r in UndercityFloor.StreetRects("undercity"))
                 {
                     if (r.X0 >= 306) continue; slum++;
                     int side = 0; for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++) if (p.Kind[p.I(x, z)] == UndercityFloor.Cell.Sidewalk) side++;
@@ -46,7 +46,7 @@ namespace Hardlight.Tests
                     Assert.Greater(k, 20, $"seed {seed}: street rect {r.X0},{r.Z0} has kerb stones");
                 }
                 Assert.Greater(slum, 8, "the slum streets were read");
-                foreach (var r in UndercityFloor.PavedRects())
+                foreach (var r in UndercityFloor.PavedRects("undercity"))
                 {
                     if (r.X0 >= 306) continue;
                     int side = 0, open = 0;
@@ -61,7 +61,7 @@ namespace Hardlight.Tests
         {
             // critic F3: an alley band is paved only beside a wall, so alleys through open lots keep some band cells as plain asphalt
             var p = UndercityFloor.Lay(D(4)); int band = 0, paved = 0;
-            foreach (var r in UndercityFloor.PavedRects())
+            foreach (var r in UndercityFloor.PavedRects("undercity"))
             {
                 if (r.Axis < 0 || r.Axis > 1) continue;
                 for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++)
@@ -79,9 +79,9 @@ namespace Hardlight.Tests
         public void PavedRectsLeaveTheFightLaneAlone()
         {
             var p = UndercityFloor.Lay(D(4));
-            var whole = new List<UndercityFloor.StreetRect>(); foreach (var w in UndercityFloor.PavedRects()) if (w.Axis < 0 || w.Axis == 2) whole.Add(w);
+            var whole = new List<UndercityFloor.StreetRect>(); foreach (var w in UndercityFloor.PavedRects("undercity")) if (w.Axis < 0 || w.Axis == 2) whole.Add(w);
             bool InWhole(int x, int z) { foreach (var w in whole) if (x >= w.X0 && x < w.X1 && z >= w.Z0 && z < w.Z1) return true; return false; }
-            foreach (var r in UndercityFloor.PavedRects())
+            foreach (var r in UndercityFloor.PavedRects("undercity"))
                 if (r.Axis >= 0 && r.Axis < 2)   // an alley keeps its middle as it was: only the 2 m bands at its edges turn to paver
                     for (int z = r.Z0; z < r.Z1; z++) for (int x = r.X0; x < r.X1; x++)
                     {

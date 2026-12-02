@@ -124,7 +124,6 @@ namespace Hardlight.Gen.Maps
                 var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
                 FoundryMapLevel.Finish(spec, flv, f);
                 FoundryMapMissions.SpotMarks(spec, flv);   // GDD-D197: the map's relays through RelaySites.PlaceAuthored
-                flv.MapName = spec.Map;
                 return flv;
             }
             var ulv = RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
@@ -132,7 +131,6 @@ namespace Hardlight.Gen.Maps
             var lib = LiberationMark(spec); if (lib.HasValue) ulv.Marks.Add(lib.Value);   // GDD-D208: appended last, so no older mark index moves
             ulv.Marks.AddRange(LibCameraMarks(spec));   // GDD-D214: the zone's State cameras, after the zone (no older mark index moves)
             ulv.Marks.AddRange(TutorialMarks(spec));    // GDD-D213: First Light's training spots, last (no older mark index moves)
-            ulv.MapName = spec.Map;
             return ulv;
         }
 

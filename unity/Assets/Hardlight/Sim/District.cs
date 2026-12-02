@@ -73,9 +73,13 @@ namespace Hardlight.Sim
         public District(int seed, List<HlEvent> events, ProfileId profile = ProfileId.Undercity, int alert = 2, string map = null)
         {
             Events = events ?? new List<HlEvent>();
-            Level = map != null ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached(map), UcKitShapes.Provider, seed)
-                : profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? (Gen.Maps.AuthoredMap.Has(FoundryMapName) ? FoundryFromFile(alert) : FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level) : Gen.Maps.AuthoredMap.Has("undercity") ? Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached("undercity"), UcKitShapes.Provider, seed)   // Undercity pass C: the one authored map (kr0 2026-11-23)
-                : RaidGen.Generate(seed, 1);
+            string file = map ?? (profile == ProfileId.FoundryBelt ? FoundryMapName : profile == ProfileId.Undercity ? "undercity" : null);   // the authored map this district builds (null: the Arena)
+            if (file != null && Gen.Maps.AuthoredMap.Has(file))
+            {
+                Level = profile == ProfileId.FoundryBelt ? FoundryFromFile(file, alert) : Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached(file), UcKitShapes.Provider, seed);   // Undercity pass C (kr0 2026-11-23); GDD-D256: First Light's walled slum
+                Level.MapName = file;
+            }
+            else Level = profile == ProfileId.Arena ? ArenaGen.Generate(seed).Level : profile == ProfileId.FoundryBelt ? FoundryGen.Generate(DistrictProfile.FoundrySeed, 1, DistrictProfile.Foundry, alert).Level : RaidGen.Generate(seed, 1);
             Grid = Level.Grid;
             ChunkOf = new ushort[Grid.Cells.Length];
             Chunks.Add(new Chunk { Id = 0, State = ChunkState.Gone });
@@ -95,9 +99,9 @@ namespace Hardlight.Sim
 
         // Foundry map M2: op 2 is the one authored map Resources/Maps/foundry.json (baked from FoundryGen on DistrictProfile.FoundrySeed), built
         // through the shared AuthoredMap.Build; the raid seed moves nothing in it. The alert only sets how many Strike sites the op asks for.
-        static RaidLevel FoundryFromFile(int alert)
+        static RaidLevel FoundryFromFile(string file, int alert)
         {
-            var lv = Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached(FoundryMapName), new Gen.Maps.FoundryKitShapes(), DistrictProfile.FoundrySeed);
+            var lv = Gen.Maps.AuthoredMap.Build(Gen.Maps.AuthoredMap.LoadCached(file), new Gen.Maps.FoundryKitShapes(), DistrictProfile.FoundrySeed);
             lv.Mission.SitesWanted = DistrictProfile.Foundry.StrikeSitesAt(alert);
             return lv;
         }

@@ -58,7 +58,7 @@ namespace Hardlight.Tests
             var rects = UndercityFloor.StreetRects("firstlight");
             Assert.Greater(rects.Count, 0);
             foreach (var r in rects) Assert.IsTrue(r.X0 >= 0 && r.Z0 >= 0 && r.X1 <= Fl.L && r.Z1 <= Fl.D, $"{r.X0},{r.Z0}..{r.X1},{r.Z1} inside the map");
-            Assert.AreNotEqual(UndercityFloor.StreetRects().Count, rects.Count, "not the Undercity's");
+            Assert.AreNotEqual(UndercityFloor.StreetRects("undercity").Count, rects.Count, "not the Undercity's");
         }
     }
 }

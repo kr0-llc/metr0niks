@@ -39,8 +39,6 @@ namespace Hardlight.Runtime.Dressing
         public static readonly float[] MoatHLo = { 10f, 16f, 22f }, MoatHHi = { 18f, 24f, 30f };
         /// The x spans kept clear north and south: the avenue deck (320-354) and x440 lane with 40 m each side.
         public const float CorridorLo = 280f, CorridorHi = 490f;
-        /// The west street mouths (the edge builder shuts them 0 to 16 m out); a block that overlaps one by 14 m starts 16 m out.
-        public static readonly float[] WestMouthZ = { 87f, 195f, 301f, 408f };
         public const float MouthHalf = 14f;
 
         public struct MoatBlock
@@ -51,21 +49,20 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// The N/S street and alley mouths the edge builds a gantry or fence at (centre, width), read from the edge's own mouth list.
-        /// <param name="map">The authored map (RaidLevel.MapName; null: "undercity"). GDD-D256: First Light's walled slum is "firstlight".</param>
-        public static List<Vector2> NsMouths(bool south, string map = null)
+        /// <param name="map">The authored map (RaidLevel.MapName). GDD-D256: First Light's walled slum is "firstlight".</param>
+        public static List<Vector2> NsMouths(bool south, string map)
         {
             var o = new List<Vector2>();
-            try { foreach (var m in UndercityEdge.Mouths(Hardlight.Gen.Maps.AuthoredMap.LoadCached(map ?? "undercity"))) if (m.Side == (south ? EdgeSide.South : EdgeSide.North)) o.Add(new Vector2(m.Centre, m.Width)); }
+            try { foreach (var m in UndercityEdge.Mouths(Hardlight.Gen.Maps.AuthoredMap.LoadCached(map))) if (m.Side == (south ? EdgeSide.South : EdgeSide.North)) o.Add(new Vector2(m.Centre, m.Width)); }
             catch (System.Exception) { }
             return o;
         }
         public const float MouthRoadDepth = 36f;   // rows 0 and 1 (out to 36 m) stay open behind a gantry or fence: the road runs on
 
-        public static List<MoatBlock> MoatPlan(float L, float D) => MoatPlan(L, D, NsMouths(true), NsMouths(false));
-        /// <summary>GDD-D256: the moat round another authored map (its own north, south and west mouths).</summary>
-        public static List<MoatBlock> MoatPlan(float L, float D, string map) => map == null || map == "undercity" ? MoatPlan(L, D) : MoatPlan(L, D, NsMouths(true, map), NsMouths(false, map), WestMouths(map));
+        /// <summary>The moat round an authored map (RaidLevel.MapName), from its own north, south and west mouths.</summary>
+        public static List<MoatBlock> MoatPlan(float L, float D, string map) => MoatPlan(L, D, NsMouths(true, map), NsMouths(false, map), WestMouths(map));
 
-        /// <summary>GDD-D256: the west street mouths of another authored map (each street's low z, as WestMouthZ holds the Undercity's).</summary>
+        /// <summary>The west street mouths (each street's low z; the edge builder shuts them 0 to 16 m out); a block that overlaps one by 14 m starts 16 m out.</summary>
         public static float[] WestMouths(string map)
         {
             var o = new List<float>();
@@ -73,8 +70,6 @@ namespace Hardlight.Runtime.Dressing
             catch (System.Exception) { }
             return o.ToArray();
         }
-
-        public static List<MoatBlock> MoatPlan(float L, float D, List<Vector2> southMouths, List<Vector2> northMouths) => MoatPlan(L, D, southMouths, northMouths, WestMouthZ);
 
         public static List<MoatBlock> MoatPlan(float L, float D, List<Vector2> southMouths, List<Vector2> northMouths, float[] westMouthZ)
         {
@@ -322,7 +317,7 @@ namespace Hardlight.Runtime.Dressing
                     if (b.V.Count > 0) Done(Emit(root, "ring s" + side + " r" + row, b, RingMat(), false), b);
                 }
 
-            BuildMoat(root, L, D, d.Level?.MapName, ref tris, ref draws);
+            BuildMoat(root, L, D, d.Level.MapName, ref tris, ref draws);
             BuildFarLandmarks(root, hw, L, D, ref tris, ref draws);
             SkylineTris = tris; SkylineDraws = draws;
         }

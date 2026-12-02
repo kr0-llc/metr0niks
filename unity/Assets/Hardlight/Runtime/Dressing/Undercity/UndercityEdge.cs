@@ -336,7 +336,7 @@ namespace Hardlight.Runtime.Dressing
             }
             Draws = 0; Triangles = 0;
             if (!LookProfile.Undercity || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
-            MapSpec spec; try { spec = AuthoredMap.LoadCached(d.Level.MapName ?? "undercity"); } catch (Exception) { return null; }
+            MapSpec spec; try { spec = AuthoredMap.LoadCached(d.Level.MapName); } catch (Exception) { return null; }
             var lit = HlPalette.Lit; var atlas = HlMeshRefs.Texture(KitMeshes.AtlasName);
             var massMat = new Material(lit) { name = "uc edge mass" }; massMat.SetColor("_BaseColor", Color.white); massMat.SetFloat("_UseVertexColor", 1f); massMat.SetFloat("_WashScale", 0.6f);
             var massGlow = new Material(lit) { name = "uc edge mass glow" }; massGlow.SetColor("_BaseColor", Color.white); massGlow.SetFloat("_UseVertexColor", 1f); massGlow.SetFloat("_EmissionFromVertex", 1f); massGlow.SetColor("_EmissionColor", new Color(1.7f, 1.7f, 1.7f, 1f));

@@ -62,8 +62,7 @@ namespace Hardlight.Sim
         public static ConvoyMap FromAuthoredMap(Raid r)
         {
             if (r == null) return null;
-            // GDD-D256: First Light's walled slum (firstlight.json) has no hazards of its own, and undercity.json's are in another frame
-            string file = r.Spec.Profile == ProfileId.Undercity && r.Level?.MapName != null ? r.Level.MapName : MapOf(r.Spec.Profile), want = MissionOf(r.Spec.Kind);
+            string file = r.Level.MapName, want = MissionOf(r.Spec.Kind);   // the district's own authored map (GDD-D256: First Light's walled slum has no hazards)
             if (file == null || !AuthoredMap.Has(file)) return null;
             var spec = AuthoredMap.LoadCached(file);
             bool convoy = r.Spec.Kind == RaidKind.Convoy;
@@ -119,9 +118,6 @@ namespace Hardlight.Sim
             map.Hazards = hz.ToArray();
             return map;
         }
-
-        // The authored map a profile builds from (null: none, the Arena).
-        static string MapOf(ProfileId p) => p == ProfileId.FoundryBelt ? District.FoundryMapName : p == ProfileId.Undercity ? "undercity" : null;
 
         /// <summary>The missions word that arms a hazard in a raid kind (GDD-D206).</summary>
         public static string MissionOf(RaidKind k) => k == RaidKind.Convoy ? "convoy" : k == RaidKind.Strike ? "sabotage" : "uplink";

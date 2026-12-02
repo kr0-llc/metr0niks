@@ -104,7 +104,7 @@ namespace Hardlight.Runtime.Dressing
             // R1: the authored map's street rectangles are the street network (the grid runs above see an alley or a gap in the building feet as a junction,
             // which left the spine and the east streets without lanes). A cell inside a 16 to 24 m street rect that is open floor is a lane (a sidewalk
             // within SidewalkWidth of the rect's long edges); the square where two streets meet, and any plaza on a street, is a junction.
-            var rects = StreetRects(lv?.MapName);
+            var rects = StreetRects(lv.MapName);
             var ruled = new bool[W * D];
             if (rects.Count > 0)
             {
@@ -132,7 +132,7 @@ namespace Hardlight.Runtime.Dressing
                                 p.Kind[i] = Cell.Junction; p.Width[i] = 0; ruled[i] = true;
                             }
                     }
-                foreach (var pl in Plazas(lv?.MapName))   // a plaza on a street takes the street's floor
+                foreach (var pl in Plazas(lv.MapName))   // a plaza on a street takes the street's floor
                     for (int z = Mathf.Max(0, pl.Z0); z < Mathf.Min(D, pl.Z1); z++)
                         for (int x = Mathf.Max(0, pl.X0); x < Mathf.Min(W, pl.X1); x++)
                         {
@@ -147,7 +147,7 @@ namespace Hardlight.Runtime.Dressing
             // through an open lot, a square off the streets and the 5 m kerb strips beside an arterial were plain asphalt. Alleys take a 2 m paver band
             // each side (a kerb stone along its inner edge), a plaza off the streets is paved square (a kerb all round), a kerb strip is paved across its 5 m.
             // Width stays 0 on these (no street marking, no joints along x, and the fight-lane rule does not apply: they are not fight lanes).
-            foreach (var pr in PavedRects(lv?.MapName))
+            foreach (var pr in PavedRects(lv.MapName))
                 for (int z = Mathf.Max(0, pr.Z0); z < Mathf.Min(D, pr.Z1); z++)
                     for (int x = Mathf.Max(0, pr.X0); x < Mathf.Min(W, pr.X1); x++)
                     {
@@ -209,8 +209,8 @@ namespace Hardlight.Runtime.Dressing
         /// A street of the authored map as a rectangle (cells [X0, X1) x [Z0, Z1)); Axis 0 runs along x, 1 along z.
         public struct StreetRect { public int Axis, X0, Z0, X1, Z1, Width; }
 
-        /// <param name="map">The authored map (RaidLevel.MapName; null: "undercity"). GDD-D256: First Light's walled slum is "firstlight".</param>
-        public static List<StreetRect> StreetRects(string map = null)
+        /// <param name="map">The authored map (RaidLevel.MapName). GDD-D256: First Light's walled slum is "firstlight".</param>
+        public static List<StreetRect> StreetRects(string map)
         {
             var l = new List<StreetRect>();
             var spec = Spec(map); if (spec == null) return l;
@@ -228,7 +228,7 @@ namespace Hardlight.Runtime.Dressing
 
         /// R4: the floor rects the street layer did not pave: alleys (Axis of their long side), plazas (Axis -1: paved whole) and the 5 m kerb strips beside
         /// the arterials (Axis 2: paved whole; the long side is in the rect).
-        public static List<StreetRect> PavedRects(string map = null)
+        public static List<StreetRect> PavedRects(string map)
         {
             var l = new List<StreetRect>();
             var spec = Spec(map); if (spec == null) return l;
@@ -252,7 +252,6 @@ namespace Hardlight.Runtime.Dressing
 
         static Hardlight.Gen.Maps.MapSpec Spec(string map)
         {
-            map = map ?? "undercity";
             try { return Hardlight.Gen.Maps.AuthoredMap.Has(map) ? Hardlight.Gen.Maps.AuthoredMap.LoadCached(map) : null; } catch { return null; }
         }
 

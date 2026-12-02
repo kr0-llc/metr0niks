@@ -21,7 +21,7 @@ namespace Hardlight.Gen.Maps
             const int v = 1;
             var g = new VoxelGrid(s.L, s.H + 1, s.D, v);
             g.FillBox(0, 0, 0, g.W, 1, g.D, Ink.Street);
-            var lv = new RaidLevel { Seed = seed, VoxPerM = v, Grid = g, Profile = ProfileId.Undercity, MapName = Name };
+            var lv = new RaidLevel { Seed = seed, VoxPerM = v, Grid = g, Profile = ProfileId.Undercity };
 
             // the east-west streets that run the whole width split the map into rows, as RaidGen's do
             var streets = new List<int>();

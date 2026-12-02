@@ -110,7 +110,7 @@ namespace Hardlight.Runtime.Dressing
             }
             c.MouthPass = false;
             // 2. alley mouths and 3. plazas
-            foreach (var r in UndercityFloor.PavedRects(d.Level?.MapName))
+            foreach (var r in UndercityFloor.PavedRects(d.Level.MapName))
             {
                 if (r.Axis == 2 || !InSlum(r.X0)) continue;   // alley and plaza heaps and barrels are the slum's
                 if (r.Axis < 0) Plaza(c, r);
