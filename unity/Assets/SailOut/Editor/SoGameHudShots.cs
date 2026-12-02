@@ -114,15 +114,7 @@ namespace SailOut.EditorTools
             Call(m, "Restart"); yield return 1.5f;
             hp = SoHealth.Player; hp.Max = hp.Hp = 9999f;
             SoFrames.Instance.Set(SoFrame.Breaker); yield return 1.0f;
-            var arms = SoBreakerArms.Instance;
-            if (arms)
-            {
-                arms.TestLight = true; yield return 1.6f; foreach (var s in Shoot("16-breaker-heat")) yield return s;
-                arms.TestLight = false; yield return 0.5f;
-                arms.TestPress = true; arms.TestHold = true; yield return 0.1f; arms.TestPress = false; yield return 0.7f;
-                foreach (var s in Shoot("17-heavy-ring")) yield return s;
-                arms.TestHold = false; yield return 0.2f; foreach (var s in Shoot("18-heavy-grade")) yield return s;
-            }
+            // the Breaker arms shots come back with SoBreakerArms (U-2)
             SoFrames.Instance.Set(SoFrame.BellE); yield return 0.8f; foreach (var s in Shoot("19-bell-e")) yield return s;
             SoOverdrive.Start(15f); yield return 0.5f; foreach (var s in Shoot("20-overclock")) yield return s;
 
