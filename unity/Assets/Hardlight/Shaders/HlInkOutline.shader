@@ -46,6 +46,7 @@ Shader "Hardlight/InkOutline"
             // ink v2 world silhouettes keep at least HlLook.WorldSilPx (2 px at 1080p) out to 140 m and stay full ink to there; normal-only
             // seams thin and fade between 30 and 70 m. A plain global float: no keyword, no variant, no extra taps.
             float _HlWorldLineWeight;
+            float _HlNoLines;       // 1 = no ink lines at all, the grade, fog and sky stay (the Flat Kit look: LookProfile.FlatKit, HlLook)
             float _HlNoNormalsTex;
             // Fog from above (fix round W, item d; HlFogRules.HighGlobal, set by HlLook from the camera's height over the Foundry street;
             // zero at eye height and wherever no look runs): x the share of the neon haze cut, y how far the haze colour goes from the
@@ -365,8 +366,8 @@ Shader "Hardlight/InkOutline"
                 // v2 (finding 8): far world lines go lighter towards the haze; actors keep full ink
                 // (line hierarchy: a silhouette keeps full ink to 140 m, a seam lightens from 40 m as before)
                 if (v2) worldLineCol = lerp(lineCol, unity_FogColor.rgb, smoothstep(lerp(40.0, 140.0, wl * step(inner, sil)), 250.0, cd) * 0.85 * (1.0 - actorNear) * (1.0 - _InkNetsight) * (1.0 - _HlHighFog.z));
-                col = lerp(col, worldLineCol, edge * _InkLine.w);
-                col = lerp(col, lineCol, actorLine * _InkLine.w);
+                col = lerp(col, worldLineCol, edge * _InkLine.w * (1.0 - _HlNoLines));
+                col = lerp(col, lineCol, actorLine * _InkLine.w * (1.0 - _HlNoLines));
 
                 float paperAmt = (1 - 0.75 * _InkNetsight) * (_HlFlat.x > 0.5 ? 0.0 : 1.0);   // flat look: no paper grain or cream
                 float grain = 0.5;

@@ -17,17 +17,7 @@ namespace Hardlight.Tests
     [Explicit("capture harness: needs a GPU, the Flat Kit import and FLK_OUT")]
     public class FirstLightFlatKitCapture
     {
-        static readonly string[] Profiles = { "current", "softcel" };   // also available, each a Flat Kit swap: "fk-cel", "fk-soft", "fk-graphic", "pre-simplecel", "pre-celrim", "pre-psycho", "pre-bronze", "pre-metallic"
-        const string Pre = "Assets/FlatKit/PresetsShared/Materials/";
-        static readonly Dictionary<string, string> Presets = new Dictionary<string, string>
-        {
-            { "pre-simplecel", Pre + "SimpleCel01_StylSurf_Single.mat" },
-            { "pre-celrim", Pre + "CelWithRim02__StylSurf_Single_ExCel_Spec_Rim.mat" },
-            { "pre-psycho", Pre + "SmoothPcycho02__StylSurf_Single_ExCel_Spec_Rim.mat" },
-            { "pre-bronze", Pre + "MatteBronze__StylSurf_Single_Spec_Rim_HGrad.mat" },
-            { "pre-metallic", Pre + "Metallic02__StylSurf_Single_ExtraC_Spec_Rim.mat" },
-        };
-
+        static readonly string[] Profiles = { "current", "flatkit" };   // current = the Flat look, flatkit = LookProfile FlatKit (HlFlatKitSwap does the swap at run time)
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
         {
@@ -100,118 +90,18 @@ namespace Hardlight.Tests
             {
                 LookProfile.SetNight(night ? NightMode.On : NightMode.Off); LookProfile.Rain = false; LookProfile.RainSet = true;
                 for (int i = 0; i < 30; i++) yield return null;
-                var originals = new Dictionary<Renderer, Material[]>();
-                foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include)) originals[r] = r.sharedMaterials;
                 foreach (var p in Profiles)
                 {
-                    foreach (var kv in originals) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
                     if (p == "current") LookProfile.SetShader(ShaderLook.Flat);
-                    else if (p == "softcel") LookProfile.SetShader(ShaderLook.SoftCel);
-                    else { int n = Swap(toon, p); Debug.Log($"FLK profile {p} swapped {n} renderers"); }
-                    for (int i = 0; i < 4; i++) yield return null;
+                    else LookProfile.SetShader(ShaderLook.FlatKit);
+                    for (int i = 0; i < 12; i++) yield return null;
                     foreach (var v in views)
                         if (v.Night == night) yield return Shot(v.Name + "--" + p, v.Mech, v.Look);
                     if (!night) Bench(p);
                 }
-                foreach (var kv in originals) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
             }
             File.WriteAllLines(Path.Combine(outDir, "draws.txt"), log);
             rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
-        }
-
-        static bool Swappable(Material m)
-        {
-            if (m == null || m.renderQueue >= 2450) return false;
-            var s = m.shader != null ? m.shader.name : "";
-            if (s != "Hardlight/InkLit" && s != "Universal Render Pipeline/Lit" && s != "Universal Render Pipeline/Simple Lit") return false;
-            if (m.IsKeywordEnabled("_EMISSION")) return false;
-            if (m.HasProperty("_EmissionFromVertex") && m.GetFloat("_EmissionFromVertex") > 0.5f) return false;
-            return true;
-        }
-
-        static readonly Color Violet = new Color(0.09f, 0.06f, 0.18f), Pink = new Color(1f, 0.31f, 0.6f), Cyan = new Color(0.3f, 0.9f, 1f);
-
-        static int Swap(Shader toon, string profile)
-        {
-            var cache = new Dictionary<(Material, bool), Material>(); int n = 0;
-            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
-            {
-                if (r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
-                bool actor = (r.gameObject.layer == 8 || r.gameObject.layer == 9) || (r.renderingLayerMask & 0x300u) != 0;
-                var mats = r.sharedMaterials; bool any = false;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    var src = mats[i];
-                    if (!Swappable(src)) continue;
-                    if (!cache.TryGetValue((src, actor), out var t)) { t = Make(toon, src, profile, actor); cache[(src, actor)] = t; }
-                    mats[i] = t; any = true;
-                }
-                if (any) { r.sharedMaterials = mats; n++; }
-            }
-            return n;
-        }
-
-        static void Kw(Material t, string prop, float v, string kw) { t.SetFloat(prop, v); if (kw != null) t.EnableKeyword(kw); }
-
-        static Material Make(Shader toon, Material src, string profile, bool actor)
-        {
-            var tex = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : null;
-            var col = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
-            if (Presets.TryGetValue(profile, out var path)) return FromPreset(path, src, tex, col, actor);
-            var t = new Material(toon) { name = src.name + " (" + profile + ")" };
-            if (tex != null) t.SetTexture("_BaseMap", tex);
-            t.SetColor("_BaseColor", col);
-            t.SetFloat("_LightFalloffSize", 1f);   // tuned pass: soft point and spot light edges (no white discs at night)
-            if (src.HasProperty("_UseVertexColor") && src.GetFloat("_UseVertexColor") > 0.5f) Kw(t, "_VertexColorsEnabled", 1, "DR_VERTEX_COLORS_ON");
-            Kw(t, "_CelPrimaryMode", 1, "_CELPRIMARYMODE_SINGLE");
-            switch (profile)
-            {
-                case "fk-cel":   // crisp: one hard band, violet shade, real cast shadows tinted violet
-                    t.SetColor("_ColorDim", Color.Lerp(col * 0.45f, Violet, 0.45f));
-                    t.SetFloat("_SelfShadingSize", 0.5f); t.SetFloat("_ShadowEdgeSize", 0.02f); t.SetFloat("_Flatness", 0.8f);
-                    Kw(t, "_UnityShadowMode", 2, "_UNITYSHADOWMODE_COLOR"); t.SetColor("_UnityShadowColor", Color.Lerp(col * 0.35f, Violet, 0.6f)); t.SetFloat("_UnityShadowSharpness", 6f);
-                    break;
-                case "fk-soft":   // painterly: two soft bands, warm specular, pink rim, multiplied shadows
-                    t.SetColor("_ColorDim", Color.Lerp(col * 0.7f, Violet, 0.25f));
-                    t.SetFloat("_SelfShadingSize", 0.45f); t.SetFloat("_ShadowEdgeSize", 0.25f); t.SetFloat("_Flatness", 0.4f);
-                    Kw(t, "_CelExtraEnabled", 1, "DR_CEL_EXTRA_ON"); t.SetColor("_ColorDimExtra", Color.Lerp(col * 0.4f, Violet, 0.5f));
-                    t.SetFloat("_SelfShadingSizeExtra", 0.75f); t.SetFloat("_ShadowEdgeSizeExtra", 0.2f); t.SetFloat("_FlatnessExtra", 0.4f);
-                    Kw(t, "_SpecularEnabled", 1, "DR_SPECULAR_ON"); t.SetColor("_FlatSpecularColor", new Color(1f, 0.92f, 0.8f) * 0.6f); t.SetFloat("_FlatSpecularSize", 0.06f); t.SetFloat("_FlatSpecularEdgeSmoothness", 0.4f);
-                    Kw(t, "_RimEnabled", 1, "DR_RIM_ON"); t.SetColor("_FlatRimColor", Pink * 0.5f); t.SetFloat("_FlatRimSize", 0.35f); t.SetFloat("_FlatRimEdgeSmoothness", 0.5f); t.SetFloat("_FlatRimLightAlign", 0.3f);
-                    Kw(t, "_UnityShadowMode", 1, "_UNITYSHADOWMODE_MULTIPLY"); t.SetFloat("_UnityShadowPower", 0.45f);
-                    break;
-                case "fk-graphic":   // comic: hard band, world height gradient to violet at street level, cyan rim, black Flat Kit outline
-                    t.SetColor("_ColorDim", Color.Lerp(col * 0.3f, Violet, 0.5f));
-                    t.SetFloat("_SelfShadingSize", 0.55f); t.SetFloat("_ShadowEdgeSize", 0.0f); t.SetFloat("_Flatness", 1f);
-                    Kw(t, "_GradientEnabled", 1, "DR_GRADIENT_ON"); Kw(t, "_GradientSpace", 0, "_GRADIENTSPACE_WORLD");
-                    t.SetColor("_ColorGradient", Color.Lerp(col, Violet, 0.55f)); t.SetFloat("_GradientCenterY", 4f); t.SetFloat("_GradientSize", 30f); t.SetFloat("_GradientAngle", 0f);
-                    Kw(t, "_RimEnabled", 1, "DR_RIM_ON"); t.SetColor("_FlatRimColor", Cyan * 0.6f); t.SetFloat("_FlatRimSize", 0.25f); t.SetFloat("_FlatRimEdgeSmoothness", 0.05f); t.SetFloat("_FlatRimLightAlign", 0f);
-                    Kw(t, "_OutlineEnabled", 1, "DR_OUTLINE_ON"); t.SetFloat("_OutlineWidth", 2f); t.SetColor("_OutlineColor", new Color(0.04f, 0.03f, 0.07f)); t.SetFloat("_OutlineScale", 1f);
-                    Kw(t, "_UnityShadowMode", 2, "_UNITYSHADOWMODE_COLOR"); t.SetColor("_UnityShadowColor", Color.Lerp(col * 0.3f, Violet, 0.7f)); t.SetFloat("_UnityShadowSharpness", 10f);
-                    break;
-            }
-            if (!actor) { t.SetFloat("_RimEnabled", 0); t.DisableKeyword("DR_RIM_ON"); }   // tuned pass: rim on mechs and enemies only, never on streets and walls
-            return t;
-        }
-
-        // A Flat Kit preset as shipped (its bands, specular, rim, gradient), recoloured: each shade colour keeps the preset's ratio to its base colour.
-        static Material FromPreset(string path, Material src, Texture tex, Color col, bool actor)
-        {
-            var pre = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path); Assert.IsNotNull(pre, path);
-            var t = new Material(pre) { name = src.name + " (" + pre.name + ")" };
-            var pb = pre.GetColor("_BaseColor");
-            foreach (var prop in new[] { "_ColorDim", "_ColorDimExtra", "_ColorGradient" })
-            {
-                if (!t.HasProperty(prop)) continue; var c = pre.GetColor(prop);
-                float k = Mathf.Clamp(c.grayscale / Mathf.Max(pb.grayscale, 0.05f), 0.15f, 1.3f);   // the preset's shade depth, our hue
-                var d = col * k; d.a = 1f; t.SetColor(prop, Color.Lerp(d, Violet, prop == "_ColorGradient" ? 0.35f : 0.2f));
-            }
-            t.SetTexture("_BaseMap", tex); t.SetColor("_BaseColor", col); t.SetFloat("_LightFalloffSize", 1f);
-            if (src.HasProperty("_UseVertexColor") && src.GetFloat("_UseVertexColor") > 0.5f) Kw(t, "_VertexColorsEnabled", 1, "DR_VERTEX_COLORS_ON");
-            if (!actor) { t.SetFloat("_RimEnabled", 0); t.DisableKeyword("DR_RIM_ON"); }
-            if (t.GetFloat("_UnityShadowMode") < 0.5f) Kw(t, "_UnityShadowMode", 1, "_UNITYSHADOWMODE_MULTIPLY");
-            t.SetFloat("_UnityShadowPower", Mathf.Max(t.GetFloat("_UnityShadowPower"), 0.4f));
-            return t;
         }
     }
 }

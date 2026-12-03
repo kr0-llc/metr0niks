@@ -405,7 +405,7 @@ namespace Hardlight.Runtime.Feel
         bool appliedV2;
         static readonly int FocusId = Shader.PropertyToID("_HlFocus"), FadeId = Shader.PropertyToID("_HlFade"),
             LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky"),
-            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel"), FlatId = Shader.PropertyToID("_HlFlat"), FlatShadowId = Shader.PropertyToID("_HlFlatShadow"), SoftCelId = Shader.PropertyToID("_HlSoftCel");
+            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel"), FlatId = Shader.PropertyToID("_HlFlat"), FlatShadowId = Shader.PropertyToID("_HlFlatShadow"), SoftCelId = Shader.PropertyToID("_HlSoftCel"), NoLinesId = Shader.PropertyToID("_HlNoLines");
 
         public void Init(HlRunner r)
         {
@@ -495,7 +495,7 @@ namespace Hardlight.Runtime.Feel
             Shader.SetGlobalFloat(InkV2Id, 0f);
             Shader.SetGlobalFloat(WorldLineId, 0f);
             Shader.SetGlobalVector(CelId, Vector4.zero);
-            Shader.SetGlobalVector(FlatId, Vector4.zero); Shader.SetGlobalFloat(SoftCelId, 0f);
+            Shader.SetGlobalVector(FlatId, Vector4.zero); Shader.SetGlobalFloat(SoftCelId, 0f); Shader.SetGlobalFloat(NoLinesId, 0f);
             if (ink != null) ink.injectPass = true;
         }
 
@@ -619,6 +619,7 @@ namespace Hardlight.Runtime.Feel
                 Shader.SetGlobalVector(FlatShadowId, fs);
             }
             Shader.SetGlobalFloat(SoftCelId, LookProfile.SoftCel ? 1f : 0f);
+            Shader.SetGlobalFloat(NoLinesId, LookProfile.FlatKit ? 1f : 0f);   // the Flat Kit look draws its own outline on actors; ours are off
             if (flat) cel = true;   // the flat look keeps the steady thick actor line
             if (pass != null)
             {

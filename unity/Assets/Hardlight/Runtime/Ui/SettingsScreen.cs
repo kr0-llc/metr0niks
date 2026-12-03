@@ -37,7 +37,7 @@ namespace Hardlight.Runtime.Ui
         public Button GameTab { get; private set; }
         public Button VSync { get; private set; }
         public readonly Button[] Scales = new Button[Diag.DisplaySettings.Scales.Length];
-        /// The Shader row: Soft cel, Flat, Ink, Cel (LookProfile.MenuLooks order).
+        /// The Shader row: Flat Kit, Soft cel, Flat, Ink, Cel (LookProfile.MenuLooks order).
         public readonly Button[] Looks = new Button[LookProfile.MenuLooks.Length];
         public readonly Button[] RenderDistances = new Button[Diag.DisplaySettings.Distances.Length];
         public Button FpsMonitor { get; private set; }
@@ -100,12 +100,12 @@ namespace Hardlight.Runtime.Ui
             float y = 315;
             Row(card, "set.vsync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
             y -= 66; Row(card, "set.scale", y);
-            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetScale(k), 28); }
+            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 80 + i * 165, y), new Vector2(155, 58), HlUi.Dark, () => SetScale(k), 28); }
             y -= 66; Row(card, "set.distance", y);
-            for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetDistance(k), 28); }
+            for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 80 + i * 165, y), new Vector2(155, 58), HlUi.Dark, () => SetDistance(k), 28); }
             y -= 66; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
             y -= 66; Row(card, "set.shader", y);   // the look: soft cel (default), flat, ink or cel; saved on this device, applies at once
-            for (int i = 0; i < Looks.Length; i++) { int k = i; Looks[i] = HlUi.Button(card, Loc.T("set.shader" + i), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetLook(k), 28); }
+            for (int i = 0; i < Looks.Length; i++) { int k = i; Looks[i] = HlUi.Button(card, Loc.T("set.shader" + i), new Vector2(CtrlX + 80 + i * 165, y), new Vector2(155, 58), HlUi.Dark, () => SetLook(k), 28); }
             LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 66), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
             y -= 118; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
             y -= 66; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
