@@ -111,7 +111,7 @@ namespace Hardlight.Tests
 
         [Test] public void FirstLight_IsLiberatedAfterWave3()
         {
-            var r = Lib(true); r.DevLibCamBreak(); r.DevLibJump(3); r.DevLibFill(1f);
+            var r = Lib(true); r.Step(new PilotInput[1]); r.DevFlClearHunt(); r.DevLibJump(3); r.DevLibFill(1f);
             Assert.AreEqual(1, PlayOut(r, 200f)); Assert.IsTrue(r.Liberated); Assert.AreEqual(3, r.LibWavesEnded);
         }
 
