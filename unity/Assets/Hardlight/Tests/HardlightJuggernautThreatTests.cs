@@ -57,7 +57,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(30f, HlRoster.HurlLo); Assert.AreEqual(70f, HlRoster.HurlHi); Assert.AreEqual(12f, HlRoster.HurlCampLo);
             Assert.GreaterOrEqual(HlRoster.HurlTell, 1.2f); Assert.AreEqual(5f, HlRoster.HurlFirst); Assert.AreEqual(7f, HlRoster.HurlEvery); Assert.AreEqual(5f, HlRoster.HurlEveryRage);
             Assert.AreEqual(1.0f, HlRoster.CallTell); Assert.AreEqual(8f, HlRoster.CallFirst); Assert.AreEqual(16f, HlRoster.CallEvery); Assert.AreEqual(11f, HlRoster.CallEveryRage);
-            Assert.AreEqual(4, HlRoster.CallMax); Assert.AreEqual(2, HlRoster.CallSize); Assert.AreEqual(2, HlRoster.ChainPhase); Assert.AreEqual(0f, HlRoster.HurlLead);
+            Assert.AreEqual(3, HlRoster.CallMax); Assert.AreEqual(2, HlRoster.CallSize); Assert.AreEqual(2, HlRoster.ChainPhase); Assert.AreEqual(0f, HlRoster.HurlLead);
         }
 
         // ---- the rubble hurl
