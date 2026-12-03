@@ -44,10 +44,10 @@
     "commit": "",
     "note": "City map: layout, node pulse, sphere turn, op strip, bank info, labels, save code, garage button. kr0 confirmed fixed 2026-12-03 (coordinator cleanup)"
   },
-  "20261202042405-4b79be81": {
-    "at": "2026-12-03T00:55:12.757Z",
+  "20261202042405-4f15e796": {
+    "at": "2026-12-03T05:54:21.862Z",
     "commit": "",
-    "note": "Brand and title: pink slashed 0, kr0 in scene, To Metr0niks hover reason, Breaker default. kr0 confirmed fixed 2026-12-03 (coordinator cleanup)"
+    "note": "Liberation cameras more visible. kr0 marked fixed 2026-12-03"
   },
   "20261202042405-63abd0ee": {
     "at": "2026-12-03T00:55:12.757Z",
@@ -125,11 +125,6 @@
     "note": "First Light tutorial fixes in release 537efb528: 6e663933d, ebd3405bf, c64b7e591, dc7fb7de0, 472aa19bf, 924008f12"
   },
   "20261202212012-7123a24e": {
-    "at": "2026-12-03T00:55:13.709Z",
-    "commit": "924008f12",
-    "note": "First Light tutorial fixes in release 537efb528: 6e663933d, ebd3405bf, c64b7e591, dc7fb7de0, 472aa19bf, 924008f12"
-  },
-  "20261202212012-b5608543": {
     "at": "2026-12-03T00:55:13.709Z",
     "commit": "924008f12",
     "note": "First Light tutorial fixes in release 537efb528: 6e663933d, ebd3405bf, c64b7e591, dc7fb7de0, 472aa19bf, 924008f12"
