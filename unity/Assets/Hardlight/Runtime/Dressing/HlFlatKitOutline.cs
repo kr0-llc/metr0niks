@@ -49,12 +49,12 @@ namespace Hardlight.Runtime.Dressing
         public static OutlineVariant Preset(FlatKitStyle s)
         {
             var ink = new Color(0.05f, 0.04f, 0.09f);
+            // depth and normals only (colour edges speckle on windows and panels); high normal threshold so small kit detail draws no line
             switch (s)
             {
-                case FlatKitStyle.Bold: return new OutlineVariant { Edge = new Color(0.04f, 0.03f, 0.07f), Thickness = 2, Depth = true, Normals = true, Color = true, DepthMin = 0.08f, DepthMax = 0.3f, NormalsMin = 0.1f, NormalsMax = 0.3f, ColorMin = 0.1f, ColorMax = 0.3f };
-                case FlatKitStyle.TwoBand: return new OutlineVariant { Edge = ink, Thickness = 1, Depth = true, Normals = true, DepthMin = 0.1f, DepthMax = 0.3f, NormalsMin = 0.15f, NormalsMax = 0.4f, ColorMin = 0.1f, ColorMax = 0.3f };
-                case FlatKitStyle.Comic: return new OutlineVariant { Edge = new Color(0.1f, 0.08f, 0.3f), Thickness = 2, Depth = true, Normals = true, DepthMin = 0.1f, DepthMax = 0.3f, NormalsMin = 0.15f, NormalsMax = 0.4f, ColorMin = 0.1f, ColorMax = 0.3f };
-                default: return new OutlineVariant { Edge = ink, Thickness = 1, Depth = true, Normals = true, DepthMin = 0.1f, DepthMax = 0.3f, NormalsMin = 0.15f, NormalsMax = 0.4f, ColorMin = 0.1f, ColorMax = 0.3f };
+                case FlatKitStyle.Bold: return new OutlineVariant { Edge = new Color(0.04f, 0.03f, 0.07f), Thickness = 2, Depth = true, Normals = true, Color = true, DepthMin = 0.3f, DepthMax = 1.0f, NormalsMin = 0.8f, NormalsMax = 1f, ColorMin = 0.5f, ColorMax = 0.9f };
+                case FlatKitStyle.Comic: return new OutlineVariant { Edge = new Color(0.1f, 0.08f, 0.3f), Thickness = 1, Depth = true, Normals = true, DepthMin = 0.3f, DepthMax = 1.0f, NormalsMin = 0.8f, NormalsMax = 1f, ColorMin = 0.5f, ColorMax = 0.9f };
+                default: return new OutlineVariant { Edge = ink, Thickness = 1, Depth = true, Normals = true, DepthMin = 0.3f, DepthMax = 1.0f, NormalsMin = 0.8f, NormalsMax = 1f, ColorMin = 0.5f, ColorMax = 0.9f };
             }
         }
 
@@ -148,6 +148,8 @@ namespace Hardlight.Runtime.Dressing
             Set(settings, "useDepth", v.Depth); Set(settings, "minDepthThreshold", v.DepthMin); Set(settings, "maxDepthThreshold", v.DepthMax);
             Set(settings, "useNormals", v.Normals); Set(settings, "minNormalsThreshold", v.NormalsMin); Set(settings, "maxNormalsThreshold", v.NormalsMax);
             Set(settings, "useColor", v.Color); Set(settings, "minColorThreshold", v.ColorMin); Set(settings, "maxColorThreshold", v.ColorMax);
+            // grazing ground far away has big depth steps per pixel (the dark void): fade the lines out with distance
+            Set(settings, "fadeWithDistance", true); Set(settings, "fadeRangeStart", 90f); Set(settings, "fadeRangeEnd", 170f);
             Set(settings, "renderEvent", RenderPassEvent.BeforeRenderingPostProcessing);
         }
 

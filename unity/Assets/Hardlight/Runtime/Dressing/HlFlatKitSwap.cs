@@ -84,9 +84,18 @@ namespace Hardlight.Runtime.Dressing
             if (m == null || m.shader == null || m.renderQueue >= 2450) return false;
             var s = m.shader.name;
             if (s != "Hardlight/InkLit" && s != "Universal Render Pipeline/Lit" && s != "Universal Render Pipeline/Simple Lit") return false;
+            if (s == "Hardlight/InkLit" && Procedural(m)) return false;   // our albedo work (facades, kit palette and panels, vertex colour, ground paint) stays on HlInkLit, which does the soft cel lighting itself
             if (m.IsKeywordEnabled("_EMISSION")) return false;
             if (m.HasProperty("_EmissionFromVertex") && m.GetFloat("_EmissionFromVertex") > 0.5f) return false;
             return true;
+        }
+
+        /// An InkLit material whose colour is made in the shader (a plain Flat Kit material only has _BaseColor and _BaseMap).
+        static bool Procedural(Material m)
+        {
+            bool F(string p) => m.HasProperty(p) && m.GetFloat(p) > 0.001f;
+            if (F("_UseVertexColor") || F("_FacadeKind") || F("_KitPalette") || F("_KitGrime") || F("_KitStreaks") || F("_KitPanels")) return true;
+            return m.HasProperty("_GroundParams") && m.GetVector("_GroundParams").x > 0.5f;
         }
 
         static void Kw(Material t, string prop, float v, string kw) { t.SetFloat(prop, v); if (kw != null) t.EnableKeyword(kw); }
@@ -111,7 +120,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     case FlatKitStyle.Bold:   // height gradient: bases a darker violet, tops the lit colour, so buildings read as solid masses
                         Kw(t, "_GradientEnabled", 1, "DR_GRADIENT_ON"); Kw(t, "_GradientSpace", 0, "_GRADIENTSPACE_WORLD");
-                        t.SetColor("_ColorGradient", Color.Lerp(col * 0.3f, Violet, 0.55f));
+                        t.SetColor("_ColorGradient", Color.Lerp(col * 0.6f, Violet, 0.15f));
                         t.SetFloat("_GradientCenterY", 6f); t.SetFloat("_GradientSize", 26f); t.SetFloat("_GradientAngle", 0f);
                         t.SetFloat("_SelfShadingSize", 0.5f); t.SetFloat("_ShadowEdgeSize", 0.2f);
                         break;
