@@ -140,6 +140,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void AnEmptyMeter_NeverOpensAView_AndBothViewsDrainTogether()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 0f;
+            r.Step(new[] { Idle(m).WithVision(true) });
+            Assert.IsFalse(m.InVision); Assert.IsTrue(m.NetOut); Assert.AreEqual(1, Count(r, HlEv.NetsightOut));
+            r.Step(new[] { Idle(m) }); r.Events.Clear();
+            m.Bw.Value = 50f; int sec = (int)FixedClock.Hz;
+            var both = Idle(m, PilotInput.Netsight).WithVision(true);
+            for (int t = 0; t < sec; t++) r.Step(new[] { both });
+            Assert.AreEqual(50f - HlTune.VisionDrain - HlTune.MapDrain, m.Bw.Value, 0.2f, "map and vision add up");
+        }
+
+        [Test]
+        public void ACast_PastVisionFar_LandsAtVisionFar()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 100f;
+            r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, m.X + 400f, m.Y, m.Z) });
+            Assert.AreEqual(1, r.Blackouts.Count);
+            Assert.AreEqual(m.X + HlTune.VisionFar, r.Blackouts[0].X, 1f, "clamped to the vision range");
+        }
+
+        [Test]
         public void Bandwidth_RunsDry_ClosesNetsightUntilLetGo()
         {
             var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 0.5f;

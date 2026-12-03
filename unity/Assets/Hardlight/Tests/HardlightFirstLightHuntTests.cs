@@ -101,18 +101,19 @@ namespace Hardlight.Tests
             Assert.AreEqual(FlPhase.Waves, r.FlPhase);
         }
 
-        [Test] public void Scout_SpawnsNothing_AndTheCamerasAreNotHittable_WhileNetsightIsOpen_EvenForAMinute()
+        [Test] public void Scout_SpawnsNothing_AndTheCamerasAreNotHittable_WhileVisionIsOn_AndATracedScoutWaitsAtMostTracedHold()
         {
             var r = Train(); Run(r, 0.1f); r.SkipTutorial(); Run(r, 0.1f);
             Assert.AreEqual(0, Patrols(r).Count); Assert.AreEqual(0, r.FlDronesTotal);
             r.Dev.InfBandwidth = true;
-            Run(r, 2f, Net(r)); Run(r, 0.1f, Trace(r));
-            Run(r, FlTune.ScoutMax + 5f, Net(r));
-            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "open for long: nothing begins");
+            Run(r, FlTune.ScoutMax - 5f, Net(r));
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "vision on, no Trace yet: nothing begins");
             Assert.AreEqual(0, Patrols(r).Count); Assert.AreEqual(0, r.FlDronesTotal); Assert.AreEqual(0, r.FlWalkersTotal); Assert.AreEqual(0, r.Pods.Count);
             r.DevLibCamBreak(-1, 0); Assert.AreEqual(0, r.LibCamsBroken, "not hittable before the hunt");
-            Run(r, 0.1f);
-            Assert.AreEqual(FlPhase.Hunt, r.FlPhase); Assert.Greater(Patrols(r).Count, 0);
+            Run(r, 0.1f, Trace(r)); Run(r, FlTune.TracedHold - 1f, Net(r));
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "traced, vision held: the hunt waits");
+            Run(r, 2f, Net(r));
+            Assert.AreEqual(FlPhase.Hunt, r.FlPhase, "GDD-D267 review: held past TracedHold, the hunt begins anyway"); Assert.Greater(Patrols(r).Count, 0);
             r.DevLibCamBreak(0, 0); Assert.AreEqual(1, r.LibCamsBroken, "hittable once the hunt began");
         }
 
