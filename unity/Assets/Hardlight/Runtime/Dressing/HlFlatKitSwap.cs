@@ -25,13 +25,14 @@ namespace Hardlight.Runtime.Dressing
         bool on;
 
         void OnEnable() { LookProfile.Changed -= OnLook; LookProfile.Changed += OnLook; Sync(true); }
-        void OnDisable() { LookProfile.Changed -= OnLook; Restore(); on = false; }
+        void OnDisable() { LookProfile.Changed -= OnLook; Restore(); on = false; HlFlatKitOutline.Sync(false); }
         void OnLook() => Sync(true);
 
         void Update()
         {
             if (!on || Time.unscaledTime < next) return;
             next = Time.unscaledTime + ScanSeconds;
+            HlFlatKitOutline.Sync(true);   // the renderer can be rebuilt (quality or asset change): put the feature back
             Scan();
         }
 
@@ -41,9 +42,11 @@ namespace Hardlight.Runtime.Dressing
         void Sync(bool force)
         {
             bool want = LookProfile.Shader == ShaderLook.FlatKit && Available;
-            if (!want) { if (on || originals.Count > 0) Restore(); on = false; return; }
+            if (!want) { if (on || originals.Count > 0) Restore(); on = false; HlFlatKitOutline.Sync(false); return; }
             if (on && !force) return;
-            Restore(); on = true; next = 0f; Scan();
+            Restore(); on = true; next = 0f;
+            HlFlatKitOutline.Apply(HlFlatKitOutline.Preset(LookProfile.Style)); HlFlatKitOutline.Sync(true);
+            Scan();
         }
 
         void Scan()
@@ -58,7 +61,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var src = mats[i];
                     if (!Swappable(src)) continue;
-                    if (!copies.TryGetValue((src, actor), out var t)) { t = Make(src, actor); copies[(src, actor)] = t; }
+                    if (!copies.TryGetValue((src, actor), out var t)) { t = Make(src, actor, LookProfile.Style); copies[(src, actor)] = t; }
                     if (orig == null) orig = (Material[])mats.Clone();
                     mats[i] = t;
                 }
@@ -88,7 +91,7 @@ namespace Hardlight.Runtime.Dressing
 
         static void Kw(Material t, string prop, float v, string kw) { t.SetFloat(prop, v); if (kw != null) t.EnableKeyword(kw); }
 
-        static Material Make(Material src, bool actor)
+        static Material Make(Material src, bool actor, FlatKitStyle style)
         {
             var tex = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : null;
             var col = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
@@ -100,10 +103,29 @@ namespace Hardlight.Runtime.Dressing
             Kw(t, "_CelPrimaryMode", 1, "_CELPRIMARYMODE_SINGLE");
             if (!actor)
             {
-                // world: one soft band, no rim, multiplied cast shadows, no outline
+                // world: one soft band, no rim, multiplied cast shadows, no per-material outline (the screen-space outline draws the lines); the style adds its recipe
                 t.SetColor("_ColorDim", Color.Lerp(col * 0.65f, Violet, 0.25f));
                 t.SetFloat("_SelfShadingSize", 0.45f); t.SetFloat("_ShadowEdgeSize", 0.25f); t.SetFloat("_Flatness", 0.4f);
                 Kw(t, "_UnityShadowMode", 1, "_UNITYSHADOWMODE_MULTIPLY"); t.SetFloat("_UnityShadowPower", 0.45f);
+                switch (style)
+                {
+                    case FlatKitStyle.Bold:   // height gradient: bases a darker violet, tops the lit colour, so buildings read as solid masses
+                        Kw(t, "_GradientEnabled", 1, "DR_GRADIENT_ON"); Kw(t, "_GradientSpace", 0, "_GRADIENTSPACE_WORLD");
+                        t.SetColor("_ColorGradient", Color.Lerp(col * 0.3f, Violet, 0.55f));
+                        t.SetFloat("_GradientCenterY", 6f); t.SetFloat("_GradientSize", 26f); t.SetFloat("_GradientAngle", 0f);
+                        t.SetFloat("_SelfShadingSize", 0.5f); t.SetFloat("_ShadowEdgeSize", 0.2f);
+                        break;
+                    case FlatKitStyle.TwoBand:   // Extra Cel layer: a second, deeper band, plus a small warm glint
+                        t.SetColor("_ColorDim", Color.Lerp(col * 0.78f, Violet, 0.12f)); t.SetFloat("_ShadowEdgeSize", 0.12f);
+                        Kw(t, "_CelExtraEnabled", 1, "DR_CEL_EXTRA_ON"); t.SetColor("_ColorDimExtra", Color.Lerp(col * 0.38f, Violet, 0.45f));
+                        t.SetFloat("_SelfShadingSizeExtra", 0.62f); t.SetFloat("_ShadowEdgeSizeExtra", 0.08f); t.SetFloat("_FlatnessExtra", 0.6f);
+                        Kw(t, "_SpecularEnabled", 1, "DR_SPECULAR_ON"); t.SetColor("_FlatSpecularColor", new Color(1f, 0.78f, 0.45f) * 0.55f); t.SetFloat("_FlatSpecularSize", 0.06f); t.SetFloat("_FlatSpecularEdgeSmoothness", 0.1f);
+                        break;
+                    case FlatKitStyle.Comic:   // one hard band, a cool blue shadow
+                        t.SetColor("_ColorDim", Color.Lerp(col * 0.55f, new Color(0.1f, 0.16f, 0.45f), 0.5f));
+                        t.SetFloat("_SelfShadingSize", 0.5f); t.SetFloat("_ShadowEdgeSize", 0f); t.SetFloat("_Flatness", 1f);
+                        break;
+                }
             }
             else
             {

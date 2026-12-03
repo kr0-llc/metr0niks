@@ -13,28 +13,39 @@ namespace Hardlight.Runtime.Editor
     {
         public int callbackOrder => 0;
         static bool added;
+        static readonly string[] Names = { "FlatKit/Stylized Surface", "Hidden/FlatKit/OutlineWrap" };
 
         public void OnPreprocessBuild(BuildReport report)
         {
             added = false;
-            var sh = Shader.Find("FlatKit/Stylized Surface");
             var arr = Array(out var so);
-            if (sh == null || arr == null) return;
-            for (int i = 0; i < arr.arraySize; i++) if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) return;
-            arr.InsertArrayElementAtIndex(arr.arraySize);
-            arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh;
-            so.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets(); added = true;
+            if (arr == null) return;
+            foreach (var name in Names)
+            {
+                var sh = Shader.Find(name);
+                if (sh == null) continue;
+                bool has = false;
+                for (int i = 0; i < arr.arraySize; i++) if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) has = true;
+                if (has) continue;
+                arr.InsertArrayElementAtIndex(arr.arraySize);
+                arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh; added = true;
+            }
+            if (added) { so.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets(); }
         }
 
         public void OnPostprocessBuild(BuildReport report)
         {
             if (!added) return;
             added = false;
-            var sh = Shader.Find("FlatKit/Stylized Surface");
             var arr = Array(out var so);
-            if (sh == null || arr == null) return;
-            for (int i = arr.arraySize - 1; i >= 0; i--)
-                if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) { arr.GetArrayElementAtIndex(i).objectReferenceValue = null; arr.DeleteArrayElementAtIndex(i); }
+            if (arr == null) return;
+            foreach (var name in Names)
+            {
+                var sh = Shader.Find(name);
+                if (sh == null) continue;
+                for (int i = arr.arraySize - 1; i >= 0; i--)
+                    if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) { arr.GetArrayElementAtIndex(i).objectReferenceValue = null; arr.DeleteArrayElementAtIndex(i); }
+            }
             so.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets();
         }
 

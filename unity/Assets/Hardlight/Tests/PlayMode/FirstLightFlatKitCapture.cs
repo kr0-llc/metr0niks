@@ -17,7 +17,7 @@ namespace Hardlight.Tests
     [Explicit("capture harness: needs a GPU, the Flat Kit import and FLK_OUT")]
     public class FirstLightFlatKitCapture
     {
-        static readonly string[] Profiles = { "current", "flatkit" };   // current = the Flat look, flatkit = LookProfile FlatKit (HlFlatKitSwap does the swap at run time)
+        static readonly string[] Profiles = { "current", "fk-a", "fk-b", "fk-c", "fk-d" };   // current = the Flat look, flatkit = LookProfile FlatKit (HlFlatKitSwap does the swap at run time)
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
         {
@@ -93,8 +93,9 @@ namespace Hardlight.Tests
                 foreach (var p in Profiles)
                 {
                     if (p == "current") LookProfile.SetShader(ShaderLook.Flat);
-                    else LookProfile.SetShader(ShaderLook.FlatKit);
+                    else { LookProfile.SetShader(ShaderLook.FlatKit); LookProfile.SetStyle((FlatKitStyle)(p[3] - 'a')); }
                     for (int i = 0; i < 12; i++) yield return null;
+                    Debug.Log($"FLK outline {p} active {HlFlatKitOutline.Active} style {LookProfile.Style}");
                     foreach (var v in views)
                         if (v.Night == night) yield return Shot(v.Name + "--" + p, v.Mech, v.Look);
                     if (!night) Bench(p);

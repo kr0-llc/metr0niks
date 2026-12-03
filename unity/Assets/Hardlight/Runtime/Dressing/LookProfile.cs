@@ -7,6 +7,9 @@ namespace Hardlight.Runtime.Dressing
     /// Off is blend 0, Fixed holds LookProfile.FixedBlend (`look night 0.25`, for captures).
     public enum NightMode { Auto, On, Off, Fixed }
 
+    /// The four Flat Kit building and outline looks (Settings, Display, "Flat Kit style"; kr0 2026-12-02): screen-space outline, actor outline and world shading recipe. A Clean ink (default), B Bold, C Two band, D Comic.
+    public enum FlatKitStyle { CleanInk = 0, Bold = 1, TwoBand = 2, Comic = 3 }
+
     /// The shader look the player picks in Settings, Display (kr0 2026-11-20: "we should be able to set shader in the settings"). Plain: the old
     /// toon look (ink v2 off). Ink: ink v2, no cel. Cel: ink v2 with cel on mechs and enemies (the default, today's look). CelAll: cel on the
     /// world too. Flat: true model colours in flat steps with a coloured shadow on everything (a Flat Kit style look). View only.
@@ -201,6 +204,26 @@ namespace Hardlight.Runtime.Dressing
         }
         /// The look after `look` in the menu order.
         public static ShaderLook NextMenuLook(ShaderLook look) { int i = System.Array.IndexOf(MenuLooks, look); return MenuLooks[(i + 1) % MenuLooks.Length]; }
+        // The Flat Kit style (only read while the Shader is FlatKit and the pack is in the build): saved on this device, applies at once.
+        public const string StyleKey = "hl.flatKitStyle1";
+        public const FlatKitStyle DefaultStyle = FlatKitStyle.CleanInk;
+        public static readonly string[] StyleNames = { "Clean ink", "Bold", "Two band", "Comic" };
+        public static FlatKitStyle Style = DefaultStyle;
+        public static FlatKitStyle SavedStyle
+        {
+            get { int v = UnityEngine.PlayerPrefs.GetInt(StyleKey, (int)DefaultStyle); return v < 0 || v >= StyleNames.Length ? DefaultStyle : (FlatKitStyle)v; }
+            set { UnityEngine.PlayerPrefs.SetInt(StyleKey, (int)value); UnityEngine.PlayerPrefs.Save(); SetStyle(value); }
+        }
+        public static void SetStyle(FlatKitStyle s)
+        {
+            if ((int)s < 0 || (int)s >= StyleNames.Length) s = DefaultStyle;
+            if (Style == s) return;
+            Style = s; Changed?.Invoke();
+        }
+        /// Sets the style without raising Changed (the saved pick, read once as the raid view starts).
+        public static void LoadStyle(int saved) { Style = saved < 0 || saved >= StyleNames.Length ? DefaultStyle : (FlatKitStyle)saved; }
+        /// The style after `s`, A to D and round.
+        public static FlatKitStyle NextStyle(FlatKitStyle s) => (FlatKitStyle)(((int)s + 1) % StyleNames.Length);
         /// True when the look's cel bands may show (the Cel switch and ink v2 still decide): Cel and CelAll.
         public static bool CelLook => Shader == ShaderLook.Cel || Shader == ShaderLook.CelAll;
 

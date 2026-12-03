@@ -67,6 +67,35 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void FlatKitStyle_DefaultsToCleanInkCyclesFourAndSavesApart()
+        {
+            var K = Hardlight.Runtime.Dressing.LookProfile.StyleKey;
+            var was = Hardlight.Runtime.Dressing.LookProfile.Style;
+            bool had = PlayerPrefs.HasKey(K); int old = PlayerPrefs.GetInt(K, -1);
+            try
+            {
+                PlayerPrefs.DeleteKey(K);
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk), "A is the default");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SavedStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk));
+                CollectionAssert.AreEqual(new[] { "Clean ink", "Bold", "Two band", "Comic" }, Hardlight.Runtime.Dressing.LookProfile.StyleNames);
+                var s = Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk;
+                for (int i = 0; i < 4; i++) s = Hardlight.Runtime.Dressing.LookProfile.NextStyle(s);
+                Assert.That(s, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk), "four steps come back round");
+                Hardlight.Runtime.Dressing.LookProfile.SavedStyle = Hardlight.Runtime.Dressing.FlatKitStyle.Comic;
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Style, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Comic));
+                Assert.That(PlayerPrefs.GetInt(K), Is.EqualTo(3));
+                PlayerPrefs.SetInt(K, 9);
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SavedStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk), "an odd saved value is the default");
+                Hardlight.Runtime.Dressing.LookProfile.LoadStyle(-2); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Style, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk));
+                var b = Hardlight.Runtime.Dressing.HlFlatKitOutline.Preset(Hardlight.Runtime.Dressing.FlatKitStyle.Bold); var a = Hardlight.Runtime.Dressing.HlFlatKitOutline.Preset(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk);
+                Assert.That(b.Thickness, Is.GreaterThan(a.Thickness)); Assert.That(b.Color && !a.Color, Is.True, "Bold adds colour edges");
+                Assert.That(Hardlight.Runtime.Dressing.HlFlatKitOutline.Preset(Hardlight.Runtime.Dressing.FlatKitStyle.Comic).Edge.b, Is.GreaterThan(0.2f), "Comic outlines blue-violet");
+                Hardlight.Runtime.Dressing.HlFlatKitOutline.Sync(false);   // no pack or no renderer: a no-op, never an exception
+            }
+            finally { if (had) PlayerPrefs.SetInt(K, old); else PlayerPrefs.DeleteKey(K); Hardlight.Runtime.Dressing.LookProfile.LoadStyle((int)was); }
+        }
+
+        [Test]
         public void ShaderLook_PicksOneOfFiveAndFlatKeepsModelColours()
         {
             var was = Hardlight.Runtime.Dressing.LookProfile.Shader; bool v2 = HlLook.InkV2;
