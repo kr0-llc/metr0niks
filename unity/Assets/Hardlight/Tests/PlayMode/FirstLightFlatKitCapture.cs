@@ -17,7 +17,16 @@ namespace Hardlight.Tests
     [Explicit("capture harness: needs a GPU, the Flat Kit import and FLK_OUT")]
     public class FirstLightFlatKitCapture
     {
-        static readonly string[] Profiles = { "current", "fk-cel", "fk-soft", "fk-graphic" };
+        static readonly string[] Profiles = { "current", "fk-cel", "fk-soft", "fk-graphic", "pre-simplecel", "pre-celrim", "pre-psycho", "pre-bronze", "pre-metallic" };
+        const string Pre = "Assets/FlatKit/PresetsShared/Materials/";
+        static readonly Dictionary<string, string> Presets = new Dictionary<string, string>
+        {
+            { "pre-simplecel", Pre + "SimpleCel01_StylSurf_Single.mat" },
+            { "pre-celrim", Pre + "CelWithRim02__StylSurf_Single_ExCel_Spec_Rim.mat" },
+            { "pre-psycho", Pre + "SmoothPcycho02__StylSurf_Single_ExCel_Spec_Rim.mat" },
+            { "pre-bronze", Pre + "MatteBronze__StylSurf_Single_Spec_Rim_HGrad.mat" },
+            { "pre-metallic", Pre + "Metallic02__StylSurf_Single_ExtraC_Spec_Rim.mat" },
+        };
 
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
@@ -43,8 +52,18 @@ namespace Hardlight.Tests
                 ("drop", s, s + Vector3.up * 2f, false),
                 ("main-street", new Vector3(150, y, 118), new Vector3(165, y + 2, 118), false),
                 ("north-lane", new Vector3(120, y, 224), new Vector3(135, y + 2, 224), false),
+                ("enemies", new Vector3(110, y, 118), new Vector3(122, y + 2, 118), false),
                 ("drop-night", s, s + Vector3.up * 2f, true),
+                ("enemies-night", new Vector3(110, y, 118), new Vector3(122, y + 2, 118), true),
             };
+            // a line-up of enemy kinds in front of the enemies view (sim stays paused; the views draw them)
+            var lineup = new (Hardlight.Sim.EnemyKind K, bool Elite, float X, float Z)[]
+            { (Hardlight.Sim.EnemyKind.Drone, false, 120, 112), (Hardlight.Sim.EnemyKind.Walker, false, 122, 122), (Hardlight.Sim.EnemyKind.Sniper, false, 128, 114),
+              (Hardlight.Sim.EnemyKind.Bulwark, false, 130, 124), (Hardlight.Sim.EnemyKind.Walker, true, 136, 117), (Hardlight.Sim.EnemyKind.Tick, false, 117, 118) };
+            run.Raid.Dev.Freeze = true; foreach (var e in lineup) { var en = run.Raid.SpawnAt(e.K, e.Elite, e.X, e.Z); en.Dropping = false; if (e.K != Hardlight.Sim.EnemyKind.Drone) en.Y = y; }
+            run.StepTicks(30);
+            for (int i = 0; i < 10; i++) yield return null;
+            foreach (var en in run.Raid.Enemies) Debug.Log($"FLK enemy {en.Kind} {en.X:0},{en.Y:0},{en.Z:0} alive {en.Alive}");
 
             IEnumerator Shot(string name, Vector3 m, Vector3 look)
             {
@@ -61,6 +80,22 @@ namespace Hardlight.Tests
                 log.Add($"{name}: draws {dc} tris {tr}"); Debug.Log($"FLK shot {name} draws {dc} tris {tr}");
             }
 
+            void Bench(string p)
+            {
+                // rough frame cost at the last view: 60 renders, then a readback so the GPU has finished; median of 3
+                var prev = cam.targetTexture; cam.targetTexture = rt; var ms = new List<double>();
+                var tex = new Texture2D(4, 4, TextureFormat.RGB24, false);
+                for (int k = 0; k < 4; k++)
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    for (int i = 0; i < 60; i++) cam.Render();
+                    var old = RenderTexture.active; RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 4, 4), 0, 0); tex.Apply(); RenderTexture.active = old;
+                    if (k > 0) ms.Add(sw.Elapsed.TotalMilliseconds / 60.0);
+                }
+                cam.targetTexture = prev; Object.Destroy(tex); ms.Sort();
+                log.Add($"perf {p}: {ms[1]:F2} ms/frame (1600x900, 4xMSAA, enemies view)"); Debug.Log($"FLK perf {p} {ms[1]:F2}");
+            }
+
             foreach (bool night in new[] { false, true })
             {
                 LookProfile.SetNight(night ? NightMode.On : NightMode.Off); LookProfile.Rain = false; LookProfile.RainSet = true;
@@ -74,6 +109,7 @@ namespace Hardlight.Tests
                     for (int i = 0; i < 4; i++) yield return null;
                     foreach (var v in views)
                         if (v.Night == night) yield return Shot(v.Name + "--" + p, v.Mech, v.Look);
+                    if (!night) Bench(p);
                 }
                 foreach (var kv in originals) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
             }
@@ -95,15 +131,16 @@ namespace Hardlight.Tests
 
         static int Swap(Shader toon, string profile)
         {
-            var cache = new Dictionary<Material, Material>(); int n = 0;
+            var cache = new Dictionary<(Material, bool), Material>(); int n = 0;
             foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
             {
                 if (r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
+                bool actor = (r.gameObject.layer == 8 || r.gameObject.layer == 9) || (r.renderingLayerMask & 0x300u) != 0;
                 var mats = r.sharedMaterials; bool any = false;
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var src = mats[i]; if (!Swappable(src)) continue;
-                    if (!cache.TryGetValue(src, out var t)) { t = Make(toon, src, profile); cache[src] = t; }
+                    if (!cache.TryGetValue((src, actor), out var t)) { t = Make(toon, src, profile, actor); cache[(src, actor)] = t; }
                     mats[i] = t; any = true;
                 }
                 if (any) { r.sharedMaterials = mats; n++; }
@@ -113,13 +150,15 @@ namespace Hardlight.Tests
 
         static void Kw(Material t, string prop, float v, string kw) { t.SetFloat(prop, v); if (kw != null) t.EnableKeyword(kw); }
 
-        static Material Make(Shader toon, Material src, string profile)
+        static Material Make(Shader toon, Material src, string profile, bool actor)
         {
-            var t = new Material(toon) { name = src.name + " (" + profile + ")" };
             var tex = src.HasProperty("_BaseMap") ? src.GetTexture("_BaseMap") : null;
             var col = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : Color.white;
+            if (Presets.TryGetValue(profile, out var path)) return FromPreset(path, src, tex, col, actor);
+            var t = new Material(toon) { name = src.name + " (" + profile + ")" };
             if (tex != null) t.SetTexture("_BaseMap", tex);
             t.SetColor("_BaseColor", col);
+            t.SetFloat("_LightFalloffSize", 1f);   // tuned pass: soft point and spot light edges (no white discs at night)
             if (src.HasProperty("_UseVertexColor") && src.GetFloat("_UseVertexColor") > 0.5f) Kw(t, "_VertexColorsEnabled", 1, "DR_VERTEX_COLORS_ON");
             Kw(t, "_CelPrimaryMode", 1, "_CELPRIMARYMODE_SINGLE");
             switch (profile)
@@ -148,6 +187,27 @@ namespace Hardlight.Tests
                     Kw(t, "_UnityShadowMode", 2, "_UNITYSHADOWMODE_COLOR"); t.SetColor("_UnityShadowColor", Color.Lerp(col * 0.3f, Violet, 0.7f)); t.SetFloat("_UnityShadowSharpness", 10f);
                     break;
             }
+            if (!actor) { t.SetFloat("_RimEnabled", 0); t.DisableKeyword("DR_RIM_ON"); }   // tuned pass: rim on mechs and enemies only, never on streets and walls
+            return t;
+        }
+
+        // A Flat Kit preset as shipped (its bands, specular, rim, gradient), recoloured: each shade colour keeps the preset's ratio to its base colour.
+        static Material FromPreset(string path, Material src, Texture tex, Color col, bool actor)
+        {
+            var pre = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path); Assert.IsNotNull(pre, path);
+            var t = new Material(pre) { name = src.name + " (" + pre.name + ")" };
+            var pb = pre.GetColor("_BaseColor");
+            foreach (var prop in new[] { "_ColorDim", "_ColorDimExtra", "_ColorGradient" })
+            {
+                if (!t.HasProperty(prop)) continue; var c = pre.GetColor(prop);
+                float k = Mathf.Clamp(c.grayscale / Mathf.Max(pb.grayscale, 0.05f), 0.15f, 1.3f);   // the preset's shade depth, our hue
+                var d = col * k; d.a = 1f; t.SetColor(prop, Color.Lerp(d, Violet, prop == "_ColorGradient" ? 0.35f : 0.2f));
+            }
+            t.SetTexture("_BaseMap", tex); t.SetColor("_BaseColor", col); t.SetFloat("_LightFalloffSize", 1f);
+            if (src.HasProperty("_UseVertexColor") && src.GetFloat("_UseVertexColor") > 0.5f) Kw(t, "_VertexColorsEnabled", 1, "DR_VERTEX_COLORS_ON");
+            if (!actor) { t.SetFloat("_RimEnabled", 0); t.DisableKeyword("DR_RIM_ON"); }
+            if (t.GetFloat("_UnityShadowMode") < 0.5f) Kw(t, "_UnityShadowMode", 1, "_UNITYSHADOWMODE_MULTIPLY");
+            t.SetFloat("_UnityShadowPower", Mathf.Max(t.GetFloat("_UnityShadowPower"), 0.4f));
             return t;
         }
     }
