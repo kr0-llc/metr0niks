@@ -618,7 +618,7 @@ namespace Hardlight.Runtime.Feel
                 if (flatUc) fs.z = Mathf.Lerp(Mathf.Min(1f, fs.x * 1.08f), fs.z, flatShadowNight.a);
                 Shader.SetGlobalVector(FlatShadowId, fs);
             }
-            Shader.SetGlobalFloat(SoftCelId, LookProfile.SoftCel || LookProfile.FlatKit ? 1f : 0f);
+            Shader.SetGlobalFloat(SoftCelId, LookProfile.SoftCel || LookProfile.FlatKit ? (LookProfile.Shader == ShaderLook.FlatKit && LookProfile.Style == FlatKitStyle.CleanInk ? 2f : 1f) : 0f);   // 2 = Flat Kit style A: a crisper band edge and received shadow in HlInkLit
             Shader.SetGlobalFloat(NoLinesId, LookProfile.FlatKit ? 1f : 0f);   // the Flat Kit look draws its own outline on actors; ours are off
             if (flat) cel = true;   // the flat look keeps the steady thick actor line
             if (pass != null)

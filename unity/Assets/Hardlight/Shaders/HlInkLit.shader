@@ -497,14 +497,15 @@ Shader "Hardlight/InkLit"
                     float3 scViolet = float3(0.09, 0.06, 0.18);
                     float3 scV = normalize(_WorldSpaceCameraPos - ws);
                     float scAd = saturate(dot(n, L.direction) * 0.5 + 0.5 - 0.5);
-                    float scEdge = scActor ? 0.0 : 0.25, scFlat = scActor ? 1.0 : 0.4;
+                    bool scCrisp = _HlSoftCel > 1.5;   // Flat Kit style A (Clean ink): a tight band edge and a sharp received shadow
+                    float scEdge = scActor ? 0.0 : (scCrisp ? 0.08 : 0.25), scFlat = scActor ? 1.0 : 0.4;
                     float scAdT = smoothstep(0.0, max(scEdge, 1e-4), scAd);
                     float scBand = lerp(scAd, scAdT, scFlat);
                     float3 scLit = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
                     float3 scDim = scActor ? lerp(albedo * 0.55, scViolet, 0.35) + albedo * SampleSH(n) * 0.5 : albedo * float3(0.62, 0.58, 0.72);
                     c = lerp(scDim, scLit, scBand);
                     float3 scShadow = scActor ? lerp(albedo * 0.45, scViolet, 0.4) + albedo * SampleSH(n) * 0.4 : lerp(c, lerp(c, scViolet, 0.5) * 0.6, 0.6);
-                    c = lerp(scShadow, c, scActor ? saturate((L.shadowAttenuation - 0.5) * 10.0 + 0.5) : L.shadowAttenuation);   // actors: a sharp cast shadow edge, no half-dark faces
+                    c = lerp(scShadow, c, scActor ? saturate((L.shadowAttenuation - 0.5) * 10.0 + 0.5) : (scCrisp ? saturate((L.shadowAttenuation - 0.5) * 6.0 + 0.5) : L.shadowAttenuation));   // actors: a sharp cast shadow edge, no half-dark faces
                     if (scActor)
                     {
                         c = lerp(c, scViolet, 0.35 * (1.0 - smoothstep(0.0, 1.0, saturate((ws.y - 4.0) / 30.0 + 0.5))));   // world-height gradient: violet at street level

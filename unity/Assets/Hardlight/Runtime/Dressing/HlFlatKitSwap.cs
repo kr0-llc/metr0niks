@@ -60,7 +60,7 @@ namespace Hardlight.Runtime.Dressing
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var src = mats[i];
-                    if (!Swappable(src)) continue;
+                    if (!Swappable(src, actor)) continue;
                     if (!copies.TryGetValue((src, actor), out var t)) { t = Make(src, actor, LookProfile.Style); copies[(src, actor)] = t; }
                     if (orig == null) orig = (Material[])mats.Clone();
                     mats[i] = t;
@@ -79,12 +79,13 @@ namespace Hardlight.Runtime.Dressing
             copies.Clear();
         }
 
-        static bool Swappable(Material m)
+        static bool Swappable(Material m, bool actor)
         {
             if (m == null || m.shader == null || m.renderQueue >= 2450) return false;
             var s = m.shader.name;
             if (s != "Hardlight/InkLit" && s != "Universal Render Pipeline/Lit" && s != "Universal Render Pipeline/Simple Lit") return false;
-            if (s == "Hardlight/InkLit" && Procedural(m)) return false;   // our albedo work (facades, kit palette and panels, vertex colour, ground paint) stays on HlInkLit, which does the soft cel lighting itself
+            // World InkLit stays on HlInkLit (soft cel does the lighting itself): its shader draws the facade windows, panels and grime on plain walls whatever the _FacadeKind (kind 0 is the old cell grid), so a swap blanked them
+            if (s == "Hardlight/InkLit" && (!actor || Procedural(m))) return false;   // our albedo work (facades, kit palette and panels, vertex colour, ground paint) stays on HlInkLit, which does the soft cel lighting itself
             if (m.IsKeywordEnabled("_EMISSION")) return false;
             if (m.HasProperty("_EmissionFromVertex") && m.GetFloat("_EmissionFromVertex") > 0.5f) return false;
             return true;
@@ -114,8 +115,8 @@ namespace Hardlight.Runtime.Dressing
             {
                 // world: one soft band, no rim, multiplied cast shadows, no per-material outline (the screen-space outline draws the lines); the style adds its recipe
                 t.SetColor("_ColorDim", Color.Lerp(col * 0.65f, Violet, 0.25f));
-                t.SetFloat("_SelfShadingSize", 0.45f); t.SetFloat("_ShadowEdgeSize", 0.25f); t.SetFloat("_Flatness", 0.4f);
-                Kw(t, "_UnityShadowMode", 1, "_UNITYSHADOWMODE_MULTIPLY"); t.SetFloat("_UnityShadowPower", 0.45f);
+                t.SetFloat("_SelfShadingSize", 0.45f); t.SetFloat("_ShadowEdgeSize", style == FlatKitStyle.CleanInk ? 0.08f : 0.25f); t.SetFloat("_Flatness", 0.4f);
+                Kw(t, "_UnityShadowMode", 1, "_UNITYSHADOWMODE_MULTIPLY"); t.SetFloat("_UnityShadowPower", 0.45f); t.SetFloat("_UnityShadowSharpness", style == FlatKitStyle.CleanInk ? 6f : 1f);
                 switch (style)
                 {
                     case FlatKitStyle.Bold:   // height gradient: bases a darker violet, tops the lit colour, so buildings read as solid masses
