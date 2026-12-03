@@ -293,7 +293,7 @@ namespace Hardlight.Tests.QA
                     Flair.Ctx = new QaFlairCtx { NoDash = lockd, NoJet = lockd, NoBrace = lockd, HasGoal = g.Has, GoalX = g.X, GoalZ = g.Z, GoalLeash = g.Leash };
                 }
                 PilotInput oi = style == QaStyle.Ace ? opt.Next(r) : default;
-                if (style == QaStyle.Ace && oi.Has(PilotInput.Netsight)) return oi;
+                if (style == QaStyle.Ace && oi.InVision) return oi;
                 if (style == QaStyle.Ace) { ax = oi.AimXf; ay = oi.AimYf; az = oi.AimZf; }
                 var m = mv.Next(r); mo = m;
                 b = style == QaStyle.Ace ? (byte)((oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)) | m.Buttons) : m.Buttons;

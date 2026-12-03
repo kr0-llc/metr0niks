@@ -16,7 +16,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Key.LeftShift, m.Get(Act.Dash)); Assert.AreEqual(Key.Space, m.Get(Act.Jet));
             Assert.AreEqual(Key.Q, m.Get(Act.Ability)); Assert.AreEqual(Key.R, m.Get(Act.Ping));
             Assert.AreEqual(Key.E, m.Get(Act.Use)); Assert.AreEqual(Key.Enter, m.Get(Act.Extract));
-            Assert.AreEqual(Key.Tab, m.Get(Act.Netsight));
+            Assert.AreEqual(Key.M, m.Get(Act.Netsight)); Assert.AreEqual(Key.Tab, m.Get(Act.Vision));
             Assert.AreEqual(Key.Digit1, m.Get(Act.Slot1)); Assert.AreEqual(Key.Digit2, m.Get(Act.Slot2)); Assert.AreEqual(Key.Digit3, m.Get(Act.Slot3));
         }
 

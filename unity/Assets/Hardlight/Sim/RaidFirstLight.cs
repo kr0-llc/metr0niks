@@ -8,12 +8,13 @@ namespace Hardlight.Sim
     /// <summary>kr0 2026-12-02: the First Light mission's hunt (architect defaults the orchestrator made; kr0 settles them in play).</summary>
     public static class FlTune
     {
-        public const int Cams = 6;                   // the State cameras spread over the slums (not by the zone)
+        public const int Cams = 4;                   // the State cameras spread over the slums (not by the zone); GDD-D267 (kr0 2026-12-03): 4, was 6
+        public const int CamsPerGroup = Cams / PatrolGroups;   // a patrol group's loop: its cameras
         public const float CamLo = 60f, CamHi = 220f;   // each this far from the zone's centre
         public const float CamApart = 45f;           // ... and this far from each other (the last pass relaxes it to CamApartMin)
         public const float CamApartMin = 35f;
         public const float LensUp = 6f;              // the lens this far over its street node
-        public const int PatrolGroups = 2, PatrolDrones = 3;   // two groups of three riot drones (kr0 2026-12-02, report cc345912: a few more; was two each), one per camera of its three-camera loop
+        public const int PatrolGroups = 2, PatrolDrones = 3;   // two groups of three riot drones (kr0 2026-12-02, report cc345912: a few more; was two each), roaming their group's two-camera loop (GDD-D267: 4 cameras)
         public const float WaypointR = 6f;           // a patrol drone has reached a waypoint inside this (plan)
         public const float PatrolSpeedMul = 0.5f;    // the roam is half a hunting drone's speed
         public const float AggroR = 40f;             // a patrol drone hunts the nearest pilot once one is this close (or once it is hit)
@@ -32,7 +33,7 @@ namespace Hardlight.Sim
         public const int Snipers = 2;                // ... two of them (three with two or more pilots)
         public const float SniperFromZone = 60f, SniperFromDrop = 60f;   // ... never within this of the zone's centre or of where the pilot dropped
         public const float VaultCamLo = 10f, VaultCamHi = 28f;   // kr0 2026-12-02: camera 0 stands this far (in plan) from a band-2 vault's door, so the hunt shows the pilot a vault
-        public const float ScoutMax = 60f;           // SCOUT ends after this long if the pilot never opens Netsight (kr0 2026-12-02: the big key hint stays up that long; the hunt then begins as before)
+        public const float ScoutMax = 60f;           // SCOUT ends after this long if the pilot never traces the cameras (GDD-D267) (kr0 2026-12-02: the big key hint stays up that long; the hunt then begins as before)
     }
 
     /// <summary>The First Light mission's phases (RaidFirstLight). Training: the beats (RaidTutorial; absent without a tutorial). Scout: "check Netsight". Hunt: break the
@@ -72,10 +73,15 @@ namespace Hardlight.Sim
         public int FlDronesLeft { get { if (!LibFirstLight) return 0; int n = 0; foreach (var e in Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) n++; return n; } }
         /// <summary>Patrol drones dropped at the hunt's start (0 before it).</summary>
         public int FlDronesTotal { get; private set; }
-        /// <summary>The pilot opened Netsight during SCOUT (else SCOUT runs out after FlTune.ScoutMax seconds). From then on the six cameras show on the Netsight map alone.</summary>
+        /// <summary>GDD-D267: a pilot turned Netsight vision on during SCOUT (else SCOUT runs out after FlTune.ScoutMax seconds). Dz33 asks for a Trace and the Trace key shows.</summary>
         public bool FlNetsightSeen { get; private set; }
-        /// <summary>kr0 2026-12-02: SCOUT, Netsight opened once: the map's first look. Only the six cameras and the pilots show on it; nothing is spawned yet. The hunt begins when it closes.</summary>
-        public bool FlFirstLook => LibFirstLight && FlPhase == FlPhase.Scout && FlNetsightSeen;
+        /// <summary>GDD-D267: a pilot's Trace in SCOUT (after vision was on) revealed the six cameras; Dz33 warns about Bandwidth. The hunt begins when vision closes.</summary>
+        public bool FlTraced { get; private set; }
+        /// <summary>SCOUT's first look: the cameras are revealed in vision and on the map; nothing is spawned yet.</summary>
+        public bool FlFirstLook => LibFirstLight && FlPhase == FlPhase.Scout && FlTraced;
+        /// <summary>GDD-D267: First Light keeps the Netsight powers off the HUD until SCOUT, and Trace (R) off until vision is on in SCOUT. A hidden Trace does not cast.</summary>
+        public bool FlPowersHidden => LibFirstLight && FlPhase <= FlPhase.Scout;
+        public bool FlTraceHidden => LibFirstLight && (FlPhase == FlPhase.Training || (FlPhase == FlPhase.Scout && !FlNetsightSeen));
         /// <summary>The hunt has begun: the cameras show in the world, on the radar and on the map, and can be hit (Raid.LibCamsShown).</summary>
         public bool FlCamsRevealed => LibFirstLight && FlPhase >= FlPhase.Hunt;
         /// <summary>The cameras are on the Netsight map: from the first look on, or once revealed.</summary>
@@ -183,15 +189,15 @@ namespace Hardlight.Sim
                 case FlPhase.Scout:
                 {
                     FlScoutT += dt;
-                    bool open = false;
-                    foreach (var q in Mechs) if (!q.Dead && q.InMap) open = true;
-                    if (!FlNetsightSeen && open)
-                    {   // kr0 2026-12-02: the first look: the cameras light up on the map (nothing else), Dz33 says leave; nothing has spawned and nothing does while it is open
+                    bool vision = false;
+                    foreach (var q in Mechs) if (!q.Dead && q.InVision) vision = true;
+                    if (!FlNetsightSeen && vision)
+                    {   // GDD-D267: vision is on: no powers show; Dz33 asks for a Trace and the Trace key appears
                         FlNetsightSeen = true;
                         Emit(HlEv.FlNetsightOpened, LibCameras.Count, 0, LibX, LibY, LibZ);
                     }
-                    else if (FlNetsightSeen && !open) flEnter(FlPhase.Hunt);   // closed again: the hunt
-                    else if (!FlNetsightSeen && FlScoutT >= FlTune.ScoutMax) flEnter(FlPhase.Hunt);   // never opened: the hunt after the fallback
+                    else if (FlTraced && !vision) flEnter(FlPhase.Hunt);   // the cameras were traced and vision closed: the hunt
+                    else if (!FlTraced && FlScoutT >= FlTune.ScoutMax) flEnter(FlPhase.Hunt);   // never traced: the hunt after the fallback
                     break;
                 }
                 case FlPhase.Hunt:
@@ -205,6 +211,14 @@ namespace Hardlight.Sim
                     if (LibCamsLeft == 0) flClear();   // kr0 2026-12-02: the hunt ends on the six cameras; the patrol drones do not gate it, what is left lifts off unpaid
                     break;
             }
+        }
+
+        /// <summary>GDD-D267: a Trace cast in SCOUT once vision was on reveals the cameras (FlTraced, Dz33's Bandwidth warning).</summary>
+        internal void flOnTrace(Mech p)
+        {
+            if (!LibFirstLight || FlPhase != FlPhase.Scout || !FlNetsightSeen || FlTraced) return;
+            FlTraced = true;
+            Emit(HlEv.FlTraced, p.Idx, LibCameras.Count, p.X, p.Y, p.Z);
         }
 
         void flEnter(FlPhase p)
@@ -231,11 +245,11 @@ namespace Hardlight.Sim
             for (int g = 0; g < FlTune.PatrolGroups; g++)
                 for (int k = 0; k < FlTune.PatrolDrones; k++)
                 {
-                    int ci = Math.Min(flNode.Length - 1, g * 3 + k);
+                    int ci = Math.Min(flNode.Length - 1, g * FlTune.CamsPerGroup + k % FlTune.CamsPerGroup);
                     if (ci < 0) return;
                     int node = flNode[ci];
                     var e = dropIn(EnemyKind.Drone, false, Nav.NX[node], Nav.NZ[node], Nav.NY[node]);
-                    e.Trickle = true; e.Patrol = (byte)(g + 1); e.PatrolWp = (k + 1) % 3;
+                    e.Trickle = true; e.Patrol = (byte)(g + 1); e.PatrolWp = (k + 1) % FlTune.CamsPerGroup;
                     FlDronesTotal++;
                 }
         }
@@ -442,7 +456,7 @@ namespace Hardlight.Sim
         // Flies to the group's next camera (waypoint), then the one after it; the loop is the group's three cameras (fewer when fewer were placed).
         void flPatrolGoal(Enemy b, float floor, float dt, ref float gx, ref float gz, ref float want, ref float alt)
         {
-            int baseI = (b.Patrol - 1) * 3, count = Math.Max(1, Math.Min(3, flWpX.Length - baseI));
+            int baseI = (b.Patrol - 1) * FlTune.CamsPerGroup, count = Math.Max(1, Math.Min(FlTune.CamsPerGroup, flWpX.Length - baseI));
             if (flWpX.Length == 0) { want = 0; return; }
             int wp = b.PatrolWp % count, wi = Math.Min(flWpX.Length - 1, baseI + wp);
             if (Dist2(b.X, b.Z, flWpX[wi], flWpZ[wi]) <= FlTune.WaypointR * FlTune.WaypointR) { b.PatrolWp = (wp + 1) % count; wi = Math.Min(flWpX.Length - 1, baseI + b.PatrolWp); }
@@ -456,7 +470,7 @@ namespace Hardlight.Sim
         {
             x = z = 0;
             if (e == null || e.Patrol == 0 || e.Kind != EnemyKind.Drone || e.PatrolHot || flWpX.Length == 0) return false;
-            int baseI = (e.Patrol - 1) * 3, count = Math.Max(1, Math.Min(3, flWpX.Length - baseI)), wi = Math.Min(flWpX.Length - 1, baseI + e.PatrolWp % count);
+            int baseI = (e.Patrol - 1) * FlTune.CamsPerGroup, count = Math.Max(1, Math.Min(FlTune.CamsPerGroup, flWpX.Length - baseI)), wi = Math.Min(flWpX.Length - 1, baseI + e.PatrolWp % count);
             x = flWpX[wi]; z = flWpZ[wi]; return true;
         }
 
@@ -477,7 +491,7 @@ namespace Hardlight.Sim
         void HashFirstLight(ref StateHasher h)
         {
             if (!LibFirstLight) return;
-            h.U(0xF1F1UL); h.U((ulong)FlPhase); h.U((ulong)(FlHuntTick + 1)); h.U((ulong)(FlHuntClearedTick + 1)); h.U((ulong)FlDronesTotal); h.B(FlNetsightSeen); h.F(FlScoutT); h.B(flAllHot); h.B(flSniped); h.U((ulong)FlSnipersTotal); h.F(flPodT); h.U((ulong)FlWalkersTotal); h.U((ulong)FlOverdriveLaid); foreach (var v in flWkX) h.F(v); foreach (var v in flWkZ) h.F(v);
+            h.U(0xF1F1UL); h.U((ulong)FlPhase); h.U((ulong)(FlHuntTick + 1)); h.U((ulong)(FlHuntClearedTick + 1)); h.U((ulong)FlDronesTotal); h.B(FlNetsightSeen); h.B(FlTraced); h.F(FlScoutT); h.B(flAllHot); h.B(flSniped); h.U((ulong)FlSnipersTotal); h.F(flPodT); h.U((ulong)FlWalkersTotal); h.U((ulong)FlOverdriveLaid); foreach (var v in flWkX) h.F(v); foreach (var v in flWkZ) h.F(v);
             foreach (var c in LibCameras) { h.F(c.X); h.F(c.Y); h.F(c.Z); }
         }
     }

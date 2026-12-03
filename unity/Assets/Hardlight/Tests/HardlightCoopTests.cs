@@ -51,19 +51,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Netsight_BracesOnlyThePilotWhoHoldsTab()
+        public void Netsight_OpensOnlyForThePilotWhoOpensIt()
         {
             var r = Two(); Step(r, PilotInput.Netsight, 0);
-            Assert.IsTrue(r.Mechs[0].Braced); Assert.IsFalse(r.Mechs[1].Braced);
             Assert.IsTrue(r.Mechs[0].InMap); Assert.IsFalse(r.Mechs[1].InMap);
         }
 
         [Test]
         public void Bandwidth_IsEachPilotsOwn()
         {
-            var r = Two(); float v = r.Mechs[1].Bw.Value;
+            var r = Two(); float v = r.Mechs[1].Bw.Value; float v0 = r.Mechs[0].Bw.Value;
             r.Mechs[0].Bw.Add(10f);
-            Assert.AreEqual(10f, r.Mechs[0].Bw.Value, 0.01f); Assert.AreEqual(v, r.Mechs[1].Bw.Value, 0.01f, "the partner's meter did not move (GDD-D79)");
+            Assert.AreEqual(v0 + 10f, r.Mechs[0].Bw.Value, 0.01f); Assert.AreEqual(v, r.Mechs[1].Bw.Value, 0.01f, "the partner's meter did not move (GDD-D79)");
         }
 
         [Test]

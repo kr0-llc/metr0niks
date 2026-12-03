@@ -321,6 +321,9 @@ namespace Hardlight.Runtime
             if (open && !netWasOpen) { Net.Cursor = NetsightBlend.CursorStart(Raid, LocalIdx); Chase.NetsightView_Reset(); }
             netWasOpen = open;
             Net.SetOpen(open);
+            bool vision = !Paused && !CameraFree && !open && (ScriptedInput.HasValue ? ScriptedInput.Value.InVision : Input.VisionOn);   // GDD-D267: Netsight vision (Tab)
+            Net.SetVision(vision);
+            if (vision) Net.Cursor = ScriptedInput.HasValue ? new Vector3(ScriptedInput.Value.Pxf, ScriptedInput.Value.Pyf, ScriptedInput.Value.Pzf) : Input.VisionPoint(Raid, Raid.Mechs[LocalIdx]);
             Chase.Netsight = NetsightBlend.Step(Chase.Netsight, open, Time.unscaledDeltaTime);
             TicksThisFrame = 0; LostSeconds = 0f;
             if (NetLive) StepFrames();
@@ -362,7 +365,7 @@ namespace Hardlight.Runtime
             if (Chase != null && Chase.Cam != null) using (MkLensHide.Auto()) LensHide.Tick(mv.Breaker ? mv.Breaker.transform : null, Chase.Cam.transform.position, !CameraFree && Chase.Netsight <= 0f && !HlPhoto.On);   // the lens never shows the inside of my mech (op 2 playthrough bug 1)
             using (MkNet.Auto()) Net.Render();
             Hud.MapView = open;   // the street HUD hides with the map on screen, not a tick later with the sim's InMap
-            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; using (MkHud.Auto()) Hud.CrosshairAtAim = Input.AimOffCentre && !Autopilot; Hud.Tick(Raid, LocalIdx, Cam, Hud.CrosshairAtAim ? Input.FrameAim(Raid, LocalIdx) : Input.AimPoint, Autopilot, Alpha); }
+            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; using (MkHud.Auto()) Hud.CrosshairAtAim = Input.AimOffCentre && !Autopilot; Hud.VisionOn = Net.VisionOpen && !Net.Open; Hud.VisionScreen = Input.VisionScreen; Hud.DeniedShots = Input.DeniedShots; Hud.Tick(Raid, LocalIdx, Cam, Hud.CrosshairAtAim ? Input.FrameAim(Raid, LocalIdx) : Input.AimPoint, Autopilot, Alpha); }
             if (!Paused && Raid.State == RaidState.Playing && !CameraFree) using (MkPacing.Auto()) Pacing();
             if (Raid.State != RaidState.Playing)
             {
@@ -433,6 +436,7 @@ namespace Hardlight.Runtime
                 using (MkEvDistrict.Auto()) DistrictView.OnEvent(e);
                 Actors.OnEvent(e);
                 Net.OnEvent(e);
+                TraceIntel.OnEvent(Raid, e);   // GDD-D267: Trace reveals, the indicators fade
                 Hud.OnEvent(e, e.Type == HlEv.Heavy && Feel.TandemCues.Chained(drained, e), Raid);   // the raid its toasts read (S4 review minor 4)
                 using (MkEvFeel.Auto()) SimEvent?.Invoke(e);
             }

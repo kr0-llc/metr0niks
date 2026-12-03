@@ -95,7 +95,7 @@ namespace Hardlight.Tests.QA
             if (castStep >= 0)
             {
                 // inside a cast: map open, then the press tick, then release
-                var o = PilotInput.Make(0, 0, i.AimXf, i.AimYf, i.AimZf, PilotInput.Netsight);
+                var o = PilotInput.Make(0, 0, i.AimXf, i.AimYf, i.AimZf, 0).WithVision(true);   // GDD-D267: powers cast from Netsight vision
                 if (castStep == 30) o = o.WithSlot(castSlot, cx, cy, cz);   // the hand slot that holds the power (QA pass 2026-11-03: Ping, Decoy and Supply are cast too)
                 castStep = castStep >= 32 ? -1 : castStep + 1;
                 return o;

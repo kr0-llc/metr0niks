@@ -297,7 +297,7 @@ namespace Hardlight.Tests.Dev
         {
             var r = NewRaid(false); var c = Console(r); c.Run("infinite bandwidth on");
             var m = r.Mechs[0];
-            var open = PilotInput.Make(0, 0, m.X + 20, m.Y, m.Z, PilotInput.Netsight);
+            var open = PilotInput.Make(0, 0, m.X + 20, m.Y, m.Z, 0).WithVision(true);
             Step(r, 2, open);
             Step(r, 1, open.WithSlot(1, m.X + 20, m.Y, m.Z));
             Assert.AreEqual(HlTune.BandwidthMax, r.Mechs[0].Bw.Value);

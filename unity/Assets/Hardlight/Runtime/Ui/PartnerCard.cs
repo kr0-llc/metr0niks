@@ -132,7 +132,7 @@ namespace Hardlight.Runtime.Ui
                 if (metres != shownDist) { shownDist = metres; dist.text = metres + " m"; }
             }
             // the partner's brace: a cyan tag over their mech (the juicer may dress it)
-            bool braced = m.Braced && on && !m.Dead;
+            bool braced = m.InNet && on && !m.Dead;   // GDD-D267: no brace; the tag says the partner is in Netsight (weapons off)
             tag.gameObject.SetActive(braced);
             if (braced) tag.rectTransform.anchoredPosition = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y + 60f);
         }

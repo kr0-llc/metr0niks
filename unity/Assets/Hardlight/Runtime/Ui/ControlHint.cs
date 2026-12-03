@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const float TrainingStall = 10f;   // a beat's hint shows this long into the beat, if its verb is still undone
 
-        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight }
+        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight, T }
 
         public static readonly Cap[] Move = { Cap.W, Cap.A, Cap.S, Cap.D };
         public static readonly Cap[] Jet = { Cap.Space }, Dash = { Cap.Shift }, JetDash = { Cap.Space, Cap.Shift };
@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
 
         public static string Label(Cap c)
         {
-            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; default: return c.ToString(); }
+            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; case Cap.T: return "T"; default: return c.ToString(); }
         }
 
         /// <summary>The words under the caps (no key names: the icons carry them).</summary>
@@ -43,7 +43,7 @@ namespace Hardlight.Runtime.Ui
                 case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : "DASH";
                 case TipId.Fire: return "FIRE";
                 case TipId.Heavy: return "HEAVY · HOLD, LET GO ON THE RING";
-                case TipId.Netsight: return "NETSIGHT · FIND THE CAMERAS";
+                case TipId.Netsight: return "NETSIGHT VISION";
             }
             return "";
         }
@@ -53,6 +53,12 @@ namespace Hardlight.Runtime.Ui
         public static TipId? ScoutTip(Raid r) => r != null && r.FlOn && r.State == RaidState.Playing && r.FlPhase == FlPhase.Scout && !r.FlNetsightSeen ? TipId.Netsight : (TipId?)null;
 
         /// <summary>The training beat in play, as the tip whose icon it wants, or null: nothing before TrainingStall seconds into the beat, none for a verb already done.</summary>
+        /// <summary>kr0 2026-12-03: First Light's training opens by teaching T, the camera view, for its first CameraHintSecs (the MOVE beat), before any other pill.</summary>
+        public const float CameraHintSecs = 8f;
+        public static readonly Cap[] Camera = { Cap.T };
+        public const string CameraWords = "CAMERA VIEW";
+        public static bool CameraHint(Raid r) => r != null && r.FlOn && r.TutActive && r.TutStage == TutStep.Move && r.TutT < CameraHintSecs && r.State == RaidState.Playing;
+
         public static TipId? TrainingTip(Raid r)
         {
             if (r == null || !r.TutActive || r.TutT < TrainingStall) return null;

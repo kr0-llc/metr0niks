@@ -160,6 +160,8 @@
   "pw.uplinkcharging": "UPLINK CHARGING {0}% · HOLD THE ZONE",
   "pw.legend": "L · LEGEND",
   "pw.needbw": "You need more bandwidth",
+  "pw.bwout": "BANDWIDTH OUT · NETSIGHT OFF",
+  "pw.weaponsoff": "WEAPONS OFFLINE · NETSIGHT ON",
   "pw.mapcontrols": "<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>{0}</b> cast · <b>R</b> trace · <b>TAB</b> back",
   "pw.inside": "{0} INSIDE",
   "pw.you": "YOU",

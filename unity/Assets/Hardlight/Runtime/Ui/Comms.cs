@@ -40,6 +40,7 @@ namespace Hardlight.Runtime.Ui
         // GDD-D213: First Light's beats, Dz33, in story order (a later beat drops a waiting earlier one); each beat's line, its 30 s help line, the
         // HEAVY Miss count and the last line. Words only from the lines file (placeholders marked proposed until kr0 accepts the lore-writer's)
         TutMove, TutMoveHelp, TutJetDash, TutJetDashHelp, TutShoot, TutShootHelp, TutHeavy, TutHeavyMiss, TutHeavyHelp, TutBox, TutBoxHelp, TutDone,
+        FlBandwidth,                                                             // side beat (GDD-D267, kr0 2026-12-03): First Light's scout, the cameras traced: Dz33 warns about Bandwidth, once a raid
         BossFocus,                                                               // side beat (kr0 2026-12-02): an Uplink raid's boss touches down; a few seconds after its name banner Spooky J tells the pilot to focus the boss and its weak point (the one boss line); once a raid; words only from the lines file
     }
 
@@ -159,7 +160,7 @@ namespace Hardlight.Runtime.Ui
                 case CommsBeat.RelaysNearby: case CommsBeat.RelaysLocked: case CommsBeat.UplinkOpen: return KrewSpeaker.Dz33;                            // the Uplink hack is hers (GDD-D167)
                 case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.ResponseOpen: return KrewSpeaker.Dz33;                       // she reads the State's traffic (GDD-D209)
                 case CommsBeat.LibCamsNudge: case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext: case CommsBeat.LibCamsBlind: return KrewSpeaker.Dz33;                             // she reads the State's cameras (GDD-D214)
-                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: case CommsBeat.FlScout: case CommsBeat.FlCams: case CommsBeat.FlHuntCleared: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
+                case CommsBeat.LibWave1Hint: case CommsBeat.LibWave2Hint: case CommsBeat.FlScout: case CommsBeat.FlCams: case CommsBeat.FlBandwidth: case CommsBeat.FlHuntCleared: return KrewSpeaker.Dz33;                                                     // GDD-D242: the lessons, as First Light's training
                 default: return KrewSpeaker.None;
             }
         }
@@ -323,7 +324,8 @@ namespace Hardlight.Runtime.Ui
                     }
                 case HlEv.LibIncoming: { var h = HintFor(e.A); return h != CommsBeat.None ? h : CamsNudge(e.A); }   // GDD-D242 (3): First Light's waves 1 and 2 each get their lesson as they are called
                 case HlEv.FlPhase: return e.A == (int)FlPhase.Scout ? Once(CommsBeat.FlScout) : CommsBeat.None;   // kr0 2026-12-02: First Light's SCOUT: open Netsight (the hunt's own phases say nothing: the strip carries them)
-                case HlEv.FlNetsightOpened: return Once(CommsBeat.FlCams);   // kr0 2026-12-02: the first Netsight look: "There they are! Leave Netsight and get going!"
+                case HlEv.FlNetsightOpened: return Once(CommsBeat.FlCams);   // GDD-D267: vision on in the scout: "Use Trace to find the cameras!"
+                case HlEv.FlTraced: return Once(CommsBeat.FlBandwidth);    // GDD-D267: the cameras traced: "Don't hog the bandwidth. Netsight isn't free!"
                 case HlEv.FlHuntCleared: return Once(CommsBeat.FlHuntCleared);
                 case HlEv.FlSnipers: return Once(CommsBeat.FlSnipers);
                 case HlEv.Activated: return Once(CommsBeat.Activated);
@@ -350,7 +352,7 @@ namespace Hardlight.Runtime.Ui
                     return e.B == (int)EnemyKind.Boss && Raid != null && Raid.Spec != null && Raid.Spec.Kind == RaidKind.Uplink && Raid.Responses ? Once(CommsBeat.BossFocus) : CommsBeat.None;
                 case HlEv.EnemySpawn:
                     if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
-                    return e.V > 0f && e.B == (int)EnemyKind.Walker ? Once(CommsBeat.EliteInbound) : CommsBeat.None;
+                    return CommsBeat.None;   // kr0 2026-12-03: Dao's Elite line is gone from every mission (the Elite's toast and tip say it)
                 default: return CommsBeat.None;
             }
         }

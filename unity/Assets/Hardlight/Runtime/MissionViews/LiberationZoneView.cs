@@ -301,9 +301,11 @@ namespace Hardlight.Runtime.Mission
                     Fade(k, u);
                     continue;
                 }
-                bool show = standing;
+                float seen = TraceIntel.Alpha(TraceIntel.Kind.LibCamera, i);   // GDD-D267: the marker shows while Trace has the camera revealed, fading out
+                bool show = standing && seen > 0f;
                 if (k.Rt.gameObject.activeSelf != show) k.Rt.gameObject.SetActive(show);
                 if (!show) continue;
+                k.Arrow.color = A(k.Arrow.color, seen); k.Glyph.color = A(k.Glyph.color, seen); k.Label.color = A(k.Label.color, seen);
                 var c = cs[i];
                 var sp = cam.WorldToScreenPoint(new Vector3(c.X, c.Y + LiberationLook.CamLift, c.Z));
                 bool edge = PodWatch.EdgeArrow(sp, Screen.width, Screen.height, LiberationLook.CamArrowMargin * Screen.height / 1080f, out var pos, out float ang);

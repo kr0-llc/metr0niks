@@ -567,8 +567,8 @@ namespace Hardlight.Tests
         // First Light, after the beats: Scout, Netsight open (the look), Netsight closed (the hunt).
         static void RevealCams(Raid r)
         {
-            var m = r.Mechs[0]; var net = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, PilotInput.Netsight);
-            Step(r, net); Step(r, net); Step(r, default); Step(r, default);
+            var m = r.Mechs[0]; var net = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, 0).WithVision(true);   // GDD-D267: vision, Trace, leave
+            Step(r, net); Step(r, net.WithSlot(HlTune.PingSlot, m.X, m.Y, m.Z)); Step(r, net); Step(r, default); Step(r, default);
         }
     }
 }

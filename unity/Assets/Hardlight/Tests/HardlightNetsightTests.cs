@@ -27,7 +27,7 @@ namespace Hardlight.Tests
         {
             var inputs = new PilotInput[r.Mechs.Count];
             for (int i = 0; i < inputs.Length; i++) inputs[i] = Idle(r.Mechs[i]);
-            inputs[who] = Idle(r.Mechs[who], open ? PilotInput.Netsight : (byte)0).WithSlot(slot, x, y, z);
+            inputs[who] = Idle(r.Mechs[who]).WithVision(open).WithSlot(slot, x, y, z);
             r.Step(inputs);
             for (int i = 0; i < inputs.Length; i++) inputs[i] = Idle(r.Mechs[i]);
             r.Step(inputs);   // the press tick is over
@@ -102,19 +102,53 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ABracedMech_TakesHalfDamageAndDoesNotMove()
+        public void NetsightViews_MoveButNeverFire_AndTakeFullDamage()
         {
-            var r = Quiet(2); var a = r.Mechs[0]; var b = r.Mechs[1];
+            // GDD-D267: no brace. The map (M) and vision (X) let the mech move, but its weapons are off; damage is not halved
+            var r = Quiet(); var a = r.Mechs[0];
             float x0 = a.X;
-            var inA = PilotInput.Make(1, 0, a.X + 40, a.Y + 7, a.Z, PilotInput.Netsight);   // Tab held, pushing east
-            for (int t = 0; t < 30; t++) r.Step(new[] { inA, Idle(b) });
-            Assert.IsTrue(a.Braced); Assert.AreEqual(x0, a.X, 0.01f);
+            var inA = PilotInput.Make(1, 0, a.X + 40, a.Y + 7, a.Z, (byte)(PilotInput.Netsight | PilotInput.Fire));
+            for (int t = 0; t < 30; t++) r.Step(new[] { inA });
+            Assert.IsTrue(a.InMap); Assert.Greater(a.X, x0 + 1f, "the map does not hold the mech");
+            Assert.AreEqual(0, Count(r, HlEv.Shot), "no shot from the map");
+            Assert.IsFalse(a.Firing);
+            var inV = PilotInput.Make(1, 0, a.X + 40, a.Y + 7, a.Z, PilotInput.Fire).WithVision(true);
+            r.Step(new[] { inV });
+            Assert.IsTrue(a.InVision); Assert.IsFalse(a.Firing, "no fire in vision");
+            float arm = a.Armor;
             r.Orbs.Add(new Orb { X = a.X, Y = a.Y + 5, Z = a.Z, Life = 1, Dmg = 20 });
-            r.Step(new[] { inA, Idle(b) });
-            Assert.AreEqual(a.MaxArmor - 20 * HlTune.BraceDamage, a.Armor, 1e-3f);
-            var solo = Quiet(); var s = solo.Mechs[0];
-            solo.Step(new[] { PilotInput.Make(1, 0, s.X + 40, s.Y + 7, s.Z, PilotInput.Netsight) });
-            Assert.IsTrue(s.Braced, "solo braces too: no slowdown");
+            r.Step(new[] { inV });
+            Assert.AreEqual(arm - 20, a.Armor, 1e-3f, "full damage");
+        }
+
+        [Test]
+        public void Bandwidth_StartsAt50_DrainsInNetsight_RefillsOutsideIt()
+        {
+            var r = Quiet(); var m = r.Mechs[0];
+            Assert.AreEqual(HlTune.BwStart, m.Bw.Value, 1e-3f);
+            int sec = (int)Math.Round(FixedClock.Hz);
+            var vis = Idle(m).WithVision(true);
+            for (int t = 0; t < sec * 2; t++) r.Step(new[] { vis });
+            Assert.AreEqual(HlTune.BwStart - 2 * HlTune.VisionDrain, m.Bw.Value, 0.2f, "vision drains");
+            var map = Idle(m, PilotInput.Netsight);
+            float b0 = m.Bw.Value;
+            for (int t = 0; t < sec * 2; t++) r.Step(new[] { map });
+            Assert.AreEqual(b0 - 2 * HlTune.MapDrain, m.Bw.Value, 0.2f, "the map drains");
+            b0 = m.Bw.Value;
+            for (int t = 0; t < sec * 3; t++) r.Step(new[] { Idle(m) });
+            Assert.AreEqual(b0 + (3 - HlTune.BwRegenDelay) * HlTune.BwRegen, m.Bw.Value, 0.2f, "refills after the pause");
+        }
+
+        [Test]
+        public void Bandwidth_RunsDry_ClosesNetsightUntilLetGo()
+        {
+            var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 0.5f;
+            var vis = Idle(m).WithVision(true);
+            bool outEv = false;
+            for (int t = 0; t < 30; t++) { r.Step(new[] { vis }); if (Count(r, HlEv.NetsightOut) > 0) outEv = true; r.Events.Clear(); }
+            Assert.IsTrue(outEv); Assert.IsFalse(m.InVision); Assert.IsTrue(m.NetOut);
+            r.Step(new[] { Idle(m) });
+            Assert.IsFalse(m.NetOut, "letting go clears it");
         }
 
         [Test]
@@ -126,7 +160,7 @@ namespace Hardlight.Tests
             for (int t = 0; t < 1200; t++)
             {
                 inp[0] = ap.Next(r);
-                if (t % 300 < 120) inp[0].Buttons |= PilotInput.Netsight;                     // the map open in stretches
+                if (t % 300 < 120) inp[0] = inp[0].WithVision(true);                     // the map open in stretches
                 if (t == 50) inp[0] = inp[0].WithSlot(1, r.Mechs[0].X + 20, r.Mechs[0].Y, r.Mechs[0].Z);
                 log.Record(inp); r.Step(inp); r.Events.Clear();
             }
@@ -146,8 +180,8 @@ namespace Hardlight.Tests
             for (int t = 0; t < 900; t++)
             {
                 inp[0] = a.Next(r); inp[1] = b.Next(r);
-                if (t == 100) { inp[1].Buttons |= PilotInput.Netsight; inp[1] = inp[1].WithSlot(2, 70, 1, 130); }
-                if (t == 700) { inp[0].Buttons |= PilotInput.Netsight; inp[0] = inp[0].WithSlot(1, r.Mechs[0].X + 25, r.Mechs[0].Y, r.Mechs[0].Z); }
+                if (t == 100) { inp[1] = inp[1].WithVision(true); inp[1] = inp[1].WithSlot(2, 70, 1, 130); }
+                if (t == 700) { inp[0] = inp[0].WithVision(true); inp[0] = inp[0].WithSlot(1, r.Mechs[0].X + 25, r.Mechs[0].Y, r.Mechs[0].Z); }
                 log.Record(inp); r.Step(inp); r.Events.Clear();
             }
             // the replay starts from the same preset meter (a Replay() alone would start it at 0 and deny both casts)

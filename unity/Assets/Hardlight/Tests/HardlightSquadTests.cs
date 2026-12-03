@@ -460,13 +460,13 @@ namespace Hardlight.Tests
             Assert.IsTrue(r.InZone(m)); Assert.IsTrue(m.Camping, "11 s in the zone");
         }
 
-        // Reviewer F3: bracing in Netsight (no move, no fire) freezes the camp window: 8 s braced, never camping.
+        // GDD-D267: no brace, so standing still in the Netsight map camps like anywhere else.
         [Test]
-        public void BracedInNetsight_8s_NeverCamps()
+        public void StillInTheNetsightMap_Camps()
         {
-            var r = Level(); var m = r.Mechs[0];
-            for (int t = 0; t < Ticks(8f); t++) { r.Step(new[] { Idle(m, PilotInput.Netsight) }); r.Events.Clear(); Assert.IsFalse(m.Camping, "t " + t); }
-            Assert.IsTrue(m.Braced);
+            var r = Level(); var m = r.Mechs[0]; r.Dev.InfBandwidth = true;
+            for (int t = 0; t < Ticks(8f); t++) { r.Step(new[] { Idle(m, PilotInput.Netsight) }); r.Events.Clear(); }
+            Assert.IsTrue(m.InMap); Assert.IsTrue(m.Camping);
         }
 
         // Reviewer F10: the Convoy truck is a hunt target but never camps (never sampled, IsCamping false), however long it stands.

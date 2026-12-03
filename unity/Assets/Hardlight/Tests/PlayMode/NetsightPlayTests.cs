@@ -37,7 +37,7 @@ namespace Hardlight.Tests
             for (int i = 0; i < 30; i++) yield return null;
             float open = (run.Raid.Tick - t0) / Mathf.Max(0.01f, Time.time - w0);
             Assert.That(open / full, Is.InRange(0.8f, 1.25f), $"ticks per second {open:0} against {full:0}");
-            Assert.IsTrue(run.Raid.Mechs[0].Braced, "solo braces in the map");
+            Assert.IsTrue(run.Raid.Mechs[0].InMap, "the map is open (GDD-D267: no brace)");
             run.ScriptedInput = null;
             HlGame.SaveDirOverride = null;
         }

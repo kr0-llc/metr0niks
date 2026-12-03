@@ -164,12 +164,17 @@ namespace Hardlight.Sim
         // Supply: a pod lands at the point (nearest nav node); enemies race for it like any pod.
         public const float PingCost = 20f, PingTime = 8f, PingDmg = 1.25f;
         // Ping moved to the R key (kr0, QA fix round 1): it marks every enemy within PingRange (a km: the whole district) and has a short cooldown. PingSlot is the PilotInput.Power code for R.
-        public const float PingRange = 1000f, PingCooldown = 3f, PingWaveRadius = 170f, PingWaveTime = 1.5f;   // the last two are the view's: how far and how long the ring wave runs
+        public const float PingRange = TraceRadius, PingCooldown = 3f, PingWaveRadius = 170f, PingWaveTime = 1.5f;   // the last two are the view's: how far and how long the ring wave runs
         public const byte PingSlot = 4;
         public const float DecoyCost = 25f, DecoyTime = 8f, DecoyRange = 60f, DecoyStop = 4f;
         public const float SupplyCost = 50f;
         public const float SupplyMechClear = 4f;   // a Supply (and any pod) lands at least this far, horizontally, from every living mech
-        public const float BraceDamage = 0.5f;     // co-op: the mech in the map takes half damage and does not move
+        // GDD-D267 (kr0 2026-12-03, Netsight redesign): no brace. Bandwidth starts each mission at BwStart and refills BwRegen a second after BwRegenDelay
+        // with neither Netsight view open; Netsight vision (X) drains VisionDrain a second and the map (M) MapDrain; at 0 both close (NetOut) until the
+        // pilot lets go of both. Trace reveals mobs, cameras, vaults and pods within TraceRadius; their marks hold TraceHold s, then fade over TraceFade s (views).
+        public const float BwStart = 50f, BwRegen = 2f, BwRegenDelay = 1f, VisionDrain = 2.5f, MapDrain = 1f;
+        public const float TraceRadius = 80f, TraceHold = 12f, TraceFade = 8f;
+        public const float VisionGrid = 2f, VisionNear = 6f, VisionFar = 90f;   // the vision cursor: snapped to a VisionGrid m grid, VisionNear to VisionFar m from the mech (view)
 
         // ---- new weapons
         public const int ShotgunPellets = 6; public const float ShotgunEvery = 0.55f, ShotgunDmg = 5f, ShotgunSpread = 0.42f, ShotgunRange = 30f, ShotgunHeat = 16f, ShotgunStruct = 1.5f;

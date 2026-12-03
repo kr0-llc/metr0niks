@@ -323,18 +323,21 @@ namespace Hardlight.Runtime.Ui
             }
             else { SetOn(zone, false); SetOn(zonePip, false); }
             // State cameras once seen
-            int c = 0; DrawCams(r.Cameras, 0, me, yaw, ref c);
-            if (lib && r.LibCamsShown) DrawCams(r.LibCameras, r.Cameras != null ? r.Cameras.Count : 0, me, yaw, ref c);
+            int c = 0; DrawCams(r.Cameras, 0, me, yaw, ref c, TraceIntel.Kind.Camera);
+            if (lib && r.LibCamsShown) DrawCams(r.LibCameras, r.Cameras != null ? r.Cameras.Count : 0, me, yaw, ref c, TraceIntel.Kind.LibCamera);
             for (; c < MaxCams; c++) SetOn(cams[c], false);
         }
 
-        void DrawCams(System.Collections.Generic.IReadOnlyList<VaultCamera> cs, int from, Mech me, float yaw, ref int c)
+        // GDD-D267: a camera's pip shows while Trace has it revealed (fading out with it); seen-in-sight alone no longer keeps it
+        void DrawCams(System.Collections.Generic.IReadOnlyList<VaultCamera> cs, int from, Mech me, float yaw, ref int c, TraceIntel.Kind kind)
         {
             if (cs == null) return;
             for (int i = 0; i < cs.Count && c < MaxCams; i++)
             {
-                if (from + i >= camSeen.Length || !camSeen[from + i] || cs[i].Broken) continue;
+                float seen = TraceIntel.Alpha(kind, i);
+                if (seen <= 0f || cs[i].Broken) continue;
                 var img = cams[c++]; SetOn(img, true);
+                var ic = img.color; ic.a = seen; img.color = ic;
                 Place(img.rectTransform, cs[i].X - me.X, cs[i].Z - me.Z, yaw);
             }
         }

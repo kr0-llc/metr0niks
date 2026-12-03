@@ -46,7 +46,7 @@ namespace Hardlight.Runtime.Ui
         public const string HoldBlock3 = HoldBlock + " · 3 CAMERAS", HoldBlock2 = HoldBlock + " · 2 CAMERAS", HoldBlock1 = HoldBlock + " · 1 CAMERA";
         // kr0 2026-12-02: First Light's hunt. The line is DESTROY THE CAMERAS; the six camera pips under it
         // show how many of the six are down. SECURE THE AREA is the zone (the waves), as before.
-        public const string CheckNetsight = "CHECK NETSIGHT", LeaveNetsight = "LEAVE NETSIGHT", SecureArea = "SECURE THE AREA";
+        public const string CheckNetsight = "SWITCH ON NETSIGHT", TraceCameras = "TRACE THE CAMERAS", LeaveNetsight = "LEAVE NETSIGHT", SecureArea = "SECURE THE AREA";   // GDD-D267: vision, Trace, leave
         public const int MaxChars = 28;
 
         // ---- layout, canvas px at the 1920 x 1080 reference (HlHud's scaler expands, so 1280 x 720 is the same canvas)
@@ -109,7 +109,7 @@ namespace Hardlight.Runtime.Ui
             if (r == null || !r.FlOn || r.Liberated) return null;
             switch (r.FlPhase)
             {
-                case FlPhase.Scout: return r.FlNetsightSeen ? LeaveNetsight : CheckNetsight;
+                case FlPhase.Scout: return !r.FlNetsightSeen ? CheckNetsight : !r.FlTraced ? TraceCameras : LeaveNetsight;
                 case FlPhase.Hunt: return DestroyCameras;  
                 case FlPhase.Waves:
                     if (!r.LibStarted) return SecureArea;

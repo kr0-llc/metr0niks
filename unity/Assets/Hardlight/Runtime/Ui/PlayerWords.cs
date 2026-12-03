@@ -147,6 +147,8 @@ namespace Hardlight.Runtime.Ui
         // ---- the Netsight map (ASSET-059 r2-a netsight-v1)
         public static string LegendCap => Loc.T("pw.legend");
         public static string NeedBandwidth => Loc.T("pw.needbw");
+        public static string BandwidthOut => Loc.T("pw.bwout");          // GDD-D267: the meter ran dry, Netsight shut
+        public static string WeaponsOffline => Loc.T("pw.weaponsoff");   // GDD-D267: a weapon pressed in Netsight
         /// The controls card bottom left: the cast keys follow the open slots.
         public static string MapControls(int slots) => Loc.T("pw.mapcontrols", CastKeyCaps(slots));
         /// "[1] [2]" or "[1] [2] [3]": each key in its own brackets, so the row never reads as "12" (release pass 2026-11-18).

@@ -511,9 +511,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(FlPhase.Scout, r.FlPhase);
             Assert.AreEqual(ReadoutKind.None, ObjectiveStrip.Readout(r).Kind, "kr0 2026-12-02: SCOUT counts nothing; the hunt's pips are the six cameras");
             Assert.AreEqual(ObjectiveStrip.CheckNetsight, ObjectiveStrip.Line(r), "First Light's next line after the beats: check Netsight");
-            var m = r.Mechs[0]; var net = new PilotInput[1]; net[0] = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, PilotInput.Netsight);
+            var m = r.Mechs[0]; var net = new PilotInput[1]; net[0] = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, 0).WithVision(true);
             for (int t = 0; t < 6; t++) r.Step(net);
-            Assert.AreEqual(ObjectiveStrip.LeaveNetsight, ObjectiveStrip.Line(r), "kr0 2026-12-02: Netsight open on the first look: leave it");
+            Assert.AreEqual(ObjectiveStrip.TraceCameras, ObjectiveStrip.Line(r), "GDD-D267: vision on: trace the cameras");
+            var tr = new PilotInput[1]; tr[0] = net[0].WithSlot(HlTune.PingSlot, m.X, m.Y, m.Z); r.Step(tr);
+            for (int t = 0; t < 6; t++) r.Step(net);
+            Assert.AreEqual(ObjectiveStrip.LeaveNetsight, ObjectiveStrip.Line(r), "traced: leave it");
         }
     }
 }

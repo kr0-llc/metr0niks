@@ -18,6 +18,7 @@ namespace Hardlight.Runtime
         public bool Beaming;      // the plasma cutter is burning (its heavy has no Heavy event)
         public bool Training;     // GDD-D213 (5): First Light's beats run: the move, jump-dash, fire and heavy nudges stay quiet (the beats teach them)
         public bool Quiet;        // P2 (GF-7): First Light from its beats to wave 1's first breather: no nudge starts (moments wait in their queue)
+        public bool FirstLight;   // GDD-D267 (kr0 2026-12-03): First Light's scout teaches Netsight itself: no Netsight nudge there
         public float Bandwidth;   // P2 (DP-10): the local pilot's meter: the first time it reaches NetsightAt, the TAB line (once a device)
     }
 
@@ -148,6 +149,7 @@ namespace Hardlight.Runtime
             if (current == TipId.NetsightCast && !v.InMap) End();
             if (v.Training && current.HasValue && Taught(current.Value)) End();   // GDD-D213 (5): a beat teaches it now
             if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0 || v.Quiet) return;
+            if (v.FirstLight) bwDue = false;
             if (bwDue && !v.InMap) { bwDue = false; if (!used[(int)TipId.Netsight] && !seen.Contains(IdName(TipId.Netsight))) { Show(TipId.Netsight, NudgeSeconds); return; } }   // DP-10: past the Krew's NetsightReady line too
             while (moments.Count > 0) { var mo = moments.Dequeue(); if (krew[(int)mo]) continue; Show(mo, MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
@@ -157,7 +159,7 @@ namespace Hardlight.Runtime
             else if (ControlNudges && !v.Training && hasHeavy && enemyT >= HeavyAfter && Offer(TipId.Heavy)) { }
             else if (ControlNudges && !v.Training && canDash && played >= JumpDashAfter && Offer(TipId.JumpDash)) { }
             else if (quietT >= TraceAfter && Offer(TipId.Trace)) { }
-            else if (bwT >= NetsightAfter && Offer(TipId.Netsight)) { }
+            else if (!v.FirstLight && bwT >= NetsightAfter && Offer(TipId.Netsight)) { }
         }
 
         /// The display clock: runs only while the card is on screen.
