@@ -244,6 +244,7 @@ namespace Hardlight.Runtime.Ui
             if (legs != null && legs.NoDash) Row((null, Loc.T("pz.nodash", legs.Name)));
             else Row(("SHIFT", Loc.T("pz.dash")), ("SPACE", Loc.T("pz.jets")));
             Row(("TAB", Loc.T("pz.netsight")), (PlayerWords.CastCap(castSlots), Loc.T("pz.cast")));
+            Row(("M", Loc.T("pz.map")));   // GDD-D267: the Netsight map is M, vision (where powers cast) is Tab
             Row(("R", Loc.T("pz.trace")), (null, PlayerWords.Ping));   // the crew Ping is taught here and in the map legend (S3 review S1)
             Row(("E", Loc.T("pz.use")), ("ESC", Loc.T("pz.resumekey")));
             return rows;
@@ -260,7 +261,7 @@ namespace Hardlight.Runtime.Ui
             if (sh != null && sh.Active != ActiveKind.None) sb.Append("  ·  <b>Q</b> ").Append(sh.Name);
             if (legs != null && legs.NoDash) sb.Append("  ·  no dash or jets (").Append(legs.Name).Append(')');
             else sb.Append("  ·  <b>Shift</b> dash  ·  <b>Space</b> jets");
-            sb.Append("\n<b>Tab</b> Netsight  ·  <b>").Append(PlayerWords.CastKeyRow(PlayerWords.CastSlots(l))).Append("</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
+            sb.Append("\n<b>Tab</b> Netsight vision  ·  <b>M</b> map  ·  <b>").Append(PlayerWords.CastKeyRow(PlayerWords.CastSlots(l))).Append("</b> cast  ·  <b>R</b> Trace  ·  <b>Esc</b> resume");
             return sb.ToString();
         }
     }

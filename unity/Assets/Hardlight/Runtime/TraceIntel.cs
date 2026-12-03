@@ -20,7 +20,9 @@ namespace Hardlight.Runtime
         /// <summary>Off: every indicator shows as before this rule (the Sandbox and labs may turn it off). On by default.</summary>
         public static bool On = true;
 
-        public static void Reset() => at.Clear();
+        /// <summary>First Light's hunt: its State cameras are the objective (DESTROY THE CAMERAS), so once the hunt begins they show without fading. The runner sets it each frame.</summary>
+        public static bool LibCamsObjective;
+        public static void Reset() { at.Clear(); LibCamsObjective = false; }
         static long Key(Kind k, int id) => ((long)k << 32) | (uint)id;
 
         /// <summary>The indicator's strength for a reveal `age` seconds old: 1 while held, then a linear fade to 0.</summary>
@@ -35,7 +37,7 @@ namespace Hardlight.Runtime
         /// <summary>How strongly the thing shows now, 0 (not revealed or faded) to 1.</summary>
         public static float Alpha(Kind k, int id)
         {
-            if (!On) return 1f;
+            if (!On || (k == Kind.LibCamera && LibCamsObjective)) return 1f;
             return at.TryGetValue(Key(k, id), out float t) ? AlphaAt(Clock() - t) : 0f;
         }
         public static bool Shown(Kind k, int id) => Alpha(k, id) > 0f;

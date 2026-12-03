@@ -33,6 +33,7 @@ namespace Hardlight.Sim
         public const int Snipers = 2;                // ... two of them (three with two or more pilots)
         public const float SniperFromZone = 60f, SniperFromDrop = 60f;   // ... never within this of the zone's centre or of where the pilot dropped
         public const float VaultCamLo = 10f, VaultCamHi = 28f;   // kr0 2026-12-02: camera 0 stands this far (in plan) from a band-2 vault's door, so the hunt shows the pilot a vault
+        public const float TracedHold = 12f;         // GDD-D267 (review): once traced, the hunt waits at most this long for vision to close (a co-op partner cannot hold it)
         public const float ScoutMax = 60f;           // SCOUT ends after this long if the pilot never traces the cameras (GDD-D267) (kr0 2026-12-02: the big key hint stays up that long; the hunt then begins as before)
     }
 
@@ -95,6 +96,7 @@ namespace Hardlight.Sim
         /// <summary>The map mark of the band-2 vault camera 0 stands by (-1 none on this map).</summary>
         public int FlVaultMark { get; private set; } = -1;
         bool flStarted, flAllHot, flSniped;
+        float flTracedAt;                                  // GDD-D267: FlScoutT when the cameras were traced
         float flDropX, flDropZ;                            // where the first pilot stood when First Light began
         int[] flNode = Array.Empty<int>();                 // each camera's street node
         float flPodT;                                       // seconds to the hunt's next repair pod
@@ -196,7 +198,7 @@ namespace Hardlight.Sim
                         FlNetsightSeen = true;
                         Emit(HlEv.FlNetsightOpened, LibCameras.Count, 0, LibX, LibY, LibZ);
                     }
-                    else if (FlTraced && !vision) flEnter(FlPhase.Hunt);   // the cameras were traced and vision closed: the hunt
+                    else if (FlTraced && (!vision || FlScoutT - flTracedAt >= FlTune.TracedHold)) flEnter(FlPhase.Hunt);   // traced and vision closed (or a partner holds it TracedHold s): the hunt
                     else if (!FlTraced && FlScoutT >= FlTune.ScoutMax) flEnter(FlPhase.Hunt);   // never traced: the hunt after the fallback
                     break;
                 }
@@ -217,7 +219,7 @@ namespace Hardlight.Sim
         internal void flOnTrace(Mech p)
         {
             if (!LibFirstLight || FlPhase != FlPhase.Scout || !FlNetsightSeen || FlTraced) return;
-            FlTraced = true;
+            FlTraced = true; flTracedAt = FlScoutT;
             Emit(HlEv.FlTraced, p.Idx, LibCameras.Count, p.X, p.Y, p.Z);
         }
 
@@ -491,7 +493,7 @@ namespace Hardlight.Sim
         void HashFirstLight(ref StateHasher h)
         {
             if (!LibFirstLight) return;
-            h.U(0xF1F1UL); h.U((ulong)FlPhase); h.U((ulong)(FlHuntTick + 1)); h.U((ulong)(FlHuntClearedTick + 1)); h.U((ulong)FlDronesTotal); h.B(FlNetsightSeen); h.B(FlTraced); h.F(FlScoutT); h.B(flAllHot); h.B(flSniped); h.U((ulong)FlSnipersTotal); h.F(flPodT); h.U((ulong)FlWalkersTotal); h.U((ulong)FlOverdriveLaid); foreach (var v in flWkX) h.F(v); foreach (var v in flWkZ) h.F(v);
+            h.U(0xF1F1UL); h.U((ulong)FlPhase); h.U((ulong)(FlHuntTick + 1)); h.U((ulong)(FlHuntClearedTick + 1)); h.U((ulong)FlDronesTotal); h.B(FlNetsightSeen); h.B(FlTraced); h.F(flTracedAt); h.F(FlScoutT); h.B(flAllHot); h.B(flSniped); h.U((ulong)FlSnipersTotal); h.F(flPodT); h.U((ulong)FlWalkersTotal); h.U((ulong)FlOverdriveLaid); foreach (var v in flWkX) h.F(v); foreach (var v in flWkZ) h.F(v);
             foreach (var c in LibCameras) { h.F(c.X); h.F(c.Y); h.F(c.Z); }
         }
     }

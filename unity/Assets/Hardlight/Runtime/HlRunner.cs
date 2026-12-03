@@ -323,7 +323,8 @@ namespace Hardlight.Runtime
             Net.SetOpen(open);
             bool vision = !Paused && !CameraFree && !open && (ScriptedInput.HasValue ? ScriptedInput.Value.InVision : Input.VisionOn);   // GDD-D267: Netsight vision (Tab)
             Net.SetVision(vision);
-            if (vision) Net.Cursor = ScriptedInput.HasValue ? new Vector3(ScriptedInput.Value.Pxf, ScriptedInput.Value.Pyf, ScriptedInput.Value.Pzf) : Input.VisionPoint(Raid, Raid.Mechs[LocalIdx]);
+            TraceIntel.LibCamsObjective = Raid.FlOn && Raid.FlPhase == FlPhase.Hunt;
+            if (vision) Net.Cursor = ScriptedInput.HasValue ? new Vector3(ScriptedInput.Value.Pxf, ScriptedInput.Value.Pyf, ScriptedInput.Value.Pzf) : Input.VisionCursor;   // the point the sim casts at (Read's)
             Chase.Netsight = NetsightBlend.Step(Chase.Netsight, open, Time.unscaledDeltaTime);
             TicksThisFrame = 0; LostSeconds = 0f;
             if (NetLive) StepFrames();

@@ -318,8 +318,8 @@ namespace Hardlight.Sim
 
         void updatePlayer(Mech p, float dt, PilotInput inp)
         {
-            if (p.Dead) return;
-            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; return; }   // GDD-D240: rebooting
+            if (p.Dead) { p.InMap = p.InVision = false; return; }   // GDD-D267: a dead or rebooting pilot has no Netsight view open
+            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; p.InMap = p.InVision = false; return; }   // GDD-D240: rebooting
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0)
@@ -337,9 +337,11 @@ namespace Hardlight.Sim
             // GDD-D267: M opens the map, X Netsight vision; the mech moves, dashes and jets but cannot fire, and both drain Bandwidth
             bool wantMap = inp.Has(PilotInput.Netsight), wantVis = inp.InVision;
             if (p.NetOut && !wantMap && !wantVis) p.NetOut = false;
+            if (!p.NetOut && !p.InNet && (wantMap || wantVis) && p.Bw.Value <= 0f && !Dev.InfBandwidth && !BwFlat)
+            { p.NetOut = true; Emit(HlEv.NetsightOut, p.Idx, 1, p.X, p.Y, p.Z); }   // review: an empty meter never opens a view (B 1: refused at the press)
             p.InMap = wantMap && !p.NetOut; p.InVision = wantVis && !p.NetOut;
             bwTick(p, dt);
-            if (p.InNet) { inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Ability | PilotInput.Heavy)); }   // EX-1 (mag-winch build): a click in Netsight fires no heavy and no pulse
+            if (p.InNet || p.NetOut) { inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Ability | PilotInput.Heavy)); }   // EX-1 (mag-winch build): a click in Netsight fires no heavy and no pulse
             p.PingCd = Math.Max(0, p.PingCd - dt);
             if (p.LandCd > 0) p.LandCd = Math.Max(0, p.LandCd - dt);
             if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
@@ -524,6 +526,9 @@ namespace Hardlight.Sim
             if (!p.InVision || slot < 1 || slot > Loadout.HandSize) return;   // GDD-D267: powers cast from Netsight vision, at its cursor
             var hand = p.Loadout.Hand;
             if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
+            // GDD-D267 (review): the vision cursor's range lives in the sim too, so no input casts past VisionFar from the mech
+            float dx = x - p.X, dz = z - p.Z, d2 = dx * dx + dz * dz;
+            if (d2 > HlTune.VisionFar * HlTune.VisionFar) { float k = HlTune.VisionFar / (float)Math.Sqrt(d2); x = p.X + dx * k; z = p.Z + dz * k; y = FloorAt(x, z, 1, 40); }
             castPower(p, (Power)hand[slot - 1], x, y, z);
         }
 
