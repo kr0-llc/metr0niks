@@ -1,4 +1,5 @@
 // Disk, git and process side of utest. Everything here touches the machine; core.mjs does not.
+import { ENTRIES as PACK_ENTRIES } from '../../packs/lib.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync, rmSync, renameSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -206,9 +207,11 @@ export function poolFolders() {
 export function rsyncSources(from, to) {
   if (resolve(dirname(to)) === resolve(dirname(from))) throw new Error(`refusing to sync a checkout onto itself: ${to}`);
   const t0 = Date.now();
+  // The shared pack folders (tools/packs) stay out: the tests need no pack art, and every runner folder would import gigabytes of it.
+  const packs = d => d === 'Assets' ? PACK_ENTRIES.flatMap(e => [`--exclude=/${e}`, `--exclude=/${e}.meta`]) : [];
   for (const d of ['Assets', 'Packages', 'ProjectSettings']) {
     mkdirSync(join(to, d), { recursive: true });
-    execFileSync('rsync', ['-a', '--delete', `${join(from, d)}/`, `${join(to, d)}/`], { stdio: 'pipe' });
+    execFileSync('rsync', ['-a', '--delete', ...packs(d), `${join(from, d)}/`, `${join(to, d)}/`], { stdio: 'pipe' });
   }
   // The repo around unity/ too (art/, tools/, tuning-runs/, feedback/...): some tests read ../../<repo path> from Application.dataPath.
   // Git-ignored files, .git, node_modules and our lock stay out; incremental after the first copy (about 490 MB).
