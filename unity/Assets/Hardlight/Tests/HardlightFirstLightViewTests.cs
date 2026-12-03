@@ -41,14 +41,14 @@ namespace Hardlight.Tests
             Assert.AreEqual("ZONE \u00b7 120 M", Hardlight.Runtime.Mission.LiberationLook.ZoneText(120));
         }
 
-        [Test] public void TheStrip_Hunting_SaysDestroyTheCamerasAndShowsSixCameraPips()
+        [Test] public void TheStrip_Hunting_SaysDestroyTheCamerasAndShowsFourCameraPips()
         {
             var r = Hunt(); Run(r, 0.2f);
             Assert.AreEqual(FlPhase.Hunt, r.FlPhase);
             Assert.AreEqual(ObjectiveStrip.DestroyCameras, ObjectiveStrip.Line(r));
             Assert.AreEqual(ObjectiveStrip.FirstLightText(r), ObjectiveStrip.Line(r));
             var o = ObjectiveStrip.Readout(r);
-            Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(6, o.Count); Assert.AreEqual(0, o.Lit);
+            Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(FlTune.Cams, o.Count); Assert.AreEqual(0, o.Lit);
             r.DevLibCamBreak(0); r.DevLibCamBreak(1);
             o = ObjectiveStrip.Readout(r);
             Assert.AreEqual(2, o.Lit, "a lit pip per camera down"); Assert.AreEqual(ObjectiveStrip.DestroyCameras, ObjectiveStrip.Line(r));

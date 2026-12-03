@@ -1391,7 +1391,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(UnityEngine.InputSystem.Key.L, m.Get(Act.Legend));
             Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.K)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Legend));
             Assert.AreEqual(UnityEngine.InputSystem.Key.K, KeyMap.Parse(m.Serialize()).Get(Act.Legend), "saved and read back");
-            Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.Tab)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Netsight), "a taken key swaps");
+            Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.M)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Netsight), "a taken key swaps");   // GDD-D267: the map is on M
         }
 
         // ---- the names sweep: one scan over every player string in Hardlight/Runtime (and the dev console's help)

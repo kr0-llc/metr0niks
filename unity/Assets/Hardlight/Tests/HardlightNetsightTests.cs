@@ -9,6 +9,9 @@ namespace Hardlight.Tests
     // M3, Netsight: one rule per test (BOARD.md "Hardlight M3, Netsight: plan").
     public class HardlightNetsightTests
     {
+        // GDD-D267: Bandwidth now refills and drains over time, so the rule tests below count exact costs and gains on a flat, empty meter; Live() is the real thing
+        static Raid Quiet(int players = 1) { var r = RaidFixtures.Quiet(players); r.BwFlat = true; foreach (var m in r.Mechs) m.Bw.Value = 0f; return r; }
+        static Raid Live() => RaidFixtures.Quiet();
         static int Count(Raid r, HlEv type, System.Predicate<HlEvent> also = null) { int n = 0; foreach (var e in r.Events) if (e.Type == type && (also == null || also(e))) n++; return n; }
 
         static Enemy Drone(int id, float x, float y, float z, float hp = HlTune.DroneHp) =>
@@ -105,7 +108,7 @@ namespace Hardlight.Tests
         public void NetsightViews_MoveButNeverFire_AndTakeFullDamage()
         {
             // GDD-D267: no brace. The map (M) and vision (X) let the mech move, but its weapons are off; damage is not halved
-            var r = Quiet(); var a = r.Mechs[0];
+            var r = Live(); var a = r.Mechs[0];
             float x0 = a.X;
             var inA = PilotInput.Make(1, 0, a.X + 40, a.Y + 7, a.Z, (byte)(PilotInput.Netsight | PilotInput.Fire));
             for (int t = 0; t < 30; t++) r.Step(new[] { inA });
@@ -124,7 +127,7 @@ namespace Hardlight.Tests
         [Test]
         public void Bandwidth_StartsAt50_DrainsInNetsight_RefillsOutsideIt()
         {
-            var r = Quiet(); var m = r.Mechs[0];
+            var r = Live(); var m = r.Mechs[0];
             Assert.AreEqual(HlTune.BwStart, m.Bw.Value, 1e-3f);
             int sec = (int)FixedClock.Hz;
             var vis = Idle(m).WithVision(true);
@@ -142,7 +145,7 @@ namespace Hardlight.Tests
         [Test]
         public void AnEmptyMeter_NeverOpensAView_AndBothViewsDrainTogether()
         {
-            var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 0f;
+            var r = Live(); var m = r.Mechs[0]; m.Bw.Value = 0f;
             r.Step(new[] { Idle(m).WithVision(true) });
             Assert.IsFalse(m.InVision); Assert.IsTrue(m.NetOut); Assert.AreEqual(1, Count(r, HlEv.NetsightOut));
             r.Step(new[] { Idle(m) }); r.Events.Clear();
@@ -155,7 +158,7 @@ namespace Hardlight.Tests
         [Test]
         public void ACast_PastVisionFar_LandsAtVisionFar()
         {
-            var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 100f;
+            var r = Live(); var m = r.Mechs[0]; m.Bw.Value = 100f;
             r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, m.X + 400f, m.Y, m.Z) });
             Assert.AreEqual(1, r.Blackouts.Count);
             Assert.AreEqual(m.X + HlTune.VisionFar, r.Blackouts[0].X, 1f, "clamped to the vision range");
@@ -164,7 +167,7 @@ namespace Hardlight.Tests
         [Test]
         public void Bandwidth_RunsDry_ClosesNetsightUntilLetGo()
         {
-            var r = Quiet(); var m = r.Mechs[0]; m.Bw.Value = 0.5f;
+            var r = Live(); var m = r.Mechs[0]; m.Bw.Value = 0.5f;
             var vis = Idle(m).WithVision(true);
             bool outEv = false;
             for (int t = 0; t < 30; t++) { r.Step(new[] { vis }); if (Count(r, HlEv.NetsightOut) > 0) outEv = true; r.Events.Clear(); }

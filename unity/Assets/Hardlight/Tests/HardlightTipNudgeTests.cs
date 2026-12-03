@@ -78,7 +78,7 @@ namespace Hardlight.Tests
         [Test] public void Move_ComesAfterStandingStill()
         {
             var s = New(); Run(s, V(moving: false), TipNudges.IdleMove + 0.2f);
-            Assert.AreEqual(TipId.Move, s.CurrentId); StringAssert.Contains("WASD", s.Current);
+            Assert.AreEqual(TipId.Move, s.CurrentId);   // kr0 2026-12-03: the WASD words are gone from the nudge
         }
 
         [Test] public void Move_NeverComes_OnceThePlayerHasWalked()
