@@ -23,7 +23,7 @@ namespace Hardlight.Runtime.Feel
     public static class RosterExtras
     {
         public const int MaxTrails = 6;
-        public const float TrailLife = 0.4f;
+        public const float TrailLife = 0.55f, TrailWidth = 1.1f;
 
         public static Extra For(in HlEvent e)
         {
@@ -124,7 +124,7 @@ namespace Hardlight.Runtime.Feel
                 lr = new GameObject("leap trail").AddComponent<LineRenderer>();
                 lr.transform.SetParent(transform, false); lr.shadowCastingMode = ShadowCastingMode.Off; lr.useWorldSpace = true;
             }
-            lr.gameObject.SetActive(true); lr.sharedMaterial = trailMat; lr.widthMultiplier = 0.5f;
+            lr.gameObject.SetActive(true); lr.sharedMaterial = trailMat; lr.widthMultiplier = RosterExtras.TrailWidth;
             const int N = 10; lr.positionCount = N;
             for (int i = 0; i < N; i++) { float f = i / (N - 1f); lr.SetPosition(i, Vector3.Lerp(a, b, f) + Vector3.up * (4f * HlRoster.SniperHopArc * f * (1f - f))); }
             trails.Add(new Trail { Lr = lr, T = RosterExtras.TrailLife });
@@ -136,7 +136,7 @@ namespace Hardlight.Runtime.Feel
             {
                 var t = trails[i]; t.T -= Time.deltaTime;
                 if (t.T <= 0) { t.Lr.gameObject.SetActive(false); free.Push(t.Lr); trails.RemoveAt(i); continue; }
-                t.Lr.widthMultiplier = 0.5f * t.T / RosterExtras.TrailLife; trails[i] = t;
+                t.Lr.widthMultiplier = RosterExtras.TrailWidth * t.T / RosterExtras.TrailLife; trails[i] = t;
             }
         }
     }

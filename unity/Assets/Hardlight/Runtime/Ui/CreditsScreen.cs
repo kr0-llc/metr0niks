@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
 {
     // The first Undercity take's credits (GDD-D223, kr0 2026-11-30: "After district 1 is complete, show short credits, prompt user to continue
     // with unfinished content. Invite them to submit feedback with ? key."). After the report of the first solo, own-step extract that takes
-    // op 1 (not a Sweep, not co-op) the city map opens with this over it: a short roll (about 20 s; Space, Enter or Esc skips to the end), then
+    // op 1 (not a Sweep, not co-op) the city map opens with this over it: a short roll (about 20 s; kr0 report 7f3a5738: it cannot be skipped, on a solid dark ground), then
     // one card: UNDERCITY TAKEN, a line that the next districts are still being built, CONTINUE (the city map with the Foundry Belt selected)
     // and FEEDBACK (the in-game form); "Press ? to tell us what you think" (the ? key opens the feedback modal through FeedbackHotkey, as everywhere).
     // Transient: nothing is saved, so a quit on the report misses it. View and flow only; HlGame.Ops arms it and rolls it (2 lines).
@@ -21,7 +21,9 @@ namespace Hardlight.Runtime.Ui
         public const string StillBuilding = "The Krew's network is live in the Undercity. The next districts are still being built: the Foundry Belt is open now, more is coming.";
         public const string FeedbackAsk = "Press ? to tell us what you think";
         public const string ContinueWord = "CONTINUE", FeedbackWord = "FEEDBACK";
-        public const string SkipHint = "SPACE · ENTER · ESC  SKIP";
+        public const string ContinuePrompt = "PRESS ENTER TO CONTINUE";
+        /// The ground behind the roll and the card: solid dark, so the map never shows through (kr0 report 7f3a5738).
+        public static readonly Color Ground = new Color(0.03f, 0.03f, 0.05f, 1f);
 
         /// The credit lines, top to bottom (kr0 2026-11-30: "kr0 / mushislove / my love mhz / dz33 / JJ", then Spooky Johnson and Y-Hat). A line starting with "#" is a head.
         /// kr0 and Metr0niks carry the pink 0 (Brand). No asset-pack line: no licence in the repo asks for one (fonts are OFL with their
@@ -92,7 +94,7 @@ namespace Hardlight.Runtime.Ui
 
         HlGame game;
         RectTransform scroll, card; float t; bool onCard; int closedFrame = -1, focusAt = -1;
-        Text skipHint; Button skipCatcher;
+        Button skipCatcher;
         public bool OnCard => onCard;
         public RectTransform Card => card;
         public RectTransform Scroll => scroll;
@@ -116,11 +118,11 @@ namespace Hardlight.Runtime.Ui
         void Build()
         {
             var root = HlUi.Node(transform, "Credits");
-            var dim = HlUi.Img(root, "Dim", null, new Color(0.04f, 0.04f, 0.06f, 0.94f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
+            var dim = HlUi.Img(root, "Dim", null, Ground, Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             dim.raycastTarget = true;   // the map under it takes no clicks while the credits are up
-            // the dim holds the keyboard focus during the roll, so Enter or Space never submits the city map's START under it; a click skips
+            // the dim holds the keyboard focus during the roll, so Enter or Space never submits the city map's START under it; a click does nothing (no skip)
             skipCatcher = dim.gameObject.AddComponent<Button>(); skipCatcher.transition = Selectable.Transition.None;
-            var nav = skipCatcher.navigation; nav.mode = Navigation.Mode.None; skipCatcher.navigation = nav; skipCatcher.onClick.AddListener(Skip);
+            var nav = skipCatcher.navigation; nav.mode = Navigation.Mode.None; skipCatcher.navigation = nav;
             var view = HlUi.Img(root, "View", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(1200, 1080), new Vector2(0.5f, 0.5f));
             view.gameObject.AddComponent<RectMask2D>(); view.raycastTarget = false;
             scroll = HlUi.Node(view.rectTransform, "Roll");
@@ -134,7 +136,6 @@ namespace Hardlight.Runtime.Ui
                 tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Overflow;
                 Brand.Style(tx, words);   // the slash on a pink 0 (none on a plain line)
             }
-            skipHint = HlUi.Label(root, SkipHint, 20, CityMapScreen.Dim, new Vector2(0, -500), new Vector2(600, 28), TextAnchor.MiddleCenter, true, 1f);
 
             // the card: UNDERCITY TAKEN, the still-being-built line, CONTINUE and FEEDBACK, the ? ask
             card = HlUi.Img(root, "Card", HlUi.Panel, CityMapScreen.Teal, Vector2.zero, new Vector2(820, 520), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -144,6 +145,7 @@ namespace Hardlight.Runtime.Ui
             ContinueButton = HlUi.Button(card, ContinueWord, new Vector2(-170, -60), new Vector2(300, 84), PInk.Pink, PressContinue, 44);
             FeedbackButton = HlUi.Button(card, FeedbackWord, new Vector2(170, -60), new Vector2(300, 84), HlUi.Dark, PressFeedback, 40);   // white words on the dark key (paper read white on cream)
             HlUi.Label(card, FeedbackAsk, 28, CityMapScreen.Amber, new Vector2(0, -170), new Vector2(720, 40), TextAnchor.MiddleCenter, true, 1f).name = "Ask";
+            HlUi.Label(card, ContinuePrompt, 30, CityMapScreen.Cream, new Vector2(0, -222), new Vector2(720, 40), TextAnchor.MiddleCenter, true, 2f).name = "Prompt";
             card.gameObject.SetActive(false);
         }
 
@@ -152,7 +154,7 @@ namespace Hardlight.Runtime.Ui
         {
             t = 0f; onCard = false;
             gameObject.SetActive(true);
-            card.gameObject.SetActive(false); scroll.gameObject.SetActive(true); skipHint.gameObject.SetActive(true);
+            card.gameObject.SetActive(false); scroll.gameObject.SetActive(true);
             Place(0f);
             var es = UnityEngine.EventSystems.EventSystem.current; if (es != null) es.SetSelectedGameObject(skipCatcher.gameObject);
         }
@@ -161,18 +163,19 @@ namespace Hardlight.Runtime.Ui
         public static float RollY(float time) => -540f - RollHeight / 2f + RollTravel * Mathf.Clamp01(time / RollTime);
         void Place(float time) => scroll.anchoredPosition = new Vector2(0, RollY(time));
 
-        /// Space, Enter or Esc during the roll: straight to the card.
-        public void Skip() { if (!onCard) ShowCard(); }
+        /// The roll has ended: the card with the continue prompt (nothing the pilot presses calls this; a seam for tests).
+        public void Finish() { if (!onCard) ShowCard(); }
 
         void ShowCard()
         {
-            onCard = true; scroll.gameObject.SetActive(false); skipHint.gameObject.SetActive(false); card.gameObject.SetActive(true);
+            onCard = true; scroll.gameObject.SetActive(false); card.gameObject.SetActive(true);
             focusAt = Time.frameCount + 1;   // CONTINUE takes the focus next frame, so the Enter that skipped the roll does not also press it
         }
 
         /// CONTINUE: the card goes and the city map selects the Foundry Belt (op 2), where the campaign goes next.
         public void PressContinue()
         {
+            if (!onCard) return;   // the roll cannot be left early
             closedFrame = Time.frameCount; gameObject.SetActive(false);
             var map = game != null ? game.GetComponentInChildren<CityMapScreen>(true) : null;
             if (map != null) map.Select(Ops.FirstLight + 1);
@@ -190,15 +193,13 @@ namespace Hardlight.Runtime.Ui
             if (!onCard)
             {
                 t += Time.unscaledDeltaTime; Place(t);
-                var k = Keyboard.current;
-                bool skip = k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame);
-                if (skip || t >= RollTime) ShowCard();
+                if (t >= RollTime) ShowCard();
             }
             else
             {
                 if (focusAt > 0 && Time.frameCount >= focusAt) { focusAt = -1; var es = UnityEngine.EventSystems.EventSystem.current; if (es != null) es.SetSelectedGameObject(ContinueButton.gameObject); }
                 var k = Keyboard.current;
-                if (k != null && k.escapeKey.wasPressedThisFrame) PressContinue();   // Esc on the card: on to the map (never back to the garage)
+                if (k != null && (k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) && focusAt < 0) PressContinue();   // Enter or Esc on the card: on to the map (never back to the garage)
             }
         }
     }
