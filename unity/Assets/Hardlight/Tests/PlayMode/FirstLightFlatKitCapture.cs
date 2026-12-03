@@ -17,7 +17,7 @@ namespace Hardlight.Tests
     [Explicit("capture harness: needs a GPU, the Flat Kit import and FLK_OUT")]
     public class FirstLightFlatKitCapture
     {
-        static readonly string[] Profiles = { "current", "fk-cel", "fk-soft", "fk-graphic", "pre-simplecel", "pre-celrim", "pre-psycho", "pre-bronze", "pre-metallic" };
+        static readonly string[] Profiles = { "current", "fk-ours", "fk-ours-soft", "fk-cel", "fk-soft", "fk-graphic", "pre-simplecel", "pre-celrim", "pre-psycho", "pre-bronze", "pre-metallic" };
         const string Pre = "Assets/FlatKit/PresetsShared/Materials/";
         static readonly Dictionary<string, string> Presets = new Dictionary<string, string>
         {
@@ -117,6 +117,22 @@ namespace Hardlight.Tests
             rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
         }
 
+        static bool Ours(string p) { return p == "fk-ours" || p == "fk-ours-soft"; }
+
+        // our own shader with the Flat Kit Single cel shaping (HlInkLitFK): keeps windows, facades, cutaway, emissive
+        static bool SwappableOurs(Material m)
+        {
+            return m != null && m.renderQueue < 2450 && m.shader != null && m.shader.name == "Hardlight/InkLit";
+        }
+
+        static Material MakeOurs(Material src, string profile)
+        {
+            var t = new Material(src) { name = src.name + " (" + profile + ")" };
+            t.shader = Shader.Find("Hardlight/InkLitFK");
+            if (profile == "fk-ours-soft") { t.SetFloat("_FkEdge", 0.25f); t.SetFloat("_FkFlatness", 0.4f); t.SetColor("_FkDim", new Color(0.62f, 0.58f, 0.72f)); }
+            return t;
+        }
+
         static bool Swappable(Material m)
         {
             if (m == null || m.renderQueue >= 2450) return false;
@@ -139,7 +155,14 @@ namespace Hardlight.Tests
                 var mats = r.sharedMaterials; bool any = false;
                 for (int i = 0; i < mats.Length; i++)
                 {
-                    var src = mats[i]; if (!Swappable(src)) continue;
+                    var src = mats[i];
+                    if (Ours(profile) && src != null && src.shader != null && src.shader.name == "Hardlight/InkLit")
+                    {
+                        if (!SwappableOurs(src)) continue;
+                        if (!cache.TryGetValue((src, false), out var o)) { o = MakeOurs(src, profile); cache[(src, false)] = o; }
+                        mats[i] = o; any = true; continue;
+                    }
+                    if (!Swappable(src)) continue;
                     if (!cache.TryGetValue((src, actor), out var t)) { t = Make(toon, src, profile, actor); cache[(src, actor)] = t; }
                     mats[i] = t; any = true;
                 }
