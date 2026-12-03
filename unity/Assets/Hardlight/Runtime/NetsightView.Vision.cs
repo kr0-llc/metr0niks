@@ -17,9 +17,14 @@ namespace Hardlight.Runtime
         public bool VisionOpen { get; private set; }
         public const float VisionSense = 30f;     // mobs this close show in vision without a Trace
         public const float VisionHazardRange = 90f;
-        public static readonly Color VisionMob = new Color(1f, 0.22f, 0.3f), VisionCamera = new Color(1f, 0.62f, 0.08f), VisionScan = new Color(1f, 0.95f, 0.35f),
-            VisionVault = new Color(0.25f, 1f, 0.45f), VisionHazard = new Color(0.72f, 0.42f, 1f), VisionPod = new Color(0.96f, 0.96f, 0.96f),
-            VisionCursorColour = new Color(0.55f, 0.95f, 1f);
+        // The signal colours come from ColorVision (Settings > Display > Colour vision), so they stay apart under each colour-vision mode
+        public static Color VisionMob => ColorVision.Mob;
+        public static Color VisionCamera => ColorVision.Camera;
+        public static Color VisionScan => ColorVision.ScanPath;
+        public static Color VisionVault => ColorVision.Vault;
+        public static Color VisionHazard => ColorVision.Hazard;
+        public static Color VisionPod => ColorVision.Pod;
+        public static readonly Color VisionCursorColour = new Color(0.55f, 0.95f, 1f);
         public int VisionMarks { get; private set; }   // signal marks drawn this frame (tests and the dev readout)
 
         /// <summary>Turns Netsight vision's look on or off. The map (SetOpen) wins: never both.</summary>
