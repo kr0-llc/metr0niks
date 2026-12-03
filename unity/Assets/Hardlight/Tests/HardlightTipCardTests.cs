@@ -35,14 +35,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void NoCardAtDropIn_TheMoveNudgeDrawsAfterStandingStill()
+        public void NoCardAtDropIn_AndNoMoveNudgeAfterStandingStill()   // kr0 2026-12-03: the WASD nudge is gone
         {
             using (var rig = new Rig(nudges: true))
             {
                 rig.Settle();
                 Assert.IsFalse(rig.Hud.TipDrawn, "no staged first-raid card");
                 rig.Tick(TipNudges.IdleMove - 2f);   // the settle was 3 s: 9 s still in all, the nudge came at 8 s
-                Assert.IsTrue(rig.Hud.TipDrawn, "now=" + rig.Hud.TipNow + " state=" + rig.Raid.State + " enemies=" + rig.Raid.Enemies.Count); StringAssert.Contains("WASD", rig.Hud.TipShown);
+                Assert.IsFalse(rig.Hud.TipDrawn, "no WASD nudge any more"); StringAssert.DoesNotContain("WASD", rig.Hud.TipShown ?? "");
             }
         }
 
@@ -262,7 +262,7 @@ namespace Hardlight.Tests
                 TipSettings.ResetSeen(); rig.Tick(0.1f);
                 Assert.IsFalse(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "the reset clears it");
                 rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
-                Assert.IsNull(rig.Hud.Tips.CurrentId, "this raid's trigger is spent");
+                Assert.AreNotEqual(TipId.Crate, rig.Hud.Tips.CurrentId, "this raid's trigger is spent");   // GDD-D267: the Netsight nudge may come (the meter starts at 50)
             }
         }
 

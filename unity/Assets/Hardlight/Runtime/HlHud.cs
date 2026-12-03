@@ -540,7 +540,7 @@ namespace Hardlight.Runtime
             if (!hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(true);
             hintClock += dt;
             float k = Feel.FeelSettings.Reduced ? 1f : 1f + 0.05f * Mathf.Sin(hintClock * 5f);   // a gentle breath; steady with reduced effects
-            hintIcons.localScale = Vector3.one * k * (id.Value == TipId.Netsight ? 1.6f : 1f);   // the Netsight hint is the big one
+            hintIcons.localScale = Vector3.one * k * (id == TipId.Netsight ? 1.6f : 1f);   // the Netsight hint is the big one
         }
         static readonly int[] revealBits = { Ui.TrainingReveal.Heat, Ui.TrainingReveal.Scrap, Ui.TrainingReveal.Heavy, Ui.TrainingReveal.Power };
         void Gate(int piece, Component c)

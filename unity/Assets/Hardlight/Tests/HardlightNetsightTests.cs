@@ -255,12 +255,12 @@ namespace Hardlight.Tests
         public void Ping_OnR_RevealsAndMarksEveryEnemyInTheDistrict_ForEightSeconds_WithTheMapShut()
         {
             var r = Quiet(); var m = r.Mechs[0]; r.Mechs[0].Bw.Value = 100;
-            var near = Drone(1, m.X + 20, m.Y + HlTune.DroneHover, m.Z); var far = Drone(2, m.X + 150, m.Y + HlTune.DroneHover, m.Z);
-            r.Enemies.Add(near); r.Enemies.Add(far);
+            var near = Drone(1, m.X + 20, m.Y + HlTune.DroneHover, m.Z); var far = Drone(2, m.X + 70, m.Y + HlTune.DroneHover, m.Z); var beyond = Drone(5, m.X + 150, m.Y + HlTune.DroneHover, m.Z);   // GDD-D267: Trace reaches 80 m
+            r.Enemies.Add(near); r.Enemies.Add(far); r.Enemies.Add(beyond);
             PressPing(r);
             Assert.AreEqual(100f - HlTune.PingCost, r.Mechs[0].Bw.Value, 1e-4f);
-            Assert.That(near.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f)); Assert.That(far.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f), "150 m away is still in the km");
-            Assert.AreEqual(1, Count(r, HlEv.PingStart, e => e.B == 2));
+            Assert.That(near.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f)); Assert.That(far.Ping, Is.GreaterThan(HlTune.PingTime - 0.1f), "70 m away is inside Trace's 80 m"); Assert.AreEqual(0f, beyond.Ping, "150 m away is beyond it");
+            Assert.AreEqual(1, Count(r, HlEv.PingStart, e => e.B == 2), "the two within 80 m");
             // a marked enemy takes PingDmg times the damage
             var a = Drone(3, 0, 0, 0, hp: 1000); a.Ping = 1; var b = Drone(4, 0, 0, 0, hp: 1000);
             r.Enemies.Add(a); r.Enemies.Add(b);
