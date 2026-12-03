@@ -91,6 +91,7 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 - Mono vs .NET 8 sim hash: only Level1Solo matches ([TDD-D36](decisions/tdd-decisions.md)); goldens are .NET 8 values.
 - NetPlayTests: 2 report-to-garage failures. Second Play without a domain reload throws on the cached `HlUi.Strip` sprite. `SignAtlas_EntriesAreUpright` fails only in -nographics batch.
 - Editor cap: at most 6 Unity Editors on kr0-linux (3 utest runners); `npm run editor:slot` first ([tools/editors/README.md](tools/editors/README.md)).
+- **Metr0niks > Get Latest Main** (2026-12-03, `unity/Assets/Editor/GetLatestMain.cs`): in any worktree's Editor, fetches and fast-forwards to origin/main, then refreshes so Unity recompiles. Refuses in Play mode, when the checkout has commits not on main, or when a locally changed file is also changed on main; never resets or forces.
 
 ## Plans
 
