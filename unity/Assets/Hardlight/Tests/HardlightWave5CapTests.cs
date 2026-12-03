@@ -80,7 +80,7 @@ namespace Hardlight.Tests
         [Test]
         public void ApproachLeftovers_AreRecalledAtTheActivation_WithNoPay()
         {
-            var r = BossStage.AtApproach(); var m = r.Mechs[0];
+            var r = BossStage.AtApproach(); var m = r.Mechs[0]; r.BwFlat = true;   // GDD-D267: no refill over time
             var d = r.SpawnAt(EnemyKind.Drone, false, r.ExtractX + 80, r.ExtractZ); d.Trickle = true;
             float bw = m.Bw.Value; int scrap = r.Scraps.Count, kills = m.Kills;
             var ev = new List<HlEvent>();

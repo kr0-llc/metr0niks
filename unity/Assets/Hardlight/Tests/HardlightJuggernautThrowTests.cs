@@ -15,7 +15,7 @@ namespace Hardlight.Tests
         {
             var l = new Loadout[mechs]; for (int i = 0; i < mechs; i++) l[i] = Loadout.Starter();
             var r = new Raid(HlTune.Seed, mechs, false, HlTune.Seed, HlTune.MechSpeed, l, level, null, rules);
-            r.Dev.God = false;
+            r.Dev.God = false; r.BwFlat = true;   // GDD-D267: these count exact Bandwidth gains, so no refill over time
             return r;
         }
 

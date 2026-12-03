@@ -481,7 +481,7 @@ namespace Hardlight.Tests
 
         [Test] public void Heavy_WalkersDownedBeforeThePass_PayNothing()
         {
-            var r = At(TutStep.Heavy); Land(r);
+            var r = At(TutStep.Heavy); r.BwFlat = true; Land(r);   // GDD-D267: no refill over time
             int kills = r.Mechs[0].Kills; float bw = r.Mechs[0].Bw.Value;
             for (int k = 0; k < 3; k++)
             {
