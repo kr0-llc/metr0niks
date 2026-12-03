@@ -21,7 +21,25 @@ namespace Hardlight.Runtime.Feel
         /// -hlpreflight or -autopilot on this process (the preflight and smoke players run non-batch); read once.
         public static bool Automated => automated ??= AutomatedFrom(Environment.GetCommandLineArgs());
 
-        public static bool Muted => Decide(Application.isBatchMode, TestRun || Automated, OptIn);
+        public static bool Muted => UserMuted || Decide(Application.isBatchMode, TestRun || Automated, OptIn);
+
+        // The player's own mute (kr0 2026-12-03, the Sandbox's sound switch): kept in PlayerPrefs so it holds across Play, scenes and SailOut.
+        public const string UserMuteKey = "metr0niks.mute";
+        static bool? userMuted;
+        public static bool UserMuted
+        {
+            get { if (!userMuted.HasValue) { try { userMuted = PlayerPrefs.GetInt(UserMuteKey, 0) != 0; } catch (Exception) { userMuted = false; } } return userMuted.Value; }
+            set { userMuted = value; try { PlayerPrefs.SetInt(UserMuteKey, value ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { } if (value) AudioListener.volume = 0f; }
+        }
+
+        /// Stops every AudioSource playing now (music, loops, one-shots). Returns how many it stopped. Sounds started later still play unless muted.
+        public static int StopAll()
+        {
+            int n = 0;
+            foreach (var a in UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (a.isPlaying) { a.Stop(); n++; }
+            return n;
+        }
 
         public static bool AutomatedFrom(string[] args)
         {
