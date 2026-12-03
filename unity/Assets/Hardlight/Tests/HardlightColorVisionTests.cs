@@ -69,5 +69,16 @@ namespace Hardlight.Tests
             try { ColorVision.Mode = ColorVision.Kind.Tritanopia; ColorVision.Reload(); Assert.AreEqual(ColorVision.Kind.Tritanopia, ColorVision.Mode); }
             finally { PlayerPrefs.SetInt(ColorVision.Key, was); ColorVision.Reload(); }
         }
-    }
+    
+        // 2026-12-03 (kr0 "its unplayable"): a static colour of ActorViews reads ColorVision.Mode while Unity runs AddComponent, where PlayerPrefs throws;
+        // the mode must read as Off then, never throw.
+        sealed class ModeAtConstruction : MonoBehaviour { public ColorVision.Kind Seen = ColorVision.Mode; }
+
+        [Test] public void TheMode_CanBeReadInsideAComponentConstructor_WithoutThrowing()
+        {
+            var go = new GameObject("probe");
+            try { ColorVision.Reload(); Assert.DoesNotThrow(() => go.AddComponent<ModeAtConstruction>()); }
+            finally { Object.DestroyImmediate(go); ColorVision.Reload(); }
+        }
+}
 }
