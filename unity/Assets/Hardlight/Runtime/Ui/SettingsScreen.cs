@@ -28,6 +28,8 @@ namespace Hardlight.Runtime.Ui
         public Button Reduced { get; private set; }
         /// GDD-D253: the Radar chip on the DISPLAY page.
         public Button Radar { get; private set; }
+        /// kr0 2026-12-03: the Colour vision chips on the DISPLAY page (OFF, PROTANOPIA, DEUTERANOPIA, TRITANOPIA), in ColorVision.Mode order.
+        public readonly Button[] ColourModes = new Button[4];
         public Button Back { get; private set; }
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
         /// GDD-D192: the two language chips (ENGLISH, ESPAÑOL), in Lang order.
@@ -97,16 +99,18 @@ namespace Hardlight.Runtime.Ui
         {
             float y = 305;
             Row(card, "set.vsync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
-            y -= 76; Row(card, "set.scale", y);
+            y -= 70; Row(card, "set.scale", y);
             for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetScale(k), 28); }
-            y -= 76; Row(card, "set.distance", y);
+            y -= 70; Row(card, "set.distance", y);
             for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetDistance(k), 28); }
-            y -= 76; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
-            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 72), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
-            y -= 132; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
-            y -= 72; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
-            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 62), new Vector2(1100, 66), TextAnchor.MiddleLeft);
-            y -= 132;   // verifier F4: the saved path box sat on the GAME and BACK buttons
+            y -= 70; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
+            y -= 70; Row(card, "set.colourvision", y);   // kr0 2026-12-03: the colourblind palette (ColorVision), four chips
+            for (int i = 0; i < ColourModes.Length; i++) { int k = i; ColourModes[i] = HlUi.Button(card, ColorVision.ChipNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetColourMode(k), 24); }
+            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 62), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
+            y -= 122; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
+            y -= 68; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 60), new Vector2(1100, 66), TextAnchor.MiddleLeft);
+            y -= 128;   // verifier F4: the saved path box sat on the GAME and BACK buttons
             ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 72), HlUi.Dark, Metr0niks.Feedback.FeedbackModal.Begin, 34);
             OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 72), HlUi.Dark, Diag.BugReport.OpenLogsFolder, 30);
         }
@@ -173,6 +177,7 @@ namespace Hardlight.Runtime.Ui
             Mouse.SetValueWithoutNotify(MousePercent(game.MouseSensitivity)); mouseV.text = Percent(MousePercent(game.MouseSensitivity));
             Toggle(Invert, game.InvertY); Toggle(Tips, TipSettings.Show); Toggle(Reduced, FeelSettings.Reduced);
             Toggle(Radar, RadarSettings.On);
+            for (int i = 0; i < ColourModes.Length; i++) ColourModes[i].GetComponent<Image>().color = i == (int)ColorVision.Mode ? PInk.Pink : HlUi.Dark;
             Toggle(VSync, Diag.DisplaySettings.VSync); Toggle(FpsMonitor, Diag.DiagSettings.Overlay); Toggle(PerfLog, Diag.DiagSettings.Log);
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
@@ -207,6 +212,7 @@ namespace Hardlight.Runtime.Ui
         public void SetReduced(bool on) { FeelSettings.Reduced = on; PlayerPrefs.SetInt(FeelSettings.Key, on ? 1 : 0); Refresh(); }
         // DISPLAY: each switch is main's own setting (it writes its key and applies at once)
         public void SetRadar(bool on) { RadarSettings.On = on; Refresh(); }   // GDD-D253
+        public void SetColourMode(int i) { ColorVision.Mode = (ColorVision.Kind)Mathf.Clamp(i, 0, ColourModes.Length - 1); Refresh(); }   // kept on this device; views read it as they build
         public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
         public void SetDistance(int i) { Diag.DisplaySettings.RenderDistance = Diag.DisplaySettings.Distances[Mathf.Clamp(i, 0, RenderDistances.Length - 1)]; Refresh(); }

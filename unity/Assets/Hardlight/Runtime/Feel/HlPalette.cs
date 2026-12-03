@@ -5,18 +5,23 @@ namespace Hardlight.Runtime.Feel
 {
     // Hardlight's view palette, after art/boards-hardlight/ink-*.jpg: muted indigo washes, slate detail, cream only
     // in the light, hot pink #ff4f9a and cyan for the crew and the neon. Government units and their shots are red
-    // (kr0, 2026-11-02). View only: the sim's colour indices are untouched; the views remap them here.
+    // (kr0, 2026-11-02). The signal colours go through ColorVision.Map (the colourblind setting, kr0 2026-12-03). View only: the sim's colour indices are untouched; the views remap them here.
     public static class HlPalette
     {
-        public static readonly Color GovRed = Hex("e0263f");        // walker and drone shells
-        public static readonly Color GovRedDeep = Hex("8e1830");    // trims, joints
+        static readonly Color govred0 = Hex("e0263f");
+        public static Color GovRed => ColorVision.Map(govred0);        // walker and drone shells
+        static readonly Color govreddeep0 = Hex("8e1830");
+        public static Color GovRedDeep => ColorVision.Map(govreddeep0);    // trims, joints
         public static readonly Color GovDark = Hex("2a2236");       // under-plates, plow, rotors
-        public static readonly Color GovGlow = Hex("ff2a3c");       // lamps, visors, tells, orbs (HDR x)
+        static readonly Color govglow0 = Hex("ff2a3c");
+        public static Color GovGlow => ColorVision.Map(govglow0);       // lamps, visors, tells, orbs (HDR x)
         public static readonly Color GovPale = Hex("f0d6da");       // the light face of a shell
-        public static readonly Color EliteTrim = Hex("ffb02e");     // an Elite walker's trim (still a government unit)
+        static readonly Color elitetrim0 = Hex("ffb02e");
+        public static Color EliteTrim => ColorVision.Map(elitetrim0);     // an Elite walker's trim (still a government unit)
         // A government unit's hit flash (EnemyView's block sets HlInkLit _FlashColor): a hot State red. The shader's default flash colour is the
         // crew pink, and a minigun keeps an enemy flashing, so the Juggernaut and the Elites read crew pink under fire (ship check QA-3).
-        public static readonly Color GovFlash = Hex("ff3c1e");
+        static readonly Color govflash0 = Hex("ff3c1e");
+        public static Color GovFlash => ColorVision.Map(govflash0);
 
         static Shader lit, neon, shard, outline, podBeacon, zoneField;
         public static Shader Lit => lit != null ? lit : lit = HlShaderRefs.Find("Hardlight/InkLit");

@@ -24,6 +24,7 @@
   "set.vsync": "VSync",
   "set.scale": "Escala de render",
   "set.distance": "Distancia de visión",
+  "set.colourvision": "Visión del color",
   "set.diag": "DIAGNÓSTICO",
   "set.fps": "Monitor de FPS",
   "set.perflog": "Log de rendimiento",

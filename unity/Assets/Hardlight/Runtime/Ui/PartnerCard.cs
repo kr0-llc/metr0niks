@@ -13,7 +13,8 @@ namespace Hardlight.Runtime.Ui
     // the screen says whom I watch and what brings me back ("DOWN · WATCHING kr0 · REVIVE AT WAVE END: 44 SCRAP (HAS 31)").
     public sealed class PartnerCard : MonoBehaviour
     {
-        public static readonly Color Guest = PInk.Cyan, Host = PInk.Orange;
+        public static Color Guest => ColorVision.Map(PInk.Cyan);   // team colours follow the colourblind setting
+        public static Color Host => ColorVision.Map(PInk.Orange);
         public static Color SlotColour(int slot) => slot == 0 ? Host : Guest;      // P1 orange, P2 cyan
         /// GDD-D253: the card heads the top-left column (canvas units from the top-left corner), the effects and comms under it; the bars moved bottom left.
         public static readonly Vector2 At = new Vector2(HlHud.VitalsX, -30f), Size = new Vector2(300f, 150f);

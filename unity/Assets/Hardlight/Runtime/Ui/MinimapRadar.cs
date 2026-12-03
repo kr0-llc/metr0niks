@@ -42,8 +42,9 @@ namespace Hardlight.Runtime.Ui
         /// The scope's box in canvas units (bottom-left origin) for a canvas of this size: bottom right, Margin in.
         public static Rect RectIn(Vector2 canvas) => new Rect(canvas.x - Margin - Size, Margin, Size, Size);
 
-        public static readonly Color Red = Feel.HlPalette.GovRed, Paper = PInk.Hex("f3ead6"), FaceTint = new Color(10f / 255f, 13f / 255f, 20f / 255f, 0.94f);
-        public static readonly Color TraceCyan = PInk.Hex("38e1ff");
+        public static Color Red => Feel.HlPalette.GovRed;
+        public static readonly Color Paper = PInk.Hex("f3ead6"), FaceTint = new Color(10f / 255f, 13f / 255f, 20f / 255f, 0.94f);
+        public static Color TraceCyan => ColorVision.Map(PInk.Hex("38e1ff"));
 
         public RectTransform Root { get; private set; }
         public bool Shown => Root.gameObject.activeSelf;
