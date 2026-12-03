@@ -87,9 +87,10 @@ namespace Hardlight.Tests
         static double RaidMsPerTick(int ticks)
         {
             var r = new Raid(HlTune.Seed, 2); var ap0 = new HlAutopilot(0); var ap1 = new HlAutopilot(1); var f = new PilotInput[2];
-            var sw = Stopwatch.StartNew();
-            for (int t = 0; t < ticks; t++) { f[0] = ap0.Next(r); f[1] = ap1.Next(r); r.Step(f); r.Events.Clear(); }
-            return sw.Elapsed.TotalMilliseconds / ticks;
+            // Only Raid.Step is timed: the autopilot that feeds it is a QA bot (about 9 ms a tick of its own, measured 2026-12-03 against 0.17 ms for the Step), not the sim.
+            long stepTicks = 0; var sw = new Stopwatch();
+            for (int t = 0; t < ticks; t++) { f[0] = ap0.Next(r); f[1] = ap1.Next(r); sw.Restart(); r.Step(f); stepTicks += sw.ElapsedTicks; r.Events.Clear(); }
+            return stepTicks * 1000.0 / Stopwatch.Frequency / ticks;
         }
 
         // Nightly (kr0 2026-12-01: no red tests in the default tier): a wall-clock budget scaled by a calibration loop, red whenever other Editors share the machine.
