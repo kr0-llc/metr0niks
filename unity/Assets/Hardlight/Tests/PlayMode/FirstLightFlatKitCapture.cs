@@ -17,7 +17,7 @@ namespace Hardlight.Tests
     [Explicit("capture harness: needs a GPU, the Flat Kit import and FLK_OUT")]
     public class FirstLightFlatKitCapture
     {
-        static readonly string[] Profiles = { "current", "fk-ours", "fk-ours-soft", "fk-cel", "fk-soft", "fk-graphic", "pre-simplecel", "pre-celrim", "pre-psycho", "pre-bronze", "pre-metallic" };
+        static readonly string[] Profiles = { "current", "softcel" };   // also available, each a Flat Kit swap: "fk-cel", "fk-soft", "fk-graphic", "pre-simplecel", "pre-celrim", "pre-psycho", "pre-bronze", "pre-metallic"
         const string Pre = "Assets/FlatKit/PresetsShared/Materials/";
         static readonly Dictionary<string, string> Presets = new Dictionary<string, string>
         {
@@ -41,7 +41,7 @@ namespace Hardlight.Tests
             game.NewCampaign(); game.ShowGarage(); game.DropIn(); yield return null;   // a new campaign drops into First Light
             Debug.Log("FLK district " + run.Raid.District.Level.Profile);
             run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true; Time.timeScale = 0f;
-            LookProfile.SetShader(LookProfile.DefaultShader);
+            LookProfile.SetShader(ShaderLook.Flat);
             for (int i = 0; i < 20; i++) yield return null;
             var cam = run.Cam; var rt = new RenderTexture(1600, 900, 24) { antiAliasing = 4 };
             var log = new List<string>();
@@ -105,7 +105,9 @@ namespace Hardlight.Tests
                 foreach (var p in Profiles)
                 {
                     foreach (var kv in originals) if (kv.Key != null) kv.Key.sharedMaterials = kv.Value;
-                    if (p != "current") { int n = Swap(toon, p); Debug.Log($"FLK profile {p} swapped {n} renderers"); }
+                    if (p == "current") LookProfile.SetShader(ShaderLook.Flat);
+                    else if (p == "softcel") LookProfile.SetShader(ShaderLook.SoftCel);
+                    else { int n = Swap(toon, p); Debug.Log($"FLK profile {p} swapped {n} renderers"); }
                     for (int i = 0; i < 4; i++) yield return null;
                     foreach (var v in views)
                         if (v.Night == night) yield return Shot(v.Name + "--" + p, v.Mech, v.Look);
@@ -115,22 +117,6 @@ namespace Hardlight.Tests
             }
             File.WriteAllLines(Path.Combine(outDir, "draws.txt"), log);
             rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
-        }
-
-        static bool Ours(string p) { return p == "fk-ours" || p == "fk-ours-soft"; }
-
-        // our own shader with the Flat Kit Single cel shaping (HlInkLitFK): keeps windows, facades, cutaway, emissive
-        static bool SwappableOurs(Material m)
-        {
-            return m != null && m.renderQueue < 2450 && m.shader != null && m.shader.name == "Hardlight/InkLit";
-        }
-
-        static Material MakeOurs(Material src, string profile)
-        {
-            var t = new Material(src) { name = src.name + " (" + profile + ")" };
-            t.shader = Shader.Find("Hardlight/InkLitFK");
-            if (profile == "fk-ours-soft") { t.SetFloat("_FkEdge", 0.25f); t.SetFloat("_FkFlatness", 0.4f); t.SetColor("_FkDim", new Color(0.62f, 0.58f, 0.72f)); }
-            return t;
         }
 
         static bool Swappable(Material m)
@@ -156,12 +142,6 @@ namespace Hardlight.Tests
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var src = mats[i];
-                    if (Ours(profile) && src != null && src.shader != null && src.shader.name == "Hardlight/InkLit")
-                    {
-                        if (!SwappableOurs(src)) continue;
-                        if (!cache.TryGetValue((src, false), out var o)) { o = MakeOurs(src, profile); cache[(src, false)] = o; }
-                        mats[i] = o; any = true; continue;
-                    }
                     if (!Swappable(src)) continue;
                     if (!cache.TryGetValue((src, actor), out var t)) { t = Make(toon, src, profile, actor); cache[(src, actor)] = t; }
                     mats[i] = t; any = true;

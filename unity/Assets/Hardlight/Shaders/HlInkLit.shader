@@ -489,7 +489,30 @@ Shader "Hardlight/InkLit"
                 float lit = ndl * L.shadowAttenuation;
                 float3 litCol = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
                 float3 c;
-                if (flatLook)
+                if (flatLook && _HlSoftCel > 0.5)
+                {
+                    // SOFT CEL (Settings Display, default): a Flat Kit style single-band cel. The world is soft (wide edge, half flat); mechs and enemies
+                    // (layer bits 0x300) are Graphic: a hard band, a violet shade, a sharp cyan view rim and a world-height gradient to violet at the street.
+                    bool scActor = (asuint(unity_RenderingLayer.x) & 0x300u) != 0u;
+                    float3 scViolet = float3(0.09, 0.06, 0.18);
+                    float3 scV = normalize(_WorldSpaceCameraPos - ws);
+                    float scAd = saturate(dot(n, L.direction) * 0.5 + 0.5 - 0.5);
+                    float scEdge = scActor ? 0.0 : 0.25, scFlat = scActor ? 1.0 : 0.4;
+                    float scAdT = smoothstep(0.0, max(scEdge, 1e-4), scAd);
+                    float scBand = lerp(scAd, scAdT, scFlat);
+                    float3 scLit = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
+                    float3 scDim = scActor ? lerp(albedo * 0.3, scViolet, 0.5) : albedo * float3(0.62, 0.58, 0.72);
+                    c = lerp(scDim, scLit, scBand);
+                    float3 scShadow = scActor ? lerp(albedo * 0.3, scViolet, 0.7) : lerp(c, lerp(c, scViolet, 0.5) * 0.6, 0.6);
+                    c = lerp(scShadow, c, scActor ? saturate((L.shadowAttenuation - 0.5) * 10.0 + 0.5) : L.shadowAttenuation);   // actors: a sharp cast shadow edge, no half-dark faces
+                    if (scActor)
+                    {
+                        c = lerp(c, scViolet, 0.55 * (1.0 - smoothstep(0.0, 1.0, saturate((ws.y - 4.0) / 30.0 + 0.5))));   // world-height gradient: violet at street level
+                        float scFres = 1.0 - saturate(dot(n, scV));
+                        c += float3(0.3, 0.9, 1.0) * 0.6 * smoothstep(0.72, 0.78, scFres);
+                    }
+                }
+                else if (flatLook)
                 {
                     float flatN = max(_HlFlat.y, 1.0);
                     float flatAA = max(fwidth(lit * flatN) * 0.75, 0.004);

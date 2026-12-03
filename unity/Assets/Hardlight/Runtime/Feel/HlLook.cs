@@ -405,7 +405,7 @@ namespace Hardlight.Runtime.Feel
         bool appliedV2;
         static readonly int FocusId = Shader.PropertyToID("_HlFocus"), FadeId = Shader.PropertyToID("_HlFade"),
             LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky"),
-            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel"), FlatId = Shader.PropertyToID("_HlFlat"), FlatShadowId = Shader.PropertyToID("_HlFlatShadow");
+            InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel"), FlatId = Shader.PropertyToID("_HlFlat"), FlatShadowId = Shader.PropertyToID("_HlFlatShadow"), SoftCelId = Shader.PropertyToID("_HlSoftCel");
 
         public void Init(HlRunner r)
         {
@@ -430,7 +430,7 @@ namespace Hardlight.Runtime.Feel
             paperTex = MakePaper(512);
             if (outlineMat != null) outlineMat.SetTexture(PaperTexId, paperTex);
             pass = new InkOutlinePass(outlineMat) { JfaMaterial = jfaMat, ActorLayer = ActorLayer, EnemyLayer = EnemyLayer, EnemyLinePx = ActorLinePx(DefaultEnemyLine, 1080) };
-            if (Application.isPlaying) LookProfile.LoadShader((int)ShaderLook.Flat);   // locked to production FLAT look
+            if (Application.isPlaying) LookProfile.LoadShader((int)LookProfile.Saved);   // the Settings pick (default soft cel)
             InkV2On = InkV2 || plainForced;   // PLAIN turned the static off last frame (or last Play): the mirror stays the A/B's own value
             appliedV2 = InkV2;
             Shader.SetGlobalFloat(InkV2Id, InkV2 ? 1f : 0f);
@@ -495,7 +495,7 @@ namespace Hardlight.Runtime.Feel
             Shader.SetGlobalFloat(InkV2Id, 0f);
             Shader.SetGlobalFloat(WorldLineId, 0f);
             Shader.SetGlobalVector(CelId, Vector4.zero);
-            Shader.SetGlobalVector(FlatId, Vector4.zero);
+            Shader.SetGlobalVector(FlatId, Vector4.zero); Shader.SetGlobalFloat(SoftCelId, 0f);
             if (ink != null) ink.injectPass = true;
         }
 
@@ -595,7 +595,6 @@ namespace Hardlight.Runtime.Feel
                 if (raid != lastRaid) { lastRaid = raid; ApplyAt(t, true); }
                 else if (t != appliedT && (Mathf.Abs(t - appliedT) >= MinStep || t <= 0f || t >= 1f)) ApplyAt(t, false);
             }
-            if (Application.isPlaying) LookProfile.LoadShader((int)ShaderLook.Flat);
             plainForced = LookProfile.Shader == ShaderLook.Plain;
             InkV2 = InkV2On && !plainForced;
             int renderH = Mathf.Max(1, Mathf.RoundToInt(Screen.height * Diag.DisplaySettings.RenderScale));
@@ -619,6 +618,7 @@ namespace Hardlight.Runtime.Feel
                 if (flatUc) fs.z = Mathf.Lerp(Mathf.Min(1f, fs.x * 1.08f), fs.z, flatShadowNight.a);
                 Shader.SetGlobalVector(FlatShadowId, fs);
             }
+            Shader.SetGlobalFloat(SoftCelId, LookProfile.SoftCel ? 1f : 0f);
             if (flat) cel = true;   // the flat look keeps the steady thick actor line
             if (pass != null)
             {

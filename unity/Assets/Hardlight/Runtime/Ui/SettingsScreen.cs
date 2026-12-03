@@ -37,6 +37,8 @@ namespace Hardlight.Runtime.Ui
         public Button GameTab { get; private set; }
         public Button VSync { get; private set; }
         public readonly Button[] Scales = new Button[Diag.DisplaySettings.Scales.Length];
+        /// The Shader row: Soft cel, Flat, Ink, Cel (LookProfile.MenuLooks order).
+        public readonly Button[] Looks = new Button[LookProfile.MenuLooks.Length];
         public readonly Button[] RenderDistances = new Button[Diag.DisplaySettings.Distances.Length];
         public Button FpsMonitor { get; private set; }
         public Button PerfLog { get; private set; }
@@ -95,18 +97,20 @@ namespace Hardlight.Runtime.Ui
 
         void BuildDisplay(Transform card)
         {
-            float y = 305;
+            float y = 315;
             Row(card, "set.vsync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
-            y -= 76; Row(card, "set.scale", y);
+            y -= 66; Row(card, "set.scale", y);
             for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetScale(k), 28); }
-            y -= 76; Row(card, "set.distance", y);
+            y -= 66; Row(card, "set.distance", y);
             for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetDistance(k), 28); }
-            y -= 76; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
-            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 72), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
-            y -= 132; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
-            y -= 72; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            y -= 66; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
+            y -= 66; Row(card, "set.shader", y);   // the look: soft cel (default), flat, ink or cel; saved on this device, applies at once
+            for (int i = 0; i < Looks.Length; i++) { int k = i; Looks[i] = HlUi.Button(card, Loc.T("set.shader" + i), new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetLook(k), 28); }
+            LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 66), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
+            y -= 118; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
+            y -= 66; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
             HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 62), new Vector2(1100, 66), TextAnchor.MiddleLeft);
-            y -= 132;   // verifier F4: the saved path box sat on the GAME and BACK buttons
+            y -= 120;   // verifier F4: the saved path box sat on the GAME and BACK buttons
             ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 72), HlUi.Dark, Metr0niks.Feedback.FeedbackModal.Begin, 34);
             OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 72), HlUi.Dark, Diag.BugReport.OpenLogsFolder, 30);
         }
@@ -178,6 +182,8 @@ namespace Hardlight.Runtime.Ui
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
             int dc = Diag.DisplaySettings.DistanceIndex(Diag.DisplaySettings.RenderDistance);
             for (int i = 0; i < RenderDistances.Length; i++) RenderDistances[i].GetComponent<Image>().color = i == dc ? PInk.Pink : HlUi.Dark;
+            int lk = System.Array.IndexOf(LookProfile.MenuLooks, LookProfile.Shader);
+            for (int i = 0; i < Looks.Length; i++) { Looks[i].GetComponent<Image>().color = i == lk ? PInk.Pink : HlUi.Dark; HlUi.SetText(Looks[i], Loc.T("set.shader" + i)); }
             filling = false;
         }
 
@@ -210,6 +216,7 @@ namespace Hardlight.Runtime.Ui
         public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
         public void SetDistance(int i) { Diag.DisplaySettings.RenderDistance = Diag.DisplaySettings.Distances[Mathf.Clamp(i, 0, RenderDistances.Length - 1)]; Refresh(); }
+        public void SetLook(int i) { LookProfile.Saved = LookProfile.MenuLooks[Mathf.Clamp(i, 0, LookProfile.MenuLooks.Length - 1)]; Refresh(); }
         public void SetOverlay(bool on) { Diag.DiagSettings.Overlay = on; Refresh(); }
         public void SetLog(bool on) { Diag.DiagSettings.Log = on; Refresh(); }
 

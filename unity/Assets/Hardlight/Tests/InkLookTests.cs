@@ -38,6 +38,31 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void SoftCel_ParsesIsTheFlatFamilyAndTheSettingsRowCyclesFourLooks()
+        {
+            var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            bool had = PlayerPrefs.HasKey(Hardlight.Runtime.Dressing.LookProfile.ShaderKey); int old = PlayerPrefs.GetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, -1);
+            try
+            {
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("flat");
+                Hardlight.Runtime.Dressing.LookProfile.SetShader("softcel");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.SoftCel));
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SoftCel && Hardlight.Runtime.Dressing.LookProfile.Flat, Is.True, "soft cel drives the flat globals too");
+                Assert.That(HlLook.FlatGlobal(Hardlight.Runtime.Dressing.LookProfile.Flat, 2f, 0.55f, 0f).x, Is.EqualTo(1f));
+                var seen = new System.Collections.Generic.List<Hardlight.Runtime.Dressing.ShaderLook>();
+                var l = Hardlight.Runtime.Dressing.LookProfile.MenuLooks[0];
+                for (int i = 0; i < 4; i++) { seen.Add(l); l = Hardlight.Runtime.Dressing.LookProfile.NextMenuLook(l); }
+                Assert.That(l, Is.EqualTo(Hardlight.Runtime.Dressing.LookProfile.MenuLooks[0]), "four steps come back round");
+                CollectionAssert.AreEqual(new[] { "Soft cel", "Flat", "Ink", "Cel" }, Hardlight.Runtime.Dressing.LookProfile.MenuNames);
+                Hardlight.Runtime.Dressing.LookProfile.Saved = Hardlight.Runtime.Dressing.ShaderLook.Ink;
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Ink)); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Ink));
+                PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, 99);
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.SoftCel), "an odd saved value is the default");
+            }
+            finally { if (had) PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, old); else PlayerPrefs.DeleteKey(Hardlight.Runtime.Dressing.LookProfile.ShaderKey); Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); }
+        }
+
+        [Test]
         public void ShaderLook_PicksOneOfFiveAndFlatKeepsModelColours()
         {
             var was = Hardlight.Runtime.Dressing.LookProfile.Shader; bool v2 = HlLook.InkV2;
@@ -47,7 +72,7 @@ namespace Hardlight.Tests
             try
             {
                 HlLook.InkV2 = true;
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.ShaderNames.Length, Is.EqualTo(5), "one Settings button per look");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.ShaderNames.Length, Is.EqualTo(6), "one Settings button per look");
                 Hardlight.Runtime.Dressing.LookProfile.SetShader("cel"); raised = 0;
                 Assert.That(HlLook.CelActive, Is.True, "CEL is today's look");
                 Assert.That(HlLook.CelGlobal(true, 0.4f, true).x, Is.EqualTo(2f), "CEL ALL marks the world");
@@ -57,7 +82,7 @@ namespace Hardlight.Tests
                 Hardlight.Runtime.Dressing.LookProfile.SetShader("flat"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Flat, Is.True); Assert.That(HlLook.CelActive, Is.False);
                 StringAssert.Contains("shader flat", Hardlight.Runtime.Dressing.LookProfile.Describe());
                 Assert.Throws<System.ArgumentException>(() => Hardlight.Runtime.Dressing.LookProfile.SetShader("oil"));
-                Hardlight.Runtime.Dressing.LookProfile.LoadShader(99); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "a bad saved value is the default, FLAT");
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader(99); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.SoftCel), "a bad saved value is the default, SOFT CEL");
                 Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatsteps", "9"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatSteps, Is.EqualTo(4f));
                 Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatshadow", "0"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatShadow, Is.EqualTo(0.2f));
                 Hardlight.Runtime.Dressing.LookProfile.SetFlatValue("flatgrade", "2"); Assert.That(Hardlight.Runtime.Dressing.LookProfile.FlatGrade, Is.EqualTo(1f));
@@ -108,7 +133,7 @@ namespace Hardlight.Tests
             var shader = Hardlight.Runtime.Dressing.LookProfile.Shader;
             try
             {
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "FLAT is the default look (kr0 2026-11-20)");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.SoftCel), "SOFT CEL is the default look (kr0 2026-12-02)");
                 Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);   // the cel switch below is the CEL look's
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get("cel"), Is.True, "cel defaults on (kr0 2026-11-18)");
                 Hardlight.Runtime.Dressing.LookProfile.Set("cel", false); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Cel, Is.False);

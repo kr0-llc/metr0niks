@@ -10,7 +10,7 @@ namespace Hardlight.Runtime.Dressing
     /// The shader look the player picks in Settings, Display (kr0 2026-11-20: "we should be able to set shader in the settings"). Plain: the old
     /// toon look (ink v2 off). Ink: ink v2, no cel. Cel: ink v2 with cel on mechs and enemies (the default, today's look). CelAll: cel on the
     /// world too. Flat: true model colours in flat steps with a coloured shadow on everything (a Flat Kit style look). View only.
-    public enum ShaderLook { Plain = 0, Ink = 1, Cel = 2, CelAll = 3, Flat = 4 }
+    public enum ShaderLook { Plain = 0, Ink = 1, Cel = 2, CelAll = 3, Flat = 4, SoftCel = 5 }
 
     // The look A/B (BOARD.md, District ambience and State skins; Cyberpunk lighting round 1 added neon; Juggernaut plan item 7 made night a
     // blend and item 8 added rain): seven switches. A dev command (`look old|new`, `look <switch> on|off`, `look night auto|on|off|<0..1>`,
@@ -177,28 +177,40 @@ namespace Hardlight.Runtime.Dressing
         public static float CelLine = DefaultCelLine;            // the mech outline in px at 1080p; `look celline 4.5`
         public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 2.5`
 
-        // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
-        public const string ShaderKey = "hl.shaderLook2";   // 2: FLAT became the default (kr0 2026-11-20 "make flat all by default"); an old saved pick is dropped
-        public const ShaderLook DefaultShader = ShaderLook.Flat;
-        public static readonly string[] ShaderNames = { "PLAIN", "INK", "CEL", "CEL ALL", "FLAT" };
+        // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat|softcel`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
+        public const string ShaderKey = "hl.shaderLook3";   // 2: FLAT became the default (kr0 2026-11-20 "make flat all by default"); an old saved pick is dropped
+        public const ShaderLook DefaultShader = ShaderLook.SoftCel;   // kr0 2026-12-02: soft cel on the world, Graphic on mechs and enemies
+        public static readonly string[] ShaderNames = { "PLAIN", "INK", "CEL", "CEL ALL", "FLAT", "SOFT CEL" };
         public static ShaderLook Shader = DefaultShader;
         public const float DefaultFlatSteps = 2f, DefaultFlatShadow = 0.55f, DefaultFlatGrade = 0f;
         public static float FlatSteps = DefaultFlatSteps;       // light steps of the flat look, 1..4; `look flatsteps 2`
         public static float FlatShadow = DefaultFlatShadow;     // how dark the flat look's shadow step is, 0.2..0.9 of the lit colour; `look flatshadow 0.55`
         public static float FlatGrade = DefaultFlatGrade;       // share of the crew and State palette grade the flat look keeps (0 = the model's own colours); `look flatgrade 0`
-        public static bool Flat => Shader == ShaderLook.Flat;
+        public static bool Flat => Shader == ShaderLook.Flat || Shader == ShaderLook.SoftCel;   // soft cel is the flat look with its own band shading
+        public static bool SoftCel => Shader == ShaderLook.SoftCel;
+        /// The Settings Display "Shader" row cycles these, in this order (plain English).
+        public static readonly ShaderLook[] MenuLooks = { ShaderLook.SoftCel, ShaderLook.Flat, ShaderLook.Ink, ShaderLook.Cel };
+        public static readonly string[] MenuNames = { "Soft cel", "Flat", "Ink", "Cel" };
+        /// The saved pick (PlayerPrefs ShaderKey); the default when nothing or something odd is saved.
+        public static ShaderLook Saved
+        {
+            get => System.Array.IndexOf(MenuLooks, (ShaderLook)UnityEngine.PlayerPrefs.GetInt(ShaderKey, (int)DefaultShader)) >= 0 ? (ShaderLook)UnityEngine.PlayerPrefs.GetInt(ShaderKey, (int)DefaultShader) : DefaultShader;
+            set { UnityEngine.PlayerPrefs.SetInt(ShaderKey, (int)value); UnityEngine.PlayerPrefs.Save(); SetShader(value); }
+        }
+        /// The look after `look` in the menu order.
+        public static ShaderLook NextMenuLook(ShaderLook look) { int i = System.Array.IndexOf(MenuLooks, look); return MenuLooks[(i + 1) % MenuLooks.Length]; }
         /// True when the look's cel bands may show (the Cel switch and ink v2 still decide): Cel and CelAll.
         public static bool CelLook => Shader == ShaderLook.Cel || Shader == ShaderLook.CelAll;
 
         public static void SetShader(ShaderLook look)
         {
-            if ((int)look < 0 || (int)look > (int)ShaderLook.Flat) look = DefaultShader;
+            if ((int)look < 0 || (int)look > (int)ShaderLook.SoftCel) look = DefaultShader;
             if (Shader == look) return;
             Shader = look; Changed?.Invoke();
         }
 
         /// Sets the look without raising Changed (the saved pick, read once as the raid view starts).
-        public static void LoadShader(int saved) { Shader = saved < 0 || saved > (int)ShaderLook.Flat ? DefaultShader : (ShaderLook)saved; }
+        public static void LoadShader(int saved) { Shader = saved < 0 || saved > (int)ShaderLook.SoftCel ? DefaultShader : (ShaderLook)saved; }
 
         /// Parses the `look shader` word: plain, ink, cel, celall or flat.
         public static void SetShader(string word)
@@ -210,8 +222,9 @@ namespace Hardlight.Runtime.Dressing
                 case "cel": SetShader(ShaderLook.Cel); return;
                 case "celall": case "celworld": SetShader(ShaderLook.CelAll); return;
                 case "flat": SetShader(ShaderLook.Flat); return;
+                case "softcel": case "soft": SetShader(ShaderLook.SoftCel); return;
             }
-            throw new ArgumentException("look shader plain|ink|cel|celall|flat");
+            throw new ArgumentException("look shader plain|ink|cel|celall|flat|softcel");
         }
 
         /// Sets a flat tunable (`look flatsteps|flatshadow|flatgrade <n>`): steps 1..4, shadow 0.2..0.9, grade 0..1.
