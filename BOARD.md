@@ -61,6 +61,8 @@ Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-
 
 Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissions).
 
+- Combat feedback, Proposed for kr0's OK (2026-12-03): GDD-D263 (spray reflected off the Juggernaut's shield hurts mobs, reports 6948eb75) and GDD-D264 (a Good heavy stuns 0.5 s, report c0d5e441). Tuning of the boss's ticks and drones is a separate build (see the thread's report).
+
 - **Desk, new question:** `q-qa-2026-12-02-undercity-playtest`: which fixes from the QA playtest (New campaign to the Uplink boss, [report](feedback/synthetic/qa/2026-12-02-qa-new-campaign-to-undercity.md)) go first. Top: the training SHOOT beat killed a fresh pilot; world markers draw over the transmission boxes; the Uplink and its zone are hard to find.
 - **First Light map ([GDD-D256](decisions/gdd-decisions.md) Proposed):** accept the walled slum map (306 x 234 m). Vault: answered (kr0 2026-12-02, First Light has a vault; built 419a58285).
 - **Desk, open question:** `q-first-light-edges` items 2 to 4 (vault sealed in First Light?, co-op rooms always start at First Light, retire the old D251/D254 wording). Item 1 answered 16:24Z.
