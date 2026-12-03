@@ -83,8 +83,8 @@ Shader "Hardlight/NetsightWire"
                     float3 tint = lerp(float3(1.0, 0.7, 0.25), float3(0.3, 0.9, 1.0), H21(cid.yx + 7.0));
                     win = tint * on * 0.55 * (0.8 + 0.2 * sin(tm * 2 + H21(cid) * 6));
                 }
-                float line = saturate(max(g * 0.55, crease)) * fade;
-                float3 col = fill + _NetCyan.rgb * (line + sub * fade) + win * fade + _NetCyan.rgb * _Glow * 0.6;
+                float ln = saturate(max(g * 0.55, crease)) * fade;
+                float3 col = fill + _NetCyan.rgb * (ln + sub * fade) + win * fade + _NetCyan.rgb * _Glow * 0.6;
                 col += _NetCyan.rgb * 0.05 * pow(1 - ndv, 3.0);
                 col *= 1 - 0.3 * (0.5 + 0.5 * sin(i.positionCS.y * 2.2));
                 return half4(col, 1);
