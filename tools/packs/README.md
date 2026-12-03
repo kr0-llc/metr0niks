@@ -20,3 +20,18 @@ npm run packs:status                    # what the master holds and what this ch
 - **Every Editor on a linked checkout imports the packs into its own Library** (long the first time). Unity Accelerator (below) shares that work.
 - **Builders write through the link** (`Build Scene`, `Build Foundry v2` write `SailOut/Levels`), so a rebuilt level shows in every checkout at once.
   Keep to the SailOut Editor lock (`/tmp/claude-1000/so-editor.lock`) when building.
+
+## Unity Accelerator (installed 2026-12-03)
+
+A local cache server for Unity's import results: the first Editor to import a pack stores the result, and later Editors (other worktrees, utest
+runner folders, batch runs) download it instead of importing again.
+
+- **Service:** `unity-accelerator` (systemd, `/opt/Unity/accelerator`, cache in `/var/lib/unity-accelerator`), insecure port **10080** on
+  `localhost`, dashboard on the same host. `systemctl status unity-accelerator`.
+- **The `unity` CLI is already pointed at it** (`unity config accelerator localhost:10080`, a user setting), so every `unity test`, `build`, `run` and
+  `open` uses it. `--no-accelerator` skips it for one run. Check: the Editor log has `AcceleratorClientConnectionCallback - connected`.
+- **GUI Editors** (opened by kr0 or without the CLI): once, in Unity > Settings > Asset Pipeline > Cache Server (global), set Mode Enabled and the
+  address `localhost:10080`. Projects use the global setting unless their Project Settings override it (ours do not).
+- **Namespace** is the default prefix, shared by every checkout of this project on Unity 6000.6. A wrong cache hit needs an import that reads a file
+  Unity does not track; if a worktree shows a stale import, rerun with `--no-accelerator` and tell the crew.
+- The port listens on all interfaces without TLS or a login: block it from outside with `sudo ufw deny 10080/tcp` (the loopback stays open).
