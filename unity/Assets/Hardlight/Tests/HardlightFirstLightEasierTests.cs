@@ -115,6 +115,15 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, PlayOut(r, 200f)); Assert.IsTrue(r.Liberated); Assert.AreEqual(3, r.LibWavesEnded);
         }
 
+        [Test] public void TheWinCommand_EndsFirstLightAsAVictory_FromTheTraining()
+        {
+            var spec = RaidSpec.FirstLightTraining(1); var r = new Raid(spec, 77, 1); r.Dev.God = true;
+            var inp = new PilotInput[1]; r.Step(inp);
+            r.DevLibWin();
+            for (int t = 0; t < 300 * 60 && r.State == RaidState.Playing && !r.Liberated; t++) { r.Step(inp); r.Events.Clear(); }
+            Assert.IsTrue(r.Liberated, "liberated by the win command"); Assert.AreEqual(3, r.LibWavesEnded);
+        }
+
         [Test] public void FirstLight_Wave3_FieldsLibCountOfItsMobs_Waves1And2AndTheEliteUnchanged()
         {
             for (int n = 1; n <= 2; n++)

@@ -197,6 +197,7 @@ namespace Hardlight.Dev
             Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a), taints: Taint.SoloRules);
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
+            Add("win", "", "solo Liberation (First Light): win the mission now: skip to the last wave, break the cameras, fill the zone, kill the field as it lands; the usual extract follows", NetPolicy.Off, a => Win(), taints: Taint.SoloRaid);
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"), taints: Taint.SoloRaid);
             Add("crackdown", "N", "set the Alert Level meter to N points (tier 1 at " + HlTune.CrackFirst + ", then one every " + HlTune.CrackStep + ", no top; co-op up to " + short.MaxValue + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(short.MaxValue, Int(a, 1))), "alert " + Int(a, 1)), taints: Taint.SoloRaid);
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
@@ -236,7 +237,7 @@ namespace Hardlight.Dev
 #else
         public static bool PublicOnly = false;
 #endif
-        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op", "next", "uplinkboss" };
+        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op", "next", "uplinkboss", "win" };
 
         string Help()
         {
@@ -822,6 +823,15 @@ namespace Hardlight.Dev
             bool q = a.Length > 1 && a[1].ToLowerInvariant() == "queue";
             if (q) r.Queue.Clear();
             return "cleared " + n + " enemies" + (q ? " and the wave queue" : "");
+        }
+
+        string Win()
+        {
+            var r = NeedRaid();
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
+            if (r.Spec.Kind != RaidKind.Liberation) throw new Exception("win works in a Liberation (First Light); try `wave 5` in an Uplink");
+            r.DevLibWin();
+            return "winning: last wave, cameras down, zone full; stand in the zone and extract when it says LIBERATED";
         }
 
         string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
