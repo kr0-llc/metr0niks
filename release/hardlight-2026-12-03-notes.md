@@ -1,0 +1,9 @@
+# Hardlight 2026-12-03: released
+
+**Pushed 2026-12-03 on kr0's "push" (after "Push anyway" on the freeze decision):** version `20261203-0019-537efb528` (main 537efb528: 0c5b37917 First Light with the Netsight look before the hunt, protocol 136, plus a credits text change) to `kr0nies/metr0niks` channels `windows-hardlight`, `linux-hardlight`, `mac-hardlight`. Web not deployed. Replaces `20261202-0322-f31c0f928`.
+
+Verified: `npm test`; `npm run simtest` 2675 passed, 0 failed on 73b0ec253 (the Netsight commit only touches views and comms text); full `utest --final` green (238 classes) on 7a07b2781, every change since then covered by scoped runs or the main-tip gate only; Linux preflight on 537efb528: boot 13.8 s, drop-in 5 s, raid build under 1.4 s, errors 0, exceptions 0, tick-3600 hash matches its pin (5871766169054358932; main's pin file still holds an older value, to re-record). Co-op smoke --lan --chaos passed on this build (before the Netsight-only follow-up checks; kr0 skipped it for the final run).
+
+**Known issue (kr0 accepted, "Push anyway"):** the preflight is NO-GO on one check: worst frame about 5 s at the raid drop-in (5.3, 5.2 and 4.8 s on three runs, limit 250 ms), one frozen frame while the raid loads. Build 73b0ec253 had a worst frame of 12 ms, so the freeze arrived with the Netsight-first round (0c5b37917) or load noise (machine load 13 to 15 during the runs). Cause not found yet.
+
+Since 2026-12-02 (f31c0f928): First Light as op 1's first mission (training, Netsight look, six State cameras, patrol drones and walkers, vault prompt, overdrive pods, the hunt ends on the sixth camera), Overclock burst, minimap radar, Undercity rounds, Uplink boss cleanup, intro reel, F2 note-box crash fix, easier waves. Protocol 136: old and new builds do not connect in co-op.
