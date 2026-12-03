@@ -126,7 +126,7 @@ namespace Hardlight.Tests
         {
             var r = Quiet(); var m = r.Mechs[0];
             Assert.AreEqual(HlTune.BwStart, m.Bw.Value, 1e-3f);
-            int sec = (int)Math.Round(FixedClock.Hz);
+            int sec = (int)FixedClock.Hz;
             var vis = Idle(m).WithVision(true);
             for (int t = 0; t < sec * 2; t++) r.Step(new[] { vis });
             Assert.AreEqual(HlTune.BwStart - 2 * HlTune.VisionDrain, m.Bw.Value, 0.2f, "vision drains");
