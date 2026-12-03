@@ -141,6 +141,28 @@ namespace Hardlight.Runtime.Ui
             return portraits[bit] != null ? portraits[bit] : (portraits[bit] = Resources.Load<Texture2D>(PortraitFolder + Collection.MonsterIds[bit]));
         }
 
+        // ---- the blur of undiscovered art (kr0 report 82cb9409: "blur undiscovered art more"): the picture is shrunk on the GPU to a few
+        // pixels and stretched back with smooth filtering, so only a soft shape and its colours are left, never the drawing. The dark tint stays.
+        /// The blurred picture's long side in pixels: small enough that nothing is readable, big enough that the shape still is.
+        public const int BlurSide = 12;
+        static readonly Dictionary<string, RenderTexture> blurred = new Dictionary<string, RenderTexture>();
+        /// A cached, blurred copy of the region uv of src (aspect w/h); null when src is missing or no GPU is up (the caller keeps its tint).
+        public static Texture Blurred(string key, Texture src, Rect uv, float aspect)
+        {
+            if (src == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return null;
+            int w = aspect >= 1f ? BlurSide : Mathf.Max(2, Mathf.RoundToInt(BlurSide * aspect)), h = aspect >= 1f ? Mathf.Max(2, Mathf.RoundToInt(BlurSide / aspect)) : BlurSide;
+            if (!blurred.TryGetValue(key, out var rt) || rt == null)
+            {
+                rt = new RenderTexture(w, h, 0) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                blurred[key] = rt;
+            }
+            var mid = RenderTexture.GetTemporary(64, Mathf.Max(2, Mathf.RoundToInt(64f / Mathf.Max(0.1f, aspect))), 0); mid.filterMode = FilterMode.Bilinear;
+            Graphics.Blit(src, mid, new Vector2(uv.width, uv.height), new Vector2(uv.x, uv.y));   // the picture's region down to 64 px
+            Graphics.Blit(mid, rt);                                                                   // then to a handful of pixels
+            RenderTexture.ReleaseTemporary(mid);
+            return rt;
+        }
+
         // ---- the state shown (pure)
         public static bool Collected(int mask, int bit) => Collection.Has(mask, bit);
         /// An undiscovered monster's card: "???" and this line (kr0 2026-11-20: a kill discovers it).
@@ -246,9 +268,13 @@ namespace Hardlight.Runtime.Ui
         }
 
         // feedback a6026d0a: click a collected poster for a large view (full picture, its number, click or Esc to close). Built last so it sits on top.
-        RectTransform detail; RawImage detailPic; Text detailName;
+        RectTransform detail; RawImage detailPic; Text detailName, detailText; Button detailBack;
         public bool DetailOpen => detail != null && detail.gameObject.activeSelf;
         public Text DetailName => detailName;
+        /// The details view's words under the name (a monster's line; empty for a poster).
+        public Text DetailLine => detailText;
+        public Button DetailBack => detailBack;
+        public Texture DetailTexture => detailPic != null ? detailPic.texture : null;
         void BuildDetail(RectTransform root)
         {
             var back = HlUi.Img(root, "Detail", null, new Color(0.02f, 0.015f, 0.05f, 0.92f), Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
@@ -258,7 +284,9 @@ namespace Hardlight.Runtime.Ui
             var rt = (RectTransform)pic.transform; rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f); rt.anchoredPosition = new Vector2(0, 30);
             detailPic = pic.GetComponent<RawImage>(); detailPic.raycastTarget = false;
             detailName = HlUi.Label(detail, "", 44, Color.white, new Vector2(0, -490), new Vector2(900, 60), TextAnchor.MiddleCenter, true, 2f);
+            detailText = HlUi.Label(detail, "", 30, Color.white, new Vector2(0, -400), new Vector2(1100, 120), TextAnchor.UpperCenter);
             HlUi.Label(detail, "CLICK OR ESC TO CLOSE", 22, Caption, new Vector2(0, -535), new Vector2(900, 30), TextAnchor.MiddleCenter, false, 1.5f);
+            detailBack = HlUi.Button(detail, "BACK", new Vector2(810, 470), new Vector2(200, 66), HlUi.Dark, () => CloseDetail(), 30);
             detail.gameObject.SetActive(false);
         }
 
@@ -270,11 +298,29 @@ namespace Hardlight.Runtime.Ui
             var refs = BoardRefs.Load(); string id = Collection.PosterIds[i];
             int cut = Array.FindIndex(BoardRefs.Cuts, c => c.Id == id);
             float aspect = cut >= 0 ? BoardRefs.Cuts[cut].PicAspect : PicW / PicH;
-            detailPic.texture = tiles[i].Pic.texture; detailPic.uvRect = PictureUv(refs, i, aspect); detailPic.color = seen ? Color.white : ShadowTint;
+            detailPic.texture = tiles[i].Pic.texture; detailPic.uvRect = PictureUv(refs, i, aspect); detailPic.color = seen ? Color.white : ShadowTint; detailText.text = "";
+            if (!seen) { var bl = Blurred("posterD" + i, AtlasOf(refs, i), PictureUv(refs, i, aspect), aspect); if (bl != null) { detailPic.texture = bl; detailPic.uvRect = new Rect(0, 0, 1, 1); } }
             const float maxW = 1300f, maxH = 880f;
             float w = Mathf.Min(maxW, maxH * aspect), h = w / aspect;
             detailPic.rectTransform.sizeDelta = new Vector2(w, h);
             detailName.text = seen ? tiles[i].Name.text : $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)} · NOT COLLECTED YET";
+            detailPic.rectTransform.anchoredPosition = new Vector2(0, 30);
+            detail.gameObject.SetActive(true);
+            return true;
+        }
+
+        /// kr0 report 82cb9409: a click on a monster card opens its details view: the portrait large, the name and its line. An undiscovered one
+        /// opens locked (a blurred shape, "???" and the hint). False when the card has no portrait art.
+        public bool OpenMonsterDetail(int i)
+        {
+            if (i < 0 || i >= cards.Length) return false;
+            var c = cards[i]; bool seen = c.Mark.text.Length == 0;
+            if (c.Pic.texture == null) return false;
+            detailPic.texture = c.Pic.texture; detailPic.uvRect = new Rect(0, 0, 1, 1); detailPic.color = seen ? Color.white : ShadowTint;
+            if (!seen) { var bl = Blurred("monster" + i, c.Pic.texture, new Rect(0, 0, 1, 1), 1f); if (bl != null) detailPic.texture = bl; }
+            detailPic.rectTransform.sizeDelta = new Vector2(620f, 620f); detailPic.rectTransform.anchoredPosition = new Vector2(0, 110);
+            detailName.text = c.Name.text;
+            detailText.text = c.Line.text; detailText.supportRichText = true;
             detail.gameObject.SetActive(true);
             return true;
         }
@@ -341,6 +387,7 @@ namespace Hardlight.Runtime.Ui
             var t = new Tile { Rt = card.rectTransform, Card = card, Rot = Tilt(i + 3) };
             t.Group = card.gameObject.AddComponent<CanvasGroup>();
             t.Pic = Raw(t.Rt, "Portrait", new Vector2(0, 72), new Vector2(Portrait, Portrait));
+            { var mb = card.gameObject.AddComponent<Button>(); mb.transition = Selectable.Transition.None; mb.navigation = new Navigation { mode = Navigation.Mode.None }; int k = i; mb.onClick.AddListener(() => OpenMonsterDetail(k)); }
             t.Mark = HlUi.Label(t.Rt, "", 130, HlUi.Paper, new Vector2(0, 72), new Vector2(Portrait, Portrait), TextAnchor.MiddleCenter, true, 3f);
             t.Name = HlUi.Label(t.Rt, "", 34, HlUi.Ink0, new Vector2(0, -68), new Vector2(CardW - 30, 44), TextAnchor.MiddleCenter, true);
             t.Line = HlUi.Label(t.Rt, "", LineSize, HlUi.Ink0, new Vector2(0, LineY), new Vector2(CardW - 36, LineH), TextAnchor.UpperCenter);
@@ -413,6 +460,7 @@ namespace Hardlight.Runtime.Ui
                 t.Pic.uvRect = PictureUv(refs, i, PicW / PicH);
                 { int sgCut = Array.FindIndex(BoardRefs.Cuts, x => x.Id == Collection.PosterIds[i]); t.Pic.rectTransform.sizeDelta = sgCut >= 0 && BoardRefs.Cuts[sgCut].Slogan ? BoardRefs.Contain(BoardRefs.Cuts[sgCut], new Vector2(PicW, PicH)) : new Vector2(PicW, PicH); }   // the whole poster, slogan and all, letterboxed in its tile
                 t.Pic.color = atlas == null ? Shadow : have ? Color.white : ShadowTint;   // the cut's own shadow: a hint of the picture, never readable
+                if (!have && atlas != null) { var bl = Blurred("poster" + i, atlas, t.Pic.uvRect, PicW / PicH); if (bl != null) { t.Pic.texture = bl; t.Pic.uvRect = new Rect(0, 0, 1, 1); } }   // kr0 report 82cb9409: blurred hard
                 t.Card.color = have ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = have ? "" : "?";
                 t.Name.text = have ? $"No. {(i < Collection.StateCuts ? i + 1 : i - Collection.StateCuts + 1)}" : "";   // numbered within its section
@@ -425,6 +473,7 @@ namespace Hardlight.Runtime.Ui
                 var tex = PortraitOf(i);
                 t.Pic.texture = tex; t.Pic.uvRect = new Rect(0, 0, 1, 1);
                 t.Pic.color = tex == null ? Shadow : seen ? Color.white : ShadowTint;
+                if (!seen && tex != null) { var bl = Blurred("monster" + i, tex, new Rect(0, 0, 1, 1), 1f); if (bl != null) t.Pic.texture = bl; }   // kr0 report 82cb9409: blurred hard
                 t.Card.color = seen ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = seen ? "" : "?";
                 t.Name.text = seen ? (e.name ?? "").ToUpperInvariant() : UnknownName;
@@ -440,6 +489,7 @@ namespace Hardlight.Runtime.Ui
                 var t = chapels[i]; bool seen = Collected(chapelsSeen, i); var tex = ChapelArtOf(i);
                 t.Pic.texture = tex; t.Pic.uvRect = new Rect(0, 0, 1, 1);
                 t.Pic.color = !seen ? ShadowTint : tex != null ? Color.white : ChapelWarm;   // no art yet: a warm candle-lit plate
+                if (!seen && tex != null) { var bl = Blurred("chapel" + i, tex, new Rect(0, 0, 1, 1), ChapelPicW / ChapelPicH); if (bl != null) t.Pic.texture = bl; }
                 t.Card.color = seen ? HlUi.Paper : PInk.Hex("d8d0be");
                 t.Mark.text = seen ? "" : "?";
                 t.Name.text = seen ? ChapelCaption : "";
