@@ -48,7 +48,14 @@ namespace Hardlight.Runtime
         static int cached = -1;
         public static Kind Mode
         {
-            get { if (cached < 0) cached = Mathf.Clamp(PlayerPrefs.GetInt(Key, 0), 0, 3); return (Kind)cached; }
+            get
+            {
+                if (cached >= 0) return (Kind)cached;
+                // A static initializer of a MonoBehaviour (ActorViews.OrbCore) reads this before Unity allows PlayerPrefs: answer Off and read again later.
+                try { cached = Mathf.Clamp(PlayerPrefs.GetInt(Key, 0), 0, 3); }
+                catch (UnityException) { return Kind.Off; }
+                return (Kind)cached;
+            }
             set { cached = (int)value; PlayerPrefs.SetInt(Key, cached); PlayerPrefs.Save(); }
         }
         /// <summary>Tests: forget the cached value so the next read comes from PlayerPrefs.</summary>
