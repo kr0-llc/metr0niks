@@ -89,8 +89,7 @@ namespace Metr0niks.Sandbox
         }
 
         static string BuildHint(SailOutLevel s) =>
-            IsFoundry(s) ? "menu SailOut > Build Foundry v2 (with the Industrial Zone pack for its art), or open it in the SailOut Editor"
-                         : "open it in the SailOut Editor (it has the Neon packs), or import the packs and run Metr0niks > SailOut > Build Scene";
+            "run npm run packs:link in this checkout (shared packs and levels), then reopen the Sandbox";
 
         static bool IsFoundry(SailOutLevel s) => s.name != null && s.name.StartsWith("Foundry", StringComparison.Ordinal);
 

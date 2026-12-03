@@ -66,7 +66,7 @@ namespace Metr0niks.Sandbox.Tests
                 Assert.That(neon.Disabled, Does.StartWith("not built in this checkout (A.unity)"));
                 Assert.That(fo.Pickable, Is.True);
                 Assert.That(fo.Note, Does.Contain(SandboxCatalogue.IndustrialPackDir));
-                Assert.That(SandboxCatalogue.LevelBlock(new SailOutLevel { name = "Foundry v2", scene = "x" }, IsLab), Does.Contain("Build Foundry v2"));
+                Assert.That(SandboxCatalogue.LevelBlock(new SailOutLevel { name = "Foundry v2", scene = "x" }, IsLab), Does.Contain("packs:link"));
                 var withPacks = SandboxCatalogue.Worlds("none", f, scenes, _ => true);
                 Assert.That(Find(withPacks, "sailout:Foundry v2").Note, Is.EqualTo("works"));
             }

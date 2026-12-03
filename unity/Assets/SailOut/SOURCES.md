@@ -9,6 +9,10 @@ All four are in kr0's Unity account (Package Manager > My Assets). None is in gi
 | Flat Kit: Toon Shading and Water | Dustyroom | 143368 | `Assets/FlatKit` (+ its URP sub-package) | 160 MB | Imported |
 | FRAME Project | LPSF | 404660 | `Assets/Frame_M_BW` | 586 MB | Already used by FrameMech; see `../FrameMech/SOURCES.md` |
 
+## Shared copy (kr0 2026-12-03)
+
+The packs and the built `SailOut/Levels` also live once in `~/Developer/Metr0niks-packs`; `npm run packs:link` symlinks them into any checkout (`tools/packs/README.md`). Restore from the Asset Store (below) only to rebuild the master.
+
 ## Restore in a checkout
 
 With the Editor open on `unity/` (signed in), from the CLI:
