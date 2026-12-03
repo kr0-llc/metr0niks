@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D263.
+Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D267.
 
 ## Goal
 
@@ -36,12 +36,12 @@ One row per goal item, in kr0's order.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-03 07:53 UTC `b416aefc9` (4 commits since `384c7dd52`): Unity FAIL 2 classes, exit 1, see the gate log; sim PASS (3 min)
+- 2026-12-03 07:49 UTC `384c7dd52` (4 commits since `9d30255db`): Unity FAIL 4 classes (2 cached), exit 1, see the gate log; sim PASS (4 min)
 - 2026-12-03 06:05 UTC `81b674180` (3 commits since `9171660ac`): Unity PASS 1 classes; sim PASS (1 min)
 - 2026-12-03 05:59 UTC `9171660ac` (3 commits since `b81f099b7`): Unity PASS 2 classes (2 cached); sim PASS (0 min)
 - 2026-12-03 02:03 UTC `64d94544e` (2 commits since `1be86eb59`): Unity PASS 10 classes (1 cached); sim PASS (12 min)
 - 2026-12-03 01:30 UTC `63b8905d0` (2 commits since `4419dba22`): Unity NONE; sim PASS (0 min)
-- 2026-12-03 01:14 UTC `754711066` (2 commits since `714933a3e`): Unity NONE; sim none (0 min)
-- 2026-12-03 00:47 UTC `0736f627a` (36 commits since `19f376327`): Unity PASS 86 classes (1 cached); sim PASS (44 min)
 <!-- maintip:end -->
 
 ## In flight
@@ -53,6 +53,7 @@ One scoped test run per new main tip that changes `unity/` (tools/maintip/README
 | Foundry 2 (Industrial Zone pack) | `SailOut/Foundry/`, `Lab/Foundry*`, `art/hardlight/kit/iz/` | **Paused** by kr0 2026-12-01 18:05Z (see Next, row 2) |
 | First Light map (walled slum subset) | New: `tools/maps/firstlight_crop.py`, `Resources/Maps/firstlight.json`, `Gen/Maps/SlumMapLevel.cs`, `Tests/HardlightFirstLightMapTests.cs`, Edits (QA thread told via coordinator 2026-12-02, which holds `Sim/`, `Gen/`, `Net/`): `Gen/Maps/AuthoredMap.cs` (Build branch), `Gen/RaidGen.cs` (`RaidLevel.MapName` only), `Sim/District.cs`, `Sim/Raid.cs` (the District line), `Net/HlBuild.cs` (protocol line), First Light rows of `HardlightGoldenHashTests.cs`, `Runtime/Dressing/Undercity/{UndercityEdge,UndercityFloor,UndercitySkyline}.cs`, `Runtime/Editor/HardlightSceneSetup.cs` (optional), `design/prototypes/hardlight.md`, `hardlight-tdd.md` | Built on `claude/amazing-galileo-87b5ba` (implementer 2026-12-02), waits on review and verify; GDD-D256 Proposed |
 | Unity scenes and Sandbox | Moves: `unity/Assets/{Legacy,Voxel2,MetroLab,ProtofactorMech,CircuitForms,TutorialInfo,Readme.asset}` to `unity/Archive/`; rename `Assets/Scenes/HardlightRaid.unity` to `Metr0niks - Latest Game.unity` (+ every doc/tool naming it); new `unity/Assets/Sandbox/**`, `Assets/Scenes/Metr0niks - Sandbox.unity`, `Assets/Scenes/Tools/`; `tools/legacy.mjs`, `tests/legacy/*`, new `tests/unity/scenes-check.mjs`. Not touched: `Sim/`, `Gen/`, `SailOut/**`, `Lab/Foundry*` (asks routed via coordinator) | Built 2026-12-02: archive, rename, Sandbox (F6 World incl. SailOut levels and First Light, Mission, Spawn, Tuning, Tools; Esc pause, F4 freeze, F10 watch, Open Arena) on main. Lab and Foundry Lab scenes retired to unity/Archive 2026-12-02 (kr0 OK). 2026-12-03: F12 sound switch (game-wide AudioGate.UserMuted, holds in SailOut) and Stop all sounds; SailOut levels not built in a checkout are greyed with a build hint, missing packs noted, SailOut Lab skips missing level scenes. |
+| Garage powers UI + colourblind | `GarageScreen.cs`, `SettingsScreen.cs` (Display page), new `Runtime/ColorVision.cs`, `HlPalette.cs`, `PartnerCard.cs`, `MinimapRadar.cs` colour lines, `Resources/Text/lang/*` set.colourvision | kr0 2026-12-03: Trace out of the power list, auto-advance, EQUIPPED mark; Colour vision setting (Off, Protanopia, Deuteranopia, Tritanopia). Netsight mechanics files untouched. **Built, on main** (notes: Colour vision applies as views build, so a change reaches the next mission; Netsight thread: read `ColorVision.Mob/Camera/Vault/Hazard/Pod/ScanPath`) |
 | Run the Review Desk | `review/`, `tools/desk/` | Service up on kr0-linux (port 4317). Owes: close the two old marks below (q-lore-contradictions, q-foundry-one-op) |
 
 Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-hardlight-thread-coordination.md](design/handoffs/2026-11-30-hardlight-thread-coordination.md).
@@ -61,7 +62,11 @@ Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-
 
 Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissions).
 
+- Combat feedback, Proposed for kr0's OK (2026-12-03): GDD-D263 (spray reflected off the Juggernaut's shield hurts mobs, reports 6948eb75) and GDD-D264 (a Good heavy stuns 0.5 s, report c0d5e441). Tuning of the boss's ticks and drones is a separate build (see the thread's report).
+
 - **Desk, new question:** `q-qa-2026-12-02-undercity-playtest`: which fixes from the QA playtest (New campaign to the Uplink boss, [report](feedback/synthetic/qa/2026-12-02-qa-new-campaign-to-undercity.md)) go first. Top: the training SHOOT beat killed a fresh pilot; world markers draw over the transmission boxes; the Uplink and its zone are hard to find.
+- **Uplink ending ([GDD-D265](decisions/gdd-decisions.md) Proposed, kr0 report 5e11fbab):** after the boss falls nothing lands, the Alert Level keeps climbing, the team leaves by a 3 s E hold at the Uplink (5 s shared countdown), no kill count. 3 questions in the row.
+- **Convoy creep ([GDD-D266](decisions/gdd-decisions.md) Proposed, kr0 report d7b290dd):** the truck creeps at 1 m/s on a clear field with nobody near, rolls at 3 m/s with a pilot in its 12 m field; halts 20 m short of stops and markers. 3 questions in the row.
 - **First Light map ([GDD-D256](decisions/gdd-decisions.md) Proposed):** accept the walled slum map (306 x 234 m). Vault: answered (kr0 2026-12-02, First Light has a vault; built 419a58285).
 - **Desk, open question:** `q-first-light-edges` items 2 to 4 (vault sealed in First Light?, co-op rooms always start at First Light, retire the old D251/D254 wording). Item 1 answered 16:24Z.
 - **Desk, marked but never closed (routing owed, not kr0):** `q-lore-contradictions` (kr0 answered in a note 2026-11-20: Dz33 is the voice, the mech AI speaks system lines; lore-writer to fold) and `q-foundry-one-op` ("One at a time", 2026-11-20). Submission `sub-20261202054931-028` is recorded (D253 Accepted, q-cam-patrol-edges answered) and now marked received.

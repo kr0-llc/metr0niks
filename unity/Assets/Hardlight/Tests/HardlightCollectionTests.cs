@@ -368,6 +368,42 @@ namespace Hardlight.Tests
             Assert.IsTrue(cs.CloseDetail());
         }
 
+        // kr0 report 82cb9409: blur undiscovered art more; a click on a monster card opens a details view
+        [Test] public void UndiscoveredArt_IsBlurredToAFewPixels_NeverReadable()
+        {
+            Assert.LessOrEqual(Hardlight.Runtime.Ui.CollectionScreen.BlurSide, 16, "a handful of pixels: a soft shape only");
+            var src = new UnityEngine.Texture2D(64, 64); var uv = new UnityEngine.Rect(0, 0, 1, 1);
+            try
+            {
+                var b = Hardlight.Runtime.Ui.CollectionScreen.Blurred("test", src, uv, 1f);
+                if (b != null) Assert.LessOrEqual(b.width, Hardlight.Runtime.Ui.CollectionScreen.BlurSide);   // null only with no GPU (batch -nographics)
+            }
+            finally { UnityEngine.Object.DestroyImmediate(src); }
+        }
+
+        [Test] public void AClickOnAMonsterCard_OpensItsDetails_AndBackClosesIt()
+        {
+            var cs = OpenVows(0, 0); cs.SetTab(Hardlight.Runtime.Ui.CollectionScreen.Tab.Monsters);
+            var card = cs.CardRect(0).GetComponent<UnityEngine.UI.Button>();
+            Assert.IsNotNull(card, "the card is clickable");
+            if (!cs.OpenMonsterDetail(0)) { Assert.Ignore("no portrait art in this run"); }
+            Assert.IsTrue(cs.DetailOpen);
+            Assert.AreEqual(Hardlight.Runtime.Ui.CollectionScreen.UnknownName, cs.DetailName.text, "undiscovered: locked card");
+            Assert.AreEqual(Hardlight.Runtime.Ui.CollectionScreen.Hint, cs.DetailLine.text, "with its hint");
+            cs.DetailBack.onClick.Invoke();
+            Assert.IsFalse(cs.DetailOpen);
+        }
+
+        [Test] public void ADiscoveredMonster_OpensItsNameAndLineInTheDetails()
+        {
+            var c = new Campaign(CampaignSave.NewCampaign(7)); c.Save.Records.Bestiary = 1;
+            root = new UnityEngine.GameObject("game"); g = root.AddComponent<Hardlight.Runtime.HlGame>(); g.Campaign = c;
+            var cs = Hardlight.Runtime.Ui.CollectionScreen.Create(g); cs.Show(true); cs.SetTab(Hardlight.Runtime.Ui.CollectionScreen.Tab.Monsters);
+            if (!cs.OpenMonsterDetail(0)) Assert.Ignore("no portrait art in this run");
+            Assert.AreEqual(cs.CardName(0), cs.DetailName.text); Assert.AreEqual(cs.CardLine(0), cs.DetailLine.text);
+            Assert.IsTrue(cs.CloseDetail());
+        }
+
         [Test] public void TheVowsTab_CountsTheVowsSeen()
             => Assert.AreEqual("VOWS 2 OF 10", Hardlight.Runtime.Ui.CollectionScreen.TabLabel(Hardlight.Runtime.Ui.CollectionScreen.Tab.Vows, (1 << 0) | (1 << 7)));
 

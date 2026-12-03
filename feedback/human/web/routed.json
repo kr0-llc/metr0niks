@@ -428,8 +428,8 @@
     "at": "2026-12-02T04:25:07.133Z"
   },
   "20261202042405-608bd4da": {
-    "triage": "2026-12-02-triage.md",
-    "at": "2026-12-02T04:25:07.133Z"
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   },
   "20261202042405-63abd0ee": {
     "triage": "2026-12-02-triage.md",
@@ -460,12 +460,12 @@
     "at": "2026-12-02T04:25:07.133Z"
   },
   "20261202042405-7dede434": {
-    "triage": "2026-12-02-triage.md",
-    "at": "2026-12-02T04:25:07.133Z"
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   },
   "20261202042405-935bdb64": {
-    "triage": "2026-12-02-triage.md",
-    "at": "2026-12-02T04:25:07.133Z"
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   },
   "20261202042405-95f5fe01": {
     "triage": "2026-12-02-triage.md",
@@ -488,8 +488,8 @@
     "at": "2026-12-02T04:25:07.133Z"
   },
   "20261202042405-d33b4700": {
-    "triage": "2026-12-02-triage.md",
-    "at": "2026-12-02T04:25:07.133Z"
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   },
   "20261202042405-dae341ab": {
     "triage": "2026-12-02-triage.md",
@@ -516,16 +516,16 @@
     "at": "2026-12-02T22:37:42.279Z"
   },
   "20261202085409-3fd17365": {
-    "triage": "2026-12-02-triage-desk.md",
-    "at": "2026-12-02T22:37:42.279Z"
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   },
   "20261202085409-70732977": {
     "triage": "2026-12-02-triage-desk.md",
     "at": "2026-12-02T22:37:42.279Z"
   },
   "20261202085409-aa9659f4": {
-    "triage": "2026-12-02-triage-desk.md",
-    "at": "2026-12-02T22:37:42.279Z"
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   },
   "20261202202925-152fcb3e": {
     "triage": "First Light tutorial thread (fixed in release 537efb528)",
@@ -566,5 +566,21 @@
   "20261202223926-7b4b8914": {
     "triage": "First Light tutorial thread (fixed in release 537efb528)",
     "at": "2026-12-03T01:00:00Z"
+  },
+  "20261203073232-082e1a91": {
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
+  },
+  "20261203073232-8b708f41": {
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
+  },
+  "20261203073232-97d6f29f": {
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
+  },
+  "20261203073232-daab881c": {
+    "triage": "Netsight rework thread (First Light onboarding and message trimming)",
+    "at": "2026-12-03T07:45:00Z"
   }
 }

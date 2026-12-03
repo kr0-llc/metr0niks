@@ -44,7 +44,17 @@ namespace Hardlight.Runtime
         public const float GlintFrom = 35f, GlintMax = 3.5f;
         public static float GlintScale(float lensDistance) => Mathf.Clamp(lensDistance / GlintFrom, 1f, GlintMax);
 
-        EnemyView host; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
+        // kr0 report d5f062a6: snipers are hard to see. A thin red ping column stands over a live sniper (a perch you can find from the street), grows with
+        // lens distance, thickens and pulses while it aims. View only; reduced effects keep it steady and does not pulse.
+        public const float BeaconHeight = 16f, BeaconBase = 0.18f, BeaconAimMul = 2.2f, BeaconMax = 3.5f;
+        public static float BeaconWidth(float lensDistance, bool aiming, bool reduced, float time)
+        {
+            float w = BeaconBase * Mathf.Clamp(lensDistance / GlintFrom, 1f, BeaconMax);
+            if (aiming) w *= BeaconAimMul * (reduced ? 1f : 1f + 0.25f * Mathf.Sin(time * 24f));
+            return w;
+        }
+
+        EnemyView host; LineRenderer beacon; Transform root, hips, head, gun, lamp; float baseScale, landT, drop, aimW, slump; bool wasAir;
         readonly Transform[] thigh = new Transform[2], shin = new Transform[2], foot = new Transform[2], upper = new Transform[2], fore = new Transform[2];
         LineRenderer beam, dot;
 
@@ -156,6 +166,7 @@ namespace Hardlight.Runtime
 
             SniperBake.Skin(root, new[] { thigh[0], thigh[1], shin[0], shin[1], foot[0], foot[1], upper[0], upper[1], fore[0], fore[1], hips, head, gun, lamp });
             beam = RosterLook.Line(transform, "laser", 0.1f);
+            beacon = RosterLook.Line(transform, "perch ping", BeaconBase);
             dot = RosterLook.Line(transform, "laser dot", 0.4f); dot.numCapVertices = 8;         // GDD-D118: a round dot where the laser lands on the body (no floor ring)
         }
 
@@ -185,6 +196,7 @@ namespace Hardlight.Runtime
             landT = 0f; drop = 0f; aimW = 0f; slump = 0f; wasAir = false;
             if (root != null) root.localScale = Vector3.one * baseScale;
             if (beam != null) beam.gameObject.SetActive(false);
+            if (beacon != null) beacon.gameObject.SetActive(false);
             if (dot != null) dot.gameObject.SetActive(false);
         }
 
@@ -206,6 +218,16 @@ namespace Hardlight.Runtime
             Leap(e, out bool air);
             bool winding = Winding(e);
             bool locked = winding && e.Wind <= HlRoster.SniperLockAt;
+            if (beacon != null)
+            {
+                bool on = e.Alive && e.Off <= 0f; beacon.gameObject.SetActive(on);
+                if (on)
+                {
+                    var b0 = transform.position + Vector3.up * Mathf.Max(1f, e.H);
+                    beacon.SetPosition(0, b0); beacon.SetPosition(1, b0 + Vector3.up * BeaconHeight);
+                    beacon.widthMultiplier = BeaconWidth(cam != null ? Vector3.Distance(cam.transform.position, transform.position) : 0f, winding, Feel.FeelSettings.Reduced, Time.time);
+                }
+            }
             slump = Mathf.MoveTowards(slump, e.Off > 0f ? 1f : 0f, Time.deltaTime * 3f);
             aimW = Mathf.MoveTowards(aimW, winding ? 1f : 0f, Time.deltaTime * 5f);
 
