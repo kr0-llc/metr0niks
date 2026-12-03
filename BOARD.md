@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D263.
+Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D267.
 
 ## Goal
 
@@ -61,7 +61,11 @@ Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-
 
 Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissions).
 
+- Combat feedback, Proposed for kr0's OK (2026-12-03): GDD-D263 (spray reflected off the Juggernaut's shield hurts mobs, reports 6948eb75) and GDD-D264 (a Good heavy stuns 0.5 s, report c0d5e441). Tuning of the boss's ticks and drones is a separate build (see the thread's report).
+
 - **Desk, new question:** `q-qa-2026-12-02-undercity-playtest`: which fixes from the QA playtest (New campaign to the Uplink boss, [report](feedback/synthetic/qa/2026-12-02-qa-new-campaign-to-undercity.md)) go first. Top: the training SHOOT beat killed a fresh pilot; world markers draw over the transmission boxes; the Uplink and its zone are hard to find.
+- **Uplink ending ([GDD-D265](decisions/gdd-decisions.md) Proposed, kr0 report 5e11fbab):** after the boss falls nothing lands, the Alert Level keeps climbing, the team leaves by a 3 s E hold at the Uplink (5 s shared countdown), no kill count. 3 questions in the row.
+- **Convoy creep ([GDD-D266](decisions/gdd-decisions.md) Proposed, kr0 report d7b290dd):** the truck creeps at 1 m/s on a clear field with nobody near, rolls at 3 m/s with a pilot in its 12 m field; halts 20 m short of stops and markers. 3 questions in the row.
 - **First Light map ([GDD-D256](decisions/gdd-decisions.md) Proposed):** accept the walled slum map (306 x 234 m). Vault: answered (kr0 2026-12-02, First Light has a vault; built 419a58285).
 - **Desk, open question:** `q-first-light-edges` items 2 to 4 (vault sealed in First Light?, co-op rooms always start at First Light, retire the old D251/D254 wording). Item 1 answered 16:24Z.
 - **Desk, marked but never closed (routing owed, not kr0):** `q-lore-contradictions` (kr0 answered in a note 2026-11-20: Dz33 is the voice, the mech AI speaks system lines; lore-writer to fold) and `q-foundry-one-op` ("One at a time", 2026-11-20). Submission `sub-20261202054931-028` is recorded (D253 Accepted, q-cam-patrol-edges answered) and now marked received.
