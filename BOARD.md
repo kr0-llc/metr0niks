@@ -12,7 +12,7 @@ Working rules (kr0): ship first (small commits to main after the slice's one rev
 
 ## Release state
 
-- **On itch:** `20261202-0322-f31c0f928` (windows, linux, mac universal unsigned), pushed 2026-12-02 on kr0's go; notes [release/hardlight-2026-12-02-notes.md](release/hardlight-2026-12-02-notes.md); RC report `feedback/synthetic/qa/2026-12-02-release-candidate-f31c0f928.md`. Web (metr0niks.web.app) not redeployed; by hand on kr0's go only.
+- **On itch:** `20261203-0019-537efb528` (windows, linux, mac universal unsigned), pushed 2026-12-03 on kr0's go; notes [release/hardlight-2026-12-03-notes.md](release/hardlight-2026-12-03-notes.md). **On the web:** the same commit as `2026-12-02.537efb528` on https://metr0niks.web.app, deployed 2026-12-03 00:52Z on kr0's "deploy web" (121 MB first load; smoke test as guest up to the First Light raid; browser co-op untested). Web deploys by hand on kr0's go only (`npm run web:deploy`).
 - **On main since that build (not released):** protocol 129 (Liberation repair pods 30 to 55 m out) and **130: op 1 is First Light, ?, Uplink** ([GDD-D255](decisions/gdd-decisions.md), its own mission kind: training, check Netsight, hunt six State cameras and four patrol drones, then three waves; no Alert Level landings during the Uplink boss fight); the minimap radar "Krew Ears" ([GDD-D253](decisions/gdd-decisions.md), bottom right, bars bottom left); State cameras larger with a scanning beam and a patrol on break ([GDD-D254](decisions/gdd-decisions.md)); hazards are part of the map, not wave dependent (kr0 2026-12-02 16:24Z); shader pass (wet street, indigo shadows, cyan crew rim); Undercity round 4 (kit look until a third of Hp, slum paving and debris by district, ads in the depth prepass); desk feedback rounds (city map cleanup, simpler rest-stop screen, clickable NEW-poster tile, F2 key crash fix); SailOut city cohesion C-0 to C-11.
 - **Before the next cut:** the main-tip gate is red at `095569b83` (below); the preflight hash pin was last re-recorded at `02cc42ded` (protocol 129) and needs a re-record for 130; load time on the last preflight was over budget (drop-in 22.4 s against 20, raid build 7.4 s against 5).
 
@@ -36,12 +36,12 @@ One row per goal item, in kr0's order.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-03 01:14 UTC `754711066` (2 commits since `714933a3e`): Unity NONE; sim none (0 min)
+- 2026-12-03 00:47 UTC `0736f627a` (36 commits since `19f376327`): Unity PASS 86 classes (1 cached); sim PASS (44 min)
 - 2026-12-03 00:03 UTC `19f376327` (31 commits since `b59292a0a`): Unity PASS 196 classes; sim FAIL, failed: HardlightFirstLightMapTests, HardlightCoopTests (124 min)
 - 2026-12-02 21:59 UTC `b59292a0a` (8 commits since `3a28ed2aa`): Unity PASS 44 classes; sim PASS (26 min)
 - 2026-12-02 21:33 UTC `3a28ed2aa` (2 commits since `8924bdd33`): Unity PASS 32 classes; sim PASS (17 min)
 - 2026-12-02 21:16 UTC `8924bdd33` (16 commits since `93630b399`): Unity PASS 29 classes; sim PASS (24 min)
-- 2026-12-02 20:52 UTC `93630b399` (2 commits since `81d8256cd`): Unity FAIL 128 classes (1 cached), failed: NetCoreTests, HardlightUnknownStopTests, HardlightTuneDataTests; sim PASS (67 min)
-- 2026-12-02 19:40 UTC `cd8cf7f0c` (1 commit since `dfd79e2b9`): Unity FAIL 17 classes, failed: HardlightFlagTests, HardlightTuneDataTests, HardlightConvoyFunR1Tests, HardlightSalvageTests, NetCoreTests, HardlightUnknownStopTests, NetMapSyncTests; sim PASS (13 min)
 <!-- maintip:end -->
 
 ## In flight
