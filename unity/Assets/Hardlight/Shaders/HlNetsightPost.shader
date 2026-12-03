@@ -1,7 +1,7 @@
-// NetWorld mock (look study): the full-screen grade of the Netsight look. Reads camera colour, depth and normals.
+// Netsight vision post pass: the full-screen part of the look (transition glitch, subtle scanlines, silhouette edges). Reads camera colour, depth and normals.
 // _NW0: x grade (0 keep the scene, 1 everything to dark navy by luminance), y edge lines from depth and normals, z scanlines, w chromatic offset (px)
-// _NW1: x sweep band, y sky to navy (0/1), z time
-Shader "Hidden/Hardlight/NetWorldPost"
+// _NW1: x sweep band, y sky to navy (0/1), z time, w cover (0..1: the fade in/out, a navy glitch wipe that hides the material swap)
+Shader "Hidden/Hardlight/NetsightPost"
 {
     SubShader
     {
@@ -9,7 +9,7 @@ Shader "Hidden/Hardlight/NetWorldPost"
         ZWrite Off ZTest Always Cull Off Blend Off
         Pass
         {
-            Name "NetWorldPost"
+            Name "NetsightPost"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment frag
@@ -50,6 +50,13 @@ Shader "Hidden/Hardlight/NetWorldPost"
                 float band = exp(-pow((1 - uv.y - ph) * 14.0, 2.0));
                 col += cyan * band * 0.08 * _NW1.x;
                 col += float3(0, 0.02, 0.04) * _NW0.z * step(0.5, frac(_NW1.z * 8 + uv.y * 3)) * 0.2;
+                float cover = _NW1.w;   // transition: navy with horizontal tears
+                if (cover > 0.001)
+                {
+                    float tear = step(0.5, frac(sin(floor(uv.y * 40.0 + _NW1.z * 30.0) * 91.7) * 437.5));
+                    float3 nv = float3(0.02, 0.07, 0.16) + cyan * 0.25 * tear * cover;
+                    col = lerp(col, nv, saturate(cover));
+                }
                 return half4(col, 1);
             }
             ENDHLSL

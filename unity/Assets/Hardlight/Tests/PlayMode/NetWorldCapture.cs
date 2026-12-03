@@ -10,11 +10,11 @@ using UnityEngine.TestTools;
 
 namespace Hardlight.Tests
 {
-    // NetWorld mock (kr0 2026-12-03: Netsight look for the whole world): First Light under the shipping look, then Edge, Wire and Hybrid. Look study, side branch only; needs NW_OUT.
+    // Netsight vision look (HlNetsightVision, the Wire mock kr0 chose 2026-12-03): First Light under the current look, then under vision. Look study, side branch only; needs NW_OUT.
     [Explicit("capture harness: needs a GPU and NW_OUT")]
     public class NetWorldCapture
     {
-        static readonly string[] Profiles = { "current", "edge", "wire", "hybrid" };   // current = the Flat look, flatkit = LookProfile FlatKit (HlFlatKitSwap does the swap at run time)
+        static readonly string[] Profiles = { "current", "vision" };   // current = the Flat look
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
         {
@@ -32,8 +32,13 @@ namespace Hardlight.Tests
             var log = new List<string>();
             var m0 = run.Raid.Mechs[0]; var s = new Vector3(m0.X, m0.Y, m0.Z); Debug.Log("NW insertion " + s);
             float y = s.y;
+            var cams = run.Raid.LibCameras; Debug.Log("NW lib cameras " + cams.Count);
+            Vector3 camAt = cams.Count > 0 ? new Vector3(cams[0].X, y, cams[0].Z) : s;
+            if (cams.Count > 0) Debug.Log($"NW camera0 {cams[0].X:0},{cams[0].Y:0},{cams[0].Z:0}");
             var views = new (string Name, Vector3 Mech, Vector3 Look, bool Night)[]
             {
+                ("camera", camAt, camAt + Vector3.up * (cams.Count > 0 ? cams[0].Y - y - 2f : 3f), false),
+                ("camera-night", camAt, camAt + Vector3.up * (cams.Count > 0 ? cams[0].Y - y - 2f : 3f), true),
                 ("drop", s, s + Vector3.up * 2f, false),
                 ("main-street", new Vector3(150, y, 118), new Vector3(165, y + 2, 118), false),
                 ("north-lane", new Vector3(120, y, 224), new Vector3(135, y + 2, 224), false),
@@ -88,14 +93,15 @@ namespace Hardlight.Tests
                 foreach (var p in Profiles)
                 {
                     LookProfile.SetShader(ShaderLook.Flat);
-                    if (p == "current") HlNetWorld.Off(); else HlNetWorld.Apply(p == "edge" ? 1 : p == "wire" ? 2 : 3);
+                    HlNetsightVision.Set(p == "vision", 0f);
                     for (int i = 0; i < 12; i++) yield return null;
+                    if (p == "vision") Debug.Log("NW vision active " + HlNetsightVision.Active);
                     foreach (var v in views)
                         if (v.Night == night) yield return Shot(v.Name + "--" + p, v.Mech, v.Look);
                     if (!night) Bench(p);
                 }
             }
-            HlNetWorld.Off(); LookProfile.SetNight(NightMode.Off);
+            HlNetsightVision.Set(false, 0f); LookProfile.SetNight(NightMode.Off);
             {   // the real Tab overview for reference
                 run.Raid.Dev.Freeze = false; run.CameraFree = false; run.Paused = false; Time.timeScale = 1f;
                 run.ScriptedInput = new Hardlight.Sim.PilotInput { Buttons = Hardlight.Sim.PilotInput.Netsight };

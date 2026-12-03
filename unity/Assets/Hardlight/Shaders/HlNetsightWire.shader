@@ -1,15 +1,16 @@
-// NetWorld mock (look study, not shipped): a world surface as a hacker wireframe. Near-black navy fill, cyan lines where the face normal
-// changes (derivatives of positionWS, so it works on any mesh, kit meshes included), a world-aligned grid on every face (8 m ground, 4 m walls,
-// faint 1 m sub-grid on the ground), fake lit window cells on tall walls, scanlines. Actors (_Actor 1 mech, 2 enemy) are bright cyan or magenta.
+// Netsight vision (HlNetsightVision): a world surface as a hacker wireframe. Navy fill, lines where the face normal changes (derivatives of
+// positionWS, so it works on any mesh), a 16 m world grid on the ground and a 4 m grid on walls, fake lit windows on tall walls (cyan, so amber stays the cameras), subtle scanlines.
+// _Cat picks the category look: 0 world, 1 mech (solid bright contours), 2 mob (dashed contours, flicker), 3 vault (solid, slow pulse),
+// 4 pod (white pulse), 5 camera body (dashed), 6 hazard (diagonal hatch). Colours come from HlNetsightVision.Palette (_Line, _Fill).
 Shader "Hardlight/NetsightWire"
 {
     Properties
     {
-        _NetCyan ("Line colour", Color) = (0.27, 0.88, 1, 1)
+        _Line ("Line colour", Color) = (0.27, 0.88, 1, 1)
         _Fill ("Fill", Color) = (0.015, 0.03, 0.075, 1)
         _Glow ("Emissive amount 0..1 (windows)", Float) = 0
-        _Actor ("0 world, 1 mech, 2 enemy", Float) = 0
-        _LinePx ("Line width (px)", Float) = 1.2
+        _Cat ("0 world 1 mech 2 mob 3 vault 4 pod 5 camera 6 hazard", Float) = 0
+        _LinePx ("Line width (px)", Float) = 1.0
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "Hardlight/NetsightWire"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            half4 _NetCyan, _Fill; float _Glow, _Actor, _LinePx;
+            half4 _Line, _Fill; float _Glow, _Cat, _LinePx;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; };
@@ -50,25 +51,36 @@ Shader "Hardlight/NetsightWire"
                 float3 n = normalize(i.normalWS);
                 float3 v = normalize(_WorldSpaceCameraPos - ws);
                 float tm = _Time.y;
-                // crease: the face normal jumps across an edge
-                float crease = saturate((length(fwidth(fn)) - 0.15) * 4.0);
+                // crease: the face normal jumps across an edge; a wide smoothstep over a screen-space blurred width keeps the line soft
+                float cw = length(fwidth(fn));
+                float crease = smoothstep(0.12, 0.7, cw);
                 float ndv = saturate(dot(n, v));
-                if (_Actor > 0.5)
+                float row = 1 - 0.12 * (0.5 + 0.5 * sin(i.positionCS.y * 2.2));   // subtle scanlines
+                if (_Cat > 0.5)
                 {
-                    float3 c = _Actor > 1.5 ? float3(1.0, 0.25, 0.8) : float3(0.3, 0.95, 1.0);
+                    float3 c = _Line.rgb;
                     float rim = pow(1 - ndv, 2.2);
-                    float band = Grid(float2(ws.y, ws.y), 0.45, 1.4);               // contour slices
-                    float facet = saturate(length(fwidth(fn)) * 3.0);
                     float lit = saturate(dot(fn, normalize(float3(0.4, 0.8, 0.3))) * 0.5 + 0.5);
-                    float3 col = c * (0.10 + 0.22 * lit) + c * (rim * 0.9 + band * 0.55 + crease * 0.9 + facet * 0.3);
-                    col *= 1 - 0.18 * (0.5 + 0.5 * sin(i.positionCS.y * 2.2));
+                    float along = ws.x + ws.z;
+                    float band = Grid(float2(ws.y, ws.y), 0.45, 1.3);
+                    float cat = _Cat;
+                    float pat = 1;
+                    if (cat > 1.5 && cat < 2.5) { pat = 0.35 + 0.65 * step(0.5, frac(along * 1.6)); band *= 0.5 + 0.5 * step(0.5, frac(along * 1.6)); }   // mob: dashed
+                    if (cat > 4.5 && cat < 5.5) { band *= step(0.5, frac(along * 1.2)); }                                                        // camera: dashed
+                    float hatch = cat > 5.5 ? step(0.5, frac((ws.x + ws.z + ws.y) * 0.9 - tm * 0.25)) : 0;                                       // hazard: diagonal hatch
+                    float pulse = 1;
+                    if (cat > 3.5 && cat < 4.5) pulse = 0.6 + 0.4 * sin(tm * 4.0);                                                                // pod: fast pulse
+                    if (cat > 2.5 && cat < 3.5) pulse = 0.8 + 0.2 * sin(tm * 1.6);                                                                // vault: slow pulse
+                    if (cat > 1.5 && cat < 2.5) pulse = 0.85 + 0.15 * sin(tm * 7.0);                                                              // mob: flicker
+                    float3 col = _Fill.rgb * (0.5 + 1.5 * lit) + c * (0.07 + 0.16 * lit);
+                    col += c * (rim * 0.9 + band * 0.55 + crease * 0.9 * pat + hatch * 0.45) * pulse;
+                    col *= row;
                     return half4(col, 1);
                 }
                 bool ground = abs(fn.y) > 0.9;
                 float2 pl = ground ? ws.xz : (abs(fn.x) > abs(fn.z) ? ws.zy : ws.xy);
-                float cell = ground ? 8.0 : 4.0;
+                float cell = ground ? 16.0 : 4.0;
                 float g = Grid(pl, cell, _LinePx);
-                float sub = ground ? Grid(pl, 1.0, 1.0) * 0.25 : 0;
                 float dist = distance(ws, _WorldSpaceCameraPos);
                 float fade = saturate(1.2 - dist / 220.0);
                 float light = saturate(dot(fn, normalize(float3(0.3, 0.9, 0.2))) * 0.5 + 0.5);
@@ -80,13 +92,13 @@ Shader "Hardlight/NetsightWire"
                     float2 cid = floor(float2(pl.x / 4.0, ws.y / 3.5));
                     float2 f = frac(float2(pl.x / 4.0, ws.y / 3.5));
                     float on = step(0.66, H21(cid + floor(ws.xz * 0.01))) * step(0.15, f.x) * step(f.x, 0.85) * step(0.25, f.y) * step(f.y, 0.75);
-                    float3 tint = lerp(float3(1.0, 0.7, 0.25), float3(0.3, 0.9, 1.0), H21(cid.yx + 7.0));
-                    win = tint * on * 0.55 * (0.8 + 0.2 * sin(tm * 2 + H21(cid) * 6));
+                    float3 tint = lerp(float3(0.55, 0.8, 1.0), float3(0.3, 0.9, 1.0), H21(cid.yx + 7.0));   // cyan only: amber belongs to cameras
+                    win = tint * on * 0.4 * (0.8 + 0.2 * sin(tm * 2 + H21(cid) * 6));
                 }
-                float ln = saturate(max(g * 0.55, crease)) * fade;
-                float3 col = fill + _NetCyan.rgb * (ln + sub * fade) + win * fade + _NetCyan.rgb * _Glow * 0.6;
-                col += _NetCyan.rgb * 0.05 * pow(1 - ndv, 3.0);
-                col *= 1 - 0.3 * (0.5 + 0.5 * sin(i.positionCS.y * 2.2));
+                float ln = saturate(max(g * (ground ? 0.4 : 0.55), crease)) * fade;
+                float3 col = fill + _Line.rgb * ln + win * fade + _Line.rgb * _Glow * 0.6;
+                col += _Line.rgb * 0.05 * pow(1 - ndv, 3.0);
+                col *= row;
                 return half4(col, 1);
             }
             ENDHLSL
