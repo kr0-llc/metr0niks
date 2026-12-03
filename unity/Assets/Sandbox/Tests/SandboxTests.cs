@@ -52,6 +52,30 @@ namespace Metr0niks.Sandbox.Tests
         }
 
         [Test]
+        public void SailOutLevels_NotBuiltHere_AreGreyedWithAHint_AndAMissingPackIsNoted()
+        {
+            var f = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(f, "[{\"name\":\"Neon City 1\",\"scene\":\"Assets/SailOut/Levels/A.unity\",\"note\":\"street\"},{\"name\":\"Foundry v2\",\"scene\":\"Assets/SailOut/Levels/FoundryV2.unity\",\"note\":\"works\"}]");
+                // this checkout has the Lab and the Foundry scene, not the Neon level, and neither pack
+                System.Func<string, bool> scenes = p => p == SandboxCatalogue.SailOutLab || p.EndsWith("FoundryV2.unity");
+                var l = SandboxCatalogue.Worlds("none", f, scenes, _ => false);
+                var neon = Find(l, "sailout:Neon City 1"); var fo = Find(l, "sailout:Foundry v2");
+                Assert.That(neon.Pickable, Is.False);
+                Assert.That(neon.Disabled, Does.StartWith("not built in this checkout (A.unity)"));
+                Assert.That(fo.Pickable, Is.True);
+                Assert.That(fo.Note, Does.Contain(SandboxCatalogue.IndustrialPackDir));
+                Assert.That(SandboxCatalogue.LevelBlock(new SailOutLevel { name = "Foundry v2", scene = "x" }, IsLab), Does.Contain("Build Foundry v2"));
+                var withPacks = SandboxCatalogue.Worlds("none", f, scenes, _ => true);
+                Assert.That(Find(withPacks, "sailout:Foundry v2").Note, Is.EqualTo("works"));
+            }
+            finally { File.Delete(f); }
+        }
+
+        static bool IsLab(string p) => p == SandboxCatalogue.SailOutLab;
+
+        [Test]
         public void Missions_CoverEveryRaidKind_AndTheArenaHostsOnlyWalk()
         {
             var ms = SandboxCatalogue.Missions();
@@ -146,6 +170,9 @@ namespace Metr0niks.Sandbox.Tests
             s = SandboxKeys.StripText(running, KeyMap.Default);
             Assert.That(s, Does.Contain(". step one tick")); Assert.That(s, Does.Contain("F3 spawn Walker at aim"));
             Assert.That(SandboxKeys.StripText(new SandboxState { Playing = false }, KeyMap.Default), Does.Not.Contain("F4"));
+            Assert.That(SandboxKeys.All, Has.Member(Key.F12));
+            Assert.That(SandboxKeys.StripText(new SandboxState { Playing = false }, KeyMap.Default), Does.Contain("F12 sound off"));
+            Assert.That(SandboxKeys.StripText(new SandboxState { Playing = false, Muted = true }, KeyMap.Default), Does.Contain("F12 sound on"));
         }
     }
 }

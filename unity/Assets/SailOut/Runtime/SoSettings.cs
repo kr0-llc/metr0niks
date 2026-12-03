@@ -25,7 +25,7 @@ namespace SailOut
         public static void Apply(SoDirector d = null)
         {
             d = d ? d : Object.FindFirstObjectByType<SoDirector>();
-            AudioListener.volume = Volume;
+            AudioListener.volume = Hardlight.Runtime.Feel.AudioGate.Listener(Volume);   // the Metr0niks mute (Sandbox) holds here too
             QualitySettings.vSyncCount = VSync ? 1 : 0;
             if (!d) return;
             if (d.Chase) { if (baseChase < 0) baseChase = d.Chase.Sensitivity; d.Chase.Sensitivity = baseChase * Mouse; }

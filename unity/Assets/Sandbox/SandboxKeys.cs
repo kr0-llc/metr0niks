@@ -8,7 +8,7 @@ namespace Metr0niks.Sandbox
     /// What the Sandbox is doing this frame, for the key strip: only keys that do something now are shown.
     public struct SandboxState
     {
-        public bool Panel, Playing, Paused, Frozen, Watching, FreeCam, CombatOn, HasLast, Possessing;
+        public bool Panel, Playing, Paused, Frozen, Watching, FreeCam, CombatOn, HasLast, Possessing, Muted;
         public string Pick;                 // the unit F3 spawns again (when HasLast)
         public List<string> Puppet;         // the possessed enemy's controls; null when not possessing
     }
@@ -17,14 +17,15 @@ namespace Metr0niks.Sandbox
     // KeyMap default or a rebindable key (KeyMap refuses F1 to F12), so a Sandbox press never also drives the mech. P (possess) is LabPossess's own.
     public static class SandboxKeys
     {
-        public const Key Pause = Key.Escape, Panel = Key.F6, Again = Key.F3, Freeze = Key.F4, Combat = Key.F5, Clear = Key.F7, Watch = Key.F10, Step = Key.Period;
-        public static readonly Key[] All = { Panel, Again, Freeze, Combat, Clear, Watch, Step };
+        public const Key Pause = Key.Escape, Panel = Key.F6, Again = Key.F3, Freeze = Key.F4, Combat = Key.F5, Clear = Key.F7, Watch = Key.F10, Step = Key.Period, Sound = Key.F12;
+        public static readonly Key[] All = { Panel, Again, Freeze, Combat, Clear, Watch, Step, Sound };
 
         public static List<string> Strip(SandboxState s, KeyMap map)
         {
             var l = new List<string>();
             l.Add("F6 " + (s.Panel ? "hide panel" : "panel"));
             l.Add("F2 feedback");
+            l.Add("F12 " + (s.Muted ? "sound on" : "sound off"));
             if (s.Playing && !s.Possessing)
             {
                 if (s.HasLast) l.Add("F3 spawn " + (string.IsNullOrEmpty(s.Pick) ? "again" : s.Pick) + " at aim");

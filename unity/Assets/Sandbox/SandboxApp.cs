@@ -4,6 +4,7 @@ using System.IO;
 using Hardlight.Gen;
 using Hardlight.Lab;
 using Hardlight.Runtime;
+using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using Metr0niks.Feedback;
 using UnityEngine;
@@ -182,6 +183,17 @@ namespace Metr0niks.Sandbox
 #endif
         }
 
+        // F12 and the panel's Sound buttons (kr0 2026-12-03). The mute is the game-wide one (AudioGate.UserMuted): it holds in SailOut scenes and the game too.
+        void SetSound(bool on)
+        {
+            AudioGate.UserMuted = !on;
+            if (!on) AudioGate.StopAll();
+            AudioListener.volume = AudioGate.Listener(1f);
+            status = on ? "Sound on" : "Sound off (also in SailOut and the game until you turn it on: F12)";
+        }
+
+        void StopSounds() { int n = AudioGate.StopAll(); status = n == 0 ? "No sound was playing" : $"Stopped {n} sound" + (n > 1 ? "s" : "") + " (new ones still play: F12 turns sound off)"; }
+
         void SetCombat(bool on) { combatOn = on; if (runner.Raid != null) runner.Raid.Dev.Freeze = !on; status = on ? "Combat running" : "Combat stopped: enemies hold still"; }
 
         void UpdateCursor(bool force)
@@ -208,6 +220,7 @@ namespace Metr0niks.Sandbox
             if (keys)
             {
                 if (k[SandboxKeys.Panel].wasPressedThisFrame) panel = !panel;
+                if (k[SandboxKeys.Sound].wasPressedThisFrame) SetSound(AudioGate.UserMuted);
                 bool playing = raid.State == RaidState.Playing && !(possess != null && possess.Active);
                 if (raid.State == RaidState.Playing && k[SandboxKeys.Pause].wasPressedThisFrame) SetEscPause(!mode.EscPaused);
                 if (playing && !mode.EscPaused)
@@ -232,6 +245,7 @@ namespace Metr0niks.Sandbox
             UpdateCursor(false);
             if (possess != null && possess.Status.Length > 0 && possess.Status != lastPossess) { lastPossess = possess.Status; status = lastPossess; }
             raid.Dev.God = god;
+            AudioListener.volume = AudioGate.Listener(1f);   // the scene has no HlGame to own the listener: the Sandbox's sound switch does
             FlyCamera(k, keys);
         }
         string lastPossess = "";
@@ -266,7 +280,7 @@ namespace Metr0niks.Sandbox
         SandboxState State => new SandboxState
         {
             Panel = panel, Playing = runner.Raid != null && runner.Raid.State == RaidState.Playing, Paused = mode.EscPaused, Frozen = mode.Frozen, Watching = mode.Watching, FreeCam = freeNow,
-            CombatOn = combatOn, HasLast = spawner.HasLast, Pick = LabSpawner.Name(spawner.Unit), Possessing = possess != null && possess.Active,
+            CombatOn = combatOn, HasLast = spawner.HasLast, Muted = AudioGate.UserMuted, Pick = LabSpawner.Name(spawner.Unit), Possessing = possess != null && possess.Active,
             Puppet = possess != null && possess.Body != null ? LabPossess.Controls(possess.Body, KeyMap.Current) : null,
         };
 
@@ -278,7 +292,7 @@ namespace Metr0niks.Sandbox
             LabUi.Begin(out float w, out float h);
             var top = new Rect(w / 2 - 340, 6, 680, 30);
             GUI.Box(top, GUIContent.none);
-            string tag = (mode.Watching ? "WATCHING  ·  " : "") + (mode.EscPaused ? "PAUSED  ·  " : "") + (mode.Frozen ? "FROZEN  ·  " : "") + (combatOn ? "" : "COMBAT STOPPED  ·  ");
+            string tag = (mode.Watching ? "WATCHING  ·  " : "") + (mode.EscPaused ? "PAUSED  ·  " : "") + (mode.Frozen ? "FROZEN  ·  " : "") + (combatOn ? "" : "COMBAT STOPPED  ·  ") + (AudioGate.UserMuted ? "SOUND OFF  ·  " : "");
             GUI.Label(new Rect(top.x + 10, top.y + 3, top.width - 20, 26), $"<b>SANDBOX</b>  {tag}{status}", LabUi.Help);
             var strip = new Rect(0, h - 36, w, 36);
             GUI.Box(strip, GUIContent.none);
@@ -293,12 +307,13 @@ namespace Metr0niks.Sandbox
         // The Sandbox's own Esc pause: the scene has no HlGame, so no game pause menu. The world is frozen (runner.Paused), the camera stays on the mech.
         void DrawPauseCard(float w, float h)
         {
-            var r = new Rect(w / 2 - 130, h / 2 - 120, 260, 240);
+            var r = new Rect(w / 2 - 130, h / 2 - 140, 260, 280);
             GUILayout.BeginArea(r, GUI.skin.box);
             GUILayout.Label("<b>PAUSED</b>", LabUi.Heading);
             if (GUILayout.Button("Resume (Esc)", GUILayout.Height(36))) SetEscPause(false);
             if (GUILayout.Button("Restart mission", GUILayout.Height(36))) Begin(world, mission);
             if (GUILayout.Button("Open panel (F6)", GUILayout.Height(36))) { SetEscPause(false); panel = true; }
+            if (GUILayout.Button(AudioGate.UserMuted ? "Sound on (F12)" : "Sound off (F12)", GUILayout.Height(36))) SetSound(AudioGate.UserMuted);
             if (GUILayout.Button(Application.isEditor ? "Quit Play" : "Quit", GUILayout.Height(36))) QuitPlay();
             GUILayout.EndArea();
         }
@@ -306,6 +321,10 @@ namespace Metr0niks.Sandbox
         void DrawPanel(Rect r)
         {
             GUILayout.BeginArea(r, GUI.skin.box);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(AudioGate.UserMuted ? "Sound: OFF (F12)" : "Sound: on (F12)", GUILayout.Height(26))) SetSound(AudioGate.UserMuted);
+            if (GUILayout.Button("Stop all sounds", GUILayout.Height(26))) StopSounds();
+            GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             foreach (Tab t in System.Enum.GetValues(typeof(Tab))) if (LabUi.Select(tab == t, t.ToString())) tab = t;
             GUILayout.EndHorizontal();
