@@ -64,7 +64,7 @@ namespace Hardlight.Runtime.Dressing
         void Update()
         {
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (pass != null) { pass.time = now; pass.cover = cover; pass.nw0 = new Vector4(0f, 0.5f, 0.6f, 0f); pass.sky = 1f; pass.sweep = 0f; }
+            if (pass != null) { pass.time = now; pass.cover = cover; pass.nw0 = Vector4.zero; pass.sky = 1f; pass.sweep = 0f; }
             if (target != applied)
             {
                 if (fade <= 0f || cover >= 1f) { Swap(target); cover = fade <= 0f ? 0f : 1f; }
