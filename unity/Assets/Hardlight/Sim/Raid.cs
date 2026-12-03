@@ -26,7 +26,9 @@ namespace Hardlight.Sim
         public int Combo = 1; public float ComboT;
         public int Scrap, Kills;
         public bool Firing;
-        public bool InMap, Braced;                        // M3: Tab held; braced = in the map, solo or co-op (no move, no fire, half damage)
+        public bool InMap, InVision, NetOut;              // GDD-D267: the Netsight map (M) and vision (X) are open; NetOut: Bandwidth ran dry, both stay shut until the pilot lets go of both
+        public float BwWait;                              // GDD-D267: seconds before Bandwidth refills again (after a Netsight view closes)
+        public bool InNet => InMap || InVision;           // weapons are off
         public byte PrevPower;
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
@@ -248,7 +250,7 @@ namespace Hardlight.Sim
             {
                 var m = new Mech { Idx = i, X = ix, Z = iz + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
-                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f;
+                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f; m.Bw.Value = HlTune.BwStart;   // GDD-D267
                 m.RelinkLeft = players <= 1 ? Math.Max(0, Rules.Relinks) : 0;   // GDD-D240: the Relink spike is solo only for now (the co-op jack is backlog)
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
@@ -316,8 +318,8 @@ namespace Hardlight.Sim
 
         void updatePlayer(Mech p, float dt, PilotInput inp)
         {
-            if (p.Dead) return;
-            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; return; }   // GDD-D240: rebooting
+            if (p.Dead) { p.InMap = p.InVision = false; return; }   // GDD-D267: a dead or rebooting pilot has no Netsight view open
+            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; p.InMap = p.InVision = false; return; }   // GDD-D240: rebooting
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0)
@@ -332,10 +334,14 @@ namespace Hardlight.Sim
             }
             updateStill(p);   // GDD-D97: standing still runs the combo timer at StillComboRate
             if (p.Combo > 1 && Combo.Expired(Rules, p.ComboT += dt * (p.Still ? Rules.StillComboRate : 1f))) setCombo(p, 1);
-            // M3: Tab held opens the map; the mech braces, solo or co-op (no slowdown)
-            p.InMap = inp.Has(PilotInput.Netsight);
-            p.Braced = p.InMap;
-            if (p.Braced) { inp.MoveX = inp.MoveZ = 0; inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Dash | PilotInput.Jet | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Dash | PilotInput.Jet | PilotInput.Ability | PilotInput.Heavy)); }   // EX-1 (mag-winch build): a click in the map fires no heavy and no pulse
+            // GDD-D267: M opens the map, X Netsight vision; the mech moves, dashes and jets but cannot fire, and both drain Bandwidth
+            bool wantMap = inp.Has(PilotInput.Netsight), wantVis = inp.InVision;
+            if (p.NetOut && !wantMap && !wantVis) p.NetOut = false;
+            if (!p.NetOut && !p.InNet && (wantMap || wantVis) && p.Bw.Value <= 0f && !Dev.InfBandwidth && !BwFlat)
+            { p.NetOut = true; Emit(HlEv.NetsightOut, p.Idx, 1, p.X, p.Y, p.Z); }   // review: an empty meter never opens a view (B 1: refused at the press)
+            p.InMap = wantMap && !p.NetOut; p.InVision = wantVis && !p.NetOut;
+            bwTick(p, dt);
+            if (p.InNet || p.NetOut) { inp.Buttons &= unchecked((byte)~(PilotInput.Fire | PilotInput.Heavy | PilotInput.Ability)); pressed &= unchecked((byte)~(PilotInput.Ability | PilotInput.Heavy)); }   // EX-1 (mag-winch build): a click in Netsight fires no heavy and no pulse
             p.PingCd = Math.Max(0, p.PingCd - dt);
             if (p.LandCd > 0) p.LandCd = Math.Max(0, p.LandCd - dt);
             if (inp.Power != 0 && p.PrevPower == 0) castSlot(p, inp.Power, inp.Pxf, inp.Pyf, inp.Pzf);
@@ -458,7 +464,6 @@ namespace Hardlight.Sim
             if (q.Dead || dmg <= 0 || Dev.God) return;
             if (q.RelinkT > 0 || q.RelinkGuardT > 0) return;   // GDD-D240: rebooting, then the stand-up's no-damage window
             q.UnhitT = 0;
-            if (q.Braced) dmg *= HlTune.BraceDamage;
             float took = Math.Min(dmg, q.Armor);
             q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Row).Taken += took;
             Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);
@@ -497,12 +502,33 @@ namespace Hardlight.Sim
 
         // A slot key (1 to 3) cast at the map point. It counts only while the overlay is open (the Netsight bit); the power is whatever the
         // pilot's hand holds in that slot.
+        // GDD-D267: an open Netsight view drains Bandwidth (vision and map add up); with both shut it refills after BwRegenDelay. Dry: both close (NetsightOut).
+        /// <summary>Tests only (not hashed, never set by a game): Bandwidth neither drains nor refills over time, so a test can count exact costs and gains.</summary>
+        internal bool BwFlat;
+        void bwTick(Mech p, float dt)
+        {
+            if (BwFlat) { if (p.InNet) p.BwWait = HlTune.BwRegenDelay; return; }
+            if (p.InNet)
+            {
+                p.BwWait = HlTune.BwRegenDelay;
+                if (Dev.InfBandwidth) return;
+                float drain = (p.InVision ? HlTune.VisionDrain : 0f) + (p.InMap ? HlTune.MapDrain : 0f);
+                p.Bw.Value = Math.Max(0f, p.Bw.Value - drain * dt);
+                if (p.Bw.Value <= 0f) { p.NetOut = true; p.InMap = p.InVision = false; Emit(HlEv.NetsightOut, p.Idx, 0, p.X, p.Y, p.Z); }
+            }
+            else if (p.BwWait > 0) p.BwWait = Math.Max(0f, p.BwWait - dt);
+            else p.Bw.Value = Math.Min(HlTune.BandwidthMax, p.Bw.Value + HlTune.BwRegen * p.Bw.Gain * dt);
+        }
+
         void castSlot(Mech p, int slot, float x, float y, float z)
         {
             if (slot == HlTune.PingSlot) { castPing(p); return; }   // R: the always-available Ping, in the map or out of it
-            if (!p.InMap || slot < 1 || slot > Loadout.HandSize) return;
+            if (!p.InVision || slot < 1 || slot > Loadout.HandSize) return;   // GDD-D267: powers cast from Netsight vision, at its cursor
             var hand = p.Loadout.Hand;
             if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
+            // GDD-D267 (review): the vision cursor's range lives in the sim too, so no input casts past VisionFar from the mech
+            float dx = x - p.X, dz = z - p.Z, d2 = dx * dx + dz * dz;
+            if (d2 > HlTune.VisionFar * HlTune.VisionFar) { float k = HlTune.VisionFar / (float)Math.Sqrt(d2); x = p.X + dx * k; z = p.Z + dz * k; y = FloorAt(x, z, 1, 40); }
             castPower(p, (Power)hand[slot - 1], x, y, z);
         }
 
@@ -534,7 +560,7 @@ namespace Hardlight.Sim
         // PingDmg times damage. Costs PingCost Bandwidth and has a PingCooldown. The view sends a ring wave out and reveals each enemy as it reaches it.
         void castPing(Mech p)
         {
-            if (p.Dead) return;
+            if (p.Dead || FlTraceHidden) return;
             if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 2); return; }
             float pingCost = Bandwidth.Cost(Power.Trace, p.Loadout.NetMkOf((int)Power.Trace), p.Stats.Uplink);
             if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 0); return; }
@@ -543,7 +569,8 @@ namespace Hardlight.Sim
             int n = 0;
             foreach (var e in Enemies)
                 if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= HlTune.PingRange * HlTune.PingRange) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
-            Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, HlTune.PingRange);
+            Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, HlTune.PingRange);   // GDD-D267: the views reveal mobs, cameras, vaults and pods within V, fading (TraceIntel)
+            flOnTrace(p);
         }
 
         // Supply: a pod lands on the nav node nearest the point that is at least SupplyMechClear from every living mech, with the usual marker,
@@ -1205,7 +1232,7 @@ namespace Hardlight.Sim
                 h.F(p.AimX); h.F(p.AimY); h.F(p.AimZ); h.F(p.Armor); h.F(p.MaxArmor); h.F(p.Heat); h.F(p.Over); h.F(p.Cool);
                 h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
-                h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.Braced); h.U(p.PrevPower);
+                h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.InVision); h.B(p.NetOut); h.F(p.BwWait); h.U(p.PrevPower);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
                 if (p.PingCd > 0) { h.U(0x91C); h.F(p.PingCd); } if (p.LandCd > 0) { h.U(0x1A4D); h.F(p.LandCd); }
                 if (p.Stats.Nanite) { h.F(p.UnhitT); h.F(p.NaniteAcc); }

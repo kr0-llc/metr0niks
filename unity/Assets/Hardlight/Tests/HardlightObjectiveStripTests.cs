@@ -394,8 +394,8 @@ namespace Hardlight.Tests
 
         [Test] public void Training_EachBeat_HasItsLine_NamingItsKey()
         {
-            Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(Training(TutStep.Move)));
-            Assert.AreEqual(ObjectiveStrip.TutJetDash, ObjectiveStrip.Line(Training(TutStep.JetDash)));
+            Assert.IsNull(ObjectiveStrip.Line(Training(TutStep.Move)), "kr0 2026-12-03: no MOVE quest card");
+            Assert.IsNull(ObjectiveStrip.Line(Training(TutStep.JetDash)), "kr0 2026-12-03: no JETS AND DASH quest card");
             Assert.AreEqual(ObjectiveStrip.TutShoot, ObjectiveStrip.Line(Training(TutStep.Shoot)));
             Assert.AreEqual(ObjectiveStrip.TutHeavy, ObjectiveStrip.Line(Landed(Training(TutStep.Heavy))));
             var box = Training(TutStep.Box); Run(box, ObjectiveStrip.BoxDelay + 0.05f);
@@ -487,14 +487,14 @@ namespace Hardlight.Tests
         {
             var r = Training(TutStep.JetDash); var p = r.Mechs[0];
             r.Step(new[] { PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Jet) }); r.Events.Clear();
-            Assert.AreEqual(ObjectiveStrip.TutDash, ObjectiveStrip.Line(r));
+            Assert.IsNull(ObjectiveStrip.Line(r), "kr0 2026-12-03: no quest card for the beat");
             var o = ObjectiveStrip.Readout(r); Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(2, o.Count); Assert.AreEqual(1, o.Lit);
         }
 
         [Test] public void Training_At30Seconds_TheCardStaysTheSame()
         {
             var r = Training(TutStep.Move); Run(r, TutTune.Hint2 + 0.1f);
-            Assert.AreEqual(ObjectiveStrip.TutMove, ObjectiveStrip.Line(r));
+            Assert.IsNull(ObjectiveStrip.Line(r), "kr0 2026-12-03: no MOVE quest card, then or later");
         }
 
         [Test] public void Training_TheBoxsHold_IsTheBar()
@@ -511,9 +511,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(FlPhase.Scout, r.FlPhase);
             Assert.AreEqual(ReadoutKind.None, ObjectiveStrip.Readout(r).Kind, "kr0 2026-12-02: SCOUT counts nothing; the hunt's pips are the six cameras");
             Assert.AreEqual(ObjectiveStrip.CheckNetsight, ObjectiveStrip.Line(r), "First Light's next line after the beats: check Netsight");
-            var m = r.Mechs[0]; var net = new PilotInput[1]; net[0] = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, PilotInput.Netsight);
+            var m = r.Mechs[0]; var net = new PilotInput[1]; net[0] = PilotInput.Make(0, 0, m.X + 40, m.Y + 4, m.Z, 0).WithVision(true);
             for (int t = 0; t < 6; t++) r.Step(net);
-            Assert.AreEqual(ObjectiveStrip.LeaveNetsight, ObjectiveStrip.Line(r), "kr0 2026-12-02: Netsight open on the first look: leave it");
+            Assert.AreEqual(ObjectiveStrip.TraceCameras, ObjectiveStrip.Line(r), "GDD-D267: vision on: trace the cameras");
+            var tr = new PilotInput[1]; tr[0] = net[0].WithSlot(HlTune.PingSlot, m.X, m.Y, m.Z); r.Step(tr);
+            for (int t = 0; t < 6; t++) r.Step(net);
+            Assert.AreEqual(ObjectiveStrip.LeaveNetsight, ObjectiveStrip.Line(r), "traced: leave it");
         }
     }
 }

@@ -5,10 +5,10 @@ __pycache__/
 tools/qa/.sweep.out
 
 # FRAME Project pack: paid, 550 MB, one FBX over GitHub's 100 MB limit. Restore from Package Manager, My Assets; see unity/Assets/FrameMech/SOURCES.md.
-unity/Assets/Frame_M_BW/
+unity/Assets/Frame_M_BW
 unity/Assets/Frame_M_BW.meta
 # SCI FI: Quadraped Mech (ProtoFactor): paid, 366 MB. Restore from Package Manager, My Assets; see unity/Assets/ProtofactorMech/SOURCES.md.
-unity/Assets/Protofactor/
+unity/Assets/Protofactor
 unity/Assets/Protofactor.meta
 tools/gap/runs/
 
@@ -25,16 +25,16 @@ webapp/*.log
 .env
 .env.*
 !.env.example
+# (no trailing slashes below: a checkout may hold these as symlinks to the shared master, tools/packs/README.md)
 # SailOut packs (paid, Asset Store EULA, not redistributable; Neon Ads alone is 1.6 GB). Restore with Metr0niks/SailOut tools; see unity/Assets/SailOut/SOURCES.md.
-unity/Assets/_DLNK/
+unity/Assets/_DLNK
 unity/Assets/_DLNK.meta
-unity/Assets/FlatKit/
 unity/Assets/FlatKit
 unity/Assets/_HlFlatKitTemp
 unity/Assets/_HlFlatKitTemp.meta
 unity/Assets/FlatKit.meta
 # SailOut level scenes: copies of the Neon packs' demo scenes and generated galleries, rebuilt by Metr0niks/SailOut/Build Scene (83+ MB, pack content).
-unity/Assets/SailOut/Levels/
+unity/Assets/SailOut/Levels
 unity/Assets/SailOut/Levels.meta
 
 # Firebase deploy cache (landing)
@@ -42,5 +42,5 @@ landing/.firebase/
 .claude/worktrees/
 
 # Industrial Zone pack (Big Medium Small, kr0's Gumroad purchase): Foundry v2 in SailOut; never in git (license, size)
-unity/Assets/_IndustrialZone/
+unity/Assets/_IndustrialZone
 unity/Assets/_IndustrialZone.meta

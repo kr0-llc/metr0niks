@@ -30,7 +30,17 @@ namespace SailOut
 
         void Start()
         {
-            if (Levels.Count == 0) return;
+#if UNITY_EDITOR
+            // Level scenes are built per checkout and gitignored (Assets/SailOut/Levels): drop the ones this checkout lacks, so a key or the
+            // Sandbox never lands on a missing scene (LoadSceneInPlayMode throws on one and the Lab stays empty).
+            var missing = Levels.FindAll(l => string.IsNullOrEmpty(l.Scene) || !System.IO.File.Exists(l.Scene));
+            if (missing.Count > 0)
+            {
+                Levels.RemoveAll(l => missing.Contains(l));
+                Debug.LogWarning($"[SailOut] {missing.Count} level scene(s) not built in this checkout, left out: " + string.Join(", ", missing.ConvertAll(l => l.Name)));
+            }
+#endif
+            if (Levels.Count == 0) { Debug.LogWarning("[SailOut] no level scene is built in this checkout"); return; }
             int first = 0;
 #if UNITY_EDITOR
             // The Metr0niks Sandbox picks a SailOut level by name before it opens this scene (Editor only).
@@ -40,6 +50,7 @@ namespace SailOut
                 UnityEditor.SessionState.EraseString(SandboxLevelKey);
                 int i = Levels.FindIndex(l => l.Name == want);
                 if (i >= 0) first = i;
+                else Debug.LogWarning($"[SailOut] the Sandbox asked for {want}, which is not built here: opening {Levels[0].Name}");
             }
 #endif
             Load(first);

@@ -9,8 +9,9 @@ namespace Hardlight.Tests
     public class HardlightUplinkTests
     {
         static Loadout Antenna(int blackout = 1) { var l = Loadout.Starter(); l.Fitted[(int)Slot.Shoulder] = "uplink"; l.NetMk[1] = (byte)blackout; return l; }
-        static Raid Solo(Loadout a) => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { a });
-        static Raid Pair(Loadout a, Loadout b) => new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { a, b });
+        static Raid Solo(Loadout a) => Flat(new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { a }));
+        static Raid Flat(Raid r) { r.BwFlat = true; foreach (var m in r.Mechs) m.Bw.Value = 0f; return r; }   // GDD-D267: exact costs from an empty meter
+        static Raid Pair(Loadout a, Loadout b) => Flat(new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { a, b }));
         [Test]
         public void TheGain_IsOnePointFiveOnEverySource()
         {
@@ -40,7 +41,7 @@ namespace Hardlight.Tests
         public void ACast_WithTheAntenna_SpendsTheDiscountedCost_AndThePowerCastEventShowsIt()
         {
             var r = Solo(Antenna(blackout: 2)); var m = r.Mechs[0]; m.Bw.Value = 100; r.Events.Clear();
-            r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z) });
+            r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, m.X + 10, m.Y, m.Z) });
             float v = -1; foreach (var e in r.Events) if (e.Type == HlEv.PowerCast) v = e.V;
             Assert.AreEqual(27f, v, 1e-4f); Assert.AreEqual(100f - 27f, m.Bw.Value, 1e-4f);
         }

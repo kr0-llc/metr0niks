@@ -53,6 +53,7 @@ namespace Hardlight.Runtime
                 case HlEv.BeamReady:
                 case HlEv.DashDenied:
                 case HlEv.JetDenied:
+                case HlEv.NetsightOut:     // GDD-D267: my own meter ran dry
                     return e.A;
                 default: return -1;
             }

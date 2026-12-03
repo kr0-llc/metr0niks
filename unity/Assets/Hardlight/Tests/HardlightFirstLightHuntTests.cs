@@ -35,7 +35,8 @@ namespace Hardlight.Tests
         static List<Enemy> Patrols(Raid r) { var l = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Drone) l.Add(e); return l; }
         static List<Enemy> Walkers(Raid r) { var l = new List<Enemy>(); foreach (var e in r.Enemies) if (e.Alive && e.Patrol > 0 && e.Kind == EnemyKind.Walker) l.Add(e); return l; }
         static float Plan(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
-        static PilotInput Net(Raid r) { var p = r.Mechs[0]; return PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Netsight); }
+        static PilotInput Net(Raid r) { var p = r.Mechs[0]; return PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, 0).WithVision(true); }   // GDD-D267: Netsight vision
+        static PilotInput Trace(Raid r) { var p = r.Mechs[0]; return Net(r).WithSlot(HlTune.PingSlot, p.X, p.Y, p.Z); }
         static void KillPatrols(Raid r) { foreach (var e in Patrols(r)) r.DevKill(e); }
 
         // ---- the spec
@@ -84,10 +85,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(FlPhase.Training, r.FlPhase); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Training));
             r.SkipTutorial(); seen = Run(r, 0.1f);
             Assert.AreEqual(FlPhase.Scout, r.FlPhase); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Scout));
-            Assert.IsFalse(r.LibCamsShown, "kr0 2026-12-02: no camera shows before Netsight opens"); Assert.AreEqual(6, r.LibCameras.Count); Assert.IsFalse(r.LibCamsOnMap);
+            Assert.IsFalse(r.LibCamsShown, "kr0 2026-12-02: no camera shows before Netsight opens"); Assert.AreEqual(FlTune.Cams, r.LibCameras.Count); Assert.IsFalse(r.LibCamsOnMap);
+            Assert.IsTrue(r.FlTraceHidden, "GDD-D267: no Trace before vision");
             seen = Run(r, 0.1f, Net(r));
-            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "open: the hunt waits"); Assert.IsTrue(r.FlNetsightSeen); Assert.IsTrue(r.FlFirstLook);
-            Assert.AreEqual(1, Count(seen, HlEv.FlNetsightOpened)); Assert.IsTrue(r.LibCamsOnMap); Assert.IsFalse(r.LibCamsShown);
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "vision on: the hunt waits"); Assert.IsTrue(r.FlNetsightSeen); Assert.IsFalse(r.FlFirstLook); Assert.IsFalse(r.FlTraceHidden, "Dz33 asks for a Trace");
+            Assert.AreEqual(1, Count(seen, HlEv.FlNetsightOpened)); Assert.IsFalse(r.LibCamsOnMap);
+            seen = Run(r, 0.1f, Trace(r)); seen.AddRange(Run(r, 0.1f, Net(r)));
+            Assert.AreEqual(1, Count(seen, HlEv.FlTraced)); Assert.IsTrue(r.FlFirstLook); Assert.IsTrue(r.LibCamsOnMap); Assert.IsFalse(r.LibCamsShown);
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "traced, vision still on: the hunt waits");
             seen = Run(r, 0.1f);
             Assert.AreEqual(FlPhase.Hunt, r.FlPhase, "closed: the hunt"); Assert.AreEqual(1, Count(seen, HlEv.FlPhase, (int)FlPhase.Hunt)); Assert.IsTrue(r.LibCamsShown); Assert.IsFalse(r.FlFirstLook);
             r.DevFlClearHunt();
@@ -96,17 +101,19 @@ namespace Hardlight.Tests
             Assert.AreEqual(FlPhase.Waves, r.FlPhase);
         }
 
-        [Test] public void Scout_SpawnsNothing_AndTheCamerasAreNotHittable_WhileNetsightIsOpen_EvenForAMinute()
+        [Test] public void Scout_SpawnsNothing_AndTheCamerasAreNotHittable_WhileVisionIsOn_AndATracedScoutWaitsAtMostTracedHold()
         {
             var r = Train(); Run(r, 0.1f); r.SkipTutorial(); Run(r, 0.1f);
             Assert.AreEqual(0, Patrols(r).Count); Assert.AreEqual(0, r.FlDronesTotal);
-            Run(r, 2f, Net(r));
-            Run(r, FlTune.ScoutMax + 5f, Net(r));
-            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "open for long: nothing begins");
+            r.Dev.InfBandwidth = true;
+            Run(r, FlTune.ScoutMax - 5f, Net(r));
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "vision on, no Trace yet: nothing begins");
             Assert.AreEqual(0, Patrols(r).Count); Assert.AreEqual(0, r.FlDronesTotal); Assert.AreEqual(0, r.FlWalkersTotal); Assert.AreEqual(0, r.Pods.Count);
             r.DevLibCamBreak(-1, 0); Assert.AreEqual(0, r.LibCamsBroken, "not hittable before the hunt");
-            Run(r, 0.1f);
-            Assert.AreEqual(FlPhase.Hunt, r.FlPhase); Assert.Greater(Patrols(r).Count, 0);
+            Run(r, 0.1f, Trace(r)); Run(r, FlTune.TracedHold - 1f, Net(r));
+            Assert.AreEqual(FlPhase.Scout, r.FlPhase, "traced, vision held: the hunt waits");
+            Run(r, 2f, Net(r));
+            Assert.AreEqual(FlPhase.Hunt, r.FlPhase, "GDD-D267 review: held past TracedHold, the hunt begins anyway"); Assert.Greater(Patrols(r).Count, 0);
             r.DevLibCamBreak(0, 0); Assert.AreEqual(1, r.LibCamsBroken, "hittable once the hunt began");
         }
 
@@ -125,12 +132,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, r.LibCamsBroken, "GDD-D213: not before the box shows them");
         }
 
-        // ---- the six cameras
+        // ---- the four cameras (GDD-D267)
 
-        [Test] public void SixCameras_StandApartOverTheSlums_NotByTheZone_OnWalkableStreets()
+        [Test] public void FourCameras_StandApartOverTheSlums_NotByTheZone_OnWalkableStreets()
         {
             var r = Hunt(); var cs = r.LibCameras;
-            Assert.AreEqual(FlTune.Cams, cs.Count); Assert.AreEqual(6, r.FlCamsTotal); Assert.AreEqual(6, r.FlCamsLeft);
+            Assert.AreEqual(FlTune.Cams, cs.Count); Assert.AreEqual(FlTune.Cams, r.FlCamsTotal); Assert.AreEqual(FlTune.Cams, r.FlCamsLeft);
             for (int i = 0; i < cs.Count; i++)
             {
                 float d = Plan(cs[i].X, cs[i].Z, r.LibX, r.LibZ);
@@ -144,7 +151,7 @@ namespace Hardlight.Tests
         [Test] public void TheSameSeed_PlacesTheCamerasAlike_ADifferentSeedMayNot()
         {
             var a = Hunt(77); var b = Hunt(77);
-            for (int i = 0; i < 6; i++) { Assert.AreEqual(a.LibCameras[i].X, b.LibCameras[i].X); Assert.AreEqual(a.LibCameras[i].Z, b.LibCameras[i].Z); }
+            for (int i = 0; i < FlTune.Cams; i++) { Assert.AreEqual(a.LibCameras[i].X, b.LibCameras[i].X); Assert.AreEqual(a.LibCameras[i].Z, b.LibCameras[i].Z); }
             Run(a, 5f); Run(b, 5f); Assert.AreEqual(a.StateHash(), b.StateHash(), "the hunt is deterministic");
         }
 
@@ -241,10 +248,11 @@ namespace Hardlight.Tests
         {
             var r = Hunt(); Run(r, 3f);
             float dx = r.Mechs[0].X, dz = r.Mechs[0].Z;
-            r.DevLibCamBreak(0, 0); r.DevLibCamBreak(1, 0); r.DevLibCamBreak(2, 0);
+            int first = FlTune.Cams - FlTune.SniperAtCamsLeft - 1;   // GDD-D267: 4 cameras: one more than the sniper count stands
+            for (int i = 0; i < first; i++) r.DevLibCamBreak(i, 0);
             var ev = Run(r, 0.3f);
-            Assert.AreEqual(3, r.FlCamsLeft); Assert.AreEqual(0, Count(ev, HlEv.FlSnipers), "not before two are left"); Assert.AreEqual(0, r.FlSnipersTotal);
-            r.DevLibCamBreak(3, 0); ev = Run(r, 0.3f);
+            Assert.AreEqual(FlTune.SniperAtCamsLeft + 1, r.FlCamsLeft); Assert.AreEqual(0, Count(ev, HlEv.FlSnipers), "not before two are left"); Assert.AreEqual(0, r.FlSnipersTotal);
+            r.DevLibCamBreak(first, 0); ev = Run(r, 0.3f);
             Assert.AreEqual(2, r.FlCamsLeft); Assert.AreEqual(1, Count(ev, HlEv.FlSnipers)); Assert.AreEqual(FlTune.Snipers, r.FlSnipersTotal);
             int n = 0;
             foreach (var e in r.Enemies)
@@ -263,7 +271,7 @@ namespace Hardlight.Tests
         [Test] public void TheHuntsSnipers_LiftOffUnpaid_WhenTheHuntIsCleared()
         {
             var r = Hunt(); Run(r, 2f);
-            for (int i = 0; i < 4; i++) r.DevLibCamBreak(i, 0);
+            for (int i = 0; i < FlTune.Cams - FlTune.SniperAtCamsLeft; i++) r.DevLibCamBreak(i, 0);
             Run(r, 0.3f); Assert.Greater(r.FlSnipersTotal, 0);
             r.DevLibCamBreak(-1, 0); KillPatrols(r); Run(r, 0.3f);
             Assert.AreEqual(FlPhase.Waves, r.FlPhase);
@@ -290,10 +298,10 @@ namespace Hardlight.Tests
 
         // ---- the hunt's end
 
-        [Test] public void FiveOfSixCameras_StartNoWaves_EvenWithEveryDroneDown()
+        [Test] public void AllButOneCamera_StartNoWaves_EvenWithEveryDroneDown()
         {
             var r = Hunt(); Run(r, 3f);
-            for (int i = 0; i < 5; i++) r.DevLibCamBreak(i, 0);
+            for (int i = 0; i < FlTune.Cams - 1; i++) r.DevLibCamBreak(i, 0);
             KillPatrols(r); Run(r, 1f);
             Assert.AreEqual(1, r.FlCamsLeft); Assert.AreEqual(0, r.FlDronesLeft);
             Assert.AreEqual(FlPhase.Hunt, r.FlPhase); Assert.IsFalse(r.LibStarted);
@@ -311,9 +319,9 @@ namespace Hardlight.Tests
         [Test] public void TheLastCameraAndTheLastDrone_ClearTheHunt_AndTheWavesStart()
         {
             var r = Hunt(); Run(r, 3f);
-            for (int i = 0; i < 5; i++) r.DevLibCamBreak(i, 0);
+            for (int i = 0; i < FlTune.Cams - 1; i++) r.DevLibCamBreak(i, 0);
             KillPatrols(r); Run(r, 0.1f);
-            r.DevLibCamBreak(5, 0);
+            r.DevLibCamBreak(FlTune.Cams - 1, 0);
             var ev = Run(r, 0.1f);
             Assert.AreEqual(FlPhase.Waves, r.FlPhase); Assert.IsFalse(r.FlPre);
             Assert.AreEqual(1, Count(ev, HlEv.FlHuntCleared)); Assert.AreEqual(1, Count(ev, HlEv.FlPhase, (int)FlPhase.Waves));

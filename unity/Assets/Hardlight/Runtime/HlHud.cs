@@ -271,6 +271,9 @@ namespace Hardlight.Runtime
             crosshair = Node(combatRoot, "Crosshair");
             crossRing = Img(crosshair, "Ring", ring, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             Img(crosshair, "Cross", cross, Color.white, Vector2.zero, new Vector2(96, 96), new Vector2(0.5f, 0.5f));
+            visCursor = Img(combatRoot, "VisionCursor", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));   // GDD-D267: the vision cursor
+            visDot = Img(visCursor.rectTransform, "Dot", null, PInk.Cyan, Vector2.zero, new Vector2(8, 8), new Vector2(0.5f, 0.5f));
+            visCursor.gameObject.SetActive(false);
             holdTrack = Img(crosshair, "HoldTrack", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
             holdRing = Img(crosshair, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
             holdRing.type = Image.Type.Filled; holdRing.fillMethod = Image.FillMethod.Radial360; holdRing.fillOrigin = (int)Image.Origin360.Top; holdRing.fillClockwise = true;
@@ -324,7 +327,8 @@ namespace Hardlight.Runtime
             pingCard = castCap[3]; pingRoot = pingCard.rectTransform; pingFill = castFill[3]; pingWord = castWord[3];
             abilCard = castCap[4]; abilRoot = abilCard.rectTransform; abilFill = castFill[4]; abilName = castWord[4]; castRow[4].gameObject.SetActive(false);
             // TAB at the end of the Bandwidth number: lights pink when a power is affordable, takes the GDD-D106 wiggle
-            tabCard = Cap("NetHint", "TAB", RowBw, 64f, out var tabFill, out tabKey); hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
+            tabCard = Cap("NetHint", KeyMap.KeyLabel(KeyMap.Current.Get(Act.Vision)).ToUpperInvariant(), RowBw, 64f, out var tabFill, out tabKey);   // GDD-D267: the vision key (Tab), where powers cast
+            hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
             tabFill.transform.parent.gameObject.SetActive(false); hintImg = tabCard; paperTint = CardIdle;
             Gate(0, heat.rectTransform.parent); Gate(0, heatLabel); Gate(0, heatNum);                     // GDD-D250: HEAT from JET AND DASH
             Gate(2, atb.rectTransform.parent);                                                              // the heavy's line from HEAVY
@@ -513,9 +517,10 @@ namespace Hardlight.Runtime
         {
             TipId? id = Ui.ControlHint.ScoutTip(r) ?? (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
             if (id == TipId.Netsight && Ui.ControlHint.ScoutTip(r) == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
-            var caps = id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
+            bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
+            var caps = camHint ? Ui.ControlHint.Camera : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
-            int sig = (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
+            int sig = camHint ? 99999 : (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
             if (sig != hintSig)
             {
                 hintSig = sig; hintClock = 0f;
@@ -525,17 +530,17 @@ namespace Hardlight.Runtime
                     bool on = i < caps.Length; hintCap[i].gameObject.SetActive(on);
                     if (!on) continue;
                     hintCap[i].rectTransform.anchoredPosition = new Vector2(x0 + i * (HintCapW + HintGap), 0f);
-                    hintKey[i].text = caps[i] == Ui.ControlHint.Cap.Netsight ? KeyMap.KeyLabel(KeyMap.Current.Get(Act.Netsight)).ToUpperInvariant() : Ui.ControlHint.Label(caps[i]);
+                    hintKey[i].text = caps[i] == Ui.ControlHint.Cap.Netsight ? KeyMap.KeyLabel(KeyMap.Current.Get(Act.Vision)).ToUpperInvariant() : Ui.ControlHint.Label(caps[i]);
                     bool mouse = caps[i] == Ui.ControlHint.Cap.Lmb || caps[i] == Ui.ControlHint.Cap.Rmb;
                     hintCap[i].color = mouse ? PInk.Pink : Color.white; hintKey[i].color = mouse ? Color.white : PInk.Ink0;
                     hintKey[i].fontSize = caps[i] == Ui.ControlHint.Cap.Space || caps[i] == Ui.ControlHint.Cap.Shift ? 15 : 20;
                 }
-                hintWords.text = Ui.ControlHint.Words(id.Value, tips.Jetted, tips.Dashed, tips.CanDash);
+                hintWords.text = camHint ? Ui.ControlHint.CameraWords : Ui.ControlHint.Words(id.Value, tips.Jetted, tips.Dashed, tips.CanDash);
             }
             if (!hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(true);
             hintClock += dt;
             float k = Feel.FeelSettings.Reduced ? 1f : 1f + 0.05f * Mathf.Sin(hintClock * 5f);   // a gentle breath; steady with reduced effects
-            hintIcons.localScale = Vector3.one * k * (id.Value == TipId.Netsight ? 1.6f : 1f);   // the Netsight hint is the big one
+            hintIcons.localScale = Vector3.one * k * (id == TipId.Netsight ? 1.6f : 1f);   // the Netsight hint is the big one
         }
         static readonly int[] revealBits = { Ui.TrainingReveal.Heat, Ui.TrainingReveal.Scrap, Ui.TrainingReveal.Heavy, Ui.TrainingReveal.Power };
         void Gate(int piece, Component c)
@@ -761,6 +766,7 @@ namespace Hardlight.Runtime
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
                     break;
                 case HlEv.CrateOpened: if (!krewQuiet) Toast($"Salvage crate: {ItemInfo.ItemName(e.B)}. Extract to keep it"); break;
+                case HlEv.NetsightOut: Toast(Ui.PlayerWords.BandwidthOut); chipShake = 0.3f; Feel.UiSfx.Play(Feel.Sfx.PowerBuzz, 0.6f, 0.7f); break;   // GDD-D267: the views shut
                 case HlEv.PowerDenied: if (e.A != localIdx) break; Toast(e.V >= 2 ? "Trace cooling down" : Ui.PlayerWords.NeedBandwidth); chipShake = 0.3f; break;
                 case HlEv.PowerCast: { var pw = (Power)e.B; var nm = NetsightView.Name(pw); Toast(nm.Substring(0, 1) + nm.Substring(1).ToLowerInvariant()); break; }
             }
@@ -1169,6 +1175,13 @@ namespace Hardlight.Runtime
 
         /// The runner sets it each frame: true draws the crosshair on Tick's aim point instead of the screen centre (HlInput.AimOffCentre).
         public bool CrosshairAtAim;
+        /// GDD-D267: Netsight vision is on (the runner sets these each frame): the crosshair gives way to the vision cursor at VisionScreen,
+        /// and each new DeniedShots count (a fire or heavy press in a Netsight view) plays the refusal: the cursor flashes red and shakes, a buzz, a toast.
+        public bool VisionOn; public Vector2 VisionScreen; public int DeniedShots;
+        int deniedSeen; float denyT;
+        Image visCursor, visDot;
+        public const float DenyTime = 0.35f;
+        public bool VisionCursorShown => visCursor != null && visCursor.gameObject.activeSelf;
         public void Tick(Raid r, int idx, Camera cam, Vector3 aim, bool autopilot, float alpha = 0)
         {
             localIdx = idx;
@@ -1270,7 +1283,7 @@ namespace Hardlight.Runtime
             bool any = false;
             for (int i = 0; i < Loadout.HandSize; i++)
             {
-                var pw = (Power)hand[i]; bool open = pw != Power.None;
+                var pw = (Power)hand[i]; bool open = pw != Power.None && !r.FlPowersHidden;   // GDD-D267: First Light shows no power until the hunt
                 int mk = open ? m.Loadout.NetMkOf(hand[i]) : 1; float cost = open ? Bandwidth.Cost(pw, mk, m.Stats.Uplink) : 0f;
                 bool lit = open && HudText.TickLit(bwv, cost); if (lit) any = true;
                 int sig = open ? 1000 + hand[i] * 8 + mk + (m.Stats.Uplink ? 500 : 0) : 0;
@@ -1309,7 +1322,8 @@ namespace Hardlight.Runtime
                 int ck = Mathf.RoundToInt(cost);
                 if (castShown[3] != ck) { castShown[3] = ck; pingWord.text = HudText.CastWords("TRACE", cost); castLayout = -1; }
                 castGroup[3].alpha = ready ? 1f : HudText.Dim;
-                if (!castOn[3]) { castOn[3] = true; castLayout = -1; }
+                bool tOn = !r.FlTraceHidden;   // GDD-D267: First Light shows Trace once Dz33 asks for it
+                if (castOn[3] != tOn) { castOn[3] = tOn; castLayout = -1; }
             }
             { // [Q] the shoulder (mortar, flash-vent), only when one is fitted; the cap fills with its cooldown (GDD HUD; canon shows none)
                 var ak = m.Stats.Active; bool has = ak != ActiveKind.None;
@@ -1348,8 +1362,31 @@ namespace Hardlight.Runtime
             wave.gameObject.SetActive(!mapOpen && !underBar && wave.text.Length > 0);          // the map's frame carries the wave and the hint strip
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
             TickPlate(r);
-            crosshair.gameObject.SetActive(!mapOpen);
+            crosshair.gameObject.SetActive(!mapOpen && !VisionOn);
+            TickVisionCursor(mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
+        }
+
+        // GDD-D267: the vision cursor, and the refusal when a weapon is pressed in a Netsight view (red flash, shake, buzz, toast)
+        void TickVisionCursor(bool mapOpen)
+        {
+            if (DeniedShots != deniedSeen)
+            {
+                bool fresh = DeniedShots > deniedSeen; deniedSeen = DeniedShots;
+                if (fresh) { denyT = DenyTime; Feel.UiSfx.Play(Feel.Sfx.Denied, 0.55f, 0.8f); Toast(Ui.PlayerWords.WeaponsOffline); chipShake = 0.3f; }
+            }
+            denyT = Mathf.Max(0f, denyT - Time.unscaledDeltaTime);
+            bool on = VisionOn && !mapOpen;
+            if (visCursor.gameObject.activeSelf != on) visCursor.gameObject.SetActive(on);
+            if (!on) return;
+            var canvasRt = (RectTransform)transform;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, VisionScreen, null, out var p)) return;
+            float k = denyT / DenyTime;
+            float shake = Feel.FeelSettings.Reduced ? 0f : Mathf.Sin(Time.unscaledTime * 90f) * 10f * k;
+            visCursor.rectTransform.anchoredPosition = p + new Vector2(shake, 0f);
+            visCursor.rectTransform.localScale = Vector3.one * (1f + 0.35f * k);
+            var col = Color.Lerp(PInk.Cyan, new Color(1f, 0.2f, 0.25f), k);
+            visCursor.color = col; visDot.color = col;
         }
 
         long beatKey = long.MinValue; string beatLine;
@@ -1534,7 +1571,7 @@ namespace Hardlight.Runtime
             float traceCost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink);
             var view = new NudgeView
             {
-                Playing = playing && KeysLive, InMap = m.InMap, Moved = moved, EnemyInView = tipEnemyInView,
+                Playing = playing && KeysLive, InMap = m.InNet, FirstLight = r.FlOn, Moved = moved, EnemyInView = tipEnemyInView,
                 TraceReady = m.PingCd <= 0 && m.Bw.Value + 1e-4f >= traceCost, CanCast = tipCanCast, Beaming = m.Beaming,
                 Training = r.TutActive,   // GDD-D213 (5)
                 Quiet = TipNudges.QuietFor(r), Bandwidth = m.Bw.Value,   // P2 (GF-7, DP-10)

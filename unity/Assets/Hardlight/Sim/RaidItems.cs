@@ -252,7 +252,7 @@ namespace Hardlight.Sim
             bool yanking = p.WinchYankT > 0;
             if (yanking) p.WinchYankT -= dt;
             p.WinchT -= dt;
-            if (p.Braced) { press = false; p.WinchHeld = false; }   // EX-1 (build), R3-3: an open map keeps the latch and its clock, pulses nothing and cancels a held press
+            if (p.InNet) { press = false; p.WinchHeld = false; }   // EX-1 (build), R3-3: an open map keeps the latch and its clock, pulses nothing and cancels a held press
             Enemy t = p.WinchOn == 2 ? null : winchTarget(p);
             if (p.WinchOn != 2)
             {

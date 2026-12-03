@@ -259,7 +259,7 @@ namespace Hardlight.Tests.QA
             Brain.Ctx = new QaFlairCtx { NoDash = atSpot, NoJet = atSpot, NoBrace = atSpot };
             var oi = opt.Next(r);
             if (r.Choosing) return oi;
-            if (oi.Has(PilotInput.Netsight)) return oi;          // mid-cast: braced in the map (the gate said it was safe to open)
+            if (oi.InVision) return oi;          // mid-cast: braced in the map (the gate said it was safe to open)
             var m = mv.Next(r);
             byte b = (byte)(oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)); b |= m.Buttons;
             var o = PilotInput.Make(m.Mx, m.Mz, oi.AimXf, oi.AimYf, oi.AimZf, b);

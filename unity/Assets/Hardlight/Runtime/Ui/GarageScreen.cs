@@ -43,10 +43,10 @@ namespace Hardlight.Runtime.Ui
         HlUi.Bar[] bars; Text[] signs; Text bank, hint, dropNote, msg, line, codeText, handHint, costLine;
         Button action, upgrade, repair, drop, back, saveCode; Text netMsg, opStatus; Image opStatusBack;
         readonly Button[] crewTabs = new Button[TabCount];
-        static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping };
+        static readonly int[] NetCards = { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply };   // Trace is every pilot's default, not a choice: it lives on the left R tile
         readonly Button[] powerCards = new Button[NetCards.Length]; int handSlot, netSel = NetsightRules.Blackout; Button netUpgrade;
         readonly Text[] cardKey = new Text[NetCards.Length], cardName = new Text[NetCards.Length], cardSub = new Text[NetCards.Length], cardDesc = new Text[NetCards.Length];
-        readonly Image[] cardRim = new Image[NetCards.Length], cardCap = new Image[NetCards.Length];
+        readonly Image[] cardRim = new Image[NetCards.Length], cardCap = new Image[NetCards.Length], cardEq = new Image[NetCards.Length];   // cardEq: the EQUIPPED pill
         Image hintBack; RectTransform handPanel, listContent; ScrollRect list; RawImage plate;
         public RectTransform Panel { get; private set; }            // the PARTS shelf (the juicer slides it up on a tab change)
         public RectTransform PowersHolo => handPanel;              // the POWERS holo (the juicer flickers it in)
@@ -67,9 +67,11 @@ namespace Hardlight.Runtime.Ui
         public Button ActionButton => action;
         public Button UpgradeButton => upgrade;
         public Button RepairButton => repair;
-        public Button PowerCard(int power) => powerCards[Array.IndexOf(NetCards, power)];
-        public string PowerKey(int power) => cardKey[Array.IndexOf(NetCards, power)].text;
-        public string PowerSub(int power) => cardSub[Array.IndexOf(NetCards, power)].text;
+        public Button PowerCard(int power) { int i = Array.IndexOf(NetCards, power); return i < 0 ? null : powerCards[i]; }   // null for Trace: it is not in the list
+        public string PowerKey(int power) => power == NetsightRules.Ping ? "R" : cardKey[Array.IndexOf(NetCards, power)].text;
+        public string PowerSub(int power) => power == NetsightRules.Ping ? slotSub[PowerSlotCount - 1].text : cardSub[Array.IndexOf(NetCards, power)].text;
+        /// Whether the power's card carries the EQUIPPED pill (Trace is always on R and has no card).
+        public bool PowerEquippedShown(int power) { int i = Array.IndexOf(NetCards, power); return i >= 0 && cardEq[i].gameObject.activeSelf; }
         public RawImage PlateImage => plate;
         bool copied;                                               // SAVE CODE says COPIED until the code changes (S3 review S2)
         Text devChip;
@@ -678,7 +680,7 @@ namespace Hardlight.Runtime.Ui
         public string PowerSlotSub(int i) => slotSub[i].text;
         /// The picked slot tile: 0 to 2 for 1 to 3, 3 for R.
         public int PowerSlotSelected => slotSel;
-        public string PowerDescText(int power) => cardDesc[Array.IndexOf(NetCards, power)].text;
+        public string PowerDescText(int power) => power == NetsightRules.Ping ? PowerDesc(power) : cardDesc[Array.IndexOf(NetCards, power)].text;
 
         void BuildHolo(RectTransform root)
         {
@@ -691,7 +693,7 @@ namespace Hardlight.Runtime.Ui
             {
                 int pw = NetCards[i];
                 var b = HlUi.Button(handPanel, "", new Vector2(0, PowTop - PowH / 2 - i * PowStep), new Vector2(PowW, PowH), new Color(0.05f, 0.22f, 0.27f, 0.72f), () => PickPower(pw), MinText, false);
-                b.name = pw == NetsightRules.Ping ? "Trace card" : "Power card " + i;
+                b.name = "Power card " + i;
                 b.GetComponentInChildren<Text>().text = "";
                 cardRim[i] = HlUi.Img(b.transform, "Rim", HlUi.Border, HoloRim, Vector2.zero, new Vector2(PowW, PowH), Mid);
                 cardCap[i] = HlUi.Img(b.transform, "Key", HlUi.Panel, Color.white, new Vector2(-PowW / 2 + 32, 28), new Vector2(40, 40), Mid);
@@ -703,6 +705,9 @@ namespace Hardlight.Runtime.Ui
                 cardSub[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 cardDesc[i] = HlUi.Label(b.transform, PowerDesc(pw), MinText, PInk.Hex("e6fbff"), new Vector2(0, -22), new Vector2(PowW - 28, 60), TextAnchor.UpperLeft);
                 cardDesc[i].lineSpacing = 0.86f;
+                cardEq[i] = HlUi.Img(b.transform, "Equipped", HlUi.Panel, PInk.Pink, new Vector2(40, 28), new Vector2(124, 30), Mid); cardEq[i].raycastTarget = false;
+                HlUi.Label(cardEq[i].rectTransform, "EQUIPPED", MinText, HlUi.Ink0, Vector2.zero, new Vector2(122, 28), TextAnchor.MiddleCenter, true).raycastTarget = false;
+                cardEq[i].gameObject.SetActive(false);
                 powerCards[i] = b;
             }
             float by = PowTop - NetCards.Length * PowStep;   // the foot: what is picked, its upgrade, the hint, a refusal
@@ -1057,8 +1062,6 @@ namespace Hardlight.Runtime.Ui
         {
             var c = game.Campaign; var save = c.Save; netSel = power; netMsg.text = "";
             if (power == NetsightRules.Supply) SeenNew(CampaignSave.NewSupply);
-            if (power == NetsightRules.Ping) slotSel = PowerSlotCount - 1;
-            else
             {
                 if (!Loadout.HandValid(save.Hand)) save.Hand = Loadout.MigrateHand(save.Hand);
                 int to = Mathf.Clamp(handSlot, 0, Mathf.Max(0, save.HandOpen - 1));
@@ -1069,10 +1072,18 @@ namespace Hardlight.Runtime.Ui
                 {
                     if (to == 2) SeenNew(CampaignSave.NewSlot3);
                     string err = c.SetHand(to, power);
-                    if (err == null) { handSlot = to; slotSel = to; game.Save(save); } else netMsg.text = err;
+                    if (err == null) { handSlot = slotSel = NextEmptySlot(save.Hand, save.HandOpen, to); game.Save(save); } else netMsg.text = err;   // kr0 2026-12-03: on to the next empty slot
                 }
             }
             ShowHand();
+        }
+
+        /// kr0 2026-12-03: after a power goes into slot <paramref name="filled"/>, the pick moves on to the next empty open slot (after it, wrapping);
+        /// with none empty it stays on the slot just filled.
+        public static int NextEmptySlot(byte[] hand, int open, int filled)
+        {
+            for (int d = 1; d < open; d++) { int k = (filled + d) % open; if (hand[k] == 0) return k; }
+            return filled;
         }
 
         /// A click on a slot tile on the left: slots 1 to 3 become the one the next power goes into (and select the power in it); R selects Trace.
@@ -1123,12 +1134,13 @@ namespace Hardlight.Runtime.Ui
             bool uplink = c.FittedIn(Slot.Shoulder) == "uplink";
             for (int i = 0; i < powerCards.Length; i++)
             {
-                int id = NetCards[i]; int mk = c.NetMkOf(id); bool unlocked = id == NetsightRules.Ping || c.NetUnlocked(id);
-                string key = KeyFor(id, hand, save.HandOpen); bool slotted = key.Length > 0 && id != NetsightRules.Ping;
+                int id = NetCards[i]; int mk = c.NetMkOf(id); bool unlocked = c.NetUnlocked(id);
+                string key = KeyFor(id, hand, save.HandOpen); bool slotted = key.Length > 0;
+                cardEq[i].gameObject.SetActive(slotted);   // kr0 2026-12-03: a power already in a slot says EQUIPPED
                 bool isNew = id == NetsightRules.Supply && SalvageRules.IsNew(save, CampaignSave.NewSupply);
                 cardKey[i].text = key; cardCap[i].gameObject.SetActive(false);
-                cardName[i].text = (id == NetsightRules.Ping ? "TRACE" : NetsightView.Name((Power)id).ToUpperInvariant()) + (isNew ? $" {Brand.PinkTag}NEW</color>" : "");
-                int at = Array.IndexOf(hand, (byte)id); bool elsewhere = id != NetsightRules.Ping && at >= 0 && at < save.HandOpen && at != slotSel;   // b811d079: in another slot, greyed
+                cardName[i].text = NetsightView.Name((Power)id).ToUpperInvariant() + (isNew ? $" {Brand.PinkTag}NEW</color>" : "");
+                int at = Array.IndexOf(hand, (byte)id); bool elsewhere = at >= 0 && at < save.HandOpen && at != slotSel;   // b811d079: in another slot, greyed
                 cardName[i].color = unlocked && !elsewhere ? Color.white : PInk.Hex("8aa6ad");
                 cardSub[i].text = SubFor(id, unlocked, mk, uplink);   // the key cap already says which slot holds it
                 cardRim[i].color = id == netSel ? Color.white : slotted ? PInk.Pink : unlocked ? HoloRim : PInk.Hex("4f7d86");

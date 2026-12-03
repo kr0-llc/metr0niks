@@ -21,13 +21,16 @@ namespace Hardlight.Runtime
         // The drone orb is government red (QA UX-1): at HDR x3 bloom washed the emission to pastel pink (#fec5d3, the crew colour). Now a dark red core
         // under an emission of only x1.3, so the bloom keeps it red; the net colour stays the red too.
         public const float OrbHdr = 1.3f;
-        public static readonly Color OrbCore = Feel.HlPalette.GovRedDeep, OrbEmission = Feel.HlPalette.GovGlow * OrbHdr;
+        // Properties, not static readonly fields (2026-12-03): the colour-vision mapping reads PlayerPrefs, which Unity refuses inside this MonoBehaviour's static initializer (it ran in AddComponent and read Off for the whole session), so the palette is read when the colour is used.
+        public static Color OrbCore => Feel.HlPalette.GovRedDeep;
+        public static Color OrbEmission => Feel.HlPalette.GovGlow * OrbHdr;
         // DP-19 (deep playtest 2026-11-30: sampled #fd83aa at night): x1.3 still met the night bloom (threshold 1.1, knee from 0.55, tint d8d0ff), and
         // the lavender bloom on a clipped red read crew pink. `look orbred`: the canon State red (e0283c) at OrbGain, its linear peak under OrbPeakMax,
         // a darker core, and a hard red fresnel rim (HlInkLit _SkinRim in _SkinTag) for the ink edge; so the orb never feeds the bloom and stays red.
         // The glow leans a few degrees warm of e0283c (green a touch over blue): the night haze and grade add a lavender lift after the material
         // (capture 2026-11-30: e0283c read #ff5875, hue 350), so a warm source lands nearer the State red than the canon hex itself.
-        public static readonly Color OrbInk = Feel.HlPalette.Hex("e0283c"), OrbGlow = Feel.HlPalette.Hex("f0281e"), OrbCoreRed = Feel.HlPalette.GovRedDeep * 0.5f;
+        public static readonly Color OrbInk = Feel.HlPalette.Hex("e0283c"), OrbGlow = Feel.HlPalette.Hex("f0281e");
+        public static Color OrbCoreRed => Feel.HlPalette.GovRedDeep * 0.5f;
         public const float OrbGain = 0.92f, OrbRim = 0.3f, OrbPeakMax = 0.8f;
         /// The orb's emission (gamma-space colour, as SetColor takes it): State red under the bloom knee with `look orbred`, else the old x1.3 glow.
         public static Color OrbEmissionFor(bool red) { if (!red) return OrbEmission; var c = OrbGlow * OrbGain; c.a = 1f; return c; }
@@ -659,6 +662,8 @@ namespace Hardlight.Runtime
         public static void ResetLens() => LensAt = new Vector3(0f, -1e6f, 0f);
         /// The district's grid while the street lens is on (null in Netsight, the free camera and photo mode): an enemy behind a block is not drawn (EnemyCover).
         public static Hardlight.Gen.VoxelGrid CoverGrid;
+        /// The cover rule is on (the dev console's `cover off` shows enemies through cover: a switch to tell a cover-hide from other vanishing, kr0 report 905b9c98).
+        public static bool CoverOn = true;
         bool coverHid;
         /// kr0 2026-12-01 (cae739d3, again 2026-12-02 03:23Z: "the elite still disappears"): an Elite or a boss is a threat the pilot must always see, so
         /// the cover rule (an enemy behind a block is not drawn) never hides them; the drones, walkers and the rest still hide.

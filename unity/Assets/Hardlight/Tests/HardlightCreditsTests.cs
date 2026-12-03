@@ -91,16 +91,30 @@ namespace Hardlight.Tests
             Assert.Greater(CreditsScreen.RollY(CreditsScreen.RollTime) - CreditsScreen.RollHeight / 2f, 539f, "ends above the top");
         }
 
-        [Test] public void ASkip_LandsOnTheCard()
+        [Test] public void TheRollEnd_LandsOnTheCard_WithTheContinuePrompt()
         {
             var s = CreditsScreen.Roll(Game(new Campaign(CampaignSave.NewCampaign(11))));
             Assert.IsFalse(s.OnCard); Assert.IsFalse(s.Card.gameObject.activeSelf);
-            Assert.IsTrue(CreditsScreen.Up(g), "HlGame's Esc skips it, not the map");
-            s.Skip();
+            Assert.IsTrue(CreditsScreen.Up(g), "HlGame's Esc leaves the map alone");
+            s.Finish();
             Assert.IsTrue(s.OnCard); Assert.IsTrue(s.Card.gameObject.activeSelf); Assert.IsFalse(s.Scroll.gameObject.activeSelf);
             var words = new System.Collections.Generic.List<string>(); foreach (var t in s.Card.GetComponentsInChildren<Text>(true)) words.Add(t.text);
-            CollectionAssert.Contains(words, CreditsScreen.TakenHead); CollectionAssert.Contains(words, CreditsScreen.FeedbackAsk);
+            CollectionAssert.Contains(words, CreditsScreen.ContinuePrompt); CollectionAssert.Contains(words, CreditsScreen.TakenHead); CollectionAssert.Contains(words, CreditsScreen.FeedbackAsk);
             StringAssert.Contains("?", CreditsScreen.FeedbackAsk);
+        }
+
+        // kr0 report 7f3a5738: no skipping the credits, a solid dark ground, the continue prompt is the only way out
+        [Test] public void TheRoll_CannotBeSkipped_NorLeftEarly_AndHasASolidDarkGround()
+        {
+            var s = CreditsScreen.Roll(Game(new Campaign(CampaignSave.NewCampaign(11))));
+            s.PressContinue();
+            Assert.IsTrue(s.gameObject.activeSelf, "CONTINUE does nothing while the roll rolls");
+            Assert.IsFalse(s.OnCard);
+            var dim = s.transform.Find("Credits/Dim").GetComponent<Image>();
+            Assert.AreEqual(1f, dim.color.a, "solid");
+            Assert.Less(dim.color.r + dim.color.g + dim.color.b, 0.3f, "dark");
+            Assert.AreEqual(0, dim.GetComponent<Button>().onClick.GetPersistentEventCount());
+            Assert.AreEqual("PRESS ENTER TO CONTINUE", CreditsScreen.ContinuePrompt);
         }
 
         [Test] public void Continue_ClosesTheCard_AndSelectsTheFoundryBelt()
@@ -108,7 +122,7 @@ namespace Hardlight.Tests
             var game = Game(new Campaign(CampaignSave.NewCampaign(11))); game.Campaign.Progress.Take(Ops.FirstLight);
             var map = CityMapScreen.Create(game); map.Show(true);
             map.Select(Ops.FirstLight);
-            var s = CreditsScreen.Roll(game); s.Skip(); s.ContinueButton.onClick.Invoke();
+            var s = CreditsScreen.Roll(game); s.Finish(); s.ContinueButton.onClick.Invoke();
             Assert.IsFalse(s.gameObject.activeSelf);
             Assert.AreEqual(Ops.FirstLight + 1, map.Selected, "CONTINUE selects the Foundry Belt");
         }
@@ -119,7 +133,7 @@ namespace Hardlight.Tests
             try
             {
                 CreditsScreen.OpenForm = x => opened = x;
-                var s = CreditsScreen.Roll(Game(new Campaign(CampaignSave.NewCampaign(11)))); s.Skip();
+                var s = CreditsScreen.Roll(Game(new Campaign(CampaignSave.NewCampaign(11)))); s.Finish();
                 s.FeedbackButton.onClick.Invoke();
                 Assert.AreSame(g, opened);
                 Assert.IsTrue(s.gameObject.activeSelf, "the card stays under the form");

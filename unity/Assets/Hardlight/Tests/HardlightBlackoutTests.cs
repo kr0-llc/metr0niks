@@ -22,7 +22,7 @@ namespace Hardlight.Tests
         static void Cast(Raid r, float x, float z)
         {
             var m = r.Mechs[0]; r.Mechs[0].Bw.Value = 100;
-            r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, x, m.Y, z) });
+            r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, x, m.Y, z) });
             r.Step(new[] { Idle(m) });
         }
 
@@ -367,7 +367,7 @@ namespace Hardlight.Tests
                 {
                     var inp = Idle(m);
                     if (i % 7 == 0) inp = Idle(m, PilotInput.Fire);
-                    if (i == 600) { r.Mechs[0].Bw.Value = 100; inp = Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z); }
+                    if (i == 600) { r.Mechs[0].Bw.Value = 100; inp = Idle(m).WithVision(true).WithSlot(1, m.X + 10, m.Y, m.Z); }
                     r.Step(new[] { inp });
                 }
                 return r.StateHash();
@@ -420,7 +420,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(2, (int)Power.Retired2); Assert.AreEqual(0f, Bandwidth.Cost(Power.Retired2, 1));
             var r = Quiet(); var m = r.Mechs[0]; r.Mechs[0].Bw.Value = 50;
             m.Loadout.Hand = new byte[] { 2, 4, 5 };            // forced past the checks: the sim migrates the hand before it casts
-            r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z) });
+            r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, m.X + 10, m.Y, m.Z) });
             foreach (var e in r.Events) if (e.Type == HlEv.PowerCast) Assert.AreNotEqual(2, e.B, "id 2 is never cast");
             // the hand {2,4,5} is invalid now (id 2 is retired, Supply is locked), so the sim falls back to the default hand and slot 1 may cast Blackout: that is not id 2
             Assert.IsNull(typeof(Chunk).GetField("Marked"), "chunks carry no mark");

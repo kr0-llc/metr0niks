@@ -45,7 +45,7 @@ namespace Hardlight.Tests.QA
             lastCharge = r.Charge; lastDist = dc;
             var oi = opt.Next(r);
             if (r.Choosing) return oi;
-            if (oi.Has(PilotInput.Netsight)) return oi;
+            if (oi.InVision) return oi;
             var m = mv.Next(r);
             byte b = (byte)(oi.Buttons & ~(PilotInput.Dash | PilotInput.Jet)); b |= m.Buttons;
             var o = PilotInput.Make(m.Mx, m.Mz, oi.AimXf, oi.AimYf, oi.AimZf, b);

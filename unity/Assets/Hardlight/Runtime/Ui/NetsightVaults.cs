@@ -142,7 +142,9 @@ namespace Hardlight.Runtime.Ui
             {
                 var c = cs[i]; var k = cams[i];
                 var v = c.Vault >= 0 && c.Vault < nv ? vs[c.Vault] : null;
-                bool onCam = screen.ProjectPoint(new Vector3(c.X, c.Y, c.Z), out var pc);
+                float camSeen = TraceIntel.Alpha(TraceIntel.Kind.Camera, i);   // GDD-D267: only once traced, fading
+                Vector2 pc = default;
+                bool onCam = camSeen > 0f && screen.ProjectPoint(new Vector3(c.X, c.Y, c.Z), out pc);
                 Vector2 pd = default;
                 bool onDoor = v != null && screen.ProjectPoint(DoorPoint(v), out pd);
                 bool live = LineLive(c.Broken, v != null && v.Cracked, sealedAll);
@@ -150,10 +152,10 @@ namespace Hardlight.Runtime.Ui
                 if (onCam)
                 {
                     k.Dot.rectTransform.anchoredPosition = pc;
-                    k.Dot.color = c.Broken ? Grey : CamRed;
+                    var dc = c.Broken ? Grey : CamRed; dc.a *= camSeen; k.Dot.color = dc;
                     k.Dot.rectTransform.sizeDelta = Vector2.one * (c.Broken ? CamSize * 0.75f : CamSize);
                 }
-                bool line = onCam && onDoor;
+                bool line = onCam && onDoor && TraceIntel.Shown(TraceIntel.Kind.Vault, c.Vault);
                 Set(k.Line.gameObject, line);
                 if (line)
                 {
@@ -176,14 +178,16 @@ namespace Hardlight.Runtime.Ui
             {
                 var v = vs[i]; var b = boxes[i];
                 bool shut = !v.Cracked && !sealedAll;
-                bool on = screen.ProjectPoint(DoorPoint(v), out var p);
+                float seen = TraceIntel.Alpha(TraceIntel.Kind.Vault, i);   // GDD-D267: a vault shows once traced, fading
+                Vector2 p = default;
+                bool on = seen > 0f && screen.ProjectPoint(DoorPoint(v), out p);
                 Set(b.Rt.gameObject, on);
                 float age = now - PulseStart;
                 bool pulse = i == PulseVault && shut && age >= 0f && age < PulseTime;
-                DrawEdge(edges[i], shut && (!on || !Inside(p, size)), v, me, pulse, age, calm, size);
+                DrawEdge(edges[i], seen > 0f && shut && (!on || !Inside(p, size)), v, me, pulse, age, calm, size);
                 if (!on) continue;
                 b.Rt.anchoredPosition = p;
-                var col = shut ? Amber : Grey;
+                var col = shut ? Amber : Grey; col.a *= seen;
                 b.Icon.color = col; b.Slot.color = v.Cracked ? new Color(0.25f, 0.24f, 0.28f) : NetsightScreen.Ink;
                 b.Slot.rectTransform.localRotation = Quaternion.Euler(0, 0, v.Cracked ? 28f : 0f);   // the door hangs open
                 var word = WordFor(v.Cracked, sealedAll);
@@ -215,10 +219,12 @@ namespace Hardlight.Runtime.Ui
                 Vector2 q = default;
                 // kr0 2026-12-02: in First Light a broken camera stays on the map, dimmed and small, so the pilot counts what is left (the strip says 3/6)
                 bool broken = i < ls.Count && ls[i].Broken;
-                bool on = i < ls.Count && (!broken || FirstLightCams(raid)) && !raid.Liberated && raid.LibCamsOnMap && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
+                float seen = TraceIntel.Alpha(TraceIntel.Kind.LibCamera, i);   // GDD-D267: only once traced, fading
+                bool on = i < ls.Count && seen > 0f && (!broken || FirstLightCams(raid)) && !raid.Liberated && raid.LibCamsOnMap && screen.ProjectPoint(new Vector3(ls[i].X, ls[i].Y, ls[i].Z), out q);
                 Set(libDots[i].gameObject, on);
                 if (!on) continue;
-                libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = broken ? Grey : CamRed; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * (broken ? 0.9f : 1.25f);
+                var lc = broken ? Grey : CamRed; lc.a *= seen;
+                libDots[i].rectTransform.anchoredPosition = q; libDots[i].color = lc; libDots[i].rectTransform.sizeDelta = Vector2.one * CamSize * (broken ? 0.9f : 1.25f);
             }
         }
 

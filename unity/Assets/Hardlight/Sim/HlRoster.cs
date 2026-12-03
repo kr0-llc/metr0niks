@@ -71,7 +71,7 @@ namespace Hardlight.Sim
         public const float BossSlamTell = 1.3f, BossSlamEvery = 6f, BossSlamReach = 30f, BossSlamMechRange = 28f, BossStompR = 10f, BossStompDmg = 26f;   // kr0 2026-11-18: slam every 6 s (was 8), stomp 26 within 10 m (was 18 within 9)
         public const float BossWeakTime = 3.0f /* GDD-D147: was 4.5 */, BossWeakMul = 2f, BossOutsideMul = 0.6f;   // outside the windows the boss takes x0.6: the weak points are the main route           // after a slam: weak points open, hits count double and ignore armour
         public const float BossRoar = 1.0f, BossSwarmEvery = 12f;   // kr0 2026-11-18: a swarm every 12 s (was 15), 6 ticks (was 5)
-        public const int BossSwarmSize = 6, BossSwarmMax = 8;
+        public const int BossSwarmSize = 4, BossSwarmMax = 5;   // kr0 report 6948eb75 (2026-12-03: "the juggernaut spawns too many ticks"): 4 ticks a swarm and at most 5 alive (was 6 and 8)
         public const float BossEnrageSpeed = 1.25f, BossEnrageCooldown = 0.5f;   // multipliers in phase 3 (kr0 2026-11-18: cooldown x0.5, was x0.6; the speed stays, so a careful pilot is still never run down)
         public const int BossScrapMin = 18, BossScrapMax = 22;
         public const float BossScrapMul = 2f;
@@ -174,7 +174,7 @@ namespace Hardlight.Sim
         // (CallEveryRage enraged), at most CallMax of its drones alive. Called (EX-2, EX-3): no scrap, no Bandwidth, no kill stats, no Perfect or
         // Tandem pay; they fall with it, and it may grab and throw them.
         public const float CallTell = 1.0f, CallFirst = 8f, CallEvery = 16f, CallEveryRage = 11f, CallLo = 20f, CallHi = 30f;
-        public const int CallSize = 2, CallMax = 4;
+        public const int CallSize = 2, CallMax = 3;   // kr0 report 6948eb75 ("reduce the number of drones also"): at most 3 called drones alive (was 4)
         public const int ChainPhase = 2;                       // the charge chains into the ground smash from this phase (was enraged only)
         public const float CampWaitMul = 2f;                   // against a camping mech its hurl, leap and smash waits run this many times as fast
 

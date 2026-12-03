@@ -621,9 +621,9 @@
       "id": "bark.fl-scout",
       "note": "kr0 2026-12-02: First Light, the training is done and the SCOUT phase opens: send the pilot to Netsight to see the State's cameras; one line, no key names; once a raid; lore-writer to polish",
       "variants": [
-        "Street is ours. Open Netsight. Every State camera in the slums lights up.",
-        "Open Netsight. The State has eyes all over this neighbourhood.",
-        "Look at the map. You will see every camera they have out here."
+        "Street is ours. Switch on Netsight and look at the grid.",
+        "Switch on Netsight. The State has eyes all over this neighbourhood.",
+        "Netsight on. Let's see what the State has out here."
       ],
       "lore": [
         "char.dz33",
@@ -635,9 +635,23 @@
       "speaker": "dz33",
       "proposed": true,
       "id": "bark.fl-cams",
-      "note": "kr0 2026-12-02, his exact words: the first Netsight look in First Light, the six cameras lit on the map; once a raid",
+      "note": "kr0 2026-12-03 (GDD-D267), his exact words: Netsight vision first on in First Light's scout; the Trace key shows; once a raid",
       "variants": [
-        "There they are! Leave Netsight and get going!"
+        "Use Trace to find the cameras!"
+      ],
+      "lore": [
+        "char.dz33",
+        "faction.government"
+      ]
+    },
+    {
+      "event": "FlBandwidth",
+      "speaker": "dz33",
+      "proposed": true,
+      "id": "bark.fl-bandwidth",
+      "note": "kr0 2026-12-03 (GDD-D267), his exact words: the pilot traced the cameras in First Light's scout; once a raid",
+      "variants": [
+        "Don't hog the bandwidth. Netsight isn't free!"
       ],
       "lore": [
         "char.dz33",

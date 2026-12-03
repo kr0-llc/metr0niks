@@ -169,7 +169,7 @@ namespace Hardlight.Runtime.Feel
                     if (b.Fizzle >= PodWatch.FizzleTime) { Release(b, i); continue; }
                 }
                 Draw(b, dist, PodWatch.GroundMetres(from, b.Pos), shown, reduced);
-                if (shown && b.Fizzle < 0 && ptAt.Count < MaxPointers)
+                if (shown && b.Fizzle < 0 && ptAt.Count < MaxPointers && (!b.Landed || TraceIntel.Shown(TraceIntel.Kind.Pod, b.Id)))   // GDD-D267: a lying pod's arrow only once traced
                 {
                     var sp = cam.WorldToScreenPoint(b.Pos + Vector3.up * 3f);
                     if (PodWatch.EdgeArrow(sp, Screen.width, Screen.height, PodWatch.ArrowMargin * Screen.height / 1080f, keep, out var pos, out float ang))

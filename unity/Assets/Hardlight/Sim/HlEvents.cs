@@ -291,7 +291,10 @@ namespace Hardlight.Sim
         FlPhase,         // First Light enters a phase: A the new phase (FlPhase: 0 Training, 1 Scout, 2 Hunt, 3 Waves, 4 Extract), B the one before it (the first Training event has B = A); X..Z the zone's centre; V the cameras placed (FlCamsTotal, 6). Scout: Dz33 says "check Netsight"; Hunt: the patrol drones drop (their EnemySpawn events follow)
         FlHuntCleared,   // once: every State camera is broken and every patrol drone down: A cameras (6), B patrol drones dropped (4); X..Z the zone's centre. FlPhase Waves follows the same tick
         FlSnipers,       // once: two State cameras are left in the hunt and snipers drop in: A snipers landed, B cameras left (2); X..Z the first sniper (kr0 2026-12-02: Spooky J warns)
-        FlNetsightOpened, // once: First Light's SCOUT, the first pilot opened Netsight: A the cameras that light up on the map (6); X..Z the zone's centre. Dz33: "There they are! Leave Netsight and get going!" (kr0 2026-12-02)
+        FlNetsightOpened, // once: First Light's SCOUT, the first pilot opened Netsight: A the cameras that light up on the map (6); X..Z the zone's centre. Dz33: "There they are! Leave Netsight and get going!" (kr0 2026-12-02); GDD-D267: the first pilot turned Netsight vision on. Dz33: "Use Trace to find the cameras!" and the Trace key shows
+        // ---- Netsight redesign (GDD-D267); appended, never renumber
+        NetsightOut,     // a pilot's Bandwidth ran dry with a Netsight view open: both views close until the pilot lets go of them. A the pilot; X..Z the mech
+        FlTraced,        // once: First Light's SCOUT, a pilot's Trace (in vision) revealed the cameras: A the pilot, B cameras (6); X..Z the mech. Dz33: "Don't hog the bandwidth. Netsight isn't free!"
     }
 
     public struct HlEvent

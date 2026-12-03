@@ -486,20 +486,22 @@ namespace Hardlight.Runtime.Ui
             foreach (var e in raid.Enemies)
             {
                 if (look || !e.Alive || !OnTheMap(e)) continue;
+                float seen = e.Kind == EnemyKind.Boss ? 1f : TraceIntel.Alpha(TraceIntel.Kind.Enemy, e.Id);   // GDD-D267: only what Trace revealed, fading
+                if (seen <= 0f) continue;
                 var mk = Get(foes, k++, e.Id, now);
                 int kind = (int)e.Kind;      // 0 drone, 1 walker; the roster packs add 2 sniper, 3 tick, 4 bulwark, 5 boss (read by number so this view does not need them to build)
                 bool heavy = kind == 1 || kind == 2 || kind == 4 || kind == 5, roster = kind >= 2;
                 float size = kind == 5 ? 66f : heavy ? (e.Elite ? 56f : 46f) : kind == 3 ? 30f : 38f;
-                var tint = e.Ping > 0 ? MarkAmber : EnemyRed;
+                var tint = e.Ping > 0 ? MarkAmber : EnemyRed; tint.a *= seen;
                 if (e.Marked) size *= 1f + 0.12f * Mathf.Sin(now * 10f);
                 Place(mk, new Vector3(e.X, e.CentreY + 3f, e.Z), size, tint, now, e.Head);
                 mk.Icon.sprite = heavy ? NetsightArt.Walker() : NetsightArt.Drone();
                 if (e.Ping > 0) { mk.Ring.gameObject.SetActive(true); mk.Ring.color = MarkAmber; mk.Ring.rectTransform.sizeDelta = Vector2.one * (size + 22f); mk.Ring.rectTransform.localRotation = Quaternion.Euler(0, 0, now * 40f); }
                 if (e.Elite) { mk.Crown.gameObject.SetActive(true); mk.Crown.rectTransform.anchoredPosition = new Vector2(0, size * 0.5f + 8f); }
-                if (e.Elite || e.Ping > 0 || roster)
+                if (kind == 5)   // kr0 2026-12-03: no kind words over mobs (the icon and colour say it); only the boss keeps its name
                 {
                     mk.Label.gameObject.SetActive(true); mk.Label.color = tint;
-                    mk.Label.text = (roster ? (kind == 5 && e.W != null ? WardenName : KindName(kind)) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "TRACED " + Mathf.CeilToInt(e.Ping) + "s" : "");
+                    mk.Label.text = e.W != null ? WardenName : KindName(kind);
                 }
             }
             Trim(foes, k);
@@ -507,10 +509,13 @@ namespace Hardlight.Runtime.Ui
             foreach (var o in raid.Pods)
             {
                 if (look) break;
+                float seen = !o.Landed && o.T > 0f ? 1f : TraceIntel.Alpha(TraceIntel.Kind.Pod, o.Id);   // GDD-D267: a pod on its way is announced; a lying one only once traced
+                if (seen <= 0f) continue;
                 var mk = Get(pods, k++, o.Id, now);
-                Place(mk, new Vector3(o.X, o.Y + 3f, o.Z), 40f, PodCyan, now);
+                var podTint = PodCyan; podTint.a *= seen;
+                Place(mk, new Vector3(o.X, o.Y + 3f, o.Z), 40f, podTint, now);
                 mk.Icon.sprite = NetsightArt.Crate();
-                mk.Label.gameObject.SetActive(true); mk.Label.color = PodCyan;
+                mk.Label.gameObject.SetActive(true); mk.Label.color = podTint;
                 string kind = o.Type == Metr0niks.Core.PodType.Repair ? "REPAIR" : "OVERCLOCK";
                 mk.Label.text = o.Landed || o.T <= 0f ? kind + "  ·  READY" : kind + "  ·  LANDS " + Mathf.CeilToInt(o.T) + "s";
                 if (!o.Landed && o.T > 0f) { mk.Ring.gameObject.SetActive(true); mk.Ring.color = PodCyan; mk.Ring.rectTransform.sizeDelta = Vector2.one * (62f + 10f * Mathf.Sin(now * 8f)); }

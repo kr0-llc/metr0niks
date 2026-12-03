@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D263.
+Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D267.
 
 ## Goal
 
@@ -12,7 +12,7 @@ Working rules (kr0): ship first (small commits to main after the slice's one rev
 
 ## Release state
 
-- **On itch:** `20261202-0322-f31c0f928` (windows, linux, mac universal unsigned), pushed 2026-12-02 on kr0's go; notes [release/hardlight-2026-12-02-notes.md](release/hardlight-2026-12-02-notes.md); RC report `feedback/synthetic/qa/2026-12-02-release-candidate-f31c0f928.md`. Web (metr0niks.web.app) not redeployed; by hand on kr0's go only.
+- **On itch:** `20261203-0019-537efb528` (windows, linux, mac universal unsigned), pushed 2026-12-03 on kr0's go; notes [release/hardlight-2026-12-03-notes.md](release/hardlight-2026-12-03-notes.md). **On the web:** the same commit as `2026-12-02.537efb528` on https://metr0niks.web.app, deployed 2026-12-03 00:52Z on kr0's "deploy web" (121 MB first load; smoke test as guest up to the First Light raid; browser co-op untested). Web deploys by hand on kr0's go only (`npm run web:deploy`).
 - **On main since that build (not released):** protocol 129 (Liberation repair pods 30 to 55 m out) and **130: op 1 is First Light, ?, Uplink** ([GDD-D255](decisions/gdd-decisions.md), its own mission kind: training, check Netsight, hunt six State cameras and four patrol drones, then three waves; no Alert Level landings during the Uplink boss fight); the minimap radar "Krew Ears" ([GDD-D253](decisions/gdd-decisions.md), bottom right, bars bottom left); State cameras larger with a scanning beam and a patrol on break ([GDD-D254](decisions/gdd-decisions.md)); hazards are part of the map, not wave dependent (kr0 2026-12-02 16:24Z); shader pass (wet street, indigo shadows, cyan crew rim); Undercity round 4 (kit look until a third of Hp, slum paving and debris by district, ads in the depth prepass); desk feedback rounds (city map cleanup, simpler rest-stop screen, clickable NEW-poster tile, F2 key crash fix); SailOut city cohesion C-0 to C-11.
 - **Before the next cut:** the main-tip gate is red at `095569b83` (below); the preflight hash pin was last re-recorded at `02cc42ded` (protocol 129) and needs a re-record for 130; load time on the last preflight was over budget (drop-in 22.4 s against 20, raid build 7.4 s against 5).
 
@@ -36,12 +36,12 @@ One row per goal item, in kr0's order.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
-- 2026-12-02 21:59 UTC `b59292a0a` (8 commits since `3a28ed2aa`): Unity PASS 44 classes; sim PASS (26 min)
-- 2026-12-02 21:33 UTC `3a28ed2aa` (2 commits since `8924bdd33`): Unity PASS 32 classes; sim PASS (17 min)
-- 2026-12-02 21:16 UTC `8924bdd33` (16 commits since `93630b399`): Unity PASS 29 classes; sim PASS (24 min)
-- 2026-12-02 20:52 UTC `93630b399` (2 commits since `81d8256cd`): Unity FAIL 128 classes (1 cached), failed: NetCoreTests, HardlightUnknownStopTests, HardlightTuneDataTests; sim PASS (67 min)
-- 2026-12-02 19:40 UTC `cd8cf7f0c` (1 commit since `dfd79e2b9`): Unity FAIL 17 classes, failed: HardlightFlagTests, HardlightTuneDataTests, HardlightConvoyFunR1Tests, HardlightSalvageTests, NetCoreTests, HardlightUnknownStopTests, NetMapSyncTests; sim PASS (13 min)
-- 2026-12-02 17:08 UTC `12b572a5b` (2 commits since `38a62ba3a`): Unity PASS 5 classes; sim PASS (2 min)
+- 2026-12-03 16:46 UTC `69a1acee8` (19 commits since `cb898e6fc`): Unity FAIL 198 classes, failed: HardlightVaultFeelTests, HardlightStopFeelTests, HardlightMobPerfTests, HardlightUnknownStopTests, HardlightFlagTests, HardlightTuneDataTests, NetMapSyncTests, HardlightConvoyFunR1Tests and 2 more; sim PASS (83 min)
+- 2026-12-03 09:22 UTC `af7009991` (4 commits since `8d2719597`): Unity PASS 5 classes; sim PASS (7 min)
+- 2026-12-03 09:15 UTC `8d2719597` (3 commits since `36a7c5219`): Unity FAIL 31 classes, failed: HardlightTuneDataTests, HardlightMobPerfTests, HardlightStateSkinTests; sim PASS (22 min)
+- 2026-12-03 08:48 UTC `36a7c5219` (2 commits since `b48661ece`): Unity PASS 1 classes; sim PASS (1 min)
+- 2026-12-03 08:44 UTC `b48661ece` (3 commits since `6668ef00a`): Unity PASS 1 classes; sim PASS (2 min)
+- 2026-12-03 08:42 UTC `6668ef00a` (5 commits since `80a794d67`): Unity PASS 59 classes; sim PASS (35 min)
 <!-- maintip:end -->
 
 ## In flight
@@ -52,7 +52,9 @@ One scoped test run per new main tip that changes `unity/` (tools/maintip/README
 | SailOut prototype | `unity/Assets/SailOut/**` only (never `Packages/` or `ProjectSettings/` without a Hardlight compile and `utest --changed`) | City cohesion C-0 to C-11 and the toon/lit look pass on main (2026-12-02). Waits on kr0's play of frames, lock ring, pilot start; ASSET-107 ads r1 and Bell-E concepts ASSET-113 r1 wait on kr0's marks |
 | Foundry 2 (Industrial Zone pack) | `SailOut/Foundry/`, `Lab/Foundry*`, `art/hardlight/kit/iz/` | **Paused** by kr0 2026-12-01 18:05Z (see Next, row 2) |
 | First Light map (walled slum subset) | New: `tools/maps/firstlight_crop.py`, `Resources/Maps/firstlight.json`, `Gen/Maps/SlumMapLevel.cs`, `Tests/HardlightFirstLightMapTests.cs`, Edits (QA thread told via coordinator 2026-12-02, which holds `Sim/`, `Gen/`, `Net/`): `Gen/Maps/AuthoredMap.cs` (Build branch), `Gen/RaidGen.cs` (`RaidLevel.MapName` only), `Sim/District.cs`, `Sim/Raid.cs` (the District line), `Net/HlBuild.cs` (protocol line), First Light rows of `HardlightGoldenHashTests.cs`, `Runtime/Dressing/Undercity/{UndercityEdge,UndercityFloor,UndercitySkyline}.cs`, `Runtime/Editor/HardlightSceneSetup.cs` (optional), `design/prototypes/hardlight.md`, `hardlight-tdd.md` | Built on `claude/amazing-galileo-87b5ba` (implementer 2026-12-02), waits on review and verify; GDD-D256 Proposed |
-| Unity scenes and Sandbox | Moves: `unity/Assets/{Legacy,Voxel2,MetroLab,ProtofactorMech,CircuitForms,TutorialInfo,Readme.asset}` to `unity/Archive/`; rename `Assets/Scenes/HardlightRaid.unity` to `Metr0niks - Latest Game.unity` (+ every doc/tool naming it); new `unity/Assets/Sandbox/**`, `Assets/Scenes/Metr0niks - Sandbox.unity`, `Assets/Scenes/Tools/`; `tools/legacy.mjs`, `tests/legacy/*`, new `tests/unity/scenes-check.mjs`. Not touched: `Sim/`, `Gen/`, `SailOut/**`, `Lab/Foundry*` (asks routed via coordinator) | Built 2026-12-02: archive, rename, Sandbox (F6 World incl. SailOut levels and First Light, Mission, Spawn, Tuning, Tools; Esc pause, F4 freeze, F10 watch, Open Arena) on main. Lab and Foundry Lab scenes retired to unity/Archive 2026-12-02 (kr0 OK). |
+| Unity scenes and Sandbox | Moves: `unity/Assets/{Legacy,Voxel2,MetroLab,ProtofactorMech,CircuitForms,TutorialInfo,Readme.asset}` to `unity/Archive/`; rename `Assets/Scenes/HardlightRaid.unity` to `Metr0niks - Latest Game.unity` (+ every doc/tool naming it); new `unity/Assets/Sandbox/**`, `Assets/Scenes/Metr0niks - Sandbox.unity`, `Assets/Scenes/Tools/`; `tools/legacy.mjs`, `tests/legacy/*`, new `tests/unity/scenes-check.mjs`. Not touched: `Sim/`, `Gen/`, `SailOut/**`, `Lab/Foundry*` (asks routed via coordinator) | Built 2026-12-02: archive, rename, Sandbox (F6 World incl. SailOut levels and First Light, Mission, Spawn, Tuning, Tools; Esc pause, F4 freeze, F10 watch, Open Arena) on main. Lab and Foundry Lab scenes retired to unity/Archive 2026-12-02 (kr0 OK). 2026-12-03: Unity Accelerator on localhost:10080 (the `unity` CLI uses it, `tools/packs/README.md`); shared packs (`npm run packs:link`, master `~/Developer/Metr0niks-packs`, `tools/packs/README.md`); F12 sound switch (game-wide AudioGate.UserMuted, holds in SailOut) and Stop all sounds; SailOut levels not built in a checkout are greyed with a build hint, missing packs noted, SailOut Lab skips missing level scenes. |
+| Garage powers UI + colourblind | `GarageScreen.cs`, `SettingsScreen.cs` (Display page), new `Runtime/ColorVision.cs`, `HlPalette.cs`, `PartnerCard.cs`, `MinimapRadar.cs` colour lines, `Resources/Text/lang/*` set.colourvision | kr0 2026-12-03: Trace out of the power list, auto-advance, EQUIPPED mark; Colour vision setting (Off, Protanopia, Deuteranopia, Tritanopia). Netsight mechanics files untouched. **Built, on main** (notes: Colour vision applies as views build, so a change reaches the next mission; Netsight thread: read `ColorVision.Mob/Camera/Vault/Hazard/Pod/ScanPath`) |
+| Netsight redesign (GDD-D267) | **Landed on main, protocol 138.** Map on M (no brace), vision on Tab (Wire look from the Flat Kit thread's `HlNetsightVision`, grid cursor, powers cast there), Bandwidth 50 start with time refill and drain, Trace reveals 80 m with fading indicators (`TraceIntel`), First Light scout (vision, Trace, leave), 4 cameras, label and quest-card trims. Tunables in `HlTune` (BwStart, BwRegen, VisionDrain, MapDrain, TraceRadius, TraceHold, TraceFade, VisionGrid). Not released. |
 | Run the Review Desk | `review/`, `tools/desk/` | Service up on kr0-linux (port 4317). Owes: close the two old marks below (q-lore-contradictions, q-foundry-one-op) |
 
 Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-hardlight-thread-coordination.md](design/handoffs/2026-11-30-hardlight-thread-coordination.md).
@@ -61,7 +63,11 @@ Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-
 
 Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissions).
 
+- Combat feedback, Proposed for kr0's OK (2026-12-03): GDD-D263 (spray reflected off the Juggernaut's shield hurts mobs, reports 6948eb75) and GDD-D264 (a Good heavy stuns 0.5 s, report c0d5e441). Tuning of the boss's ticks and drones is a separate build (see the thread's report).
+
 - **Desk, new question:** `q-qa-2026-12-02-undercity-playtest`: which fixes from the QA playtest (New campaign to the Uplink boss, [report](feedback/synthetic/qa/2026-12-02-qa-new-campaign-to-undercity.md)) go first. Top: the training SHOOT beat killed a fresh pilot; world markers draw over the transmission boxes; the Uplink and its zone are hard to find.
+- **Uplink ending ([GDD-D265](decisions/gdd-decisions.md) Proposed, kr0 report 5e11fbab):** after the boss falls nothing lands, the Alert Level keeps climbing, the team leaves by a 3 s E hold at the Uplink (5 s shared countdown), no kill count. 3 questions in the row.
+- **Convoy creep ([GDD-D266](decisions/gdd-decisions.md) Proposed, kr0 report d7b290dd):** the truck creeps at 1 m/s on a clear field with nobody near, rolls at 3 m/s with a pilot in its 12 m field; halts 20 m short of stops and markers. 3 questions in the row.
 - **First Light map ([GDD-D256](decisions/gdd-decisions.md) Proposed):** accept the walled slum map (306 x 234 m). Vault: answered (kr0 2026-12-02, First Light has a vault; built 419a58285).
 - **Desk, open question:** `q-first-light-edges` items 2 to 4 (vault sealed in First Light?, co-op rooms always start at First Light, retire the old D251/D254 wording). Item 1 answered 16:24Z.
 - **Desk, marked but never closed (routing owed, not kr0):** `q-lore-contradictions` (kr0 answered in a note 2026-11-20: Dz33 is the voice, the mech AI speaks system lines; lore-writer to fold) and `q-foundry-one-op` ("One at a time", 2026-11-20). Submission `sub-20261202054931-028` is recorded (D253 Accepted, q-cam-patrol-edges answered) and now marked received.
@@ -86,6 +92,7 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 - Mono vs .NET 8 sim hash: only Level1Solo matches ([TDD-D36](decisions/tdd-decisions.md)); goldens are .NET 8 values.
 - NetPlayTests: 2 report-to-garage failures. Second Play without a domain reload throws on the cached `HlUi.Strip` sprite. `SignAtlas_EntriesAreUpright` fails only in -nographics batch.
 - Editor cap: at most 6 Unity Editors on kr0-linux (3 utest runners); `npm run editor:slot` first ([tools/editors/README.md](tools/editors/README.md)).
+- **Metr0niks > Get Latest Main** (2026-12-03, `unity/Assets/Editor/GetLatestMain.cs`): in any worktree's Editor, fetches and fast-forwards to origin/main, then refreshes so Unity recompiles. Refuses in Play mode, when the checkout has commits not on main, or when a locally changed file is also changed on main; never resets or forces.
 
 ## Plans
 

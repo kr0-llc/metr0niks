@@ -46,7 +46,7 @@ namespace Hardlight.Runtime.Ui
         public const string HoldBlock3 = HoldBlock + " · 3 CAMERAS", HoldBlock2 = HoldBlock + " · 2 CAMERAS", HoldBlock1 = HoldBlock + " · 1 CAMERA";
         // kr0 2026-12-02: First Light's hunt. The line is DESTROY THE CAMERAS; the six camera pips under it
         // show how many of the six are down. SECURE THE AREA is the zone (the waves), as before.
-        public const string CheckNetsight = "CHECK NETSIGHT", LeaveNetsight = "LEAVE NETSIGHT", SecureArea = "SECURE THE AREA";
+        public const string CheckNetsight = "SWITCH ON NETSIGHT", TraceCameras = "TRACE THE CAMERAS", LeaveNetsight = "LEAVE NETSIGHT", SecureArea = "SECURE THE AREA";   // GDD-D267: vision, Trace, leave
         public const int MaxChars = 28;
 
         // ---- layout, canvas px at the 1920 x 1080 reference (HlHud's scaler expands, so 1280 x 720 is the same canvas)
@@ -109,7 +109,7 @@ namespace Hardlight.Runtime.Ui
             if (r == null || !r.FlOn || r.Liberated) return null;
             switch (r.FlPhase)
             {
-                case FlPhase.Scout: return r.FlNetsightSeen ? LeaveNetsight : CheckNetsight;
+                case FlPhase.Scout: return !r.FlNetsightSeen ? CheckNetsight : !r.FlTraced ? TraceCameras : LeaveNetsight;
                 case FlPhase.Hunt: return DestroyCameras;  
                 case FlPhase.Waves:
                     if (!r.LibStarted) return SecureArea;
@@ -164,8 +164,8 @@ namespace Hardlight.Runtime.Ui
         {
             switch (r.TutStage)
             {
-                case TutStep.Move: return TutMove;
-                case TutStep.JetDash: return r.TutJetDone ? TutDash : r.TutDashDone ? TutJet : TutJetDash;
+                case TutStep.Move: return null;      // kr0 2026-12-03: no quest card for MOVE or JETS AND DASH: Dz33's line and the key pills say it once
+                case TutStep.JetDash: return null;
                 case TutStep.Shoot: return TutShoot;
                 case TutStep.Heavy: return WalkerDropping(r) ? WalkerIncoming : r.TutCutter ? TutCut : TutHeavy;   // review M2: the cutter has no ring
                 case TutStep.Box: return BoxWaits(r) ? null : TutBox;

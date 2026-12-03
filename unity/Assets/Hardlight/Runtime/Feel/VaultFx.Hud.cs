@@ -171,7 +171,8 @@ namespace Hardlight.Runtime.Feel
         {
             if (marker == null || !marker.gameObject.activeSelf || raid == null || runner == null || raid.Mechs.Count == 0) return;
             var m = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)];
-            if (!MarkerAllowed(raid, VaultFeel.Nearest(raid, m.X, m.Z), Dressing.LookProfile.HudKeep)) marker.gameObject.SetActive(false);   // Marker (Beats) ran this frame first
+            int vi = VaultFeel.Nearest(raid, m.X, m.Z);
+            if (!MarkerAllowed(raid, vi, Dressing.LookProfile.HudKeep) || (vi >= 0 && !TraceIntel.Shown(TraceIntel.Kind.Vault, vi))) marker.gameObject.SetActive(false);   // Marker (Beats) ran this frame first; GDD-D267: only once traced
         }
 
         void TickHud(float dt, Raid raid)

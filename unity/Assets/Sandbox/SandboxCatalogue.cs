@@ -51,9 +51,9 @@ namespace Metr0niks.Sandbox
         /// A map file the current code can load: the Undercity, or a Foundry kit map (District.FoundryMapName takes it).
         public static WorldKind? LoadableKind(string map) => map == "undercity" ? WorldKind.Undercity : map == "firstlight" ? WorldKind.FirstLight : map.StartsWith("foundry", StringComparison.Ordinal) ? WorldKind.Authored : (WorldKind?)null;
 
-        public static List<WorldEntry> Worlds(string mapsDir = MapsDir, string sailoutLevels = SailOutLevelsFile, Func<string, bool> sceneExists = null)
+        public static List<WorldEntry> Worlds(string mapsDir = MapsDir, string sailoutLevels = SailOutLevelsFile, Func<string, bool> sceneExists = null, Func<string, bool> dirExists = null)
         {
-            sceneExists = sceneExists ?? File.Exists;
+            sceneExists = sceneExists ?? File.Exists; dirExists = dirExists ?? Directory.Exists;
             var l = new List<WorldEntry>();
             l.Add(new WorldEntry { Label = "Arena", Id = "arena", Group = GroupHardlight, Kind = WorldKind.Arena, Note = "160 m, four buildings, a deck" });
             l.Add(new WorldEntry { Label = "Open Arena", Id = "open-arena", Group = GroupHardlight, Kind = WorldKind.OpenArena, Note = "flat 300 m, no buildings" });
@@ -73,9 +73,35 @@ namespace Metr0niks.Sandbox
             var lv = Levels(sailoutLevels);
             if (lv == null) l.Add(new WorldEntry { Label = "SailOut levels", Id = "sailout-levels", Group = GroupSailOut, Kind = WorldKind.Pending, Disabled = "waiting on SailOut's levels.json" });
             else foreach (var s in lv)
-                l.Add(new WorldEntry { Label = s.name, Id = "sailout:" + s.name, Group = GroupSailOut, Kind = WorldKind.SailOutLevel, Scene = SailOutLab, Note = s.note,
-                    Disabled = sceneExists(SailOutLab) ? null : "scene missing: " + SailOutLab });
+                l.Add(new WorldEntry { Label = s.name, Id = "sailout:" + s.name, Group = GroupSailOut, Kind = WorldKind.SailOutLevel, Scene = SailOutLab, Note = LevelNote(s, dirExists),
+                    Disabled = LevelBlock(s, sceneExists) });
             return l;
+        }
+
+        /// Why a SailOut level cannot open in this checkout (null = it can). Level scenes are built per checkout from the paid packs and are not in git
+        /// (Assets/SailOut/Levels is gitignored), so most checkouts hold only some of them.
+        public static string LevelBlock(SailOutLevel s, Func<string, bool> sceneExists)
+        {
+            if (!sceneExists(SailOutLab)) return "scene missing: " + SailOutLab;
+            if (string.IsNullOrEmpty(s.scene) || !sceneExists(s.scene))
+                return "not built in this checkout (" + Path.GetFileName(s.scene) + "): " + BuildHint(s);
+            return null;
+        }
+
+        static string BuildHint(SailOutLevel s) =>
+            "run npm run packs:link in this checkout (shared packs and levels), then reopen the Sandbox";
+
+        static bool IsFoundry(SailOutLevel s) => s.name != null && s.name.StartsWith("Foundry", StringComparison.Ordinal);
+
+        /// The pack a level's art comes from, so a level built without it says so (it opens, but as grey boxes or missing pieces).
+        public const string NeonPackDir = "Assets/_DLNK", IndustrialPackDir = "Assets/_IndustrialZone";
+        public static string LevelNote(SailOutLevel s, Func<string, bool> dirExists)
+        {
+            string need = IsFoundry(s) ? IndustrialPackDir : s.name == "Mech garage" ? null : NeonPackDir;
+            string note = s.note ?? "";
+            if (note.Length > 90) note = note.Substring(0, 90) + "...";
+            if (need != null && !dirExists(need)) note = "pack missing here (" + need + "): pieces show as boxes or not at all · " + note;
+            return note;
         }
 
         static WorldEntry Scene(string label, string path, Func<string, bool> exists) =>

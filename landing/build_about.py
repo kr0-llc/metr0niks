@@ -32,8 +32,8 @@ def route(name,steps,live=True):
     for s in steps:
         out+=chip(s,s=='?',d);d+=1.1
     return f'<div class="rt{"" if live else " soon"}"><span class="rn">{name}</span><div class="rc">{out}</div>'+('' if live else '<span class="rs">coming</span>')+'</div>'
-MAP='<div class="routes" aria-label="Op routes">'+route('Op 1 · Undercity',['Liberation','?','Uplink'])+route('Op 2 · Foundry Belt',['Convoy','?','Sabotage','?','Uplink'])+route('Op 3 · Ministry Core',['Sabotage','?','Convoy','?','Sabotage','Uplink'],False)+route('Op 4 · Glass Quarter',['Sabotage','?','Convoy','?','Uplink'],False)+'</div>'+figs([('ui-map','The campaign map: districts joined by the Krew route'),('ui-splash','Drop splash')])
-MISSIONS='<div class="loop fun">'+''.join([card('Liberation','Hold the zone','Hold a block of the district through five waves.'),card('Uplink raid','Hack and hold','Splice the relays, hack the Uplink, then hold the zone and kill the boss.'),card('Convoy','Escort the truck','The truck only moves while you are near it. Lose it and you lose the mission.'),card('Sabotage','Blow the sites','Plant charges at guarded sites before the State pins you down.')])+'</div>'
+MAP='<div class="routes" aria-label="Op routes">'+route('Op 1 · Undercity',['First Light','?','Uplink'])+route('Op 2 · Foundry Belt',['Convoy','?','Sabotage','?','Uplink'])+route('Op 3 · Ministry Core',['Sabotage','?','Convoy','?','Sabotage','Uplink'],False)+route('Op 4 · Glass Quarter',['Sabotage','?','Convoy','?','Uplink'],False)+'</div>'+figs([('ui-map','The campaign map: districts joined by the Krew route'),('ui-splash','Drop splash')])
+MISSIONS='<div class="loop fun">'+''.join([card('First Light','Clean up the block','Op 1\'s first mission: break the State\'s cameras and patrol drones, then hold a block through three waves. A solo pilot\'s first run opens with training.'),card('Liberation','Hold the zone','Hold a block of the district through five waves.'),card('Uplink raid','Hack and hold','Splice the relays, hack the Uplink, then hold the zone and kill the boss.'),card('Convoy','Escort the truck','The truck only moves while you are near it. Lose it and you lose the mission.'),card('Sabotage','Blow the sites','Plant charges at guarded sites before the State pins you down.')])+'</div>'
 FUN=''.join([card('◆','Rhythmic hit mechanics','Your heavy weapon charges on its own and rewards a release on the beat.'),
  card('◆','Netsight','Hack the grid and turn the State\'s own defences against it, with your hacker in your ear.'),
  card('◆','Mech customization from scavenged parts','A bigger gun makes you slower and hotter. Upgrades sharpen a weapon, never add raw stats.'),
@@ -46,7 +46,7 @@ art('game','The game','What Metr0niks is, in a minute.','c4','A fast co-op mech 
  ('What it is','',WHATIS+figs([('c1','Hardlight Raid (concept art)'),('c4','Netsight turns the city into a grid (concept art)'),('c5','Red-line transit (concept art)')])+figs([('mc-garage','The Krew garage at night')])),
  ('How a run plays','','<div class="loop">'+LOOP+'</div>'+figs([('c2','Twin seat'),('c3','Skyline cut')])),
  ('The city map','','<p class="lede">The campaign is a map of the city. Each district is an op: a fixed route of missions and ? stops that ends at its Uplink. Only the first two ops are playable today.</p>'+MAP),
- ('Four kinds of mission','',MISSIONS),
+ ('Five kinds of mission','',MISSIONS),
  ("What's fun",'','<div class="loop fun">'+FUN+'</div>'),
  ('A taste of the world','',WORLD)])
 # 02 early prototypes

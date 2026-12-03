@@ -822,7 +822,8 @@ namespace Hardlight.Tests
             Assert.AreEqual("R", s.PowerKey(NetsightRules.Ping));
             Assert.AreEqual($"ALWAYS ON · {Mathf.RoundToInt(Bandwidth.Cost(Power.Trace, 1, false))}", s.PowerSub(NetsightRules.Ping));
             var before = (byte[])g.Campaign.Save.Hand.Clone();
-            s.PowerCard(NetsightRules.Ping).onClick.Invoke();
+            Assert.IsNull(s.PowerCard(NetsightRules.Ping), "Trace is not in the list of choices");
+            s.PowerSlotTile(3).onClick.Invoke();
             CollectionAssert.AreEqual(before, g.Campaign.Save.Hand, "Trace never goes in a slot");
         }
 
@@ -850,6 +851,28 @@ namespace Hardlight.Tests
             s.PowerCard(NetsightRules.Blackout).onClick.Invoke();         // kr0 2026-12-01 (b811d079): a power in another slot is not offered here
             Assert.AreEqual(NetsightRules.Supply, c.Save.Hand[1]); Assert.AreEqual(NetsightRules.Blackout, c.Save.Hand[0]);
             Assert.AreEqual("Already in slot 1", s.PowersMessage.text);
+        }
+
+        [Test]
+        public void NextEmptySlot_AdvancesToTheNextEmptyOpenSlot_ElseStays()
+        {
+            Assert.AreEqual(1, GarageScreen.NextEmptySlot(new byte[] { 1, 0, 0 }, 3, 0));
+            Assert.AreEqual(2, GarageScreen.NextEmptySlot(new byte[] { 1, 2, 0 }, 3, 0), "skips a filled slot");
+            Assert.AreEqual(0, GarageScreen.NextEmptySlot(new byte[] { 0, 2, 3 }, 3, 2), "wraps round");
+            Assert.AreEqual(1, GarageScreen.NextEmptySlot(new byte[] { 1, 2, 0 }, 2, 1), "a closed slot is not offered; none empty stays");
+        }
+
+        [Test]
+        public void Garage_Powers_TraceIsNotAChoice_AndEquippedIsMarked_AndThePickAdvances()
+        {
+            var s = Garage(3, 5); var c = g.Campaign; c.Save.Hand = new byte[] { 0, 0, 0 }; c.Save.NetUnlocked[NetsightRules.Supply] = true; s.RefreshHand(); s.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsNull(s.PowerCard(NetsightRules.Ping));
+            s.PowerCard(NetsightRules.Blackout).onClick.Invoke();
+            Assert.AreEqual(1, s.PowerSlotSelected, "on to the next empty slot");
+            Assert.IsTrue(s.PowerEquippedShown(NetsightRules.Blackout)); Assert.IsFalse(s.PowerEquippedShown(NetsightRules.Decoy));
+            s.PowerCard(NetsightRules.Decoy).onClick.Invoke(); s.PowerCard(NetsightRules.Supply).onClick.Invoke();
+            Assert.AreEqual(2, s.PowerSlotSelected, "no empty slot left: it stays");
+            Assert.AreEqual("R", s.PowerKey(NetsightRules.Ping));
         }
 
         // kr0 2026-11-23 (3fcfcd51): "left panel with all the power slots 1, 2, 3, R. The right panel has the powers you can select. Include
@@ -881,7 +904,7 @@ namespace Hardlight.Tests
             StringAssert.Contains("60 m", s.PowerDescText(NetsightRules.Decoy));
             StringAssert.Contains("25%", s.PowerDescText(NetsightRules.Ping));
             var holo = RectOf(s.PowersHolo);
-            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply, NetsightRules.Ping })
+            foreach (int id in new[] { NetsightRules.Blackout, NetsightRules.Decoy, NetsightRules.Supply })
             {
                 var row = (RectTransform)s.PowerCard(id).transform;
                 var rr = new Rect(holo.center + row.anchoredPosition - row.sizeDelta / 2f, row.sizeDelta);
@@ -1368,7 +1391,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(UnityEngine.InputSystem.Key.L, m.Get(Act.Legend));
             Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.K)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Legend));
             Assert.AreEqual(UnityEngine.InputSystem.Key.K, KeyMap.Parse(m.Serialize()).Get(Act.Legend), "saved and read back");
-            Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.Tab)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Netsight), "a taken key swaps");
+            Assert.IsTrue(m.Set(Act.Legend, UnityEngine.InputSystem.Key.M)); Assert.AreEqual(UnityEngine.InputSystem.Key.K, m.Get(Act.Netsight), "a taken key swaps");   // GDD-D267: the map is on M
         }
 
         // ---- the names sweep: one scan over every player string in Hardlight/Runtime (and the dev console's help)

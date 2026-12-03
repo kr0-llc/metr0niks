@@ -56,7 +56,7 @@ namespace Hardlight.Sim
                     if (p.Camping) { p.Camping = false; Emit(HlEv.Camping, p.Idx, 0, p.CampX, p.Y, p.CampZ); }
                     continue;
                 }
-                if (Tick % CampSampleTicks == 0 && !p.Braced) campSample(p);   // reviewer F3: bracing in Netsight freezes the window (no fire, so nothing to exploit)
+                if (Tick % CampSampleTicks == 0) campSample(p);   // GDD-D267: no brace, so Netsight no longer pauses the count
                 bool zone = Charging && InZone(p);   // EX-5: holding the charging zone camps only after CampAfterZone
                 bool camp = p.CampT >= (zone ? HlTune.CampAfterZone : HlTune.CampAfter);
                 if (camp != p.Camping)

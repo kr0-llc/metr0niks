@@ -53,17 +53,17 @@ namespace Hardlight.Tests
         {
             yield return Load();
             var raid = run.Raid; raid.Mechs[0].Bw.Value = 100;
-            Assert.IsFalse(run.Net.Open);
+            Assert.IsFalse(run.Net.VisionOpen);
             yield return Tap(kb.tabKey);
-            Assert.IsTrue(run.Net.Open, "Tab opens the overlay");
+            Assert.IsTrue(run.Net.VisionOpen, "Tab turns vision on");
             yield return Ticks(raid, 4);
-            Assert.IsTrue(run.Net.Open, "and it stays open after the key is let go (no hold)");
-            Assert.IsTrue(raid.Mechs[0].Braced, "the mech braces while it is open");
+            Assert.IsTrue(run.Net.VisionOpen, "and it stays open after the key is let go (no hold)");
+            Assert.IsTrue(raid.Mechs[0].InVision, "Tab is Netsight vision (GDD-D267)");
             // slot 1 of the default hand is Blackout
             yield return Tap(kb.digit1Key);
             yield return Ticks(raid, 4);
             Assert.AreEqual(1, raid.Blackouts.Count, "key 1 cast the slot-1 power");
-            Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Mechs[0].Bw.Value, 0.5f);
+            Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Mechs[0].Bw.Value, 2f);
             // put Supply in slot 1 and cast again
             raid.Mechs[0].Loadout.Hand = new byte[] { (byte)Power.Supply, (byte)Power.Decoy, (byte)Power.Blackout };
             int pods = raid.Pods.Count;
@@ -72,11 +72,11 @@ namespace Hardlight.Tests
             Assert.AreEqual(pods + 1, raid.Pods.Count, "the hand decides what slot 1 casts");
             yield return Tap(kb.tabKey);
             yield return Ticks(raid, 4);
-            Assert.IsFalse(run.Net.Open, "Tab again closes it");
+            Assert.IsFalse(run.Net.VisionOpen, "Tab again closes it");
             // a slot key with the overlay closed does nothing
             float bw = raid.Mechs[0].Bw.Value;
             yield return Tap(kb.digit2Key);
-            Assert.AreEqual(bw, raid.Mechs[0].Bw.Value, 0.01f);
+            Assert.GreaterOrEqual(raid.Mechs[0].Bw.Value, bw - 0.01f, "nothing spent");
             HlGame.SaveDirOverride = null;
         }
 

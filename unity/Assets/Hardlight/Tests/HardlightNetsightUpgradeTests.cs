@@ -10,15 +10,17 @@ namespace Hardlight.Tests
     public class HardlightNetsightUpgradeTests
     {
         static Loadout Levelled(int blackout = 1, int ping = 1, int decoy = 1) { var l = Loadout.Starter(); l.NetMk[1] = (byte)blackout; l.NetMk[3] = (byte)ping; l.NetMk[4] = (byte)decoy; return l; }
-        static Raid Pair(Loadout a = null, Loadout b = null) => new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { a ?? Loadout.Starter(), b ?? Loadout.Starter() });
-        static Raid Solo(Loadout a = null) => new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { a ?? Loadout.Starter() });
+        static Raid Pair(Loadout a = null, Loadout b = null) => Flat(new Raid(HlTune.Seed, 2, false, HlTune.Seed, HlTune.MechSpeed, new[] { a ?? Loadout.Starter(), b ?? Loadout.Starter() }));
+        static Raid Solo(Loadout a = null) => Flat(new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { a ?? Loadout.Starter() }));
+        // GDD-D267: these tests count exact costs and gains from an empty meter, so the time-based refill and drain are off
+        static Raid Flat(Raid r) { r.BwFlat = true; foreach (var m in r.Mechs) m.Bw.Value = 0f; return r; }
 
         // Pilot `who` opens the map, presses `slot` (1 to 3, or PingSlot) at the point, and lets go.
         static void Press(Raid r, int slot, float x, float y, float z, int who = 0, bool open = true)
         {
             var inputs = new PilotInput[r.Mechs.Count];
             for (int i = 0; i < inputs.Length; i++) inputs[i] = Idle(r.Mechs[i]);
-            inputs[who] = Idle(r.Mechs[who], open ? PilotInput.Netsight : (byte)0).WithSlot(slot, x, y, z);
+            inputs[who] = Idle(r.Mechs[who]).WithVision(open).WithSlot(slot, x, y, z);
             r.Step(inputs);
             for (int i = 0; i < inputs.Length; i++) inputs[i] = Idle(r.Mechs[i]);
             r.Step(inputs);
@@ -46,7 +48,7 @@ namespace Hardlight.Tests
         [Test] public void Cast_PowerCastEventCarriesTheLevelledCost()
         {
             var r = Solo(Levelled(decoy: 2)); var m = r.Mechs[0]; m.Bw.Value = 100; r.Events.Clear();
-            var inputs = new[] { Idle(m, PilotInput.Netsight).WithSlot(2, m.X + 10, m.Y, m.Z) }; r.Step(inputs);
+            var inputs = new[] { Idle(m).WithVision(true).WithSlot(2, m.X + 10, m.Y, m.Z) }; r.Step(inputs);
             float v = -1; foreach (var e in r.Events) if (e.Type == HlEv.PowerCast) v = e.V;
             Assert.AreEqual(21f, v, 1e-4f);
         }
@@ -61,7 +63,7 @@ namespace Hardlight.Tests
         [Test] public void ShortOfBandwidth_AnAbilityIsDenied()
         {
             var r = Solo(); var m = r.Mechs[0]; m.Bw.Value = 39; r.Events.Clear();
-            r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z) });
+            r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, m.X + 10, m.Y, m.Z) });
             int n = 0; foreach (var e in r.Events) if (e.Type == HlEv.PowerDenied && e.B == (int)Power.Blackout && e.V == 0) n++;
             Assert.AreEqual(1, n); Assert.AreEqual(39f, m.Bw.Value, 1e-4f);
         }
@@ -75,7 +77,7 @@ namespace Hardlight.Tests
         [Test] public void ALevelLetsAShorterMeterCast()
         {
             var r = Solo(Levelled(blackout: 3)); var m = r.Mechs[0]; m.Bw.Value = 28; r.Events.Clear();
-            r.Step(new[] { Idle(m, PilotInput.Netsight).WithSlot(1, m.X + 10, m.Y, m.Z) });
+            r.Step(new[] { Idle(m).WithVision(true).WithSlot(1, m.X + 10, m.Y, m.Z) });
             Assert.AreEqual(1, r.Blackouts.Count); Assert.AreEqual(0f, m.Bw.Value, 1e-4f);
         }
 

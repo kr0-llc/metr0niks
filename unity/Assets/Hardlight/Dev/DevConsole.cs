@@ -197,6 +197,7 @@ namespace Hardlight.Dev
             Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a), taints: Taint.SoloRules);
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
+            Add("win", "", "solo Liberation (First Light): win the mission now: skip to the last wave, break the cameras, fill the zone, kill the field as it lands; the usual extract follows", NetPolicy.Off, a => Win(), taints: Taint.SoloRaid);
             Add("killall", "", "kill every living enemy with credit (scrap, Bandwidth, stats)", NetPolicy.HostRaid, a => KillAll(), true, a => NetOp(DevOps.KillAll, 0, "killall"), taints: Taint.SoloRaid);
             Add("crackdown", "N", "set the Alert Level meter to N points (tier 1 at " + HlTune.CrackFirst + ", then one every " + HlTune.CrackStep + ", no top; co-op up to " + short.MaxValue + ")", NetPolicy.HostRaid, a => Crackdown(Int(a, 1)), true, a => NetOp(DevOps.Crackdown, (short)Math.Max(0, Math.Min(short.MaxValue, Int(a, 1))), "alert " + Int(a, 1)), taints: Taint.SoloRaid);
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
@@ -205,6 +206,8 @@ namespace Hardlight.Dev
             Add("libcams", "[break N|all]", "the Liberation's State cameras (GDD-D214): list each with its place, state and distance from you; break N (or all) breaks it as a hit does (solo)", NetPolicy.Off, a => LibCams(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity uchousing heroes smoke smog; smog is the Foundry smog day (dark steel-teal sky over a sodium-brown horizon, no cumulus or sun, a dim key, distance haze, a dark fog; off by default, view only, off is the Foundry as before, other districts never change); uchousing is the Undercity housing kit over the voxel blocks (storefront bays, AC rows, crowns, the walled block's gate and the terrace's shacks; on by default, view only, off shows the voxel massing with the undercity dressing); undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); smoke is the Foundry's stack smoke, cooling-tower vapour and furnace fumes over the heroes (on by default, drawn with the heroes, view only; quality low halves it, reduced effects slow it; off under look old); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
+            Add("viewdump", "[METRES]", "log every enemy within METRES (default 60) of the camera: distance, camera-relative bearing and height, and each renderer's enabled, forceRenderingOff, isVisible and bounds (kr0 report 905b9c98: type it while a mob is missing from view)", NetPolicy.Any, a => ViewDump(a.Length > 1 ? Num(a, 1) : 60f));
+            Add("cover", "on|off", "the cover rule (an enemy behind a block is not drawn, kr0 2026-11-29): off draws enemies through cover; use it when mobs vanish from an angle (report 905b9c98)", NetPolicy.Any, a => Cover(Arg(a, 1)));
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
             Add("photo", "on|off", "photo mode: the HUD off and every world guide hidden (Strike beacons and outlines, the Convoy route, the torso reticle and its line, the extract column, the build stamp); off restores them", NetPolicy.Any, a => Photo(a), false);
@@ -236,7 +239,7 @@ namespace Hardlight.Dev
 #else
         public static bool PublicOnly = false;
 #endif
-        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op", "next", "uplinkboss" };
+        public static readonly string[] PublicCommands = { "help", "clear", "killall", "wave", "stop", "op", "next", "uplinkboss", "win" };
 
         string Help()
         {
@@ -824,6 +827,15 @@ namespace Hardlight.Dev
             return "cleared " + n + " enemies" + (q ? " and the wave queue" : "");
         }
 
+        string Win()
+        {
+            var r = NeedRaid();
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over; restart first");
+            if (r.Spec.Kind != RaidKind.Liberation) throw new Exception("win works in a Liberation (First Light); try `wave 5` in an Uplink");
+            r.DevLibWin();
+            return "winning: last wave, cameras down, zone full; stand in the zone and extract when it says LIBERATED";
+        }
+
         string KillAll() { var r = NeedRaid(); return "killed " + r.DevKillAll() + " (credited)"; }
         string Crackdown(int pts) { var r = NeedRaid(); r.DevCrackdown(pts); return "alert " + r.CrackdownPts + " (level " + r.CrackdownTier + ")"; }
 
@@ -968,6 +980,35 @@ namespace Hardlight.Dev
             // the dressing reads decals, signrule and kinds at build; night and stateskin are HlLook's and TripoKit's (they re-apply on Changed)
             var wn = w.Replace("-", "").Replace("_", ""); if (w == "old" || w == "new" || wn == "decals" || wn == "signrule" || wn == "kinds" || wn == "boards" || wn == "props" || wn == "boardwords") Ctx.Run?.FeelLayer?.Dressing?.Rebuild();
             return Hardlight.Runtime.Dressing.LookProfile.Describe();
+        }
+
+        string ViewDump(float metres)
+        {
+            var cam = UnityEngine.Camera.main; if (cam == null) throw new Exception("no main camera");
+            var sb = new System.Text.StringBuilder(); int n = 0;
+            sb.Append("camera ").Append(cam.transform.position.ToString("F1")).Append(" fwd ").Append(cam.transform.forward.ToString("F2")).Append(" cullMask ").Append(cam.cullingMask).Append(" cover ").Append(Hardlight.Runtime.EnemyView.CoverOn).AppendLine();
+            foreach (var v in UnityEngine.Object.FindObjectsByType<Hardlight.Runtime.EnemyView>(UnityEngine.FindObjectsSortMode.None))
+            {
+                var d = v.transform.position - cam.transform.position; if (d.magnitude > metres) continue;
+                n++;
+                int on = 0, off = 0, vis = 0, total = 0;
+                var rs = v.GetComponentsInChildren<UnityEngine.Renderer>(false);
+                foreach (var r in rs) { total++; if (r.enabled) on++; if (r.forceRenderingOff) off++; if (r.isVisible) vis++; }
+                float ang = UnityEngine.Vector3.Angle(cam.transform.forward, d);
+                sb.Append(v.Kind).Append(" #").Append(v.Id).Append(" dist ").Append(d.magnitude.ToString("F1")).Append(" dy ").Append(d.y.ToString("F1")).Append(" angleToView ").Append(ang.ToString("F0"))
+                  .Append(" renderers ").Append(total).Append(" enabled ").Append(on).Append(" forcedOff ").Append(off).Append(" visible ").Append(vis).Append(" layer ").Append(v.gameObject.layer).Append(" lensHidden ").Append(v.LensHidden).AppendLine();
+                if (on > 0 && vis == 0 && off == 0) foreach (var r in rs) if (r.enabled) { sb.Append("   not visible: ").Append(r.name).Append(" bounds ").Append(r.bounds.center.ToString("F1")).Append(" size ").Append(r.bounds.size.ToString("F1")).Append(" shadows ").Append(r.shadowCastingMode).AppendLine(); break; }
+            }
+            if (n == 0) sb.Append("no enemy within ").Append(metres).Append(" m");
+            var text = sb.ToString(); UnityEngine.Debug.Log("[viewdump] " + text);
+            return text;
+        }
+
+        string Cover(string what)
+        {
+            if (what != "on" && what != "off") throw new Exception("cover on|off");
+            Hardlight.Runtime.EnemyView.CoverOn = what == "on";
+            return "cover rule " + what + (what == "off" ? ": enemies draw through cover" : "");
         }
 
         string Netsight(string what)

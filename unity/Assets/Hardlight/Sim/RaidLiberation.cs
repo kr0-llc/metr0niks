@@ -138,8 +138,22 @@ namespace Hardlight.Sim
 
         // ---- once a tick (updateObjective)
 
+        /// <summary>Dev only (the console's `win`, solo): while on, every landed enemy dies each second so the last wave ends and the mission is liberated. Not hashed, never set in play.</summary>
+        public bool DevAutoWin;
+
+        /// <summary>Dev only (the console's `win`): skip to the last wave, break the cameras, fill the zone, put the pilot in it and let the field die, so the mission ends as a victory.</summary>
+        public void DevLibWin()
+        {
+            if (Spec.Kind != RaidKind.Liberation) return;
+            DevLibJump(LibWaveCount);   // First Light: skips the training and the hunt too
+            DevLibCamBreak(-1, 0); DevLibFill(1f);
+            if (Mechs.Count > 0 && !Mechs[0].Dead) DevTeleport(Mechs[0], LibX, LibZ, LibY);
+            DevAutoWin = true;
+        }
+
         void updateLiberation(float dt)
         {
+            if (DevAutoWin && Tick % 60 == 0 && !Liberated) foreach (var e in Enemies.ToArray()) if (e.Alive && !e.Dropping) DevKill(e);
             if (State != RaidState.Playing || Liberated) return;
             if (FlPre) return;   // kr0 2026-12-02: First Light's beats, SCOUT and HUNT come first (RaidFirstLight): no fill, no wave, no camera patrol
             if (libCamPatrolMask != 0) libCamPatrols();

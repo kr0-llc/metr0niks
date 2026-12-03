@@ -27,7 +27,7 @@ namespace Hardlight.Runtime.Mission
         public const float BrokenWidth = 0.8f, BrokenInset = 1.2f, BrokenDash = 0.35f;
         public const string CamWord = "CAMERA";
         public const float CamBoxHalfW = 100f, CamBoxHalfH = 50f;   // the marker's box (its word 200 wide, 38 above the arrow), canvas units, kept out of the HUD plates
-        public static string CamText(int metres) => CamWord + " · " + metres + " M";
+        public static string CamText(int metres) => metres + " M";   // kr0 2026-12-03: no CAMERA word over the marker; its glyph and colour say what it is
         /// kr0 2026-12-02 (First Light report b5608543): once the waves start the zone is marked in the world: a cyan arrow and "ZONE · n M" over its centre,
         /// at the screen's edge pointing the way while it is off screen; it goes once the pilot is inside the ring.
         public static readonly Color ZoneMark = PInk.Cyan;
@@ -163,7 +163,7 @@ namespace Hardlight.Runtime.Mission
             var glyph = HlUi.Img(rt, "camera glyph", null, LiberationLook.CamFill, new Vector2(0, 20), LiberationLook.CamGlyphSize, new Vector2(0.5f, 0.5f));
             RedEdge(glyph.gameObject);
             var lens = HlUi.Img(glyph.rectTransform, "lens", NetsightArt.Disc(), LiberationLook.Camera, new Vector2(3f, 0f), new Vector2(7f, 7f), new Vector2(0.5f, 0.5f));
-            var label = HlUi.Label(rt, LiberationLook.CamWord, LiberationLook.CamFont, LiberationLook.CamWordColour, new Vector2(0, 38), new Vector2(200, 24), TextAnchor.MiddleCenter, false, 2f);
+            var label = HlUi.Label(rt, "", LiberationLook.CamFont, LiberationLook.CamWordColour, new Vector2(0, 38), new Vector2(200, 24), TextAnchor.MiddleCenter, false, 2f);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             var o = label.GetComponent<Outline>(); if (o != null) o.effectColor = LiberationLook.Camera;
             rt.gameObject.SetActive(false);
@@ -301,9 +301,11 @@ namespace Hardlight.Runtime.Mission
                     Fade(k, u);
                     continue;
                 }
-                bool show = standing;
+                float seen = TraceIntel.Alpha(TraceIntel.Kind.LibCamera, i);   // GDD-D267: the marker shows while Trace has the camera revealed, fading out
+                bool show = standing && seen > 0f;
                 if (k.Rt.gameObject.activeSelf != show) k.Rt.gameObject.SetActive(show);
                 if (!show) continue;
+                k.Arrow.color = A(k.Arrow.color, seen); k.Glyph.color = A(k.Glyph.color, seen); k.Label.color = A(k.Label.color, seen);
                 var c = cs[i];
                 var sp = cam.WorldToScreenPoint(new Vector3(c.X, c.Y + LiberationLook.CamLift, c.Z));
                 bool edge = PodWatch.EdgeArrow(sp, Screen.width, Screen.height, LiberationLook.CamArrowMargin * Screen.height / 1080f, out var pos, out float ang);
@@ -312,7 +314,7 @@ namespace Hardlight.Runtime.Mission
                 k.Rt.anchoredPosition = new Vector2(pos.x * sx, pos.y * sy);
                 k.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, edge ? ang + 90f : 0f);   // the sprite points down: +90 turns it to 0 = right
                 int m = me != null ? Mathf.RoundToInt(Mathf.Sqrt((me.X - c.X) * (me.X - c.X) + (me.Z - c.Z) * (me.Z - c.Z))) : -1;
-                if (m != k.Metres) { k.Metres = m; k.Label.text = m >= 0 ? LiberationLook.CamText(m) : LiberationLook.CamWord; }
+                if (m != k.Metres) { k.Metres = m; k.Label.text = m >= 0 ? LiberationLook.CamText(m) : ""; }
             }
         }
 

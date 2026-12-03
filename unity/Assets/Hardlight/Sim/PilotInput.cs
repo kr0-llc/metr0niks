@@ -9,8 +9,9 @@ namespace Hardlight.Sim
     public struct PilotInput : IEquatable<PilotInput>
     {
         public const byte Fire = 1, Heavy = 2, Dash = 4, Jet = 8, Extract = 16,                    // Extract (Enter): the prompt at 100%; bit 32 was Overtime (F), retired by GDD-D102 and never read (protocol 7 unchanged)
-            Netsight = 64,                   // the overlay is open (the view toggles it with Tab; the sim reads the state and braces the mech)
+            Netsight = 64,                   // the Netsight map is open (M; GDD-D267: no brace, the mech moves but cannot fire)
             Ability = 128;                    // Q: the shoulder active (siege mortar, flash-vent); read on the press
+        public const byte Vision = 128;       // Ext bit 7: Netsight vision is on (X; GDD-D267): no weapons, powers cast at the vision cursor (Px..Pz)
         public const byte Use = 1;            // Ext bit 0: E held (GDD-D101: hold 2 s in the extraction zone to start the boss); a hold, read every tick
         public byte Ext;                      // the second button byte (Buttons is full); protocol 7
         // Convoy fun round 1 (protocol 44, no message change): on the HOST's input only (slot 0), bits 1 to 3 say partner slot 1 to 3 is Away (its connection
@@ -56,6 +57,8 @@ namespace Hardlight.Sim
         static int Q16(float v) => DetMath.ToInt((float)Math.Round(v * 16f));
         public PilotInput WithSlot(int slot, float x, float y, float z) { var o = this; o.Power = (byte)slot; o.Px = Q16(x); o.Py = Q16(y); o.Pz = Q16(z); return o; }
         public PilotInput WithDev(byte flags, byte op, short arg) { var o = this; o.DevFlags = flags; o.DevOp = op; o.DevArg = arg; return o; }
+        public bool InVision => (Ext & Vision) != 0;
+        public PilotInput WithVision(bool on) { var o = this; o.Ext = (byte)(on ? o.Ext | Vision : o.Ext & ~Vision); return o; }
         public PilotInput WithUse(bool on) { var o = this; o.Ext = (byte)(on ? o.Ext | Use : o.Ext & ~Use); return o; }
         public PilotInput WithFlag(byte flag, short id) { var o = this; o.Flag = flag; o.FlagId = id; return o; }
         public PilotInput WithPower(Power p, float x, float y, float z) { var o = this; o.Power = (byte)p; o.Px = Q16(x); o.Py = Q16(y); o.Pz = Q16(z); return o; }

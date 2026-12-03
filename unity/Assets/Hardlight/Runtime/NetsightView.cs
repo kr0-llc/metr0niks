@@ -49,7 +49,7 @@ namespace Hardlight.Runtime
         public void Init(Raid r, DistrictView d)
         {
             raid = r; district = d;
-            footprints.Clear();
+            footprints.Clear(); TraceIntel.Reset();
             if (netMat == null)
             {
                 runner = GetComponentInParent<HlRunner>();
@@ -140,6 +140,7 @@ namespace Hardlight.Runtime
                 if (fogWas) RenderSettings.fog = true;
                 if (ink != null) ink.netsight = 0f;
                 HideDashes(0);
+                if (VisionOpen) ApplyVisionLook(true);   // GDD-D267: back to vision, if it is still on
             }
             LastSetOpenMs = watch.Elapsed.TotalMilliseconds;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -148,7 +149,7 @@ namespace Hardlight.Runtime
         }
 
         // A column the district re-meshed this frame came back with its street materials: keep those, put the hologram on again (before the frame draws).
-        void LateUpdate() { if (Open) swap.Sync(); }
+        void LateUpdate() { if (Open || VisionOpen) swap.Sync(); }
 
         void SyncMarks(int n)
         {
@@ -176,7 +177,8 @@ namespace Hardlight.Runtime
 
         public void Render()
         {
-            if (!Open || raid == null) return;
+            if (!Open) { RenderVision(); return; }   // GDD-D267: Netsight vision draws in the street view (NetsightView.Vision.cs)
+            if (raid == null) return;
             float t = Time.unscaledTime;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
             reveal = Mathf.MoveTowards(reveal, 1f, Time.unscaledDeltaTime / RevealTime);

@@ -38,5 +38,15 @@ namespace Hardlight.Tests
             try { FeelSettings.Reduced = true; Assert.AreEqual(0f, FeelSettings.HitStop(0.08f)); Assert.IsFalse(FeelSettings.ImpactFrame); }
             finally { FeelSettings.Reduced = was; }
         }
+
+        // kr0 report d5f062a6: snipers are easy to lose; a ping column over them and a bolder hop trail.
+        [Test] public void ThePerchPingGrowsWithDistanceAndIsCapped()
+        {
+            float near = Hardlight.Runtime.SniperView.BeaconWidth(10f, false, false, 0f), far = Hardlight.Runtime.SniperView.BeaconWidth(70f, false, false, 0f), huge = Hardlight.Runtime.SniperView.BeaconWidth(9999f, false, false, 0f);
+            Assert.Greater(far, near); Assert.AreEqual(Hardlight.Runtime.SniperView.BeaconBase * Hardlight.Runtime.SniperView.BeaconMax, huge, 1e-4f);
+        }
+        [Test] public void TheAimingPingIsWiderThanTheIdleOne() => Assert.Greater(Hardlight.Runtime.SniperView.BeaconWidth(40f, true, true, 0f), Hardlight.Runtime.SniperView.BeaconWidth(40f, false, true, 0f));
+        [Test] public void ReducedEffectsKeepTheAimingPingSteady() => Assert.AreEqual(Hardlight.Runtime.SniperView.BeaconWidth(40f, true, true, 0.01f), Hardlight.Runtime.SniperView.BeaconWidth(40f, true, true, 0.5f), 1e-6f);
+        [Test] public void TheHopTrailIsBoldAndLastsHalfASecond() { Assert.GreaterOrEqual(RosterExtras.TrailWidth, 1f); Assert.GreaterOrEqual(RosterExtras.TrailLife, 0.5f); }
     }
 }

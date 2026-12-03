@@ -126,7 +126,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.Overheat, p.Note(Ev(HlEv.Overheat, 0)));
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.Overheat, 0)), "once");
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 5, (int)EnemyKind.Walker, 0f)), "a plain walker");
-            Assert.AreEqual(CommsBeat.EliteInbound, p.Note(Ev(HlEv.EnemySpawn, 6, (int)EnemyKind.Walker, 1f)));
+            Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 6, (int)EnemyKind.Walker, 1f)), "kr0 2026-12-03: no Elite line");
             Assert.AreEqual(CommsBeat.CrateOpened, p.Note(Ev(HlEv.CratePicked)));
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 9, (int)EnemyKind.Boss)), "no raid to look the boss up in: say nothing");
         }
@@ -352,13 +352,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void WhenTheKrewSaysEliteInbound_TheEliteToastStaysQuiet()
+        public void AnElite_GetsNoKrewLine()   // kr0 2026-12-03: Dao's Elite line is gone from every mission
         {
             using (var hud = WithLines(SideLines))
             {
                 hud.H.OnEvent(Ev(HlEv.EnemySpawn, 6, (int)EnemyKind.Walker, 1f));
-                Assert.AreEqual(CommsBeat.EliteInbound, hud.H.Comms.Queue.Current);
-                Assert.AreNotEqual("Elite walker inbound", hud.H.ToastText);
+                Assert.AreNotEqual(CommsBeat.EliteInbound, hud.H.Comms.Queue.Current);
             }
         }
 
