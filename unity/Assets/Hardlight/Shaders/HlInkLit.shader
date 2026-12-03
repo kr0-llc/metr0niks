@@ -501,15 +501,13 @@ Shader "Hardlight/InkLit"
                     float scAdT = smoothstep(0.0, max(scEdge, 1e-4), scAd);
                     float scBand = lerp(scAd, scAdT, scFlat);
                     float3 scLit = albedo * lerp(float3(1, 1, 1), L.color, 0.35);
-                    float3 scDim = scActor ? lerp(albedo * 0.3, scViolet, 0.5) : albedo * float3(0.62, 0.58, 0.72);
+                    float3 scDim = scActor ? lerp(albedo * 0.55, scViolet, 0.35) + albedo * SampleSH(n) * 0.5 : albedo * float3(0.62, 0.58, 0.72);
                     c = lerp(scDim, scLit, scBand);
-                    float3 scShadow = scActor ? lerp(albedo * 0.3, scViolet, 0.7) : lerp(c, lerp(c, scViolet, 0.5) * 0.6, 0.6);
+                    float3 scShadow = scActor ? lerp(albedo * 0.45, scViolet, 0.4) + albedo * SampleSH(n) * 0.4 : lerp(c, lerp(c, scViolet, 0.5) * 0.6, 0.6);
                     c = lerp(scShadow, c, scActor ? saturate((L.shadowAttenuation - 0.5) * 10.0 + 0.5) : L.shadowAttenuation);   // actors: a sharp cast shadow edge, no half-dark faces
                     if (scActor)
                     {
-                        c = lerp(c, scViolet, 0.55 * (1.0 - smoothstep(0.0, 1.0, saturate((ws.y - 4.0) / 30.0 + 0.5))));   // world-height gradient: violet at street level
-                        float scFres = 1.0 - saturate(dot(n, scV));
-                        c += float3(0.3, 0.9, 1.0) * 0.6 * smoothstep(0.72, 0.78, scFres);
+                        c = lerp(c, scViolet, 0.35 * (1.0 - smoothstep(0.0, 1.0, saturate((ws.y - 4.0) / 30.0 + 0.5))));   // world-height gradient: violet at street level
                     }
                 }
                 else if (flatLook)
@@ -733,7 +731,9 @@ Shader "Hardlight/InkLit"
                     c = lerp(c, float3(0.22, 0.88, 1.0), smoothstep(0.78, 0.84, fr) * 0.6 * _HlRimCyan * step(0.5, _SkinLight.a) * saturate(max(_HlNightBlend, _HlNeon.x)));
                 }
                 c = lerp(c, _FlashColor.rgb * 1.5, _Flash);
-                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35 + _HlSmogFog) : MixFog(c, i.fog);   // flat: a light haze only, the colour blocks stay clean at range
+                c = flatLook ? lerp(c, MixFog(c, i.fog), 0.35 + _HlSmogFog) : MixFog(c, i.fog);
+                if (flatLook && _HlSoftCel > 0.5 && (asuint(unity_RenderingLayer.x) & 0x300u) != 0u)
+                    c += float3(0.3, 0.9, 1.0) * 0.8 * smoothstep(0.73, 0.77, 1.0 - saturate(dot(normalize(i.normalWS), normalize(_WorldSpaceCameraPos - ws))));   // soft cel actors: sharp cyan view rim, added last   // flat: a light haze only, the colour blocks stay clean at range
 
                 if (_InkNetsight > 0.001)
                 {
