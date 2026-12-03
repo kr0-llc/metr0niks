@@ -38,6 +38,7 @@ Shader "Hardlight/NetsightMark"
             }
             half4 frag (Varyings i) : SV_Target
             {
+                if (_Cat > 6.5) return half4(0, 0, 0, 1);   // 7: a warm see-through layer (ground light, glow) drawn as nothing
                 float tm = _Time.y;
                 float3 v = normalize(_WorldSpaceCameraPos - i.positionWS);
                 float ndv = saturate(abs(dot(normalize(i.normalWS + 1e-5), v)));
@@ -46,14 +47,16 @@ Shader "Hardlight/NetsightMark"
                 if (_Cat > 5.5)
                 {
                     float hatch = step(0.5, frac((i.positionWS.x + i.positionWS.z) * 0.7 - tm * 0.3));
-                    a = (0.10 + 0.40 * hatch) * (0.75 + 0.25 * sin(tm * 3.0)) + rim * 0.35;
+                    a = (0.12 + 0.45 * hatch) * (0.75 + 0.25 * sin(tm * 3.0)) + rim * 0.35;
                 }
                 else if (_Cat > 4.5)
                 {
+                    // camera scan path: a hatched fan (diagonal stripes), bright rim, a hot ring where it reaches the ground
                     float z = saturate(i.positionOS.z);
-                    float dash = step(0.5, frac(z * 7.0 - tm * 1.5));            // dashes run out along the beam
-                    float ring = smoothstep(0.88, 1.0, z);                       // the footprint where it reaches the ground
-                    a = 0.07 + rim * 0.55 + dash * 0.14 + ring * 0.75;
+                    float ang = atan2(i.positionOS.y, i.positionOS.x);
+                    float hatch = step(0.5, frac(z * 9.0 + ang * 1.6 - tm * 0.5));
+                    float ring = smoothstep(0.86, 1.0, z);
+                    a = 0.03 + rim * 0.45 + hatch * 0.38 + ring * 0.9;
                 }
                 else
                 {
