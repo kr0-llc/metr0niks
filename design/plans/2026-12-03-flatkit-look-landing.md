@@ -12,14 +12,11 @@ Checked by reading the code:
 
 ## 2. A machine that should see the real Flat Kit look
 
-The pack is paid and gitignored (`unity/Assets/FlatKit/`), so each machine restores it. Recipe in `unity/Assets/SailOut/SOURCES.md`:
-1. Download store id 143368 (Flat Kit: Toon Shading and Water, Dustyroom) with `SoAssetStore.Download(143368L, ...)`; it lands in `~/.local/share/unity3d/Asset Store-5.x/Dustyroom/`.
-2. `AssetDatabase.ImportPackage(path, false)`, then import `Assets/FlatKit/[Render Pipeline] Universal (URP).unitypackage`.
-3. Needs kr0's Unity account signed in on that machine. Do this on every machine that builds a release: the release build machine, and the web deploy clone if the web build should match.
+The pack is paid and gitignored (`unity/Assets/FlatKit/`). A shared master copy of every paid pack, Flat Kit included, lives at `~/Developer/Metr0niks-packs` (with .meta files). In any checkout or worktree that should see the look, run `npm run packs:link` (on main since 36a7c5219). It links the packs in, never overwrites a real copy, and the links do not show in `git status`. No Asset Store download or import by hand. The store recipe in `unity/Assets/SailOut/SOURCES.md` is only for refreshing the master copy.
 
 ## 3. Risks
 
-1. **A release ships soft cel without the pack.** A build machine missing the pack builds quietly with the fallback look. Mitigation: the release preflight (`build.sh`) checks `Assets/FlatKit` and fails loudly.
+1. **A release ships soft cel without the pack.** A build machine missing the pack builds quietly with the fallback look. Mitigation: the release preflight (`build.sh`) checks that `Assets/FlatKit` resolves (after `npm run packs:link`) and fails loudly, telling you to run packs:link.
 2. **Saved look resets.** `hl.shaderLook4` and `hl.flatKitStyle1` already exist. Flat Kit is the default, so players who never picked a look get it. Players who saved Flat or Soft cel keep that pick. Only a key rename would reset them; do not rename.
 3. **Tests differ by machine.** With the pack, `Available` is true and some captures differ; without it, soft cel. Rules tests (tier 1) do not care. `FirstLightFlatKitCapture` is `[Explicit]` and needs the pack, so it skips on CI.
 4. World InkLit materials stay on HlInkLit (they draw facades, grime and windows); only actors and plain URP Lit swap. The look is therefore mostly soft cel plus Flat Kit actors and outline. That is intended.
@@ -29,6 +26,6 @@ The pack is paid and gitignored (`unity/Assets/FlatKit/`), so each machine resto
 
 1. Merge the side branch (no pack files are in git).
 2. Preflight check for the pack on the build machine.
-3. Restore the pack on kr0-linux, the build worktrees and the web clone.
+3. Run `npm run packs:link` in kr0's checkout, the build worktrees (Metr0niks-build-*) and the web deploy clone; add it to their setup scripts so it is never forgotten.
 4. Run `npm run utest -- --changed` on one machine with and one without the pack.
 5. Capture the six First Light views once on main; kr0 checks them.
