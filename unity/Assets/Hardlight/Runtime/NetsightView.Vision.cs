@@ -1,4 +1,5 @@
 using Hardlight.Sim;
+using Hardlight.Runtime.Dressing;
 using Hardlight.Runtime.Feel;
 using UnityEngine;
 
@@ -32,29 +33,20 @@ namespace Hardlight.Runtime
         {
             if (on == VisionOpen) return;
             VisionOpen = on;
-            if (Open) return;   // the map owns the hologram while it is open
+            if (on && Open) return;   // the map owns the screen while it is open (vision's look goes off when the map opens: the runner clears it first)
             ApplyVisionLook(on);
         }
 
+        // The Wire look is the Flat Kit thread's HlNetsightVision (the whole world as navy wire; mechs, mobs, cameras with their scan beam, vaults, hazards and pods
+        // in their own colours). This view adds what it cannot know: the vision cursor, the hand's footprints, hazard areas and the camera scan fans, the last
+        // two shown only for what Trace has revealed.
         void ApplyVisionLook(bool on)
         {
             if (root == null) return;
             root.gameObject.SetActive(on);
-            if (on)
-            {
-                reveal = 0f;
-                if (netMat != null) netMat.SetFloat("_Reveal", 0f);
-                swap.Begin(district.transform, netMat);
-                fogWas = RenderSettings.fog; RenderSettings.fog = false;
-                if (ink != null) ink.netsight = 1f;
-            }
-            else
-            {
-                swap.End();
-                if (fogWas) RenderSettings.fog = true;
-                if (ink != null) ink.netsight = 0f;
-                HideDashes(0);
-            }
+            if (on) HlNetsightVision.Palette = ColorVision.Mode == ColorVision.Kind.Off ? NsPalette.Default : NsPalette.ColourBlind;
+            HlNetsightVision.Set(on);
+            if (!on) HideDashes(0);
         }
 
         /// <summary>Alpha quantised so the NetMark material cache stays small.</summary>
@@ -65,9 +57,6 @@ namespace Hardlight.Runtime
             if (!VisionOpen || Open || raid == null) return;
             float t = Time.unscaledTime;
             bool calm = FeelSettings.Reduced;
-            reveal = Mathf.MoveTowards(reveal, 1f, Time.unscaledDeltaTime / RevealTime);
-            if (netMat != null) netMat.SetFloat("_Reveal", reveal * reveal * (3f - 2f * reveal));
-            Shader.SetGlobalFloat("_HlCalm", calm ? 1f : 0f);
             float phase = calm ? 0f : t * 1.6f;
             dashUsed = 0; VisionMarks = 0;
             for (int i = 0; i < Metr0niks.Core.Loadout.HandSize; i++) handNow[i] = HandPower(i);
@@ -76,36 +65,9 @@ namespace Hardlight.Runtime
             float g = HlTune.VisionGrid * 0.5f;
             Dash(VisionCursorColour).Rect(Cursor.x - g, Cursor.z - g, Cursor.x + g, Cursor.z + g, Cursor.y + 0.5f, DashWidth, 0.8f, 0.2f, 0f);
             var me = LocalMech;
-            // mobs
-            foreach (var e in raid.Enemies)
-            {
-                if (!e.Alive) continue;
-                float a = TraceIntel.Alpha(TraceIntel.Kind.Enemy, e.Id);
-                if (a <= 0f && (e.X - me.X) * (e.X - me.X) + (e.Z - me.Z) * (e.Z - me.Z) <= VisionSense * VisionSense) a = 1f;
-                if (a <= 0f) continue;
-                var d = Dash(Fa(VisionMob, a));
-                d.Ring(new Vector3(e.X, e.Y + 0.4f, e.Z), e.R + 1f, DashWidth, DashLen * 0.6f, DashGap * 0.4f, phase);
-                VisionMarks++;
-            }
             // cameras and their scan paths
             DrawVisionCams(raid.Cameras, TraceIntel.Kind.Camera, false, t, calm, phase);
             if (raid.LibCamsShown || raid.FlFirstLook) DrawVisionCams(raid.LibCameras, TraceIntel.Kind.LibCamera, true, t, calm, phase);
-            // vaults
-            var vs = raid.Vaults;
-            for (int i = 0; i < vs.Count; i++)
-            {
-                if (vs[i].Cracked) continue;
-                float a = TraceIntel.Alpha(TraceIntel.Kind.Vault, i); if (a <= 0f) continue;
-                Dash(Fa(VisionVault, a)).Square(new Vector3(vs[i].X, vs[i].Floor + 0.5f, vs[i].Z), 3f, DashWidth * 1.2f, 1.2f, 0.6f, phase);
-                VisionMarks++;
-            }
-            // pods
-            foreach (var o in raid.Pods)
-            {
-                float a = !o.Landed && o.T > 0f ? 1f : TraceIntel.Alpha(TraceIntel.Kind.Pod, o.Id); if (a <= 0f) continue;
-                Dash(Fa(VisionPod, a)).Square(new Vector3(o.X, o.Y + 0.4f, o.Z), 1.6f, DashWidth, 0.8f, 0.5f, phase);
-                VisionMarks++;
-            }
             // crew hazards
             for (int i = 0; i < raid.Hazards.Count; i++)
             {
@@ -134,7 +96,6 @@ namespace Hardlight.Runtime
                 else if (c.Vault >= 0 && c.Vault < vs.Count) { tx = vs[c.Vault].X; tz = vs[c.Vault].Z; }
                 else continue;
                 var lens = new Vector3(c.X, c.Y, c.Z);
-                Dash(Fa(VisionCamera, a)).Square(lens, 1.2f, DashWidth * 1.4f, 0.6f, 0.2f, 0f);
                 float yaw = Mathf.Atan2(tx - c.X, tz - c.Z) * Mathf.Rad2Deg, reach = VaultFeel.LibBeamReach, half = VaultFeel.LibSweepDeg;
                 float floor = NetsightBlend.CursorFloor(raid, c.X, c.Z) + 0.3f;
                 Vector3 At(float deg) { float r = (yaw + deg) * Mathf.Deg2Rad; return new Vector3(c.X + Mathf.Sin(r) * reach, floor, c.Z + Mathf.Cos(r) * reach); }
