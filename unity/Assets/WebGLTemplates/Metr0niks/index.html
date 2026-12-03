@@ -19,7 +19,8 @@
   <body>
     <div class="page" id="page">
       <header class="top">
-        <h1 class="wordmark" aria-label="Metr0niks">Metr<span class="z0" aria-hidden="true">0</span>niks</h1>
+        <h1 class="wordmark"><a class="mark" id="logo" href="https://play.kr0.space/metr0niks/" target="_blank" rel="noopener" aria-label="Metr0niks home (opens in a new tab)">Metr<span class="z0" aria-hidden="true"></span>niks</a></h1>
+        <div class="by">From the mind of <a href="https://discord.com/users/448952446040145931" target="_blank" rel="noopener" aria-label="kr0">kr<span class="z0 sm" aria-hidden="true"></span></a></div>
         <div class="badge"><b>DEV BUILD</b><small id="build-id">build ...</small></div>
       </header>
       <div class="stage">
@@ -29,7 +30,7 @@
               <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
               <div id="unity-loading-container">
                 <div class="ld">
-                  <div class="big">Metr<span class="z0">0</span>niks</div>
+                  <div class="big" aria-label="Metr0niks">Metr<span class="z0" aria-hidden="true"></span>niks</div>
                   <div class="bar" id="unity-progress-bar-empty" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading the game">
                     <div id="unity-progress-bar-full"></div>
                   </div>
@@ -52,26 +53,31 @@
           <h2>CONTROLS</h2>
           <dl class="keys">
             <dt><kbd>WASD</kbd></dt><dd>Move the legs</dd>
-            <dt><kbd>Mouse</kbd></dt><dd>Aim the torso, hold left to fire</dd>
+            <dt><kbd>Mouse</kbd></dt><dd>Aim the torso</dd>
+            <dt><kbd>Left mouse</kbd></dt><dd>Hold to fire the light gun</dd>
             <dt><kbd>Right mouse</kbd></dt><dd>Heavy weapon: hold, release on the ring</dd>
+            <dt><kbd>Q</kbd></dt><dd>Shoulder active, if one is fitted</dd>
             <dt><kbd>Shift</kbd></dt><dd>Dash</dd>
-            <dt><kbd>Space</kbd></dt><dd>Jump-jets</dd>
-            <dt><kbd>R</kbd></dt><dd>Trace-Ping</dd>
-            <dt><kbd>E</kbd></dt><dd>Hold to use a terminal</dd>
-            <dt><kbd>Tab</kbd></dt><dd>Netsight map</dd>
+            <dt><kbd>Space</kbd></dt><dd>Jump-jet</dd>
+            <dt><kbd>R</kbd></dt><dd>Trace</dd>
+            <dt><kbd>Middle mouse</kbd></dt><dd>Ping for the crew</dd>
+            <dt><kbd>E</kbd></dt><dd>Hold to splice a relay, breach a door or hack the Uplink</dd>
+            <dt><kbd>Tab</kbd></dt><dd>Netsight map; <kbd>1</kbd> to <kbd>3</kbd> cast at the cursor</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Extract when the zone is charged</dd>
+            <dt><kbd>H</kbd></dt><dd>Hide the tips</dd>
             <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
           </dl>
           <div class="bug"><b>REPORT A BUG</b><br>Press <kbd>?</kbd> in the game: it pauses, takes a screenshot and sends your note.</div>
           <img class="mascot" src="TemplateData/timo.png" alt="">
         </aside>
       </div>
-      <footer class="bot"><span>A mech extraction game by Metr<span class="z0" style="color:var(--pink)">0</span>niks</span><span id="deployed"></span></footer>
+      <footer class="bot"><span id="deployed"></span></footer>
     </div>
 
     <div class="msg" id="nogame" role="alert">
       <div class="paper">
         <img src="TemplateData/timo.png" alt="Tim-o, the round one-eyed crew mech">
-        <h2>Metr<span class="z0 on-paper">0</span>niks needs a keyboard and mouse</h2>
+        <h2>Metr<span class="z0" aria-hidden="true"></span>niks needs a keyboard and mouse</h2>
         <p id="nogame-text">Metr0niks is a keyboard and mouse game: open this page on a computer in Chrome, Edge or Firefox.</p>
       </div>
     </div>
@@ -135,6 +141,21 @@
         } else document.getElementById("build-id").textContent = "local build";
       });
 
+      // the METR0NIKS label glitches on hover, as on play.kr0.space (landing/src/site.js); the game frame is left alone
+      (function () {
+        var logo = document.getElementById("logo"), busy = false, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        function burst() {
+          document.querySelectorAll("header.top,aside.card,footer.bot").forEach(function (e) { e.classList.remove("pg"); void e.offsetWidth; e.classList.add("pg"); });
+          logo.classList.remove("gl"); void logo.offsetWidth; logo.classList.add("gl");
+        }
+        logo.addEventListener("mouseenter", function () {
+          if (busy || reduce) return; busy = true;
+          var n = 2 + Math.floor(Math.random() * 2), t = 0;
+          for (var i = 0; i < n; i++) { t += 350 + Math.random() * 1100; setTimeout(burst, t); }
+          setTimeout(function () { busy = false; }, t + 500);
+        });
+      })();
+
       if (!supported) {
         document.body.classList.add("nogame");
         if (!mobile && noGl) document.getElementById("nogame-text").textContent = "This browser cannot run the game (it needs WebGL 2 and WebAssembly). Try the current Chrome, Edge or Firefox on a computer.";
@@ -157,10 +178,10 @@
           ["HEAVY", "Hold the right mouse and release on the timing ring to fire the heavy weapon."],
           ["HEAT", "At 100 heat the mech locks for 3 seconds. Watch the gauge."],
           ["TRACE", "R traces, always available. The middle mouse pings the crew."],
-          ["UPLINK", "Hold E at an Uplink terminal to activate it."],
+          ["UPLINK", "Hold E at the Uplink terminal to hack it."],
           ["AIM", "The crosshair snaps to an enemy under it: that is how you hit a rooftop sniper."],
           ["WALLS", "Walls between the lens and your mech fade out of the way."],
-          ["TIPS", "Press H to hide the tips for the rest of the raid."]
+          ["TIPS", "Press H to hide the tips for the rest of the mission."]
         ];
         var tipEl = document.getElementById("tip"), ti = Math.floor(Math.random() * tips.length), tipTimer = 0;
         function showTip() { var t = tips[ti % tips.length]; tipEl.innerHTML = ""; var b = document.createElement("b"); b.textContent = t[0]; tipEl.appendChild(b); tipEl.appendChild(document.createTextNode(t[1])); tipEl.classList.remove("off"); ti++; }
