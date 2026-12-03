@@ -65,7 +65,7 @@ namespace Hardlight.Runtime
             Shader.SetGlobalFloat("_HlCalm", calm ? 1f : 0f);
             float phase = calm ? 0f : t * 1.6f;
             dashUsed = 0; VisionMarks = 0;
-            for (int i = 0; i < Sim.Loadout.HandSize; i++) handNow[i] = HandPower(i);
+            for (int i = 0; i < Metr0niks.Core.Loadout.HandSize; i++) handNow[i] = HandPower(i);
             if (!raid.FlPowersHidden) DrawHandFootprints(phase);
             // the vision cursor: a grid cell
             float g = HlTune.VisionGrid * 0.5f;

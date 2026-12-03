@@ -84,7 +84,7 @@ namespace Hardlight.Runtime
             var gun = loadout == null ? null : Parts.Get(loadout.Fitted[(int)Slot.ArmR]);
             var heavy = loadout == null ? null : Parts.Get(loadout.Fitted[(int)Slot.ArmL]);
             canDash = ControlsLine.Dashes(legs); hasHeavy = loadout == null || heavy != null;
-            moveText = "WASD: walk  ·  mouse: aim";
+            moveText = "";   // kr0 2026-12-03: the WASD nudge is gone (the training teaches moving)
             castText = Ui.PlayerWords.CastNudge(Ui.PlayerWords.CastSlots(loadout));   // the keys of the open slots (UI build S3), never a fixed "1 to 3"
             jetDashText = "SPACE: jets  ·  SHIFT: dash"; jetText = "SPACE: jump jets"; dashText = "SHIFT: dash";
             fireText = "LMB: fire" + (gun != null ? " (" + gun.Name + ")" : "");

@@ -143,7 +143,8 @@ namespace Hardlight.Runtime.Ui
                 var c = cs[i]; var k = cams[i];
                 var v = c.Vault >= 0 && c.Vault < nv ? vs[c.Vault] : null;
                 float camSeen = TraceIntel.Alpha(TraceIntel.Kind.Camera, i);   // GDD-D267: only once traced, fading
-                bool onCam = camSeen > 0f && screen.ProjectPoint(new Vector3(c.X, c.Y, c.Z), out var pc);
+                Vector2 pc = default;
+                bool onCam = camSeen > 0f && screen.ProjectPoint(new Vector3(c.X, c.Y, c.Z), out pc);
                 Vector2 pd = default;
                 bool onDoor = v != null && screen.ProjectPoint(DoorPoint(v), out pd);
                 bool live = LineLive(c.Broken, v != null && v.Cracked, sealedAll);
@@ -178,7 +179,8 @@ namespace Hardlight.Runtime.Ui
                 var v = vs[i]; var b = boxes[i];
                 bool shut = !v.Cracked && !sealedAll;
                 float seen = TraceIntel.Alpha(TraceIntel.Kind.Vault, i);   // GDD-D267: a vault shows once traced, fading
-                bool on = seen > 0f && screen.ProjectPoint(DoorPoint(v), out var p);
+                Vector2 p = default;
+                bool on = seen > 0f && screen.ProjectPoint(DoorPoint(v), out p);
                 Set(b.Rt.gameObject, on);
                 float age = now - PulseStart;
                 bool pulse = i == PulseVault && shut && age >= 0f && age < PulseTime;

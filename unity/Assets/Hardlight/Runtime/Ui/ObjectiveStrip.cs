@@ -164,8 +164,8 @@ namespace Hardlight.Runtime.Ui
         {
             switch (r.TutStage)
             {
-                case TutStep.Move: return TutMove;
-                case TutStep.JetDash: return r.TutJetDone ? TutDash : r.TutDashDone ? TutJet : TutJetDash;
+                case TutStep.Move: return null;      // kr0 2026-12-03: no quest card for MOVE or JETS AND DASH: Dz33's line and the key pills say it once
+                case TutStep.JetDash: return null;
                 case TutStep.Shoot: return TutShoot;
                 case TutStep.Heavy: return WalkerDropping(r) ? WalkerIncoming : r.TutCutter ? TutCut : TutHeavy;   // review M2: the cutter has no ring
                 case TutStep.Box: return BoxWaits(r) ? null : TutBox;

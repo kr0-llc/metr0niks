@@ -498,10 +498,10 @@ namespace Hardlight.Runtime.Ui
                 mk.Icon.sprite = heavy ? NetsightArt.Walker() : NetsightArt.Drone();
                 if (e.Ping > 0) { mk.Ring.gameObject.SetActive(true); mk.Ring.color = MarkAmber; mk.Ring.rectTransform.sizeDelta = Vector2.one * (size + 22f); mk.Ring.rectTransform.localRotation = Quaternion.Euler(0, 0, now * 40f); }
                 if (e.Elite) { mk.Crown.gameObject.SetActive(true); mk.Crown.rectTransform.anchoredPosition = new Vector2(0, size * 0.5f + 8f); }
-                if (e.Elite || e.Ping > 0 || roster)
+                if (kind == 5)   // kr0 2026-12-03: no kind words over mobs (the icon and colour say it); only the boss keeps its name
                 {
                     mk.Label.gameObject.SetActive(true); mk.Label.color = tint;
-                    mk.Label.text = (roster ? (kind == 5 && e.W != null ? WardenName : KindName(kind)) + "  " : e.Elite ? "ELITE  " : "") + (e.Ping > 0 ? "TRACED " + Mathf.CeilToInt(e.Ping) + "s" : "");
+                    mk.Label.text = e.W != null ? WardenName : KindName(kind);
                 }
             }
             Trim(foes, k);
