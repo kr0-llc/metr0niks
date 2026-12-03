@@ -19,7 +19,7 @@ namespace Hardlight.Runtime.Dressing
     /// Without the pack, Available is false and every call is a no-op. View only.
     public static class HlFlatKitOutline
     {
-        const string TempDir = "Assets/FlatKit/_HlTemp", TempAsset = TempDir + "/HlOutlineSettings.asset";
+        const string TempDir = "Assets/_HlFlatKitTemp", TempAsset = TempDir + "/HlOutlineSettings.asset";
         const string FeatureType = "FlatKit.FlatKitOutline", SettingsType = "FlatKit.OutlineSettings", ShaderName = "Hidden/FlatKit/OutlineWrap";
         static Type featureType, settingsType; static bool looked;
         static ScriptableRendererFeature feature; static ScriptableObject settings; static ScriptableRenderer owner;
@@ -83,7 +83,7 @@ namespace Hardlight.Runtime.Dressing
 #if UNITY_EDITOR
                 // The pack's Create adds its effect material as a sub-asset of the settings and logs an error when the settings are not an asset:
                 // keep a throwaway asset under the (gitignored) pack folder while the feature lives.
-                if (!UnityEditor.AssetDatabase.IsValidFolder(TempDir)) UnityEditor.AssetDatabase.CreateFolder("Assets/FlatKit", "_HlTemp");
+                if (!UnityEditor.AssetDatabase.IsValidFolder(TempDir)) UnityEditor.AssetDatabase.CreateFolder("Assets", "_HlFlatKitTemp");
                 UnityEditor.AssetDatabase.DeleteAsset(TempAsset); UnityEditor.AssetDatabase.CreateAsset(settings, TempAsset);
 #else
                 var sh = Shader.Find(ShaderName);
