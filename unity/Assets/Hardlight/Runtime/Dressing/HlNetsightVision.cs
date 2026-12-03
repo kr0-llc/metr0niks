@@ -11,7 +11,7 @@ namespace Hardlight.Runtime.Dressing
     ///  - The look works under every ShaderLook (Flat, Soft cel, Flat Kit): it swaps materials at run time, remembers whatever was there, and gives exactly that back on Set(false).
     ///    New actors and rebuilt dressing are picked up by a cheap scan every 0.5 s (and at once after a LookProfile change), so the caller never re-applies.
     ///  - Colours: `HlNetsightVision.Palette` (NsPalette). Assign `NsPalette.Default` or `NsPalette.ColourBlind` (or your own) at any time, also while on; the
-    ///    materials repaint at the next scan. Categories also differ by pattern (mechs solid, mobs dashed and flickering, cameras dashed, hazards hatched, pods and vaults pulsing),
+    ///    materials repaint at the next scan. Categories also differ by pattern (mechs solid, mobs dashed and flickering, cameras dashed with a hatched scan fan, hazards hatched, pods and vaults pulsing),
     ///    so the colour is never the only cue.
     ///  - Categories are found from the views that make them (names of the view roots, the actor render layers, the PodBeacon shader), see HlNetsightVisionDriver.Classify.
     ///  - Cost: one extra full-screen pass (a blit plus 4 depth taps and 4 normal taps) and one cheap shader per surface (no textures, no lights, derivatives only); the rest is
@@ -52,21 +52,22 @@ namespace Hardlight.Runtime.Dressing
     /// The colours of the vision look. Value type: copy, change, assign back to HlNetsightVision.Palette.
     public struct NsPalette
     {
-        public Color WorldLine, WorldFill, Mech, Mob, Camera, Vault, Hazard, Pod;
+        public Color WorldLine, WorldFill, Mech, Mob, Camera, CameraPath, Vault, Hazard, Pod;
 
-        /// Navy world with cyan lines; mechs bright cyan, mobs magenta, cameras amber, vaults green, hazards red-orange, pods white.
+        /// Navy world with cyan lines; mechs solid teal, mobs magenta, camera bodies yellow with their scan path a hatched orange fan, vaults lime-green, hazards red hatched, pods white.
+        /// Lit windows are a dim tan in the shader, so amber and orange belong to the cameras alone.
         public static NsPalette Default => new NsPalette
         {
             WorldLine = new Color(0.27f, 0.88f, 1f), WorldFill = new Color(0.015f, 0.03f, 0.075f),
-            Mech = new Color(0.55f, 1f, 1f), Mob = new Color(1f, 0.2f, 0.75f), Camera = new Color(1f, 0.7f, 0.1f),
-            Vault = new Color(0.2f, 1f, 0.4f), Hazard = new Color(1f, 0.32f, 0.08f), Pod = new Color(1f, 1f, 1f),
+            Mech = new Color(0.1f, 1f, 0.7f), Mob = new Color(0.95f, 0.15f, 0.95f), Camera = new Color(1f, 0.85f, 0.08f), CameraPath = new Color(1f, 0.45f, 0.02f),
+            Vault = new Color(0.45f, 1f, 0.12f), Hazard = new Color(1f, 0.06f, 0.12f), Pod = new Color(1f, 1f, 1f),
         };
 
         /// Okabe-Ito based: blue world, white mechs, vermillion mobs, yellow cameras, bluish-green vaults, orange hazards, reddish-purple pods.
         public static NsPalette ColourBlind => new NsPalette
         {
             WorldLine = new Color(0.35f, 0.7f, 0.95f), WorldFill = new Color(0.015f, 0.03f, 0.075f),
-            Mech = new Color(1f, 1f, 1f), Mob = new Color(0.9f, 0.3f, 0f), Camera = new Color(0.95f, 0.9f, 0.25f),
+            Mech = new Color(1f, 1f, 1f), Mob = new Color(0.9f, 0.3f, 0f), Camera = new Color(0.95f, 0.9f, 0.25f), CameraPath = new Color(1f, 0.75f, 0.4f),
             Vault = new Color(0.1f, 0.8f, 0.6f), Hazard = new Color(0.9f, 0.6f, 0f), Pod = new Color(0.9f, 0.5f, 0.75f),
         };
     }

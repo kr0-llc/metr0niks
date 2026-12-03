@@ -43,6 +43,8 @@ namespace Hardlight.Tests
                 ("main-street", new Vector3(150, y, 118), new Vector3(165, y + 2, 118), false),
                 ("north-lane", new Vector3(120, y, 224), new Vector3(135, y + 2, 224), false),
                 ("enemies", new Vector3(110, y, 118), new Vector3(122, y + 2, 118), false),
+                ("hazard", new Vector3(132, y, 106), new Vector3(140, y + 1, 106), false),
+                ("hazard-night", new Vector3(132, y, 106), new Vector3(140, y + 1, 106), true),
                 ("drop-night", s, s + Vector3.up * 2f, true),
                 ("enemies-night", new Vector3(110, y, 118), new Vector3(122, y + 2, 118), true),
             };
@@ -51,6 +53,10 @@ namespace Hardlight.Tests
             { (Hardlight.Sim.EnemyKind.Drone, false, 120, 112), (Hardlight.Sim.EnemyKind.Walker, false, 122, 122), (Hardlight.Sim.EnemyKind.Sniper, false, 128, 114),
               (Hardlight.Sim.EnemyKind.Bulwark, false, 130, 124), (Hardlight.Sim.EnemyKind.Walker, true, 136, 117), (Hardlight.Sim.EnemyKind.Tick, false, 117, 118) };
             run.Raid.Dev.Freeze = true; foreach (var e in lineup) { var en = run.Raid.SpawnAt(e.K, e.Elite, e.X, e.Z); en.Dropping = false; if (e.K != Hardlight.Sim.EnemyKind.Drone) en.Y = y; }
+            // a real slag pool and an Overclock pod on the floor (the views read Raid.Pools and Raid.Pods), and a stand-in vault crate named like the vault views
+            run.Raid.Pools.Add(new Hardlight.Sim.SlagPool { Id = 1, X0 = 138, Z0 = 100, X1 = 148, Z1 = 112, Y = y, Age = 0, Life = 100000 });
+            run.Raid.Pods.Add(new Hardlight.Sim.Pod { Id = 99, Type = Metr0niks.Core.PodType.Overclock, X = 133, Y = y, Z = 112, Drop = 0, T = 0 });
+            { var crate = GameObject.CreatePrimitive(PrimitiveType.Cube); crate.name = "vault cache stand-in"; crate.transform.position = new Vector3(140, y + 1f, 114); crate.transform.localScale = new Vector3(2.5f, 2f, 2.5f); Object.Destroy(crate.GetComponent<Collider>()); }
             run.StepTicks(30);
             for (int i = 0; i < 10; i++) yield return null;
             foreach (var en in run.Raid.Enemies) Debug.Log($"NW enemy {en.Kind} {en.X:0},{en.Y:0},{en.Z:0} alive {en.Alive}");
