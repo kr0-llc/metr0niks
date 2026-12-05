@@ -8,8 +8,8 @@ namespace Hardlight.Runtime
     // GDD-D267 (kr0 2026-12-03): Netsight vision (Tab). The street view stays (the pilot keeps moving), the district turns to the Netsight hologram,
     // and the grid's signals are drawn over walls in colours that are easy to tell apart: State camera scan paths (yellow sweep fans), the
     // cameras (amber), vaults (green), mobs (red), crew hazards (violet) and pods (white). Mobs, cameras, vaults and pods show while Trace has
-    // them revealed (TraceIntel, fading out); hazards and mobs within VisionSense always show. The vision cursor (Cursor, set from HlInput's
-    // VisionCursor) carries the hand's footprints, where 1 to 3 cast.
+    // them revealed (TraceIntel, fading out); hazards and mobs within VisionSense always show. The mouse looks around; while a key 1 to 3 has a
+    // power armed (VisionPlacing), the vision cursor (Cursor, set from HlInput's VisionCursor) carries the hand's footprints, where a click casts.
     //
     // STAND-IN: the Flat Kit look thread owns the Wire full-world render and will ship a reusable, toggleable component; when it lands, SetVision
     // switches that component instead of the ColumnSwap hologram, and the signal marks below stay (or move into it). Views only.
@@ -26,6 +26,8 @@ namespace Hardlight.Runtime
         public static Color VisionHazard => ColorVision.Hazard;
         public static Color VisionPod => ColorVision.Pod;
         public static readonly Color VisionCursorColour = new Color(0.55f, 0.95f, 1f);
+        /// A hand power is armed in vision (the runner sets it): the cursor and the hand's footprints draw only then; otherwise the mouse looks.
+        public bool VisionPlacing;
         public int VisionMarks { get; private set; }   // signal marks drawn this frame (tests and the dev readout)
 
         /// <summary>Turns Netsight vision's look on or off. The map (SetOpen) wins: never both.</summary>
@@ -60,10 +62,10 @@ namespace Hardlight.Runtime
             float phase = calm ? 0f : t * 1.6f;
             dashUsed = 0; VisionMarks = 0;
             for (int i = 0; i < Metr0niks.Core.Loadout.HandSize; i++) handNow[i] = HandPower(i);
-            if (!raid.FlPowersHidden) DrawHandFootprints(phase);
-            // the vision cursor: a grid cell
+            if (VisionPlacing && !raid.FlPowersHidden) DrawHandFootprints(phase);
+            // the vision cursor: a grid cell, while a power is armed
             float g = HlTune.VisionGrid * 0.5f;
-            Dash(VisionCursorColour).Rect(Cursor.x - g, Cursor.z - g, Cursor.x + g, Cursor.z + g, Cursor.y + 0.5f, DashWidth, 0.8f, 0.2f, 0f);
+            if (VisionPlacing) Dash(VisionCursorColour).Rect(Cursor.x - g, Cursor.z - g, Cursor.x + g, Cursor.z + g, Cursor.y + 0.5f, DashWidth, 0.8f, 0.2f, 0f);
             var me = LocalMech;
             // cameras and their scan paths
             DrawVisionCams(raid.Cameras, TraceIntel.Kind.Camera, false, t, calm, phase);

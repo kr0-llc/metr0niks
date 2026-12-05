@@ -62,12 +62,17 @@ namespace Hardlight.Tests
             // slot 1 of the default hand is Blackout
             yield return Tap(kb.digit1Key);
             yield return Ticks(raid, 4);
-            Assert.AreEqual(1, raid.Blackouts.Count, "key 1 cast the slot-1 power");
+            Assert.AreEqual(0, raid.Blackouts.Count, "key 1 only arms the slot (kr0 2026-12-05: the mouse places it)");
+            Assert.IsTrue(run.Input.Placing && run.Net.VisionPlacing, "armed: the mouse is the placement cursor");
+            yield return Tap(kb.digit1Key);
+            yield return Ticks(raid, 4);
+            Assert.AreEqual(1, raid.Blackouts.Count, "key 1 again cast the slot-1 power");
+            Assert.IsFalse(run.Input.Placing, "and the mouse looks again");
             Assert.AreEqual(100f - HlTune.BlackoutCost, raid.Mechs[0].Bw.Value, 2f);
             // put Supply in slot 1 and cast again
             raid.Mechs[0].Loadout.Hand = new byte[] { (byte)Power.Supply, (byte)Power.Decoy, (byte)Power.Blackout };
             int pods = raid.Pods.Count;
-            yield return Tap(kb.digit1Key);
+            yield return Tap(kb.digit1Key); yield return Tap(kb.digit1Key);
             yield return Ticks(raid, 4);
             Assert.AreEqual(pods + 1, raid.Pods.Count, "the hand decides what slot 1 casts");
             yield return Tap(kb.tabKey);

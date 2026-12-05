@@ -1175,7 +1175,7 @@ namespace Hardlight.Runtime
 
         /// The runner sets it each frame: true draws the crosshair on Tick's aim point instead of the screen centre (HlInput.AimOffCentre).
         public bool CrosshairAtAim;
-        /// GDD-D267: Netsight vision is on (the runner sets these each frame): the crosshair gives way to the vision cursor at VisionScreen,
+        /// GDD-D267: a power is armed in Netsight vision (the runner sets these each frame): the crosshair gives way to the placement cursor at VisionScreen,
         /// and each new DeniedShots count (a fire or heavy press in a Netsight view) plays the refusal: the cursor flashes red and shakes, a buzz, a toast.
         public bool VisionOn; public Vector2 VisionScreen; public int DeniedShots;
         int deniedSeen; float denyT;

@@ -19,12 +19,29 @@ namespace Hardlight.Runtime
         public bool AimOnEnemy { get; private set; }
         public bool NetsightOpen { get; private set; }       // the Netsight map: M toggles it (GDD-D267; was Tab, kr0 2026-11-02: no hold)
         public bool NetsightHeld => NetsightOpen;            // the older name
-        public void CloseNetsight() { NetsightOpen = false; VisionOn = false; }
-        public void OpenNetsight() { NetsightOpen = true; VisionOn = false; }   // dev tools: the same as M
-        /// GDD-D267: Netsight vision, Tab toggles it. The crosshair becomes a free cursor whose ground point (VisionCursor, on a HlTune.VisionGrid grid,
-        /// VisionNear to VisionFar from the mech) is where powers 1 to 3 land. The map and vision never show together: opening one shuts the other.
+        public void CloseNetsight() { NetsightOpen = false; VisionOn = false; Armed = 0; }
+        public void OpenNetsight() { NetsightOpen = true; VisionOn = false; Armed = 0; }   // dev tools: the same as M
+        /// GDD-D267: Netsight vision, Tab toggles it. The mouse looks around as in the street (kr0 2026-12-05) until a key 1 to 3 arms that hand
+        /// slot: then the crosshair becomes a free placement cursor whose ground point (VisionCursor, on a HlTune.VisionGrid grid, VisionNear to
+        /// VisionFar from the mech) is where the power lands. A left click or the same key again casts it, the right button or Tab cancels, and the
+        /// mouse looks again. The map and vision never show together: opening one shuts the other.
         public bool VisionOn { get; private set; }
-        public void OpenVision() { VisionOn = true; NetsightOpen = false; ResetVisionCursor(); }
+        public void OpenVision() { VisionOn = true; NetsightOpen = false; Armed = 0; ResetVisionCursor(); }
+        /// The hand slot (1 to 3) being placed in vision; 0 when the mouse looks.
+        public byte Armed { get; private set; }
+        /// Vision is on and a power is being placed: the mouse moves the placement cursor, not the camera.
+        public bool Placing => VisionOn && Armed != 0;
+        /// A key 1 to 3 in vision: arms that slot (the cursor starts mid-screen), or casts it when it is already armed.
+        public void PressSlot(byte s)
+        {
+            if (!VisionOn || s == 0) return;
+            if (Armed == s) { slot = s; Armed = 0; return; }
+            if (Armed == 0) ResetVisionCursor();
+            Armed = s;
+        }
+        /// A left click while placing casts the armed power at the cursor; the right button drops it. Both give the mouse back to the look.
+        public void PlaceArmed() { if (Placing) slot = Armed; Armed = 0; }
+        public void CancelArmed() { Armed = 0; }
         public Vector3 VisionCursor { get; private set; }
         Vector2 visScreen; bool visSet;
         public Vector2 VisionScreen => visScreen;
@@ -44,7 +61,7 @@ namespace Hardlight.Runtime
         public byte Pending => latched; public byte PendingSlot => slot;
         /// Drops every press waiting for the next tick, the armed hand slot and the open map: the dev console closing in a co-op raid
         /// (keys typed into it must not fire as Extract, Ping or a jet on the first input after).
-        public void ClearLatched() { latched = 0; slot = 0; NetsightOpen = false; VisionOn = false; flag = default; echoReady = false; wasLocked = false; lastPollFrame = -2; }
+        public void ClearLatched() { latched = 0; slot = 0; Armed = 0; NetsightOpen = false; VisionOn = false; flag = default; echoReady = false; wasLocked = false; lastPollFrame = -2; }
         /// True when Unity and the WebGL host page agree pointer lock is engaged (off WebGL, Cursor.lockState alone).
         public static bool IsPointerLocked() => Cursor.lockState == CursorLockMode.Locked && Hardlight.Web.HlWeb.PointerLocked;
         // The crew Flag (GDD-D91, middle mouse; not Ping): resolved on the press (Poll) so it can show at once, sent with the next Read.
@@ -68,7 +85,7 @@ namespace Hardlight.Runtime
         public const float TopCursorUp = 0.18f, TopEdgeTurn = 120f, TopPitch = 58f;
         /// The Top-down cursor's pixel (origin bottom-left); tests and the HUD.
         public Vector2 TopCursor => topScreen;
-        public bool TopDownCursor => Chase != null && Chase.View == CameraView.TopDown && !NetsightOpen && !VisionOn && Chase.Netsight <= 0f;
+        public bool TopDownCursor => Chase != null && Chase.View == CameraView.TopDown && !NetsightOpen && !Placing && Chase.Netsight <= 0f;
         /// Puts the Top-down cursor back over the mech's heading (a new raid, the view switched on).
         public void ResetTopCursor() { topScreen = new Vector2(Screen.width * 0.5f, Screen.height * (0.5f + TopCursorUp)); topSet = true; }
         /// Moves the Top-down cursor by a pointer delta (pixels, scaled by the mouse setting) and keeps it on screen.
@@ -143,9 +160,15 @@ namespace Hardlight.Runtime
             lastPollFrame = Time.frameCount;
             if (!continuous) wasLocked = false;
             var k = Keyboard.current; var m = Mouse.current;
-            if (k != null && Hit(k, Act.Netsight)) { NetsightOpen = !NetsightOpen; if (NetsightOpen) { VisionOn = false; if (Chase != null) { Chase.NetsightView_Reset(); netScreen = new Vector2(Screen.width, Screen.height) * 0.5f; } } }
-            if (k != null && Hit(k, Act.Vision)) { if (VisionOn) VisionOn = false; else OpenVision(); }
-            if (m != null && (NetsightOpen || VisionOn) && IsPointerLocked() && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) DeniedShots++;   // GDD-D267: no weapons in Netsight
+            if (k != null && Hit(k, Act.Netsight)) { NetsightOpen = !NetsightOpen; if (NetsightOpen) { VisionOn = false; Armed = 0; if (Chase != null) { Chase.NetsightView_Reset(); netScreen = new Vector2(Screen.width, Screen.height) * 0.5f; } } }
+            if (k != null && Hit(k, Act.Vision)) { if (VisionOn) { VisionOn = false; Armed = 0; } else OpenVision(); }
+            bool placeClick = false;
+            if (m != null && Placing)
+            {   // placing a power: the left click casts it at the cursor, the right button drops it (neither is a refused shot)
+                if (m.leftButton.wasPressedThisFrame) { PlaceArmed(); placeClick = true; }
+                else if (m.rightButton.wasPressedThisFrame) { CancelArmed(); placeClick = true; }
+            }
+            else if (m != null && (NetsightOpen || VisionOn) && IsPointerLocked() && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame)) DeniedShots++;   // GDD-D267: no weapons in Netsight
             if (NetsightOpen && Chase != null)
             {
                 // GDD-D267: the leg keys move the mech (the map follows it, north-up), the wheel zooms: view only
@@ -177,8 +200,8 @@ namespace Hardlight.Runtime
                         // the selector is a screen pixel moved 1:1 by the raw pointer (no sensitivity, no smoothing), mapped to the ground below
                         netScreen += FilterDelta1To1(m.delta.ReadValue());
                     }
-                    else if (VisionOn)
-                    {   // GDD-D267: the vision cursor is a screen pixel moved 1:1 by the pointer; held at the left or right edge it turns the view
+                    else if (Placing)
+                    {   // GDD-D267: the placement cursor is a screen pixel moved 1:1 by the pointer; held at the left or right edge it turns the view
                         if (!visSet) ResetVisionCursor();
                         visScreen = MoveTopCursor(visScreen, m.delta.ReadValue(), Chase.Sensitivity, new Vector2(Screen.width, Screen.height));
                         var edge = visScreen; var push = ClampScreen(ref edge, new Vector2(Screen.width, Screen.height));
@@ -207,7 +230,7 @@ namespace Hardlight.Runtime
                     if (wheel != 0) { var vp = Chase.Params(); Chase.Pitch = Mathf.Clamp(Chase.Pitch + (wheel > 0 ? 3f : -3f), vp.PitchMin, vp.PitchMax); }
                 }
                 if (NetsightOpen && Net != null && Chase != null) UpdateNetCursor(m, locked);
-                if (VisionOn && !locked && m.delta.ReadValue().sqrMagnitude > 0f) { visScreen = m.position.ReadValue(); ClampScreen(ref visScreen, new Vector2(Screen.width, Screen.height)); visSet = true; }
+                if (Placing && !locked && m.delta.ReadValue().sqrMagnitude > 0f) { visScreen = m.position.ReadValue(); ClampScreen(ref visScreen, new Vector2(Screen.width, Screen.height)); visSet = true; }
             }
             if (k != null)
             {
@@ -218,15 +241,14 @@ namespace Hardlight.Runtime
                 if (Hit(k, Act.Ability)) latched |= PilotInput.Ability;   // the shoulder active (siege mortar, Cryo flash-vent): nothing read Q before QA fix round 1
                 // the Extract prompt at 100%: Enter extracts (GDD-D102: F no longer does anything here; Overtime is gone)
                 if (Hit(k, Act.Extract) || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
-                // the hand: with Netsight vision on, keys 1 to 3 cast the power in that slot at the vision cursor (GDD-D267)
                 if (VisionOn)
-                {
-                    if (Hit(k, Act.Slot1)) slot = 1;
-                    if (Hit(k, Act.Slot2)) slot = 2;
-                    if (Hit(k, Act.Slot3)) slot = 3;
+                {   // the hand: 1 to 3 arm a power for placement (the mouse becomes the cursor); the same key again casts it
+                    if (Hit(k, Act.Slot1)) PressSlot(1);
+                    if (Hit(k, Act.Slot2)) PressSlot(2);
+                    if (Hit(k, Act.Slot3)) PressSlot(3);
                 }
             }
-            if (m != null && m.rightButton.wasPressedThisFrame) latched |= PilotInput.Heavy;
+            if (m != null && m.rightButton.wasPressedThisFrame && !placeClick) latched |= PilotInput.Heavy;
             if (m != null && m.middleButton.wasPressedThisFrame && raidForCursor != null
                 && (Cursor.lockState == CursorLockMode.Locked || UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
                 PressFlag(raidForCursor, lastIdx);
@@ -267,7 +289,7 @@ namespace Hardlight.Runtime
                 if (mo.leftButton.isPressed) b |= PilotInput.Fire;
                 if (mo.rightButton.isPressed) b |= PilotInput.Heavy;
             }
-            if (raid.Mechs[idx].NetOut || raid.Mechs[idx].Dead) { NetsightOpen = false; VisionOn = false; }   // GDD-D267: Bandwidth ran dry, both views shut
+            if (raid.Mechs[idx].NetOut || raid.Mechs[idx].Dead) { NetsightOpen = false; VisionOn = false; Armed = 0; }   // GDD-D267: Bandwidth ran dry, both views shut
             var (mx, mz) = HlControls.MoveFromCamera(NetsightOpen ? 0f : Chase.Yaw, right, fwd);   // the map is north-up
             raidForCursor = raid;
             if (NetsightOpen) b |= PilotInput.Netsight;
