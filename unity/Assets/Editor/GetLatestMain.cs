@@ -102,14 +102,14 @@ namespace Metr0niks.EditorTools
             }
         }
 
-        static string Where(string repo)
+        internal static string Where(string repo)
         {
             var b = Git(repo, "symbolic-ref --short -q HEAD");
             return b.Code == 0 ? "branch " + b.Out.Trim() : "detached HEAD";
         }
 
         // Paths with uncommitted or untracked changes (porcelain v1, -z so odd names survive; renames report both paths).
-        static List<string> LocalChanges(string repo)
+        internal static List<string> LocalChanges(string repo)
         {
             var parts = Git(repo, "status --porcelain -z").Out.Split('\0');
             var paths = new List<string>();
@@ -139,9 +139,9 @@ namespace Metr0niks.EditorTools
             EditorUtility.DisplayDialog(Title, message, "OK");
         }
 
-        struct Result { public int Code; public string Out; public string Err; }
+        internal struct Result { public int Code; public string Out; public string Err; }
 
-        static Result Git(string dir, string args, int timeoutMs = 60000)
+        internal static Result Git(string dir, string args, int timeoutMs = 60000)
         {
             var psi = new ProcessStartInfo("git", args)
             {
