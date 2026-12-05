@@ -94,6 +94,7 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 - NetPlayTests: 2 report-to-garage failures. Second Play without a domain reload throws on the cached `HlUi.Strip` sprite. `SignAtlas_EntriesAreUpright` fails only in -nographics batch.
 - Editor cap: at most 6 Unity Editors on kr0-linux (3 utest runners); `npm run editor:slot` first ([tools/editors/README.md](tools/editors/README.md)).
 - **Metr0niks > Get Latest Main** (2026-12-03, `unity/Assets/Editor/GetLatestMain.cs`): in any worktree's Editor, fetches and fast-forwards to origin/main, then refreshes so Unity recompiles. Refuses in Play mode, when the checkout has commits not on main, or when a locally changed file is also changed on main; never resets or forces.
+- **Metr0niks > Check Out Commit...** (2026-12-05, `unity/Assets/Editor/CheckOutCommit.cs`): window with the last 60 commits on main (filter, click to check out) and a field for any commit, tag or branch (fetched from origin if unknown); Back to Latest Main returns to the branch it left and fast-forwards it. Plain `git checkout` only: lists uncommitted changes first, git keeps them or refuses; never -f, reset or stash.
 
 ## Plans
 
