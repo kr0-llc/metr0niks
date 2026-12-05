@@ -53,7 +53,7 @@ Start with [bible.md](bible.md) (premise, tone, the city, the sides) and [style.
 | --- | --- | --- | --- |
 | [`enemy.bulwark`](enemies/enemy.bulwark.md) | Bulwark | proposed | A slow walker behind a riot shield that blocks hits from the front and bashes mechs back. |
 | [`enemy.enforcer`](enemies/enemy.enforcer.md) | Enforcer | proposed | Government mechs that mirror the crew's own; in solo story, a rival Enforcer is a set-piece duel. |
-| [`enemy.juggernaut`](enemies/enemy.juggernaut.md) | Juggernaut | canon | A State boss walker far bigger than Krew mechs, with chest weak points and a super-arm that turns into a shield and can ricochet bullets; lands in the extraction zone. |
+| [`enemy.juggernaut`](enemies/enemy.juggernaut.md) | Juggernaut | canon | A State boss walker far bigger than Krew mechs: two equal heavy arms, a weak point on the skull on its back, a shield block that can ricochet bullets; lands in the extraction zone. |
 | [`enemy.police-walker`](enemies/enemy.police-walker.md) | Police walker | canon | A hunched red four-legged walker that charges with a ram plow. |
 | [`enemy.riot-captain`](enemies/enemy.riot-captain.md) | Riot Captain | canon | The Riot Captain (Elite): the police walkers' officer, an upright armoured torso on a four-legged ram base, with a riot gun forearm and a police shock spear. |
 | [`enemy.riot-drone`](enemies/enemy.riot-drone.md) | Riot drone | canon | Security's basic flier: a red four-rotor drone with one red eye. |
