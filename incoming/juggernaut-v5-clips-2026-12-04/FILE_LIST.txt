@@ -1,0 +1,26 @@
+﻿# File list
+
+   6,875,036  clips/Juggernaut_V3_Block_Maya.glb
+   6,875,988  clips/Juggernaut_V3_Charge_Maya.glb
+   6,886,524  clips/Juggernaut_V3_CoreOpen_Maya.glb
+   6,960,984  clips/Juggernaut_V3_Death_Maya.glb
+   6,928,716  clips/Juggernaut_V3_Enrage_Maya.glb
+   6,904,832  clips/Juggernaut_V3_GrabThrow_Maya.glb
+   6,891,936  clips/Juggernaut_V3_GroundSmash_Maya.glb
+   6,875,040  clips/Juggernaut_V3_HeavyPunch_Maya.glb
+   6,886,364  clips/Juggernaut_V3_Idle_Maya.glb
+   6,877,712  clips/Juggernaut_V3_Jump_Maya.glb
+   6,883,236  clips/Juggernaut_V3_Land_Maya.glb
+   6,851,568  clips/Juggernaut_V3_LightPunch_Maya.glb
+   6,903,072  clips/Juggernaut_V3_PillarSlam_Maya.glb
+   6,920,136  clips/Juggernaut_V3_Roar_Maya.glb
+   6,903,072  clips/Juggernaut_V3_RubbleHurl_Maya.glb
+   6,848,816  clips/Juggernaut_V3_Run_Maya.glb
+   6,933,092  clips/Juggernaut_V3_ShoulderBash_Maya.glb
+   6,983,128  clips/Juggernaut_V3_ShutOff_Maya.glb
+   6,913,056  clips/Juggernaut_V3_Stagger_Maya.glb
+   6,858,712  clips/Juggernaut_V3_Walk_Maya.glb
+
+TOTAL_BYTES=137961020
+TOTAL_MB=131.57
+COUNT=20
