@@ -17,6 +17,10 @@ namespace Hardlight.Runtime
         public float[] foundryKitStrips = new float[0];
         // The housing set's (ASSET-086, slice 4b), from trim_layout_h.json for `foundry-kit-h-trim`; empty without it.
         public float[] foundryKitStripsH = new float[0];
+        // The Juggernaut Robot V5 (GDD-D268): the skinned model as glTFast imported it (Art/Meshes/JuggernautV5/juggernaut-v5.glb) and its 19 clips,
+        // written by Hardlight > Build > Rebuild Juggernaut V5 Refs (Rebuild Mesh Refs runs it too). JuggernautV5View instantiates the model.
+        public GameObject juggernautV5;
+        public AnimationClip[] juggernautV5Clips = new AnimationClip[0];
 
         static HlMeshRefs cached;
         public static HlMeshRefs Instance => cached != null ? cached : cached = Resources.Load<HlMeshRefs>("HlMeshRefs");

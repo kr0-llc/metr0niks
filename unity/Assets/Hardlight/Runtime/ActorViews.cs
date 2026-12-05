@@ -689,6 +689,8 @@ namespace Hardlight.Runtime
         readonly List<Transform> keepDrawn = new List<Transform>(4);
         /// A roster view's tell, shield or core: never hidden round the lens.
         public void KeepDrawn(Transform t) { if (t != null && !keepDrawn.Contains(t)) keepDrawn.Add(t); }
+        /// A roster view built a body after Make (the Juggernaut's v5 on a later switch): mark its parts and refresh the flash, lights-out and lens lists.
+        public void RenderersChanged() { MarkActorParts(); TrimShadows(); rendsDirty = true; }
         bool Kept(Renderer r)
         {
             var t = r.transform;

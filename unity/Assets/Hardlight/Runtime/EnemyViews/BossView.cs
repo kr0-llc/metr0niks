@@ -12,6 +12,8 @@ namespace Hardlight.Runtime
     // dropped block (Enemy.CoreOpen), then it blazes amber-white for as long as the sim's Weak lasts. GDD-D105: the super-arm folds
     // across the chest on the block's tell (BlockTelling) and holds (Blocking), the shield plates (placeholder) spread in front, red for
     // a ricochet block. The slam's tell raises the super-arm and runs a red line to the pillar it will tear out. Read from the sim's Enemy.
+    // GDD-D268 (kr0 2026-12-05): the default body is now the Juggernaut Robot V5 (JuggernautV5View: the modeler's skinned robot, its clips played
+    // from the sim state), with the weak point on its back skull; BossView.V5 = false (dev `jug r12`) shows the Tripo r12 body above again.
     public sealed class BossView : MonoBehaviour, ITripoView
     {
         EnemyView host; Transform core, doorL, doorR, arm, rootShake, shield, prim; GameObject[] vents = new GameObject[3]; LineRenderer slamLine, slamRing;
@@ -36,7 +38,27 @@ namespace Hardlight.Runtime
         JuggernautPose.Dims dims; JuggernautPose.Pose pose; float tickAcc; Raid raid; Material coreMat, hotMat; float shownHot = -1f, shownCore = -1f;
         readonly System.Collections.Generic.List<Material> jugMats = new System.Collections.Generic.List<Material>(6);
         public JuggernautBody Body => jug;
-        public Transform TripoCore => jugCore;
+        /// The weak point the HUD and the hit ticks point at: the v5 back skull while v5 shows, else the Tripo chest core.
+        public Transform TripoCore => v5On ? v5.Skull : jugCore;
+
+        // ---- the Juggernaut Robot V5 (GDD-D268): built on first show, drawn instead of the Tripo body (which stays built for the r12 toggle)
+        JuggernautV5View v5; bool v5On, v5Tried; Material v5Mat;
+        public JuggernautV5View V5View => v5;
+        public bool V5Showing => v5On;
+        /// The look of the v5 body: the boss profile lifted (the modeler's base colour is very dark, baked shading; the FLAT pass is an art-thread item).
+        public static TripoKit.LookProfile V5Look = new TripoKit.LookProfile
+        {
+            Name = "boss v5", Saturation = 1.1f, Gamma = 0.8f, Brightness = 1.8f, Hatch = 0.9f,
+            GradeAmount = 0.6f, GradeKeep = 1f, GradeKeepLo = 0.12f, GradeKeepHi = 0.30f, GradeGamma = 0.55f, GradeGain = 1.6f,
+            GradeDark = Feel.HlPalette.Hex("2b2f36"), GradeMid = Feel.HlPalette.Hex("4a505a"), GradeLight = Feel.HlPalette.Hex("e6dfd3"),
+        };
+        static bool useV5 = true;
+        /// GDD-D268's switch (dev `jug v5|r12`): on (the default), the Robot V5 body; off, the Tripo r12 body and its procedural pose. Flipping it re-shows every live boss.
+        public static bool V5
+        {
+            get => useV5;
+            set { if (useV5 == value) return; useV5 = value; for (int i = all.Count - 1; i >= 0; i--) { if (all[i] == null) all.RemoveAt(i); else all[i].ApplyTripo(TripoKit.Enabled); } }
+        }
         public bool TripoShowing => tripoOn;
         public float CoreGlow => open;       // 0 shut, 1 blazing (CoreOpen)
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
@@ -44,7 +66,7 @@ namespace Hardlight.Runtime
         public JuggernautPose.Pose LastPose => pose;
         /// The hand the drone rides in (JuggernautPose.Arm picks the arm): the juicer parents the drone view here once Held (0.3 s into the grab) and leaves it when the
         /// boss releases. The anchor sits in torso units under the rig's scale, so place the view by world position and world scale, never by local scale.
-        public Transform HeldAnchor => jug != null && tripoOn ? jug.HeldAnchor(JuggernautPose.Arm) : null;
+        public Transform HeldAnchor => v5On ? v5.Grip : jug != null && tripoOn ? jug.HeldAnchor(JuggernautPose.Arm) : null;
         public bool Held => pose.Held;
         /// Where the drone rides, in world space: the hand's palm (HeldAnchor.position, so the scaled rig root is already in it). Use this, never HeldAnchor.localPosition.
         public Vector3 HeldWorld => HeldAnchor != null ? HeldAnchor.position : transform.position;
@@ -150,6 +172,7 @@ namespace Hardlight.Runtime
             slamRing = RosterLook.Line(transform, "slam ring", 0.5f, 32, true);
             ventMatsBuilt = ventMats;
             BuildTripo(e, coreMat, ventMats);
+            if (V5) EnsureV5(e.H);
             all.Add(this);
             TripoKit.Register(this);
             ApplyTripo(TripoKit.Enabled);
@@ -219,17 +242,39 @@ namespace Hardlight.Runtime
             host.KeepDrawn(shieldPlates[2]);   // never hidden round the lens, like the placeholder shield
         }
 
+        // The v5 body, once: the ink material on its base colour map, the skull lens on coreMat, the phase vents on the vent materials.
+        bool EnsureV5(float h)
+        {
+            if (v5 != null) return true;
+            if (v5Tried) return false;
+            v5Tried = true;
+            if (!JuggernautV5View.Load(out var prefab, out _)) return false;
+            v5Mat = TripoKit.MakeMaterial(new TripoAsset { Name = "juggernaut-v5", Tex = JuggernautV5View.BaseMap(prefab) }, PInk.Orange, V5Look);
+            host.Track(v5Mat);   // not in jugMats: a gait Rebuild frees those
+            v5 = JuggernautV5View.Build(rootShake, h, v5Mat, host.RM(Pal.GovDark), coreMat, ventMatsBuilt);
+            if (v5 == null) return false;
+            v5.Root.gameObject.SetActive(false);
+            v5.SetPhase(lastPhase > 0 ? lastPhase : 1);
+            host.KeepDrawn(v5.Skull);
+            if (v5.Skin != null) host.KeepDrawn(v5.Skin.transform);   // review must-fix 1: one skin is the whole body; a lens inside its box must not blank the boss (AddParts keeps the lens out of the limbs)
+            host.RenderersChanged();   // a body built after the first Render: the flash, lights-out and lens lists take it in
+            reachRends = null;
+            return true;
+        }
+
         public void ApplyTripo(bool show)
         {
             tripoOn = show && jug != null;
+            var lastE = host != null ? host.Last : null;
+            v5On = tripoOn && V5 && EnsureV5(lastE != null ? lastE.H : HlRoster.BossHeight);
+            if (v5 != null) v5.Root.gameObject.SetActive(v5On);
             if (prim != null) prim.gameObject.SetActive(!tripoOn);
             var pr = host != null ? host.PrimRoot : null;
             if (pr != null) pr.gameObject.SetActive(!tripoOn);
-            if (jug != null) jug.Root.gameObject.SetActive(tripoOn);
+            if (jug != null) jug.Root.gameObject.SetActive(tripoOn && !v5On);
             if (shield != null)
             {
-                shield.SetParent(tripoOn ? jugShieldMount : rootShake, false);
-                var lastE = host != null ? host.Last : null;
+                shield.SetParent(v5On ? v5.ShieldMount : tripoOn ? jugShieldMount : rootShake, false);
                 float r = lastE != null ? lastE.R : HlRoster.BossRadius, h = lastE != null ? lastE.H : HlRoster.BossHeight;
                 shield.localPosition = tripoOn ? Vector3.zero : new Vector3(r * 0.35f, h * 0.58f, r * 1.3f);
                 shield.localRotation = Quaternion.identity;
@@ -240,7 +285,7 @@ namespace Hardlight.Runtime
         /// Re-grades the body's materials from TripoKit.BossLook (the A/B).
         public void ApplyLook() { var look = Look; foreach (var m in jugMats) TripoKit.Apply(m, look); }
 
-        void OnDestroy() { TripoKit.Unregister(this); all.Remove(this); }
+        void OnDestroy() { TripoKit.Unregister(this); all.Remove(this); v5?.Dispose(); }
 
         /// Builds the Tripo body again from the parts GorillaGait picks (M1 and M2, or today's): the old body goes, the core, vents and shield mount come back on the new torso.
         public void Rebuild()
@@ -265,7 +310,7 @@ namespace Hardlight.Runtime
         public int EnemyId => host != null ? host.Id : -1;
         public bool CoreWorld(out Vector3 p)
         {
-            var t = tripoOn ? jugCore : core;
+            var t = v5On ? v5.Skull : tripoOn ? jugCore : core;
             if (t != null && t.gameObject.activeInHierarchy) { p = t.position; return true; }
             p = default; return false;
         }
@@ -295,10 +340,11 @@ namespace Hardlight.Runtime
             {
                 if (rd == null || !rd.enabled || !rd.gameObject.activeInHierarchy || !(rd is MeshRenderer || rd is SkinnedMeshRenderer)) continue;
                 var b = rd.bounds;
-                if (b.size.x + b.size.y + b.size.z > 3f) Parts.Add(b);   // the limbs and plates as boxes; vents and lamps are too small to hide the lens in
+                if (b.size.x + b.size.y + b.size.z > 3f && !(v5On && rd is SkinnedMeshRenderer)) Parts.Add(b);   // the v5 skin is one box of the whole body: its limbs go in below   // the limbs and plates as boxes; vents and lamps are too small to hide the lens in
                 float dx = Mathf.Max(Mathf.Abs(b.min.x - o.x), Mathf.Abs(b.max.x - o.x)), dz = Mathf.Max(Mathf.Abs(b.min.z - o.z), Mathf.Abs(b.max.z - o.z));
                 r = Mathf.Max(r, Mathf.Sqrt(dx * dx + dz * dz)); top = Mathf.Max(top, b.max.y - o.y);
             }
+            if (v5On) v5.AddParts(Parts);
             Reach = r; Top = top;
         }
 
@@ -334,6 +380,7 @@ namespace Hardlight.Runtime
                     vents[i].SetActive(lit);
                     if (jugVents[i] != null) jugVents[i].SetActive(lit);
                 }
+                v5?.SetPhase(e.Phase);
 #if UNITY_EDITOR
                 Debug.Log($"[boss {e.Id}] phase {e.Phase} at {e.Hp / e.MaxHp:P0} health");
 #endif
@@ -355,18 +402,20 @@ namespace Hardlight.Runtime
             ReachAt(e, out float ry, out float rp);
             pose = JuggernautPose.Compute(e, tick, in dims, RicochetAge(raid, e.Id), ry, rp, LobFlying(e), JuggernautPose.ThrowCooldownFull(e, raid != null ? raid.LevelNo : 0));
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
-            if (tripoOn) PlantDust(e);
+            if (tripoOn && !v5On) PlantDust(e);   // v5: no plant dust until the clips' plant frames are marked (a gap)
             Glows();
             bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
-            if (tripoOn) { ApplyPose(e); if (host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false); }   // item 8: no walker tell ball through the chest
+            if (v5On) v5.Animate(e, LobFlying(e), dt, pose.Core, pose.CorePulse);
+            else if (tripoOn) ApplyPose(e);
             else PosePrim(e, pulse);
+            if (tripoOn && host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false);   // item 8: no walker tell ball through the chest
             SlabLook(e);   // GDD-D147: the rubble hurl's slab, in the hand for the tell
             ShieldLook(e);   // after the body is posed: the plates fold from where the forearm is this tick
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
             if (slam)
             {
-                var from = tripoOn ? jug.Fist() : arm.TransformPoint(0, -e.H * 0.36f, 0); var to = new Vector3(e.Ax, e.Ay, e.Az);
+                var from = v5On ? (v5.Grip != null ? v5.Grip.position : transform.position + Vector3.up * e.H * 0.6f) : tripoOn ? jug.Fist() : arm.TransformPoint(0, -e.H * 0.36f, 0); var to = new Vector3(e.Ax, e.Ay, e.Az);
                 slamLine.SetPosition(0, from); slamLine.SetPosition(1, to);
                 slamLine.widthMultiplier = 0.5f + 0.4f * (Mathf.Sin(t * 20f) > 0 ? 1f : 0.3f);
                 RosterLook.Ring(slamRing, e.Ax, e.Ay - 2f, e.Az, 3.2f + Mathf.Sin(t * 12f) * 0.4f);
@@ -466,8 +515,8 @@ namespace Hardlight.Runtime
         // with the snap's overshoot at full spread. Pure of the pose (Plate0..2, Snap come from the sim's block timers).
         void ShieldLook(Enemy e)
         {
-            if (RealShield && tripoOn) { RealShieldLook(e); if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); return; }
-            bool beats = JuggernautPose.Gorilla && tripoOn && jug != null;
+            if (RealShield && tripoOn && !v5On) { RealShieldLook(e); if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); return; }
+            bool beats = JuggernautPose.Gorilla && tripoOn && !v5On && jug != null;   // v5 has no plates: the single spread of three plates on the chest mount (the stand-in)
             float most = beats ? Mathf.Max(pose.Plate0, Mathf.Max(pose.Plate1, pose.Plate2)) : spread;
             bool show = most > 0.01f;
             if (shield.gameObject.activeSelf != show) shield.gameObject.SetActive(show);

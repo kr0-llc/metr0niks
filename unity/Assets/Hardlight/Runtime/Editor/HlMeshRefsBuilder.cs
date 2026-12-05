@@ -60,8 +60,31 @@ namespace Hardlight.Runtime
             refs.entries = entries.ToArray();
             refs.foundryKitStrips = strips;
             refs.foundryKitStripsH = stripsH;
+            SetJuggernautV5(refs);
             EditorUtility.SetDirty(refs); AssetDatabase.SaveAssets();
             Debug.Log($"HLMESH refs rebuilt: {entries.Count} models");
+        }
+
+        // ---- the Juggernaut Robot V5 (GDD-D268): a skinned GLB with its clips, not a rigid Tripo part, so it gets its own two fields
+        public const string JuggernautV5Path = MeshDir + "/JuggernautV5/juggernaut-v5.glb";
+
+        [MenuItem("Hardlight/Build/Rebuild Juggernaut V5 Refs")]
+        public static void RebuildJuggernautV5()
+        {
+            var refs = AssetDatabase.LoadAssetAtPath<HlMeshRefs>(RefsPath);
+            if (refs == null) { Debug.LogError("HLMESH no " + RefsPath + ": run Rebuild Mesh Refs"); return; }
+            SetJuggernautV5(refs);
+            EditorUtility.SetDirty(refs); AssetDatabase.SaveAssets();
+            Debug.Log($"HLMESH Juggernaut V5: {(refs.juggernautV5 != null ? refs.juggernautV5.name : "missing")}, {refs.juggernautV5Clips.Length} clips");
+        }
+
+        static void SetJuggernautV5(HlMeshRefs refs)
+        {
+            refs.juggernautV5 = AssetDatabase.LoadAssetAtPath<GameObject>(JuggernautV5Path);
+            var clips = new System.Collections.Generic.List<AnimationClip>();
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(JuggernautV5Path)) if (o is AnimationClip c && !c.name.StartsWith("__preview")) clips.Add(c);
+            clips.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            refs.juggernautV5Clips = clips.ToArray();
         }
 
         // ---- the Foundry kit (kit plan section 3): the pieces stay readable (KitMeshes merges them on the CPU); the atlas is imported as a

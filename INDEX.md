@@ -105,6 +105,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/hardlight/web-textures/index.html](art/hardlight/web-textures/index.html) | Web build texture shrink: WebGL-only 1024/512 px override, download 134.8 MB to 72.8 MB, before and after crops (script `tools/web/webgl-texture-sizes.py`) |
 | [art/hardlight/meshes/MESH-RUNBOOK.md](art/hardlight/meshes/MESH-RUNBOOK.md) | Runbook: concept art to a jointed 3D mesh with pivots (ball and socket rule, critic gates, joint measuring, canon comparison loop); written for smaller or local models |
 | [art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md](art/hardlight/meshes/juggernaut/UNITY-HANDOFF.md) | Juggernaut meshes: what the Unity import needs (parts, rig file, pivots, height, bend limits) |
+| [art/hardlight/meshes/juggernaut-v5/README.md](art/hardlight/meshes/juggernaut-v5/README.md) | Juggernaut Robot V5 (the boss in game since GDD-D268): source, licence UNKNOWN, Blender build, 19 clips, back-skull point, gaps for the modeler |
 | [art/hardlight/meshes/breaker/README.md](art/hardlight/meshes/breaker/README.md) | Breaker thigh and shin in canon pink-slate (ASSET-051): meshes, rig file, joint fit, open points |
 | [art/specs/_template.md](art/specs/_template.md) | Art spec template; specs are `art/specs/ASSET-NNN-*.md` |
 | [art/specs/ASSET-002-megapolis-parade-axis.md](art/specs/ASSET-002-megapolis-parade-axis.md) | Art spec: megapolis battlefield, the avenue canyon (Hardlight Raid, ink) |

@@ -282,7 +282,7 @@ namespace Hardlight.Tests
         public void ALensInsideTheJuggernaut_NeverHidesItsCoreOrShield_OnlyBodyParts()
         {
             var root = new GameObject("ship check b2 hide").transform;
-            var was = EnemyView.LensAt;
+            var was = EnemyView.LensAt; var v5Was = BossView.V5; BossView.V5 = false;   // the r12 parts hide one by one; the v5 skin never hides (JuggernautV5ViewTests)
             try
             {
                 var e = new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900, Weak = 1f };
@@ -310,7 +310,7 @@ namespace Hardlight.Tests
                 Assert.IsFalse(v.LensHidden);
                 foreach (var r in v.GetComponentsInChildren<Renderer>(true)) Assert.IsFalse(r.forceRenderingOff, r.name + " drawn again");
             }
-            finally { EnemyView.LensAt = was; Object.DestroyImmediate(root.gameObject); }
+            finally { EnemyView.LensAt = was; BossView.V5 = v5Was; Object.DestroyImmediate(root.gameObject); }
         }
 
         [Test]

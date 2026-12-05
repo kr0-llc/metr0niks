@@ -19,7 +19,9 @@ namespace Hardlight.Tests
         void GorillaOnly() { if (!G) Assert.Ignore("the gorilla gait only (BossView.GorillaGait on)"); }
         bool before, gorillaBefore;
         Transform parent;
-        [SetUp] public void Before() { before = TripoKit.Enabled; TripoKit.Set(true); gorillaBefore = JuggernautPose.Gorilla; JuggernautPose.Gorilla = G; JuggernautBody.HideGorillaPartsForTests = false; JuggernautBody.HideR11ForTests = false; JuggernautBody.HideR12ForTests = false; JuggernautBody.HideShieldForTests = false; parent = new GameObject("p").transform; }
+        bool v5Before;
+        // These pin the Tripo r12 body and its procedural pose (GDD-D268 made the Robot V5 the default: BossView.V5 off here, JuggernautV5ViewTests covers v5)
+        [SetUp] public void Before() { v5Before = BossView.V5; BossView.V5 = false; before = TripoKit.Enabled; TripoKit.Set(true); gorillaBefore = JuggernautPose.Gorilla; JuggernautPose.Gorilla = G; JuggernautBody.HideGorillaPartsForTests = false; JuggernautBody.HideR11ForTests = false; JuggernautBody.HideR12ForTests = false; JuggernautBody.HideShieldForTests = false; parent = new GameObject("p").transform; }
         [TearDown]
         public void After()
         {
@@ -28,7 +30,7 @@ namespace Hardlight.Tests
             foreach (var t in parent.GetComponentsInChildren<TickView>(true)) TripoKit.Unregister(t);
             foreach (var v in parent.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v);
             Object.DestroyImmediate(parent.gameObject);
-            TripoKit.Set(before); JuggernautPose.Gorilla = gorillaBefore; JuggernautBody.HideGorillaPartsForTests = false;
+            TripoKit.Set(before); JuggernautPose.Gorilla = gorillaBefore; JuggernautBody.HideGorillaPartsForTests = false; BossView.V5 = v5Before;
         }
 
         static Enemy Boss() => new Enemy { Id = 7, Kind = EnemyKind.Boss, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900 };
