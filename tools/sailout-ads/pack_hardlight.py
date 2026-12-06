@@ -3,7 +3,7 @@
 
   python3 tools/sailout-ads/pack_hardlight.py
 
-Reads the 22 non-logo canon faces (art/sailout/canon/ads/) and the two r2 drafts (art/drafts/ASSET-107/r2/, made by make_ads.py --r2), and writes
+Reads the 22 non-logo canon faces (art/sailout/canon/ads/) and the five r2 drafts (art/drafts/ASSET-107/r2/, made by make_ads.py --r2), and writes
   unity/Assets/Hardlight/Resources/Screens/HlScreens.png   2048 x 2048 RGB, mips (WebGL override: 1024, DXT1/ETC2 compressed, about 0.67 MB)
   unity/Assets/Hardlight/Resources/Screens/HlScreens.json  id, family, shape, rect (uv, v up), glow, en, zh, draft
   unity/Assets/Hardlight/Resources/Screens/HlScreens.png.meta (only when missing)
@@ -27,7 +27,7 @@ OUT = os.path.join(ROOT, 'unity/Assets/Hardlight/Resources/Screens')
 ATLAS = 2048
 PAD = 4                      # replicated edge round every tile, so a compressed block or a mip never bleeds a neighbour in
 KREW_HUE = 332.0             # #ff4f9a
-GLOW_R2 = {'v-krew-food': '#ff4f9a', 'w-state-restored': '#e0283c'}
+GLOW_R2 = {'v-krew-food': '#ff4f9a', 'w-state-restored': '#e0283c', 'v-state-restored': '#e0283c', 's-state-restored': '#e0283c', 'v-krew-uplink': '#ff4f9a'}
 
 
 def rgb_to_hsv(a):
@@ -85,7 +85,7 @@ def remap_hex(hexc):
 
 
 def faces():
-    """(id, shape, family, en, zh, glow, path, draft) for the 22 non-logo canon faces and the two r2 drafts."""
+    """(id, shape, family, en, zh, glow, path, draft) for the 22 non-logo canon faces and the five r2 drafts."""
     meta = json.load(open(os.path.join(ROOT, 'unity/Assets/SailOut/Ads/ads.json'), encoding='utf-8'))['ads']
     glow = {os.path.basename(a['file']).replace('ASSET-107-', '').replace('.png', ''): a['glow_color'] for a in meta}
     out = []

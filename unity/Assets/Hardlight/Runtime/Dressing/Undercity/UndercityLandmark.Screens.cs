@@ -88,7 +88,7 @@ namespace Hardlight.Runtime.Dressing
             var m = HlShaderRefs.NewMaterial("Hardlight/Screen", "uc screens"); if (m == null) return null;
             if (refs != null && refs.commerce != null) refs.commerce.wrapMode = TextureWrapMode.Clamp;   // the paper boards keep their commerce atlas, as before
             m.SetTexture("_BaseMap", faces.Atlas); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Mode", 0f);   // the atlas is commerce-safe already (pack_hardlight.py): no tint
-            var rr = faces.Restored; m.SetVector("_RestoredRect", rr);
+            var rr = faces.Restored; m.SetVector("_RestoredRect", rr); m.SetVector("_RestoredRectV", faces.RestoredV); m.SetVector("_RestoredRectS", faces.RestoredS);
             m.SetFloat("_Day", 0.95f); m.SetFloat("_Glow", 1.35f);
             m.SetFloat("_Motion", LookProfile.AdMotion ? 1f : 0f); m.SetColor("_PirateCol", HlPalette.Hex("ff4f9a"));
             bool read = LookProfile.AdRead;   // P3 (DP-21, `look adread`): punch, a peak cap and a still word band
@@ -299,12 +299,14 @@ namespace Hardlight.Runtime.Dressing
         [System.Serializable] public class FileRec { public int atlas; public float scale; public Rec[] faces; }
         public struct Face { public string Id, En, Zh; public FaceFamily Family; public FaceShape Shape; public Vector4 Rect; public Color Glow; public bool Draft, Restored; }
 
-        public const string RestoredId = "w-state-restored";
+        public const string RestoredId = "w-state-restored", RestoredIdV = "v-state-restored", RestoredIdS = "s-state-restored";
         public static readonly float[] ShapeAspect = { 0.5f, 1f, 2f, 4f };
 
         public Texture2D Atlas; public Face[] All = new Face[0];
         readonly int[][] pool = new int[12][];
-        public int RestoredIndex = -1;
+        public int RestoredIndex = -1, RestoredIndexV = -1, RestoredIndexS = -1;   // Wide, Vertical, Square: a screen shows its nearest shape's
+        public Vector4 RestoredV => RestoredIndexV >= 0 ? All[RestoredIndexV].Rect : Vector4.zero;
+        public Vector4 RestoredS => RestoredIndexS >= 0 ? All[RestoredIndexS].Rect : Vector4.zero;
         public Vector4 Restored => RestoredIndex >= 0 ? All[RestoredIndex].Rect : Vector4.zero;
         public Color RestoredGlow => RestoredIndex >= 0 ? All[RestoredIndex].Glow : UndercityLandmark.StateRed;
 
@@ -336,9 +338,9 @@ namespace Hardlight.Runtime.Dressing
                     Id = r.id, En = r.en, Zh = r.zh, Draft = r.draft, Glow = g, Rect = new Vector4(rc[0], rc[1], rc[2], rc[3]),
                     Family = r.family == "state" ? FaceFamily.State : r.family == "krew" ? FaceFamily.Krew : FaceFamily.Megacorp,
                     Shape = r.shape == "Vertical" ? FaceShape.Vertical : r.shape == "Square" ? FaceShape.Square : r.shape == "Wide" ? FaceShape.Wide : FaceShape.UltraWide,
-                    Restored = r.id == RestoredId,
+                    Restored = r.id == RestoredId || r.id == RestoredIdV || r.id == RestoredIdS,
                 };
-                if (r.id == RestoredId) o.RestoredIndex = i;
+                if (r.id == RestoredId) o.RestoredIndex = i; else if (r.id == RestoredIdV) o.RestoredIndexV = i; else if (r.id == RestoredIdS) o.RestoredIndexS = i;
             }
             var tmp = new List<int>[12]; for (int k = 0; k < 12; k++) tmp[k] = new List<int>();
             for (int i = 0; i < o.All.Length; i++) if (!o.All[i].Restored) tmp[(int)o.All[i].Shape * 3 + (int)o.All[i].Family].Add(i);

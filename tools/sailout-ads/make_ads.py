@@ -950,9 +950,63 @@ def w_state_restored(size, rng):
     return img, RED
 
 
+def v_state_restored(size, rng):
+    """SIGNAL RESTORED, Vertical: the same State card stacked, full bleed so the glass is filled (GF-3)."""
+    W, H = size
+    img = Image.new('RGBA', size, CREAM + (255,))
+    img = over(img, rays(size, (W * 0.5, H * 0.26), 26, RED, 55))
+    d = ImageDraw.Draw(img)
+    eye(d, W * 0.5, H * 0.26, W * 0.78, W * 0.34, CREAM, RED_D, RED, INK, 10)
+    d.rectangle([40, H * 0.5, W - 40, H * 0.97], fill=RED)
+    img = over(img, text_layer(size, 'SIGNAL', F_NARROW, (W * 0.1, H * 0.52, W * 0.9, H * 0.68), CREAM))
+    img = over(img, text_layer(size, 'RESTORED', F_NARROW, (W * 0.08, H * 0.68, W * 0.92, H * 0.83), CREAM))
+    img = over(img, text_layer(size, '訊號已恢復', F_CJK, (W * 0.12, H * 0.85, W * 0.88, H * 0.94), CREAM, index=CJK_TC))
+    return img, RED
+
+
+def s_state_restored(size, rng):
+    """SIGNAL RESTORED, Square (GF-3)."""
+    W, H = size
+    img = Image.new('RGBA', size, CREAM + (255,))
+    img = over(img, rays(size, (W * 0.5, H * 0.28), 26, RED, 55))
+    d = ImageDraw.Draw(img)
+    eye(d, W * 0.5, H * 0.26, W * 0.62, W * 0.26, CREAM, RED_D, RED, INK, 10)
+    d.rectangle([40, H * 0.47, W - 40, H * 0.97], fill=RED)
+    img = over(img, text_layer(size, 'SIGNAL', F_NARROW, (W * 0.1, H * 0.49, W * 0.9, H * 0.67), CREAM))
+    img = over(img, text_layer(size, 'RESTORED', F_NARROW, (W * 0.08, H * 0.67, W * 0.92, H * 0.84), CREAM))
+    img = over(img, text_layer(size, '訊號已恢復', F_CJK, (W * 0.12, H * 0.86, W * 0.88, H * 0.95), CREAM, index=CJK_TC))
+    return img, RED
+
+
+def v_krew_uplink(size, rng):
+    """UPLINK HACKED, Vertical: the Wide face's mast and rings stacked over the two words (GF-7)."""
+    W, H = size
+    img = krew_bg(size, rng)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    cx, base, top = W * 0.5, H * 0.46, H * 0.1
+    d.polygon([(cx - 80, base), (cx + 80, base), (cx + 12, top), (cx - 12, top)], outline=CYAN + (255,), width=8)
+    for k in range(6):
+        y = base - k * (base - top) / 6
+        hw = 80 - k * 11
+        d.line([(cx - hw, y), (cx + hw - 10, y - (base - top) / 6)], fill=CYAN + (255,), width=5)
+    d.ellipse([cx - 24, top - 46, cx + 24, top + 2], fill=PINK + (255,))
+    for r in (110, 190, 270):
+        d.arc([cx - r, top - r, cx + r, top + r], 200, 340, fill=PINK + (255,), width=10)
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, spray(size, 'UPLINK', F_KREW, (40, H * 0.5, W - 40, H * 0.67), PINK, rng), 16, 1.1)
+    img = glow(img, spray(size, 'HACKED', F_KREW, (40, H * 0.68, W - 40, H * 0.85), CYAN, rng), 16, 1.1)
+    img = glow(img, spray(size, '上行鏈路已破解', F_CJK, (60, H * 0.87, W - 60, H * 0.96), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)
+    img = glitch(img, rng, 4, 22)
+    return img, PINK
+
+
 ADS_R2 = [
     ('v-krew-food', 'Vertical', 'krew', v_krew_food, 'EAT REAL FOOD', '吃真正的食物'),
     ('w-state-restored', 'Wide', 'state', w_state_restored, 'SIGNAL RESTORED', '訊號已恢復'),
+    ('v-state-restored', 'Vertical', 'state', v_state_restored, 'SIGNAL RESTORED', '訊號已恢復'),
+    ('s-state-restored', 'Square', 'state', s_state_restored, 'SIGNAL RESTORED', '訊號已恢復'),
+    ('v-krew-uplink', 'Vertical', 'krew', v_krew_uplink, 'UPLINK HACKED', '上行鏈路已破解'),
 ]
 
 

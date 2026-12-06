@@ -45,7 +45,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(KrewTakeover.SpliceRadius, C("KREW_SPLICE_R")); Assert.AreEqual(KrewTakeover.SpliceTear, C("KREW_SPLICE_TEAR")); Assert.AreEqual(KrewTakeover.SpliceFlashFrom, C("KREW_FLASH_FROM"));
             Assert.AreEqual(KrewTakeover.SpliceFlashTo, C("KREW_FLASH_TO")); Assert.AreEqual(KrewTakeover.SpliceJitter, C("KREW_SPLICE_JIT")); Assert.AreEqual(KrewTakeover.SpliceGap, C("KREW_SPLICE_GAP"));
             Assert.AreEqual(KrewTakeover.FrontSpeed, C("KREW_FRONT_SPEED")); Assert.AreEqual(KrewTakeover.FrontCap, C("KREW_FRONT_CAP")); Assert.AreEqual(KrewTakeover.FrontJitter, C("KREW_FRONT_JIT"));
-            Assert.AreEqual(KrewTakeover.MoshTime, C("KREW_MOSH")); Assert.AreEqual(KrewTakeover.QuietTo, C("KREW_QUIET_TO")); Assert.AreEqual(KrewTakeover.MinSlot, C("KREW_MIN_SLOT"));
+            Assert.AreEqual(KrewTakeover.MoshTime, C("KREW_MOSH")); Assert.AreEqual(KrewTakeover.QuietTo, C("KREW_QUIET_TO")); Assert.AreEqual(KrewTakeover.ShareBase, C("KREW_SHARE_BASE")); Assert.AreEqual(KrewTakeover.ShareCap, C("KREW_SHARE_CAP")); Assert.AreEqual(KrewTakeover.RestoredMax, C("KREW_RESTORED_MAX")); Assert.AreEqual(KrewTakeover.HoldTear, C("KREW_HOLD_TEAR")); Assert.AreEqual(KrewTakeover.HeldMin, C("KREW_HELD_MIN")); Assert.AreEqual(KrewTakeover.HeldSpan, C("KREW_HELD_SPAN")); Assert.AreEqual(KrewTakeover.MinSlot, C("KREW_MIN_SLOT"));
             Assert.AreEqual(KrewTakeover.MaxSlot, C("KREW_MAX_SLOT")); Assert.AreEqual(KrewTakeover.TakenSpread, C("KREW_TAKEN_SPREAD")); Assert.AreEqual(KrewTakeover.FadeTime, C("KREW_FADE")); Assert.AreEqual(KrewTakeover.LampTime, C("KREW_LAMP"));
             string ink = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight/Shaders/HlInkLit.shader"));
             var j = Regex.Match(ink, @"\+ ([0-9.]+)\);\s*\n\s*if \(u < 0\.0 \|\| u >= 0\.6\)"); Assert.IsTrue(j.Success, "the lamp line");
@@ -55,7 +55,7 @@ namespace Hardlight.Tests
         // ---- (a) the splice
 
         [Test]
-        public void Splice_TearsWithinEightyMetres_OneAndAHalfSeconds_ThenBackToState()
+        public void Splice_TearsWithinTheRadius_OneAndAHalfSeconds_ThenBackToState()
         {
             var f = Fr(); f.Relay(0, 0f, 0f, 10f);
             for (uint seed = 1; seed < 30; seed++)
@@ -71,7 +71,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(tore && flashed, "seed " + seed + ": a tear with a Krew flash");
                 Assert.LessOrEqual(last, 10f + KrewTakeover.SpliceJitter + KrewTakeover.SpliceTear + 0.02f, "it is over 1.5 s after it starts");
                 Assert.AreEqual(F.Normal, At(f, 70f, 0f, seed, 14f).Face, "back to State"); Assert.AreEqual(0f, At(f, 70f, 0f, seed, 14f).Tear);
-                for (float t = 9f; t < 14f; t += 0.05f) { var r = At(f, 90f, 0f, seed, t); Assert.AreEqual(0f, r.Tear, "90 m is out of reach"); Assert.AreEqual(F.Normal, r.Face); }
+                for (float t = 9f; t < 14f; t += 0.05f) { var r = At(f, KrewTakeover.SpliceRadius + 10f, 0f, seed, t); Assert.AreEqual(0f, r.Tear, "past the radius is out of reach"); Assert.AreEqual(F.Normal, r.Face); }
             }
         }
 
@@ -101,7 +101,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void QuietWindow_SevenToTenSeconds_KeepsEveryScreenStillOnKrew()
+        public void QuietWindow_SevenToFourteenSeconds_KeepsEveryScreenStillOnKrew()
         {
             var f = Fr(); f.Activated = 20f; f.Share = 0f;   // the worst case: the State would take everything back the moment it may
             for (uint seed = 1; seed <= 80; seed++)
@@ -111,26 +111,76 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Hold_KrewShareFollowsTheCharge()
+        public void Hold_KrewShareFollowsTheCharge_AndTheStateNeverSettles()
         {
-            float Share(float charge, float t)
+            // share = min(0.85, 0.5 + 0.5 x charge); SIGNAL RESTORED shows at most RestoredMax s of a slot
+            float Restored(float charge, out float longest)
             {
-                var f = Fr(); f.Activated = 0f; f.Share = charge; int krew = 0, n = 0;
-                for (uint seed = 1; seed <= 400; seed++) { var r = At(f, 100f, 0f, seed, t); if (r.Face == F.Krew) krew++; else Assert.AreEqual(F.Restored, r.Face); n++; }
-                return krew / (float)n;
+                var f = Fr(); f.Activated = 0f; f.Share = charge; int rest = 0, n = 0; longest = 0f;
+                for (uint seed = 1; seed <= 120; seed++)
+                {
+                    float run = 0f;
+                    for (float t = 20f; t < 80f; t += Dt)
+                    {
+                        var r = At(f, 100f, 0f, seed, t); n++;
+                        if (r.Face == F.Restored) { rest++; run += Dt; longest = Mathf.Max(longest, run); } else { Assert.AreEqual(F.Krew, r.Face); run = 0f; }
+                    }
+                }
+                return rest / (float)n;
             }
-            Assert.AreEqual(1f, Share(1f, 40f), "a full charge: all Krew");
-            Assert.AreEqual(0f, Share(0f, 40f), "no charge: the State's SIGNAL RESTORED everywhere");
-            Assert.That(Share(0.5f, 40f), Is.InRange(0.4f, 0.6f)); Assert.That(Share(0.25f, 33f), Is.InRange(0.15f, 0.35f));
+            float r0 = Restored(0f, out float l0), r1 = Restored(1f, out float l1);
+            Assert.LessOrEqual(l0, KrewTakeover.RestoredMax + 0.1f, "the State never holds a screen past 2 s"); Assert.LessOrEqual(l1, KrewTakeover.RestoredMax + 0.1f);
+            Assert.Greater(r0, 0.1f, "no charge: the State cuts in"); Assert.Less(r0, 0.4f, "but the Krew hold the rest");
+            Assert.Less(r1, r0, "more charge, less State"); Assert.Greater(r1, 0f, "the share caps at 0.85: a full charge still lets the State flicker until it is taken");
+            Assert.Less(Restored(0.5f, out _), r0 + 1e-4f);
         }
 
         [Test]
-        public void TakenAndHeld_StayKrew_WhateverTheCharge()
+        public void Hold_SideChangesGetAShortTear()
+        {
+            var f = Fr(); f.Activated = 0f; f.Share = 0f; int tore = 0;
+            for (uint seed = 1; seed <= 60; seed++)
+            {
+                bool prevRest = At(f, 100f, 0f, seed, 39.9f).Face == F.Restored; float lastChange = -999f;
+                for (float t = 40f; t < 100f; t += Dt / 2f)
+                {
+                    var r = At(f, 100f, 0f, seed, t); bool rest = r.Face == F.Restored;
+                    if (rest != prevRest) { lastChange = t; prevRest = rest; if (r.Tear > 0f) tore++; }
+                    if (r.Tear > 0f && lastChange > 0f) Assert.Less(t - lastChange, KrewTakeover.HoldTear + 0.1f, "a tear only in the 0.4 s after a change");
+                }
+            }
+            Assert.Greater(tore, 20, "the side changes tear");
+        }
+
+        [Test]
+        public void Taken_StaysKrew_WhateverTheCharge()
         {
             var t = Fr(); t.Activated = 0f; t.Taken = 50f; t.Share = 0f;
             for (uint seed = 1; seed <= 60; seed++) for (float x = 51f; x < 90f; x += 0.7f) { var r = At(t, 150f, 0f, seed, x); Assert.AreEqual(F.Krew, r.Face); Assert.AreEqual(1f, r.Blend); }
-            var h = Fr(); h.Held = true;
-            for (uint seed = 1; seed <= 60; seed++) for (float x = 0f; x < 90f; x += 3f) Assert.AreEqual(F.Krew, At(h, 150f, 0f, seed, x).Face, "Krew-held: from the first frame");
+        }
+
+        [Test]
+        public void KrewHeld_IsMostlyNormal_AndGlitchesToKrewWithinEvery40Seconds_NeverMoreThanTwoSecondsAtATime()
+        {
+            var h = Fr(); h.Held = true; float dt = Dt / 2f;
+            for (uint seed = 1; seed <= 60; seed++)
+            {
+                float krew = 0f, run = 0f, longest = 0f, total = 0f; var starts = new List<float>(); var changes = new List<float>(); F prev = F.Normal;
+                for (float t = 0f; t < 200f; t += dt)
+                {
+                    var r = At(h, 150f, 0f, seed, t); total += dt;
+                    Assert.AreNotEqual(F.Restored, r.Face); Assert.AreEqual(-1f, r.Mosh);
+                    if (r.Face == F.Krew) { krew += dt; run += dt; longest = Mathf.Max(longest, run); if (prev != F.Krew) starts.Add(t); } else run = 0f;
+                    if (r.Face != prev) { changes.Add(t); prev = r.Face; }
+                }
+                Assert.Less(krew / total, 0.08f, "seed " + seed + ": mostly the normal faces"); Assert.LessOrEqual(longest, 2f, "never more than 2 s of Krew at a time");
+                Assert.GreaterOrEqual(starts.Count, 4, "seed " + seed + ": a glitch every 20 to 40 s");
+                for (int i = 1; i < starts.Count; i++) Assert.LessOrEqual(starts[i] - starts[i - 1], 2f * (KrewTakeover.HeldMin + KrewTakeover.HeldSpan), "no gap past two periods");
+                for (float w = 0f; w + 40f < 200f; w += 10f) { int n = 0; foreach (var s0 in starts) if (s0 >= w && s0 < w + 40f + 2f) n++; Assert.GreaterOrEqual(n, 1, "seed " + seed + ": a glitch inside the window at " + w); }
+                for (int i = 0; i + 3 < changes.Count; i++) Assert.Greater(changes[i + 3] - changes[i], 1f);
+            }
+            var red = Fr(); red.Held = true; red.Reduced = true;
+            for (uint seed = 1; seed <= 20; seed++) for (float t = 0f; t < 120f; t += 0.5f) { var r = At(red, 150f, 0f, seed, t); Assert.AreEqual(F.Normal, r.Face); Assert.AreEqual(0f, r.Tear); }
         }
 
         [Test]
@@ -318,7 +368,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(-1f, f.Activated, "no front outside the Uplink raid"); Assert.AreEqual(-1f, f.Taken, "no taken beat outside the Uplink raid"); Assert.AreEqual(0f, f.Share);
             for (float t = 0f; t < 30f; t += 0.5f) { var r = At(f, f.UpX + 50f, f.UpZ, 9u, t); Assert.AreEqual(F.Normal, r.Face); Assert.AreEqual(-1f, r.Mosh); }
             KrewTakeoverView.Fill(f, raid, true, false); Assert.IsTrue(f.Held, "a Krew-held revisit shows the faces on any Undercity raid");
-            Assert.AreEqual(F.Krew, At(f, 100f, 100f, 3u, 1f).Face);
+            bool glitched = false; for (float t = 0f; t < 41f; t += 0.1f) if (At(f, 100f, 100f, 3u, t).Face == F.Krew) glitched = true; Assert.IsTrue(glitched, "a held screen glitches into Krew within 40 s");
             var up = new Raid(RaidSpec.Uplink(1), 77, 1); up.ActivatedAt = 120; KrewTakeoverView.Fill(f, up, false, false); Assert.AreEqual(120 * Dt, f.Activated, 1e-5f, "the Uplink raid plays it");
         }
 

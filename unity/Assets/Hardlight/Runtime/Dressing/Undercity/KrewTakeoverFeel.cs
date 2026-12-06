@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Dressing
     // KrewTakeover timeline the screens run, and changes nothing in the raid. Its own four pooled voices; every clip is synthesised once at Init (no asset, no
     // per-frame allocation). Muted in automated runs (AudioGate) and quiet for reduced effects (FeelSettings.Reduced, read only).
     //   Activated: a static-crackle broadcast sting (2D).   SpliceResponse at a relay: a short tear blip at the relay (3D).
-    //   The front passing a screen near the camera: a distant glitch (3D, at most 3 a second, none 7 to 10 s after the activation: the boss lands at 8 s).
+    //   The front passing a screen near the camera: a distant glitch (3D, at most 3 a second, none 7 to 14 s after the activation: the boss lands at 8 s).
     //   ChargeDone (UPLINK TAKEN): a satisfied two-note lock (2D).
     public sealed class KrewTakeoverFeel : MonoBehaviour
     {

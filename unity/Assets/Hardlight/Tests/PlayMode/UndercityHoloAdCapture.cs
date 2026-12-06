@@ -99,7 +99,7 @@ namespace Hardlight.Tests
             var raid = run.Raid; int t0 = 600; raid.Spec.Kind = Hardlight.Sim.RaidKind.Uplink; raid.Tick = t0; raid.DevSpliceRelays(); raid.ActivatedAt = t0 + 5 * 60; raid.Phase = Hardlight.Sim.ExtractPhase.Boss;
             IEnumerator Take(string name, float secs, string view)
             {
-                raid.Tick = t0 + Mathf.RoundToInt(secs * 60f); raid.Phase = secs >= 35f ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((secs - 16f) / 18f);
+                raid.Tick = t0 + Mathf.RoundToInt(secs * 60f); raid.Phase = name == "taken" ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((secs - 5f) / 90f);   // the zone's real 90 s charge, from the activation
                 for (int i = 0; i < 4; i++) yield return null;
                 foreach (var v in Views) if (v.Name.StartsWith(view)) yield return Shot("takeover-" + name, v.Name, v.Mech, v.Cam, v.Yaw);
                 if (view == "09") foreach (var s in UndercityLandmark.PlanScreens(d))   // a straight-on frame of each screen (14 m out, level), the faces read whole
@@ -111,7 +111,7 @@ namespace Hardlight.Tests
             foreach (var view in new[] { "04", "09", "05" })
             {
                 yield return Take("splice-flash", 0.55f, view); yield return Take("front-1p5s", 5f + 1.5f, view); yield return Take("front-3s", 5f + 3f, view);
-                yield return Take("hold", 5f + 20f, view); yield return Take("taken", 40f, view);
+                yield return Take("hold-15s", 5f + 15f, view); yield return Take("hold-45s", 5f + 45f, view); yield return Take("taken", 100f, view);
             }
             raid.ActivatedAt = -1; raid.Phase = Hardlight.Sim.ExtractPhase.Waves; raid.Tick = t0;
             // day: the lit boards and the screens by day

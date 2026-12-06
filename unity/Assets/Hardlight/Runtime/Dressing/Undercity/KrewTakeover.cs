@@ -8,17 +8,19 @@ namespace Hardlight.Runtime.Dressing
     //
     // Per screen, seeded by its id (Seed): (a) a splice within SpliceRadius metres: a tear of SpliceTear s with a Krew flash, back to State; (b) the front
     // leaves the terminal at the activation at FrontSpeed m/s: a screen it passes datamoshes MoshTime s and flips Krew (a far screen is capped so the front is
-    // across the whole map by 7 s); (c) hold: from QuietTo s Krew or SIGNAL RESTORED by seeded timers, the Krew share following the zone's charge, and no
-    // flip at all between QuietFrom and QuietTo (the boss lands at 8 s); (d) taken, or Krew-held (op 1 done): all Krew. Reduced effects: no tear, no mosh, no
+    // across the whole map by 7 s); (c) hold: from QuietTo s Krew or SIGNAL RESTORED (at most RestoredMax s of a slot, a short tear on each change) by seeded timers, the Krew share min(0.85, 0.5 + 0.5 x the zone's charge), and no
+    // flip at all between QuietFrom and QuietTo (the boss lands at 8 s); (d) taken: all Krew; Krew-held (op 1 done): the normal faces with a seeded glitch into the Krew face every HeldMin to HeldMin + HeldSpan s. Reduced effects: no tear, no mosh, no
     // hold flips, no splice flash; a 0.5 s cross-fade to Krew.
     public static class KrewTakeover
     {
         public enum Face : byte { Normal, Krew, Restored }
 
-        public const float SpliceRadius = 80f, SpliceTear = 1.5f, SpliceFlashFrom = 0.35f, SpliceFlashTo = 0.75f, SpliceJitter = 0.4f, SpliceGap = 1.5f;
+        public const float SpliceRadius = 120f, SpliceTear = 1.5f, SpliceFlashFrom = 0.35f, SpliceFlashTo = 1.25f, SpliceJitter = 0.4f, SpliceGap = 1.5f;
         public const float FrontSpeed = 60f, FrontCap = 6.4f, FrontJitter = 0.15f, MoshTime = 0.4f;
         public const float LampBeat = 0.15f, BlockRate = 3f, BlockShare = 0.28f;
-        public const float QuietFrom = 7f, QuietTo = 10f, MinSlot = 3f, MaxSlot = 6f, TakenSpread = 0.8f, FadeTime = 0.5f, LampTime = 0.6f;
+        public const float QuietFrom = 7f, QuietTo = 14f, MinSlot = 3f, MaxSlot = 6f, TakenSpread = 0.8f, FadeTime = 0.5f, LampTime = 0.6f;
+        public const float ShareBase = 0.5f, ShareCap = 0.85f, RestoredMax = 2f, HoldTear = 0.4f;   // hold: Krew share = min(ShareCap, ShareBase + (1 - ShareBase) x charge); SIGNAL RESTORED up to RestoredMax s of a slot; a HoldTear s tear on each side change
+        public const float HeldMin = 20f, HeldSpan = 20f;   // Krew-held revisit: each screen glitches into its Krew face once every HeldMin..HeldMin+HeldSpan s (seeded), a splice-style tear and flash
         public const int MaxRelays = 4;
 
         /// What the view sets each frame (the shader reads the same numbers through its globals). Times are seconds of raid clock (Tick x Dt); -1 = not yet.
@@ -53,7 +55,19 @@ namespace Hardlight.Runtime.Dressing
         public static Result Eval(Frame f, float cx, float cz, uint seed)
         {
             var r = new Result { Face = Face.Normal, Blend = 0f, Tear = 0f, Mosh = -1f };
-            if (f.Held) { r.Face = Face.Krew; r.Blend = 1f; return r; }
+            if (f.Held)   // Krew-held (kr0 2026-12-06): the normal faces, and now and then a screen glitches into its Krew face for a moment and back; none when reduced
+            {
+                if (f.Reduced) return r;
+                float len = HeldMin + HeldSpan * H(seed, 0, 7), p = f.Now + len * H(seed, 0, 8);
+                uint k = (uint)Math.Floor(p / len);
+                float u = p - k * len - (len - SpliceTear) * 0.5f;   // one beat every len s, so no gap runs past 40 s
+                if (u >= 0f && u < SpliceTear)
+                {
+                    r.Tear = 1f - u / SpliceTear;
+                    if (u >= SpliceFlashFrom && u < SpliceFlashTo) { r.Face = Face.Krew; r.Blend = 1f; }
+                }
+                return r;
+            }
             float now = f.Now, d = Dist(cx, cz, f.UpX, f.UpZ);
             if (f.Taken >= 0f)
             {
@@ -74,7 +88,14 @@ namespace Hardlight.Runtime.Dressing
                     float len = MinSlot + (MaxSlot - MinSlot) * H(seed, 0, 3), s0 = q + len * H(seed, 0, 4);
                     if (now < s0) return r;
                     uint k = (uint)Math.Floor((now - s0) / len);
-                    if (H(seed, k, 5) >= f.Share) { r.Face = Face.Restored; r.Blend = 0f; }
+                    float share = Math.Min(ShareCap, ShareBase + (1f - ShareBase) * f.Share);   // until taken (handled above) the Krew hold at least half
+                    if (H(seed, k, 5) >= share)
+                    {
+                        float st = now - s0 - k * len;   // seconds into the slot: the State cuts in at once and never settles past RestoredMax
+                        if (st < RestoredMax) { r.Face = Face.Restored; r.Blend = 0f; }
+                        if (st < HoldTear) r.Tear = 1f - st / HoldTear;
+                        else if (st >= RestoredMax && st < RestoredMax + HoldTear) r.Tear = 1f - (st - RestoredMax) / HoldTear;
+                    }
                     return r;
                 }
             }

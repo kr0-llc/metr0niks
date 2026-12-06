@@ -9,10 +9,10 @@ namespace Hardlight.Tests
     public class HardlightKrewTakeoverFeelTests
     {
         [Test] public void Glitch_GapAllowsAtMostThreePerSecond() { Assert.IsFalse(KrewTakeoverFeel.GapOk(1.2f, 1f)); Assert.IsTrue(KrewTakeoverFeel.GapOk(1.31f, 1f)); Assert.LessOrEqual(1f / KrewTakeoverFeel.GlitchGap, 3.5f); }
-        [Test] public void Glitch_QuietBetweenSevenAndTenSecondsOfTheActivation()
+        [Test] public void Glitch_QuietBetweenSevenAndFourteenSecondsOfTheActivation()
         {
             Assert.IsFalse(KrewTakeoverFeel.InQuiet(106.9f, 100f)); Assert.IsTrue(KrewTakeoverFeel.InQuiet(107f, 100f)); Assert.IsTrue(KrewTakeoverFeel.InQuiet(108f, 100f));
-            Assert.IsTrue(KrewTakeoverFeel.InQuiet(109.9f, 100f)); Assert.IsFalse(KrewTakeoverFeel.InQuiet(110f, 100f)); Assert.IsFalse(KrewTakeoverFeel.InQuiet(108f, -1f));
+            Assert.IsTrue(KrewTakeoverFeel.InQuiet(113.9f, 100f)); Assert.IsFalse(KrewTakeoverFeel.InQuiet(114f, 100f)); Assert.IsFalse(KrewTakeoverFeel.InQuiet(108f, -1f));
         }
         [Test] public void Glitch_GainFallsWithDistanceAndEndsAtRange()
         {

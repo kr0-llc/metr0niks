@@ -105,18 +105,19 @@ namespace Hardlight.Tests
         static ScreenFaces Faces() { var f = ScreenFaces.Load(); Assume.That(f != null, "the screen atlas (Resources/Screens)"); return f; }
 
         [Test]
-        public void Faces_AreTheAtlasByShapeAndFamily_TwoOfThemDrafts()
+        public void Faces_AreTheAtlasByShapeAndFamily_FiveOfThemDrafts()
         {
             var f = Faces();
-            Assert.AreEqual(24, f.All.Length, "22 canon faces and the two r2 drafts");
+            Assert.AreEqual(27, f.All.Length, "22 canon faces and the five r2 drafts");
             int drafts = 0; foreach (var x in f.All) { if (x.Draft) drafts++; Assert.That(x.Rect.x >= 0f && x.Rect.y >= 0f && x.Rect.x + x.Rect.z <= 1f && x.Rect.y + x.Rect.w <= 1f, x.Id + ": inside the atlas"); }
-            Assert.AreEqual(2, drafts, "v-krew-food and w-state-restored are r2 drafts, not canon");
+            Assert.AreEqual(5, drafts, "v-krew-food, three SIGNAL RESTORED cards and v-krew-uplink are r2 drafts, not canon");
+            Assert.GreaterOrEqual(f.RestoredIndexV, 0); Assert.GreaterOrEqual(f.RestoredIndexS, 0); Assert.AreEqual(FaceShape.Vertical, f.All[f.RestoredIndexV].Shape); Assert.AreEqual(FaceShape.Square, f.All[f.RestoredIndexS].Shape);
             Assert.GreaterOrEqual(f.RestoredIndex, 0); Assert.IsTrue(f.All[f.RestoredIndex].Draft);
             for (int sh = 0; sh < 4; sh++)
                 foreach (FaceFamily fam in new[] { FaceFamily.State, FaceFamily.Megacorp, FaceFamily.Krew })
                     foreach (int i in f.Pool((FaceShape)sh, fam))
                     {
-                        Assert.AreEqual((FaceShape)sh, f.All[i].Shape); Assert.AreEqual(fam, f.All[i].Family); Assert.AreNotEqual(f.RestoredIndex, i, "the restored card is in no cycle");
+                        Assert.AreEqual((FaceShape)sh, f.All[i].Shape); Assert.AreEqual(fam, f.All[i].Family); Assert.IsFalse(f.All[i].Restored, "no restored card is in a cycle");
                         Assert.That(f.All[i].Rect.z / f.All[i].Rect.w, Is.EqualTo(ScreenFaces.ShapeAspect[sh]).Within(0.02f), f.All[i].Id + ": its shape's aspect");
                     }
             Assert.AreEqual(FaceShape.Vertical, f.Nearest(0.4f, FaceFamily.Megacorp)); Assert.AreEqual(FaceShape.Square, f.Nearest(0.9f, FaceFamily.State)); Assert.AreEqual(FaceShape.Wide, f.Nearest(1.8f, FaceFamily.Krew));

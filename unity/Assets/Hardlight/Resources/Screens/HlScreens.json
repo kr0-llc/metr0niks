@@ -1,7 +1,7 @@
 {
  "asset": "ASSET-107",
  "atlas": 2048,
- "scale": 0.328125,
+ "scale": 0.3125,
  "note": "Packed by tools/sailout-ads/pack_hardlight.py. rect = x, y, w, h in uv (v up). State and megacorp faces carry the commerce-safe remap; draft true = an ASSET-107 r2 draft (art/drafts/ASSET-107/r2/), not canon; Chinese lines wait for a native reader.",
  "faces": [
   {
@@ -10,9 +10,9 @@
    "shape": "Vertical",
    "rect": [
     0.001953,
-    0.751953,
-    0.123047,
-    0.246094
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#e0283c",
    "en": "UNITY IS MANDATORY",
@@ -24,10 +24,10 @@
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.128906,
-    0.751953,
     0.123047,
-    0.246094
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#e0283c",
    "en": "LABOR IS GLORY",
@@ -39,10 +39,10 @@
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.255859,
-    0.751953,
-    0.123047,
-    0.246094
+    0.244141,
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#e0283c",
    "en": "THE STATE LOVES YOU",
@@ -54,10 +54,10 @@
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.382812,
-    0.751953,
-    0.123047,
-    0.246094
+    0.365234,
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#e0283c",
    "en": "QUEUE CALMLY, LIVE LONGER",
@@ -69,10 +69,10 @@
    "family": "megacorp",
    "shape": "Vertical",
    "rect": [
-    0.509766,
-    0.751953,
-    0.123047,
-    0.246094
+    0.486328,
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#ffb526",
    "en": "NUTRIENT+ PURE NUTRITION. TOTAL VITALITY.",
@@ -84,10 +84,10 @@
    "family": "megacorp",
    "shape": "Vertical",
    "rect": [
-    0.636719,
-    0.751953,
-    0.123047,
-    0.246094
+    0.607422,
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#ffb526",
    "en": "CERTIFIED CARE.",
@@ -99,10 +99,10 @@
    "family": "megacorp",
    "shape": "Vertical",
    "rect": [
+    0.728516,
     0.763672,
-    0.751953,
-    0.123047,
-    0.246094
+    0.117188,
+    0.234375
    ],
    "glow": "#ffb526",
    "en": "EFFICIENT. SILENT. LOYAL.",
@@ -114,10 +114,10 @@
    "family": "krew",
    "shape": "Vertical",
    "rect": [
-    0.001953,
-    0.501953,
-    0.123047,
-    0.246094
+    0.849609,
+    0.763672,
+    0.117188,
+    0.234375
    ],
    "glow": "#ff4f9a",
    "en": "THINGS ARE NOT OK",
@@ -129,10 +129,10 @@
    "family": "state",
    "shape": "Wide",
    "rect": [
-    0.001953,
-    0.375,
-    0.246094,
-    0.123047
+    0.322266,
+    0.404297,
+    0.234375,
+    0.117188
    ],
    "glow": "#e0283c",
    "en": "MANY HANDS, ONE BUILD",
@@ -144,10 +144,10 @@
    "family": "state",
    "shape": "Wide",
    "rect": [
-    0.251953,
-    0.375,
-    0.246094,
-    0.123047
+    0.560547,
+    0.404297,
+    0.234375,
+    0.117188
    ],
    "glow": "#e0283c",
    "en": "SMILE, YOU ARE SAFE",
@@ -159,10 +159,10 @@
    "family": "state",
    "shape": "Wide",
    "rect": [
-    0.501953,
-    0.375,
-    0.246094,
-    0.123047
+    0.001953,
+    0.244141,
+    0.234375,
+    0.117188
    ],
    "glow": "#e0283c",
    "en": "REPORT A NEIGHBOUR, EARN A HUG",
@@ -174,10 +174,10 @@
    "family": "megacorp",
    "shape": "Wide",
    "rect": [
-    0.751953,
-    0.375,
-    0.246094,
-    0.123047
+    0.240234,
+    0.244141,
+    0.234375,
+    0.117188
    ],
    "glow": "#ffb526",
    "en": "YOUR FAMILY'S FUTURE SECURED.",
@@ -189,10 +189,10 @@
    "family": "megacorp",
    "shape": "Wide",
    "rect": [
-    0.001953,
-    0.248047,
-    0.246094,
-    0.123047
+    0.478516,
+    0.244141,
+    0.234375,
+    0.117188
    ],
    "glow": "#d23cff",
    "en": "EMOTION CONTROL.",
@@ -204,10 +204,10 @@
    "family": "krew",
    "shape": "Wide",
    "rect": [
-    0.251953,
-    0.248047,
-    0.246094,
-    0.123047
+    0.716797,
+    0.244141,
+    0.234375,
+    0.117188
    ],
    "glow": "#ff4f9a",
    "en": "UPLINK HACKED",
@@ -219,10 +219,10 @@
    "family": "state",
    "shape": "UltraWide",
    "rect": [
-    0.001953,
+    0.240234,
     0.162109,
-    0.328125,
-    0.082031
+    0.3125,
+    0.078125
    ],
    "glow": "#e0283c",
    "en": "MANY FACES, ONE STATE",
@@ -234,10 +234,10 @@
    "family": "state",
    "shape": "UltraWide",
    "rect": [
-    0.333984,
+    0.556641,
     0.162109,
-    0.328125,
-    0.082031
+    0.3125,
+    0.078125
    ],
    "glow": "#e0283c",
    "en": "SAFETY IS EVERYONE'S DUTY",
@@ -249,10 +249,10 @@
    "family": "megacorp",
    "shape": "UltraWide",
    "rect": [
-    0.666016,
-    0.162109,
-    0.328125,
-    0.082031
+    0.001953,
+    0.041016,
+    0.3125,
+    0.078125
    ],
    "glow": "#ffb526",
    "en": "NUTRIENT+ ALL YOU NEED",
@@ -264,10 +264,10 @@
    "family": "megacorp",
    "shape": "UltraWide",
    "rect": [
-    0.001953,
-    0.076172,
-    0.328125,
-    0.082031
+    0.318359,
+    0.041016,
+    0.3125,
+    0.078125
    ],
    "glow": "#ffb526",
    "en": "TOTAL VIGILANCE. ALWAYS HOME.",
@@ -279,10 +279,10 @@
    "family": "state",
    "shape": "Square",
    "rect": [
-    0.255859,
-    0.583984,
-    0.164062,
-    0.164062
+    0.365234,
+    0.603516,
+    0.15625,
+    0.15625
    ],
    "glow": "#e0283c",
    "en": "A TIDY STREET IS A HAPPY STREET",
@@ -294,10 +294,10 @@
    "family": "state",
    "shape": "Square",
    "rect": [
-    0.423828,
-    0.583984,
-    0.164062,
-    0.164062
+    0.525391,
+    0.603516,
+    0.15625,
+    0.15625
    ],
    "glow": "#e0283c",
    "en": "ONE HEART, ONE MECHANISM",
@@ -309,10 +309,10 @@
    "family": "megacorp",
    "shape": "Square",
    "rect": [
-    0.591797,
-    0.583984,
-    0.164062,
-    0.164062
+    0.685547,
+    0.603516,
+    0.15625,
+    0.15625
    ],
    "glow": "#d23cff",
    "en": "CERTIFIED HAPPY.",
@@ -324,10 +324,10 @@
    "family": "krew",
    "shape": "Square",
    "rect": [
-    0.759766,
-    0.583984,
-    0.164062,
-    0.164062
+    0.001953,
+    0.365234,
+    0.15625,
+    0.15625
    ],
    "glow": "#ff4f9a",
    "en": "BE FREE",
@@ -339,10 +339,10 @@
    "family": "krew",
    "shape": "Vertical",
    "rect": [
-    0.128906,
-    0.501953,
-    0.123047,
-    0.246094
+    0.001953,
+    0.525391,
+    0.117188,
+    0.234375
    ],
    "glow": "#ff4f9a",
    "en": "EAT REAL FOOD",
@@ -354,14 +354,59 @@
    "family": "state",
    "shape": "Wide",
    "rect": [
-    0.501953,
-    0.248047,
-    0.246094,
-    0.123047
+    0.001953,
+    0.123047,
+    0.234375,
+    0.117188
    ],
    "glow": "#e0283c",
    "en": "SIGNAL RESTORED",
    "zh": "訊號已恢復",
+   "draft": true
+  },
+  {
+   "id": "v-state-restored",
+   "family": "state",
+   "shape": "Vertical",
+   "rect": [
+    0.123047,
+    0.525391,
+    0.117188,
+    0.234375
+   ],
+   "glow": "#e0283c",
+   "en": "SIGNAL RESTORED",
+   "zh": "訊號已恢復",
+   "draft": true
+  },
+  {
+   "id": "s-state-restored",
+   "family": "state",
+   "shape": "Square",
+   "rect": [
+    0.162109,
+    0.365234,
+    0.15625,
+    0.15625
+   ],
+   "glow": "#e0283c",
+   "en": "SIGNAL RESTORED",
+   "zh": "訊號已恢復",
+   "draft": true
+  },
+  {
+   "id": "v-krew-uplink",
+   "family": "krew",
+   "shape": "Vertical",
+   "rect": [
+    0.244141,
+    0.525391,
+    0.117188,
+    0.234375
+   ],
+   "glow": "#ff4f9a",
+   "en": "UPLINK HACKED",
+   "zh": "上行鏈路已破解",
    "draft": true
   }
  ]

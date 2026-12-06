@@ -31,7 +31,9 @@ Shader "Hardlight/Screen"
         _Glow ("Brightness at night", Float) = 1.35
         _Level ("Board glow level (mode 1)", Range(0,1)) = 0
         _Motion ("Cycle, cut and scroll (1 on)", Float) = 1
-        _RestoredRect ("SIGNAL RESTORED face: atlas x, y, w, h", Vector) = (0,0,0,0)
+        _RestoredRect ("SIGNAL RESTORED face (Wide): atlas x, y, w, h", Vector) = (0,0,0,0)
+        _RestoredRectV ("SIGNAL RESTORED face (Vertical)", Vector) = (0,0,0,0)
+        _RestoredRectS ("SIGNAL RESTORED face (Square)", Vector) = (0,0,0,0)
         _PirateCol ("Pirate colour", Color) = (1,0.08,0.32,1)
         _Scan ("Scanline depth", Range(0,1)) = 0.22
         _ScanRate ("Scanlines per metre", Float) = 2
@@ -50,7 +52,7 @@ Shader "Hardlight/Screen"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _BaseColor; half4 _PirateCol; float4 _RestoredRect;
+            float4 _BaseMap_ST; half4 _BaseColor; half4 _PirateCol; float4 _RestoredRect, _RestoredRectV, _RestoredRectS;
             float _Mode, _Day, _Glow, _Level, _Motion, _Scan, _ScanRate, _Scroll, _SrcBlend, _DstBlend, _ZWrite, _Punch, _PeakCap, _StripDim;
         CBUFFER_END
         float4 _HlStripBox;   // P2's strip box; all zero while the strip is down: no dim
@@ -171,7 +173,13 @@ Shader "Hardlight/Screen"
                 }
                 half3 pic = Letter(R, tuv, boxA);
                 if (kr.face > 0.5 && kr.face < 1.5) pic = lerp(pic, Letter(i.uv7, tuv, boxA), kr.blend);
-                else if (kr.face > 1.5) pic = Letter(_RestoredRect, tuv, boxA);
+                else if (kr.face > 1.5)   // SIGNAL RESTORED in the face of the screen's nearest shape (log-aspect midpoints 0.707 and 1.414), Wide when that one is not packed
+                {
+                    float4 rr = _RestoredRect;
+                    if (boxA < 0.7071 && _RestoredRectV.z > 0.0) rr = _RestoredRectV;
+                    else if (boxA >= 0.7071 && boxA < 1.4142 && _RestoredRectS.z > 0.0) rr = _RestoredRectS;
+                    pic = Letter(rr, tuv, boxA);
+                }
                 if (kr.mosh >= 0.0)   // the front's datamosh: rows of the Krew face tear in over the old one, more as it runs
                 {
                     float rh = KrewH((uint)(i.uv6.z + 0.5), (uint)row8, 12u);

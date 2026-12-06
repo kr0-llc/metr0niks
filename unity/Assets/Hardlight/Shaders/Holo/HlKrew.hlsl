@@ -8,9 +8,10 @@ float4 _KrewRelay[4];   // x, z, spliced at (s, -1 none), 0
 float4 _KrewUplink;     // x, z of the terminal, activated at (s, -1 none), taken at (s, -1 none)
 float _KrewNow, _KrewShare, _KrewHeld, _KrewCalm, _KrewFrontT0;   // raid clock s; the zone's charge 0..1; 1 Krew-held; 1 reduced effects; the front's start (s, -1 none)
 
-static const float KREW_SPLICE_R = 80.0, KREW_SPLICE_TEAR = 1.5, KREW_FLASH_FROM = 0.35, KREW_FLASH_TO = 0.75, KREW_SPLICE_JIT = 0.4, KREW_SPLICE_GAP = 1.5;
+static const float KREW_SPLICE_R = 120.0, KREW_SPLICE_TEAR = 1.5, KREW_FLASH_FROM = 0.35, KREW_FLASH_TO = 1.25, KREW_SPLICE_JIT = 0.4, KREW_SPLICE_GAP = 1.5;
 static const float KREW_FRONT_SPEED = 60.0, KREW_FRONT_CAP = 6.4, KREW_FRONT_JIT = 0.15, KREW_MOSH = 0.4;
-static const float KREW_QUIET_TO = 10.0, KREW_MIN_SLOT = 3.0, KREW_MAX_SLOT = 6.0, KREW_TAKEN_SPREAD = 0.8, KREW_FADE = 0.5, KREW_LAMP = 0.6;
+static const float KREW_QUIET_TO = 14.0, KREW_MIN_SLOT = 3.0, KREW_MAX_SLOT = 6.0, KREW_TAKEN_SPREAD = 0.8, KREW_FADE = 0.5, KREW_LAMP = 0.6;
+static const float KREW_SHARE_BASE = 0.5, KREW_SHARE_CAP = 0.85, KREW_RESTORED_MAX = 2.0, KREW_HOLD_TEAR = 0.4, KREW_HELD_MIN = 20.0, KREW_HELD_SPAN = 20.0;
 
 uint KrewMix(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
 float KrewH(uint seed, uint k, uint salt) { return float(KrewMix(seed * 0x9E3779B1u + k * 0x85EBCA6Bu + salt * 0xC2B2AE35u + 0x27D4EB2Fu) >> 8) / 16777216.0; }
@@ -23,8 +24,20 @@ float KrewArrival(float d, uint seed) { return min(d / KREW_FRONT_SPEED, KREW_FR
 KrewR KrewEval(float cx, float cz, uint seed)
 {
     KrewR r; r.face = 0.0; r.blend = 0.0; r.tear = 0.0; r.mosh = -1.0;
-    if (_KrewHeld > 0.5) { r.face = 1.0; r.blend = 1.0; return r; }
     float now = _KrewNow; bool red = _KrewCalm > 0.5;
+    if (_KrewHeld > 0.5)   // Krew-held: normal faces and a seeded glitch into the Krew face now and then; none when reduced
+    {
+        if (red) return r;
+        float len = KREW_HELD_MIN + KREW_HELD_SPAN * KrewH(seed, 0u, 7u), p = now + len * KrewH(seed, 0u, 8u);
+        uint k = (uint)floor(p / len);
+        float u = p - float(k) * len - (len - KREW_SPLICE_TEAR) * 0.5;
+        if (u >= 0.0 && u < KREW_SPLICE_TEAR)
+        {
+            r.tear = 1.0 - u / KREW_SPLICE_TEAR;
+            if (u >= KREW_FLASH_FROM && u < KREW_FLASH_TO) { r.face = 1.0; r.blend = 1.0; }
+        }
+        return r;
+    }
     float d = distance(float2(cx, cz), _KrewUplink.xy);
     if (_KrewUplink.w >= 0.0)
     {
@@ -45,7 +58,14 @@ KrewR KrewEval(float cx, float cz, uint seed)
             float len = KREW_MIN_SLOT + (KREW_MAX_SLOT - KREW_MIN_SLOT) * KrewH(seed, 0u, 3u), s0 = q + len * KrewH(seed, 0u, 4u);
             if (now < s0) return r;
             uint k = (uint)floor((now - s0) / len);
-            if (KrewH(seed, k, 5u) >= _KrewShare) { r.face = 2.0; r.blend = 0.0; }
+            float share = min(KREW_SHARE_CAP, KREW_SHARE_BASE + (1.0 - KREW_SHARE_BASE) * _KrewShare);
+            if (KrewH(seed, k, 5u) >= share)
+            {
+                float st = now - s0 - float(k) * len;
+                if (st < KREW_RESTORED_MAX) { r.face = 2.0; r.blend = 0.0; }
+                if (st < KREW_HOLD_TEAR) r.tear = 1.0 - st / KREW_HOLD_TEAR;
+                else if (st >= KREW_RESTORED_MAX && st < KREW_RESTORED_MAX + KREW_HOLD_TEAR) r.tear = 1.0 - (st - KREW_RESTORED_MAX) / KREW_HOLD_TEAR;
+            }
             return r;
         }
     }
