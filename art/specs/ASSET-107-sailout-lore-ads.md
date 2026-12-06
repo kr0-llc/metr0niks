@@ -15,7 +15,7 @@ reference_images: [art/levels/megacity/canon/kit/cuts/a-eye-crowd.png, art/level
 canon: [art/sailout/canon/ads/ASSET-107-l-mega-nutrient.png, art/sailout/canon/ads/ASSET-107-l-state-eye.png, art/sailout/canon/ads/ASSET-107-s-krew-free.png, art/sailout/canon/ads/ASSET-107-s-mega-grin.png, art/sailout/canon/ads/ASSET-107-s-state-heart.png, art/sailout/canon/ads/ASSET-107-s-state-tidy.png, art/sailout/canon/ads/ASSET-107-u-mega-camera.png, art/sailout/canon/ads/ASSET-107-u-mega-nutrient.png, art/sailout/canon/ads/ASSET-107-u-state-faces.png, art/sailout/canon/ads/ASSET-107-u-state-safety.png, art/sailout/canon/ads/ASSET-107-v-krew-notok.png, art/sailout/canon/ads/ASSET-107-v-mega-doctor.png, art/sailout/canon/ads/ASSET-107-v-mega-helper.png, art/sailout/canon/ads/ASSET-107-v-mega-nutrient.png, art/sailout/canon/ads/ASSET-107-v-state-labor.png, art/sailout/canon/ads/ASSET-107-v-state-loves.png, art/sailout/canon/ads/ASSET-107-v-state-queue.png, art/sailout/canon/ads/ASSET-107-v-state-unity.png, art/sailout/canon/ads/ASSET-107-w-krew-uplink.png, art/sailout/canon/ads/ASSET-107-w-mega-family.png, art/sailout/canon/ads/ASSET-107-w-mega-pills.png, art/sailout/canon/ads/ASSET-107-w-state-hands.png, art/sailout/canon/ads/ASSET-107-w-state-report.png, art/sailout/canon/ads/ASSET-107-w-state-smile.png]
 tags: [sailout, neon-undercity, propaganda, posters, ads, screens, hologram, state, megacorp, krew]
 canon_tags: []
-updated: 2026-11-30
+updated: 2026-12-05
 canon_by: "kr0, Review Desk 2026-11-30 (keep, every image)"
 ---
 
@@ -25,6 +25,7 @@ kr0, 2026-11-30: "Use a separate agent to clone ads from the kit and edit the lo
 
 ## Look
 
+- **r2 (on the desk as question q-asset-107-r2-faces, native reader needed):** two Krew-takeover faces for Hardlight's screens, `v-krew-food` (EAT REAL FOOD / 吃真正的食物, aimed at Nutrient+; kr0 asked for the slogan 2026-12-05, LORE-D15) and `w-state-restored` (SIGNAL RESTORED / 訊號已恢復, the State's answer during the Uplink hold). **Both Chinese lines need a native reader.** The r1 set below stays canon.
 - Two families never meet (`lore/propaganda.md`): State is red constructivist on cream (rays, the eye, marching labour, many hands, gear heart, smiling diverse citizens; cheerful threat); megacorp is glossy cyan `#38e1ff` and magenta `#d23cff` on night navy (pills with faces, chrome helper, Nutrient+ pack, holo doctor, home camera).
 - Krew takeovers are the pirate broadcast on a hacked screen (`faction.crew`, `place.extraction-point`): black static, brand pink `#ff4f9a` and cyan, skull, Uplink mast, broken chain. Megacorp magenta (hue 287) stays 45 degrees off Krew pink (hue 332).
 - Chinglish on every face: one English line, one Traditional Chinese line (the script of `SignWords.cs`), set in type by the script. No image-model lettering anywhere.
@@ -44,7 +45,7 @@ Slogans: State lines from `SignWords.cs` (UNITY IS MANDATORY, THE STATE LOVES YO
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-30 | hand, `tools/sailout-ads/make_ads.py` (PIL, numpy) | none | 0 | 24 images (8 Vertical, 6 Wide, 4 UltraWide, 4 Square, 2 Logo): State 11, megacorp 8, Krew 3, plus 2 Logo holograms (one State eye, one Nutrient+). Drafts `art/drafts/ASSET-107/r1/`, contact sheet `ASSET-107-r1-contact.jpg`, review page `art/reviews/ASSET-107-r1.html`, game copy `unity/Assets/SailOut/Ads/`. Self-check fixes before review: Krew letters were lost under glitch and drips (now clean heavy letters, light glitch); the queue first stacked into a tower (now a snaking line, far to near); the first labour poster's stepped tower read like a real landmark (now the canon a-labor-tower crop). |
-| r2 (planned) | 2026-12-06 | hand, `tools/sailout-ads/make_ads.py` | none | 0 | For Hardlight's Krew screens takeover (GDD-D269, BOARD plan "Undercity ads takeover, slice 1"): `v-krew-food` (Krew, EAT REAL FOOD 吃真正的食物, a defaced Nutrient+ pack; LORE-D15) and `v-state-restored` (State card, SIGNAL RESTORED 訊號已恢復). Drafts to `art/drafts/ASSET-107/r2/`, then the Review Desk; Chinese lines need a native reader. |
+| r2 | 2026-12-05 | hand, `tools/sailout-ads/make_ads.py --r2` | none | 0 | 2 images, for Hardlight's Krew screens takeover (GDD-D269, BOARD plan "Undercity ads takeover, slice 1"): `v-krew-food` (Krew, EAT REAL FOOD 吃真正的食物, a defaced Nutrient+ pack; LORE-D15) and `w-state-restored` (State card, SIGNAL RESTORED 訊號已恢復). Drafts `art/drafts/ASSET-107/r2/`. Both Chinese lines need a native reader. Awaiting kr0's answer on the desk (q-asset-107-r2-faces); spec stays canon for r1 because the spec check forbids canon files with status review. |
 
 ## kr0's marks
 

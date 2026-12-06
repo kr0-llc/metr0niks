@@ -3256,6 +3256,28 @@
       "from": "QA playtest thread",
       "added": "2026-12-02",
       "status": "open"
+    },
+    {
+      "id": "q-asset-107-r2-faces",
+      "kind": "question",
+      "title": "ASSET-107 r2: keep EAT REAL FOOD and SIGNAL RESTORED faces? Chinese lines need a native reader.",
+      "ask": "Two new Neon Ads faces for the Krew screens takeover: EAT REAL FOOD / 吃真正的食物 (Krew, aimed at Nutrient+, your 2026-12-05 slogan) and SIGNAL RESTORED / 訊號已恢復 (the State's answer during the Uplink hold). Keep both, or fix? Both Chinese lines are unchecked and need a native reader before they ship.",
+      "options": [
+        "Keep both",
+        "Keep EAT REAL FOOD only",
+        "Keep SIGNAL RESTORED only",
+        "Fix (note what)"
+      ],
+      "links": [
+        "art/specs/ASSET-107-sailout-lore-ads.md"
+      ],
+      "images": [
+        "art/drafts/ASSET-107/r2/ASSET-107-v-krew-food.png",
+        "art/drafts/ASSET-107/r2/ASSET-107-w-state-restored.png"
+      ],
+      "from": "art-director",
+      "added": "2026-12-05",
+      "status": "open"
     }
   ]
 }
