@@ -43,6 +43,8 @@ namespace Hardlight.Runtime.Dressing
         public readonly List<HlNightPools.Src> Sources = new List<HlNightPools.Src>();
         /// Map look wave 3: the standing pieces of the light rhythm (posts and heads in Fix, lenses and strips in FixGlow), kept apart from the flat ground layers the ground tests check.
         public readonly Dictionary<int, GdAcc> Fix = new Dictionary<int, GdAcc>(), FixGlow = new Dictionary<int, GdAcc>();
+        /// The cold strips under the deck, per deck chunk id: the view hides a strip's mesh with its chunk.
+        public readonly Dictionary<int, GdAcc> DeckGlow = new Dictionary<int, GdAcc>();
         public LightsReport Lights;   // map look wave 3: the masts, deck strips and floods UndercityLights added (null before Plan ran)
         public float SurfY;
         public int Slab, Emblems, Banners, Boards, Strips, Windows, Hatches, Bands, Joints, Stains, Drains, PodiumPools, SlumPools, RedGround, RedWalls, RedDecks, StreetMarks;

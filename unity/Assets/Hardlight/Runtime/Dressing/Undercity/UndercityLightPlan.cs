@@ -10,32 +10,36 @@ namespace Hardlight.Runtime.Dressing
 
     // Map look wave 3, L1 (kr0 2026-12-05: "make sure to improve the look of the map"): the street-light rhythm. The existing 14 m sodium `street-mast` (ASSET-069)
     // every Spacing (30) metres on both kerbs of the three arterials: the avenue, the x440 street and the podium approach, instead of the old random masts
-    // capped at 6. Pure: a function of the district's grid and level, no view type read. The pole stands on the kerb line KerbIn metres inside the street's edge
-    // (so out of the walk lane's middle where the street is wide, and 1.8 m off the edge of a 20 m street), the arm reaches over the street above the 11 m
-    // headroom. A foot needs open ground (floor under the pole, 14 m of clear air over the whole footprint), the insertion and the extraction ring clear and
-    // the ground floor (y 0, never a deck). Each kerb picks the phase of its stations that wastes the fewest of them (a mouth or a crossing is no
-    // place for a pole) and a station takes the nearest good foot within Window metres. Placement only: UndercityLights draws the pools, StreetProps adds the props.
+    // capped at 6. Pure: a function of the district's grid and level, no view type read.
+    // The mesh (read from the GLB, glTFast mirrors x only): its pole and footing stand at local +z (0.6 to 2.95 m), its arm and lamp head reach to -z (head at
+    // -2.67 m, 13.4 m up). The mast is turned so the arm points into the street, so the footing sits behind the base point and the lamp a StreetSide of it.
+    // Lane rule (orchestrator, review 2026-12-06): the footing's street-side edge is at KerbFront, never inside the 16 m walk lane (HlDressing.LaneWidth) of a
+    // 20 m street, so the footing goes in the 2 m wall-foot strip and may reach 0.35 m past the street edge when the lot beside it is open; where the strip has
+    // no room the station is skipped. The avenue's kerb is 3 m inside its edge, far from the middle lane. A foot also needs 14 m of clear air over the footprint
+    // and arm, the insertion, the extraction ring, every relay (splice reach + 5 m), vault and the Liberation ring clear. Each kerb picks the phase of its
+    // stations that wastes the fewest of them and a station takes the nearest good foot within Window metres. Placement only: UndercityLights draws the pools.
     public static class UndercityLightPlan
     {
-        public const float Spacing = 30f, Window = 3f, Height = 14f, ArmLow = 11f, Depth = 5.9f, Wide = 2.8f, KerbIn = 3f, PoleOut = 1.8f;
-        /// The lamp head in the mast's own frame: over the arm tip, 0.7 m under the top.
-        public const float HeadY = 13.3f, HeadOut = 2.3f;
+        public const float Spacing = 30f, Window = 3f, Height = 14f, ArmLow = 11f, KerbIn = 3f;
+        /// The mesh's own frame (turned so local -z points into the street): the footing's street-side and far edges behind the base point, the lamp head's height and
+        /// how far in front of the base point it hangs, the arm tip's reach and the footing's half width along the street.
+        public const float FootFront = 0.6f, FootBack = 2.95f, HeadY = 13.4f, HeadStreet = 2.67f, ArmReach = 2.95f, FootHalf = 1.4f;
         public static readonly string[] LineNames = { "avenue", "x440", "approach" };
 
         struct Line { public bool AlongZ; public int S0, S1, KerbA, KerbB, DirA, DirB; public List<int> Avoid; }   // Avoid: lo, hi pairs along the street (a crossing's carriageway: no pole in it)
         struct Spot { public bool Ok; public int X, Y, Z, Chunk; public Vector3 At; }   // At: the mast's base centre (its pole is PoleOut behind it)
 
-        static District cacheFor; static List<LightMast> cache;
+        static System.WeakReference<District> cacheFor; static List<LightMast> cache;   // weak: the finished raid's grid is not kept alive
 
         public static List<LightMast> Masts(District d)
         {
             if (d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return new List<LightMast>();
-            if (cacheFor == d && cache != null) return cache;
+            if (cacheFor != null && cacheFor.TryGetTarget(out var cd) && cd == d && cache != null) return cache;
             var list = new List<LightMast>(); var g = d.Grid; var lv = d.Level;
             var lines = Lines(lv, g);
             var ins = Billboards.InsertPoint(lv);
             Vector3 ext = lv.Extract != null ? new Vector3(lv.Extract[0] + 0.5f, lv.Extract[1], lv.Extract[2] + 0.5f) : new Vector3(-999, 0, -999);
-            float extR = lv.ExtractR + 3f; 
+            float extR = lv.ExtractR + 3f; var rings = Rings(lv); 
             for (int li = 0; li < lines.Count; li++)
             {
                 var L = lines[li];
@@ -43,7 +47,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     int dir = k == 0 ? L.DirA : L.DirB, kerb = k == 0 ? L.KerbA : L.KerbB;
                     var spots = new Dictionary<int, Spot>();
-                    for (int a = L.S0 - (int)Window; a <= L.S1 + (int)Window; a++) spots[a] = Find(d, g, ins, ext, extR, L, a, dir, kerb);
+                    for (int a = L.S0 - (int)Window; a <= L.S1 + (int)Window; a++) spots[a] = Find(d, g, ins, ext, extR, rings, L, a, dir, kerb);
                     int bestPh = 0, bestN = -1;
                     for (int ph = 0; ph < (int)Spacing; ph++)
                     {
@@ -53,13 +57,13 @@ namespace Hardlight.Runtime.Dressing
                     for (int s = L.S0 + bestPh + (k == 1 ? (int)(Spacing / 2f) : 0); s <= L.S1; s += (int)Spacing)
                     {
                         if (!Pick(spots, s, out var sp)) continue;
-                        var n = new Vector3(Dx[dir], 0, Dz[dir]); float yaw = Quaternion.LookRotation(n, Vector3.up).eulerAngles.y;
+                        var n = new Vector3(Dx[dir], 0, Dz[dir]); float yaw = Quaternion.LookRotation(-n, Vector3.up).eulerAngles.y;   // local -z (the arm) points into the street
                         var pos = new Vector3(sp.At.x, 1f, sp.At.z);
-                        list.Add(new LightMast { Pos = pos, Yaw = yaw, Dir = dir, Line = li, Kerb = k, Chunk = sp.Chunk, Cx = sp.X, Cy = sp.Y, Cz = sp.Z, Lamp = pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0f, HeadY, HeadOut) });
+                        list.Add(new LightMast { Pos = pos, Yaw = yaw, Dir = dir, Line = li, Kerb = k, Chunk = sp.Chunk, Cx = sp.X, Cy = sp.Y, Cz = sp.Z, Lamp = pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0f, HeadY, -HeadStreet) });
                     }
                 }
             }
-            cacheFor = d; cache = list;
+            cacheFor = new System.WeakReference<District>(d); cache = list;
             return list;
         }
 
@@ -75,7 +79,8 @@ namespace Hardlight.Runtime.Dressing
             if (lv.MapName != null && lv.PodX - lv.AvB >= 60)
             {
                 int hc = ((lv.AvB + lv.PodX) / 2 - St / 2) & ~3;
-                l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = hc + 2, KerbB = hc + St - 2, DirA = 0, DirB = 1, Avoid = cross });
+                l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = hc + 2, KerbB = hc + St - 2,   // the lane starts 2 m in from each edge of a 20 m street
+                     DirA = 0, DirB = 1, Avoid = cross });
                 if (lv.StairSt > 0) l.Add(new Line { AlongZ = false, S0 = lv.AvB + 4, S1 = lv.PodX - 6, KerbA = lv.StairSt + 2, KerbB = lv.StairSt + St - 2, DirA = 2, DirB = 3, Avoid = new List<int> { hc, hc + St } });
             }
             return l;
@@ -93,27 +98,43 @@ namespace Hardlight.Runtime.Dressing
             sp = default; return false;
         }
 
-        // A foot on the kerb at this coordinate along the street: floor under the pole and the footprint's width, 14 m of open air over the pole, the arm and
-        // the lamp (the footprint sampled every metre), the insertion and the extraction ring clear.
-        static Spot Find(District d, VoxelGrid g, Vector3 ins, Vector3 ext, float extR, Line L, int a, int dir, int kerb)
+        // Rings a mast keeps out of: x, z, radius. Relays (splice reach + 5 m), vaults (8 m) and the Liberation zone (its radius + 2 m).
+        static List<Vector3> Rings(RaidLevel lv)
+        {
+            var r = new List<Vector3>();
+            foreach (var m in lv.Marks)
+            {
+                if (m.Kind == MarkKind.Relay) r.Add(new Vector3(m.X + 0.5f, m.Z + 0.5f, RelayTune.Reach + 5f));
+                else if (m.Kind == MarkKind.Vault) r.Add(new Vector3(m.X + 0.5f, m.Z + 0.5f, 8f));
+                else if (m.Kind == MarkKind.Liberation && m.Holds != null && m.Holds.Length > 0) r.Add(new Vector3(m.X + 0.5f, m.Z + 0.5f, m.Holds[0] + 2f));
+            }
+            return r;
+        }
+
+        /// The ring list, for the tests: (x, z, radius).
+        public static List<Vector3> KeepOut(RaidLevel lv) => Rings(lv);
+
+        // A foot on the kerb at this coordinate along the street: `kerb` is the footing's street-side edge. Floor under the footing, 14 m of open air over the footprint
+        // (the footing's width and the whole arm, sampled every metre), the insertion, the extraction ring and the keep-out rings clear, no street crossing.
+        static Spot Find(District d, VoxelGrid g, Vector3 ins, Vector3 ext, float extR, List<Vector3> rings, Line L, int a, int dir, int kerb)
         {
             if (L.Avoid != null) for (int i = 0; i + 1 < L.Avoid.Count; i += 2) if (a >= L.Avoid[i] - 1 && a <= L.Avoid[i + 1] + 1) return default;
             var n = new Vector3(Dx[dir], 0, Dz[dir]); var t = new Vector3(-n.z, 0, n.x);
-            var pole = L.AlongZ ? new Vector3(kerb + 0.5f, 1f, a + 0.5f) : new Vector3(a + 0.5f, 1f, kerb + 0.5f);
-            var at = pole + n * PoleOut;
-            if (!g.InBounds((int)pole.x, 0, (int)pole.z) || g.Get((int)pole.x, 0, (int)pole.z) == 0) return default;
-            if ((at - ins).sqrMagnitude < 12f * 12f) return default;
-            var e = at - ext; e.y = 0; if (e.magnitude < extR) return default;
-            for (float s = -(Wide * 0.5f + 0.5f); s <= Wide * 0.5f + 0.5f; s += 1f)
-                for (float o = -PoleOut - 0.5f; o <= Depth - PoleOut + 0.01f; o += 1f)
+            var pos = (L.AlongZ ? new Vector3(kerb, 1f, a + 0.5f) : new Vector3(a + 0.5f, 1f, kerb)) + n * FootFront;
+            var foot = pos - n * ((FootFront + FootBack) * 0.5f);
+            if ((pos - ins).sqrMagnitude < 12f * 12f) return default;
+            var e = pos - ext; e.y = 0; if (e.magnitude < extR) return default;
+            foreach (var r in rings) { var q = pos - new Vector3(r.x, pos.y, r.y); q.y = 0; if (q.magnitude < r.z) return default; }
+            for (float s = -FootHalf; s <= FootHalf + 0.01f; s += 0.7f)
+                for (float o = -FootBack - 0.1f; o <= ArmReach + 0.01f; o += 0.5f)
                 {
-                    var q = at + t * s + n * o; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
+                    var q = pos + t * s + n * o; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
                     if (!g.InBounds(qx, 0, qz)) return default;
-                    if (o < 1f && g.Get(qx, 0, qz) == 0) return default;   // the pole's own ground is floor
+                    if (o <= -FootFront && g.Get(qx, 0, qz) == 0) return default;   // the footing stands on floor
                     for (int y = 1; y <= (int)Height; y++) if (g.Get(qx, y, qz) != 0) return default;
                 }
-            int chunk = StreetProps.FloorChunk(d, (int)pole.x, 0, (int)pole.z);
-            return new Spot { Ok = true, X = (int)pole.x, Y = 1, Z = (int)pole.z, Chunk = chunk, At = at };
+            int fx = Mathf.FloorToInt(foot.x), fz = Mathf.FloorToInt(foot.z);
+            return new Spot { Ok = true, X = fx, Y = 1, Z = fz, Chunk = StreetProps.FloorChunk(d, fx, 0, fz), At = pos };
         }
     }
 }

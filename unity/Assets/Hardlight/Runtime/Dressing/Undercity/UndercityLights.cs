@@ -20,7 +20,7 @@ namespace Hardlight.Runtime.Dressing
         public static readonly Color Sodium = new Color(1f, 0.55f, 0.16f), Cold = new Color(0.78f, 0.86f, 1f), FloodRed = new Color(1f, 0.10f, 0.05f), FloodWhite = new Color(0.9f, 0.93f, 1f);
         public const float MastPool = 9.5f, MastK = 0.40f, StripLen = 5f, StripStep = 8f, StripClear = 8f, StripPool = 8f, StripK = 0.30f;
         public const int MaxStrips = 200, RimStep = 36, PlazaFloods = 6;
-        public const float FloodHeight = 7f, FloodThrow = 11f, FloodRx = 9f, FloodRz = 7f, FloodK = 0.5f;
+        public const float FloodHeight = 7f, FloodThrow = 11f, FloodAlong = 9f, FloodAcross = 7f, FloodK = 0.5f, StreetMouthPad = 2f;
 
         public static void Add(GdPlan p, District d, int slab)
         {
@@ -41,7 +41,7 @@ namespace Hardlight.Runtime.Dressing
                 Soft(GdPlan.Of(p.Pool, c.x, c.z), c, MastPool, MastPool * 0.9f, Sodium, MastK); r.MastPools++;
                 p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(c.x, y + 0.05f, c.z), H = 7f, W = 0.5f, C = Sodium * 0.6f, Wt = 12f }); r.Sources++;
                 // the lamp lens: a flat sodium face under the arm tip (the head is dark by day, the glow material dims with it)
-                var rot = Quaternion.Euler(0f, m.Yaw, 0f); var h = m.Pos + rot * new Vector3(0f, UndercityLightPlan.HeadY - 0.35f, UndercityLightPlan.HeadOut);
+                var rot = Quaternion.Euler(0f, m.Yaw, 0f); var h = m.Pos + rot * new Vector3(0f, UndercityLightPlan.HeadY - 0.35f, -UndercityLightPlan.HeadStreet);
                 var acc = GdPlan.Of(p.FixGlow, h.x, h.z); var col = UndercityGround.Hex(UndercityGround.Sodium).linear;
                 acc.Quad(h + rot * new Vector3(-0.45f, 0f, -0.8f), h + rot * new Vector3(0.45f, 0f, -0.8f), h + rot * new Vector3(0.45f, 0f, 0.8f), h + rot * new Vector3(-0.45f, 0f, 0.8f), Vector3.down, col);
                 r.Masts++;
@@ -68,7 +68,10 @@ namespace Hardlight.Runtime.Dressing
                     int u = Underside(g, x, (int)z0); bool ok = u > 0;
                     for (int dz = 0; dz <= (int)StripLen && ok; dz++) ok = Underside(g, x, (int)z0 + dz) == u && Underside(g, x - 1, (int)z0 + dz) == u && Underside(g, x + 1, (int)z0 + dz) == u;
                     if (!ok) continue;
-                    float yy = u - 0.05f; var acc = GdPlan.Of(p.FixGlow, x, z0);
+                    int ch = d.ChunkOf[g.Index(x, u, (int)z0)];
+                    for (int dz = 1; dz <= (int)StripLen && ok; dz++) ok = d.ChunkOf[g.Index(x, u, (int)z0 + dz)] == ch;   // one strip, one span: it goes with that chunk
+                    if (!ok || ch <= 0) continue;
+                    float yy = u - 0.05f; if (!p.DeckGlow.TryGetValue(ch, out var acc)) p.DeckGlow[ch] = acc = new GdAcc();
                     acc.Quad(new Vector3(x - 0.25f, yy, z0), new Vector3(x + 0.75f, yy, z0), new Vector3(x + 0.75f, yy, z0 + StripLen), new Vector3(x - 0.25f, yy, z0 + StripLen), Vector3.down, cold); r.DeckStrips++;
                     if ((k++ & 1) == 0)
                     {
@@ -88,6 +91,15 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
+        /// True when z is in an east-west street's range (or the stair street's) grown by StreetMouthPad: the rim stays dark posts-free where a street meets the podium.
+        public static bool InStreetMouth(RaidLevel lv, int z)
+        {
+            int St = RaidGen.St;
+            if (lv.StairSt > 0 && z >= lv.StairSt - StreetMouthPad && z <= lv.StairSt + St + StreetMouthPad) return true;
+            if (lv.Streets != null) foreach (int sz in lv.Streets) if (z >= sz - StreetMouthPad && z <= sz + St + StreetMouthPad) return true;
+            return false;
+        }
+
         static void Floods(GdPlan p, District d, int slab, LightsReport r)
         {
             var g = d.Grid; var lv = d.Level; if (lv.PodX <= 0 || lv.PodX >= g.W - 8 || slab <= 0) return;
@@ -95,6 +107,7 @@ namespace Hardlight.Runtime.Dressing
             for (int z = 24; z < g.D - 20; z += RimStep, n++)
             {
                 int x = lv.PodX + 4;
+                if (InStreetMouth(lv, z)) continue;
                 if (!PodiumCell(g, lv, slab, x, z) || !PodiumCell(g, lv, slab, x + 2, z)) continue;
                 Flood(p, new Vector3(x + 0.5f, surf, z + 0.5f), Vector3.right, (n & 1) == 0, r);
             }
@@ -123,7 +136,7 @@ namespace Hardlight.Runtime.Dressing
             GdPlan.Of(p.FixGlow, foot.x, foot.z).Quad(f - side - up, f + side - up, f + side + up, f - side + up, aim, lens);
             var col = red ? FloodRed : FloodWhite; var c = foot + aim * FloodThrow; c.y = foot.y + 0.07f;
             var u = rot * Vector3.right; var v = aim;
-            Hard(GdPlan.Of(p.Pool, c.x, c.z), c, u, v, FloodRz, FloodRx, col, FloodK);
+            Hard(GdPlan.Of(p.Pool, c.x, c.z), c, u, v, FloodAcross, FloodAlong, col, FloodK);   // u across the beam, v along it
             p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(c.x, foot.y + 0.05f, c.z), H = 5f, W = 0.5f, C = col * 0.5f, Wt = 10f });
             r.Floods++; r.Sources++;
         }
@@ -152,6 +165,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// A hard-edged pool: full strength out to 85% of the radius, then a short fall to 0 (a flood's cut, against the slum's soft sodium).
+        /// u, v: the ellipse's axes with radii ru, rv.
         public static void Hard(GdAcc acc, Vector3 c, Vector3 u, Vector3 v, float ru, float rv, Color col, float k)
         {
             int i0 = acc.V.Count; var full = col * k; full.a = 1f; var edge = col * (k * 0.85f); edge.a = 1f; var rim = new Color(0f, 0f, 0f, 1f);

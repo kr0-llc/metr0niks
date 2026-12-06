@@ -367,6 +367,8 @@ namespace Hardlight.Tests
                 dr.Build(D(4), 4);
                 int masts = 0; foreach (var p in dr.StreetPropList) if (p.Kind == StreetPropKind.Mast) masts++;
                 Assume.That(masts > 10);
+                Assert.Greater(dr.MastMeshes, 0, "the masts merged (the GLB mesh is readable)");
+                var sp = go.transform.Find("street props"); foreach (Transform c in sp) Assert.AreNotEqual("mast", c.name, "no per-mast object");
                 Assert.LessOrEqual(dr.MastMeshes, 12, "one merged mesh per 128 m square, never one object per mast");
                 var root = go.transform.Find("street props"); Assert.IsNotNull(root); Assert.AreEqual(0, root.GetComponentsInChildren<Light>(true).Length, "the street props add no real-time Light");
             }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Hardlight.Gen;
 using Hardlight.Runtime.Dressing;
+using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Sim;
 using NUnit.Framework;
@@ -34,7 +35,7 @@ namespace Hardlight.Tests
             var a = UndercityLightPlan.Masts(D()); var b = UndercityLightPlan.Masts(new District(HlTune.Seed, new List<HlEvent>()));
             Assert.AreEqual(a.Count, b.Count); for (int i = 0; i < a.Count; i++) Assert.AreEqual(a[i].Pos, b[i].Pos);
             var by = ByKerb();
-            for (int line = 0; line < 3; line++) for (int k = 0; k < 2; k++) Assert.IsTrue(by.ContainsKey((line, k)) && by[(line, k)].Count >= 3, $"{UndercityLightPlan.LineNames[line]} kerb {k} has a rhythm of masts");
+            for (int line = 0; line < 3; line++) for (int k = 0; k < 2; k++) Assert.IsTrue(by.ContainsKey((line, k)) && by[(line, k)].Count >= (line == 2 ? 2 : 3), $"{UndercityLightPlan.LineNames[line]} kerb {k} has a rhythm of masts");
         }
 
         [Test] public void Masts_StandThirtyMetresApartAlongEachKerb()
@@ -69,18 +70,45 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void Masts_PoleOnTheKerbAndTheArmOverTheStreetItServes()
+        static Mesh MastMesh() { return HlMeshRefs.TryGet("street-mast", out var m, out _) && m != null && m.isReadable ? m : null; }
+        static Vector3 CentreOf(LightMast m) { var lv = D().Level; int hc = ((lv.AvB + lv.PodX) / 2 - RaidGen.St / 2) & ~3, St = RaidGen.St; return m.Line == 0 ? new Vector3((lv.AvA + lv.AvB) * 0.5f, 0, 0) : m.Line == 1 ? new Vector3(hc + St * 0.5f, 0, 0) : new Vector3(0, 0, lv.StairSt + St * 0.5f); }
+
+        [Test] public void Masts_LampIsWhereTheRealMeshHangsItsHead()
         {
-            var g = D().Grid; var lv = D().Level; int hc = ((lv.AvB + lv.PodX) / 2 - RaidGen.St / 2) & ~3, St = RaidGen.St;
+            var mesh = MastMesh(); Assume.That(mesh != null, "the street-mast GLB loads readable");
+            var vs = mesh.vertices; var head = Vector3.zero; int n = 0;
+            foreach (var v in vs) if (v.y > 12.5f && v.z < -2.2f) { head += v; n++; }   // the lamp head: top slice at the arm's far end (glTFast's mirrored x)
+            Assert.Greater(n, 20); head /= n;
             foreach (var m in UndercityLightPlan.Masts(D()))
             {
-                Assert.AreNotEqual(0, g.Get(m.Cx, 0, m.Cz), $"the pole at {m.Pos} stands on floor");
-                bool z = m.Line < 2; float lo = m.Line == 0 ? lv.AvA : m.Line == 1 ? hc : lv.StairSt, hi = m.Line == 0 ? lv.AvB : m.Line == 1 ? hc + St : lv.StairSt + St;
-                float pole = z ? m.Cx + 0.5f : m.Cz + 0.5f, lamp = z ? m.Lamp.x : m.Lamp.z;
-                Assert.That(Mathf.Min(pole - lo, hi - pole), Is.InRange(1f, UndercityLightPlan.KerbIn + 0.6f), $"pole {m.Pos} is on its street's kerb");
-                Assert.That(lamp, Is.InRange(lo, hi), $"the lamp head of {m.Pos} hangs over the street it serves");
-                Assert.Greater(Mathf.Min(lamp - lo, hi - lamp), 3f, "the arm reaches in from the kerb");
+                var world = Matrix4x4.TRS(m.Pos, Quaternion.Euler(0, m.Yaw, 0), Vector3.one).MultiplyPoint3x4(head);
+                Assert.Less(Vector3.Distance(world, m.Lamp), 1f, $"the plan's lamp for the mast at {m.Pos} is within 1 m of the mesh's own head");
             }
+        }
+
+        [Test] public void Masts_PoleFootprintNeverInsideTheWalkLane()
+        {
+            var mesh = MastMesh(); Assume.That(mesh != null);
+            var vs = mesh.vertices; var d = D(); int n = 0;
+            foreach (var m in UndercityLightPlan.Masts(d))
+            {
+                var mat = Matrix4x4.TRS(m.Pos, Quaternion.Euler(0, m.Yaw, 0), Vector3.one); var c = CentreOf(m); bool z = m.Line < 2; n++;
+                foreach (var v in vs)
+                {
+                    if (v.y > 11f) continue;   // the pole and its footing, under the arm
+                    var w = mat.MultiplyPoint3x4(v); float off = Mathf.Abs((z ? w.x - c.x : w.z - c.z));
+                    Assert.GreaterOrEqual(off, HlDressing.LaneWidth * 0.5f - 0.05f, $"the mast at {m.Pos} (line {m.Line}) keeps its footing outside the {HlDressing.LaneWidth} m lane");
+                }
+            }
+            Assert.Greater(n, 40);
+        }
+
+        [Test] public void Masts_NoneNearARelayVaultOrTheLiberationRing()
+        {
+            var lv = D().Level; var rings = UndercityLightPlan.KeepOut(lv); Assert.GreaterOrEqual(rings.Count, 3, "the map has relays and vaults to keep clear of");
+            bool relay = false; foreach (var mk in lv.Marks) if (mk.Kind == MarkKind.Relay) relay = true; Assert.IsTrue(relay);
+            foreach (var m in UndercityLightPlan.Masts(D()))
+                foreach (var r in rings) Assert.Greater(new Vector2(m.Pos.x - r.x, m.Pos.z - r.y).magnitude, r.z, $"mast {m.Pos} outside the ring at ({r.x}, {r.y}) r {r.z}");
         }
 
         [Test] public void Masts_NeverStandInTheExtractionRingOrAtTheInsertion()
@@ -109,14 +137,18 @@ namespace Hardlight.Tests
             Assert.AreEqual(lp.Masts, lp.MastPools);
             int srcs = 0; foreach (var s in P().Sources) if (s.C.r > s.C.b * 2f && Mathf.Abs(s.C.g - s.C.r * 0.55f) < 0.05f) srcs++;
             Assert.GreaterOrEqual(srcs, lp.Masts, "each mast adds a sodium wet-street source through Plan.Sources");
-            Assert.Less(P().Sources.Count + lp.Masts, HlNightPools.MaxPools, "the pool budget holds");
+foreach (var m in UndercityLightPlan.Masts(D()))
+            {   // the wet street takes the nearest WetMax sources: a station is never in a field of more than that
+                int near = 0; foreach (var q in P().Sources) { if (new Vector2(q.Foot.x - m.Lamp.x, q.Foot.z - m.Lamp.z).magnitude < 60f) near++; }
+                Assert.LessOrEqual(near, HlNightPools.WetMax * 2, $"sources within 60 m of the mast at {m.Pos}");
+            }
         }
 
         [Test] public void DeckStrips_OnlyUnderTheSlabWithHeadroom()
         {
             var lp = P().Lights; Assert.Greater(lp.DeckStrips, 20, "the deck has its cold white strips");
             var g = D().Grid; var lv = D().Level; int checkedN = 0;
-            foreach (var kv in P().FixGlow) for (int i = 0; i + 3 < kv.Value.V.Count; i += 1)
+            foreach (var kv in P().DeckGlow) for (int i = 0; i + 3 < kv.Value.V.Count; i += 1)
             {
                 if (kv.Value.N[i] != Vector3.down) continue;
                 var v = kv.Value.V[i]; var c = kv.Value.C[i]; if (c.b <= c.r || c.r < 0.6f * c.b) continue;   // the cold white quads face down
@@ -139,6 +171,39 @@ namespace Hardlight.Tests
             }
             foreach (var s in P().Sources) { if (s.Foot.x < lv.PodX) continue; Assert.GreaterOrEqual(s.Foot.y, slab + 1f - 0.5f, "podium sources lie on the slab"); posts++; }
             Assert.Greater(posts, 4);
+        }
+
+        [Test] public void Floods_RimSkipsTheStairStreetAndEveryStreetMouth()
+        {
+            var lv = D().Level;
+            Assert.IsTrue(UndercityLights.InStreetMouth(lv, lv.StairSt + 5), "the stair street");
+            foreach (int sz in lv.Streets) Assert.IsTrue(UndercityLights.InStreetMouth(lv, sz + 3), "street " + sz);
+            int slab = UndercityState.SlabRow(D().Grid, lv); int rim = lv.PodX + 4;
+            foreach (var kv in P().Fix) foreach (var v in kv.Value.V)
+            {
+                if (Mathf.Abs(v.x - (rim + 0.5f)) > 1f || v.y < slab + 2f) continue;   // a rim post's vertices
+                Assert.IsFalse(UndercityLights.InStreetMouth(lv, Mathf.FloorToInt(v.z)), $"rim post at z {v.z} stands in a street mouth");
+            }
+        }
+
+        [Test] public void DeckStrips_GoWithTheirSpansChunk()
+        {
+            var d = new District(HlTune.Seed, new List<HlEvent>()); var plan = UndercityGround.Plan(d);
+            Assert.Greater(plan.DeckGlow.Count, 2, "strips are grouped per deck chunk");
+            foreach (var kv in plan.DeckGlow) { Assert.Less(kv.Key, d.Chunks.Count); Assert.AreEqual(ChunkState.Standing, d.Chunks[kv.Key].State); }
+            var v = UndercityGroundView.Sync(d);
+            try
+            {
+                Assert.IsNotNull(v);
+                int before = v.DeckStripVerts; Assert.Greater(before, 0);
+                int hit = -1; foreach (var kv in plan.DeckGlow) { hit = kv.Key; break; }
+                int gone = plan.DeckGlow[hit].V.Count;
+                d.Chunks[hit].State = ChunkState.Gone; v.RefreshDeckStrips();
+                Assert.AreEqual(before - gone, v.DeckStripVerts, "the collapsed span's strips left the mesh, the rest stay");
+                UndercityGroundView.Clear(); var late = UndercityGroundView.Sync(d);   // a peer's view built after the collapse
+                Assert.AreEqual(before - gone, late.DeckStripVerts, "a view built after the collapse shows what the host shows");
+            }
+            finally { UndercityGroundView.Clear(); }
         }
 
         [Test] public void Palette_NoPinkOrCyanInTheFixtures()

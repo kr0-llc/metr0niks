@@ -22,6 +22,8 @@ namespace Hardlight.Runtime.Dressing
         readonly List<Mesh> ownMeshes = new List<Mesh>();
         readonly List<Material> ownMats = new List<Material>();
         readonly List<Renderer> poolRenderers = new List<Renderer>();
+        Mesh deckMesh; Renderer deckRenderer; bool[] deckUp;   // the strips under the deck: one mesh, rebuilt without the strips of a deck chunk that is no longer standing
+        public int DeckStripVerts => deckMesh != null ? deckMesh.vertexCount : 0;
         Material litMat, toneMat, glowMat, poolMat, whiteMat;
 
         public static UndercityGroundView Sync(District d, Transform parent = null)
@@ -39,7 +41,7 @@ namespace Hardlight.Runtime.Dressing
         {
             foreach (var m in ownMeshes) if (m) Kill(m);
             foreach (var m in ownMats) if (m) Kill(m);
-            ownMeshes.Clear(); ownMats.Clear(); poolRenderers.Clear();
+            ownMeshes.Clear(); ownMats.Clear(); poolRenderers.Clear(); deckMesh = null; deckRenderer = null; deckUp = null;
             if (Instance == this) { Instance = null; HlNightPools.Extra.Clear(); HlNightPools.ExtraVersion++; }
             Kill(gameObject);
         }
@@ -66,14 +68,15 @@ namespace Hardlight.Runtime.Dressing
             foreach (var kv in Plan.Glow) Emit("glow " + kv.Key, kv.Value, glowMat, false, false);
             foreach (var kv in Plan.Fix) Emit("light fixtures " + kv.Key, kv.Value, toneMat, false, false);   // map look wave 3: mast and flood posts
             foreach (var kv in Plan.FixGlow) Emit("light glow " + kv.Key, kv.Value, glowMat, false, false);   // lamp lenses, flood lenses, the strips under the deck
+            deckUp = new bool[Built.Chunks.Count]; RefreshDeckStrips(true);
             foreach (var kv in Plan.Pool) Emit("pool " + kv.Key, kv.Value, poolMat, true, true);
             HlNightPools.Extra.Clear(); HlNightPools.Extra.AddRange(Plan.Sources); HlNightPools.ExtraVersion++;
             Update();
         }
 
-        void Emit(string name, GdAcc a, Material m, bool pool, bool halo)
+        Renderer Emit(string name, GdAcc a, Material m, bool pool, bool halo)
         {
-            if (a.V.Count == 0) return;
+            if (a.V.Count == 0) return null;
             var go = new GameObject(name); go.transform.SetParent(transform, false);
             var mesh = new Mesh { name = "uc ground " + name, indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(a.V); mesh.SetNormals(a.N); mesh.SetColors(a.C);
@@ -84,12 +87,35 @@ namespace Hardlight.Runtime.Dressing
             if (!pool) r.renderingLayerMask |= HlLook.SpillLayer;
             if (pool) { r.enabled = false; poolRenderers.Add(r); }
             Draws++;
+            return r;
+        }
+
+        /// The strips of every deck chunk that is no longer standing go with it (a collapsed span takes its lights with it): the one strip mesh is rebuilt without them.
+        /// A view built after the collapse is built from the same states, so a peer sees what the host sees.
+        public void RefreshDeckStrips(bool force = false)
+        {
+            if (Built == null || Plan == null || deckUp == null) return;
+            bool changed = force;
+            for (int i = 0; i < deckUp.Length && i < Built.Chunks.Count; i++) { bool up = Built.Chunks[i].State == ChunkState.Standing; if (deckUp[i] != up) { deckUp[i] = up; changed = true; } }
+            if (!changed) return;
+            var acc = new GdAcc(); var keys = new List<int>(Plan.DeckGlow.Keys); keys.Sort();
+            foreach (int k in keys) { if (k <= 0 || k >= deckUp.Length || !deckUp[k]) continue; var a = Plan.DeckGlow[k]; int i0 = acc.V.Count; acc.V.AddRange(a.V); acc.N.AddRange(a.N); acc.C.AddRange(a.C); foreach (int t in a.T) acc.T.Add(t + i0); }
+            if (deckMesh == null)
+            {
+                var go = new GameObject("deck strips"); go.transform.SetParent(transform, false);
+                deckMesh = new Mesh { name = "uc ground deck strips", indexFormat = IndexFormat.UInt32 }; ownMeshes.Add(deckMesh);
+                go.AddComponent<MeshFilter>().sharedMesh = deckMesh;
+                deckRenderer = go.AddComponent<MeshRenderer>(); deckRenderer.sharedMaterial = glowMat; deckRenderer.shadowCastingMode = ShadowCastingMode.Off; deckRenderer.renderingLayerMask |= HlLook.SpillLayer; Draws++;
+            }
+            deckMesh.Clear(); deckMesh.SetVertices(acc.V); deckMesh.SetNormals(acc.N); deckMesh.SetColors(acc.C); deckMesh.SetTriangles(acc.T, 0); deckMesh.RecalculateBounds();
+            deckRenderer.enabled = acc.V.Count > 0;
         }
 
         float lastLevel = -1f;
         void Update()
         {
             if (poolMat == null) return;
+            RefreshDeckStrips();
             float nb = Mathf.Clamp01(Shader.GetGlobalFloat("_HlNightBlend"));
             float level = HlDayNight.Signs(nb);
             if (Mathf.Abs(level - lastLevel) < 0.002f && lastPodium == LookProfile.UcPodium) return;
