@@ -79,8 +79,13 @@ ground, one megacorp pole on the slum's south edge. Columns as above.
 | Pole/State | 235, 50 | 7 x 3.5 | 0.0 | side/none | keep |  |
 
 **One fix (7a):** a State pole at x 303, z 42 (seed 4; seed 4242: x 174, z 230) stood one metre in front of where a new wall board hangs and would have hidden it. `Billboards.Place` now
-rejects any board whose box meets a site's room (`NearKeepOut` against `UndercityAdSites.Boxes`), so the placer takes another spot. No faction rule moved: State and megacorp boards still keep 40 m
+rejects any board whose box meets a site's room (`NearKeepOut` against `UndercityAdSites.Boxes`), so the placer takes another spot (seed 1: 105 boards become 104, seed 4: 112 stay 112 with the pole moved, seed 42: unchanged). No faction rule moved: State and megacorp boards still keep 40 m
 apart where they differ (not extended to the sites: the faction mix on the avenue is a question for kr0, see below).
+
+`HardlightBoardsTests.Place_BoardListHashIsPinnedForSeeds1_4And42` was already red before this change (seed 1 without the sites hashes to 14478012415925376898, the pin says 11332627602701556749; seed 42 is the same
+with and without the sites and also differs from its pin), so its three pins are not re-recorded here; the thread that owns the pins re-records them on the next deliberate placement change (the values with the sites:
+seed 1 4400459819363163055, seed 4 16144282896161036711, seed 42 7386273935252956723, Mono, `LookProfile.SetAll(true)`). Its four other red tests (a glow level, the vertex-colour material, a 3.6 MB music file
+under the 2 MB cap, one slogan cut at 0.895 of 0.9) read materials, files and art cuts, not placement; this change touches none of them (not re-run on the base commit).
 
 ## Shop signs and State notices (`UndercityPlan.Signs`)
 

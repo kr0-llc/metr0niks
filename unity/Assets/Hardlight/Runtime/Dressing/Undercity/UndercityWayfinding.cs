@@ -167,8 +167,10 @@ namespace Hardlight.Runtime.Dressing
         {
             var t = transform.Find(name); GameObject go = t != null ? t.gameObject : null;
             if (go == null) { go = new GameObject(name); go.transform.SetParent(transform, false); }
-            var mf = go.GetComponent<MeshFilter>() ?? go.AddComponent<MeshFilter>(); mf.sharedMesh = mesh;
-            var r = go.GetComponent<MeshRenderer>() ?? go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if (!go.TryGetComponent(out MeshFilter mf)) mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            if (!go.TryGetComponent(out MeshRenderer r)) r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat; r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             r.renderingLayerMask |= HlLook.SpillLayer;
             return mf;
         }
