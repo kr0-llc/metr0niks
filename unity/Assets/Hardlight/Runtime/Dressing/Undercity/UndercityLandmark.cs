@@ -400,6 +400,7 @@ namespace Hardlight.Runtime.Dressing
             if (sh == null) { Debug.LogWarning("[Hardlight] shader 'Hardlight/Holo' is missing: the Undercity landmark is not drawn"); return null; }
             var font = UndercityPlan.Font;
             var root = new GameObject(RootName); root.transform.SetParent(parent, false);
+            UndercityWayfinding.Clear(); UndercityWayfinding.Sync(d, root.transform);   // 7a/7b: the State's plates under the deck mount with the landmark (the State view's own boot may never run in a scene)
             bool canon = LookProfile.HoloCanon;
 
             var holoMat = new Material(sh) { name = "uc holo landmark" }; holoMat.SetFloat("_Dim", 1f); holoMat.SetFloat("_DimNear", DimNear); holoMat.SetFloat("_DimFar", DimFar); holoMat.SetFloat("_DimMin", DimMin); holoMat.renderQueue = 2010; holoMat.SetFloat("_Rate", 0.3f); holoMat.SetFloat("_Base", 1.8f); holoMat.SetFloat("_WhiteBoost", 1.2f); holoMat.SetFloat("_Glow", 1.2f);

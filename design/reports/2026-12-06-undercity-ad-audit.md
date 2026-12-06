@@ -100,15 +100,15 @@ a later pass; counted dormant, not as a cut. Palette: State gunmetal, white, red
 
 ## The new sites (`ext.ads` in `undercity.json`)
 
-52 ad sites and 11 wayfinding signs, hand-placed in the `ADS` block of `tools/maps/undercity_compose.py` from the wall, corner and kerb scan of the real grid.
+53 ad sites and 11 wayfinding signs, hand-placed in the `ADS` block of `tools/maps/undercity_compose.py` from the wall, corner and kerb scan of the real grid.
 
 | Mount | Sites | | Faction | Sites |
 | --- | --- | --- | --- | --- |
-| wall_w 8 x 4 | 13 | | corp (megacorp commerce) | 43 |
-| wall_s 5 x 5 | 10 | | state | 9 |
-| wall_u 12 x 3 | 9 | | | |
-| wall_v 4 x 8 | 3 | | | |
-| mast_v 3 x 6 | 6 | | | |
+| wall_s 5 x 5 | 13 | | corp (megacorp commerce) | 44 |
+| wall_w 8 x 4 | 12 | | state | 9 |
+| wall_v 4 x 8 | 8 | | | |
+| wall_u 12 x 3 | 4 | | | |
+| mast_v 3 x 6 | 5 | | | |
 | mast_s 4 x 4 | 3 | | | |
 | corner_w 6 x 3 (two wings) | 5 | | | |
 | corner_v 3 x 6 (two wings) | 3 | | | |
@@ -121,15 +121,15 @@ Roof boards (`roof_w`, `roof_u`) are in the format and none is placed: the ASSET
 
 | Street | Sites | Longest stretch with none (m) | Sites per 120 m | Large boards | Closest two large (m) |
 | --- | --- | --- | --- | --- | --- |
-| z 87 | 7 | 106 | 1.6 | 5 | 95 |
-| z 195 (spine) | 7 | 101 | 1.6 | 4 | 101 |
-| z 301 | 8 | 97.5 | 1.9 | 5 | 88 |
-| z 408 | 5 | 117 | 1.2 | 5 | 68 |
+| z 87 | 8 | 99.5 | 1.9 | 5 | 61 |
+| z 195 (spine) | 7 | 100 | 1.6 | 6 | 60 |
+| z 301 | 8 | 103 | 1.9 | 5 | 103 |
+| z 408 | 5 | 115 | 1.2 | 5 | 70 |
 | x 440 | 9 | 76 | 2.1 | 4 | 104 |
 | avenue | 11 | 74 | 2.6 | 7 | 63 |
 
 - Large boards per 60 m: at most 1 on every street (the test: no two large sites of one street under 60 m apart).
-- Wall and corner boards bottom 8 to 12 m up: 43 of 43 inside 8 to 14.
+- Wall and corner boards bottom 8 to 12 m up: 45 of 45 inside 8 to 14.
 - Lane, Liberation ring, relay rings, vault spots, terminal disc: 0 sites inside. Opposite normals within 40 m: 0 pairs.
 - X junctions with a corner wrap: 8 of 8 (the avenue and x 440 crossing z 87, 195, 301 and 408).
 - Plazas: market 1 on its own plus the spine board on its north wall, podium 2, Market Cut 2.

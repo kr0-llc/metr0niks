@@ -74,7 +74,7 @@ namespace Hardlight.Tests
             // ads takeover slice 2, 7a (2026-12-06): the hand-placed sites (ext.ads) and the wayfinding plates under the deck
             ("a10-street-301", Lens.Shoulder, new Vector3(150f, 1f, 311f), 90f, default, 0f, 0f),   // the z 301 street, west of the avenue: walls, masts and a corner down its length
             ("a11-x-junction-corner", Lens.Shoulder, new Vector3(450f, 1f, 150f), 0f, default, 0f, 0f),   // x 440 coming into the z 195 crossing: its corner wraps and the plaza wall
-            ("c9-under-deck-signs", Lens.Eye, new Vector3(347f, 1f, 130f), 0f, new Vector3(347f, 4.55f, 138f), 2f, 70f),   // the State's wayfinding plates on the pillars, the metro and the podium
+            ("c9-under-deck-signs", Lens.Eye, new Vector3(337f, 1f, 130f), 14f, new Vector3(337f, 4.55f, 138f), 2f, 60f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };
 
         static readonly string[] DayToo = { "h1-high-sw", "h3-high-ne", "r1-spine-junction", "c1-under-deck-relay", "a7-kerb-strip-boards", "r9b-insertion-ads", "r9c-insertion-board-close" };
@@ -194,6 +194,7 @@ namespace Hardlight.Tests
             }
             foreach (var kv in cls) Log($"UCCR census {kv.Key} renderers {kv.Value[0]} verts {kv.Value[1]}");
             Log($"UCCR census total renderers {tr} verts {tv} classes {cls.Count}");
+            { var wf = Hardlight.Runtime.Dressing.UndercityWayfinding.Instance; Log("UCCR wayfinding " + (wf != null ? "mounted: " + wf.SignCount + " plates, " + wf.Draws + " draws, " + wf.Triangles + " tris, parent " + (wf.transform.parent != null ? wf.transform.parent.name : "none") : "not mounted") + "; screens " + UndercityLandmark.PlanScreens(d).Count); }
             int lights = 0; foreach (var l in Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude)) if (l.enabled) lights++;
             Log($"UCCR census lights {lights}");
 
@@ -305,6 +306,7 @@ namespace Hardlight.Tests
             yield return null; yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
             game.NewCampaign();  game.ShowGarage(); game.DropIn(); yield return null;
+            { run.Spec = Hardlight.Sim.RaidSpec.Uplink(1); run.Restart(game.Campaign.ToLoadout(), 1, Metr0niks.Core.LevelPlan.For(4242, 1), 4242); yield return null; }   // a new campaign opens on First Light's walled slum (GDD-D255): every station is the full Undercity, so the raid is an Uplink one
             run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true; Time.timeScale = 0f;
             for (int i = 0; i < 20; i++) yield return null;
             var cam = run.Cam; var rt = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 };

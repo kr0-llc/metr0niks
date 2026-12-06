@@ -90,6 +90,20 @@ namespace Hardlight.Tests
                         Assert.IsFalse(b.Lo.x < r[3] && b.Hi.x > r[0] && b.Lo.y < r[4] && b.Hi.y > r[1] && b.Lo.z < r[5] && b.Hi.z > r[2], b.Kind + " at " + b.Pos + " (seed " + seed + ") stands in an ad site's room");
         }
 
+        [Test] public void TheLandmarkMountCarriesTheWayfindingPlates()
+        {
+            LookProfile.SetAll(true); UndercityLandmark.On = true;
+            var parent = new GameObject("mount test").transform;
+            try
+            {
+                var root = UndercityLandmark.Mount(parent, D);
+                Assert.IsNotNull(root); var w = UndercityWayfinding.Instance;
+                Assert.IsNotNull(w, "the plates mount with the landmark"); Assert.AreEqual(root.transform, w.transform.parent);
+                Assert.AreEqual(UndercityAdSites.Signs(All).Count, w.SignCount);
+            }
+            finally { UndercityWayfinding.Clear(); Object.DestroyImmediate(parent.gameObject); }
+        }
+
         [Test] public void NoSignWordSaysWave()
         {
             foreach (var s in UndercityAdSites.Signs(All)) StringAssert.DoesNotContain("wave", s.Word.ToLowerInvariant());

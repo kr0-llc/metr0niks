@@ -20,6 +20,7 @@ namespace Hardlight.Runtime.Dressing
         // the plate: State gunmetal with a State red edge, the words State white (art/bible.md State family; the palette of UndercityState)
         public static readonly Color Plate = HlPalette.Hex(UndercityState.GunmetalLift), Deep = HlPalette.Hex(UndercityState.GunmetalDeep), Edge = HlPalette.Hex(UndercityState.State), Words = HlPalette.Hex(UndercityState.Lens);
         /// How far the plate stands off the pillar (m; under 8 m up a wall piece stays at 0.3 m or less proud, visual plan section 3), the red edge's width, the inner margin.
+        public const float PierOut = 1f;
         public const float Off = 0.02f, EdgeW = 0.1f, Pad = 0.12f;
         /// The Chinese line takes the upper 58 percent of the plate, the English line the lower.
         public const float ZhShare = 0.58f;
@@ -55,7 +56,7 @@ namespace Hardlight.Runtime.Dressing
         public static void Frame(in AdSite s, out Vector3 centre, out Vector3 right, out Vector3 up, out Vector3 n)
         {
             n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]); right = SignGlyphs.RightOf(n); up = Vector3.up;
-            centre = new Vector3(s.X, s.Y + UndercityAdSites.SignH * 0.5f, s.Z);   // on the pillar's face plane
+            centre = new Vector3(s.X, s.Y + UndercityAdSites.SignH * 0.5f, s.Z) + n * PierOut;   // on the drawn pier's face: the kit pier is 4 m deep, the voxel pillar 2 (UndercityKitView, a straddle pier per pillar pair)
         }
 
         /// The meshes of a list of signs: the plates (lit) and the words (glow). A sign whose word the font lacks is left out; shown (null: all) hides plates by index.
@@ -113,7 +114,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     int i0 = b.V.Count; var o = start + right * (pen * sc);
                     foreach (var v in g.V) { b.V.Add(o + right * (v.x * sc) + up * (v.y * sc)); b.N.Add(n); b.C.Add(col); }
-                    for (int k = 0; k + 2 < g.T.Length; k += 3) { b.T.Add(i0 + g.T[k]); b.T.Add(i0 + g.T[k + 2]); b.T.Add(i0 + g.T[k + 1]); }   // baked counter-clockwise: flip for the front face
+                    for (int k = 0; k + 2 < g.T.Length; k += 3) { b.T.Add(i0 + g.T[k]); b.T.Add(i0 + g.T[k + 2]); b.T.Add(i0 + g.T[k + 1]); b.T.Add(i0 + g.T[k]); b.T.Add(i0 + g.T[k + 1]); b.T.Add(i0 + g.T[k + 2]); }   // both windings: the lit shader culls back faces, and the baked outline's winding depends on the face frame
                 }
                 pen += g.Adv;
             }
