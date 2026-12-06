@@ -317,20 +317,20 @@ namespace Hardlight.Runtime.CityMap
         }
     }
 
-    // ---- First Light: six State cameras spread round a wide ellipse, two pairs of patrol drones roam between them; the mech breaks the
+    // ---- First Light: four State cameras (GDD-D267) spread round a wide ellipse, two pairs of patrol drones roam between them; the mech breaks the
     // cameras one by one with a short tracer (each goes dim) and the drones fall with the last two; then the zone ring lights near the
     // insertion side and three waves land round it and break on its edge, one ring segment a wave; the ring turns pink: LIBERATED.
     public sealed class FirstLightLoop : HoloLoop
     {
         public override StepKind Kind => StepKind.FirstLight;
         public override float Length => 11.2f;
-        public const int Cameras = 6, Waves = 3;
+        public const int Cameras = 4, Waves = 3;
         public const float ZoneOn = 6.0f, FirstWave = 6.4f, WaveGap = 1.1f, FreeAt = 9.8f, RingR = 34f;
         static readonly Vector2 Zone = new Vector2(-70, -6), Cen = new Vector2(20, 0), P0 = new Vector2(-176, -66);
-        static readonly float[] CamAng = { 250f, 115f, 60f, 10f, 350f, 300f };   // in the order the mech visits them
+        static readonly float[] CamAng = { 250f, 115f, 10f, 300f };   // in the order the mech visits them
         static readonly float[] Side = { 60f, 330f, 10f };                       // each wave from another side of the zone
         static readonly float[] DronePhase = { 0f, 0.6f, 3.14f, 3.74f }, DroneSpeed = { 0.7f, 0.7f, -0.6f, -0.6f }, DroneDie = { 4.9f, 5.0f, 5.7f, 5.8f };
-        public static float BreakAt(int i) => 1.2f + 0.85f * i;
+        public static float BreakAt(int i) => 1.2f + 1.1f * i;
         public static float WaveStart(int i) => FirstWave + i * WaveGap;
         static Vector2 Ell(Vector2 c, float deg, float rx, float ry) { float a = deg * Mathf.Deg2Rad; return c + new Vector2(Mathf.Cos(a) * rx, Mathf.Sin(a) * ry); }
         static Vector2 CamPos(int i) => Ell(Cen, CamAng[i], 148f, 68f);
@@ -434,7 +434,7 @@ namespace Hardlight.Runtime.CityMap
         }
 
         public const string Liberated = "LIBERATED", Down = "CAMERAS DOWN · HOLD THE ZONE";
-        static readonly string[] Broken = { "BREAK THE CAMERAS · 0/6", "BREAK THE CAMERAS · 1/6", "BREAK THE CAMERAS · 2/6", "BREAK THE CAMERAS · 3/6", "BREAK THE CAMERAS · 4/6", "BREAK THE CAMERAS · 5/6", "BREAK THE CAMERAS · 6/6" };
+        static readonly string[] Broken = { "BREAK THE CAMERAS · 0/4", "BREAK THE CAMERAS · 1/4", "BREAK THE CAMERAS · 2/4", "BREAK THE CAMERAS · 3/4", "BREAK THE CAMERAS · 4/4" };
         static readonly string[] WaveBeat = { "HOLD THE ZONE · WAVE 1/3", "HOLD THE ZONE · WAVE 2/3", "HOLD THE ZONE · WAVE 3/3" };
         public override string BeatAt(float t)
         {

@@ -85,7 +85,7 @@
   "sp.convoy": "Escort the truck to the end: it moves only while you stay close.",
   "sp.sabotage": "Plant the charges at the guarded sites across the district.",
   "sp.liberation": "Hold the block through five waves: stand in the zone to take it.",
-  "sp.firstlight": "Clean up the neighbourhood: destroy the State's six cameras and their patrol drones, then secure the area for three waves.",
+  "sp.firstlight": "Clean up the neighbourhood: destroy the State's four cameras and their patrol drones, then secure the area for three waves.",
   "sp.mission": "MISSION",
   "sp.info.uplink": "Three relays, then the hack, then the {0}. No waves: the State keeps coming.",
   "sp.info.convoy": "The truck sets the pace. Lose it and the mission is lost.",

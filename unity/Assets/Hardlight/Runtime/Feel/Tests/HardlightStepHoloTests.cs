@@ -90,8 +90,8 @@ namespace Hardlight.Tests
         public void TheFirstLightLoop_BreaksSixCameras_ThenHoldsThreeWaves_ThenLiberated()
         {
             var l = HoloLoops.For(StepKind.FirstLight);
-            Assert.AreEqual("BREAK THE CAMERAS · 0/6", l.BeatAt(0.1f));
-            Assert.AreEqual("BREAK THE CAMERAS · 6/6", l.BeatAt(FirstLightLoop.BreakAt(5) + 0.01f));
+            Assert.AreEqual("BREAK THE CAMERAS · 0/4", l.BeatAt(0.1f));
+            Assert.AreEqual("BREAK THE CAMERAS · 4/4", l.BeatAt(FirstLightLoop.BreakAt(3) + 0.01f));
             for (int i = 1; i < FirstLightLoop.Cameras; i++) Assert.Less(FirstLightLoop.BreakAt(i - 1), FirstLightLoop.BreakAt(i));
             Assert.Less(FirstLightLoop.BreakAt(FirstLightLoop.Cameras - 1), FirstLightLoop.ZoneOn, "the zone lights after the last camera");
             for (int w = 1; w <= 3; w++) Assert.AreEqual("HOLD THE ZONE · WAVE " + w + "/3", l.BeatAt(FirstLightLoop.WaveStart(w - 1) + 0.01f));
