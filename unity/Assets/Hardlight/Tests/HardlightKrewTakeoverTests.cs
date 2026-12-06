@@ -1,0 +1,306 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using Metr0niks.Core;
+using NUnit.Framework;
+using UnityEngine;
+using F = Hardlight.Runtime.Dressing.KrewTakeover.Face;
+
+namespace Hardlight.Tests
+{
+    // The Krew's takeover of the Undercity's screens (GDD-D269, Undercity ads takeover slice 1): the timeline's CPU twin (KrewTakeover), the view that feeds the
+    // shaders (KrewTakeoverView) and the rules the shaders must keep (the globals, no "wave" anywhere). View only: nothing here reads or writes a sim rule.
+    public class HardlightKrewTakeoverTests
+    {
+        const float Dt = 1f / 60f;
+        static District district;
+        static District D => district ??= new District(4, new List<HlEvent>());
+
+        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; KrewTakeover.ClearMix(); }
+        [TearDown] public void Down() { LookProfile.SetAll(true); UndercityLandmark.On = true; KrewTakeover.ClearMix(); }
+
+        static KrewTakeover.Frame Fr(float now = 0f) { var f = new KrewTakeover.Frame { Now = now, UpX = 0f, UpZ = 0f }; return f; }
+        static KrewTakeover.Result At(KrewTakeover.Frame f, float x, float z, uint seed, float t) { f.Now = t; return KrewTakeover.Eval(f, x, z, seed); }
+
+        // ---- the seeded hash and the shader's twin
+
+        [Test]
+        public void Seeds_AreStableById_AndDifferPerScreen()
+        {
+            var seen = new HashSet<uint>();
+            for (int i = 0; i < 40; i++) { Assert.AreEqual(KrewTakeover.Seed(i), KrewTakeover.Seed(i)); Assert.Less(KrewTakeover.Seed(i), 1u << 24, "exact in a float"); seen.Add(KrewTakeover.Seed(i)); }
+            Assert.AreEqual(40, seen.Count);
+            Assert.AreEqual(KrewTakeover.H(123u, 4u, 5u), KrewTakeover.H(123u, 4u, 5u)); Assert.That(KrewTakeover.H(123u, 4u, 5u), Is.InRange(0f, 1f));
+            var a = KrewTakeover.Eval(Fr(), 10f, 10f, 5u); var b = KrewTakeover.Eval(Fr(), 10f, 10f, 5u); Assert.AreEqual(a.Face, b.Face);
+        }
+
+        [Test]
+        public void ShaderConstants_MatchTheCpuTwin_AndTheLampJitterIsSeedZero()
+        {
+            string hlsl = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight/Shaders/Holo/HlKrew.hlsl"));
+            float C(string name) { var m = Regex.Match(hlsl, name + @"\s*=\s*([0-9.]+)"); Assert.IsTrue(m.Success, name); return float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture); }
+            Assert.AreEqual(KrewTakeover.SpliceRadius, C("KREW_SPLICE_R")); Assert.AreEqual(KrewTakeover.SpliceTear, C("KREW_SPLICE_TEAR")); Assert.AreEqual(KrewTakeover.SpliceFlashFrom, C("KREW_FLASH_FROM"));
+            Assert.AreEqual(KrewTakeover.SpliceFlashTo, C("KREW_FLASH_TO")); Assert.AreEqual(KrewTakeover.SpliceJitter, C("KREW_SPLICE_JIT")); Assert.AreEqual(KrewTakeover.SpliceGap, C("KREW_SPLICE_GAP"));
+            Assert.AreEqual(KrewTakeover.FrontSpeed, C("KREW_FRONT_SPEED")); Assert.AreEqual(KrewTakeover.FrontCap, C("KREW_FRONT_CAP")); Assert.AreEqual(KrewTakeover.FrontJitter, C("KREW_FRONT_JIT"));
+            Assert.AreEqual(KrewTakeover.MoshTime, C("KREW_MOSH")); Assert.AreEqual(KrewTakeover.QuietTo, C("KREW_QUIET_TO")); Assert.AreEqual(KrewTakeover.MinSlot, C("KREW_MIN_SLOT"));
+            Assert.AreEqual(KrewTakeover.MaxSlot, C("KREW_MAX_SLOT")); Assert.AreEqual(KrewTakeover.TakenSpread, C("KREW_TAKEN_SPREAD")); Assert.AreEqual(KrewTakeover.FadeTime, C("KREW_FADE")); Assert.AreEqual(KrewTakeover.LampTime, C("KREW_LAMP"));
+            string ink = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight/Shaders/HlInkLit.shader"));
+            var j = Regex.Match(ink, @"\+ ([0-9.]+)\);\s*\n\s*if \(u < 0\.0 \|\| u >= 0\.6\)"); Assert.IsTrue(j.Success, "the lamp line");
+            Assert.AreEqual(KrewTakeover.FrontJitter * KrewTakeover.H(0u, 0u, 2u), float.Parse(j.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), 1e-4f, "HlInkLit's literal is the seed-0 jitter");
+        }
+
+        // ---- (a) the splice
+
+        [Test]
+        public void Splice_TearsWithinEightyMetres_OneAndAHalfSeconds_ThenBackToState()
+        {
+            var f = Fr(); f.Relay(0, 0f, 0f, 10f);
+            for (uint seed = 1; seed < 30; seed++)
+            {
+                bool tore = false, flashed = false; float last = 0f;
+                for (float t = 9f; t < 14f; t += Dt)
+                {
+                    var r = At(f, 70f, 0f, seed, t);
+                    if (r.Tear > 0f) { tore = true; last = t; }
+                    if (r.Face == F.Krew) flashed = true;
+                    Assert.AreEqual(-1f, r.Mosh, "a splice is no datamosh");
+                }
+                Assert.IsTrue(tore && flashed, "seed " + seed + ": a tear with a Krew flash");
+                Assert.LessOrEqual(last, 10f + KrewTakeover.SpliceJitter + KrewTakeover.SpliceTear + 0.02f, "it is over 1.5 s after it starts");
+                Assert.AreEqual(F.Normal, At(f, 70f, 0f, seed, 14f).Face, "back to State"); Assert.AreEqual(0f, At(f, 70f, 0f, seed, 14f).Tear);
+                for (float t = 9f; t < 14f; t += 0.05f) { var r = At(f, 90f, 0f, seed, t); Assert.AreEqual(0f, r.Tear, "90 m is out of reach"); Assert.AreEqual(F.Normal, r.Face); }
+            }
+        }
+
+        [Test]
+        public void Splice_TwoRelaysCutWithinOneAndAHalfSeconds_PlayOnce()
+        {
+            var f = Fr(); f.Relay(0, 0f, 0f, 10f); f.Relay(1, 5f, 0f, 10.6f);
+            var both = new List<float>(); var one = new List<float>(); var g = Fr(); g.Relay(0, 0f, 0f, 10f);
+            for (float t = 9f; t < 14f; t += Dt) { both.Add(At(f, 20f, 0f, 3u, t).Tear); one.Add(At(g, 20f, 0f, 3u, t).Tear); }
+            CollectionAssert.AreEqual(one, both, "the second cut inside 1.5 s adds nothing");
+        }
+
+        // ---- (b) the front, (c) the hold, (d) taken and held
+
+        [Test]
+        public void Front_ArrivesAtDistanceOverSixty_DatamoshesFourTenthsThenFlipsKrew()
+        {
+            foreach (float d in new[] { 60f, 120f, 240f, 360f })
+            {
+                var f = Fr(); f.Activated = 20f; uint seed = 77u;
+                float ar = 20f + KrewTakeover.Arrival(d, seed);
+                Assert.AreEqual(20f + d / 60f + KrewTakeover.FrontJitter * KrewTakeover.H(seed, 0u, 2u), ar, 1e-4f, "arrival = d / 60 plus a seeded jitter under 0.15 s");
+                var before = At(f, d, 0f, seed, ar - 0.02f); Assert.AreEqual(F.Normal, before.Face); Assert.AreEqual(-1f, before.Mosh); Assert.AreEqual(0f, before.Tear);
+                var m = At(f, d, 0f, seed, ar + 0.2f); Assert.AreEqual(F.Normal, m.Face, "still the old face while it datamoshes"); Assert.That(m.Mosh, Is.InRange(0f, 1f)); Assert.AreEqual(1f, m.Tear);
+                var k = At(f, d, 0f, seed, ar + KrewTakeover.MoshTime + 0.02f); Assert.AreEqual(F.Krew, k.Face); Assert.AreEqual(-1f, k.Mosh); Assert.AreEqual(1f, k.Blend);
+            }
+        }
+
+        [Test]
+        public void QuietWindow_SevenToTenSeconds_KeepsEveryScreenStillOnKrew()
+        {
+            var f = Fr(); f.Activated = 20f; f.Share = 0f;   // the worst case: the State would take everything back the moment it may
+            for (uint seed = 1; seed <= 80; seed++)
+                for (float d = 0f; d <= 700f; d += 35f)
+                    for (float t = 20f + KrewTakeover.QuietFrom; t < 20f + KrewTakeover.QuietTo; t += 0.1f)
+                    { var r = At(f, d, 0f, seed, t); Assert.AreEqual(F.Krew, r.Face, "seed " + seed + " d " + d + " t " + t); Assert.AreEqual(-1f, r.Mosh); Assert.AreEqual(0f, r.Tear); }
+        }
+
+        [Test]
+        public void Hold_KrewShareFollowsTheCharge()
+        {
+            float Share(float charge, float t)
+            {
+                var f = Fr(); f.Activated = 0f; f.Share = charge; int krew = 0, n = 0;
+                for (uint seed = 1; seed <= 400; seed++) { var r = At(f, 100f, 0f, seed, t); if (r.Face == F.Krew) krew++; else Assert.AreEqual(F.Restored, r.Face); n++; }
+                return krew / (float)n;
+            }
+            Assert.AreEqual(1f, Share(1f, 40f), "a full charge: all Krew");
+            Assert.AreEqual(0f, Share(0f, 40f), "no charge: the State's SIGNAL RESTORED everywhere");
+            Assert.That(Share(0.5f, 40f), Is.InRange(0.4f, 0.6f)); Assert.That(Share(0.25f, 33f), Is.InRange(0.15f, 0.35f));
+        }
+
+        [Test]
+        public void TakenAndHeld_StayKrew_WhateverTheCharge()
+        {
+            var t = Fr(); t.Activated = 0f; t.Taken = 50f; t.Share = 0f;
+            for (uint seed = 1; seed <= 60; seed++) for (float x = 51f; x < 90f; x += 0.7f) { var r = At(t, 150f, 0f, seed, x); Assert.AreEqual(F.Krew, r.Face); Assert.AreEqual(1f, r.Blend); }
+            var h = Fr(); h.Held = true;
+            for (uint seed = 1; seed <= 60; seed++) for (float x = 0f; x < 90f; x += 3f) Assert.AreEqual(F.Krew, At(h, 150f, 0f, seed, x).Face, "Krew-held: from the first frame");
+        }
+
+        [Test]
+        public void FullRun_ChangesAFaceAtMostThreeTimesInAnyOneSecond()
+        {
+            var rnd = new System.Random(2026);
+            for (int round = 0; round < 6; round++)
+            {
+                var f = Fr(); f.UpX = 380f; f.UpZ = 260f;
+                f.Relay(0, 100f, 200f, 4f + round * 0.3f); f.Relay(1, 140f, 210f, 4.9f + round * 0.3f); f.Relay(2, 300f, 300f, 9f); f.Relay(3, 200f, 150f, 9.4f);
+                f.Activated = 15f; f.Taken = 55f;
+                for (int sc = 0; sc < 40; sc++)
+                {
+                    float x = (float)rnd.NextDouble() * 760f, z = (float)rnd.NextDouble() * 500f; uint seed = KrewTakeover.Seed(sc + round * 40);
+                    var times = new List<float>(); F prev = F.Normal;
+                    for (float t = 0f; t < 70f; t += Dt)
+                    {
+                        f.Share = Mathf.Clamp01((t - 16f) / 36f);
+                        var r = At(f, x, z, seed, t);
+                        if (r.Face != prev) { times.Add(t); prev = r.Face; }
+                    }
+                    for (int i = 0; i + 3 < times.Count; i++) Assert.Greater(times[i + 3] - times[i], 1f, "screen " + sc + ": more than 3 changes inside a second at t=" + times[i]);
+                }
+            }
+        }
+
+        [Test]
+        public void Reduced_NoTearNoMoshNoHoldFlips_ACrossFadeOfHalfASecond()
+        {
+            var f = Fr(); f.Reduced = true; f.UpX = 0f; f.UpZ = 0f; f.Relay(0, 0f, 0f, 3f); f.Activated = 10f; f.Share = 0f;
+            for (uint seed = 1; seed <= 30; seed++)
+            {
+                F prev = F.Normal; int changes = 0; float lastBlend = 0f;
+                for (float t = 0f; t < 80f; t += Dt)
+                {
+                    var r = At(f, 90f, 30f, seed, t);
+                    Assert.AreEqual(0f, r.Tear, "no tear"); Assert.AreEqual(-1f, r.Mosh, "no mosh"); Assert.AreNotEqual(F.Restored, r.Face, "no hold flips");
+                    if (r.Face != prev) { changes++; prev = r.Face; } else if (r.Face == F.Krew) { Assert.GreaterOrEqual(r.Blend + 1e-4f, lastBlend); }
+                    lastBlend = r.Face == F.Krew ? r.Blend : 0f;
+                }
+                Assert.AreEqual(1, changes, "one change, and a fade");
+            }
+            float ar = 10f + KrewTakeover.Arrival(Mathf.Sqrt(90f * 90f + 30f * 30f), 5u);
+            var mid = At(f, 90f, 30f, 5u, ar + 0.25f); Assert.AreEqual(F.Krew, mid.Face); Assert.That(mid.Blend, Is.EqualTo(0.5f).Within(0.01f));
+            Assert.AreEqual(1f, KrewTakeover.Lamp(f, 10f, 10f), "no lamp stutter when reduced");
+        }
+
+        [Test]
+        public void Lamps_StutterOnceAsTheFrontPasses_SixTenthsOfASecond()
+        {
+            var f = Fr(); f.Activated = 5f; float x = 120f, z = 0f, ar = 5f + KrewTakeover.Arrival(120f, 0u); int dark = 0;
+            for (float t = 0f; t < 30f; t += Dt)
+            {
+                f.Now = t; float k = KrewTakeover.Lamp(f, x, z);
+                if (t < ar || t >= ar + KrewTakeover.LampTime) Assert.AreEqual(1f, k, "lit outside the window (t " + t + ")"); else if (k < 1f) dark++;
+            }
+            Assert.Greater(dark, 5, "some dark beats inside the window"); Assert.Less(dark, 32);
+        }
+
+        // ---- spill, and the view
+
+        [Test]
+        public void Spill_GoesPinkAsTheKrewTakeAScreen_AndRedWhenTheStateRestoresIt()
+        {
+            var faces = ScreenFaces.Load(); Assume.That(faces != null, "the screen atlas");
+            UndercityLandmark.ScreenPicsMesh(UndercityLandmark.PlanScreens(D), UndercityPlan.Font, faces, null, null);
+            const int look = 0; KrewTakeover.ScreenMix[look] = 0f;
+            var before = UndercityLandmark.AdSpill(look, 1f, true, false);
+            KrewTakeover.ScreenMix[look] = 1f; var after = UndercityLandmark.AdSpill(look, 1f, true, false);
+            Assert.Greater(after.r, after.g * 1.5f, "pink: red over green"); Assert.Greater(after.b, after.g, "pink: blue over green"); Assert.AreNotEqual(before, after);
+            KrewTakeover.ScreenMix[look] = 0f; KrewTakeover.ScreenRestored[look] = true; var red = UndercityLandmark.AdSpill(look, 1f, true, false);
+            Assert.Greater(red.r, red.b * 2f, "the State's red");
+        }
+
+        static (Raid, GameObject, KrewTakeoverView, List<UndercityLandmark.Screen>) Rig()
+        {
+            var raid = new Raid(RaidSpec.Uplink(1), 77, 1);
+            var plan = UndercityLandmark.PlanScreens(raid.District); var go = new GameObject("krew view test"); var v = go.AddComponent<KrewTakeoverView>(); v.Init(plan);
+            return (raid, go, v, plan);
+        }
+
+        [Test]
+        public void View_ReadsTheRaidClock_Relays_Activation_AndPhase()
+        {
+            var (raid, go, v, plan) = Rig();
+            try
+            {
+                var f = new KrewTakeover.Frame(); float taken = -1f; bool was = false, seen = false;
+                KrewTakeoverView.Fill(f, raid, false, false, ref taken, ref was, ref seen);
+                Assert.AreEqual(raid.Tick * Dt, f.Now, 1e-5f); Assert.AreEqual(-1f, f.Activated); Assert.AreEqual(-1f, f.Taken); Assert.AreEqual(raid.ExtractX, f.UpX); Assert.AreEqual(raid.ExtractZ, f.UpZ);
+                for (int i = 0; i < Mathf.Min(3, raid.Relays.Count); i++) { Assert.AreEqual(raid.Relays[i].X, f.Relays[i * 4]); Assert.AreEqual(-1f, f.Relays[i * 4 + 2], "not spliced yet"); }
+                Assert.AreEqual(-1f, f.Relays[3 * 4 + 2], "the fourth slot is empty on a three-relay map");
+                raid.DevSpliceRelays();
+                KrewTakeoverView.Fill(f, raid, false, false, ref taken, ref was, ref seen);
+                Assert.GreaterOrEqual(f.Relays[2], 0f, "a spliced relay carries its tick as seconds");
+                Assert.AreEqual(raid.Relays[0].SplicedTick * Dt, f.Relays[2], 1e-5f);
+                Assert.IsFalse(f.Held); KrewTakeoverView.Fill(f, raid, true, true, ref taken, ref was, ref seen); Assert.IsTrue(f.Held); Assert.IsTrue(f.Reduced);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void View_TickAllocatesNothing_OnAFakeRaid()
+        {
+            var (raid, go, v, plan) = Rig();
+            try
+            {
+                for (int i = 0; i < 8; i++) v.Step(raid, false, false, false);   // warm: the relays list, the shader ids
+                int gcs = System.GC.CollectionCount(0); long a = System.GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 200; i++) v.Step(raid, i > 100, i % 2 == 0, false);
+                long b = System.GC.GetAllocatedBytesForCurrentThread();
+                Assert.AreEqual(0L, b - a, "no per-frame allocation in the view tick"); Assert.AreEqual(gcs, System.GC.CollectionCount(0), "and no collection");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Mount_NoMaterialOrMeshSwap_AfterTheTakeoverRuns_DrawCallsFlat()
+        {
+            var parent = new GameObject("parent");
+            try
+            {
+                var root = UndercityLandmark.Mount(parent.transform, D); Assert.NotNull(root);
+                var scr = root.transform.Find("screens"); Assume.That(scr != null, "the screens mounted");
+                var view = scr.GetComponent<KrewTakeoverView>(); Assert.NotNull(view, "added in Mount beside the screens");
+                var mr = scr.GetComponent<MeshRenderer>(); var mf = scr.GetComponent<MeshFilter>();
+                var mat = mr.sharedMaterial; var mesh = mf.sharedMesh; int renderers = root.GetComponentsInChildren<MeshRenderer>().Length;
+                var raid = new Raid(RaidSpec.Uplink(1), 77, 1);
+                for (int i = 0; i < 4; i++) { view.Step(raid, false, i == 3, i == 2); raid.DevSpliceRelays(); }
+                Assert.AreSame(mat, mr.sharedMaterial, "no material swap"); Assert.AreSame(mesh, mf.sharedMesh, "no mesh rebuild");
+                Assert.AreEqual(renderers, root.GetComponentsInChildren<MeshRenderer>().Length, "draw calls flat");
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
+        [Test]
+        public void PlazaFigure_HasTheEyeAndASlashedZero_InOneMesh()
+        {
+            var m = UndercityLandmark.HologramMesh(UndercityPlan.Font, true); var u2 = new List<Vector4>(); m.GetUVs(2, u2);
+            int eye = 0, zero = 0; foreach (var p in u2) { if (p.x == UndercityLandmark.FigRoleEye) eye++; else if (p.x == UndercityLandmark.FigRoleZero) zero++; }
+            Assert.Greater(eye, 0, "the State's eye"); Assert.Greater(zero, 0, "the Krew's slashed 0");
+            for (int i = 0; i < u2.Count; i++) if (u2[i].x > 0.5f) { Assert.AreEqual(UndercityLandmark.HoloAt.x, u2[i].y); Assert.AreEqual(UndercityLandmark.HoloAt.z, u2[i].z); Assert.AreEqual(0f, u2[i].w, "not a street projector"); }
+            for (int i = 0; i < u2.Count; i++) if (u2[i].x == UndercityLandmark.FigRoleZero) { var c = m.colors[i].gamma; Assert.Greater(c.r, 0.9f); Assert.Less(c.g, 0.4f); Assert.Greater(c.b, 0.45f, "Krew pink #ff4f9a"); }
+        }
+
+        // ---- the files
+
+        [Test]
+        public void Shaders_CompileWithoutErrors_WithTheTakeoverInThem()
+        {
+            foreach (var name in new[] { "Hardlight/Screen", "Hardlight/Holo", "Hardlight/InkLit" })
+            {
+                var sh = HlShaderRefs.Find(name); Assume.That(sh != null, name);
+                var msgs = new System.Text.StringBuilder();
+                for (int i = 0; i < UnityEditor.ShaderUtil.GetShaderMessageCount(sh); i++) { var m = UnityEditor.ShaderUtil.GetShaderMessages(sh)[i]; if (m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) msgs.AppendLine(m.file + ":" + m.line + " " + m.message); }
+                Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(sh), name + " has shader errors:\n" + msgs);
+            }
+        }
+
+        [Test]
+        public void Shaders_NameTheGlobals_AndNoFileSaysWave()
+        {
+            string root = Path.Combine(Application.dataPath, "Hardlight");
+            string krew = File.ReadAllText(Path.Combine(root, "Shaders/Holo/HlKrew.hlsl")), view = File.ReadAllText(Path.Combine(root, "Runtime/Dressing/Undercity/KrewTakeoverView.cs"));
+            foreach (var g in new[] { "_KrewNow", "_KrewRelay", "_KrewUplink", "_KrewShare", "_KrewHeld", "_KrewCalm", "_KrewFrontT0" })
+            { StringAssert.Contains(g, krew, g + " in the include"); StringAssert.Contains(g, view, g + " set by the view"); }
+            StringAssert.Contains("_HlKrewLamp", File.ReadAllText(Path.Combine(root, "Shaders/HlInkLit.shader"))); StringAssert.Contains("_HlKrewLamp", view);
+            StringAssert.Contains("HlKrew.hlsl", File.ReadAllText(Path.Combine(root, "Shaders/Holo/HlScreen.shader"))); StringAssert.Contains("HlKrew.hlsl", File.ReadAllText(Path.Combine(root, "Shaders/Holo/HlHolo.shader")));
+            foreach (var rel in new[] { "Shaders/Holo/HlKrew.hlsl", "Shaders/Holo/HlScreen.shader", "Shaders/Holo/HlHolo.shader", "Runtime/Dressing/Undercity/KrewTakeover.cs", "Runtime/Dressing/Undercity/KrewTakeoverView.cs" })
+                Assert.IsFalse(Regex.IsMatch(File.ReadAllText(Path.Combine(root, rel)), "(?i)wave"), rel + ": no 'wave' in any name or text");
+        }
+    }
+}

@@ -135,6 +135,15 @@ Shader "Hardlight/InkLit"
             float4 _HlWetK;         // shader pass 2026-12-02: w the cold sheen strength (0 off, the A/B). S3 close: x the hologram's red streak in puddles (default 1), y the thin rim on one puddle in four (default 0)
             float4 _HlLamp[8];      // the nearest lamp heads to the focus: xyz position, w the fade level 0..1 (a warm pool on the road under it and on the wall beside it)
             float4 _HlLampF[8];     // x the lamp's foot height (its road pool lights only the surface near it)
+            float4 _HlKrewLamp;     // Krew takeover (GDD-D269, KrewTakeover.Lamp): x, z the terminal, z-slot the activation (s, -1 none or reduced effects), w the raid clock (s)
+            // the road lamps' stutter as the takeover's front passes: 0.6 s of dark beats (1 lit, 0.15 dark); 0.12212 = FrontJitter x H(0,0,2), the CPU twin's seed 0
+            float KrewLampK(float2 xz)
+            {
+                if (_HlKrewLamp.z < 0.0) return 1.0;
+                float u = _HlKrewLamp.w - (_HlKrewLamp.z + min(distance(xz, _HlKrewLamp.xy) / 60.0, 6.4) + 0.12212);
+                if (u < 0.0 || u >= 0.6) return 1.0;
+                return ((int)floor(u * 18.0) % 2 == 0) ? 0.15 : 1.0;
+            }
             float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
             float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)
             float4 _HlWetPos[32];   // a lit source: xyz its foot on the street, w its lobe length (m)
@@ -651,7 +660,7 @@ Shader "Hardlight/InkLit"
                         float4 gp = _HlLamp[gi]; if (gp.w < 0.002 || abs(ws.y - _HlLampF[gi].x) > 1.0) continue;
                         float2 gv = ws.xz - gp.xz;
                         float gd2 = dot(gv, gv);
-                        if (gd2 < 160.0) wetAdd += float3(1.0, 0.55, 0.16) * (exp(-gd2 / 14.0) * 0.55 * gp.w);
+                        if (gd2 < 160.0) wetAdd += float3(1.0, 0.55, 0.16) * (exp(-gd2 / 14.0) * 0.55 * gp.w * KrewLampK(gp.xz));
                     }
                     float spillPart = 1.0;
                     wetAdd *= lerp(1.0, wetMask, 0.55);   // the spill and the pools show everywhere, the smears most in puddles
@@ -677,7 +686,7 @@ Shader "Hardlight/InkLit"
                         float4 lp = _HlLamp[li]; if (lp.w < 0.002) continue;
                         if (abs(lp.x - ws.x) > 9.0 || abs(lp.z - ws.z) > 9.0 || abs(lp.y - ws.y) > 9.0) continue;
                         float3 lv = lp.xyz - ws; float ld = max(length(lv), 0.5);
-                        lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0) * lp.w);
+                        lw += float3(1.0, 0.55, 0.16) * (saturate(dot(n, lv / ld)) * pow(saturate(1.0 - ld / 9.0), 2.0) * lp.w * KrewLampK(lp.xz));
                     }
                     c += lw * (0.9 * _HlWet.w);
                 }

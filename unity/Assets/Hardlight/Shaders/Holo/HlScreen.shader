@@ -5,8 +5,11 @@
 //   0 a flat self-lit colour (glass, frame, ink edge, mast, the vertical word, the plaza rims): vertex colour times the day or night level.
 //   1 the picture: uv0 0..1 over the picture box, uv2, uv3, uv4 the atlas rects of its cuts (x, y, w, h), uv1 = (1, phase s, period s, cut count),
 //     uv5.z the box's aspect. _Motion 1 (`look admotion`) cycles the cuts (index floor((t + phase) / period) mod count, UndercityLandmark.Cycle is
-//     the CPU twin) with a 0.2 s cut of eight rows that jump and flip from the old picture to the new; _Pirate 1 (`look adpirate`, off by default)
-//     turns one cycle in six into a Krew pirate broadcast (the crew-pink slashed 0 over glitch blocks).
+//     the CPU twin) with a 0.2 s cut of eight rows that jump and flip from the old picture to the new. The picture is a whole ASSET-107 face
+//     (letterboxed on the dark glass, never cropped, so no slogan is cut) from the Hardlight atlas (Resources/Screens/HlScreens.png).
+//     Krew takeover (GDD-D269, HlKrew.hlsl, the CPU twin KrewTakeover.cs): uv6 = (centre x, centre z, seed) and uv7 = the Krew face's atlas rect
+//     feed KrewEval, which says per screen whether it shows its State or megacorp face, the Krew face (after a splice flash, or the front's datamosh),
+//     or the State's SIGNAL RESTORED card (_RestoredRect); tear > 0 tears the picture in rows over the Pirate() backdrop; Krew-held and taken all Krew.
 //   2 the scrolling word band: uv0.x the glyph's place along the band (m), uv5 = (right.x, right.z, band width, 0); the word is drawn twice, one
 //     band width apart, slides along `right` at _Scroll m/s and is clipped to the band, so it loops with no seam.
 //   Everything self-lit: picture times _Day by day, times _Glow at night (_HlNightBlend), with fine scanlines fixed in world y (_ScanRate per m).
@@ -28,7 +31,7 @@ Shader "Hardlight/Screen"
         _Glow ("Brightness at night", Float) = 1.35
         _Level ("Board glow level (mode 1)", Range(0,1)) = 0
         _Motion ("Cycle, cut and scroll (1 on)", Float) = 1
-        _Pirate ("Pirate broadcast frame (1 on)", Float) = 0
+        _RestoredRect ("SIGNAL RESTORED face: atlas x, y, w, h", Vector) = (0,0,0,0)
         _PirateCol ("Pirate colour", Color) = (1,0.08,0.32,1)
         _Scan ("Scanline depth", Range(0,1)) = 0.22
         _ScanRate ("Scanlines per metre", Float) = 2
@@ -47,8 +50,8 @@ Shader "Hardlight/Screen"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _BaseColor; half4 _PirateCol;
-            float _Mode, _Day, _Glow, _Level, _Motion, _Pirate, _Scan, _ScanRate, _Scroll, _SrcBlend, _DstBlend, _ZWrite, _Punch, _PeakCap, _StripDim;
+            float4 _BaseMap_ST; half4 _BaseColor; half4 _PirateCol; float4 _RestoredRect;
+            float _Mode, _Day, _Glow, _Level, _Motion, _Scan, _ScanRate, _Scroll, _SrcBlend, _DstBlend, _ZWrite, _Punch, _PeakCap, _StripDim;
         CBUFFER_END
         float4 _HlStripBox;   // P2's strip box; all zero while the strip is down: no dim
         float ScStrip(float4 cs)
@@ -60,6 +63,7 @@ Shader "Hardlight/Screen"
             float2 inn = smoothstep(b.xy - 0.02, b.xy, vp) * (1.0 - smoothstep(b.zw, b.zw + 0.02, vp));
             return lerp(1.0, _StripDim, inn.x * inn.y);
         }
+        #include "HlKrew.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         float _HlNightBlend;
         float4 _HlFocus;   // the mech's chest (HlLook)
@@ -71,7 +75,7 @@ Shader "Hardlight/Screen"
             return lerp(0.2, 1.0, smoothstep(2.5, 7.0, distance(ws, a + ab * t)));
         }
         float ScHash(float x) { return frac(sin(x * 12.9898) * 43758.5453); }
-        struct ScIn { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; float2 uv0 : TEXCOORD0; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; };
+        struct ScIn { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; float2 uv0 : TEXCOORD0; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float4 uv6 : TEXCOORD6; float4 uv7 : TEXCOORD7; };
         // the band word's slide along the screen (m, 0 when still)
         float ScShift(float4 uv1, float4 uv5) { return (_Mode < 0.5 && _Motion > 0.5 && uv1.x > 1.5) ? -frac(_Time.y * _Scroll / max(uv5.z, 0.1)) * uv5.z : 0.0; }
         float3 ScWorld(ScIn i, out float shift)
@@ -96,13 +100,13 @@ Shader "Hardlight/Screen"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION; float4 color : COLOR; float2 uv0 : TEXCOORD0; float4 uv1 : TEXCOORD1;
-                float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float3 positionWS : TEXCOORD6; float bandX : TEXCOORD7; float4 clip : TEXCOORD8;
+                float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float3 positionWS : TEXCOORD6; float bandX : TEXCOORD7; float4 clip : TEXCOORD8; nointerpolation float4 uv6 : TEXCOORD9; nointerpolation float4 uv7 : TEXCOORD10;
             };
             Varyings vert (ScIn i)
             {
                 Varyings o; float shift;
                 o.positionWS = ScWorld(i, shift); o.positionCS = TransformWorldToHClip(o.positionWS); o.clip = o.positionCS;
-                o.color = i.color; o.uv0 = i.uv0; o.uv1 = i.uv1; o.uv2 = i.uv2; o.uv3 = i.uv3; o.uv4 = i.uv4; o.uv5 = i.uv5; o.bandX = i.uv0.x + shift;
+                o.color = i.color; o.uv0 = i.uv0; o.uv1 = i.uv1; o.uv2 = i.uv2; o.uv3 = i.uv3; o.uv4 = i.uv4; o.uv5 = i.uv5; o.uv6 = i.uv6; o.uv7 = i.uv7; o.bandX = i.uv0.x + shift;
                 return o;
             }
             float4 Rect(float k, float4 a, float4 b, float4 c) { return k < 0.5 ? a : (k < 1.5 ? b : c); }
@@ -117,6 +121,16 @@ Shader "Hardlight/Screen"
                 half3 c = half3(0.025, 0.02, 0.035);
                 c = lerp(c, half3(0.9, 0.9, 0.95) * 0.5, block * 0.6);
                 return lerp(c, _PirateCol.rgb * 1.4, saturate(ring + slash));
+            }
+            // a face fitted whole into the picture box (letterboxed: the dark glass round it), uv 0..1 over the box, boxA the box's aspect; the atlas is square, so rect w/h is the face's aspect
+            half3 Letter(float4 R, float2 uv, float boxA)
+            {
+                float fa = R.z / max(R.w, 1e-4);
+                float2 p = uv - 0.5;
+                if (fa > boxA) p.y *= fa / boxA; else p.x *= boxA / fa;
+                float2 q = p + 0.5;
+                if (any(q < 0.0) || any(q > 1.0)) return half3(0.03, 0.022, 0.018);
+                return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, R.xy + q * R.zw).rgb * _BaseColor.rgb;
             }
             half4 frag (Varyings i) : SV_Target
             {
@@ -133,21 +147,43 @@ Shader "Hardlight/Screen"
                 if (i.uv1.x < 0.5) return half4(i.color.rgb * light, i.color.a * fade);
                 if (i.uv1.x > 1.5) { ScBandClip(i.uv1, i.bandX, i.uv5.z); return half4(i.color.rgb * light * 1.1, i.color.a * fade); }
                 // the picture
+                KrewR kr = KrewEval(i.uv6.x, i.uv6.y, (uint)(i.uv6.z + 0.5));   // the takeover: which face this screen shows now, how torn it is, how far its datamosh is
                 float n = max(i.uv1.w, 1.0), tt = _Time.y + i.uv1.y, period = max(i.uv1.z, 1.0);
                 float cyc = floor(tt / period), since = tt - cyc * period;
                 float moving = _Motion > 0.5 ? 1.0 : 0.0;
                 float idx = moving * fmod(cyc, n), prev = moving * fmod(cyc + n * 64.0 - 1.0, n);
                 float2 uv = saturate(i.uv0); float flash = 1.0; float useOld = 0.0;
-                if (moving > 0.5 && since < 0.2)
+                if (moving > 0.5 && since < 0.2 && kr.face < 0.5 && kr.tear <= 0.0)   // no cycle cut while the takeover plays: one change at a time, 3 a second at most
                 {
                     float row = floor(uv.y * 8.0);
                     useOld = step(since / 0.2, ScHash(row * 1.91 + cyc * 13.0));
                     uv.x = frac(uv.x + (ScHash(row * 3.1 + floor(since * 15.0) + cyc) - 0.5) * 0.14);
-                    flash = 1.3;
+                    flash = 1.15;
                 }
                 float4 R = Rect(useOld > 0.5 ? prev : idx, i.uv2, i.uv3, i.uv4);
-                half3 pic = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, R.xy + uv * R.zw).rgb * _BaseColor.rgb;
-                if (_Pirate > 0.5 && moving > 0.5 && fmod(cyc, 6.0) > 4.5) pic = Pirate(uv, i.uv5.z, cyc);
+                float boxA = max(i.uv5.z, 0.05);
+                float tk = floor(_KrewNow * 14.0), row8 = floor(uv.y * 10.0);
+                float2 tuv = uv;
+                if (kr.tear > 0.0)
+                {
+                    float rh = KrewH((uint)(i.uv6.z + 0.5), (uint)row8 + 977u * (uint)tk, 11u);
+                    tuv.x = frac(tuv.x + (rh - 0.5) * 0.3 * kr.tear * step(0.35, rh));
+                }
+                half3 pic = Letter(R, tuv, boxA);
+                if (kr.face > 0.5 && kr.face < 1.5) pic = lerp(pic, Letter(i.uv7, tuv, boxA), kr.blend);
+                else if (kr.face > 1.5) pic = Letter(_RestoredRect, tuv, boxA);
+                if (kr.mosh >= 0.0)   // the front's datamosh: rows of the Krew face tear in over the old one, more as it runs
+                {
+                    float rh = KrewH((uint)(i.uv6.z + 0.5), (uint)row8, 12u);
+                    float2 muv = float2(frac(uv.x + (KrewH((uint)(i.uv6.z + 0.5), (uint)row8 + 31u * (uint)tk, 13u) - 0.5) * 0.4), uv.y);
+                    half3 kp = Letter(i.uv7, muv, boxA);
+                    pic = lerp(pic, kp, step(rh, kr.mosh));
+                }
+                if (kr.tear > 0.0)   // the tear's backdrop: blocks of the pirate frame between the rows
+                {
+                    float bh = KrewH((uint)(i.uv6.z + 0.5), (uint)row8 + 53u * (uint)tk, 14u);
+                    pic = lerp(pic, Pirate(uv, boxA, tk), step(1.0 - 0.28 * kr.tear, bh));
+                }
                 half3 outc = pic * light * flash * scan;
                 if (_Punch > 0.0)
                 {

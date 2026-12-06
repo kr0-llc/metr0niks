@@ -7,65 +7,76 @@ using UnityEngine;
 namespace Hardlight.Runtime.Dressing
 {
     // Changes 3, 4, 6 and 7 of the holograms and ads pass (feedback/synthetic/tech-artist/2026-11-30-undercity-holograms-ads.md). The screens show the
-    // canon ASSET-042 megacorp pictures (the commerce atlas the boards already ship) through Hardlight/Screen: a picture box at the top, a scrolling word
-    // band at the bottom, the vertical word between when there is room, an ink edge round the frame. Each screen cycles three pictures (Cycle, the shader's
-    // CPU twin). Only the parts of a cut clear of every drawn-word band show (ScreenPics, a test checks), so no image-model text and no slogan cut through a
-    // word. Ad masts along the crew routes (RouteMasts, `look adface`) give the TopDown camera an ad in its frame on the way in, clear of the Liberation
+    // canon ASSET-107 State and megacorp faces (Resources/Screens/HlScreens.png) through Hardlight/Screen: a picture box at the top, a scrolling word
+    // band at the bottom, the vertical word between when there is room, an ink edge round the frame. Each screen cycles up to three faces of its shape and family (Cycle, the shader's
+    // CPU twin) from the ASSET-107 atlas, each fitted whole on the dark glass (GDD-D269), and the Krew take them over (KrewTakeover). Ad masts along the crew routes (RouteMasts, `look adface`) give the TopDown camera an ad in its frame on the way in, clear of the Liberation
     // ring, the market's own masts and the podium. WetSources: the street projectors' red feet and the screens' spill for HlNightPools (`look washsrc`).
     public static partial class UndercityLandmark
     {
-        /// A screen picture: a cut of the commerce atlas and the part of it shown (cut fractions, v up), clear of every band of drawn words.
-        public struct ScreenPic { public string Id; public Rect Pic; }
-        static Rect TopDown(float x0, float top, float x1, float bottom) => new Rect(x0, 1f - bottom, x1 - x0, bottom - top);
-        public static readonly ScreenPic[] ScreenPics =
-        {
-            new ScreenPic { Id = "b-holo-doctor", Pic = TopDown(.08f, .03f, .92f, .72f) },
-            new ScreenPic { Id = "b-exec-smile", Pic = TopDown(.05f, .07f, .70f, .72f) },
-            new ScreenPic { Id = "b-pill-pack", Pic = TopDown(.06f, .04f, .94f, .96f) },
-            new ScreenPic { Id = "b-umbrella-family", Pic = TopDown(.10f, .06f, .90f, .78f) },
-            new ScreenPic { Id = "b-grin", Pic = TopDown(.10f, .12f, .90f, .56f) },
-        };
+        // ---- the faces (Undercity ads takeover slice 1, GDD-D269): whole ASSET-107 faces from one atlas (Resources/Screens/HlScreens.png, tools/sailout-ads/pack_hardlight.py)
+
+        /// The screens' picture box: a face is fitted whole on the dark glass (letterboxed, never cropped), so no slogan is cut. One family a screen.
         public const int PicsPerScreen = 3;
         /// P3 (`look adread`): the picture's linear peak (a pale cut stops at 1, under most of the bloom) and the ink frame's width (m).
         public const float ScreenPeak = 1f, ScreenInkRead = 0.32f;
         /// The picture box is never narrower than MinPicAspect (width over height): a tall screen keeps its lower part for the words.
         public const float MinPicAspect = 0.55f, SpillGain = 0.9f;
 
-        /// The ScreenPics indices a screen cycles through (three in a row from its look).
-        public static int[] PicsOf(int look) { var r = new int[PicsPerScreen]; for (int j = 0; j < PicsPerScreen; j++) r[j] = (look * 2 + j) % ScreenPics.Length; return r; }
+        /// The faces a screen cycles through: indexes into ScreenFaces.All (its shape's pool, its family), and its Krew face.
+        public sealed class FaceSet { public int[] Pics; public int Krew; }
+        static readonly FaceSet[] faceSets = new FaceSet[KrewTakeover.MaxScreens];
+        /// A screen's face set once the screens' mesh has been built for it (null before, and for a look past 63).
+        public static FaceSet FacesOf(int look) => look >= 0 && look < faceSets.Length ? faceSets[look] : null;
+
+        /// A screen's family: one in three is a State screen, the rest megacorp (a screen never mixes the two).
+        public static FaceFamily FamilyOf(int look) => look % 3 == 2 ? FaceFamily.State : FaceFamily.Megacorp;
+
+        /// The faces of a screen of this look and shape (null when the atlas is missing or has none).
+        public static FaceSet PlanFaces(ScreenFaces faces, int look, float aspect)
+        {
+            if (faces == null) return null;
+            var fam = FamilyOf(look); var shape = faces.Nearest(aspect, fam);
+            var pool = faces.Pool(shape, fam);
+            if (pool.Length == 0) { fam = fam == FaceFamily.State ? FaceFamily.Megacorp : FaceFamily.State; shape = faces.Nearest(aspect, fam); pool = faces.Pool(shape, fam); }
+            if (pool.Length == 0) return null;
+            int n = Mathf.Min(PicsPerScreen, pool.Length); var pics = new int[n];
+            for (int j = 0; j < n; j++) pics[j] = pool[(look * 2 + j) % pool.Length];
+            var kp = faces.Pool(faces.Nearest(aspect, FaceFamily.Krew), FaceFamily.Krew);
+            return new FaceSet { Pics = pics, Krew = kp.Length > 0 ? kp[look % kp.Length] : pics[0] };
+        }
+
+        /// The share of the picture box a face fills when fitted whole, letterboxed (the shader's Letter twin): one side is 1, the other at most 1.
+        public static void FitBox(float faceAspect, float boxAspect, out float w, out float h)
+        {
+            if (faceAspect > boxAspect) { w = 1f; h = boxAspect / faceAspect; } else { h = 1f; w = faceAspect / boxAspect; }
+        }
+
         /// A screen's cycle: 6 to 10 s a picture, its phase staggered by look.
         public static float Period(int look) => 6f + (look * 3) % 5;
         public static float Phase(int look) => look * 2.3f;
 
         /// The picture a screen shows at time t (0..PicsPerScreen-1), and the seconds since its last cut (the Hardlight/Screen shader's twin). Still: 0.
-        public static int Cycle(int look, float t, bool motion, out float since)
+        public static int Cycle(int look, float t, bool motion, out float since) => Cycle(look, t, motion, PicsPerScreen, out since);
+        public static int Cycle(int look, float t, bool motion, int n, out float since)
         {
-            since = 99f; if (!motion) return 0;
+            since = 99f; if (!motion || n < 2) return 0;
             float tt = t + Phase(look), p = Period(look), cyc = Mathf.Floor(tt / p); since = tt - cyc * p;
-            return (int)(cyc % PicsPerScreen);
+            return (int)(cyc % n);
         }
 
-        /// Change 7: the light a screen throws on the wet street at time t: its picture's glow colour, flaring on each cut; the frame's warm colour when
-        /// the pictures are off (`look adpics off`).
+        /// Change 7: the light a screen throws on the wet street at time t: its face's glow colour, flaring on each cut, pink as the Krew take it and the State's red when its
+        /// SIGNAL RESTORED card is up; the frame's warm colour when the pictures are off (`look adpics off`).
         public static Color AdSpill(int look, float t, bool pics, bool motion)
         {
-            if (!pics) return ((look & 1) == 0 ? AdAmber : AdOrange) * SpillGain;
-            int i = Cycle(look, t, motion, out float since);
-            var c = BoardPalette.CommerceSafe(BoardRefs.GlowOf(ScreenPics[(look * 2 + i) % ScreenPics.Length].Id)) * BoardRefs.CommerceTint;   // PicsOf without the array (HlNightPools calls this every frame)
+            var fs = FacesOf(look);
+            if (!pics || fs == null || ScreenFaces.Loaded == null) return ((look & 1) == 0 ? AdAmber : AdOrange) * SpillGain;
+            var all = ScreenFaces.Loaded.All; int i = Cycle(look, t, motion, fs.Pics.Length, out float since);
+            var c = all[fs.Pics[i]].Glow;
             float pulse = motion ? 1f + 0.8f * Mathf.Exp(-5f * since) : 1f;
+            float mix = look < KrewTakeover.MaxScreens ? KrewTakeover.ScreenMix[look] : 0f;
+            if (look < KrewTakeover.MaxScreens && KrewTakeover.ScreenRestored[look]) c = ScreenFaces.Loaded.RestoredGlow;
+            c = Color.Lerp(c, all[fs.Krew].Glow, mix);
             c *= SpillGain * pulse; c.a = 1f; return c;
-        }
-
-        /// The atlas rect (x, y, w, h) of a screen picture cropped, centred, to a box of the given aspect. Zero when the atlas lacks the cut.
-        public static Vector4 AtlasRect(BoardRefs refs, in ScreenPic p, float aspect)
-        {
-            if (refs == null || !refs.TryUv(p.Id, out var atlas)) return Vector4.zero;
-            string id = p.Id; int ci = System.Array.FindIndex(BoardRefs.Cuts, c => c.Id == id); if (ci < 0) return Vector4.zero;
-            var cut = BoardRefs.Cuts[ci]; var r = p.Pic; float pa = r.width * cut.W / (r.height * cut.H);
-            if (pa > aspect) { float nw = r.width * aspect / pa; r = new Rect(r.x + (r.width - nw) * 0.5f, r.y, nw, r.height); }
-            else { float nh = r.height * pa / aspect; r = new Rect(r.x, r.y + (r.height - nh) * 0.5f, r.width, nh); }
-            var a = BoardRefs.Into(atlas, r, 0.5f / 2048f);
-            return new Vector4(a.x, a.y, a.width, a.height);
         }
 
         /// The screens' render queue: inside the prepass range (at most 2500) and after the opaque queue.
@@ -73,11 +84,13 @@ namespace Hardlight.Runtime.Dressing
 
         public static Material ScreenMaterial(BoardRefs refs)
         {
+            var faces = ScreenFaces.Load(); if (faces == null) return null;
             var m = HlShaderRefs.NewMaterial("Hardlight/Screen", "uc screens"); if (m == null) return null;
-            refs.commerce.wrapMode = TextureWrapMode.Clamp;
-            m.SetTexture("_BaseMap", BoardPalette.UndercityLevel && LookProfile.Undercity ? BoardRefs.UndercityCommerce(refs.commerce) : refs.commerce); m.SetColor("_BaseColor", BoardRefs.CommerceTint); m.SetFloat("_Mode", 0f);   // round 3: no cyan or Krew pink on commerce
+            if (refs != null && refs.commerce != null) refs.commerce.wrapMode = TextureWrapMode.Clamp;   // the paper boards keep their commerce atlas, as before
+            m.SetTexture("_BaseMap", faces.Atlas); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Mode", 0f);   // the atlas is commerce-safe already (pack_hardlight.py): no tint
+            var rr = faces.Restored; m.SetVector("_RestoredRect", rr);
             m.SetFloat("_Day", 0.95f); m.SetFloat("_Glow", 1.35f);
-            m.SetFloat("_Motion", LookProfile.AdMotion ? 1f : 0f); m.SetFloat("_Pirate", LookProfile.AdPirate ? 1f : 0f); m.SetColor("_PirateCol", HlPalette.Hex("ff4f9a"));
+            m.SetFloat("_Motion", LookProfile.AdMotion ? 1f : 0f); m.SetColor("_PirateCol", HlPalette.Hex("ff4f9a"));
             bool read = LookProfile.AdRead;   // P3 (DP-21, `look adread`): punch, a peak cap and a still word band
             m.SetFloat("_Punch", read ? 1f : 0f); m.SetFloat("_PeakCap", ScreenPeak); if (read) m.SetFloat("_Scroll", 0f);
             m.SetFloat("_StripDim", LookProfile.HoloCap ? HoloStripDim : 0f);
@@ -89,17 +102,17 @@ namespace Hardlight.Runtime.Dressing
             return m;
         }
 
-        // ---- the mesh (Hardlight/Screen's vertex contract: uv0, uv1 = (kind, phase, period, count), uv2..uv4 the cut rects, uv5 = (right.x, right.z, band or aspect, mast))
+        // ---- the mesh (Hardlight/Screen's vertex contract: uv0, uv1 = (kind, phase, period, count), uv2..uv4 the cut rects, uv5 = (right.x, right.z, band or aspect, mast), uv6 = (centre x, z, seed) and uv7 = the Krew face's rect)
 
         sealed class Sb
         {
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(); public readonly List<Color> C = new List<Color>();
-            public readonly List<Vector2> U0 = new List<Vector2>(); public readonly List<Vector4> U1 = new List<Vector4>(), U2 = new List<Vector4>(), U3 = new List<Vector4>(), U4 = new List<Vector4>(), U5 = new List<Vector4>();
+            public readonly List<Vector2> U0 = new List<Vector2>(); public readonly List<Vector4> U1 = new List<Vector4>(), U2 = new List<Vector4>(), U3 = new List<Vector4>(), U4 = new List<Vector4>(), U5 = new List<Vector4>(), U6 = new List<Vector4>(), U7 = new List<Vector4>();
             public readonly List<int> T = new List<int>();
-            public Vector3 Nrm = Vector3.back; public Vector4 K, R0, R1, R2, X;
+            public Vector3 Nrm = Vector3.back; public Vector4 K, R0, R1, R2, X, S6, S7;
             public int Raw(Vector3 p, Color linear, Vector2 uv)
             {
-                V.Add(p); N.Add(Nrm); C.Add(linear); U0.Add(uv); U1.Add(K); U2.Add(R0); U3.Add(R1); U4.Add(R2); U5.Add(X); return V.Count - 1;
+                V.Add(p); N.Add(Nrm); C.Add(linear); U0.Add(uv); U1.Add(K); U2.Add(R0); U3.Add(R1); U4.Add(R2); U5.Add(X); U6.Add(S6); U7.Add(S7); return V.Count - 1;
             }
             public int Add(Vector3 p, Color c, float a, Vector2 uv = default) { var l = c.linear; l.a = a; return Raw(p, l, uv); }
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col, float al, bool uv = false)
@@ -111,7 +124,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 var m = new Mesh { name = name };
                 if (V.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                m.SetVertices(V); m.SetNormals(N); m.SetColors(C); m.SetUVs(0, U0); m.SetUVs(1, U1); m.SetUVs(2, U2); m.SetUVs(3, U3); m.SetUVs(4, U4); m.SetUVs(5, U5); m.SetTriangles(T, 0);
+                m.SetVertices(V); m.SetNormals(N); m.SetColors(C); m.SetUVs(0, U0); m.SetUVs(1, U1); m.SetUVs(2, U2); m.SetUVs(3, U3); m.SetUVs(4, U4); m.SetUVs(5, U5); m.SetUVs(6, U6); m.SetUVs(7, U7); m.SetTriangles(T, 0);
                 m.RecalculateBounds(); return m;
             }
         }
@@ -130,13 +143,13 @@ namespace Hardlight.Runtime.Dressing
 
         /// The screens' mesh in world metres for Hardlight/Screen (`look adpics`): an ink edge, the glass and frame, the picture box, the vertical word,
         /// the word band, and the plaza rims, each screen on its canted face (Basis).
-        public static Mesh ScreenPicsMesh(List<Screen> screens, UcSignFont font, BoardRefs refs, System.Func<int, bool> shown = null, List<Rim> rims = null)
+        public static Mesh ScreenPicsMesh(List<Screen> screens, UcSignFont font, ScreenFaces faces, System.Func<int, bool> shown = null, List<Rim> rims = null)
         {
             var b = new Sb();
             if (rims != null)
                 foreach (var r in rims)
                 {
-                    b.K = Vector4.zero; b.X = Vector4.zero; b.Nrm = Vector3.right; float z0 = r.Pos.z - r.Len * 0.5f, z1 = r.Pos.z + r.Len * 0.5f, x0 = r.Pos.x - 0.1f, x1 = r.Pos.x + 0.45f, y0 = r.Pos.y, y1 = r.Pos.y + 0.5f;
+                    b.K = Vector4.zero; b.X = Vector4.zero; b.S6 = b.S7 = Vector4.zero; b.Nrm = Vector3.right; float z0 = r.Pos.z - r.Len * 0.5f, z1 = r.Pos.z + r.Len * 0.5f, x0 = r.Pos.x - 0.1f, x1 = r.Pos.x + 0.45f, y0 = r.Pos.y, y1 = r.Pos.y + 0.5f;
                     b.Quad(new Vector3(x1, y0, z0), new Vector3(x1, y0, z1), new Vector3(x1, y1, z1), new Vector3(x1, y1, z0), StateRed, 0.6f);
                     b.Nrm = Vector3.up; b.Quad(new Vector3(x0, y1, z0), new Vector3(x1, y1, z0), new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), StateRed, 0.6f);
                 }
@@ -148,7 +161,7 @@ namespace Hardlight.Runtime.Dressing
                 var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
                 float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f), mast = s.Mast ? 1f : 0f;
                 Vector3 C(float x, float y, float lift = 0f) => ctr + right * x + up * y + nf * lift;
-                b.K = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast); b.R0 = b.R1 = b.R2 = Vector4.zero;
+                b.K = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast); b.R0 = b.R1 = b.R2 = Vector4.zero; b.S6 = b.S7 = Vector4.zero;
                 if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its middle
                 {
                     var mc = new Color(0.16f, 0.12f, 0.1f); float x = 0.22f;
@@ -170,12 +183,18 @@ namespace Hardlight.Runtime.Dressing
                 float room = top - bottom - bandH - fw, picH = Mathf.Min(room, iw / MinPicAspect);
                 if (room - picH < 1.5f + fw) picH = room;
                 float picY = bottom + bandH + fw, aspect = iw / Mathf.Max(picH, 0.1f);
-                var pics = PicsOf(s.Look);
-                b.K = new Vector4(1f, Phase(s.Look), Period(s.Look), PicsPerScreen);
-                b.R0 = AtlasRect(refs, ScreenPics[pics[0]], aspect); b.R1 = AtlasRect(refs, ScreenPics[pics[1]], aspect); b.R2 = AtlasRect(refs, ScreenPics[pics[2]], aspect);
+                var fs = PlanFaces(faces, s.Look, aspect);
+                if (s.Look >= 0 && s.Look < faceSets.Length) faceSets[s.Look] = fs;
+                int np = fs != null ? fs.Pics.Length : 1;
+                b.K = new Vector4(1f, Phase(s.Look), Period(s.Look), np);
+                if (fs != null)
+                {
+                    b.R0 = faces.All[fs.Pics[0]].Rect; b.R1 = faces.All[fs.Pics[np > 1 ? 1 : 0]].Rect; b.R2 = faces.All[fs.Pics[np > 2 ? 2 : 0]].Rect; b.S7 = faces.All[fs.Krew].Rect;
+                }
+                b.S6 = new Vector4(ctr.x, ctr.z, KrewTakeover.Seed(s.Look), 0f);
                 b.X = new Vector4(0f, 0f, aspect, mast);
                 b.Quad(C(-iw * 0.5f, picY, 0.03f), C(iw * 0.5f, picY, 0.03f), C(iw * 0.5f, picY + picH, 0.03f), C(-iw * 0.5f, picY + picH, 0.03f), Color.white, 1f, true);
-                b.K = Vector4.zero; b.R0 = b.R1 = b.R2 = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast);
+                b.K = Vector4.zero; b.R0 = b.R1 = b.R2 = Vector4.zero; b.S6 = b.S7 = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast);
                 b.Quad(C(-iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom + bandH, 0.02f), C(-iw * 0.5f, bottom + bandH, 0.02f), alt, 0.55f);   // the band's field
                 int wi = WordOf(font, s.Look);
                 if (wi >= 0 && font != null)
@@ -250,7 +269,7 @@ namespace Hardlight.Runtime.Dressing
         public static readonly List<HlNightPools.Src> WetSources = new List<HlNightPools.Src>();
         public static int WetVersion;
 
-        static void ClearWet() { if (WetSources.Count > 0) { WetSources.Clear(); WetVersion++; } }
+        static void ClearWet() { if (WetSources.Count > 0) { WetSources.Clear(); WetVersion++; } KrewTakeover.ClearMix(); System.Array.Clear(faceSets, 0, faceSets.Length); }
 
         static void FillWet(District d, List<Holo> holos, List<Screen> screens)
         {
@@ -268,5 +287,82 @@ namespace Hardlight.Runtime.Dressing
             }
             WetVersion++;
         }
+    }
+
+    public enum FaceFamily : byte { State, Megacorp, Krew }
+    public enum FaceShape : byte { Vertical, Square, Wide, UltraWide }
+
+    /// The ASSET-107 face atlas (`Resources/Screens/HlScreens.png` and `.json`, packed by tools/sailout-ads/pack_hardlight.py): one 2048 texture, each face a rect.
+    public sealed class ScreenFaces
+    {
+        [System.Serializable] public class Rec { public string id, family, shape, glow, en, zh; public float[] rect; public bool draft; }
+        [System.Serializable] public class FileRec { public int atlas; public float scale; public Rec[] faces; }
+        public struct Face { public string Id, En, Zh; public FaceFamily Family; public FaceShape Shape; public Vector4 Rect; public Color Glow; public bool Draft, Restored; }
+
+        public const string RestoredId = "w-state-restored";
+        public static readonly float[] ShapeAspect = { 0.5f, 1f, 2f, 4f };
+
+        public Texture2D Atlas; public Face[] All = new Face[0];
+        readonly int[][] pool = new int[12][];
+        public int RestoredIndex = -1;
+        public Vector4 Restored => RestoredIndex >= 0 ? All[RestoredIndex].Rect : Vector4.zero;
+        public Color RestoredGlow => RestoredIndex >= 0 ? All[RestoredIndex].Glow : UndercityLandmark.StateRed;
+
+        static ScreenFaces loaded, tried;
+        /// The loaded atlas (one Resources.Load pair, cached); null when the files are missing.
+        public static ScreenFaces Loaded => loaded;
+        public static ScreenFaces Load()
+        {
+            if (loaded != null || tried != null) return loaded;
+            tried = new ScreenFaces();
+            var tex = Resources.Load<Texture2D>("Screens/HlScreens"); var js = Resources.Load<TextAsset>("Screens/HlScreens");
+            if (tex == null || js == null) { Debug.LogWarning("[Hardlight] Resources/Screens/HlScreens is missing: the Undercity screens fall back to the plain frames"); return null; }
+            var f = Parse(js.text); if (f == null) return null;
+            f.Atlas = tex; loaded = f; return f;
+        }
+
+        /// Reads the json (no texture): a test, or Load. Null when it is not the file's format.
+        public static ScreenFaces Parse(string json)
+        {
+            FileRec fr; try { fr = JsonUtility.FromJson<FileRec>(json); } catch { return null; }
+            if (fr == null || fr.faces == null || fr.faces.Length == 0) return null;
+            var o = new ScreenFaces { All = new Face[fr.faces.Length] };
+            for (int i = 0; i < fr.faces.Length; i++)
+            {
+                var r = fr.faces[i]; var rc = r.rect;
+                var g = Color.white; ColorUtility.TryParseHtmlString(r.glow, out g);
+                o.All[i] = new Face
+                {
+                    Id = r.id, En = r.en, Zh = r.zh, Draft = r.draft, Glow = g, Rect = new Vector4(rc[0], rc[1], rc[2], rc[3]),
+                    Family = r.family == "state" ? FaceFamily.State : r.family == "krew" ? FaceFamily.Krew : FaceFamily.Megacorp,
+                    Shape = r.shape == "Vertical" ? FaceShape.Vertical : r.shape == "Square" ? FaceShape.Square : r.shape == "Wide" ? FaceShape.Wide : FaceShape.UltraWide,
+                    Restored = r.id == RestoredId,
+                };
+                if (r.id == RestoredId) o.RestoredIndex = i;
+            }
+            var tmp = new List<int>[12]; for (int k = 0; k < 12; k++) tmp[k] = new List<int>();
+            for (int i = 0; i < o.All.Length; i++) if (!o.All[i].Restored) tmp[(int)o.All[i].Shape * 3 + (int)o.All[i].Family].Add(i);
+            for (int k = 0; k < 12; k++) o.pool[k] = tmp[k].ToArray();
+            return o;
+        }
+
+        /// The cycle pool: the faces of this shape and family (the SIGNAL RESTORED card is never in one).
+        public int[] Pool(FaceShape shape, FaceFamily family) => pool[(int)shape * 3 + (int)family];
+
+        /// The shape with faces of this family whose aspect is nearest the screen's (by the ratio).
+        public FaceShape Nearest(float aspect, FaceFamily family)
+        {
+            FaceShape best = FaceShape.Vertical; float bd = float.MaxValue; bool any = false;
+            for (int s = 0; s < 4; s++)
+            {
+                if (pool[s * 3 + (int)family].Length == 0) continue;
+                float d = Mathf.Abs(Mathf.Log(Mathf.Max(aspect, 0.05f) / ShapeAspect[s]));
+                if (d < bd) { bd = d; best = (FaceShape)s; any = true; }
+            }
+            return any ? best : FaceShape.Vertical;
+        }
+
+        /// Test seam: forget the cached atlas.
+        public static void ForgetForTests() { loaded = null; tried = null; }
     }
 }

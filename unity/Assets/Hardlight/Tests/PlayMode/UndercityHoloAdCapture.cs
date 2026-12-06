@@ -13,7 +13,7 @@ namespace Hardlight.Tests
     // Holograms and ads pass captures (tech-artist build 2026-11-30; run by hand, never in a suite). Env: UCHA_OUT (folder). The same build shoots the
     // review's TopDown frames (feedback/synthetic/tech-artist/2026-11-30-undercity-holograms-ads.md, run.log: the same lens positions, pitch 40, FOV 52)
     // at night with the eight switches off (<out>/before--*) and on (<out>/after--*), then a frame at each street projector and route mast (after only), and
-    // the pirate frame (`look adpirate`, off by default) on. The mech stands where the review's did (the dim and the wet lobes follow it).
+    // the Krew takeover's splice, front, hold and taken frames (<out>/takeover-*, GDD-D269; the clock is the raid's tick). The mech stands where the review's did (the dim and the wet lobes follow it).
     [Explicit("capture harness: needs a GPU and UCHA_OUT")]
     public class UndercityHoloAdCapture
     {
@@ -94,23 +94,23 @@ namespace Hardlight.Tests
                 var c = m - fwd * 23.29f + Vector3.up * 23.54f;
                 yield return Shot("after", "m-route-" + s.Look, m, c, yaw);
             }
-            // the pirate broadcast (off by default): let the shader clock run (the raid stays paused) until the market mast 09 frames (look 6) is in
-            // its pirate cycle (one in six), then shoot 09 with the clock held there
-            LookProfile.Set("adpirate", true); for (int i = 0; i < 30; i++) yield return null;
-            const int look = UndercityLandmark.MaxStreetScreens;
-            float p6 = UndercityLandmark.Period(look), ph6 = UndercityLandmark.Phase(look);
-            Time.timeScale = 1f;
-            for (int guard = 0; guard < 20000; guard++)
+            // the Krew's takeover (GDD-D269): the raid stays paused and its clock is Raid.Tick x Dt, so each frame is one set tick. The relays are spliced at t0, the Uplink
+            // activates 5 s later, the zone is taken at 35 s. Captures: the splice's tear and flash, the front passing (1.5 s and 3 s in), the hold, and the taken block.
+            var raid = run.Raid; int t0 = 600; raid.Tick = t0; raid.DevSpliceRelays(); raid.ActivatedAt = t0 + 5 * 60; raid.Phase = Hardlight.Sim.ExtractPhase.Boss;
+            IEnumerator Take(string name, float secs, string view)
             {
-                float tt = Time.timeSinceLevelLoad + ph6, cyc = Mathf.Floor(tt / p6), since = tt - cyc * p6;
-                if (cyc % 6f > 4.5f && since > 1f && since < p6 - 2f) break;
-                yield return null;
+                raid.Tick = t0 + Mathf.RoundToInt(secs * 60f); raid.Phase = secs >= 35f ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((secs - 16f) / 18f);
+                for (int i = 0; i < 4; i++) yield return null;
+                foreach (var v in Views) if (v.Name.StartsWith(view)) yield return Shot("takeover-" + name, v.Name, v.Mech, v.Cam, v.Yaw);
             }
-            Time.timeScale = 0f;
-            Debug.Log($"UCHA pirate on look {look} at t {Time.timeSinceLevelLoad}");
-            foreach (var v in Views) if (v.Name.StartsWith("09")) yield return Shot("pirate-on", v.Name, v.Mech, v.Cam, v.Yaw);
+            foreach (var view in new[] { "04", "09", "05" })
+            {
+                yield return Take("splice-flash", 0.55f, view); yield return Take("front-1p5s", 5f + 1.5f, view); yield return Take("front-3s", 5f + 3f, view);
+                yield return Take("hold", 5f + 20f, view); yield return Take("taken", 40f, view);
+            }
+            raid.ActivatedAt = -1; raid.Phase = Hardlight.Sim.ExtractPhase.Waves; raid.Tick = t0;
             // day: the lit boards and the screens by day
-            LookProfile.Set("adpirate", false); LookProfile.SetNight(NightMode.Off); for (int i = 0; i < 30; i++) yield return null;
+            LookProfile.SetNight(NightMode.Off); for (int i = 0; i < 30; i++) yield return null;
             foreach (var v in Views) if (v.Name.StartsWith("04") || v.Name.StartsWith("09") || v.Name.StartsWith("07b")) yield return Shot("after-day", v.Name, v.Mech, v.Cam, v.Yaw);
             LookProfile.SetAll(true);
             rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;

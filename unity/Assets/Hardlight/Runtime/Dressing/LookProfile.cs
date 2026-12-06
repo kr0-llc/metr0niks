@@ -130,7 +130,7 @@ namespace Hardlight.Runtime.Dressing
         public static bool AdPics = true;
         /// Change 4: each screen cycles its pictures every 6 to 10 s with a 0.2 s block-glitch cut, and its word band scrolls. `look admotion`.
         public static bool AdMotion = true;
-        /// Change 4, OFF by default (kr0 decides: crew pink on a megacorp face): one cycle in six is a Krew pirate broadcast (the pink slashed 0 and glitch blocks). `look adpirate`.
+        /// Dev preview of the Krew takeover (GDD-D269, KrewTakeoverView): on, with no real activation running, a fake activation leaves the focus mech and the screens, the plaza figure and the lamps play the front. OFF by default; it no longer rebuilds the screens. `look adpirate`.
         public static bool AdPirate = false;
         /// Change 6: screens cant toward the street, and low canted megacorp boards stand on low roofs along the crew routes (none in the Liberation ring or on the podium). `look adface`.
         public static bool AdFace = true;
@@ -159,7 +159,7 @@ namespace Hardlight.Runtime.Dressing
         /// DP-21: the ad screens read as ads: the word band holds still and fits its word, the picture has more contrast and colour, a heavier ink frame. `look adread`.
         public static bool AdRead = true;
         /// The landmark's build stamp: a flip of one of these re-mounts the holograms and the screens (UndercityLandmark.LookWatch).
-        public static int HoloAdStamp => (UcHolos ? 1 : 0) | (HoloCanon ? 2 : 0) | (AdPics ? 4 : 0) | (AdMotion ? 8 : 0) | (AdPirate ? 16 : 0) | (AdFace ? 32 : 0) | (HoloStreet ? 64 : 0) | (HoloCap ? 128 : 0) | (AdRead ? 256 : 0);
+        public static int HoloAdStamp => (UcHolos ? 1 : 0) | (HoloCanon ? 2 : 0) | (AdPics ? 4 : 0) | (AdMotion ? 8 : 0)  | (AdFace ? 32 : 0) | (HoloStreet ? 64 : 0) | (HoloCap ? 128 : 0) | (AdRead ? 256 : 0);
         /// The build stamp of the switches the dressing reads at Build (a flip rebuilds it, HlDressing.UndercityStale).
         public static int UcBuildStamp => (UcLaneWires ? 1 : 0) | (UcSafeRed ? 2 : 0) | (CoverTone ? 4 : 0) | (AdFace ? 8 : 0) | (AdPics ? 16 : 0) | (WashSrc ? 32 : 0);   // AdFace: the low roof boards; AdPics, WashSrc: the lit board faces and their spill
         // The kit's hall walls (`look kitwalls warm|slate`, coordinator's interim while kr0 decides the hall palette; tech-artist slice 2b

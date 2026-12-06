@@ -41,10 +41,11 @@ namespace Hardlight.Tests
 
         [Test] public void Hologram_IsStateRedAndWhiteOnly_NoPinkNoCyan()
         {
-            var m = UndercityLandmark.HologramMesh(UndercityPlan.Font);
-            foreach (var lin in m.colors)
+            var m = UndercityLandmark.HologramMesh(UndercityPlan.Font); var role = new List<Vector4>(); m.GetUVs(2, role);
+            for (int i = 0; i < m.colors.Length; i++)
             {
-                var c = lin.gamma;
+                var c = m.colors[i].gamma;
+                if (role[i].x == UndercityLandmark.FigRoleZero) continue;   // the Krew's slashed 0 (GDD-D269): hidden until the takeover reaches the figure, the only pink in it
                 Assert.That(Mathf.Abs(c.g - c.b), Is.LessThan(0.12f), "red and white have no blue-green split: " + c);
                 Assert.GreaterOrEqual(c.r + 1e-3f, Mathf.Max(c.g, c.b), "red leads in every vertex");
             }

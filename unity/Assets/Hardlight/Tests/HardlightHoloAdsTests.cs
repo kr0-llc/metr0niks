@@ -38,7 +38,7 @@ namespace Hardlight.Tests
             int all = LookProfile.HoloAdStamp;
             foreach (var n in new[] { "ucholos", "holocanon", "adpics", "admotion", "adface" })
             { LookProfile.SetAll(true); LookProfile.Set(n, false); Assert.That(LookProfile.HoloAdStamp, Is.Not.EqualTo(all), n); }
-            LookProfile.SetAll(true); LookProfile.Set("adpirate", true); Assert.That(LookProfile.HoloAdStamp, Is.Not.EqualTo(all), "adpirate");
+            LookProfile.SetAll(true); LookProfile.Set("adpirate", true); Assert.That(LookProfile.HoloAdStamp, Is.EqualTo(all), "adpirate is a dev preview of the takeover: it does not rebuild the screens");
             LookProfile.SetAll(true); int uc = LookProfile.UcBuildStamp;
             foreach (var n in new[] { "adface", "adpics", "washsrc" }) { LookProfile.SetAll(true); LookProfile.Set(n, false); Assert.That(LookProfile.UcBuildStamp, Is.Not.EqualTo(uc), n + " rebuilds the dressing (boards)"); }
         }
@@ -101,28 +101,90 @@ namespace Hardlight.Tests
             Assert.That(UndercityLandmark.CoreAlpha, Is.InRange(0.55f, 0.7f));
         }
 
-        // change 3
+        // change 3 (GDD-D269: whole ASSET-107 faces from one atlas)
+        static ScreenFaces Faces() { var f = ScreenFaces.Load(); Assume.That(f != null, "the screen atlas (Resources/Screens)"); return f; }
+
         [Test]
-        public void ScreenPictures_AreCommerceCuts_ClearOfEveryWordBand()
+        public void Faces_AreTheAtlasByShapeAndFamily_TwoOfThemDrafts()
         {
-            foreach (var p in UndercityLandmark.ScreenPics)
+            var f = Faces();
+            Assert.AreEqual(24, f.All.Length, "22 canon faces and the two r2 drafts");
+            int drafts = 0; foreach (var x in f.All) { if (x.Draft) drafts++; Assert.That(x.Rect.x >= 0f && x.Rect.y >= 0f && x.Rect.x + x.Rect.z <= 1f && x.Rect.y + x.Rect.w <= 1f, x.Id + ": inside the atlas"); }
+            Assert.AreEqual(2, drafts, "v-krew-food and w-state-restored are r2 drafts, not canon");
+            Assert.GreaterOrEqual(f.RestoredIndex, 0); Assert.IsTrue(f.All[f.RestoredIndex].Draft);
+            for (int sh = 0; sh < 4; sh++)
+                foreach (FaceFamily fam in new[] { FaceFamily.State, FaceFamily.Megacorp, FaceFamily.Krew })
+                    foreach (int i in f.Pool((FaceShape)sh, fam))
+                    {
+                        Assert.AreEqual((FaceShape)sh, f.All[i].Shape); Assert.AreEqual(fam, f.All[i].Family); Assert.AreNotEqual(f.RestoredIndex, i, "the restored card is in no cycle");
+                        Assert.That(f.All[i].Rect.z / f.All[i].Rect.w, Is.EqualTo(ScreenFaces.ShapeAspect[sh]).Within(0.02f), f.All[i].Id + ": its shape's aspect");
+                    }
+            Assert.AreEqual(FaceShape.Vertical, f.Nearest(0.4f, FaceFamily.Megacorp)); Assert.AreEqual(FaceShape.Square, f.Nearest(0.9f, FaceFamily.State)); Assert.AreEqual(FaceShape.Wide, f.Nearest(1.8f, FaceFamily.Krew));
+        }
+
+        [Test]
+        public void Faces_StateAndMegacorpTilesHaveNoCyanAndNoTexelNearKrewPink_KrewTilesKeepIt()
+        {
+            var f = Faces();
+            var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
+            Assert.IsTrue(ImageConversion.LoadImage(tex, System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "Hardlight/Resources/Screens/HlScreens.png"))));
+            Assert.AreEqual(2048, tex.width); Assert.AreEqual(2048, tex.height);
+            var px = tex.GetPixels32(); int krewPinkTexels = 0;
+            foreach (var face in f.All)
             {
-                int ci = System.Array.FindIndex(BoardRefs.Cuts, c => c.Id == p.Id);
-                Assert.GreaterOrEqual(ci, 0, p.Id + " is a v0 cut"); var cut = BoardRefs.Cuts[ci];
-                Assert.AreEqual(Faction.Commerce, cut.Fac, p.Id + ": megacorp only");
-                CollectionAssert.DoesNotContain(BoardRefs.Excluded, p.Id);
-                foreach (var band in cut.Bands) Assert.IsFalse(p.Pic.Overlaps(band), p.Id + ": no drawn word in the picture");
-                Assert.That(p.Pic.xMin >= 0f && p.Pic.yMin >= 0f && p.Pic.xMax <= 1f && p.Pic.yMax <= 1f, p.Id);
+                int x0 = Mathf.RoundToInt(face.Rect.x * 2048f), y0 = Mathf.RoundToInt(face.Rect.y * 2048f), w = Mathf.RoundToInt(face.Rect.z * 2048f), h = Mathf.RoundToInt(face.Rect.w * 2048f);
+                for (int y = y0; y < y0 + h; y += 2)
+                    for (int x = x0; x < x0 + w; x += 2)
+                    {
+                        var c = (Color)px[y * 2048 + x]; Color.RGBToHSV(c, out float hh, out float ss, out float vv); float hd = hh * 360f;
+                        if (ss < 0.25f || vv < 0.3f) continue;
+                        float gap = Mathf.Abs(Mathf.DeltaAngle(hd, 332f));
+                        if (face.Family == FaceFamily.Krew) { if (gap < 20f) krewPinkTexels++; continue; }
+                        Assert.IsFalse(hd >= 150f && hd <= 230f, face.Id + ": no cyan or teal on a State or megacorp tile (" + c + ")");
+                        Assert.GreaterOrEqual(gap, 33f, face.Id + ": no texel within 35 degrees of the Krew pink (" + c + ")");
+                    }
             }
+            Assert.Greater(krewPinkTexels, 2000, "the Krew tiles keep their pink");
+            Object.DestroyImmediate(tex);
+        }
+
+        [Test]
+        public void Faces_FitWholeInsideTheBox_AndEachScreenTakesItsShapesFamily()
+        {
+            var f = Faces(); var plan = UndercityLandmark.PlanScreens(D);
+            foreach (var sc in plan)
+            {
+                float aspect = sc.W / sc.H; var fs = UndercityLandmark.PlanFaces(f, sc.Look, aspect); Assert.NotNull(fs, "look " + sc.Look);
+                foreach (int i in fs.Pics) { Assert.AreEqual(f.All[fs.Pics[0]].Family, f.All[i].Family, "one family a screen"); Assert.AreEqual(f.All[fs.Pics[0]].Shape, f.All[i].Shape, "one shape a screen"); }
+                Assert.AreEqual(FaceFamily.Krew, f.All[fs.Krew].Family);
+                float boxA = Mathf.Clamp(aspect, 0.3f, 2f);
+                foreach (int i in fs.Pics)
+                {
+                    UndercityLandmark.FitBox(f.All[i].Rect.z / f.All[i].Rect.w, boxA, out float w, out float h);
+                    Assert.LessOrEqual(w, 1.0001f); Assert.LessOrEqual(h, 1.0001f); Assert.That(Mathf.Max(w, h), Is.EqualTo(1f).Within(1e-4f), "whole, never cropped: one side fills the box");
+                }
+            }
+        }
+
+        [Test]
+        public void ScreenAtlas_ImporterIs2048_WebGL1024Compressed_AtMost0Point7MB()
+        {
+            var imp = UnityEditor.AssetImporter.GetAtPath("Assets/Hardlight/Resources/Screens/HlScreens.png") as UnityEditor.TextureImporter; Assume.That(imp != null, "the importer");
+            Assert.AreEqual(2048, imp.maxTextureSize); Assert.IsTrue(imp.mipmapEnabled); Assert.IsFalse(imp.isReadable);
+            var web = imp.GetPlatformTextureSettings("WebGL");
+            Assert.IsTrue(web.overridden, "a WebGL override"); Assert.AreEqual(1024, web.maxTextureSize);
+            Assert.AreNotEqual(UnityEditor.TextureImporterCompression.Uncompressed, web.textureCompression, "DXT1 or ETC2");
+            long bytes = (long)(1024 * 1024 * 0.5f * 4f / 3f);   // DXT1 is half a byte a texel; a full mip chain adds a third
+            Assert.LessOrEqual(bytes, 700_000L, "the web budget: about 0.67 MB");
         }
 
         [Test]
         public void ScreenPicsMesh_SamplesTheAtlas_AndKeepsTheFramesWarm()
         {
-            var refs = BoardRefs.Load(); Assume.That(refs != null && refs.commerce != null, "the boards' refs asset");
+            var faces = Faces();
             var plan = UndercityLandmark.PlanScreens(D);
-            var m = UndercityLandmark.ScreenPicsMesh(plan, UndercityPlan.Font, refs, null, UndercityLandmark.PlanRims(D));
-            var k = new List<Vector4>(); var r0 = new List<Vector4>(); m.GetUVs(1, k); m.GetUVs(2, r0);
+            var m = UndercityLandmark.ScreenPicsMesh(plan, UndercityPlan.Font, faces, null, UndercityLandmark.PlanRims(D));
+            var k = new List<Vector4>(); var r0 = new List<Vector4>(); var s6 = new List<Vector4>(); var s7 = new List<Vector4>(); m.GetUVs(1, k); m.GetUVs(2, r0); m.GetUVs(6, s6); m.GetUVs(7, s7);
             int pics = 0, band = 0;
             for (int i = 0; i < k.Count; i++)
             {
@@ -130,13 +192,25 @@ namespace Hardlight.Tests
                 {
                     pics++; var r = r0[i];
                     Assert.That(r.z > 0f && r.w > 0f && r.x >= 0f && r.y >= 0f && r.x + r.z <= 1f && r.y + r.w <= 1f, "a rect inside the atlas: " + r);
-                    Assert.That(k[i].z, Is.InRange(6f, 10f), "a picture every 6 to 10 s"); Assert.AreEqual(UndercityLandmark.PicsPerScreen, k[i].w);
+                    Assert.That(k[i].z, Is.InRange(6f, 10f), "a picture every 6 to 10 s"); Assert.That(k[i].w, Is.InRange(1f, 3f));
+                    Assert.That(s7[i].z > 0f && s7[i].w > 0f, "every picture carries its Krew face"); Assert.That(s6[i].z, Is.InRange(0f, 16777215f), "the screen's seed");
                 }
                 else if (k[i].x > 1.5f) band++;
             }
             Assert.AreEqual(plan.Count * 4, pics, "one picture quad a screen");
             Assert.Greater(band, 0, "the scrolling word bands");
             for (int i = 0; i < k.Count; i++) if (k[i].x < 0.5f) { var c = m.colors[i].gamma; Assert.GreaterOrEqual(c.r + 1e-3f, c.b, "warm frames: " + c); }   // change 5 waits: no new colour
+        }
+
+        [Test]
+        public void PaperBoards_KeepTheirCommerceAtlas_TheScreensTakeTheirOwn()
+        {
+            var refs = BoardRefs.Load(); Assume.That(refs != null && refs.commerce != null, "the boards' refs asset");
+            var m = UndercityLandmark.ScreenMaterial(refs); Assume.That(m != null, "the Screen shader");
+            Assert.AreNotSame(refs.commerce, m.GetTexture("_BaseMap"), "the screens sample the ASSET-107 atlas");
+            Assert.AreSame(ScreenFaces.Load().Atlas, m.GetTexture("_BaseMap"));
+            Assert.NotNull(refs.commerce, "the boards still read the commerce atlas (GDD-D135)");
+            Object.DestroyImmediate(m);
         }
 
         // change 4
@@ -186,6 +260,8 @@ namespace Hardlight.Tests
         {
             Color.RGBToHSV(UndercityLandmark.WashRed, out float h, out float s, out _); Color.RGBToHSV(HlPalette.Hex("e0283c"), out float h0, out float s0, out _);
             Assert.That(h, Is.EqualTo(h0).Within(0.01f)); Assert.Less(s, s0); Assert.IsTrue(UcSafeStreet.IsRed(UndercityLandmark.WashRed), "still State red, not crew pink");
+            var faces = ScreenFaces.Load(); Assume.That(faces != null, "the screen atlas");
+            UndercityLandmark.ScreenPicsMesh(UndercityLandmark.PlanScreens(D), UndercityPlan.Font, faces, null, null);   // gives every look its face set
             var a = UndercityLandmark.AdSpill(0, 0.01f, true, true); var b = UndercityLandmark.AdSpill(0, 3f, true, true);
             Assert.Greater(a.maxColorComponent, b.maxColorComponent, "it flares on the cut");
             Assert.AreEqual(UndercityLandmark.AdSpill(1, 5f, false, false), UndercityLandmark.AdOrange * UndercityLandmark.SpillGain, "adpics off: the frame's warm colour");

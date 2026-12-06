@@ -16,6 +16,10 @@
 // brightest channel at _CoreCap, under the night bloom's knee (threshold 1.1, knee from 0.55), so only the edge ring and the cone bloom (held at
 // 2.2x the cap) and the fine lines read through; _StripDim > 0 takes the figure to _StripDim of its strength inside the objective strip's screen box (_HlStripBox,
 // viewport xMin, yMin, xMax, yMax, set by the HUD; all zero, the strip down, dims nothing). ALU only, no keyword.
+//
+// Krew takeover (GDD-D269, HlKrew.hlsl): the plaza figure's head is two layers in one mesh, one draw. uv2.x 1 marks the State eye, 2 the Krew's pink slashed 0;
+// uv2.yz is the figure's world x, z. KrewEval (seed 0xF16) says whether the front has reached it: the eye tears by its rows (a vertex jump while tear > 0) and
+// gives way to the slashed 0, and comes back with SIGNAL RESTORED. Street projectors (uv2.w 1) and every other vertex have role 0: untouched.
 Shader "Hardlight/Holo"
 {
     Properties
@@ -62,6 +66,7 @@ Shader "Hardlight/Holo"
             float2 inn = smoothstep(b.xy - 0.02, b.xy, vp) * (1.0 - smoothstep(b.zw, b.zw + 0.02, vp));
             return lerp(1.0, _StripDim, inn.x * inn.y);
         }
+        #include "HlKrew.hlsl"
         float _HlNightBlend;
         float4 _HlFocus;   // the mech's chest (HlLook), xyz
         // 1 past _DimFar from the camera, _DimMin inside _DimNear
@@ -86,6 +91,12 @@ Shader "Hardlight/Holo"
                 float hit = on * step(0.62, HoloHash(band * 7.13 + id * 1.31 + seed));
                 p.x += hit * (HoloHash(band + id * 3.7 + seed) - 0.5) * 2.0 * _GlitchAmt;
                 ga = 1.0 - hit * 0.55;
+            }
+            if (!bb && uv2.x > 0.5)   // the figure's head: the takeover's tear jumps its rows sideways
+            {
+                KrewR kr = KrewEval(uv2.y, uv2.z, 0xF16u);
+                float row = floor(saturate(uv1.w) * 80.0);
+                p.x += kr.tear * (KrewH(0xF16u, (uint)row + 61u * (uint)floor(_KrewNow * 14.0), 21u) - 0.5) * 2.0 * 3.0;
             }
             if (!bb) return TransformObjectToWorld(p);
             float3 piv = uv2.xyz;
@@ -112,13 +123,13 @@ Shader "Hardlight/Holo"
             #pragma vertex vert
             #pragma fragment frag
             struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float4 uv2 : TEXCOORD2; };
-            struct Varyings { float4 positionCS : SV_POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float3 positionWS : TEXCOORD2; float ga : TEXCOORD3; float4 clip : TEXCOORD4; };
+            struct Varyings { float4 positionCS : SV_POSITION; float4 color : COLOR; float4 uv1 : TEXCOORD1; float3 positionWS : TEXCOORD2; float ga : TEXCOORD3; float4 clip : TEXCOORD4; nointerpolation float3 role : TEXCOORD5; };
             Varyings vert (Attributes i)
             {
                 Varyings o;
                 o.positionWS = HoloWorld(i.positionOS.xyz, i.uv1, i.uv2, o.ga);
                 o.positionCS = TransformWorldToHClip(o.positionWS); o.clip = o.positionCS;
-                o.color = i.color; o.uv1 = i.uv1;
+                o.color = i.color; o.uv1 = i.uv1; o.role = i.uv2.w > 0.5 ? float3(0, 0, 0) : i.uv2.xyz;
                 return o;
             }
             half4 frag (Varyings i) : SV_Target
@@ -133,6 +144,13 @@ Shader "Hardlight/Holo"
                 lift *= 1.0 + white * _WhiteBoost;
                 float rimFlick = lerp(1.0, 0.72 + 0.28 * sin(_Time.y * 1.1 + i.positionWS.y * 0.04 + i.positionWS.x * 0.03), saturate(i.uv1.z));   // the outer rays and outline breathe slowly; the core (uv1.z 0) stays opaque
                 float a = i.color.a * i.uv1.x * gap * dim * rimFlick * (1.0 + 0.5 * i.uv1.y * edge);
+                if (i.role.x > 0.5)   // the head: the State's eye (1) or the Krew's slashed 0 (2), by the takeover
+                {
+                    KrewR kr = KrewEval(i.role.y, i.role.z, 0xF16u);
+                    float krew = (kr.face > 0.5 && kr.face < 1.5) ? kr.blend : 0.0;
+                    if (kr.mosh >= 0.0) krew = step(KrewH(0xF16u, (uint)floor(i.positionWS.y * 1.5), 22u), kr.mosh);
+                    a *= i.role.x < 1.5 ? 1.0 - krew : krew;
+                }
                 if (_Canon > 0.5)
                 {
                     float core = i.uv1.z < 0.5 ? 1.0 : 0.0, light = i.uv1.z > 1.5 ? 1.0 : 0.0;

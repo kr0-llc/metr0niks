@@ -48,6 +48,9 @@ namespace Hardlight.Runtime.Dressing
         /// Placeholder slogan, SignWords "unity-mandatory" (State plates only).
         public const string HoloSlogan = "UNITY IS MANDATORY";
 
+        /// The head's two layers (HlHolo, uv2.x): the State's eye and the Krew's slashed 0, which the takeover swaps (GDD-D269). KrewPink is the canon #ff4f9a.
+        public const float FigRoleEye = 1f, FigRoleZero = 2f;
+        public static readonly Color KrewPink = HlPalette.Hex("ff4f9a");
         public static readonly Color StateRed = HlPalette.Hex("d4283c"), StateRedDeep = HlPalette.Hex("8e1830"), StateWhite = HlPalette.Hex("f4eeea");
 
         // ---- the screens
@@ -305,7 +308,7 @@ namespace Hardlight.Runtime.Dressing
             public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(); public readonly List<Color> C = new List<Color>();
             public readonly List<Vector4> U1 = new List<Vector4>(), U2 = new List<Vector4>(); public readonly List<int> T = new List<int>();
             public Vector3 Nrm = Vector3.back; public float Op = 1f, Scan = 1f, Rim;   // Rim 1: the outer rays and outline, which flicker slowly (the core stays opaque); 2: a projector's light
-            public float S = 1f, Y0, Lift, H0 = 2f, H1 = 82f; public bool Fig; public Vector4 Piv;   // Fig: the height share comes from the figure's own y (H0 to H1)
+            public float S = 1f, Y0, Lift, H0 = 2f, H1 = 82f; public bool Fig, Plaza; public Vector4 Piv;   // Fig: the height share comes from the figure's own y (H0 to H1)
             static Color Lin(Color c, float a) { var l = c.linear; l.a = a; return l; }
             public int Add(Vector3 p, Color c, float a)
             {
@@ -358,7 +361,7 @@ namespace Hardlight.Runtime.Dressing
         /// ring (the canon look, `look holocanon`): the white outline is a band round each shape over a see-through fill, not a solid white shape under it.
         public static Mesh HologramMesh(UcSignFont font, bool ring = false)
         {
-            var b = new Mb { Nrm = Vector3.back, Op = 1f, Scan = 0.35f, Fig = true, H0 = 2f, H1 = 82f };
+            var b = new Mb { Nrm = Vector3.back, Op = 1f, Scan = 0.35f, Fig = true, H0 = 2f, H1 = 82f, Plaza = true };   // Plaza: the head's two takeover layers (the street projectors stay State only)
             // flat graphic shapes, hard edges: a white outline pass (every shape grown by Edge) under the red and white fill, so the
             // silhouette reads at 300 m and the edge is the brightest line (the shader lifts it past the bloom threshold at night)
             if (!ring) Figure(b, Edge, true, false);
@@ -428,12 +431,22 @@ namespace Hardlight.Runtime.Dressing
             Put(e => Circle(cx, headY, 7f + e, 32), StateWhite, edgeRim);
             if (!outline)
             {
-                b.Rim = 0f;
+                b.Rim = 0f; if (b.Plaza) b.Piv = new Vector4(FigRoleEye, HoloAt.x, HoloAt.z, 0f);   // the eye is the takeover's first layer (HlHolo: it tears and gives way to the slashed 0)
                 var eye = new List<Vector3>();
                 for (int i = 0; i < 24; i++) { float t = i * Mathf.PI * 2f / 24f, x = Mathf.Cos(t) * 5.2f, y = Mathf.Sin(t) * 2.4f * (1f - Mathf.Abs(Mathf.Cos(t)) * 0.35f); eye.Add(P(cx + x, headY + y)); }
                 b.Fan(P(cx, headY), eye, StateRed, 1f);
                 b.Fan(P(cx, headY), Circle(cx, headY, 1.7f, 16), StateWhite, 1f);
                 b.Fan(P(cx, headY), Circle(cx, headY, 0.8f, 12), StateRed, 1f);
+                // the second layer: the Krew's slashed 0 in pink, hidden (alpha 0) until the takeover's front reaches the figure
+                if (b.Plaza)
+                {
+                b.Piv = new Vector4(FigRoleZero, HoloAt.x, HoloAt.z, 0f); b.Rim = 1f;
+                var outer = new List<Vector3>(); var inner = new List<Vector3>();
+                for (int i = 0; i < 24; i++) { float t = i * Mathf.PI * 2f / 24f; outer.Add(P(cx + Mathf.Cos(t) * 4.4f, headY + Mathf.Sin(t) * 5.6f)); inner.Add(P(cx + Mathf.Cos(t) * 2.9f, headY + Mathf.Sin(t) * 4.1f)); }
+                b.Band(outer, inner, KrewPink, 1f);
+                b.Quad(P(cx - 4.2f, headY - 4.6f), P(cx - 2.9f, headY - 5.2f), P(cx + 4.2f, headY + 4.6f), P(cx + 2.9f, headY + 5.2f), KrewPink, 1f);
+                b.Piv = Vector4.zero; b.Rim = 0f;
+                }
             }
             // both arms up in a wide V, hands open: a thick red sleeve, a white hand
             for (int s = -1; s <= 1; s += 2)
@@ -565,13 +578,14 @@ namespace Hardlight.Runtime.Dressing
             if (plan.Count > 0 || rims.Count > 0)
             {
                 var scr = new GameObject("screens"); scr.transform.SetParent(root.transform, false);
-                var mf = scr.AddComponent<MeshFilter>(); var refs = BoardRefs.Load();
-                var pics = LookProfile.AdPics && refs != null && refs.commerce != null ? ScreenMaterial(refs) : null;
+                var mf = scr.AddComponent<MeshFilter>(); var refs = BoardRefs.Load(); var faces = LookProfile.AdPics ? ScreenFaces.Load() : null;
+                var pics = faces != null ? ScreenMaterial(refs) : null;
                 if (pics != null)
                 {
-                    mf.sharedMesh = ScreenPicsMesh(plan, font, refs, null, rims);
+                    mf.sharedMesh = ScreenPicsMesh(plan, font, faces, null, rims);
                     Setup(scr.AddComponent<MeshRenderer>(), pics);
-                    scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, refs);
+                    scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, faces);
+                    scr.AddComponent<KrewTakeoverView>().Init(plan);   // the Krew's hack on the screens, the plaza figure and the lamps (view only)
                 }
                 else
                 {
@@ -641,9 +655,9 @@ namespace Hardlight.Runtime.Dressing
     /// Hides a screen when the chunk it hangs on falls or is gone: the mesh is rebuilt without it (checked twice a second).
     public sealed class UndercityScreens : MonoBehaviour
     {
-        District d; List<UndercityLandmark.Screen> plan; List<UndercityLandmark.Rim> rims; UcSignFont font; MeshFilter mf; BoardRefs refs; ulong shown = ~0UL; float next;
+        District d; List<UndercityLandmark.Screen> plan; List<UndercityLandmark.Rim> rims; UcSignFont font; MeshFilter mf; ScreenFaces refs; ulong shown = ~0UL; float next;
 
-        public void Init(District district, List<UndercityLandmark.Screen> screens, UcSignFont f, MeshFilter filter, List<UndercityLandmark.Rim> rimList, BoardRefs pictures)
+        public void Init(District district, List<UndercityLandmark.Screen> screens, UcSignFont f, MeshFilter filter, List<UndercityLandmark.Rim> rimList, ScreenFaces pictures)
         { d = district; plan = screens; font = f; mf = filter; rims = rimList; refs = pictures; shown = Mask(); }
 
         ulong Mask()

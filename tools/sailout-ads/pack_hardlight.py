@@ -58,7 +58,7 @@ def hsv_to_rgb(h, s, v):
     return out
 
 
-def commerce_safe(a, min_sat=0.25, min_val=0.3):
+def commerce_safe(a, min_sat=0.22, min_val=0.27):   # a little wider than the runtime gate (0.25, 0.3), so an 8-bit rounding never leaves a texel just inside it
     """a: float32 RGB 0..1 (HxWx3). Same rules as BoardPalette.CommerceSafe (cyan to white or amber, hue away from the Krew pink)."""
     h, s, v = rgb_to_hsv(a)
     live = (s >= min_sat) & (v >= min_val)
@@ -80,7 +80,7 @@ def commerce_safe(a, min_sat=0.25, min_val=0.3):
 
 def remap_hex(hexc):
     c = np.array([[[int(hexc[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]]], np.float32)
-    o = commerce_safe(c, 0.25, 0.3)[0, 0]
+    o = commerce_safe(c)[0, 0]
     return '#%02x%02x%02x' % tuple(int(round(x * 255)) for x in o)
 
 
