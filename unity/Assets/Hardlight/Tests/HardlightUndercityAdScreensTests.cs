@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using Hardlight.Gen.Maps;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // Undercity ads takeover, slice 2, sub-slice 7a, the Unity side (the rules are HardlightUndercityAdSitesTests in the sim tier): the map's sites as screens
+    // (UndercityAdScreens, what 7b hands to the landmark) and the wayfinding plates under the transit deck (UndercityWayfinding), mounted from UndercityStateView.
+    public class HardlightUndercityAdScreensTests
+    {
+        static District district; static List<AdSite> sites;
+        static District D => district ??= new District(4, new List<HlEvent>());
+        static List<AdSite> All => sites ??= UndercityAdSites.Read(AuthoredMap.LoadCached("undercity"));
+
+        [TearDown] public void Down() { UndercityStateView.Clear(); }
+
+        [Test] public void EachWallAndMastSiteIsOneScreenAndACornerWrapIsTwo()
+        {
+            int want = 0; foreach (var s in All) { if (s.Mount == AdMount.Sign) continue; want += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1; }
+            var plan = UndercityAdScreens.Plan(D, All);
+            Assert.AreEqual(want, plan.Count);
+            foreach (var sc in plan)
+            {
+                Assert.AreEqual(1f, sc.N.magnitude, 1e-3f); Assert.AreEqual(0f, sc.N.y, 1e-3f);
+                Assert.Greater(sc.W, 2.9f); Assert.Greater(sc.H, 2.9f);
+            }
+        }
+
+        [Test] public void WallScreensHangAtTheirBottomEdgeOnTheWallPlaneAndMastsStandOnTheirFooting()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); int k = 0;
+            foreach (var s in All)
+            {
+                if (s.Mount == AdMount.Sign) continue;
+                var sc = plan[k++];
+                if (UndercityAdSites.IsWall(s.Mount)) { Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); Assert.IsFalse(sc.Mast, s.Id); }
+                else if (UndercityAdSites.IsMast(s.Mount))
+                {
+                    Assert.IsTrue(sc.Mast, s.Id); Assert.AreEqual(s.Y, sc.MastFoot, 1e-3f); Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id);
+                    Assert.Less(sc.Cant, 0f, "a mast leans back toward the high camera");
+                }
+                else { k++; Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }   // a corner wrap's wing A (wing B follows it)
+            }
+        }
+
+        [Test] public void EveryWayfindingSignDrawsItsWordInThePillarsFacePlaneWithNoPinkOrCyan()
+        {
+            var signs = UndercityAdSites.Signs(All); var font = UndercityPlan.Font;
+            Assert.Greater(font.Way.Count, 5, "the way list is baked");
+            UndercityWayfinding.Build(signs, font, null, out var plates, out var words, out int drawn);
+            Assert.AreEqual(signs.Count, drawn, "every sign's word is in the font");
+            Assert.Greater(words.vertexCount, signs.Count * 20); Assert.Greater(plates.vertexCount, 0);
+            var lv = D.Level;
+            foreach (var v in plates.vertices) Assert.That(v.x, Is.InRange(lv.DeckX - 1f, lv.DeckX + lv.DeckW + 1f), "a plate stays under the deck");
+            foreach (var m in new[] { plates, words })
+                foreach (var c in m.colors)
+                {
+                    Color.RGBToHSV(c.gamma, out float h, out float sat, out float val);
+                    if (sat > 0.25f) { Assert.That(Mathf.Abs(Mathf.DeltaAngle(h * 360f, 337f)), Is.GreaterThan(25f), "no Krew pink on the State's plate"); Assert.That(h * 360f, Is.Not.InRange(160f, 215f), "no cyan"); }
+                }
+        }
+
+        [Test] public void AWordTheFontLacksLeavesItsSignOut()
+        {
+            var one = new List<AdSite> { new AdSite { Id = "t", Mount = AdMount.Sign, X = 323, Y = 6, Z = 26, Dir = 2, Street = "avenue", Fac = "state", Word = "NOTAWORD" } };
+            UndercityWayfinding.Build(one, UndercityPlan.Font, null, out var plates, out var words, out int drawn);
+            Assert.AreEqual(0, drawn); Assert.AreEqual(0, plates.vertexCount); Assert.AreEqual(0, words.vertexCount);
+        }
+
+        [Test] public void TheSignsMountFromTheStateViewWithTwoDrawsEvenWhileTheStateKitIsOff()
+        {
+            Assert.IsFalse(UndercityState.KitShown, "the State kit is off (kr0 2026-11-29)");
+            Assert.IsNull(UndercityStateView.Sync(D));
+            var w = UndercityWayfinding.Instance; Assert.IsNotNull(w); Assert.AreEqual(2, w.Draws); Assert.AreEqual(UndercityAdSites.Signs(All).Count, w.SignCount);
+            Assert.AreEqual(2, w.GetComponentsInChildren<MeshRenderer>().Length);
+            Assert.AreSame(w, UndercityWayfinding.Sync(D), "the same district builds once");
+            UndercityStateView.Clear(); Assert.IsNull(UndercityWayfinding.Instance);
+        }
+
+        [Test] public void NoPropagandaBoardStandsInTheRoomOfAnAdSite()
+        {
+            LookProfile.SetAll(true);
+            var rooms = UndercityAdSites.Boxes(All);
+            foreach (int seed in new[] { 4, 4242 })
+                foreach (var b in Billboards.Place(D, seed, HlDressing.Place(D, seed)))
+                    foreach (var r in rooms)
+                        Assert.IsFalse(b.Lo.x < r[3] && b.Hi.x > r[0] && b.Lo.y < r[4] && b.Hi.y > r[1] && b.Lo.z < r[5] && b.Hi.z > r[2], b.Kind + " at " + b.Pos + " (seed " + seed + ") stands in an ad site's room");
+        }
+
+        [Test] public void NoSignWordSaysWave()
+        {
+            foreach (var s in UndercityAdSites.Signs(All)) StringAssert.DoesNotContain("wave", s.Word.ToLowerInvariant());
+            foreach (var w in UndercityPlan.Font.Way) { StringAssert.DoesNotContain("wave", w.En.ToLowerInvariant()); Assert.LessOrEqual(w.En.Length, 10); Assert.LessOrEqual(w.Zh.Length, 4); Assert.IsTrue(UndercityPlan.Font.Covers(w.Zh) && UndercityPlan.Font.Covers(w.En), w.En); }
+        }
+    }
+}

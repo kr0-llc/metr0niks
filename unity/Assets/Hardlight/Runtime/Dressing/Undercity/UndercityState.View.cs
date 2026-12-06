@@ -56,6 +56,7 @@ namespace Hardlight.Runtime.Dressing
         /// Builds (or rebuilds) the State dressing for a district; null or a non-Undercity district clears it. Same district, same result.
         public static UndercityStateView Sync(District d, Transform parent = null)
         {
+            UndercityWayfinding.Sync(d, parent);   // the wayfinding plates under the deck (ads takeover 7a): the State's, shown whether or not the State kit is (KitShown)
             if (Instance != null) { if (Instance.Built == d && d != null) return Instance; Instance.Dispose(); }
             if (!UndercityState.Enabled || !UndercityState.KitShown || d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity) return null;
             var go = new GameObject(RootName);
@@ -65,7 +66,7 @@ namespace Hardlight.Runtime.Dressing
             return v;
         }
 
-        public static void Clear() { if (Instance != null) Instance.Dispose(); }
+        public static void Clear() { UndercityWayfinding.Clear(); if (Instance != null) Instance.Dispose(); }
 
         void Dispose()
         {

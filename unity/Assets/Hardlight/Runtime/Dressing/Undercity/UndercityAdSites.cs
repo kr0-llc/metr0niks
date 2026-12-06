@@ -174,6 +174,23 @@ namespace Hardlight.Runtime.Dressing
             return y;
         }
 
+        /// The first reason a board of w by h metres, its bottom at y, centred at c along a wall of normal dir on the plane, does not stand on that wall, or null (the same rules the sites keep,
+        /// for any board: the audit of the boards already in the game uses it). run is the wall's unbroken run at the board's rows, top the top row of the wall over it; plate: a pillar shaft, no run rule.
+        public static string WallBoard(VoxelGrid g, int dir, int plane, float c, float w, int y, float h, bool plate, out int run, out int top)
+        {
+            run = 0; top = 0;
+            Cells(c, w, out int a0, out int a1); int y0 = y, y1 = y + (int)Math.Ceiling(h - 1e-3f);
+            if (!WallRows(g, dir, plane, a0, a1, y0, y1)) return "the wall behind is not solid (or its front not open) over the board";
+            if (plate) return null;
+            run = RunAt(g, dir, plane, (a0 + a1) / 2, y0, y1);
+            if (w > run * WallFill + 1e-3f) return "the board is " + w + " m on a wall run of " + run + " m (over 70 percent)";
+            if (!WallRows(g, dir, plane, a0 - EdgeMargin, a0 - 1, y0, y1) || !WallRows(g, dir, plane, a1 + 1, a1 + EdgeMargin, y0, y1)) return "the board is within 1 m of the wall's end";
+            top = y1; while (top < g.H - 1 && WallRows(g, dir, plane, a0, a1, top, top + 1)) top++;
+            if (top < y1 + TopKeep) return "less than 1.5 m of wall over the board (wall top " + top + ")";
+            if (h > 0.7f * top + 1e-3f) return "the board is over 70 percent of the wall's height";
+            return null;
+        }
+
         /// The first reason a site's own geometry is wrong against the grid, or null: its wall solid over the whole board with air in front, the bottom 8 to 14 m, the board at most
         /// 70 percent of the wall run and clear of the run's ends, 1.5 m of wall kept over it, a mast on open floor with its box of air, a corner with both wings on solid walls.
         public static string Geometry(VoxelGrid g, in AdSite s)
@@ -183,17 +200,8 @@ namespace Hardlight.Runtime.Dressing
             {
                 bool sign = s.Mount == AdMount.Sign;
                 bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
-                Cells(c, w, out int a0, out int a1); int y0 = s.Y, y1 = s.Y + (int)Math.Ceiling(h - 1e-3f);
                 if (!sign && (s.Y < BottomLo || s.Y > BottomHi)) return "bottom " + s.Y + " m is outside 8 to 14";
-                if (!WallRows(g, s.Dir, plane, a0, a1, y0, y1)) return "the wall behind is not solid (or its front not open) over the board";
-                if (sign) return null;   // a pillar shaft is its own wall: no run or edge rule
-                int run = RunAt(g, s.Dir, plane, (a0 + a1) / 2, y0, y1);
-                if (w > run * WallFill + 1e-3f) return "the board is " + w + " m on a wall run of " + run + " m (over 70 percent)";
-                if (!WallRows(g, s.Dir, plane, a0 - EdgeMargin, a0 - 1, y0, y1) || !WallRows(g, s.Dir, plane, a1 + 1, a1 + EdgeMargin, y0, y1)) return "the board is within 1 m of the wall's end";
-                int top = y1; while (top < g.H - 1 && WallRows(g, s.Dir, plane, a0, a1, top, top + 1)) top++;
-                if (top < y1 + TopKeep) return "less than 1.5 m of wall over the board (wall top " + top + ")";
-                if (h > 0.7f * top + 1e-3f) return "the board is over 70 percent of the wall's height";
-                return null;
+                return WallBoard(g, s.Dir, plane, c, w, s.Y, h, sign, out _, out _);
             }
             if (IsCorner(s.Mount))
             {
@@ -234,6 +242,35 @@ namespace Hardlight.Runtime.Dressing
             }
             if (IsRoof(s.Mount)) return "roof boards are not placed on the Undercity yet";
             return "unknown mount";
+        }
+
+        /// The room each ad site takes in the world, as boxes (x0, y0, z0, x1, y1, z1 in metres): a wall board's frame and a metre round it, a corner wrap's two wings, a mast's footing
+        /// and body. Other dressing (the State's pole and roof boards of Billboards.Place) keeps out of them. Signs are left out (they hang on the pillars).
+        public static List<float[]> Boxes(List<AdSite> sites)
+        {
+            var list = new List<float[]>(); const float Frame = 2.4f, Pad = 1.5f;
+            foreach (var s in sites)
+            {
+                float w = W(s.Mount), h = H(s.Mount);
+                if (s.Mount == AdMount.Sign) continue;
+                if (IsWall(s.Mount)) list.Add(WallBox(s.Dir, s.X, s.Z, w, s.Y, h, Frame, Pad));
+                else if (IsCorner(s.Mount))
+                {
+                    int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
+                    list.Add(WallBox(sz > 0 ? 2 : 3, s.X - sx * w * 0.5f, s.Z, w, s.Y, h, Frame, Pad));   // wing A: normal along z, running back along x
+                    list.Add(WallBox(sx > 0 ? 0 : 1, s.X, s.Z - sz * w * 0.5f, w, s.Y, h, Frame, Pad));   // wing B: normal along x, running back along z
+                }
+                else if (IsMast(s.Mount)) list.Add(new[] { s.X + 0.5f - 2.5f, (float)s.Y, s.Z + 0.5f - 2.5f, s.X + 0.5f + 2.5f, s.Y + MastBodyAir, s.Z + 0.5f + 2.5f });
+            }
+            return list;
+        }
+
+        static float[] WallBox(int dir, float x, float z, float w, int y, float h, float depth, float pad)
+        {
+            float nx = DX[dir], nz = DZ[dir], hw = w * 0.5f + pad;
+            float x0 = nx != 0 ? Math.Min(x, x + nx * depth) : x - hw, x1 = nx != 0 ? Math.Max(x, x + nx * depth) : x + hw;
+            float z0 = nz != 0 ? Math.Min(z, z + nz * depth) : z - hw, z1 = nz != 0 ? Math.Max(z, z + nz * depth) : z + hw;
+            return new[] { x0, y - 1f, z0, x1, y + h + 1f, z1 };
         }
 
         /// The point of a site on the flat (metres x z) used for spacing and facing checks: the board's centre on its wall, the corner's edge, the mast's footing centre.

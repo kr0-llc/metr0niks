@@ -71,6 +71,10 @@ namespace Hardlight.Tests
             ("r9c-insertion-board-close", Lens.Free, new Vector3(72f, 1f, 427.3f), 90f, new Vector3(66f, 12f, 428f), -2f, 40f),   // round 4 (ads): the circled board up close
             ("r9c-slum-insertion-bare", Lens.Shoulder, new Vector3(64f, 1f, 400f), 180f, default, 0f, 0f),   // round 4 (slum): kr0 report 38faf25a, the alley mouth south of the insertion street
             ("r9-insertion-kit-wall", Lens.Eye, new Vector3(52f, 1f, 418f), 0f, new Vector3(80f, 7f, 421f), -3f, 60f),   // round 4 (kitview): a kit building near (80, 441), kr0 report c12b6bbe; shot again after scripted hits
+            // ads takeover slice 2, 7a (2026-12-06): the hand-placed sites (ext.ads) and the wayfinding plates under the deck
+            ("a10-street-301", Lens.Shoulder, new Vector3(150f, 1f, 311f), 90f, default, 0f, 0f),   // the z 301 street, west of the avenue: walls, masts and a corner down its length
+            ("a11-x-junction-corner", Lens.Shoulder, new Vector3(450f, 1f, 150f), 0f, default, 0f, 0f),   // x 440 coming into the z 195 crossing: its corner wraps and the plaza wall
+            ("c9-under-deck-signs", Lens.Eye, new Vector3(347f, 1f, 130f), 0f, new Vector3(347f, 4.55f, 138f), 2f, 70f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };
 
         static readonly string[] DayToo = { "h1-high-sw", "h3-high-ne", "r1-spine-junction", "c1-under-deck-relay", "a7-kerb-strip-boards", "r9b-insertion-ads", "r9c-insertion-board-close" };

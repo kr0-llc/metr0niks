@@ -28,6 +28,7 @@ namespace Hardlight.Runtime.Dressing
             public readonly Dictionary<long, List<Vector4>> Keep = new Dictionary<long, List<Vector4>>();   // w 1: a sniper perch, 0: a spawn or landing mark
             public HlDressing.PlaceCtx Keys;
             public Vector3 Insert;
+            public List<float[]> Sites = new List<float[]>();   // the map's ad sites (ext.ads): the room each takes; no board stands in it
         }
 
         /// The board list of a district (pure; EditMode tests read it). items is the dressing's own list (HlDressing.Items): boards keep
@@ -39,6 +40,7 @@ namespace Hardlight.Runtime.Dressing
             // candidates, the roof and pole candidates (round 2 review: the second order no longer redoes the scan)
             var c = new Ctx { D = d, G = d.Grid, Lv = d.Level, Seed = seed ^ Salt, Keys = new HlDressing.PlaceCtx() };
             c.Insert = InsertPoint(d.Level);
+            if (!string.IsNullOrEmpty(d.Level.MapName) && Hardlight.Gen.Maps.AuthoredMap.Has(d.Level.MapName)) c.Sites = UndercityAdSites.Boxes(UndercityAdSites.Ads(UndercityAdSites.Read(Hardlight.Gen.Maps.AuthoredMap.LoadCached(d.Level.MapName))));   // ads takeover 7a: the State's boards keep out of the hand-placed sites
             foreach (var it in items)
             {
                 switch (it.Kind)
@@ -152,6 +154,8 @@ namespace Hardlight.Runtime.Dressing
 
         static bool NearKeepOut(Ctx c, in Board b)
         {
+            foreach (var s in c.Sites)   // ads takeover 7a: a board never stands in the room of an ad site (the pole at the kerb in front of a wall board was the case)
+                if (b.Lo.x < s[3] && b.Hi.x > s[0] && b.Lo.y < s[4] && b.Hi.y > s[1] && b.Lo.z < s[5] && b.Hi.z > s[2]) return true;
             int x0 = Mathf.FloorToInt((b.Lo.x - KeepOut) / 8f), x1 = Mathf.FloorToInt((b.Hi.x + KeepOut) / 8f);
             int z0 = Mathf.FloorToInt((b.Lo.z - KeepOut) / 8f), z1 = Mathf.FloorToInt((b.Hi.z + KeepOut) / 8f);
             for (int x = x0; x <= x1; x++)
