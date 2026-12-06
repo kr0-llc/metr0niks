@@ -233,14 +233,8 @@ convoy = {"depot": [90, 0, 145], "route": [[90, 0, 145], [660, 0, 145], [520, 0,
 # the plan's route is one polyline: depot, canyon east, north along x 520 to z 470, east to the dock. (660,145) and (520,145) are joined by the canyon lane
 convoy["route"] = [[90, 0, 145], [520, 0, 145], [520, 0, 470], [1000, 0, 470]]
 convoy["note"] = "depot (90,145) east through the canyon, north along the hall's west side (x 520) to (520,470), east along the floor's south rim to the dock (1000,470)"
-relays = [{"id": "tank-farm-catwalk", "x": 120, "y": 8, "z": 643}, {"id": "conveyor-bridge-top", "x": round(mx), "y": 16, "z": round(mz)}, {"id": "war-works-floor", "x": 720, "y": 0, "z": 355}]
 sabotage = [{"id": "tank-farm", "x": 120, "y": 0, "z": 720, "r": 20}, {"id": "stove-platform", "x": 320, "y": 8, "z": 280, "r": 20}, {"id": "reactor", "x": 1040, "y": 0, "z": 690, "r": 20}]
-spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
-        "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "pit": -15},
-        "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
-        "convoy": convoy, "insert": {"x": 90, "z": 145}, "relays": relays, "sabotage": sabotage, "pieces": pieces}
 
-# ---------------------------------------------------------------------------------------------------------------------------- check
 def corners(x0, z0, x1, z1, ang):
     c = ((x0 + x1) / 2, (z0 + z1) / 2); a = math.radians(ang); out = []
     for (px, pz) in ((x0, z0), (x1, z0), (x1, z1), (x0, z1)):
@@ -256,6 +250,191 @@ def orect_dist(cxp, czp, rc):
     lx, lz = dx * math.cos(a) - dz * math.sin(a), dx * math.sin(a) + dz * math.cos(a)
     return math.hypot(max(abs(lx) - w / 2, 0), max(abs(lz) - d / 2, 0))
 
+# ---- the Uplink cut (kr0 2026-12-06: finish the Foundry with the pack's pieces and play the Uplink on it; plan https://claude.ai/artifact/RZsDtbvvgo8R3NeYmeucGa).
+# The Uplink plays in the middle band of the Works; the tank farm leaves the route. Relays: the refinery's stove deck (8), the conveyor bridge top (16),
+# the war works floor (0); the terminal stands on the Warden's floor. Then the band's empty floor is filled with the pack's mid-size parts as blocks
+# between 20 m streets, and props line the streets, so no lane looks out onto bare floor.
+INSERT = {"x": 140, "z": 145}
+relays = [{"id": "stove-deck", "x": 315, "y": 8, "z": 290}, {"id": "conveyor-bridge-top", "x": round(mx), "y": 16, "z": round(mz)}, {"id": "war-works-floor", "x": 720, "y": 0, "z": 355}]
+TERMINAL = {"x": WARDEN["x"], "y": 0, "z": WARDEN["z"]}
+_ru = (ux, uz)
+UPLINK_ROUTE = [  # polylines a mech walks: kept clear of new pieces (half width UPLINK_HALF)
+    [(INSERT["x"], INSERT["z"]), (250, 145), (250, 280), (274, 280)],                              # canyon mouth, north to the stove stair
+    [(446, 290), (490, 290), (490, 355), (544, 355)],                                             # casting stair to the hall's west door
+    [(490, 355), (round(sx - RL * ux), round(sz - RL * uz))],                                     # to the conveyor ramp foot
+    [(round(ex + RL * ux), round(ez + RL * uz)), (TERMINAL["x"], TERMINAL["z"] + WARDEN["r"])],   # bridge east foot down to the Warden's floor
+    [(720, 413), (720, 457)],                                                                     # the hall's north door to the floor
+]
+UPLINK_HALF = 12
+BAND = (150, 60, 930, 730)          # where the fill goes (x0, z0, x1, z1)
+STREET_X = list(range(190, 930, 85)); STREET_Z = list(range(230, 730, 85)); STREET_HALF = 10
+# (piece, w along x, d along z, height, k triangles, weight): the pack's mid parts, cheap ones weighted up (census sizes, art/hardlight/kit/iz/census)
+FILL = [("Warehouse_03", 18.4, 20.2, 8.6, 13, 3), ("Warehouse_04", 37.0, 37.0, 8.6, 19, 2), ("Warehouse_05", 14.0, 11.5, 5.9, 6, 2), ("Warehouse_06", 14.4, 14.4, 5.9, 8, 2),
+        ("Generator_A_04", 26.5, 26.9, 19.5, 31, 3), ("Steel_refinery_08", 31.3, 28.7, 14.0, 33, 3), ("Mega_pipes_05", 20.0, 22.5, 12.7, 32, 2), ("Greeble_large", 38.1, 19.0, 7.0, 46, 2),
+        ("Generator_B_05", 24.3, 7.6, 9.8, 48, 1), ("Mega_factory_02", 17.8, 25.7, 58.3, 56, 2), ("Mega_factory_07", 32.9, 14.6, 16.6, 59, 2), ("Mega_factory_04", 17.3, 46.3, 87.9, 85, 1),
+        ("Steel_refinery_07", 27.5, 32.5, 31.8, 95, 2), ("Pipe_warehouse", 28.4, 18.8, 21.4, 89, 2), ("Evaporator_01", 8.4, 17.3, 12.9, 35, 2), ("Evaporator_02", 8.4, 17.3, 18.0, 44, 2),
+        ("Mega_factory_05", 30.2, 43.9, 72.9, 144, 1), ("Generator_A_01", 31.7, 20.0, 38.1, 196, 1), ("Generator_A_03", 21.4, 37.1, 28.3, 150, 1), ("Clarifier_02", 18.1, 12.4, 23.5, 70, 1),
+        ("Mega_factory_01", 27.3, 18.8, 125.6, 132, 0.4), ("Antenna_", 9.6, 15.0, 50.5, 78, 0.4)]
+PROPS = [("Barrier_01", 13.6, 1.0), ("Barrier_02", 12.7, 1.0), ("Barrels_B_01", 10.5, 4.5), ("Barrels_B_02", 8.5, 3.2),
+         ("Greeble_A_02", 11.4, 2.5), ("Greeble_B_02", 11.6, 6.3), ("Vents_04", 3.7, 2.5), ("Pipe_support_03", 1.3, 3.1), ("Electric_utility_02", 2.1, 0.7), ("Greeble_B_01", 2.4, 2.4)]
+SET_FAMILY = {"Barrier": "Barrier", "Barrels": None, "Crates": "Crates", "Greeble": None, "Vents": "Vents", "Pipe": "Pipe_support", "Electric": "Electric_utility", "Lights": None}
+for _n, *_ in FILL:
+    if _n not in PATHS: PATHS[_n] = (GND if _n in ("Greeble_large", "Evaporator_01", "Evaporator_02", "Antenna_") else PRT) + _n + ".fbx"
+for _n, *_ in PROPS:
+    PATHS.setdefault(_n, IZ + _n.rsplit("_", 1)[0] + "/" + _n + ".fbx")
+PATHS.setdefault("Lights_C_03", IZ + "Lights_C/Lights_C_03.fbx")
+
+def _seg_dist(px, pz, a, b):
+    ax, az = a; bx, bz = b; dx, dz = bx - ax, bz - az; L2 = dx * dx + dz * dz
+    t = 0 if L2 == 0 else max(0, min(1, ((px - ax) * dx + (pz - az) * dz) / L2))
+    return math.hypot(px - (ax + t * dx), pz - (az + t * dz))
+def _rect_seg_clear(x, z, hw, hd, a, b, half):
+    """True when the axis-aligned box (centre x,z, half sizes) stays `half` metres from segment a-b (sampled; boxes are small next to streets)."""
+    for qx in (x - hw, x, x + hw):
+        for qz in (z - hd, z, z + hd):
+            if _seg_dist(qx, qz, a, b) < half: return False
+    return _seg_dist(x, z, a, b) >= half + min(hw, hd) * 0.0
+def _boxes():
+    """Everything already standing or reserved, as oriented rects (cx, cz, w, d, ang) with a margin baked in."""
+    out = []
+    for p in pieces: out.append((p["x"], p["z"], p["fp"][0] + 8, p["fp"][1] + 8, p["rot"]))
+    for d in decks:
+        x0, z0, x1, z1 = d["rect"]; out.append(((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 + 12, z1 - z0 + 12, d.get("ang", 0)))
+    for e in enclosures:
+        x0, z0, x1, z1 = e["rect"]; out.append(((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 + 28, z1 - z0 + 28, e["ang"]))
+    for n in ("slag_pit", "tank_farm", "reactor", "casting_hall"):
+        x0, z0, x1, z1 = zones[n]["rect"]; out.append(((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0 + 16, z1 - z0 + 16, 0))
+    return out
+def _segments():
+    segs = []
+    for r in ramps:   # a flight and 12 m of floor past its ground foot
+        a, b = r["from"], r["to"]; segs.append(((a[0], a[1]), (b[0], b[1]), r["w"] / 2 + 6))
+        for end, other in ((a, b), (b, a)):
+            if end[2] == 0:
+                L_ = math.hypot(end[0] - other[0], end[1] - other[1]) or 1
+                segs.append(((end[0], end[1]), (end[0] + (end[0] - other[0]) / L_ * 12, end[1] + (end[1] - other[1]) / L_ * 12), r["w"] / 2 + 6))
+    for line in UPLINK_ROUTE:
+        for a, b in zip(line, line[1:]): segs.append((a, b, UPLINK_HALF))
+    rt = [(q[0], q[2]) for q in convoy["route"]]
+    for a, b in zip(rt, rt[1:]): segs.append((a, b, 14))
+    for x in STREET_X: segs.append(((x, BAND[1]), (x, BAND[3]), STREET_HALF))
+    for z in STREET_Z: segs.append(((BAND[0], z), (BAND[2], z), STREET_HALF))
+    return segs
+def _free(x, z, w, d, boxes, segs, keep):
+    hw, hd = w / 2, d / 2
+    if not (BAND[0] <= x - hw and x + hw <= BAND[2] and BAND[1] <= z - hd and z + hd <= BAND[3]): return False
+    if math.hypot(x - WARDEN["x"], z - WARDEN["z"]) < WARDEN["r"] + 32 + max(hw, hd): return False
+    for (px, pz, r) in keep:
+        if math.hypot(x - px, z - pz) < r + max(hw, hd): return False
+    for b in boxes:
+        if orect_dist(x, z, b) < 0.01: return False
+        bx, bz, bw, bd, ba = b                       # corners of the candidate inside the box
+        for qx in (x - hw, x + hw):
+            for qz in (z - hd, z + hd):
+                if orect_dist(qx, qz, b) < 0.01: return False
+        if abs(x - bx) < (w + bw) / 2 and abs(z - bz) < (d + bd) / 2 and not ba: return False
+        if ba and orect_dist(x, z, (bx, bz, bw + w, bd + d, ba)) < 0.01: return False
+    for a, b_, half in segs:
+        if not _rect_seg_clear(x, z, hw, hd, a, b_, half): return False
+    return True
+
+def fill_uplink_band():
+    import random
+    rng = random.Random(20261206)
+    keep = [(r["x"], r["z"], 26) for r in relays] + [(s["x"], s["z"], 24) for s in sabotage] + [(INSERT["x"], INSERT["z"], 30)]
+    boxes, segs = _boxes(), _segments()
+    xs = [BAND[0]] + STREET_X + [BAND[2]]; zs = [BAND[1]] + STREET_Z + [BAND[3]]
+    total_w = sum(f[5] for f in FILL); added = 0
+    def pick():
+        r = rng.random() * total_w
+        for f in FILL:
+            r -= f[5]
+            if r <= 0: return f
+        return FILL[-1]
+    for i in range(len(xs) - 1):
+        for j in range(len(zs) - 1):
+            bx0, bx1, bz0, bz1 = xs[i], xs[i + 1], zs[j], zs[j + 1]
+            # frontages first: walk each edge of the block and set parts flush to the street (1 m back from its kerb), so the street reads as a wall of industry
+            for edge in ("s", "n", "w", "e"):
+                along0, along1 = (bx0, bx1) if edge in ("s", "n") else (bz0, bz1)
+                t = along0 + STREET_HALF + 1 + rng.uniform(0, 4)
+                while t < along1 - STREET_HALF - 6:
+                    placed_one = False
+                    for _try in range(8):
+                        name, w, d, h, k, _w = pick()
+                        rot = rng.choice((0, 90)); fw, fd = (w, d) if rot == 0 else (d, w)
+                        run, depth = (fw, fd) if edge in ("s", "n") else (fd, fw)
+                        if t + run > along1 - STREET_HALF - 1 or depth > 34: continue
+                        c_al = t + run / 2
+                        if edge == "s": x, z = c_al, bz0 + STREET_HALF + 1.5 + depth / 2
+                        elif edge == "n": x, z = c_al, bz1 - STREET_HALF - 1.5 - depth / 2
+                        elif edge == "w": x, z = bx0 + STREET_HALF + 1.5 + depth / 2, c_al
+                        else: x, z = bx1 - STREET_HALF - 1.5 - depth / 2, c_al
+                        x, z = round(x, 1), round(z, 1)
+                        if not _free(x, z, fw + 2, fd + 2, boxes, segs, keep): continue
+                        piece(name, x, z, round(fw, 1), round(fd, 1), "uplink_fill", rot=rot, role="frontage h%d" % round(h))
+                        pieces[-1]["fp"] = [round(w, 1), round(d, 1)]
+                        boxes.append((x, z, fw + 2, fd + 2, 0)); added += 1; placed_one = True
+                        t += run + rng.uniform(2, 6); break
+                    if not placed_one: t += 6
+            big = [f for f in FILL if f[1] * f[2] >= 500]
+            for n_try in range(600):
+                name, w, d, h, k, _w = rng.choice(big) if n_try < 120 else pick()   # anchors first: the block's big parts, then the gaps
+                rot = rng.choice((0, 90)); fw, fd = (w, d) if rot == 0 else (d, w)
+                if fw > bx1 - bx0 or fd > bz1 - bz0: continue
+                x = round(rng.uniform(bx0 + fw / 2, bx1 - fw / 2)); z = round(rng.uniform(bz0 + fd / 2, bz1 - fd / 2))
+                if not _free(x, z, fw + 2, fd + 2, boxes, segs, keep): continue
+                piece(name, x, z, round(fw, 1), round(fd, 1), "uplink_fill", rot=rot, role="fill h%d" % round(h))
+                pieces[-1]["fp"] = [round(w, 1), round(d, 1)]
+                boxes.append((x, z, fw + 2, fd + 2, 0)); added += 1
+    # props along the streets and the Uplink route, on the street's edge, every 16 to 26 m, where they fit; lamp masts every ~70 m on the route
+    nprops = 0; lamps = []
+    lines = [[(x, BAND[1]), (x, BAND[3])] for x in STREET_X] + [[(BAND[0], z), (BAND[2], z)] for z in STREET_Z]
+    for line in lines + UPLINK_ROUTE:
+        for a, b in zip(line, line[1:]):
+            L_ = math.hypot(b[0] - a[0], b[1] - a[1]); ux_, uz_ = (b[0] - a[0]) / L_, (b[1] - a[1]) / L_; nx_, nz_ = -uz_, ux_
+            t = rng.uniform(6, 14)
+            while t < L_ - 6:
+                side = rng.choice((-1, 1)); off = (STREET_HALF if line in lines else UPLINK_HALF) - 2.5
+                px, pz = a[0] + ux_ * t + nx_ * off * side, a[1] + uz_ * t + nz_ * off * side
+                name, w, d = rng.choice(PROPS); rot = 0 if abs(ux_) > abs(uz_) else 90; fw, fd = (w, d) if rot == 0 else (d, w)
+                ok = BAND[0] < px < BAND[2] and BAND[1] < pz < BAND[3] and math.hypot(px - WARDEN["x"], pz - WARDEN["z"]) > WARDEN["r"] + 10
+                ok = ok and all(math.hypot(px - kx, pz - kz) > kr for kx, kz, kr in keep)
+                ok = ok and all(orect_dist(px, pz, bx) > max(fw, fd) / 2 + 1 for bx in boxes[:len(boxes)])
+                ok = ok and all(_seg_dist(px, pz, (r["from"][0], r["from"][1]), (r["to"][0], r["to"][1])) > r["w"] / 2 + 6 for r in ramps)
+                if ok:
+                    piece(name, round(px, 1), round(pz, 1), round(fw, 1), round(fd, 1), "uplink_props", rot=rot, role="street prop")
+                    pieces[-1]["fp"] = [w, d]; boxes.append((px, pz, fw + 2, fd + 2, 0)); nprops += 1
+                t += rng.uniform(16, 26)
+    for line in UPLINK_ROUTE:
+        for a, b in zip(line, line[1:]):
+            L_ = math.hypot(b[0] - a[0], b[1] - a[1]); n = max(1, int(L_ // 70))
+            for q in range(n):
+                t = (q + 0.5) / n; lamps.append({"x": round(a[0] + (b[0] - a[0]) * t, 1), "z": round(a[1] + (b[1] - a[1]) * t, 1)})
+    return added, nprops, lamps
+
+fill_added, fill_props, uplink_lamps = fill_uplink_band()
+# riot drone stream spots: on the streets round the route, never within 60 m of the insertion
+drone_spots = []
+for x in STREET_X:
+    for z in STREET_Z:
+        if BAND[0] < x < BAND[2] and math.hypot(x - INSERT["x"], z - INSERT["z"]) > 60 and math.hypot(x - WARDEN["x"], z - WARDEN["z"]) > WARDEN["r"] + 15:
+            drone_spots.append({"x": x, "y": 12, "z": z})
+# maintenance droids (repair / overdrive): one near each relay, one at the hall's north door, one at the canyon's east end
+droids = [{"x": 262, "z": 268, "kind": "repair", "broken": False}, {"x": 490, "z": 420, "kind": "overdrive", "broken": True},
+          {"x": 505, "z": 340, "kind": "repair", "broken": True}, {"x": 690, "z": 440, "kind": "overdrive", "broken": False}]
+# State screens round the terminal for the Krew takeover: 8 pylons at r 46 (inside SoUplinkMission's 55 m zone, so they go Krew), each a screen pair back to back
+# 14 m up on two posts; `ang` is the pylon's bearing from the terminal (degrees, counter-clockwise from east). The pylons are cover in the fight.
+screens = [{"x": round(WARDEN["x"] + 46 * math.cos(math.radians(a)), 1), "z": round(WARDEN["z"] + 46 * math.sin(math.radians(a)), 1), "ang": a, "h": 14}
+           for a in range(int(22.5), 360, 45)]
+uplink = {"insert": INSERT, "terminal": TERMINAL, "relays": relays, "route": UPLINK_ROUTE, "drones": drone_spots, "droids": droids, "screens": screens, "lamps": uplink_lamps,
+          "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"}
+spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
+        "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "pit": -15},
+        "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
+        "convoy": convoy, "insert": INSERT, "relays": relays, "sabotage": sabotage, "uplink": uplink, "pieces": pieces}
+
+# ---------------------------------------------------------------------------------------------------------------------------- check
 # ---------------------------------------------------------------------------------------------------------------------------- enclosure checks
 def e_local(e, x, z):
     """Map point -> the enclosure's rect frame (same convention as `inside` for decks)."""
@@ -433,6 +612,9 @@ def png():
     wx, wz, wr = WARDEN["x"], WARDEN["z"], WARDEN["r"]; dr.ellipse([P(wx - wr, wz + wr), P(wx + wr, wz - wr)], fill=(107, 35, 48), outline=(255, 79, 154), width=3); dr.text(P(wx - 15, wz), "Warden", fill=(255, 255, 255))
     for s in war_line: x, y = P(s["x"], s["z"]); dr.rectangle([x - 4, y - 4, x + 4, y + 4], fill=(255, 106, 61))
     rt = [P(p[0], p[2]) for p in convoy["route"]]; dr.line(rt, fill=(127, 224, 127), width=4); dr.ellipse([rt[0][0] - 6, rt[0][1] - 6, rt[0][0] + 6, rt[0][1] + 6], fill=(127, 224, 127)); dr.text((rt[-1][0] - 20, rt[-1][1] - 18), "dock", fill=(127, 224, 127))
+    for line in UPLINK_ROUTE: dr.line([P(*q) for q in line], fill=(80, 220, 255), width=2)
+    for q in uplink["drones"]: x, y = P(q["x"], q["z"]); dr.ellipse([x - 3, y - 3, x + 3, y + 3], outline=(255, 70, 70))
+    for q in uplink["screens"]: x, y = P(q["x"], q["z"]); dr.rectangle([x - 3, y - 3, x + 3, y + 3], fill=(255, 60, 60))
     for r in relays: x, y = P(r["x"], r["z"]); dr.polygon([(x, y - 8), (x - 7, y + 6), (x + 7, y + 6)], fill=(255, 255, 255))
     for s in sabotage: dr.ellipse([P(s["x"] - s["r"], s["z"] + s["r"]), P(s["x"] + s["r"], s["z"] - s["r"])], outline=(255, 79, 154), width=3)
     x, y = P(spec["insert"]["x"], spec["insert"]["z"]); dr.text((x + 8, y - 6), "insert", fill=(255, 79, 154))

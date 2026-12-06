@@ -61,7 +61,7 @@ namespace SailOut.Foundry
 
 
         // ---- the layout file (written only by tools/maps/foundry_v2_compose.py); the route is its convoy.route (nested arrays, which JsonUtility cannot read)
-        const string LayoutFile = "Assets/SailOut/Foundry/FoundryV2Layout.json";
+        public const string LayoutFile = "Assets/SailOut/Foundry/FoundryV2Layout.json";
         static readonly Vector2[] Route = { new Vector2(90, 145), new Vector2(520, 145), new Vector2(520, 470), new Vector2(1000, 470) };
         const float DeckThick = 1.2f, StepRise = 0.4f, GroundThick = 2f;
 
@@ -73,7 +73,7 @@ namespace SailOut.Foundry
         [Serializable] class LStation { public string station, prefab, note; public float x, z, w; }
         [Serializable] class LHall { public float[] rect; }
         [Serializable] class LWarWorks { public LHall hall; public LStation[] stations; }
-        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; public LEnclosure[] enclosures; }
+        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; public LEnclosure[] enclosures; public LUplink uplink; }
 
         static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         static Dictionary<string, string> _pieces;
@@ -112,9 +112,10 @@ namespace SailOut.Foundry
             spawn.transform.SetPositionAndRotation(new Vector3(lay.insert.x, 1f, lay.insert.z), Quaternion.Euler(0f, 90f, 0f));
             var lit = Lighting(root.transform, lay);
             var enclRoot = Sub("Enclosures"); var enclNote = BuildEnclosures(lay, enclRoot);
+            var upRoot = Sub("Uplink"); var upNote = BuildUplink(lay, upRoot);
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
-            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
+            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
                 foreach (var tr in t.GetComponentsInChildren<Transform>(true))
                 {
                     if (tr.GetComponentInChildren<Animator>(true) || tr.GetComponentInChildren<SkinnedMeshRenderer>(true)) continue;
@@ -123,7 +124,7 @@ namespace SailOut.Foundry
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {upNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
