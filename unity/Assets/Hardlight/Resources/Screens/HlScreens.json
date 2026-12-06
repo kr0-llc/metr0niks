@@ -1,0 +1,368 @@
+{
+ "asset": "ASSET-107",
+ "atlas": 2048,
+ "scale": 0.328125,
+ "note": "Packed by tools/sailout-ads/pack_hardlight.py. rect = x, y, w, h in uv (v up). State and megacorp faces carry the commerce-safe remap; draft true = an ASSET-107 r2 draft (art/drafts/ASSET-107/r2/), not canon; Chinese lines wait for a native reader.",
+ "faces": [
+  {
+   "id": "v-state-unity",
+   "family": "state",
+   "shape": "Vertical",
+   "rect": [
+    0.001953,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#e04428",
+   "en": "UNITY IS MANDATORY",
+   "zh": "團結是義務",
+   "draft": false
+  },
+  {
+   "id": "v-state-labor",
+   "family": "state",
+   "shape": "Vertical",
+   "rect": [
+    0.128906,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#e04428",
+   "en": "LABOR IS GLORY",
+   "zh": "勞動是光榮的",
+   "draft": false
+  },
+  {
+   "id": "v-state-loves",
+   "family": "state",
+   "shape": "Vertical",
+   "rect": [
+    0.255859,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#e04428",
+   "en": "THE STATE LOVES YOU",
+   "zh": "國家愛你",
+   "draft": false
+  },
+  {
+   "id": "v-state-queue",
+   "family": "state",
+   "shape": "Vertical",
+   "rect": [
+    0.382812,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#e04428",
+   "en": "QUEUE CALMLY, LIVE LONGER",
+   "zh": "排隊冷靜，活得更久",
+   "draft": false
+  },
+  {
+   "id": "v-mega-nutrient",
+   "family": "megacorp",
+   "shape": "Vertical",
+   "rect": [
+    0.509766,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#ffb526",
+   "en": "NUTRIENT+ PURE NUTRITION. TOTAL VITALITY.",
+   "zh": "純淨營養，全面活力",
+   "draft": false
+  },
+  {
+   "id": "v-mega-doctor",
+   "family": "megacorp",
+   "shape": "Vertical",
+   "rect": [
+    0.636719,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#ffb526",
+   "en": "CERTIFIED CARE.",
+   "zh": "認證關懷",
+   "draft": false
+  },
+  {
+   "id": "v-mega-helper",
+   "family": "megacorp",
+   "shape": "Vertical",
+   "rect": [
+    0.763672,
+    0.751953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#ffb526",
+   "en": "EFFICIENT. SILENT. LOYAL.",
+   "zh": "高效。安靜。忠誠。",
+   "draft": false
+  },
+  {
+   "id": "v-krew-notok",
+   "family": "krew",
+   "shape": "Vertical",
+   "rect": [
+    0.001953,
+    0.501953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#ff4f9a",
+   "en": "THINGS ARE NOT OK",
+   "zh": "一切都不好",
+   "draft": false
+  },
+  {
+   "id": "w-state-hands",
+   "family": "state",
+   "shape": "Wide",
+   "rect": [
+    0.001953,
+    0.375,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#e04428",
+   "en": "MANY HANDS, ONE BUILD",
+   "zh": "眾手共建",
+   "draft": false
+  },
+  {
+   "id": "w-state-smile",
+   "family": "state",
+   "shape": "Wide",
+   "rect": [
+    0.251953,
+    0.375,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#e04428",
+   "en": "SMILE, YOU ARE SAFE",
+   "zh": "微笑，你很安全",
+   "draft": false
+  },
+  {
+   "id": "w-state-report",
+   "family": "state",
+   "shape": "Wide",
+   "rect": [
+    0.501953,
+    0.375,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#e04428",
+   "en": "REPORT A NEIGHBOUR, EARN A HUG",
+   "zh": "舉報鄰居，獲得擁抱",
+   "draft": false
+  },
+  {
+   "id": "w-mega-family",
+   "family": "megacorp",
+   "shape": "Wide",
+   "rect": [
+    0.751953,
+    0.375,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#ffb526",
+   "en": "YOUR FAMILY'S FUTURE SECURED.",
+   "zh": "家人的未來有保障",
+   "draft": false
+  },
+  {
+   "id": "w-mega-pills",
+   "family": "megacorp",
+   "shape": "Wide",
+   "rect": [
+    0.001953,
+    0.248047,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#d23cff",
+   "en": "EMOTION CONTROL.",
+   "zh": "情緒控制",
+   "draft": false
+  },
+  {
+   "id": "w-krew-uplink",
+   "family": "krew",
+   "shape": "Wide",
+   "rect": [
+    0.251953,
+    0.248047,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#ff4f9a",
+   "en": "UPLINK HACKED",
+   "zh": "上行鏈路已破解",
+   "draft": false
+  },
+  {
+   "id": "u-state-faces",
+   "family": "state",
+   "shape": "UltraWide",
+   "rect": [
+    0.001953,
+    0.162109,
+    0.328125,
+    0.082031
+   ],
+   "glow": "#e04428",
+   "en": "MANY FACES, ONE STATE",
+   "zh": "萬人一心",
+   "draft": false
+  },
+  {
+   "id": "u-state-safety",
+   "family": "state",
+   "shape": "UltraWide",
+   "rect": [
+    0.333984,
+    0.162109,
+    0.328125,
+    0.082031
+   ],
+   "glow": "#e04428",
+   "en": "SAFETY IS EVERYONE'S DUTY",
+   "zh": "安全人人有責",
+   "draft": false
+  },
+  {
+   "id": "u-mega-nutrient",
+   "family": "megacorp",
+   "shape": "UltraWide",
+   "rect": [
+    0.666016,
+    0.162109,
+    0.328125,
+    0.082031
+   ],
+   "glow": "#ffb526",
+   "en": "NUTRIENT+ ALL YOU NEED",
+   "zh": "你需要的一切",
+   "draft": false
+  },
+  {
+   "id": "u-mega-camera",
+   "family": "megacorp",
+   "shape": "UltraWide",
+   "rect": [
+    0.001953,
+    0.076172,
+    0.328125,
+    0.082031
+   ],
+   "glow": "#ffb526",
+   "en": "TOTAL VIGILANCE. ALWAYS HOME.",
+   "zh": "全面警戒。永遠在家。",
+   "draft": false
+  },
+  {
+   "id": "s-state-tidy",
+   "family": "state",
+   "shape": "Square",
+   "rect": [
+    0.255859,
+    0.583984,
+    0.164062,
+    0.164062
+   ],
+   "glow": "#e04428",
+   "en": "A TIDY STREET IS A HAPPY STREET",
+   "zh": "整潔街道，快樂街道",
+   "draft": false
+  },
+  {
+   "id": "s-state-heart",
+   "family": "state",
+   "shape": "Square",
+   "rect": [
+    0.423828,
+    0.583984,
+    0.164062,
+    0.164062
+   ],
+   "glow": "#e04428",
+   "en": "ONE HEART, ONE MECHANISM",
+   "zh": "一心一德",
+   "draft": false
+  },
+  {
+   "id": "s-mega-grin",
+   "family": "megacorp",
+   "shape": "Square",
+   "rect": [
+    0.591797,
+    0.583984,
+    0.164062,
+    0.164062
+   ],
+   "glow": "#d23cff",
+   "en": "CERTIFIED HAPPY.",
+   "zh": "認證快樂",
+   "draft": false
+  },
+  {
+   "id": "s-krew-free",
+   "family": "krew",
+   "shape": "Square",
+   "rect": [
+    0.759766,
+    0.583984,
+    0.164062,
+    0.164062
+   ],
+   "glow": "#ff4f9a",
+   "en": "BE FREE",
+   "zh": "要自由",
+   "draft": false
+  },
+  {
+   "id": "v-krew-food",
+   "family": "krew",
+   "shape": "Vertical",
+   "rect": [
+    0.128906,
+    0.501953,
+    0.123047,
+    0.246094
+   ],
+   "glow": "#ff4f9a",
+   "en": "EAT REAL FOOD",
+   "zh": "吃真正的食物",
+   "draft": true
+  },
+  {
+   "id": "w-state-restored",
+   "family": "state",
+   "shape": "Wide",
+   "rect": [
+    0.501953,
+    0.248047,
+    0.246094,
+    0.123047
+   ],
+   "glow": "#e04428",
+   "en": "SIGNAL RESTORED",
+   "zh": "訊號已恢復",
+   "draft": true
+  }
+ ]
+}

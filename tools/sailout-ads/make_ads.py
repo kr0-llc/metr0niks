@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CUTS = os.path.join(ROOT, 'art/levels/megacity/canon/kit/cuts')
 OUT = os.path.join(ROOT, 'art/drafts/ASSET-107/r1')
+OUT_R2 = os.path.join(ROOT, 'art/drafts/ASSET-107/r2')
 UNITY = os.path.join(ROOT, 'unity/Assets/SailOut/Ads')
 
 F_NARROW = '/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Bold.otf'   # State: condensed constructivist
@@ -910,6 +911,52 @@ def s_krew_free(size, rng):
     return img, PINK
 
 
+# ---------- r2 (Undercity ads takeover slice 1, 2026-12-06): two faces the takeover plays; drafts, not canon ----------
+
+def v_krew_food(size, rng):
+    """EAT REAL FOOD over a defaced Nutrient+ pack: the Krew's pirate broadcast (LORE-D15)."""
+    W, H = size
+    img = krew_bg(size, rng)
+    pack = nutrient_pack(size, W / 2, H * 0.34, 330, 480, angle=-8)
+    # the pack is a megacorp thing: grey it to ink, then slash it in Krew pink
+    a = np.asarray(pack, np.float32).copy()
+    lum = a[..., :3].mean(axis=2, keepdims=True)
+    a[..., :3] = lum * 0.55
+    pack = Image.fromarray(np.uint8(a), 'RGBA')
+    img = over(img, pack)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    d.line([(W * 0.2, H * 0.16), (W * 0.8, H * 0.52)], fill=PINK + (255,), width=34)
+    d.line([(W * 0.8, H * 0.16), (W * 0.2, H * 0.52)], fill=PINK + (255,), width=34)
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, text_layer(size, 'SIGNAL CUT IN', F_MONO, (60, H * 0.04, W - 60, H * 0.075), CYAN + (255,)), 8, 1.0)
+    img = glow(img, spray(size, 'EAT REAL', F_KREW, (40, H * 0.6, W - 40, H * 0.72), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'FOOD', F_KREW, (40, H * 0.72, W - 40, H * 0.85), CYAN, rng), 16, 1.2)
+    img = glow(img, spray(size, '吃真正的食物', F_CJK, (60, H * 0.87, W - 60, H * 0.96), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)
+    img = glitch(img, rng, 4, 18)
+    return img, PINK
+
+
+def w_state_restored(size, rng):
+    """SIGNAL RESTORED: the State's calm card when it wins a screen back (red on cream, no cyan, no pink)."""
+    W, H = size
+    img = Image.new('RGBA', size, CREAM + (255,))
+    img = over(img, rays(size, (W * 0.25, H * 0.5), 26, RED, 55))
+    d = ImageDraw.Draw(img)
+    eye(d, W * 0.25, H * 0.5, 380, 160, CREAM, RED_D, RED, INK, 10)
+    d.rectangle([W * 0.5, H * 0.14, W - 50, H * 0.86], fill=RED)
+    img = over(img, text_layer(size, 'SIGNAL', F_NARROW, (W * 0.52, H * 0.18, W - 70, H * 0.46), CREAM))
+    img = over(img, text_layer(size, 'RESTORED', F_NARROW, (W * 0.52, H * 0.46, W - 70, H * 0.7), CREAM))
+    img = over(img, text_layer(size, '訊號已恢復', F_CJK, (W * 0.54, H * 0.72, W - 80, H * 0.84), CREAM, index=CJK_TC))
+    return img, RED
+
+
+ADS_R2 = [
+    ('v-krew-food', 'Vertical', 'krew', v_krew_food, 'EAT REAL FOOD', '吃真正的食物'),
+    ('w-state-restored', 'Wide', 'state', w_state_restored, 'SIGNAL RESTORED', '訊號已恢復'),
+]
+
+
 # ---------- the set ----------
 
 ADS = [
@@ -941,21 +988,21 @@ ADS = [
 ]
 
 
-def build(only=None):
-    os.makedirs(OUT, exist_ok=True)
+def build(only=None, ads=None, out=OUT, base=1070):
+    os.makedirs(out, exist_ok=True)
     made = []
-    for i, (aid, shape, fam, fn, en, zh) in enumerate(ADS):
+    for i, (aid, shape, fam, fn, en, zh) in enumerate(ads or ADS):
         if only and aid not in only:
             continue
         size = SIZES[shape]
-        rng = np.random.default_rng(1070 + i)
+        rng = np.random.default_rng(base + i)
         img, glow_c = fn(size, rng)
         holo = shape == 'Logo'
         img = screen_finish(img, scan=0 if holo else 3, vignette=0 if holo else 0.35, bloom=0 if holo else 0.3, transparent=holo)
         if not holo:
             img = img.convert('RGB')
         name = f'ASSET-107-{aid}.png'
-        img.save(os.path.join(OUT, name), optimize=True)
+        img.save(os.path.join(out, name), optimize=True)
         made.append(dict(file=name, shape=shape, family=fam, slogan_en=en, slogan_zh=zh, glow_color=hexc(glow_c), size=list(size)))
         print(name, size)
     return made
@@ -1022,7 +1069,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--unity', action='store_true')
     ap.add_argument('--only', nargs='*')
+    ap.add_argument('--r2', action='store_true', help='build only the two r2 takeover faces to art/drafts/ASSET-107/r2/ (drafts, not canon)')
     a = ap.parse_args()
+    if a.r2:
+        build(None, ADS_R2, OUT_R2, 1170)
+        return
     made = build(set(a.only) if a.only else None)
     if not a.only:
         print(contact(made))
