@@ -392,6 +392,27 @@ namespace Hardlight.Tests
             finally { Hardlight.Runtime.Diag.DiagSettings.Overlay = overlay; Hardlight.Runtime.Diag.DiagSettings.Log = log; }
         }
 
+        // kr0 2026-12-06: the Flat Kit look is an option on the DISPLAY page; FLAT stays the default.
+        [Test]
+        public void TheShaderChips_DefaultToFlat_SaveFlatKit_AndLightThePick()
+        {
+            var L = Hardlight.Runtime.Dressing.LookProfile.ShaderKey; var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            bool had = PlayerPrefs.HasKey(L); int old = PlayerPrefs.GetInt(L, -1);
+            try
+            {
+                PlayerPrefs.DeleteKey(L);
+                var s = SettingsScreen.Create(g); s.Open(false); s.ShowPage(SettingsScreen.Page.Display);
+                Assert.AreEqual(2, s.Shaders.Length); Assert.IsTrue(s.Shaders[1].gameObject.activeInHierarchy);
+                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[0].GetComponent<Image>().color, "FLAT is lit by default");
+                s.Shaders[1].onClick.Invoke();
+                Assert.AreEqual((int)Hardlight.Runtime.Dressing.ShaderLook.FlatKit, PlayerPrefs.GetInt(L, -1));
+                Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.FlatKit, Hardlight.Runtime.Dressing.LookProfile.Shader, "applies at once");
+                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[1].GetComponent<Image>().color);
+                s.SetShader(0); Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.Flat, Hardlight.Runtime.Dressing.LookProfile.Shader);
+            }
+            finally { if (had) PlayerPrefs.SetInt(L, old); else PlayerPrefs.DeleteKey(L); Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); }
+        }
+
         [Test]
         public void TheRenderScaleChips_LightTheCurrentScale()
         {
