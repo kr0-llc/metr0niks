@@ -122,6 +122,7 @@ Not canon yet. Do not use as reference.
 | ASSET-113 | [Bell-E concept art: hero, four-view sheet, weapons callout](specs/ASSET-113-bell-e-concept.md) | review | `faction.crew` |
 | ASSET-115 | [Foundry v2 section concept art: nine areas, three fully indoor](specs/ASSET-115-foundry2-sections.md) | review | `place.the-city` `faction.government` |
 | ASSET-116 | [Intro reel plates: the dystopian city in four scenes](specs/ASSET-116-intro-reel-plates.md) | review | `place.the-city` `faction.government` `faction.megacorps` |
+| ASSET-117 | [Undercity ad-screen frames (wall screen on bracket, rooftop board on truss, mast screen with footing, corner wrap), 10 pieces](specs/ASSET-117-undercity-screen-frames.md) | drafting | `place.the-city` `faction.government` `faction.megacorps` |
 
 ## Retired
 
