@@ -33,6 +33,7 @@ namespace Hardlight.Runtime.Dressing
                 seeds[k] = KrewTakeover.Seed(s.Look); cx[k] = ctr.x; cz[k] = ctr.z;
             }
             Off();
+            gameObject.AddComponent<KrewTakeoverFeel>().Init(screens);   // the juicer's sound for it (view only)
         }
 
         void OnEnable() { Off(); }
