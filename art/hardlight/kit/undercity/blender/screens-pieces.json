@@ -1,0 +1,642 @@
+{
+ "uc_scr_corner_v": {
+  "aspect": 0.5,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    -3.8,
+    0,
+    -3.8
+   ],
+   [
+    1.2,
+    6.8,
+    1.2
+   ]
+  ],
+  "bounds1": [
+   [
+    -3.8,
+    0,
+    -3.8
+   ],
+   [
+    1,
+    6.8,
+    1
+   ]
+  ],
+  "box": [
+   [
+    -3.8,
+    0,
+    -3.8
+   ],
+   [
+    1.2,
+    6.8,
+    1.2
+   ]
+  ],
+  "budget0": 240,
+  "budget1": 48,
+  "bytes0": 12496,
+  "bytes1": 6368,
+  "depth": 5.0,
+  "faces0": 54,
+  "faces1": 19,
+  "glow_faces0": 0,
+  "glow_faces1": 0,
+  "h": 6.8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "the building's outer vertical edge at the mount's bottom",
+  "screen": [
+   3,
+   6
+  ],
+  "shape": "Vertical 1:2 (x2)",
+  "tri0": 112,
+  "tri1": 42,
+  "trim_faces0": 2,
+  "trim_faces1": 0,
+  "use": "A building corner at a junction: wing A on the +Z wall, wing B on the +X wall, a 0.6 m corner post; two separate images",
+  "w": 5.0
+ },
+ "uc_scr_corner_w": {
+  "aspect": 2.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    -6.8,
+    0,
+    -6.8
+   ],
+   [
+    1.2,
+    3.8,
+    1.2
+   ]
+  ],
+  "bounds1": [
+   [
+    -6.8,
+    0,
+    -6.8
+   ],
+   [
+    1,
+    3.8,
+    1
+   ]
+  ],
+  "box": [
+   [
+    -6.8,
+    0,
+    -6.8
+   ],
+   [
+    1.2,
+    3.8,
+    1.2
+   ]
+  ],
+  "budget0": 240,
+  "budget1": 48,
+  "bytes0": 12496,
+  "bytes1": 6368,
+  "depth": 8.0,
+  "faces0": 54,
+  "faces1": 19,
+  "glow_faces0": 0,
+  "glow_faces1": 0,
+  "h": 3.8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "the building's outer vertical edge at the mount's bottom",
+  "screen": [
+   6,
+   3
+  ],
+  "shape": "Wide 2:1 (x2)",
+  "tri0": 112,
+  "tri1": 42,
+  "trim_faces0": 2,
+  "trim_faces1": 0,
+  "use": "As the vertical corner wrap, wide wings",
+  "w": 8.0
+ },
+ "uc_scr_mast_s": {
+  "aspect": 1.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    -2.4,
+    0,
+    -0.8
+   ],
+   [
+    2.4,
+    10.4,
+    0.8
+   ]
+  ],
+  "bounds1": [
+   [
+    -2.4,
+    0,
+    -0.8
+   ],
+   [
+    2.4,
+    10.4,
+    0.8
+   ]
+  ],
+  "box": [
+   [
+    -2.4,
+    0,
+    -0.8
+   ],
+   [
+    2.4,
+    10.6,
+    0.8
+   ]
+  ],
+  "budget0": 150,
+  "budget1": 28,
+  "bytes0": 14740,
+  "bytes1": 4232,
+  "depth": 1.6,
+  "faces0": 73,
+  "faces1": 12,
+  "glow_faces0": 1,
+  "glow_faces1": 0,
+  "h": 10.6,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0, +Z toward the street",
+  "screen": [
+   4,
+   4
+  ],
+  "shape": "Square 1:1",
+  "tri0": 148,
+  "tri1": 26,
+  "trim_faces0": 5,
+  "trim_faces1": 0,
+  "use": "As the vertical mast; screen y 6..10",
+  "w": 4.8
+ },
+ "uc_scr_mast_v": {
+  "aspect": 0.5,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    -1.9,
+    0,
+    -0.8
+   ],
+   [
+    1.9,
+    12.4,
+    0.8
+   ]
+  ],
+  "bounds1": [
+   [
+    -1.9,
+    0,
+    -0.8
+   ],
+   [
+    1.9,
+    12.4,
+    0.8
+   ]
+  ],
+  "box": [
+   [
+    -1.9,
+    0,
+    -0.8
+   ],
+   [
+    1.9,
+    12.6,
+    0.8
+   ]
+  ],
+  "budget0": 170,
+  "budget1": 32,
+  "bytes0": 14744,
+  "bytes1": 4236,
+  "depth": 1.6,
+  "faces0": 73,
+  "faces1": 12,
+  "glow_faces0": 1,
+  "glow_faces1": 0,
+  "h": 12.6,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0, +Z toward the street",
+  "screen": [
+   3,
+   6
+  ],
+  "shape": "Vertical 1:2",
+  "tri0": 148,
+  "tri1": 26,
+  "trim_faces0": 5,
+  "trim_faces1": 0,
+  "use": "A kerb point: 1.6 m plinth footing with four bolt plates, 0.5 m pole with rung strip, yoke arms to the bezel, one floodlight; screen y 6..12",
+  "w": 3.8
+ },
+ "uc_scr_roof_u": {
+  "aspect": 4.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    -8.4,
+    0,
+    -1.25
+   ],
+   [
+    8.4,
+    7.9,
+    1.25
+   ]
+  ],
+  "bounds1": [
+   [
+    -8.4,
+    0,
+    -1.25
+   ],
+   [
+    8.4,
+    7.9,
+    0.7
+   ]
+  ],
+  "box": [
+   [
+    -8.5,
+    0,
+    -1.25
+   ],
+   [
+    8.5,
+    8,
+    1.25
+   ]
+  ],
+  "budget0": 240,
+  "budget1": 40,
+  "bytes0": 17640,
+  "bytes1": 5252,
+  "depth": 2.5,
+  "faces0": 90,
+  "faces1": 18,
+  "glow_faces0": 3,
+  "glow_faces1": 0,
+  "h": 8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0, +Z toward the street",
+  "screen": [
+   16,
+   4
+  ],
+  "shape": "UltraWide 4:1",
+  "tri0": 182,
+  "tri1": 38,
+  "trim_faces0": 1,
+  "trim_faces1": 0,
+  "use": "A long flat roof edge: three truss legs, catwalk, three floodlight heads; screen y 3.5..7.5",
+  "w": 17.0
+ },
+ "uc_scr_roof_w": {
+  "aspect": 2.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    -5.4,
+    0,
+    -1.25
+   ],
+   [
+    5.4,
+    8.9,
+    1.25
+   ]
+  ],
+  "bounds1": [
+   [
+    -5.4,
+    0,
+    -1.25
+   ],
+   [
+    5.4,
+    8.9,
+    0.7
+   ]
+  ],
+  "box": [
+   [
+    -5.5,
+    0,
+    -1.25
+   ],
+   [
+    5.5,
+    9,
+    1.25
+   ]
+  ],
+  "budget0": 220,
+  "budget1": 40,
+  "bytes0": 13684,
+  "bytes1": 4736,
+  "depth": 2.5,
+  "faces0": 67,
+  "faces1": 15,
+  "glow_faces0": 2,
+  "glow_faces1": 0,
+  "h": 9,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "footprint centre on y 0, +Z toward the street",
+  "screen": [
+   10,
+   5
+  ],
+  "shape": "Wide 2:1",
+  "tri0": 136,
+  "tri1": 32,
+  "trim_faces0": 1,
+  "trim_faces1": 0,
+  "use": "A flat roof edge: two truss legs with X braces, catwalk plank, two sodium floodlight heads on boom posts; screen y 3.5..8.5",
+  "w": 11.0
+ },
+ "uc_scr_wall_s": {
+  "aspect": 1.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    5.8,
+    5.8,
+    1.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    5.8,
+    5.8,
+    1.2
+   ]
+  ],
+  "box": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    5.8,
+    5.8,
+    1.4
+   ]
+  ],
+  "budget0": 110,
+  "budget1": 20,
+  "bytes0": 7884,
+  "bytes1": 3572,
+  "depth": 1.4,
+  "faces0": 33,
+  "faces1": 8,
+  "glow_faces0": 0,
+  "glow_faces1": 0,
+  "h": 5.8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "lower-left of the back box on the wall plane",
+  "screen": [
+   5,
+   5
+  ],
+  "shape": "Square 1:1",
+  "tri0": 68,
+  "tri1": 18,
+  "trim_faces0": 1,
+  "trim_faces1": 0,
+  "use": "As the vertical wall screen, two bracket plates top and bottom",
+  "w": 5.8
+ },
+ "uc_scr_wall_u": {
+  "aspect": 4.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    12.8,
+    3.8,
+    1.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    12.8,
+    3.8,
+    1.2
+   ]
+  ],
+  "box": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    12.8,
+    3.8,
+    1.4
+   ]
+  ],
+  "budget0": 130,
+  "budget1": 24,
+  "bytes0": 8060,
+  "bytes1": 3576,
+  "depth": 1.4,
+  "faces0": 34,
+  "faces1": 8,
+  "glow_faces0": 1,
+  "glow_faces1": 0,
+  "h": 3.8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "lower-left of the back box on the wall plane",
+  "screen": [
+   12,
+   3
+  ],
+  "shape": "UltraWide 4:1",
+  "tri0": 70,
+  "tri1": 18,
+  "trim_faces0": 1,
+  "trim_faces1": 0,
+  "use": "As the vertical wall screen, four bracket plates along the top, one sodium status strip on the right bezel",
+  "w": 12.8
+ },
+ "uc_scr_wall_v": {
+  "aspect": 0.5,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4.8,
+    8.8,
+    1.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4.8,
+    8.8,
+    1.2
+   ]
+  ],
+  "box": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    4.8,
+    8.8,
+    1.4
+   ]
+  ],
+  "budget0": 110,
+  "budget1": 20,
+  "bytes0": 7884,
+  "bytes1": 3572,
+  "depth": 1.4,
+  "faces0": 33,
+  "faces1": 8,
+  "glow_faces0": 0,
+  "glow_faces1": 0,
+  "h": 8.8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "lower-left of the back box on the wall plane",
+  "screen": [
+   4,
+   8
+  ],
+  "shape": "Vertical 1:2",
+  "tri0": 68,
+  "tri1": 18,
+  "trim_faces0": 1,
+  "trim_faces1": 0,
+  "use": "A wall plane 8 to 14 m up: slab back box, bezel, two bracket plates at the top and two at the bottom, the red inspection band along the bottom bezel",
+  "w": 4.8
+ },
+ "uc_scr_wall_w": {
+  "aspect": 2.0,
+  "asset": "ASSET-117",
+  "bounds0": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8.8,
+    4.8,
+    1.4
+   ]
+  ],
+  "bounds1": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8.8,
+    4.8,
+    1.2
+   ]
+  ],
+  "box": [
+   [
+    0,
+    0,
+    0
+   ],
+   [
+    8.8,
+    4.8,
+    1.4
+   ]
+  ],
+  "budget0": 110,
+  "budget1": 20,
+  "bytes0": 7192,
+  "bytes1": 3572,
+  "depth": 1.4,
+  "faces0": 29,
+  "faces1": 8,
+  "glow_faces0": 0,
+  "glow_faces1": 0,
+  "h": 4.8,
+  "kind": "screen",
+  "pending_id": true,
+  "pivot": "lower-left of the back box on the wall plane",
+  "screen": [
+   8,
+   4
+  ],
+  "shape": "Wide 2:1",
+  "tri0": 60,
+  "tri1": 18,
+  "trim_faces0": 1,
+  "trim_faces1": 0,
+  "use": "As the vertical wall screen, three bracket plates along the top",
+  "w": 8.8
+ }
+}

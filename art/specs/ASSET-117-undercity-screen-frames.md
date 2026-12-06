@@ -2,7 +2,7 @@
 id: ASSET-117
 name: Undercity ad-screen frames (wall screen on bracket, rooftop board on truss, mast screen with footing, corner wrap), 10 pieces
 category: level
-status: drafting
+status: review
 owner: art-director
 lore_ids: [place.the-city, faction.government, faction.megacorps]
 target: mesh
@@ -81,7 +81,7 @@ Placement code owns the yaw, the snap and the wall, roof and kerb queries; this 
 - Triangles per LOD0 / LOD1 as in the table; clutter-like LOD rule: all ten pieces ship a LOD1 silhouette (box, bezel, truss or pole, no brackets, no floodlight, no catwalk), since every piece is over 1.2 m.
 - **Total GLB size for all 20 files at most +0.3 MB** (300 000 bytes). Faces own their vertices, so expect about 100 bytes per triangle: roughly 0.19 MB. The build script sums the 20 file sizes and fails if the total is over 300 000 bytes.
 - No Neon Ads pack mesh, texture or screenshot is a source. Frame shapes come from the plain forms above.
-- Files: `art/drafts/ASSET-117/meshes/screens/<id>-lod0.glb` and `-lod1.glb`; measured table `art/hardlight/kit/undercity/blender/screens-pieces.json`; preview sheet `art/drafts/ASSET-117/r1/screens-sheet.png`.
+- Files: `art/drafts/ASSET-117/meshes/screens/<id>-lod0.glb` and `-lod1.glb`; measured table `art/hardlight/kit/undercity/blender/screens-pieces.json`; preview sheet `art/drafts/ASSET-117/r1/screens-sheet.jpg`.
 
 ## Prompt
 
@@ -104,6 +104,7 @@ None (no model run). The recipe is the build script and the tables above; the bu
 
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
+| r1 | 2026-12-05 | Blender 5.3 script (`build_screens.py`, `preview_screens.py`) | 10 pieces x 2 LODs: `art/drafts/ASSET-117/meshes/screens/<id>-lod<n>.glb` (162 304 bytes in all 20); table `art/hardlight/kit/undercity/blender/screens-pieces.json`; sheet `art/drafts/ASSET-117/r1/screens-sheet.jpg` | 0 | Built, all inside budget, second build byte-identical. Tris LOD0 / LOD1: wall_v 68 / 18, wall_w 60 / 18, wall_u 70 / 18, wall_s 68 / 18, roof_w 136 / 32, roof_u 182 / 38, mast_v 148 / 26, mast_s 148 / 26, corner_v 112 / 42, corner_w 112 / 42. Screen nodes 2 tris, uv 0..1, exact aspect (checked from the GLBs). Notes for kr0: (1) mast boxes are 3.8 and 4.8 wide, not 3.6 and 4.6 in the table, since the 0.4 m bezel on a 3 and 4 m screen needs it; (2) mast screens follow the table (screen y 6..12 / 6..10), so the bottom bezel is at 5.6, not 6; (3) LOD1 has no reveals, so its screen sits flush with the bezel front (0.6 m forward of LOD0); (4) preview faces are ASSET-107 canon State and megacorp images on the quads, not in the GLBs; (5) at the chase camera the upper part of a screen 8 to 14 m up on a wall over about 30 m away is cropped by the frame. Dropped earlier in the run: LOD1 magenta back faces (open sides), fixed before the sheet. |
 
 ## kr0's marks
 
