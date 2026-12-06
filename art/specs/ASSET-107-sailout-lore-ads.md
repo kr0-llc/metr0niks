@@ -44,6 +44,7 @@ Slogans: State lines from `SignWords.cs` (UNITY IS MANDATORY, THE STATE LOVES YO
 | Run | Date | Tool / model | Asset ids | Credits | Result |
 | --- | --- | --- | --- | --- | --- |
 | r1 | 2026-11-30 | hand, `tools/sailout-ads/make_ads.py` (PIL, numpy) | none | 0 | 24 images (8 Vertical, 6 Wide, 4 UltraWide, 4 Square, 2 Logo): State 11, megacorp 8, Krew 3, plus 2 Logo holograms (one State eye, one Nutrient+). Drafts `art/drafts/ASSET-107/r1/`, contact sheet `ASSET-107-r1-contact.jpg`, review page `art/reviews/ASSET-107-r1.html`, game copy `unity/Assets/SailOut/Ads/`. Self-check fixes before review: Krew letters were lost under glitch and drips (now clean heavy letters, light glitch); the queue first stacked into a tower (now a snaking line, far to near); the first labour poster's stepped tower read like a real landmark (now the canon a-labor-tower crop). |
+| r2 (planned) | 2026-12-06 | hand, `tools/sailout-ads/make_ads.py` | none | 0 | For Hardlight's Krew screens takeover (GDD-D269, BOARD plan "Undercity ads takeover, slice 1"): `v-krew-food` (Krew, EAT REAL FOOD 吃真正的食物, a defaced Nutrient+ pack; LORE-D15) and `v-state-restored` (State card, SIGNAL RESTORED 訊號已恢復). Drafts to `art/drafts/ASSET-107/r2/`, then the Review Desk; Chinese lines need a native reader. |
 
 ## kr0's marks
 
