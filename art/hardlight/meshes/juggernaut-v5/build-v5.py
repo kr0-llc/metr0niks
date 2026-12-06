@@ -1,9 +1,15 @@
 # Robot V5 -> one GLB: one skinned mesh, 19 clips. Each rigid part gets its own root bone PART_<name>; every clip is baked
 # per frame from the clip file's evaluated scene (part world matrices; the original bones for the skinned hands).
-import bpy, sys, os, glob, re
+import bpy, sys, os, glob, re, hashlib
 from mathutils import Matrix, Vector
 args = sys.argv[sys.argv.index('--')+1:]
 src, out = args[0], args[1]
+extra = args[2:]   # later clip files from another Maya export (the 2026-12-04 Idle): clean names, no namespace, own bind
+NS = 'Juggernaut_V3_Gorilla_Rig_v009_ElbowHinges:'
+def ns_name(n):    # the name our rig has: namespaced, cut to Blender's 63 characters the way the importer cuts (55 + _ + sha1[:7])
+    f = NS + re.sub(r'\.\d{3}$', '', n)
+    return f if len(f) <= 63 else f[:55] + '_' + hashlib.sha1(f.encode()).hexdigest()[:7]
+FOLLOW = {'JUG_L_HipBall_GEO': 'JUG_L_Thigh_GEO', 'JUG_R_HipBall_GEO': 'JUG_R_Thigh_GEO'}   # parts a clip lacks ride on these
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def short(n): return re.sub(r'\.\d{3}$', '', n.split(':')[-1])
 bpy.ops.import_scene.gltf(filepath=os.path.join(src, 'Juggernaut_V3.glb'))
@@ -74,12 +80,14 @@ arm.name = 'JuggernautV5'
 rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
 parent = {b.name: (b.parent.name if b.parent else None) for b in arm.data.bones}
 mine_before = set(bpy.data.objects)
-def bake(clipfile, clip):
+def bake(clipfile, clip, foreign=False):
     b_obj = set(bpy.data.objects); b_act = set(bpy.data.actions); b_mesh = set(bpy.data.meshes); b_mat = set(bpy.data.materials); b_img = set(bpy.data.images)
     bpy.ops.import_scene.gltf(filepath=clipfile)
     new = [o for o in bpy.data.objects if o not in b_obj]
     carm = [o for o in new if o.type == 'ARMATURE'][0]
-    parts = {short(o.name): o for o in new if o.type == 'MESH' and short(o.name) in rest_world}
+    pname = (lambda n: short(ns_name(n))) if foreign else short
+    bname = ns_name if foreign else (lambda n: n)
+    parts = {pname(o.name): o for o in new if o.type == 'MESH' and pname(o.name) in rest_world}
     act0 = [a for a in bpy.data.actions if a not in b_act][0]
     f0, f1 = int(round(act0.frame_range[0])), int(round(act0.frame_range[1]))
     frames = list(range(f0, f1 + 1))
@@ -89,10 +97,17 @@ def bake(clipfile, clip):
         sc.frame_set(f)
         target = {}
         for pb in carm.pose.bones:
-            if pb.name in rest: target[pb.name] = AWi @ carm.matrix_world @ pb.matrix
+            n = bname(pb.name)
+            if n not in rest: continue
+            if foreign:   # its bind differs on 20 joints: keep the skin transform (pose @ bind^-1), put it on our bind
+                target[n] = AWi @ carm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ rest[n]
+            else: target[n] = AWi @ carm.matrix_world @ pb.matrix
         for n, o in parts.items():
             bn = 'PART_' + n
             target[bn] = AWi @ o.matrix_world @ rest_world[n].inverted() @ AW @ rest[bn]
+        for n, f_ in FOLLOW.items():
+            if n in rest_world and n not in parts and f_ in parts:
+                target['PART_' + n] = target['PART_' + f_] @ rest['PART_' + f_].inverted() @ rest['PART_' + n]
         for bn, R in rest.items():
             T = target.get(bn)
             if T is None: data[bn].append(Matrix.Identity(4)); continue
@@ -100,7 +115,7 @@ def bake(clipfile, clip):
             if p is None or p not in target: basis = R.inverted() @ T
             else: basis = (rest[p].inverted() @ R).inverted() @ (target[p].inverted() @ T)
             data[bn].append(basis)
-    missing = [n for n in rest_world if n not in parts]
+    missing = [n for n in rest_world if n not in parts and n not in FOLLOW]
     for o in new: bpy.data.objects.remove(o, do_unlink=True)
     for d, b in ((bpy.data.actions, b_act), (bpy.data.meshes, b_mesh), (bpy.data.materials, b_mat), (bpy.data.images, b_img)):
         for x in [x for x in d if x not in b]: d.remove(x)
@@ -129,6 +144,9 @@ for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
 acts = []
 for f in sorted(glob.glob(os.path.join(src, 'clips', 'Juggernaut_V3_*_Maya.glb'))):
     acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')]))
+for f in extra:
+    acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')], foreign=True))
+acts.sort(key=lambda a: a.name)
 arm.animation_data.action = None
 for a in acts:
     t = arm.animation_data.nla_tracks.new(); t.name = a.name

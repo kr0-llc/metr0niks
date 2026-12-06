@@ -7,7 +7,7 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime
 {
     // The Juggernaut Robot V5 (GDD-D268, kr0 2026-12-05: "change juggernaut to not have a bigger arm. We want the skull ... put the weak point there"):
-    // the modeler's skinned robot (art/hardlight/meshes/juggernaut-v5, 78 bones, 19 clips at 24 fps, in place, T-pose bind) at the sim's height, played by a
+    // the modeler's skinned robot (art/hardlight/meshes/juggernaut-v5, 78 bones, 20 clips at 24 fps, in place, T-pose bind) at the sim's height, played by a
     // PlayableGraph (no AnimatorController asset, no root motion: the sim owns the position) from the boss's sim state. View only: it reads Enemy and
     // never writes a rule. BossView owns it (BossView.V5, dev `jug v5|r12`) and hangs the weak point, the phase vents and the shield stand-in on the chest plate's part bone (PART_JUG_CoreMoun_9031467).
     //
@@ -16,7 +16,7 @@ namespace Hardlight.Runtime
     //   Stag > 0 (a Perfect's stagger)          Stagger 0..1        over HlTune.StaggerTime
     //   Dropping (the landing from the sky)     Jump 0.55, held     the top of the jump while it falls
     //   just landed (JuggernautPose Clocks.Land) Land 0..1          over LandHold + LandSettle ticks (0.75 s)
-    //   Hunt, standing (< IdleBelow m/s)        Walk frame 0, held  GAP: no Idle clip; a held frame with a slow breathing bob (IdleBob)
+    //   Hunt, standing (< IdleBelow m/s)        Idle loop           the modeler's Idle (4 s, delivered 2026-12-04); a build without it holds Walk frame 0 with a slow bob (IdleBob)
     //   Hunt, walking                           Walk loop           playback x speed / WalkRef (6.0 m/s = the clip's own pace), 0.5 to 1.8
     //   Hunt, galloping (>= RunFrom m/s)        Run loop            playback x speed / RunRef (8.4 m/s), 0.5 to 1.8
     //   Hunt + ShoulderT (the bash's tell)      ShoulderBash 0..0.6 over HlRoster.ShoulderTell (the bash lands at its end)
@@ -42,13 +42,13 @@ namespace Hardlight.Runtime
     //   Jump (the leap's crouch, T > LeapAir)   Jump 0..0.4         over HlRoster.LeapTell
     //   Jump (in the air)                       Jump 0.4..1         over HlRoster.LeapAir
     //   Recover after a leap                    Land 0..1           over HlRoster.LeapRecover
-    //   anything else                           Walk frame 0, held  (the idle hold)
+    //   anything else                           Idle loop           (the idle)
     // Unused clips: Death (the view goes with the enemy on the tick it dies and a wreck stands in: a corpse view would need its own piece),
-    // HeavyPunch and LightPunch (no sim move: the boss has no punch). Gaps: Idle, the knuckle plant's dust, shield plates, opening vents.
+    // HeavyPunch and LightPunch (no sim move: the boss has no punch). Gaps: the knuckle plant's dust, shield plates, opening vents.
     public sealed class JuggernautV5View
     {
-        public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk }
-        public const int ClipCount = 19;
+        public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk, Idle }
+        public const int ClipCount = 20;
         public const float ModelHeight = 1.423f;                                  // the model's height in its own units (soles at 0)
         public static readonly Vector3 SkullModel = new Vector3(0f, 1.125f, -0.276f);   // the back skull, the weak point: the centre of the white skull painted on the back plate (model space, rest pose; its surface faces -Z)
         public static readonly Vector3 ChestFrontModel = new Vector3(0f, 1.00f, 0.42f); // in front of the chest: the block's stand-in plates hang here
@@ -63,6 +63,8 @@ namespace Hardlight.Runtime
             public Clip Clip; public float U; public bool Loop; public float Rate; public bool Idle;
             public override string ToString() => Loop ? $"{Clip} loop x{Rate:0.00}" : $"{Clip} {U:0.00}" + (Idle ? " (idle hold)" : "");
         }
+        /// Standing still: the Idle loop at its own pace (Show falls back to the held Walk frame and the bob when the build has no Idle).
+        static Pick IdleLoop() => new Pick { Clip = Clip.Idle, Loop = true, Rate = 1f, Idle = true };
 
         static Pick Seg(Clip c, float a, float b, float t, float total) => new Pick { Clip = c, U = Mathf.Lerp(a, b, total > 0f ? Mathf.Clamp01(1f - t / total) : 1f) };
         static Pick Hold(Clip c, float u, bool idle = false) => new Pick { Clip = c, U = u, Idle = idle };
@@ -84,7 +86,7 @@ namespace Hardlight.Runtime
                     if (c.Drop != JuggernautPose.Never) return Seg(Clip.CoreOpen, 0f, 1f, HlRoster.CoreTime - c.Drop / (float)JuggernautPose.Hz, HlRoster.CoreTime);
                     if (c.Land != JuggernautPose.Never && c.Land < JuggernautPose.LandHold + JuggernautPose.LandSettle && speed < IdleBelow)
                         return Seg(Clip.Land, 0f, 1f, (JuggernautPose.LandHold + JuggernautPose.LandSettle - c.Land) / (float)JuggernautPose.Hz, (JuggernautPose.LandHold + JuggernautPose.LandSettle) / (float)JuggernautPose.Hz);
-                    if (speed < IdleBelow) return Hold(Clip.Walk, IdleU, true);
+                    if (speed < IdleBelow) return IdleLoop();
                     return speed >= RunFrom ? LoopOf(Clip.Run, speed, RunRef) : LoopOf(Clip.Walk, speed, WalkRef);
                 case EState.Tell: return Seg(Clip.Charge, 0f, 0.45f, e.T, HlRoster.BossTell);
                 case EState.Charge: return LoopOf(Clip.Run, Mathf.Max(speed, JuggernautPose.ChargeRef), RunRef);
@@ -115,9 +117,9 @@ namespace Hardlight.Runtime
                             return released ? Seg(Clip.GrabThrow, 0.7f, 1f, e.T, HlRoster.ThrowRecover) : Seg(Clip.Stagger, 0f, 1f, e.T, HlRoster.GripRecover);
                     }
                     if (c.SlamRecover) return Seg(Clip.PillarSlam, 0.6f, 1f, e.T, 2f * HlRoster.BossRecover);   // a view built mid-Recover has no prev
-                    return Hold(Clip.Walk, IdleU, true);
+                    return IdleLoop();
             }
-            return Hold(Clip.Walk, IdleU, true);
+            return IdleLoop();
         }
 
         // ---- the loaded model
@@ -321,7 +323,7 @@ namespace Hardlight.Runtime
             if (HandL == null || HandR == null || clips[(int)Clip.GrabThrow] == null) return;
             Show(Hold(Clip.GrabThrow, 0.45f), true);
             Grip = HandL.position.y > HandR.position.y ? HandL : HandR;
-            Show(Hold(Clip.Walk, IdleU, true), true);
+            Show(IdleLoop(), true);
         }
 
         public float Length(Clip c) => clips[(int)c] != null ? clips[(int)c].length : 0f;
@@ -335,10 +337,10 @@ namespace Hardlight.Runtime
             lastOff = e.Off;
             var pick = Choose(e, prev, released, offTotal);
             Current = pick;
-            Show(pick, false, dt);
-            // the idle bob (a held frame breathes), and the skull lens and vents (metres)
+            var shown = Show(pick, false, dt);
+            // the idle bob (only the held Walk frame of a build without the Idle clip breathes), and the skull lens and vents (metres)
             bobT += dt;
-            float bob = pick.Idle ? IdleBobM * Mathf.Sin(bobT * IdleBobHz * 2f * Mathf.PI) : 0f;
+            float bob = shown.Idle && !shown.Loop ? IdleBobM * Mathf.Sin(bobT * IdleBobHz * 2f * Mathf.PI) : 0f;
             Model.transform.localPosition = new Vector3(0f, bob / Mathf.Max(1e-6f, MetresPerUnit), 0f);
             Skull.localScale = Vector3.one * (Mathf.Lerp(SkullShutM, SkullOpenM + SkullPulseM * pulse, open) / chestScale);
             for (int i = 0; i < ventBars.Length; i++)
@@ -351,12 +353,13 @@ namespace Hardlight.Runtime
 
         public void SetPhase(int phase) { for (int i = 0; i < 3; i++) if (Vents[i] != null) Vents[i].SetActive(i == Mathf.Clamp(phase, 1, 3) - 1); }
 
-        // Weights toward the picked clip over Fade seconds (snap: at once), its time from the pick, then one manual evaluation.
-        void Show(Pick pick, bool snap, float dt = 0f)
+        // Weights toward the picked clip over Fade seconds (snap: at once), its time from the pick, then one manual evaluation. Returns what it showed
+        // (a missing clip shows the held Walk frame).
+        Pick Show(Pick pick, bool snap, float dt = 0f)
         {
-            if (!graph.IsValid()) return;
+            if (!graph.IsValid()) return pick;
             int cur = (int)pick.Clip;
-            if (clips[cur] == null) { cur = (int)Clip.Walk; if (clips[cur] == null) return; pick = Hold(Clip.Walk, IdleU, true); }
+            if (clips[cur] == null) { cur = (int)Clip.Walk; pick = Hold(Clip.Walk, IdleU, true); if (clips[cur] == null) return pick; }
             float len = clips[cur].length;
             if (pick.Loop)
             {
@@ -374,6 +377,7 @@ namespace Hardlight.Runtime
             }
             for (int i = 0; i < ClipCount; i++) if (clips[i] != null) mixer.SetInputWeight(i, sum > 0f ? weights[i] / sum : (i == cur ? 1f : 0f));
             graph.Evaluate(0f);
+            return pick;
         }
 
         /// The weight the mixer gives a clip now (tests).

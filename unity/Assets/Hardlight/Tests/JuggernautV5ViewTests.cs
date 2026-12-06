@@ -6,7 +6,7 @@ using Clip = Hardlight.Runtime.JuggernautV5View.Clip;
 
 namespace Hardlight.Tests
 {
-    // GDD-D268 (kr0 2026-12-05): the Juggernaut Robot V5 in BossView. A view test (Unity tier, never the sim tier): the model loads with its 19 clips,
+    // GDD-D268 (kr0 2026-12-05): the Juggernaut Robot V5 in BossView. A view test (Unity tier, never the sim tier): the model loads with its 20 clips,
     // stands at the sim's height, carries the weak point on its back skull, and plays the clip the move table picks. One rule per test.
     public class JuggernautV5ViewTests
     {
@@ -35,7 +35,7 @@ namespace Hardlight.Tests
         static void Run(BossView b, int frames, float t0 = 0f) { for (int i = 0; i < frames; i++) b.Animate(1f / 60f, t0 + i / 60f); }
 
         [Test]
-        public void TheModel_LoadsWithAll19Clips_AndShowsByDefault()
+        public void TheModel_LoadsWithAll20Clips_AndShowsByDefault()
         {
             var b = MakeBoss(Boss());
             Assert.IsTrue(b.V5Showing, "v5 is the default body");
@@ -107,6 +107,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Standing_PlaysTheIdleClip_WithNoBob()
+        {
+            var b = MakeBoss(Boss()); Run(b, 30);
+            Assert.AreEqual(1f, b.V5View.Weight(Clip.Idle), 1e-3f, "the delivered Idle has the mixer");
+            Assert.AreEqual(0f, b.V5View.Model.transform.localPosition.y, 1e-6f, "the held-frame bob is only for a build without the Idle");
+        }
+
+        [Test]
         public void TheR12Switch_ShowsTheTripoBodyAgain()
         {
             var b = MakeBoss(Boss());
@@ -135,7 +143,7 @@ namespace Hardlight.Tests
 
         static JuggernautV5View.Pick Pick(Enemy e, EState prev = EState.Hunt, bool released = false, float off = 0f) => JuggernautV5View.Choose(e, prev, released, off);
 
-        [Test] public void Standing_HoldsTheIdleFrame() { var p = Pick(Boss()); Assert.AreEqual(Clip.Walk, p.Clip); Assert.IsTrue(p.Idle); Assert.IsFalse(p.Loop); }
+        [Test] public void Standing_LoopsTheIdle_AtItsOwnPace() { var p = Pick(Boss()); Assert.AreEqual(Clip.Idle, p.Clip); Assert.IsTrue(p.Idle); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
         [Test] public void Walking_LoopsTheWalk_AtTheSimsPace() { var e = Boss(); e.Vz = JuggernautV5View.WalkRef; var p = Pick(e); Assert.AreEqual(Clip.Walk, p.Clip); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
         [Test] public void Galloping_LoopsTheRun() { var e = Boss(); e.Vz = 8.1f; Assert.AreEqual(Clip.Run, Pick(e).Clip); }
         [Test] public void TheChargesTell_PlaysTheChargeClip() { var e = Boss(); e.State = EState.Tell; e.T = HlRoster.BossTell; Assert.AreEqual(Clip.Charge, Pick(e).Clip); }

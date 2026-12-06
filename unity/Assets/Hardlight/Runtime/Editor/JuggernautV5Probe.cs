@@ -46,6 +46,7 @@ namespace Hardlight.Runtime
                     ("block-ricochet", x => { x.State = EState.Block; x.Guard = true; x.Ricochet = true; x.T = HlRoster.BlockHold * 0.5f; }, 30, 20f, 0.55f),
                     ("grab", x => { x.State = EState.Grab; x.Guard = false; x.Ricochet = false; x.T = HlRoster.GrabTime * 0.2f; }, 30, 40f, 0.55f),
                     ("idle-front", x => { x.State = EState.Hunt; x.Vz = 0f; x.Guard = false; x.T = 0f; }, 30, 10f, 0.5f),
+                    ("idle-side", x => { x.State = EState.Hunt; x.Vz = 0f; x.Guard = false; x.T = 0f; }, 100, 80f, 0.5f),   // 2 s further into the Idle loop, the feet in profile
                     ("core-open-back", x => { x.State = EState.Hunt; x.T = 0f; x.Weak = 2.5f; }, 40, 160f, 0.7f),
                 };
                 cam.targetTexture = rt; cam.transform.position = root.transform.position + new Vector3(0f, H * 0.6f, H * 2.6f); cam.transform.LookAt(root.transform.position + Vector3.up * H * 0.5f); cam.Render();   // a warm-up frame: the first render after the build drew the body unshaded grey
