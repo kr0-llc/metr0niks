@@ -23,10 +23,12 @@ namespace Hardlight.Runtime.Dressing
         public const float Spacing = 30f, Window = 3f, Height = 14f, ArmLow = 11f, KerbIn = 3f;
         /// The mesh's own frame (turned so local -z points into the street): the footing's street-side and far edges behind the base point, the lamp head's height and
         /// how far in front of the base point it hangs, the arm tip's reach and the footing's half width along the street.
+        /// VC1, VC2 (visual-critic 2026-12-06): the footing keeps this far beyond the painted carriageway edge (the street view's Lane cells, the avenue band's edge) and CrossingPad from any zebra crossing.
+        public const float PaintClear = 1.5f, CrossingPad = 2f;
         public const float FootFront = 0.6f, FootBack = 2.95f, HeadY = 13.4f, HeadStreet = 2.67f, ArmReach = 2.95f, FootHalf = 1.4f;
         public static readonly string[] LineNames = { "avenue", "x440", "approach" };
 
-        struct Line { public bool AlongZ; public int S0, S1, KerbA, KerbB, DirA, DirB; public List<int> Avoid; }   // Avoid: lo, hi pairs along the street (a crossing's carriageway: no pole in it)
+        struct Line { public bool AlongZ; public int S0, S1, DirA, DirB; public float KerbA, KerbB; public List<int> Avoid; }   // Avoid: lo, hi pairs along the street (a crossing's carriageway: no pole in it)
         struct Spot { public bool Ok; public int X, Y, Z, Chunk; public Vector3 At; }   // At: the mast's base centre (its pole is PoleOut behind it)
 
         static System.WeakReference<District> cacheFor; static List<LightMast> cache;   // weak: the finished raid's grid is not kept alive
@@ -39,15 +41,16 @@ namespace Hardlight.Runtime.Dressing
             var lines = Lines(lv, g);
             var ins = Billboards.InsertPoint(lv);
             Vector3 ext = lv.Extract != null ? new Vector3(lv.Extract[0] + 0.5f, lv.Extract[1], lv.Extract[2] + 0.5f) : new Vector3(-999, 0, -999);
-            float extR = lv.ExtractR + 3f; var rings = Rings(lv); 
+            float extR = lv.ExtractR + 3f; var rings = Rings(lv);
+            var floor = UndercityFloor.Lay(d); var zones = CrossingZones(floor, lv);
             for (int li = 0; li < lines.Count; li++)
             {
                 var L = lines[li];
                 for (int k = 0; k < 2; k++)
                 {
-                    int dir = k == 0 ? L.DirA : L.DirB, kerb = k == 0 ? L.KerbA : L.KerbB;
+                    int dir = k == 0 ? L.DirA : L.DirB; float kerb = k == 0 ? L.KerbA : L.KerbB;
                     var spots = new Dictionary<int, Spot>();
-                    for (int a = L.S0 - (int)Window; a <= L.S1 + (int)Window; a++) spots[a] = Find(d, g, ins, ext, extR, rings, L, a, dir, kerb);
+                    for (int a = L.S0 - (int)Window; a <= L.S1 + (int)Window; a++) spots[a] = Find(d, g, ins, ext, extR, rings, floor, zones, L, a, dir, kerb);
                     int bestPh = 0, bestN = -1;
                     for (int ph = 0; ph < (int)Spacing; ph++)
                     {
@@ -75,14 +78,14 @@ namespace Hardlight.Runtime.Dressing
         {
             var l = new List<Line>(); int St = RaidGen.St;
             var cross = new List<int>(); if (lv.Streets != null) foreach (int sz in lv.Streets) { cross.Add(sz); cross.Add(sz + St); }   // the east-west streets' z ranges
-            if (lv.AvB - lv.AvA >= 20) l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = lv.AvA, KerbB = lv.AvB,   // the avenue band is all lane (the ramp lanes and the deck's): the footing stands in the lot beside it, at the wall foot
+            if (lv.AvB - lv.AvA >= 20) l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = lv.AvA - PaintClear, KerbB = lv.AvB + PaintClear,   // the avenue band is all lane (the ramp lanes and the deck's): the footing stands in the lot beside it, PaintClear beyond the band's edge
                 DirA = 0, DirB = 1, Avoid = cross });
             if (lv.MapName != null && lv.PodX - lv.AvB >= 60)
             {
                 int hc = ((lv.AvB + lv.PodX) / 2 - St / 2) & ~3;
-                l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = hc + 2, KerbB = hc + St - 2,   // the lane starts 2 m in from each edge of a 20 m street
+                l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = hc + 2 - PaintClear, KerbB = hc + St - 2 + PaintClear,   // the painted lane starts 2 m in from each edge of a 20 m street
                      DirA = 0, DirB = 1, Avoid = cross });
-                if (lv.StairSt > 0) l.Add(new Line { AlongZ = false, S0 = lv.AvB + 4, S1 = lv.PodX - 6, KerbA = lv.StairSt + 2, KerbB = lv.StairSt + St - 2, DirA = 2, DirB = 3, Avoid = new List<int> { hc, hc + St } });
+                if (lv.StairSt > 0) l.Add(new Line { AlongZ = false, S0 = lv.AvB + 4, S1 = lv.PodX - 6, KerbA = lv.StairSt + 2 - PaintClear, KerbB = lv.StairSt + St - 2 + PaintClear, DirA = 2, DirB = 3, Avoid = new List<int> { hc, hc + St } });
             }
             return l;
         }
@@ -97,6 +100,21 @@ namespace Hardlight.Runtime.Dressing
                     if (spots.TryGetValue(s + sg * o, out sp) && sp.Ok) return true;
                 }
             sp = default; return false;
+        }
+
+        /// True when (x, z) is over a painted carriageway cell of the street view (UndercityFloor Lane).
+        public static bool InLane(UndercityFloor.Plan f, float x, float z)
+        {
+            int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
+            return ix >= 0 && iz >= 0 && ix < f.W && iz < f.D && f.Kind[iz * f.W + ix] == UndercityFloor.Cell.Lane;
+        }
+
+        /// Every zebra crossing's footprint grown by CrossingPad (x, z, width, depth as a Rect with y = z).
+        public static List<Rect> CrossingZones(UndercityFloor.Plan floor, RaidLevel lv)
+        {
+            var l = new List<Rect>();
+            foreach (var r in UndercityFloor.Mark(floor, lv).Zones) l.Add(new Rect(r.x - CrossingPad, r.y - CrossingPad, r.width + 2f * CrossingPad, r.height + 2f * CrossingPad));
+            return l;
         }
 
         // Rings a mast keeps out of: x, z, radius. Relays (splice reach + 5 m), vaults (8 m) and the Liberation zone (its radius + 2 m).
@@ -117,11 +135,11 @@ namespace Hardlight.Runtime.Dressing
 
         // A foot on the kerb at this coordinate along the street: `kerb` is the footing's street-side edge. Floor under the footing, 14 m of open air over the footprint
         // (the footing's width and the whole arm, sampled every metre), the insertion, the extraction ring and the keep-out rings clear, no street crossing.
-        static Spot Find(District d, VoxelGrid g, Vector3 ins, Vector3 ext, float extR, List<Vector3> rings, Line L, int a, int dir, int kerb)
+        static Spot Find(District d, VoxelGrid g, Vector3 ins, Vector3 ext, float extR, List<Vector3> rings, UndercityFloor.Plan floor, List<Rect> zones, Line L, int a, int dir, float kerb)
         {
             if (L.Avoid != null) for (int i = 0; i + 1 < L.Avoid.Count; i += 2) if (a >= L.Avoid[i] - 1 && a <= L.Avoid[i + 1] + 1) return default;
             var n = new Vector3(Dx[dir], 0, Dz[dir]); var t = new Vector3(-n.z, 0, n.x);
-            var pos = (L.AlongZ ? new Vector3(kerb, 1f, a + 0.5f) : new Vector3(a + 0.5f, 1f, kerb)) + n * FootFront;
+            var pos = (L.AlongZ ? new Vector3(kerb, 1f, a + 0.5f) : new Vector3(a + 0.5f, 1f, kerb)) + n * FootFront;   // kerb: the footing's street-side edge
             var foot = pos - n * ((FootFront + FootBack) * 0.5f);
             if ((pos - ins).sqrMagnitude < 12f * 12f) return default;
             var e = pos - ext; e.y = 0; if (e.magnitude < extR) return default;
@@ -131,6 +149,12 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var q = pos + t * s + n * o; int qx = Mathf.FloorToInt(q.x), qz = Mathf.FloorToInt(q.z);
                     if (!g.InBounds(qx, 0, qz)) return default;
+                    foreach (var zr in zones) if (zr.Contains(new Vector2(q.x, q.z))) return default;   // VC1: no footing on or within CrossingPad of a zebra crossing
+                    if (o <= -FootFront)
+                    {   // VC2: the footing's street side stays PaintClear off the painted lane (the street view's Lane cells)
+                        var pq = q + n * PaintClear * 0.97f; if (InLane(floor, pq.x, pq.z)) return default;
+                        if (InLane(floor, q.x, q.z)) return default;
+                    }
                     if (o <= -FootFront && g.Get(qx, 0, qz) == 0) return default;   // the footing stands on floor
                     for (int y = 1; y <= (int)Height; y++) if (g.Get(qx, y, qz) != 0) return default;
                 }

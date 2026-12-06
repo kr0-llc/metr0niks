@@ -41,6 +41,9 @@ namespace Hardlight.Runtime.Dressing
         /// The GLB a prop draws: the row's, or for a wreck its variant's.
         public static string RefOf(in StreetProp p) => p.Kind == StreetPropKind.Wreck ? Wrecks[p.Variant % Wrecks.Length].Ref : Row(p.Kind).Ref;
 
+        /// VC3, VC4: the mast's base colour on the GLB's texture: the State gunmetal of the deck columns (UndercityState.Gunmetal), no new material.
+        public static Color MastTint => HlPalette.Hex(UndercityState.Gunmetal);
+
         public static PropRow Row(StreetPropKind k) { foreach (var r in Rows) if (r.Kind == k) return r; return default; }
     }
 
@@ -502,7 +505,7 @@ namespace Hardlight.Runtime.Dressing
             a = glbAssets[i] = new TripoAsset { Name = name, Mesh = mesh, Tex = tex, HadTexture = tex != null };
             m = glbMats[i] = TripoKit.MakeMaterial(a, Hardlight.InkKit.Ink.Orange);
             var tint = k == StreetPropKind.Vending || k == StreetPropKind.Kiosk ? PlazaKitTable.MegacorpTint : Color.white;
-            m.SetColor("_BaseColor", new Color(1.2f * tint.r, 1.2f * tint.g, 1.2f * tint.b, 1f));
+            m.SetColor("_BaseColor", k == StreetPropKind.Mast ? StreetPropKit.MastTint : new Color(1.2f * tint.r, 1.2f * tint.g, 1.2f * tint.b, 1f));   // VC4: the mast wears the deck columns' gunmetal, not near-white
             m.SetFloat("_HatchDensity", 0.7f);
             return true;
         }

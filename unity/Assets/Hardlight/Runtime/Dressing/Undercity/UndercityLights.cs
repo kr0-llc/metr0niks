@@ -32,12 +32,16 @@ namespace Hardlight.Runtime.Dressing
         }
 
         // ---------------------------------------------------------------- L1
+        /// VC3: the mast's pool centre: under the lamp head and PoolIn further into the street, so the bright core falls on the road and never on the footing plate.
+        public const float PoolIn = 3f;
+        static readonly int[] Ndx = { 1, -1, 0, 0 }, Ndz = { 0, 0, 1, -1 };
+        public static Vector3 PoolCentre(LightMast m) => new Vector3(m.Lamp.x + Ndx[m.Dir] * PoolIn, m.Pos.y + 0.07f, m.Lamp.z + Ndz[m.Dir] * PoolIn);
         static void Masts(GdPlan p, District d, LightsReport r)
         {
             foreach (var m in UndercityLightPlan.Masts(d))
             {
                 float y = m.Pos.y;
-                var c = new Vector3(m.Lamp.x, y + 0.07f, m.Lamp.z);
+                var c = PoolCentre(m);
                 Soft(GdPlan.Of(p.Pool, c.x, c.z), c, MastPool, MastPool * 0.9f, Sodium, MastK); r.MastPools++;
                 p.Sources.Add(new HlNightPools.Src { Foot = new Vector3(c.x, y + 0.05f, c.z), H = 7f, W = 0.5f, C = Sodium * 0.6f, Wt = 12f }); r.Sources++;
                 // the lamp lens: a flat sodium face under the arm tip (the head is dark by day, the glow material dims with it)
