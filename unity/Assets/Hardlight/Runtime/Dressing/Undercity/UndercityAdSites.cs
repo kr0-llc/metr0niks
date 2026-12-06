@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using Hardlight.Gen;
+using Hardlight.Gen.Maps;
+
+namespace Hardlight.Runtime.Dressing
+{
+    /// <summary>The ASSET-117 mount families an `ext.ads` site names, plus the wayfinding `sign` (Undercity ads takeover, slice 2, sub-slice 7a).</summary>
+    public enum AdMount : byte { WallV, WallW, WallU, WallS, RoofW, RoofU, MastV, MastS, CornerV, CornerW, Sign }
+
+    /// <summary>One authored ad or sign site, read from `ext.ads` of undercity.json (never read by the sim). Metres, voxel axes: x east, y up, z south.
+    /// Wall and sign: (X, Z) is the screen's centre along the wall and the wall's plane, Y its bottom, Dir the wall's outward normal (0 +x, 1 -x, 2 +z, 3 -z).
+    /// Corner: (X, Z) the building's outer vertical edge, Y the bottom, Dir 4 (+x +z), 5 (+x -z), 6 (-x +z), 7 (-x -z) the way the corner points out.
+    /// Mast: (X, Z) the footing cell, Y the floor it stands on, Dir the way the face looks. Roof: (X, Z) the board's footprint centre, Y the roof surface.</summary>
+    public struct AdSite
+    {
+        public string Id; public AdMount Mount; public int X, Y, Z, Dir; public string Street, Fac, Word;
+        public override string ToString() => Id + " " + Mount + " (" + X + "," + Y + "," + Z + ") dir " + Dir + " " + Street;
+    }
+
+    /// <summary>A street the sites serve: its axis (the centre line coordinate), its half width (the rect), the half width of its fight lane, and the stretch the
+    /// served-every-120-m rule runs over.</summary>
+    public struct AdStreet { public string Id; public bool AlongX; public int Axis, Half, LaneHalf, A0, A1; }
+
+    /// <summary>Undercity ads takeover, slice 2 (kr0 2026-12-05: "improve the look of the map and placements of ads"). The map owns where the ads go: the hand-placed
+    /// `ads` list of undercity.json (tools/maps/undercity_compose.py, ADS block), placed by street and wall logic and never by camera view (visual plan section 3).
+    /// This file is the pure reader and the pure checks (no engine type: the sim tier tests it on the real grid). UndercityAdScreens turns the sites into screens, and
+    /// UndercityWayfinding draws the signs under the deck.</summary>
+    public static class UndercityAdSites
+    {
+        public const string ExtName = "ads";
+
+        // ---- the lit quad of each mount in metres (ASSET-117 table): width, height; a corner wrap has two of them, one a wing.
+        public static float W(AdMount m)
+        {
+            switch (m)
+            {
+                case AdMount.WallV: return 4f; case AdMount.WallW: return 8f; case AdMount.WallU: return 12f; case AdMount.WallS: return 5f;
+                case AdMount.RoofW: return 10f; case AdMount.RoofU: return 16f; case AdMount.MastV: return 3f; case AdMount.MastS: return 4f;
+                case AdMount.CornerV: return 3f; case AdMount.CornerW: return 6f; default: return SignW;
+            }
+        }
+        public static float H(AdMount m)
+        {
+            switch (m)
+            {
+                case AdMount.WallV: return 8f; case AdMount.WallW: return 4f; case AdMount.WallU: return 3f; case AdMount.WallS: return 5f;
+                case AdMount.RoofW: return 5f; case AdMount.RoofU: return 4f; case AdMount.MastV: return 6f; case AdMount.MastS: return 4f;
+                case AdMount.CornerV: return 6f; case AdMount.CornerW: return 3f; default: return SignH;
+            }
+        }
+        /// A wayfinding plate on a 2 m pillar shaft: 1.8 by 2.6 m (English over Chinese).
+        public const float SignW = 1.8f, SignH = 2.6f;
+        /// A large site is one of the big wall and roof boards (the 60 m rule counts these): the quad is 24 square metres or more. Masts, corner wraps and signs are small.
+        public static bool IsLarge(AdMount m) => m <= AdMount.RoofU && W(m) * H(m) >= 24f;
+        public static bool IsWall(AdMount m) => m <= AdMount.WallS;
+        public static bool IsRoof(AdMount m) => m == AdMount.RoofW || m == AdMount.RoofU;
+        public static bool IsMast(AdMount m) => m == AdMount.MastV || m == AdMount.MastS;
+        public static bool IsCorner(AdMount m) => m == AdMount.CornerV || m == AdMount.CornerW;
+
+        public static readonly string[] MountNames = { "wall_v", "wall_w", "wall_u", "wall_s", "roof_w", "roof_u", "mast_v", "mast_s", "corner_v", "corner_w", "sign" };
+        public static bool TryMount(string s, out AdMount m)
+        {
+            for (int i = 0; i < MountNames.Length; i++) if (MountNames[i] == s) { m = (AdMount)i; return true; }
+            m = default; return false;
+        }
+        public static string NameOf(AdMount m) => MountNames[(int)m];
+
+        // ---- the rules (visual plan section 3 and the ASSET-117 anchor rules)
+        public const int LaneHalfSlum = 8;             // the 16 m fight lane of a 20 m street
+        public const float WallFill = 0.7f;            // a board is at most 70 percent of its wall run
+        public const int BottomLo = 8, BottomHi = 14;  // a wall board's bottom edge over the street: above the shopfront band
+        public const int EdgeMargin = 1;               // whole cells of wall kept free past each end of the board (the spec's 1.5 m, to whole cells)
+        public const float TopKeep = 1.5f;             // metres of wall kept above the board
+        public const int MastBodyAir = 13;             // a mast's box of air: 5 cells along, 3 deep, this tall
+        public const float MastOutLo = 5f, MastOutHi = 8f;   // a mast's footing stands 5 to 8 m outside the lane (the kerb strip)
+        public const float MastGap = 24f;              // at most one mast per kerb run per 24 m
+        public const float LargeSpan = 60f;            // at most one large site per 60 m of street
+        public const float FaceGap = 40f;              // no two sites with opposite normals within 40 m across a street
+        public const float ServedGap = 120f;           // every arterial has a site at least every 120 m
+        public const float SignGap = 48f;              // a wayfinding sign at least every 48 m under the deck
+        public const float RelayRing = 12f, VaultRing = 12f;   // a relay's and a vault's clear radius (the plan: no site inside a relay ring or on a vault spot)
+
+        /// The streets the sites serve. The avenue's lane is the whole rect (its walls are far off).
+        public static readonly AdStreet[] Streets =
+        {
+            new AdStreet { Id = "z87", AlongX = true, Axis = 97, Half = 10, LaneHalf = LaneHalfSlum, A0 = 0, A1 = 515 },
+            new AdStreet { Id = "z195", AlongX = true, Axis = 205, Half = 10, LaneHalf = LaneHalfSlum, A0 = 0, A1 = 515 },
+            new AdStreet { Id = "z301", AlongX = true, Axis = 311, Half = 10, LaneHalf = LaneHalfSlum, A0 = 0, A1 = 515 },
+            new AdStreet { Id = "z408", AlongX = true, Axis = 418, Half = 10, LaneHalf = LaneHalfSlum, A0 = 0, A1 = 515 },
+            new AdStreet { Id = "x440", AlongX = false, Axis = 450, Half = 10, LaneHalf = LaneHalfSlum, A0 = 0, A1 = 512 },
+            new AdStreet { Id = "avenue", AlongX = false, Axis = 347, Half = 41, LaneHalf = 41, A0 = 0, A1 = 512 },
+        };
+        /// The arterials the 120 m rule runs over (the Market Cut and the plazas need one site each, not a spacing).
+        public static readonly string[] Arterials = { "z87", "z195", "z301", "z408", "x440", "avenue" };
+        public static readonly string[] Plazas = { "market", "podium", "cut" };
+        /// The 8 X junctions: each EW street's centre line crossing x 440 and the avenue.
+        public static readonly int[] JunctionZ = { 97, 205, 311, 418 };
+
+        public static bool TryStreet(string id, out AdStreet s)
+        {
+            foreach (var a in Streets) if (a.Id == id) { s = a; return true; }
+            s = default; return false;
+        }
+
+        // ---- reading
+        public static List<AdSite> Read(MapSpec spec)
+        {
+            var list = new List<AdSite>();
+            if (spec == null || !spec.Ext.TryGetValue(ExtName, out var items)) return list;
+            var ids = new HashSet<string>();
+            foreach (var it in items)
+            {
+                string ms = it.Str("mount"); if (!TryMount(ms, out var m)) throw new FormatException("ext.ads: unknown mount '" + ms + "'");
+                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null) };
+                if (!ids.Add(s.Id)) throw new FormatException("ext.ads: duplicate id " + s.Id);
+                if (s.Fac != "state" && s.Fac != "corp") throw new FormatException("ext.ads " + s.Id + ": fac is state or corp");
+                if (IsCorner(m) ? (s.Dir < 4 || s.Dir > 7) : (s.Dir < 0 || s.Dir > 3)) throw new FormatException("ext.ads " + s.Id + ": dir " + s.Dir + " does not fit the mount");
+                if (m == AdMount.Sign && string.IsNullOrEmpty(s.Word)) throw new FormatException("ext.ads " + s.Id + ": a sign names its word");
+                list.Add(s);
+            }
+            return list;
+        }
+
+        public static List<AdSite> Signs(List<AdSite> all) { var r = new List<AdSite>(); foreach (var s in all) if (s.Mount == AdMount.Sign) r.Add(s); return r; }
+        public static List<AdSite> Ads(List<AdSite> all) { var r = new List<AdSite>(); foreach (var s in all) if (s.Mount != AdMount.Sign) r.Add(s); return r; }
+
+        // ---- geometry helpers
+        public static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
+
+        static bool Solid(VoxelGrid g, int x, int y, int z) => g.Get(x, y, z) != 0;
+
+        /// A wall cell of normal (nx, nz) at (x, y, z): solid, with the two cells out of it open.
+        static bool Face(VoxelGrid g, int x, int y, int z, int nx, int nz) => Solid(g, x, y, z) && !Solid(g, x + nx, y, z + nz) && !Solid(g, x + 2 * nx, y, z + 2 * nz);
+
+        /// The whole cells a width w centred on c covers: [lo, hi] (a 5 m board on 100 covers 97..102 with its edge cells half full).
+        public static void Cells(float c, float w, out int lo, out int hi)
+        {
+            lo = (int)Math.Floor(c - w * 0.5f + 1e-3f); hi = (int)Math.Ceiling(c + w * 0.5f - 1e-3f) - 1;
+        }
+
+        /// The metres from the street's centre line to a point (x, z), across the street, and along it.
+        public static float Across(in AdStreet st, float x, float z) => Math.Abs((st.AlongX ? z : x) - st.Axis);
+        public static float Along(in AdStreet st, float x, float z) => st.AlongX ? x : z;
+
+        /// A wall of cells [a0, a1] along its axis at the rows y0..y1-1 on the plane: the normal dir (0..3), the plane coordinate. True when every cell is a face cell.
+        static bool WallRows(VoxelGrid g, int dir, int plane, int a0, int a1, int y0, int y1)
+        {
+            int nx = DX[dir], nz = DZ[dir]; bool alongZ = nx != 0;
+            int behind = (nx > 0 || nz > 0) ? plane - 1 : plane;
+            for (int a = a0; a <= a1; a++)
+                for (int y = y0; y < y1; y++)
+                {
+                    int x = alongZ ? behind : a, z = alongZ ? a : behind;
+                    if (!Face(g, x, y, z, nx, nz)) return false;
+                }
+            return true;
+        }
+
+        /// The cells of unbroken wall along its axis at the board's rows, grown from the board's middle both ways.
+        static int RunAt(VoxelGrid g, int dir, int plane, int centre, int y0, int y1)
+        {
+            int lo = centre, hi = centre;
+            if (!WallRows(g, dir, plane, centre, centre, y0, y1)) return 0;
+            while (hi - lo < 80 && WallRows(g, dir, plane, lo - 1, lo - 1, y0, y1)) lo--;
+            while (hi - lo < 80 && WallRows(g, dir, plane, hi + 1, hi + 1, y0, y1)) hi++;
+            return hi - lo + 1;
+        }
+
+        static int WallTop(VoxelGrid g, int dir, int plane, int a0, int a1, int y0)
+        {
+            int y = y0;
+            while (y < g.H - 1 && WallRows(g, dir, plane, a0, a1, y, y + 1)) y++;
+            return y;
+        }
+
+        /// The first reason a site's own geometry is wrong against the grid, or null: its wall solid over the whole board with air in front, the bottom 8 to 14 m, the board at most
+        /// 70 percent of the wall run and clear of the run's ends, 1.5 m of wall kept over it, a mast on open floor with its box of air, a corner with both wings on solid walls.
+        public static string Geometry(VoxelGrid g, in AdSite s)
+        {
+            float w = W(s.Mount), h = H(s.Mount);
+            if (IsWall(s.Mount) || s.Mount == AdMount.Sign)
+            {
+                bool sign = s.Mount == AdMount.Sign;
+                bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
+                Cells(c, w, out int a0, out int a1); int y0 = s.Y, y1 = s.Y + (int)Math.Ceiling(h - 1e-3f);
+                if (!sign && (s.Y < BottomLo || s.Y > BottomHi)) return "bottom " + s.Y + " m is outside 8 to 14";
+                if (!WallRows(g, s.Dir, plane, a0, a1, y0, y1)) return "the wall behind is not solid (or its front not open) over the board";
+                if (sign) return null;   // a pillar shaft is its own wall: no run or edge rule
+                int run = RunAt(g, s.Dir, plane, (a0 + a1) / 2, y0, y1);
+                if (w > run * WallFill + 1e-3f) return "the board is " + w + " m on a wall run of " + run + " m (over 70 percent)";
+                if (!WallRows(g, s.Dir, plane, a0 - EdgeMargin, a0 - 1, y0, y1) || !WallRows(g, s.Dir, plane, a1 + 1, a1 + EdgeMargin, y0, y1)) return "the board is within 1 m of the wall's end";
+                int top = y1; while (top < g.H - 1 && WallRows(g, s.Dir, plane, a0, a1, top, top + 1)) top++;
+                if (top < y1 + TopKeep) return "less than 1.5 m of wall over the board (wall top " + top + ")";
+                if (h > 0.7f * top + 1e-3f) return "the board is over 70 percent of the wall's height";
+                return null;
+            }
+            if (IsCorner(s.Mount))
+            {
+                int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
+                int bx = sx > 0 ? s.X - 1 : s.X, bz = sz > 0 ? s.Z - 1 : s.Z;   // the building's corner cell
+                if (s.Y < BottomLo || s.Y > BottomHi) return "bottom " + s.Y + " m is outside 8 to 14";
+                int y0 = s.Y, y1 = s.Y + (int)Math.Ceiling(h - 1e-3f); int wing = (int)Math.Ceiling(w - 1e-3f);
+                for (int y = y0; y < y1; y++)
+                {
+                    if (!Solid(g, bx, y, bz)) return "no building corner at the mount";
+                    if (Solid(g, bx + sx, y, bz) || Solid(g, bx, y, bz + sz) || Solid(g, bx + sx, y, bz + sz)) return "the corner is not an outer corner";
+                    // wing A: normal along z, cells running back along x from the corner; wing B: normal along x, cells running back along z
+                    for (int i = 0; i < wing; i++)
+                    {
+                        if (!Face(g, bx - sx * i, y, bz, 0, sz)) return "wing A is not a solid face";
+                        if (!Face(g, bx, y, bz - sz * i, sx, 0)) return "wing B is not a solid face";
+                    }
+                }
+                // each wing at most 70 percent of its wall run (the run past the wing)
+                int runA = 0, runB = 0;
+                for (int i = 0; i < 80 && Face(g, bx - sx * i, y0, bz, 0, sz); i++) runA++;
+                for (int i = 0; i < 80 && Face(g, bx, y0, bz - sz * i, sx, 0); i++) runB++;
+                if (w > runA * WallFill + 1e-3f || w > runB * WallFill + 1e-3f) return "a wing is over 70 percent of its wall (runs " + runA + " and " + runB + ")";
+                return null;
+            }
+            if (IsMast(s.Mount))
+            {
+                int nx = DX[s.Dir], nz = DZ[s.Dir];
+                if (s.Y < 1 || !Solid(g, s.X, s.Y - 1, s.Z) || Solid(g, s.X, s.Y, s.Z)) return "the footing is not on open floor";
+                for (int al = -2; al <= 2; al++)
+                    for (int dp = -1; dp <= 1; dp++)
+                    {
+                        int x = s.X + (nx != 0 ? dp * nx : al), z = s.Z + (nz != 0 ? dp * nz : al);
+                        if (!Solid(g, x, s.Y - 1, z)) return "no floor under the mast's box";
+                        for (int y = s.Y; y < s.Y + MastBodyAir; y++) if (Solid(g, x, y, z)) return "the mast's box of air is blocked at " + x + "," + y + "," + z;
+                    }
+                return null;
+            }
+            if (IsRoof(s.Mount)) return "roof boards are not placed on the Undercity yet";
+            return "unknown mount";
+        }
+
+        /// The point of a site on the flat (metres x z) used for spacing and facing checks: the board's centre on its wall, the corner's edge, the mast's footing centre.
+        public static void Centre(in AdSite s, out float x, out float z)
+        {
+            x = s.X; z = s.Z;
+            if (IsMast(s.Mount)) { x += 0.5f; z += 0.5f; }
+            else if (s.Mount == AdMount.Sign) { x -= DX[s.Dir]; z -= DZ[s.Dir]; }   // a sign sits on its pillar's face: the pillar's core is a metre behind
+        }
+    }
+}

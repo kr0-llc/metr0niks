@@ -33,6 +33,8 @@ namespace Hardlight.Runtime.Dressing
         public static readonly UcSignFont Empty = new UcSignFont();
 
         public readonly List<Word> Words = new List<Word>();
+        /// The wayfinding words of the signs under the transit deck (kind "way" in the file; the ads takeover, 2026-12-06): never a shop or screen word, so Words and Of(kind) keep their lists.
+        public readonly List<Word> Way = new List<Word>();
         readonly Dictionary<char, Glyph> glyphs = new Dictionary<char, Glyph>();
         readonly List<int>[] byKind = new List<int>[8];
         public float CapHeight = 0.733f;
@@ -60,6 +62,7 @@ namespace Hardlight.Runtime.Dressing
             if (j.words != null)
                 foreach (var w in j.words)
                 {
+                    if (w != null && w.kind == "way" && !string.IsNullOrEmpty(w.en) && !string.IsNullOrEmpty(w.zh)) { f.Way.Add(new Word { Kind = UcWordKind.Market, En = w.en, Zh = w.zh, Flagged = w.flagged }); continue; }
                     if (w == null || !TryKind(w.kind, out var k) || string.IsNullOrEmpty(w.en) || string.IsNullOrEmpty(w.zh)) continue;
                     f.byKind[(int)k].Add(f.Words.Count);
                     f.Words.Add(new Word { Kind = k, En = w.en, Zh = w.zh, Flagged = w.flagged });
@@ -76,6 +79,9 @@ namespace Hardlight.Runtime.Dressing
                 }
             return f;
         }
+
+        /// The wayfinding word whose English is en, or -1.
+        public int WayIndex(string en) { for (int i = 0; i < Way.Count; i++) if (Way[i].En == en) return i; return -1; }
 
         /// Every character of s has a glyph (spaces count).
         public bool Covers(string s) { foreach (char ch in s) if (!glyphs.ContainsKey(ch)) return false; return true; }

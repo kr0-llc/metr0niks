@@ -20,6 +20,7 @@ import bpy, bmesh, sys, os, json, struct, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..', '..'))
 WORDS = os.path.join(REPO, 'content', 'text', '_proposed', '2026-11-22-undercity-sign-words.json')
+WAYS = os.path.join(REPO, 'content', 'text', '_proposed', '2026-12-06-undercity-wayfinding-words.json')   # the wayfinding signs under the transit deck (kind 'way': UcSignFont.Way, never a shop sign)
 OUT = os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Runtime', 'Resources', 'Undercity', 'sign-words.json')
 FONT, FACE = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', 4
 KINDS = ['food', 'repair', 'bar', 'clinic', 'pawn', 'hotel', 'market', 'crew']
@@ -91,6 +92,9 @@ def main():
     for k in KINDS:
         for e in src['kinds'][k]:
             words.append(dict(kind=k, en=e['en'], zh=e['zh'], flagged='flag' in e))
+    if os.path.exists(WAYS):   # 2026-12-06: the ads takeover's wayfinding words, after every shop word (the shop list's order and count never move)
+        for e in json.load(open(WAYS, encoding='utf-8'))['kinds']['way']:
+            words.append(dict(kind='way', en=e['en'], zh=e['zh'], flagged='flag' in e))
     chars = sorted(set(EXTRA) | set(''.join(w['en'] + w['zh'] for w in words)))
     tmp = os.path.join(tempfile.mkdtemp(), 'face.otf')
     f = ttc_face(font, face, tmp)

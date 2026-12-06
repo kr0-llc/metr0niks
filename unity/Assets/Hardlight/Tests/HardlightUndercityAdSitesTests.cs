@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Hardlight.Gen;
+using Hardlight.Gen.Maps;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using NUnit.Framework;
+
+namespace Hardlight.Tests
+{
+    // Undercity ads takeover, slice 2, sub-slice 7a (kr0 2026-12-05: "improve the look of the map and placements of ads"). The map's hand-placed `ext.ads` sites
+    // (tools/maps/undercity_compose.py, ADS block) against the real grid: street and wall logic of the visual plan section 3, never the camera. Engine-free (the
+    // sim tier): UndercityAdSites reads the MapSpec and checks the VoxelGrid, no Runtime or engine type. One rule a test. The compose script reproducing the file
+    // byte for byte is `node tests/hardlight/undercity-compose-check.mjs` (npm test).
+    public class HardlightUndercityAdSitesTests
+    {
+        static District district; static List<AdSite> all;
+        static District D => district ??= new District(4, new List<HlEvent>());
+        static MapSpec Spec => AuthoredMap.LoadCached("undercity");
+        static List<AdSite> All => all ??= UndercityAdSites.Read(Spec);
+        static List<AdSite> Ads => UndercityAdSites.Ads(All);
+        static VoxelGrid G => D.Grid;
+        static bool Along(string street) => UndercityAdSites.TryStreet(street, out var s) && s.AlongX;
+        static float AlongOf(in AdSite s) { UndercityAdSites.TryStreet(s.Street, out var st); UndercityAdSites.Centre(s, out float x, out float z); return UndercityAdSites.Along(st, x, z); }
+
+        [Test] public void TheMapCarriesTheSitesAndEveryOneParses()
+        {
+            Assert.GreaterOrEqual(Ads.Count, 40, "the hand-placed sites");
+            var ids = new HashSet<string>(); foreach (var s in All) Assert.IsTrue(ids.Add(s.Id), "unique id " + s.Id);
+            foreach (var s in All) { Assert.IsTrue(s.Fac == "state" || s.Fac == "corp", s.Id); Assert.IsNotEmpty(s.Street, s.Id); }
+        }
+
+        [Test] public void EveryBoardStandsOnASolidWallOrOpenFloorWithAirInFront()
+        {
+            foreach (var s in All) Assert.IsNull(UndercityAdSites.Geometry(G, s), s.ToString());
+        }
+
+        [Test] public void WallAndCornerBoardsStartEightToFourteenMetresUp()
+        {
+            int n = 0;
+            foreach (var s in Ads)
+                if (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount)) { n++; Assert.That(s.Y, Is.InRange(UndercityAdSites.BottomLo, UndercityAdSites.BottomHi), s.ToString()); }
+            Assert.Greater(n, 30);
+        }
+
+        [Test] public void NoBoardIsOver70PercentOfItsWallRun()
+        {
+            foreach (var s in Ads) StringAssert.DoesNotContain("70 percent", UndercityAdSites.Geometry(G, s) ?? "", s.ToString());
+        }
+
+        [Test] public void AtMostOneLargeSitePer60MetresOfAStreet()
+        {
+            foreach (var id in UndercityAdSites.Arterials)
+            {
+                var along = new List<float>();
+                foreach (var s in Ads) if (s.Street == id && UndercityAdSites.IsLarge(s.Mount)) along.Add(AlongOf(s));
+                along.Sort();
+                for (int i = 1; i < along.Count; i++) Assert.GreaterOrEqual(along[i] - along[i - 1], UndercityAdSites.LargeSpan - 1e-3f, id + ": two large boards " + along[i - 1] + " and " + along[i]);
+            }
+        }
+
+        [Test] public void NoTwoSitesFaceEachOtherWithin40Metres()
+        {
+            var a = Ads;
+            for (int i = 0; i < a.Count; i++)
+                for (int j = i + 1; j < a.Count; j++)
+                {
+                    Normal(a[i], out float ax, out float az); Normal(a[j], out float bx, out float bz);
+                    if (ax * bx + az * bz > -0.95f) continue;
+                    UndercityAdSites.Centre(a[i], out float x0, out float z0); UndercityAdSites.Centre(a[j], out float x1, out float z1);
+                    Assert.GreaterOrEqual(Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1)), UndercityAdSites.FaceGap, a[i].Id + " and " + a[j].Id + " face each other");
+                }
+        }
+
+        static void Normal(in AdSite s, out float nx, out float nz)
+        {
+            if (s.Dir < 4) { nx = UndercityAdSites.DX[s.Dir]; nz = UndercityAdSites.DZ[s.Dir]; return; }
+            nx = (s.Dir == 4 || s.Dir == 5) ? 0.7071f : -0.7071f; nz = (s.Dir == 4 || s.Dir == 6) ? 0.7071f : -0.7071f;
+        }
+
+        [Test] public void NoSiteStandsInAStreetLane()
+        {
+            var lv = D.Level; var spec = Spec;
+            foreach (var s in Ads)
+            {
+                UndercityAdSites.Centre(s, out float x, out float z);
+                foreach (var r in spec.Streets)
+                {
+                    if (r.Kind != "street") continue;
+                    bool ew = r.D == 20 && r.W >= 700, ns = r.W == 20 && r.D >= 500;
+                    if (ew && z > r.Z + 2 && z < r.Z + 18) Assert.Fail(s.Id + " stands in the lane of the street at z " + r.Z);
+                    if (ns && x > r.X + 2 && x < r.X + 18) Assert.Fail(s.Id + " stands in the lane of the street at x " + r.X);
+                }
+                Assert.IsFalse(x > lv.AvA && x < lv.AvB, s.Id + " stands in the avenue (" + lv.AvA + " to " + lv.AvB + ")");
+            }
+        }
+
+        [Test] public void NoSiteStandsInTheLiberationRingARelayRingTheTerminalDiscOrOnAVault()
+        {
+            var lv = D.Level;
+            foreach (var s in All)
+            {
+                UndercityAdSites.Centre(s, out float x, out float z);
+                void Out(float cx, float cz, float r, string what) { Assert.GreaterOrEqual(Math.Sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz)), r, s.Id + " is inside " + what); }
+                foreach (var m in lv.Marks)
+                {
+                    if (m.Kind == MarkKind.Liberation) Out(m.X + 0.5f, m.Z + 0.5f, m.Holds != null && m.Holds.Length > 0 && m.Holds[0] > 0 ? m.Holds[0] : 25f, "the Liberation ring");
+                    else if (m.Kind == MarkKind.Relay) Out(m.X + 0.5f, m.Z + 0.5f, UndercityAdSites.RelayRing, "a relay ring");
+                    else if (m.Kind == MarkKind.Vault) Out(m.X + 0.5f, m.Z + 0.5f, UndercityAdSites.VaultRing, "a vault spot");
+                }
+                Out(lv.Extract[0], lv.Extract[2], lv.ExtractR, "the terminal's disc");
+            }
+        }
+
+        [Test] public void MastFootingsStandOnTheKerbStripFiveToEightMetresOutsideTheLane()
+        {
+            int n = 0;
+            foreach (var s in Ads)
+            {
+                if (!UndercityAdSites.IsMast(s.Mount)) continue;
+                n++; Assert.IsTrue(UndercityAdSites.TryStreet(s.Street, out var st), s.Id);
+                UndercityAdSites.Centre(s, out float x, out float z);
+                float out_ = UndercityAdSites.Across(st, x, z) - st.LaneHalf;
+                Assert.That(out_, Is.InRange(UndercityAdSites.MastOutLo, UndercityAdSites.MastOutHi), s.Id + " footing " + out_ + " m outside the lane");
+            }
+            Assert.Greater(n, 5);
+        }
+
+        [Test] public void AtMostOneMastPer24MetresOfKerbAndNoneWithin12MetresOfACornerWrap()
+        {
+            var ads = Ads;
+            for (int i = 0; i < ads.Count; i++)
+            {
+                if (!UndercityAdSites.IsMast(ads[i].Mount)) continue;
+                for (int j = 0; j < ads.Count; j++)
+                {
+                    if (i == j) continue;
+                    UndercityAdSites.Centre(ads[i], out float x0, out float z0); UndercityAdSites.Centre(ads[j], out float x1, out float z1);
+                    double dist = Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1));
+                    if (UndercityAdSites.IsCorner(ads[j].Mount)) Assert.GreaterOrEqual(dist, 12.0, ads[i].Id + " is within 12 m of the corner wrap " + ads[j].Id);
+                    if (UndercityAdSites.IsMast(ads[j].Mount) && ads[i].Street == ads[j].Street && ads[i].Dir == ads[j].Dir)
+                        Assert.GreaterOrEqual(Math.Abs(AlongOf(ads[i]) - AlongOf(ads[j])), UndercityAdSites.MastGap, ads[i].Id + " and " + ads[j].Id + " are on one kerb");
+                }
+            }
+        }
+
+        [Test] public void EveryArterialHasASiteAtLeastEvery120MetresAndEveryPlazaHasOne()
+        {
+            foreach (var id in UndercityAdSites.Arterials)
+            {
+                UndercityAdSites.TryStreet(id, out var st);
+                var pos = new List<float> { st.A0 };
+                foreach (var s in Ads) if (s.Street == id) pos.Add(AlongOf(s));
+                pos.Add(st.A1); pos.Sort();
+                for (int i = 1; i < pos.Count; i++) Assert.LessOrEqual(pos[i] - pos[i - 1], UndercityAdSites.ServedGap + 1e-3f, id + " has a stretch of " + (pos[i] - pos[i - 1]) + " m with no site (" + pos[i - 1] + " to " + pos[i] + ")");
+            }
+            foreach (var plaza in UndercityAdSites.Plazas)
+            {
+                int n = 0; foreach (var s in Ads) if (s.Street == plaza) n++;
+                Assert.GreaterOrEqual(n, 1, "the plaza " + plaza);
+            }
+        }
+
+        [Test] public void EveryXJunctionHasACornerWrap()
+        {
+            int junctions = 0;
+            foreach (var xs in new[] { new[] { 416, 484 }, new[] { 282, 412 } })   // x 440 (440..460) and the avenue (306..388), 24 m out
+                foreach (int zc in UndercityAdSites.JunctionZ)
+                {
+                    junctions++; bool has = false;
+                    foreach (var s in Ads)
+                        if (UndercityAdSites.IsCorner(s.Mount) && s.X >= xs[0] && s.X <= xs[1] && s.Z >= zc - 10 - 24 && s.Z <= zc + 10 + 24) has = true;
+                    Assert.IsTrue(has, "the junction at x " + xs[0] + " to " + xs[1] + ", z " + zc);
+                }
+            Assert.AreEqual(8, junctions);
+        }
+
+        [Test] public void WayfindingSignsStandOnThePillarsUnderTheDeckAtLeastEvery48Metres()
+        {
+            var lv = D.Level; var signs = UndercityAdSites.Signs(All); var z = new List<float> { 0f };
+            Assert.GreaterOrEqual(signs.Count, 10);
+            foreach (var s in signs)
+            {
+                Assert.That(s.X, Is.InRange(lv.DeckX, lv.DeckX + lv.DeckW), s.Id + " is under the deck");
+                Assert.AreEqual("state", s.Fac, s.Id);
+                UndercityAdSites.Centre(s, out _, out float zz); z.Add(zz);
+            }
+            z.Add(lv.Grid.D); z.Sort();
+            for (int i = 1; i < z.Count; i++) Assert.LessOrEqual(z[i] - z[i - 1], UndercityAdSites.SignGap + 1e-3f, "no sign between z " + z[i - 1] + " and " + z[i]);
+        }
+
+        // ---- the words: real English with traditional Chinese, in the baked font, and never "wave" (kr0)
+        static string FontText => File.ReadAllText(Path.Combine(UnityEngine.Application.dataPath, "Hardlight/Runtime/Resources/Undercity/sign-words.json"));
+
+        [Test] public void EverySignWordIsInTheBakedFontWithItsChineseLine()
+        {
+            string font = FontText;
+            foreach (var s in UndercityAdSites.Signs(All))
+            {
+                Assert.IsTrue(font.Contains("\"en\":\"" + s.Word + "\""), s.Id + ": " + s.Word + " is not in sign-words.json");
+                StringAssert.DoesNotContain("wave", s.Word.ToLowerInvariant());
+            }
+            foreach (var cjk in new[] { "出口", "地鐵", "平台" }) StringAssert.Contains(cjk, font);
+        }
+    }
+}
