@@ -84,6 +84,15 @@ namespace Hardlight.Tests
             CollectionAssert.AreEqual(new[] { "Spooky Johnson", "Y-Hat" }, names.GetRange(at + 1, 2));
         }
 
+        // kr0 2026-12-06: the Juggernaut V5 model's maker is on the credits, under a head of their own
+        [Test] public void TheRoll_CreditsStumoya_ForTheJuggernautModel()
+        {
+            var lines = new System.Collections.Generic.List<string>(CreditsScreen.Lines);
+            int at = lines.IndexOf("Stumoya");
+            Assert.Greater(at, 0, "Stumoya is on the roll");
+            Assert.AreEqual("#3D MODELING AND ANIMATION", lines[at - 1]);
+        }
+
         [Test] public void TheRoll_TakesAbout20Seconds_AndRisesThroughTheScreen()
         {
             Assert.AreEqual(20f, CreditsScreen.RollTime, 2f);
