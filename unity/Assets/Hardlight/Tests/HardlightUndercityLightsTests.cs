@@ -97,6 +97,7 @@ namespace Hardlight.Tests
                 {
                     if (v.y > 11f) continue;   // the pole and its footing, under the arm
                     var w = mat.MultiplyPoint3x4(v); float off = Mathf.Abs((z ? w.x - c.x : w.z - c.z));
+                    if (m.Line == 0) Assert.IsTrue(w.x <= D().Level.AvA + 0.05f || w.x >= D().Level.AvB - 0.05f, $"the avenue mast at {m.Pos} keeps its footing out of the ramp and deck lanes (x {w.x:0.0})");
                     Assert.GreaterOrEqual(off, HlDressing.LaneWidth * 0.5f - 0.05f, $"the mast at {m.Pos} (line {m.Line}) keeps its footing outside the {HlDressing.LaneWidth} m lane");
                 }
             }

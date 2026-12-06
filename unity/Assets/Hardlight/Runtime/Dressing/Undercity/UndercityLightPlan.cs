@@ -75,7 +75,8 @@ namespace Hardlight.Runtime.Dressing
         {
             var l = new List<Line>(); int St = RaidGen.St;
             var cross = new List<int>(); if (lv.Streets != null) foreach (int sz in lv.Streets) { cross.Add(sz); cross.Add(sz + St); }   // the east-west streets' z ranges
-            if (lv.AvB - lv.AvA >= 20) l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = lv.AvA + (int)KerbIn, KerbB = lv.AvB - (int)KerbIn, DirA = 0, DirB = 1, Avoid = cross });
+            if (lv.AvB - lv.AvA >= 20) l.Add(new Line { AlongZ = true, S0 = 8, S1 = g.D - 8, KerbA = lv.AvA, KerbB = lv.AvB,   // the avenue band is all lane (the ramp lanes and the deck's): the footing stands in the lot beside it, at the wall foot
+                DirA = 0, DirB = 1, Avoid = cross });
             if (lv.MapName != null && lv.PodX - lv.AvB >= 60)
             {
                 int hc = ((lv.AvB + lv.PodX) / 2 - St / 2) & ~3;
