@@ -1,0 +1,937 @@
+UCCR district Undercity t 0.6866667 only  noday False seed 4242 raidSeed 315777186 runSeed 4242 raid.Seed 4242
+UCCR census Hardlight/actors/.../Cylinder renderers 16 verts 1408
+UCCR census Hardlight/actors/.../tripo barrels (one piece) renderers 1 verts 8388
+UCCR census Hardlight/actors/.../tripo bunker renderers 1 verts 8543
+UCCR census Hardlight/actors/.../tripo minigun renderers 1 verts 8388
+UCCR census Hardlight/actors/.../tripo pelvis mesh renderers 1 verts 9321
+UCCR census Hardlight/actors/.../tripo shin mesh renderers 2 verts 16910
+UCCR census Hardlight/actors/.../tripo spike renderers 1 verts 8543
+UCCR census Hardlight/actors/.../tripo thigh mesh renderers 2 verts 17756
+UCCR census Hardlight/actors/.../tripo torso renderers 1 verts 10365
+UCCR census Hardlight/actors/bit renderers 8 verts 192
+UCCR census Hardlight/crew hazards/.../accent renderers 6 verts 696
+UCCR census Hardlight/crew hazards/.../body renderers 6 verts 2088
+UCCR census Hardlight/crew hazards/.../diamond renderers 1 verts 24
+UCCR census Hardlight/crew pool renderers 1 verts 49
+UCCR census Hardlight/district/.../cap renderers 1 verts 24
+UCCR census Hardlight/district/.../console renderers 1 verts 24
+UCCR census Hardlight/district/.../dish renderers 1 verts 515
+UCCR census Hardlight/district/.../lamp renderers 1 verts 24
+UCCR census Hardlight/district/.../mast renderers 1 verts 88
+UCCR census Hardlight/district/.../mesh renderers 21 verts 113998
+UCCR census Hardlight/district/.../plinth renderers 1 verts 24
+UCCR census Hardlight/district/.../screen renderers 1 verts 24
+UCCR census Hardlight/district/column #,# renderers 1536 verts 36120
+UCCR census Hardlight/district/extract beacon renderers 1 verts 88
+UCCR census Hardlight/dressing/.../barrel renderers 3 verts 216
+UCCR census Hardlight/dressing/.../boards state renderers 17 verts 173
+UCCR census Hardlight/dressing/.../boards state lit renderers 1 verts 4
+UCCR census Hardlight/dressing/.../bollard renderers 20 verts 960
+UCCR census Hardlight/dressing/.../cable renderers 24 verts 312
+UCCR census Hardlight/dressing/.../crate renderers 74 verts 1776
+UCCR census Hardlight/dressing/.../debris # renderers 5 verts 39480
+UCCR census Hardlight/dressing/.../decals renderers 1 verts 180020
+UCCR census Hardlight/dressing/.../decals region # renderers 43 verts 64784
+UCCR census Hardlight/dressing/.../face renderers 12 verts 48
+UCCR census Hardlight/dressing/.../far light strips renderers 1 verts 1024
+UCCR census Hardlight/dressing/.../frame renderers 12 verts 3816
+UCCR census Hardlight/dressing/.../ground renderers 1 verts 16
+UCCR census Hardlight/dressing/.../halo renderers 28 verts 1948
+UCCR census Hardlight/dressing/.../highways renderers 1 verts 9312
+UCCR census Hardlight/dressing/.../hologram renderers 1 verts 1223
+UCCR census Hardlight/dressing/.../kiosk renderers 5 verts 27625
+UCCR census Hardlight/dressing/.../kit East renderers 1 verts 8196
+UCCR census Hardlight/dressing/.../kit far renderers 219 verts 653290
+UCCR census Hardlight/dressing/.../kit glow North renderers 1 verts 108
+UCCR census Hardlight/dressing/.../kit glow Podium renderers 1 verts 12
+UCCR census Hardlight/dressing/.../kit glow South renderers 1 verts 108
+UCCR census Hardlight/dressing/.../kit near renderers 219 verts 1584373
+UCCR census Hardlight/dressing/.../kit North renderers 1 verts 2248
+UCCR census Hardlight/dressing/.../kit Podium renderers 1 verts 474
+UCCR census Hardlight/dressing/.../kit South renderers 1 verts 2664
+UCCR census Hardlight/dressing/.../kit West renderers 1 verts 3277
+UCCR census Hardlight/dressing/.../lit renderers 246 verts 257803
+UCCR census Hardlight/dressing/.../mass East renderers 1 verts 1600
+UCCR census Hardlight/dressing/.../mass glow East renderers 1 verts 320
+UCCR census Hardlight/dressing/.../mass glow West renderers 1 verts 960
+UCCR census Hardlight/dressing/.../mass West renderers 1 verts 500
+UCCR census Hardlight/dressing/.../masts # renderers 8 verts 238788
+UCCR census Hardlight/dressing/.../mesh renderers 31 verts 140239
+UCCR census Hardlight/dressing/.../moat s# renderers 4 verts 15624
+UCCR census Hardlight/dressing/.../neon renderers 230 verts 304888
+UCCR census Hardlight/dressing/.../newsbox renderers 5 verts 360
+UCCR census Hardlight/dressing/.../plates renderers 1 verts 132
+UCCR census Hardlight/dressing/.../ring s# r# renderers 12 verts 383918
+UCCR census Hardlight/dressing/.../rubble pile renderers 20 verts 87360
+UCCR census Hardlight/dressing/.../screens renderers 1 verts 21170
+UCCR census Hardlight/dressing/.../shutters renderers 61 verts 4392
+UCCR census Hardlight/dressing/.../skybridge renderers 5 verts 24415
+UCCR census Hardlight/dressing/.../stencil plates renderers 1 verts 1056
+UCCR census Hardlight/dressing/.../street holograms renderers 1 verts 3192
+UCCR census Hardlight/dressing/.../street-ambulance-derelict renderers 2 verts 19200
+UCCR census Hardlight/dressing/.../street-patrol-car-derelict renderers 1 verts 9596
+UCCR census Hardlight/dressing/.../vending renderers 7 verts 26824
+UCCR census Hardlight/dressing/.../words renderers 1 verts 2455
+UCCR census Hardlight/feel/fx charges renderers 1 verts 0
+UCCR census Hardlight/feel/fx glows renderers 1 verts 0
+UCCR census Hardlight/feel/fx puffs renderers 1 verts 0
+UCCR census Hardlight/feel/fx shards renderers 1 verts 0
+UCCR census Hardlight/feel/fx streaks renderers 1 verts 0
+UCCR census Hardlight/relays/.../collar high # renderers 3 verts 264
+UCCR census Hardlight/relays/.../collar low # renderers 3 verts 264
+UCCR census Hardlight/relays/.../crossbar renderers 3 verts 72
+UCCR census Hardlight/relays/.../foot renderers 3 verts 72
+UCCR census Hardlight/relays/.../lamp renderers 3 verts 1545
+UCCR census Hardlight/relays/.../pole renderers 3 verts 264
+UCCR census Hardlight/relays/.../screen back renderers 3 verts 72
+UCCR census Hardlight/relays/.../screen front renderers 3 verts 72
+UCCR census Hardlight/relays/.../segment # renderers 3 verts 264
+UCCR census Hardlight/relays/.../sky beam renderers 3 verts 264
+UCCR census Hardlight/relays/.../splice box renderers 3 verts 72
+UCCR census Hardlight/vaults/.../frame left renderers 4 verts 96
+UCCR census Hardlight/vaults/.../frame right renderers 4 verts 96
+UCCR census Hardlight/vaults/.../frame top renderers 4 verts 96
+UCCR census Hardlight/vaults/.../housing renderers 8 verts 192
+UCCR census Hardlight/vaults/.../lens renderers 8 verts 4120
+UCCR census Hardlight/vaults/.../lock renderers 4 verts 96
+UCCR census Hardlight/vaults/.../plate renderers 4 verts 96
+UCCR census Hardlight/weather/lamp heads renderers 1 verts 6984
+UCCR census Hardlight/weather/lamp posts and barricades renderers 1 verts 22536
+UCCR census uc ground/deck strips renderers 1 verts 248
+UCCR census uc ground/glow # renderers 1 verts 1540
+UCCR census uc ground/light fixtures # renderers 1 verts 600
+UCCR census uc ground/light glow # renderers 2 verts 276
+UCCR census uc ground/lit # renderers 1 verts 2356
+UCCR census uc ground/lit white # renderers 1 verts 3952
+UCCR census uc ground/pool # renderers 3 verts 18750
+UCCR census uc ground/tone # renderers 1 verts 9240
+UCCR census total renderers 3036 verts 4450378 classes 106
+UCCR wayfinding mounted: 11 plates, 2 draws, 4702 tris, parent dressing; screens 62
+UCCR census lights 23
+UCCR plan Antenna RoofClutter n 56
+UCCR plan Awning Mouth n 38
+UCCR plan CableLine Line n 690
+UCCR plan Counter Mouth n 52
+UCCR plan Dish RoofClutter n 53
+UCCR plan LaundryLine Line n 4
+UCCR plan MouthGlow Mouth n 28
+UCCR plan Puddle Ground n 55
+UCCR plan RoofFrame Roof n 2
+UCCR plan RoofShack RoofClutter n 46
+UCCR plan SignArrow Blade n 5
+UCCR plan SignBlade Blade n 30
+UCCR plan SignBladeStack Blade n 13
+UCCR plan SignBox Stall n 14
+UCCR plan SignGrille Blade n 13
+UCCR plan SignPill Stall n 18
+UCCR plan SignRound Stall n 10
+UCCR plan StateNotice Stall n 22
+UCCR plan WaterTank RoofClutter n 40
+UCCR plan total n 1189
+UCCR drawn Antenna RoofClutter n 56
+UCCR drawn Awning Mouth n 38
+UCCR drawn CableLine Line n 690
+UCCR drawn Counter Mouth n 52
+UCCR drawn Dish RoofClutter n 53
+UCCR drawn LaundryLine Line n 4
+UCCR drawn MouthGlow Mouth n 28
+UCCR drawn Puddle Ground n 55
+UCCR drawn RoofFrame Roof n 2
+UCCR drawn RoofShack RoofClutter n 46
+UCCR drawn SignArrow Blade n 5
+UCCR drawn SignBlade Blade n 30
+UCCR drawn SignBladeStack Blade n 13
+UCCR drawn SignBox Stall n 14
+UCCR drawn SignGrille Blade n 13
+UCCR drawn SignPill Stall n 18
+UCCR drawn SignRound Stall n 10
+UCCR drawn StateNotice Stall n 22
+UCCR drawn WaterTank RoofClutter n 40
+UCCR drawn total n 1189
+UCCR items AcUnit n 198
+UCCR items AcUnit hidden n 126
+UCCR items AcUnit ucHidden n 513
+UCCR items BladeSign n 6
+UCCR items BladeSign hidden n 1
+UCCR items BladeSign ucHidden n 10
+UCCR items Cable n 24
+UCCR items Cable ucHidden n 226
+UCCR items Crate n 24
+UCCR items Crate hidden n 64
+UCCR items Crate ucHidden n 55
+UCCR items FasciaSign n 4
+UCCR items FasciaSign hidden n 12
+UCCR items FasciaSign ucHidden n 22
+UCCR items Graffiti n 116
+UCCR items Graffiti hidden n 294
+UCCR items Graffiti ucHidden n 631
+UCCR items Pipe n 131
+UCCR items Pipe ucHidden n 426
+UCCR items Shutter n 183
+UCCR items Shutter hidden n 702
+UCCR items Shutter ucHidden n 864
+UCCR items Trim n 776
+UCCR items Trim hidden n 559
+UCCR items Trim ucHidden n 2100
+UCCR items VerticalSign n 2
+UCCR items VerticalSign hidden n 30
+UCCR items VerticalSign ucHidden n 57
+UCCR streetprop Barrel n 3
+UCCR streetprop Bollard n 20
+UCCR streetprop Kiosk n 5
+UCCR streetprop Mast n 54
+UCCR streetprop NewsBox n 5
+UCCR streetprop StencilPlate n 11
+UCCR streetprop Vending n 7
+UCCR streetprop Wreck n 3
+UCCR board Field State n 47
+UCCR board PasteUp State n 19
+UCCR board PasteUp State torn n 24
+UCCR board PlazaScreen State n 1
+UCCR board Pole Commerce n 1
+UCCR board Pole State n 6
+UCCR board Rooftop State n 5
+UCCR board Wall State n 5
+UCCR state Leg n 8
+UCCR state Fortress n 4
+UCCR state Mast n 30
+UCCR state Dock n 6
+UCCR state Screen n 6
+UCCR state Banner n 2
+UCCR state cams 30 clad 192
+UCCR screens wall 53 mast 9 route 0 market 1
+UCCR holos n 4
+UCCR class Antenna RoofClutter n 56 bands 22 34 0 0 0 floats 0
+UCCR class Awning Mouth n 28 bands 4 22 2 0 0 floats 0
+UCCR class corner stack blade (unlit) n 17 bands 5 12 0 0 0 floats 0
+UCCR class Counter Mouth n 28 bands 4 22 2 0 0 floats 0
+UCCR class Dish RoofClutter n 53 bands 20 33 0 0 0 floats 0
+UCCR class ground mark BayBox n 12 bands 8 4 0 0 0 floats 0
+UCCR class ground mark Bays n 34 bands 18 16 0 0 0 floats 0
+UCCR class ground mark Cones n 24 bands 16 8 0 0 0 floats 0
+UCCR class ground mark Crates n 3 bands 1 2 0 0 0 floats 0
+UCCR class ground mark Grate n 11 bands 5 6 0 0 0 floats 0
+UCCR class ground mark Gutter n 31 bands 21 10 0 0 0 floats 0
+UCCR class ground mark Hatch n 6 bands 4 2 0 0 0 floats 0
+UCCR class ground mark Manhole n 46 bands 30 16 0 0 0 floats 0
+UCCR class ground mark Oil n 90 bands 55 35 0 0 0 floats 0
+UCCR class ground mark Patch n 136 bands 83 53 0 0 0 floats 0
+UCCR class ground mark Stencil n 61 bands 37 24 0 0 0 floats 0
+UCCR class ground mark Tyre n 6 bands 5 1 0 0 0 floats 0
+UCCR class kerb awning n 10 bands 9 1 0 0 0 floats 0
+UCCR class kerb pile (counter canvas) n 24 bands 5 17 2 0 0 floats 0
+UCCR class lane wire n 93 bands 37 56 0 0 0 floats 0
+UCCR class market barrels n 1 bands 1 0 0 0 0 floats 0
+UCCR class market cart n 5 bands 3 2 0 0 0 floats 0
+UCCR class market kiosk n 1 bands 0 1 0 0 0 floats 0
+UCCR class market pole pair n 2 bands 2 0 0 0 0 floats 0
+UCCR class market stall (canvas awning) n 18 bands 11 7 0 0 0 floats 0
+UCCR class market vehicle n 1 bands 1 0 0 0 0 floats 0
+UCCR class MouthGlow Mouth n 28 bands 4 22 2 0 0 floats 0
+UCCR class Puddle Ground n 55 bands 17 36 2 0 0 floats 0
+UCCR class RoofFrame Roof n 2 bands 2 0 0 0 0 floats 0
+UCCR class RoofShack RoofClutter n 46 bands 23 23 0 0 0 floats 0
+UCCR class SignArrow Blade n 5 bands 1 4 0 0 0 floats 0
+UCCR class SignBlade Blade n 13 bands 4 8 1 0 0 floats 0
+UCCR class SignBladeStack Blade n 13 bands 4 9 0 0 0 floats 0
+UCCR class SignBox Stall n 14 bands 6 8 0 0 0 floats 0
+UCCR class SignGrille Blade n 13 bands 3 10 0 0 0 floats 0
+UCCR class SignPill Stall n 18 bands 3 14 1 0 0 floats 0
+UCCR class SignRound Stall n 10 bands 5 5 0 0 0 floats 0
+UCCR class span banner (cloth) n 1 bands 1 0 0 0 0 floats 0
+UCCR class span cable n 55 bands 34 21 0 0 0 floats 0
+UCCR class span string lights n 23 bands 9 14 0 0 0 floats 0
+UCCR class StateNotice Stall n 22 bands 0 22 0 0 0 floats 0
+UCCR class swag string lights n 34 bands 16 18 0 0 0 floats 0
+UCCR class WaterTank RoofClutter n 40 bands 16 24 0 0 0 floats 0
+UCCR lane Awning Mouth ground n 28 within6 0 minoffset_dm 90 narrowest 20
+UCCR lane Counter Mouth ground n 28 within6 0 minoffset_dm 85 narrowest 20
+UCCR lane kerb awning ground n 10 within6 0 minoffset_dm 65 narrowest 14
+UCCR lane kerb pile (counter canvas) ground n 24 within6 2 minoffset_dm 0 narrowest 14
+UCCR lane market barrels ground n 1 within6 0 minoffset_dm 215 narrowest 52
+UCCR lane market cart ground n 5 within6 0 minoffset_dm 180 narrowest 48
+UCCR lane market kiosk ground n 1 within6 0 minoffset_dm 225 narrowest 48
+UCCR lane market pole pair ground n 2 within6 0 minoffset_dm 130 narrowest 52
+UCCR lane market stall (canvas awning) ground n 18 within6 0 minoffset_dm 115 narrowest 48
+UCCR lane market vehicle ground n 1 within6 0 minoffset_dm 225 narrowest 48
+UCCR lane MouthGlow Mouth ground n 28 within6 0 minoffset_dm 90 narrowest 20
+UCCR sprop StencilPlate pos 391 2 25 offset 19.0 width 39 stands True
+UCCR sprop StencilPlate pos 391 2 107 offset 29.5 width 62 stands True
+UCCR sprop StencilPlate pos 391 2 130 offset 20.5 width 42 stands True
+UCCR sprop StencilPlate pos 391 2 170 offset 19.5 width 42 stands True
+UCCR sprop StencilPlate pos 391 2 195 offset 13.0 width 27 stands True
+UCCR sprop StencilPlate pos 391 2 220 offset 12.0 width 27 stands True
+UCCR sprop StencilPlate pos 391 2 297 offset 26.0 width 53 stands True
+UCCR sprop StencilPlate pos 391 2 348 offset 25.0 width 53 stands True
+UCCR sprop StencilPlate pos 391 2 380 offset 24.0 width 49 stands True
+UCCR sprop StencilPlate pos 391 2 427 offset 23.0 width 49 stands True
+UCCR sprop StencilPlate pos 391 2 451 offset 30.0 width 61 stands True
+UCCR sprop NewsBox pos 475 5 223 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 238 1 79 offset 14.5 width 32 stands True
+UCCR sprop Bollard pos 39 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 37 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 36 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 34 1 82 offset 21.0 width 45 stands True
+UCCR sprop Bollard pos 420 1 20 offset 22.0 width 47 stands True
+UCCR sprop Bollard pos 418 1 20 offset 22.0 width 47 stands True
+UCCR sprop Bollard pos 417 1 20 offset 22.0 width 47 stands True
+UCCR sprop Bollard pos 415 1 20 offset 22.0 width 47 stands True
+UCCR sprop Barrel pos 230 1 463 offset 10.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 241 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 239 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 238 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 236 offset 9.5 width 22 stands True
+UCCR sprop Bollard pos 253 1 234 offset 9.5 width 22 stands True
+UCCR sprop NewsBox pos 395 16 265 offset 0.0 width 1 stands True
+UCCR sprop NewsBox pos 398 12 361 offset 0.0 width 1 stands True
+UCCR sprop Barrel pos 154 19 373 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 230 1 487 offset 11.5 width 26 stands True
+UCCR sprop Vending pos 131 21 370 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 625 21 351 offset 0.0 width 1 stands True
+UCCR sprop Vending pos 298 1 320 offset 16.0 width 33 stands True
+UCCR sprop Barrel pos 302 1 85 offset 30.0 width 61 stands True
+UCCR sprop Vending pos 187 1 484 offset 11.5 width 24 stands True
+UCCR sprop Bollard pos 503 1 452 offset 14.5 width 32 stands True
+UCCR sprop Bollard pos 502 1 452 offset 14.5 width 32 stands True
+UCCR sprop Bollard pos 500 1 452 offset 14.5 width 32 stands True
+UCCR sprop NewsBox pos 397 1 65 offset 19.0 width 39 stands True
+UCCR sprop Vending pos 43 1 450 offset 6.5 width 34 stands True
+UCCR sprop Bollard pos 418 1 431 offset 18.5 width 40 stands True
+UCCR sprop Bollard pos 420 1 431 offset 18.5 width 40 stands True
+UCCR sprop Bollard pos 421 1 431 offset 18.5 width 40 stands True
+UCCR sprop Bollard pos 423 1 431 offset 18.5 width 40 stands True
+UCCR sprop Vending pos 657 21 385 offset 0.0 width 1 stands True
+UCCR sprop Vending pos 268 17 349 offset 0.0 width 1 stands True
+UCCR sprop NewsBox pos 440 1 190 offset 27.5 width 56 stands True
+UCCR sprop Vending pos 265 15 169 offset 0.0 width 1 stands True
+UCCR sprop Kiosk pos 180 1 475 offset 8.5 width 30 stands True
+UCCR sprop Kiosk pos 244 1 333 offset 11.5 width 44 stands True
+UCCR sprop Mast pos 307 1 17 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 47 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 77 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 110 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 137 offset 5.5 width 20 stands True
+UCCR sprop Mast pos 307 1 167 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 194 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 227 offset 19.0 width 83 stands True
+UCCR sprop Mast pos 307 1 257 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 287 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 437 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 307 1 466 offset 21.5 width 52 stands True
+UCCR sprop Mast pos 307 1 497 offset 28.0 width 65 stands True
+UCCR sprop Mast pos 387 1 26 offset 15.5 width 40 stands True
+UCCR sprop Mast pos 387 1 55 offset 3.0 width 115 stands True
+UCCR sprop Mast pos 387 1 85 offset 17.0 width 87 stands True
+UCCR sprop Mast pos 387 1 145 offset 0.0 width 121 stands True
+UCCR sprop Mast pos 387 1 298 offset 2.0 width 67 stands True
+UCCR sprop Mast pos 387 1 325 offset 0.0 width 121 stands True
+UCCR sprop Mast pos 387 1 385 offset 27.5 width 66 stands True
+UCCR sprop Mast pos 387 1 475 offset 20.5 width 80 stands True
+UCCR sprop Mast pos 387 1 505 offset 26.5 width 68 stands True
+UCCR sprop Mast pos 443 1 11 offset 25.0 width 71 stands True
+UCCR sprop Mast pos 443 1 41 offset 15.5 width 90 stands True
+UCCR sprop Mast pos 443 1 71 offset 12.5 width 34 stands True
+UCCR sprop Mast pos 443 1 133 offset 3.0 width 31 stands True
+UCCR sprop Mast pos 443 1 161 offset 0.0 width 121 stands True
+UCCR sprop Mast pos 443 1 194 offset 25.0 width 59 stands True
+UCCR sprop Mast pos 443 1 221 offset 7.5 width 44 stands True
+UCCR sprop Mast pos 443 1 251 offset 23.5 width 74 stands True
+UCCR sprop Mast pos 443 1 281 offset 3.5 width 42 stands True
+UCCR sprop Mast pos 443 1 341 offset 17.5 width 62 stands True
+UCCR sprop Mast pos 443 1 371 offset 23.5 width 74 stands True
+UCCR sprop Mast pos 443 1 401 offset 21.5 width 78 stands True
+UCCR sprop Mast pos 443 1 431 offset 6.0 width 47 stands True
+UCCR sprop Mast pos 443 1 461 offset 4.5 width 112 stands True
+UCCR sprop Mast pos 443 1 491 offset 21.5 width 78 stands True
+UCCR sprop Mast pos 457 1 36 offset 4.5 width 38 stands True
+UCCR sprop Mast pos 457 1 66 offset 2.5 width 34 stands True
+UCCR sprop Mast pos 457 1 126 offset 7.0 width 21 stands True
+UCCR sprop Mast pos 457 1 156 offset 1.5 width 118 stands True
+UCCR sprop Mast pos 457 1 186 offset 10.5 width 56 stands True
+UCCR sprop Mast pos 457 1 218 offset 23.0 width 75 stands True
+UCCR sprop Mast pos 457 1 246 offset 15.0 width 85 stands True
+UCCR sprop Mast pos 457 1 276 offset 7.5 width 92 stands True
+UCCR sprop Mast pos 457 1 339 offset 14.5 width 38 stands True
+UCCR sprop Mast pos 457 1 366 offset 14.5 width 86 stands True
+UCCR sprop Mast pos 457 1 396 offset 12.5 width 96 stands True
+UCCR sprop Mast pos 457 1 456 offset 27.0 width 67 stands True
+UCCR sprop Mast pos 457 1 486 offset 17.0 width 87 stands True
+UCCR sprop Mast pos 400 1 90 offset 5.5 width 26 stands True
+UCCR sprop Mast pos 463 1 90 offset 21.5 width 78 stands True
+UCCR sprop Mast pos 408 1 104 offset 9.5 width 26 stands True
+UCCR sprop Mast pos 438 1 104 offset 7.0 width 21 stands True
+UCCR sprop Wreck pos 371 1 475 offset 29.0 width 63 stands True
+UCCR sprop Wreck pos 41 1 328 offset 29.0 width 63 stands True
+UCCR sprop Wreck pos 305 1 178 offset 29.0 width 63 stands True
+UCCR stpiece Banner pos 525 65 42 offset 0.0 width 1
+UCCR stpiece Banner pos 525 65 394 offset 0.0 width 1
+UCCR stpiece Mast pos 321 1 331 offset 23.0 width 75
+UCCR stpiece Mast pos 349 1 251 offset 3.5 width 86
+UCCR stpiece Mast pos 321 1 11 offset 24.5 width 72
+UCCR stpiece Mast pos 480 1 505 offset 27.0 width 67
+UCCR stpiece Mast pos 121 1 106 offset 18.0 width 85
+UCCR stpiece Mast pos 111 1 471 offset 16.0 width 65
+UCCR stpiece Mast pos 254 1 297 offset 11.5 width 98
+UCCR stpiece Mast pos 321 1 151 offset 21.0 width 79
+UCCR stpiece Mast pos 15 1 470 offset 2.5 width 34
+UCCR stpiece Mast pos 173 1 8 offset 14.0 width 43
+UCCR stpiece Mast pos 325 1 443 offset 2.5 width 52
+UCCR stpiece Mast pos 251 1 445 offset 9.5 width 52
+UCCR stpiece Mast pos 323 17 37 offset 3.5 width 14
+UCCR stpiece Mast pos 352 17 91 offset 6.5 width 14
+UCCR stpiece Mast pos 323 17 149 offset 3.5 width 14
+UCCR stpiece Mast pos 352 17 201 offset 7.0 width 15
+UCCR stpiece Mast pos 323 17 252 offset 5.5 width 14
+UCCR stpiece Mast pos 352 17 304 offset 1.5 width 14
+UCCR stpiece Mast pos 323 17 411 offset 6.5 width 14
+UCCR stpiece Mast pos 352 17 465 offset 0.5 width 14
+UCCR stpiece Mast pos 495 77 339 offset 0.0 width 1
+UCCR stpiece Screen pos 499 13 343 offset 21.0 width 43
+UCCR stpiece Mast pos 393 18 244 offset 0.0 width 1
+UCCR stpiece Screen pos 401 13 296 offset 19.0 width 39
+UCCR stpiece Mast pos 408 80 80 offset 0.0 width 1
+UCCR stpiece Screen pos 399 13 65 offset 0.0 width 1
+UCCR stpiece Mast pos 505 15 189 offset 0.0 width 1
+UCCR stpiece Mast pos 399 15 15 offset 0.0 width 1
+UCCR stpiece Mast pos 426 26 259 offset 0.0 width 1
+UCCR stpiece Mast pos 426 80 432 offset 21.0 width 45
+UCCR stpiece Screen pos 436 13 440 offset 28.0 width 57
+UCCR stpiece Mast pos 464 26 405 offset 0.0 width 1
+UCCR stpiece Mast pos 427 28 245 offset 0.0 width 1
+UCCR stpiece Mast pos 496 49 496 offset 0.0 width 1
+UCCR stpiece Screen pos 493 13 490 offset 0.0 width 1
+UCCR stpiece Screen pos 503 13 271 offset 0.0 width 1
+UCCR cloth laundry lines 4 cloths 17
+UCCR cloth tarp lines 4 strips 25
+UCCR cloth sail pieces 0 strips 0
+UCCR cloth banner pieces 1
+UCCR housing total n 0
+UCCR streetcells open 191762 grid 768x512
+UCCR view night--e1-west-insertion ground mark Manhole n 1
+UCCR view night--e1-west-insertion ground mark Oil n 3
+UCCR view night--e1-west-insertion ground mark Patch n 5
+UCCR view night--e1-west-insertion ground mark Stencil n 1
+UCCR shot night--e1-west-insertion cam (42.60, 8.60, 424.60) rot (12.00, 270.00, 0.00) fov 60 draws 362 tris 684142
+UCCR view night--e1b-west-spine-end ground mark Gutter n 1
+UCCR view night--e1b-west-spine-end ground mark Patch n 3
+UCCR view night--e1b-west-spine-end ground mark Stencil n 4
+UCCR view night--e1b-west-spine-end lane wire n 1
+UCCR view night--e1b-west-spine-end span cable n 1
+UCCR shot night--e1b-west-spine-end cam (37.60, 8.60, 211.60) rot (12.00, 270.00, 0.00) fov 60 draws 355 tris 713968
+UCCR view night--e2-north-edge ground mark Manhole n 1
+UCCR view night--e2-north-edge ground mark Oil n 2
+UCCR view night--e2-north-edge ground mark Patch n 3
+UCCR view night--e2-north-edge ground mark Stencil n 1
+UCCR view night--e2-north-edge lane wire n 2
+UCCR shot night--e2-north-edge cam (206.60, 8.60, 457.40) rot (12.00, 0.00, 0.00) fov 60 draws 456 tris 834963
+UCCR shot night--e3-east-edge-podium cam (717.40, 28.60, 255.40) rot (12.00, 90.00, 0.00) fov 60 draws 908 tris 360056
+UCCR view night--e4-south-edge ground mark Bays n 1
+UCCR view night--e4-south-edge ground mark Gutter n 2
+UCCR view night--e4-south-edge ground mark Manhole n 1
+UCCR view night--e4-south-edge ground mark Oil n 2
+UCCR view night--e4-south-edge ground mark Patch n 1
+UCCR view night--e4-south-edge ground mark Stencil n 1
+UCCR view night--e4-south-edge lane wire n 4
+UCCR view night--e4-south-edge span cable n 1
+UCCR view night--e4-south-edge span string lights n 1
+UCCR shot night--e4-south-edge cam (153.40, 8.60, 52.60) rot (12.00, 180.00, 0.00) fov 60 draws 389 tris 895101
+UCCR shot night--e5-avenue-south-end cam (443.40, 8.60, 52.60) rot (12.00, 180.00, 0.00) fov 60 draws 402 tris 908734
+UCCR shot night--e6-avenue-north-end cam (456.60, 8.60, 457.40) rot (12.00, 0.00, 0.00) fov 60 draws 407 tris 893637
+UCCR shot night--h1-high-sw cam (-80.00, 150.00, -80.00) rot (32.00, 45.00, 0.00) fov 60 draws 4897 tris 2350988
+UCCR shot night--h2-high-se cam (850.00, 150.00, -80.00) rot (32.00, 315.00, 0.00) fov 60 draws 5199 tris 2238902
+UCCR shot night--h3-high-ne cam (850.00, 150.00, 590.00) rot (32.00, 225.00, 0.00) fov 60 draws 5381 tris 2003082
+UCCR shot night--h4-high-nw cam (-80.00, 150.00, 590.00) rot (32.00, 135.00, 0.00) fov 60 draws 4887 tris 2336804
+UCCR view night--r1-spine-junction Awning Mouth n 9
+UCCR view night--r1-spine-junction corner stack blade (unlit) n 2
+UCCR view night--r1-spine-junction Counter Mouth n 9
+UCCR view night--r1-spine-junction ground mark Stencil n 1
+UCCR view night--r1-spine-junction kerb pile (counter canvas) n 2
+UCCR view night--r1-spine-junction MouthGlow Mouth n 9
+UCCR view night--r1-spine-junction Puddle Ground n 12
+UCCR view night--r1-spine-junction SignArrow Blade n 1
+UCCR view night--r1-spine-junction SignBlade Blade n 1
+UCCR view night--r1-spine-junction SignBladeStack Blade n 3
+UCCR view night--r1-spine-junction SignBox Stall n 2
+UCCR view night--r1-spine-junction SignGrille Blade n 2
+UCCR view night--r1-spine-junction SignPill Stall n 6
+UCCR shot night--r1-spine-junction cam (257.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 4388 tris 2020955
+UCCR shot night--r2-avenue-junction cam (456.60, 8.60, 67.40) rot (12.00, 0.00, 0.00) fov 60 draws 4190 tris 2111346
+UCCR view night--r3-row-street-87 Antenna RoofClutter n 3
+UCCR view night--r3-row-street-87 Awning Mouth n 3
+UCCR view night--r3-row-street-87 corner stack blade (unlit) n 2
+UCCR view night--r3-row-street-87 Counter Mouth n 3
+UCCR view night--r3-row-street-87 Dish RoofClutter n 5
+UCCR view night--r3-row-street-87 ground mark Bays n 1
+UCCR view night--r3-row-street-87 ground mark Manhole n 4
+UCCR view night--r3-row-street-87 ground mark Oil n 6
+UCCR view night--r3-row-street-87 ground mark Patch n 8
+UCCR view night--r3-row-street-87 ground mark Stencil n 4
+UCCR view night--r3-row-street-87 kerb awning n 3
+UCCR view night--r3-row-street-87 kerb pile (counter canvas) n 3
+UCCR view night--r3-row-street-87 lane wire n 7
+UCCR view night--r3-row-street-87 MouthGlow Mouth n 3
+UCCR view night--r3-row-street-87 Puddle Ground n 8
+UCCR view night--r3-row-street-87 RoofShack RoofClutter n 2
+UCCR view night--r3-row-street-87 SignArrow Blade n 1
+UCCR view night--r3-row-street-87 SignBlade Blade n 3
+UCCR view night--r3-row-street-87 SignBladeStack Blade n 2
+UCCR view night--r3-row-street-87 SignBox Stall n 1
+UCCR view night--r3-row-street-87 SignPill Stall n 2
+UCCR view night--r3-row-street-87 SignRound Stall n 2
+UCCR view night--r3-row-street-87 span cable n 5
+UCCR view night--r3-row-street-87 span string lights n 4
+UCCR view night--r3-row-street-87 swag string lights n 4
+UCCR view night--r3-row-street-87 WaterTank RoofClutter n 1
+UCCR shot night--r3-row-street-87 cam (107.40, 8.60, 90.40) rot (12.00, 90.00, 0.00) fov 60 draws 4972 tris 2824012
+UCCR view night--r4-west-ramp Antenna RoofClutter n 1
+UCCR view night--r4-west-ramp Awning Mouth n 4
+UCCR view night--r4-west-ramp corner stack blade (unlit) n 2
+UCCR view night--r4-west-ramp Counter Mouth n 4
+UCCR view night--r4-west-ramp Dish RoofClutter n 3
+UCCR view night--r4-west-ramp ground mark Bays n 2
+UCCR view night--r4-west-ramp ground mark Manhole n 1
+UCCR view night--r4-west-ramp ground mark Oil n 1
+UCCR view night--r4-west-ramp ground mark Stencil n 1
+UCCR view night--r4-west-ramp kerb pile (counter canvas) n 3
+UCCR view night--r4-west-ramp lane wire n 4
+UCCR view night--r4-west-ramp MouthGlow Mouth n 4
+UCCR view night--r4-west-ramp Puddle Ground n 5
+UCCR view night--r4-west-ramp SignArrow Blade n 1
+UCCR view night--r4-west-ramp SignBlade Blade n 2
+UCCR view night--r4-west-ramp SignBladeStack Blade n 1
+UCCR view night--r4-west-ramp SignBox Stall n 1
+UCCR view night--r4-west-ramp SignGrille Blade n 1
+UCCR view night--r4-west-ramp SignPill Stall n 1
+UCCR view night--r4-west-ramp SignRound Stall n 1
+UCCR view night--r4-west-ramp StateNotice Stall n 1
+UCCR view night--r4-west-ramp WaterTank RoofClutter n 1
+UCCR shot night--r4-west-ramp cam (306.40, 8.60, 412.60) rot (12.00, 180.00, 0.00) fov 60 draws 3739 tris 2215386
+UCCR view night--r5-deck-top kerb pile (counter canvas) n 2
+UCCR view night--r5-deck-top StateNotice Stall n 2
+UCCR shot night--r5-deck-top cam (353.60, 24.60, 317.40) rot (12.00, 0.00, 0.00) fov 60 draws 1257 tris 1197891
+UCCR shot night--r6-podium-approach cam (467.40, 8.60, 255.40) rot (12.00, 90.00, 0.00) fov 60 draws 2560 tris 1118569
+UCCR shot night--r8-podium-door-301 cam (467.40, 8.60, 304.40) rot (12.00, 90.00, 0.00) fov 60 draws 2474 tris 1154260
+UCCR view night--r7-slum-lane Antenna RoofClutter n 2
+UCCR view night--r7-slum-lane Dish RoofClutter n 1
+UCCR view night--r7-slum-lane ground mark Bays n 2
+UCCR view night--r7-slum-lane ground mark Gutter n 4
+UCCR view night--r7-slum-lane ground mark Manhole n 3
+UCCR view night--r7-slum-lane ground mark Oil n 11
+UCCR view night--r7-slum-lane ground mark Patch n 12
+UCCR view night--r7-slum-lane ground mark Stencil n 2
+UCCR view night--r7-slum-lane lane wire n 8
+UCCR view night--r7-slum-lane RoofShack RoofClutter n 1
+UCCR view night--r7-slum-lane span cable n 6
+UCCR view night--r7-slum-lane span string lights n 1
+UCCR view night--r7-slum-lane swag string lights n 3
+UCCR shot night--r7-slum-lane cam (146.60, 8.60, 267.40) rot (12.00, 0.00, 0.00) fov 60 draws 1576 tris 1428967
+UCCR view night--c1-under-deck-relay Awning Mouth n 3
+UCCR view night--c1-under-deck-relay corner stack blade (unlit) n 6
+UCCR view night--c1-under-deck-relay Counter Mouth n 3
+UCCR view night--c1-under-deck-relay Dish RoofClutter n 1
+UCCR view night--c1-under-deck-relay ground mark Manhole n 1
+UCCR view night--c1-under-deck-relay ground mark Patch n 1
+UCCR view night--c1-under-deck-relay kerb pile (counter canvas) n 4
+UCCR view night--c1-under-deck-relay MouthGlow Mouth n 3
+UCCR view night--c1-under-deck-relay Puddle Ground n 8
+UCCR view night--c1-under-deck-relay SignArrow Blade n 1
+UCCR view night--c1-under-deck-relay SignBlade Blade n 1
+UCCR view night--c1-under-deck-relay SignBladeStack Blade n 2
+UCCR view night--c1-under-deck-relay SignBox Stall n 1
+UCCR view night--c1-under-deck-relay SignGrille Blade n 2
+UCCR view night--c1-under-deck-relay SignPill Stall n 3
+UCCR view night--c1-under-deck-relay SignRound Stall n 3
+UCCR view night--c1-under-deck-relay StateNotice Stall n 1
+UCCR shot night--c1-under-deck-relay cam (330.00, 4.55, 440.00) rot (4.00, 0.00, 0.00) fov 70 draws 747 tris 1065272
+UCCR view night--c2-under-deck-mid Awning Mouth n 4
+UCCR view night--c2-under-deck-mid corner stack blade (unlit) n 2
+UCCR view night--c2-under-deck-mid Counter Mouth n 4
+UCCR view night--c2-under-deck-mid Dish RoofClutter n 2
+UCCR view night--c2-under-deck-mid kerb pile (counter canvas) n 1
+UCCR view night--c2-under-deck-mid MouthGlow Mouth n 4
+UCCR view night--c2-under-deck-mid Puddle Ground n 5
+UCCR view night--c2-under-deck-mid SignArrow Blade n 1
+UCCR view night--c2-under-deck-mid SignBlade Blade n 2
+UCCR view night--c2-under-deck-mid SignBladeStack Blade n 1
+UCCR view night--c2-under-deck-mid SignBox Stall n 1
+UCCR view night--c2-under-deck-mid SignPill Stall n 1
+UCCR view night--c2-under-deck-mid SignRound Stall n 1
+UCCR view night--c2-under-deck-mid WaterTank RoofClutter n 1
+UCCR shot night--c2-under-deck-mid cam (347.00, 4.55, 270.00) rot (4.00, 0.00, 0.00) fov 70 draws 1925 tris 1381253
+UCCR view night--c3-walled-gateway Antenna RoofClutter n 2
+UCCR view night--c3-walled-gateway ground mark Bays n 3
+UCCR view night--c3-walled-gateway ground mark Gutter n 3
+UCCR view night--c3-walled-gateway ground mark Manhole n 1
+UCCR view night--c3-walled-gateway ground mark Oil n 5
+UCCR view night--c3-walled-gateway ground mark Patch n 7
+UCCR view night--c3-walled-gateway ground mark Stencil n 5
+UCCR view night--c3-walled-gateway lane wire n 9
+UCCR view night--c3-walled-gateway span cable n 3
+UCCR view night--c3-walled-gateway span string lights n 2
+UCCR view night--c3-walled-gateway swag string lights n 3
+UCCR view night--c3-walled-gateway WaterTank RoofClutter n 5
+UCCR shot night--c3-walled-gateway cam (244.00, 4.55, 205.00) rot (6.00, 0.00, 0.00) fov 70 draws 2652 tris 1943052
+UCCR view night--c4-skybridge-262 Antenna RoofClutter n 1
+UCCR view night--c4-skybridge-262 Awning Mouth n 9
+UCCR view night--c4-skybridge-262 corner stack blade (unlit) n 2
+UCCR view night--c4-skybridge-262 Counter Mouth n 9
+UCCR view night--c4-skybridge-262 Dish RoofClutter n 2
+UCCR view night--c4-skybridge-262 ground mark Bays n 1
+UCCR view night--c4-skybridge-262 ground mark Cones n 4
+UCCR view night--c4-skybridge-262 ground mark Gutter n 1
+UCCR view night--c4-skybridge-262 ground mark Hatch n 1
+UCCR view night--c4-skybridge-262 ground mark Manhole n 2
+UCCR view night--c4-skybridge-262 ground mark Oil n 3
+UCCR view night--c4-skybridge-262 ground mark Patch n 6
+UCCR view night--c4-skybridge-262 ground mark Stencil n 2
+UCCR view night--c4-skybridge-262 kerb pile (counter canvas) n 2
+UCCR view night--c4-skybridge-262 lane wire n 9
+UCCR view night--c4-skybridge-262 MouthGlow Mouth n 9
+UCCR view night--c4-skybridge-262 Puddle Ground n 12
+UCCR view night--c4-skybridge-262 SignArrow Blade n 1
+UCCR view night--c4-skybridge-262 SignBlade Blade n 1
+UCCR view night--c4-skybridge-262 SignBladeStack Blade n 3
+UCCR view night--c4-skybridge-262 SignBox Stall n 2
+UCCR view night--c4-skybridge-262 SignGrille Blade n 1
+UCCR view night--c4-skybridge-262 SignPill Stall n 6
+UCCR view night--c4-skybridge-262 span cable n 3
+UCCR view night--c4-skybridge-262 span string lights n 2
+UCCR view night--c4-skybridge-262 WaterTank RoofClutter n 2
+UCCR shot night--c4-skybridge-262 cam (269.00, 4.55, 130.00) rot (6.00, 0.00, 0.00) fov 70 draws 3720 tris 2219746
+UCCR view night--c5-bridge-158 Dish RoofClutter n 3
+UCCR view night--c5-bridge-158 ground mark BayBox n 7
+UCCR view night--c5-bridge-158 ground mark Cones n 16
+UCCR view night--c5-bridge-158 ground mark Crates n 3
+UCCR view night--c5-bridge-158 ground mark Grate n 7
+UCCR view night--c5-bridge-158 ground mark Hatch n 4
+UCCR view night--c5-bridge-158 ground mark Manhole n 5
+UCCR view night--c5-bridge-158 ground mark Oil n 7
+UCCR view night--c5-bridge-158 ground mark Patch n 7
+UCCR view night--c5-bridge-158 ground mark Stencil n 1
+UCCR view night--c5-bridge-158 ground mark Tyre n 3
+UCCR view night--c5-bridge-158 lane wire n 5
+UCCR view night--c5-bridge-158 market cart n 3
+UCCR view night--c5-bridge-158 market kiosk n 1
+UCCR view night--c5-bridge-158 market stall (canvas awning) n 13
+UCCR view night--c5-bridge-158 market vehicle n 1
+UCCR view night--c5-bridge-158 RoofShack RoofClutter n 1
+UCCR view night--c5-bridge-158 span banner (cloth) n 1
+UCCR view night--c5-bridge-158 span cable n 1
+UCCR view night--c5-bridge-158 span string lights n 8
+UCCR view night--c5-bridge-158 swag string lights n 1
+UCCR shot night--c5-bridge-158 cam (167.00, 4.55, 140.00) rot (6.00, 0.00, 0.00) fov 70 draws 3079 tris 2149346
+UCCR view night--c6-lane-cables Antenna RoofClutter n 2
+UCCR view night--c6-lane-cables Dish RoofClutter n 3
+UCCR view night--c6-lane-cables ground mark Bays n 2
+UCCR view night--c6-lane-cables ground mark Gutter n 5
+UCCR view night--c6-lane-cables ground mark Manhole n 3
+UCCR view night--c6-lane-cables ground mark Oil n 12
+UCCR view night--c6-lane-cables ground mark Patch n 13
+UCCR view night--c6-lane-cables ground mark Stencil n 3
+UCCR view night--c6-lane-cables lane wire n 8
+UCCR view night--c6-lane-cables RoofShack RoofClutter n 1
+UCCR view night--c6-lane-cables span cable n 6
+UCCR view night--c6-lane-cables span string lights n 1
+UCCR view night--c6-lane-cables swag string lights n 4
+UCCR view night--c6-lane-cables WaterTank RoofClutter n 2
+UCCR shot night--c6-lane-cables cam (140.00, 4.55, 270.00) rot (8.00, 0.00, 0.00) fov 70 draws 1690 tris 1410434
+UCCR view night--c7-market-overhead Dish RoofClutter n 1
+UCCR view night--c7-market-overhead ground mark BayBox n 4
+UCCR view night--c7-market-overhead ground mark Bays n 3
+UCCR view night--c7-market-overhead ground mark Cones n 10
+UCCR view night--c7-market-overhead ground mark Crates n 2
+UCCR view night--c7-market-overhead ground mark Grate n 6
+UCCR view night--c7-market-overhead ground mark Gutter n 3
+UCCR view night--c7-market-overhead ground mark Hatch n 2
+UCCR view night--c7-market-overhead ground mark Manhole n 4
+UCCR view night--c7-market-overhead ground mark Oil n 8
+UCCR view night--c7-market-overhead ground mark Patch n 10
+UCCR view night--c7-market-overhead ground mark Stencil n 2
+UCCR view night--c7-market-overhead ground mark Tyre n 1
+UCCR view night--c7-market-overhead lane wire n 12
+UCCR view night--c7-market-overhead market cart n 2
+UCCR view night--c7-market-overhead market kiosk n 1
+UCCR view night--c7-market-overhead market stall (canvas awning) n 6
+UCCR view night--c7-market-overhead RoofShack RoofClutter n 1
+UCCR view night--c7-market-overhead span cable n 6
+UCCR view night--c7-market-overhead span string lights n 4
+UCCR view night--c7-market-overhead swag string lights n 2
+UCCR view night--c7-market-overhead WaterTank RoofClutter n 1
+UCCR shot night--c7-market-overhead cam (145.00, 4.55, 212.00) rot (8.00, 90.00, 0.00) fov 70 draws 5755 tris 2749774
+UCCR view night--c8-street-banners Antenna RoofClutter n 1
+UCCR view night--c8-street-banners Dish RoofClutter n 4
+UCCR view night--c8-street-banners ground mark BayBox n 3
+UCCR view night--c8-street-banners ground mark Cones n 12
+UCCR view night--c8-street-banners ground mark Crates n 2
+UCCR view night--c8-street-banners ground mark Grate n 5
+UCCR view night--c8-street-banners ground mark Gutter n 1
+UCCR view night--c8-street-banners ground mark Hatch n 3
+UCCR view night--c8-street-banners ground mark Manhole n 5
+UCCR view night--c8-street-banners ground mark Oil n 7
+UCCR view night--c8-street-banners ground mark Patch n 8
+UCCR view night--c8-street-banners ground mark Stencil n 1
+UCCR view night--c8-street-banners ground mark Tyre n 2
+UCCR view night--c8-street-banners lane wire n 2
+UCCR view night--c8-street-banners market cart n 2
+UCCR view night--c8-street-banners market kiosk n 1
+UCCR view night--c8-street-banners market stall (canvas awning) n 9
+UCCR view night--c8-street-banners market vehicle n 1
+UCCR view night--c8-street-banners Puddle Ground n 1
+UCCR view night--c8-street-banners RoofShack RoofClutter n 1
+UCCR view night--c8-street-banners SignBladeStack Blade n 1
+UCCR view night--c8-street-banners SignBox Stall n 1
+UCCR view night--c8-street-banners span banner (cloth) n 1
+UCCR view night--c8-street-banners span cable n 2
+UCCR view night--c8-street-banners span string lights n 9
+UCCR view night--c8-street-banners swag string lights n 1
+UCCR view night--c8-street-banners WaterTank RoofClutter n 3
+UCCR shot night--c8-street-banners cam (70.00, 4.55, 205.00) rot (8.00, 90.00, 0.00) fov 70 draws 5384 tris 2814247
+UCCR shot night--a1-screen-street-x440 cam (464.90, 8.60, 92.40) rot (12.00, 0.00, 0.00) fov 60 draws 3852 tris 2035284
+UCCR view night--a2-market-screens Dish RoofClutter n 1
+UCCR view night--a2-market-screens ground mark BayBox n 7
+UCCR view night--a2-market-screens ground mark Cones n 16
+UCCR view night--a2-market-screens ground mark Crates n 3
+UCCR view night--a2-market-screens ground mark Grate n 7
+UCCR view night--a2-market-screens ground mark Hatch n 4
+UCCR view night--a2-market-screens ground mark Manhole n 4
+UCCR view night--a2-market-screens ground mark Oil n 7
+UCCR view night--a2-market-screens ground mark Patch n 3
+UCCR view night--a2-market-screens ground mark Stencil n 1
+UCCR view night--a2-market-screens ground mark Tyre n 3
+UCCR view night--a2-market-screens lane wire n 3
+UCCR view night--a2-market-screens market cart n 3
+UCCR view night--a2-market-screens market kiosk n 1
+UCCR view night--a2-market-screens market stall (canvas awning) n 13
+UCCR view night--a2-market-screens market vehicle n 1
+UCCR view night--a2-market-screens RoofShack RoofClutter n 1
+UCCR view night--a2-market-screens span banner (cloth) n 1
+UCCR view night--a2-market-screens span cable n 4
+UCCR view night--a2-market-screens span string lights n 10
+UCCR view night--a2-market-screens swag string lights n 1
+UCCR view night--a2-market-screens WaterTank RoofClutter n 1
+UCCR shot night--a2-market-screens cam (107.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 5296 tris 2791958
+UCCR shot night--a3-hologram-from-avenue cam (465.76, 8.60, 216.42) rot (12.00, 45.00, 0.00) fov 60 draws 2434 tris 1024735
+UCCR shot night--a4-megablock-state-screens cam (407.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 3130 tris 1648896
+UCCR view night--a5-slum-signs-eye Antenna RoofClutter n 1
+UCCR view night--a5-slum-signs-eye Dish RoofClutter n 2
+UCCR view night--a5-slum-signs-eye ground mark Bays n 3
+UCCR view night--a5-slum-signs-eye ground mark Gutter n 7
+UCCR view night--a5-slum-signs-eye ground mark Manhole n 6
+UCCR view night--a5-slum-signs-eye ground mark Oil n 10
+UCCR view night--a5-slum-signs-eye ground mark Patch n 15
+UCCR view night--a5-slum-signs-eye ground mark Stencil n 2
+UCCR view night--a5-slum-signs-eye lane wire n 4
+UCCR view night--a5-slum-signs-eye span cable n 4
+UCCR view night--a5-slum-signs-eye span string lights n 1
+UCCR view night--a5-slum-signs-eye swag string lights n 6
+UCCR view night--a5-slum-signs-eye WaterTank RoofClutter n 1
+UCCR shot night--a5-slum-signs-eye cam (100.00, 4.55, 265.00) rot (6.00, 0.00, 0.00) fov 70 draws 1632 tris 1315307
+UCCR shot night--a6-podium-plaza cam (592.39, 28.60, 187.98) rot (12.00, 60.00, 0.00) fov 60 draws 1725 tris 683772
+UCCR view night--a7-kerb-strip-boards Antenna RoofClutter n 1
+UCCR view night--a7-kerb-strip-boards Awning Mouth n 4
+UCCR view night--a7-kerb-strip-boards corner stack blade (unlit) n 2
+UCCR view night--a7-kerb-strip-boards Counter Mouth n 4
+UCCR view night--a7-kerb-strip-boards ground mark Manhole n 1
+UCCR view night--a7-kerb-strip-boards ground mark Stencil n 2
+UCCR view night--a7-kerb-strip-boards kerb pile (counter canvas) n 1
+UCCR view night--a7-kerb-strip-boards lane wire n 1
+UCCR view night--a7-kerb-strip-boards MouthGlow Mouth n 4
+UCCR view night--a7-kerb-strip-boards Puddle Ground n 5
+UCCR view night--a7-kerb-strip-boards SignArrow Blade n 1
+UCCR view night--a7-kerb-strip-boards SignBlade Blade n 2
+UCCR view night--a7-kerb-strip-boards SignBox Stall n 1
+UCCR view night--a7-kerb-strip-boards SignPill Stall n 1
+UCCR view night--a7-kerb-strip-boards SignRound Stall n 1
+UCCR shot night--a7-kerb-strip-boards cam (257.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 4535 tris 1953937
+UCCR view night--a8-laundry-lane Antenna RoofClutter n 6
+UCCR view night--a8-laundry-lane Dish RoofClutter n 5
+UCCR view night--a8-laundry-lane lane wire n 7
+UCCR view night--a8-laundry-lane RoofShack RoofClutter n 2
+UCCR view night--a8-laundry-lane SignGrille Blade n 1
+UCCR view night--a8-laundry-lane span cable n 1
+UCCR view night--a8-laundry-lane WaterTank RoofClutter n 1
+UCCR shot night--a8-laundry-lane cam (260.00, 4.55, 388.00) rot (310.00, 180.00, 0.00) fov 70 draws 641 tris 1044940
+UCCR view night--a9-tarp-lane Antenna RoofClutter n 4
+UCCR view night--a9-tarp-lane Dish RoofClutter n 2
+UCCR view night--a9-tarp-lane ground mark Bays n 3
+UCCR view night--a9-tarp-lane ground mark Gutter n 2
+UCCR view night--a9-tarp-lane ground mark Manhole n 4
+UCCR view night--a9-tarp-lane ground mark Oil n 5
+UCCR view night--a9-tarp-lane ground mark Patch n 6
+UCCR view night--a9-tarp-lane ground mark Stencil n 3
+UCCR view night--a9-tarp-lane kerb awning n 3
+UCCR view night--a9-tarp-lane kerb pile (counter canvas) n 2
+UCCR view night--a9-tarp-lane lane wire n 6
+UCCR view night--a9-tarp-lane Puddle Ground n 2
+UCCR view night--a9-tarp-lane RoofFrame Roof n 1
+UCCR view night--a9-tarp-lane RoofShack RoofClutter n 6
+UCCR view night--a9-tarp-lane SignBlade Blade n 1
+UCCR view night--a9-tarp-lane SignBladeStack Blade n 2
+UCCR view night--a9-tarp-lane SignPill Stall n 1
+UCCR view night--a9-tarp-lane SignRound Stall n 1
+UCCR view night--a9-tarp-lane span cable n 2
+UCCR view night--a9-tarp-lane span string lights n 2
+UCCR view night--a9-tarp-lane WaterTank RoofClutter n 1
+UCCR shot night--a9-tarp-lane cam (147.00, 4.55, 84.00) rot (340.00, 180.00, 0.00) fov 70 draws 626 tris 1254056
+UCCR view night--r9b-insertion-ads Antenna RoofClutter n 1
+UCCR view night--r9b-insertion-ads Dish RoofClutter n 1
+UCCR view night--r9b-insertion-ads ground mark Bays n 2
+UCCR view night--r9b-insertion-ads ground mark Gutter n 1
+UCCR view night--r9b-insertion-ads ground mark Manhole n 3
+UCCR view night--r9b-insertion-ads ground mark Oil n 6
+UCCR view night--r9b-insertion-ads ground mark Patch n 8
+UCCR view night--r9b-insertion-ads ground mark Stencil n 8
+UCCR view night--r9b-insertion-ads lane wire n 6
+UCCR view night--r9b-insertion-ads RoofShack RoofClutter n 2
+UCCR view night--r9b-insertion-ads span cable n 8
+UCCR view night--r9b-insertion-ads swag string lights n 2
+UCCR view night--r9b-insertion-ads WaterTank RoofClutter n 1
+UCCR shot night--r9b-insertion-ads cam (59.40, 8.60, 420.70) rot (12.00, 90.00, 0.00) fov 60 draws 4744 tris 2290362
+UCCR view night--r9c-insertion-board-close Antenna RoofClutter n 1
+UCCR view night--r9c-insertion-board-close Dish RoofClutter n 1
+UCCR view night--r9c-insertion-board-close ground mark Bays n 1
+UCCR view night--r9c-insertion-board-close ground mark Manhole n 2
+UCCR view night--r9c-insertion-board-close ground mark Oil n 5
+UCCR view night--r9c-insertion-board-close ground mark Patch n 2
+UCCR view night--r9c-insertion-board-close ground mark Stencil n 4
+UCCR view night--r9c-insertion-board-close lane wire n 2
+UCCR view night--r9c-insertion-board-close span cable n 4
+UCCR view night--r9c-insertion-board-close swag string lights n 1
+UCCR view night--r9c-insertion-board-close WaterTank RoofClutter n 1
+UCCR shot night--r9c-insertion-board-close cam (66.00, 12.00, 428.00) rot (358.00, 90.00, 0.00) fov 40 draws 3534 tris 1728910
+UCCR view night--r9c-slum-insertion-bare Dish RoofClutter n 2
+UCCR view night--r9c-slum-insertion-bare ground mark Bays n 4
+UCCR view night--r9c-slum-insertion-bare ground mark Gutter n 2
+UCCR view night--r9c-slum-insertion-bare ground mark Manhole n 3
+UCCR view night--r9c-slum-insertion-bare ground mark Oil n 6
+UCCR view night--r9c-slum-insertion-bare ground mark Patch n 16
+UCCR view night--r9c-slum-insertion-bare ground mark Stencil n 4
+UCCR view night--r9c-slum-insertion-bare lane wire n 2
+UCCR view night--r9c-slum-insertion-bare span cable n 1
+UCCR view night--r9c-slum-insertion-bare swag string lights n 3
+UCCR shot night--r9c-slum-insertion-bare cam (57.40, 8.60, 412.60) rot (12.00, 180.00, 0.00) fov 60 draws 2380 tris 1767333
+UCCR view night--r9-insertion-kit-wall Antenna RoofClutter n 2
+UCCR view night--r9-insertion-kit-wall Dish RoofClutter n 1
+UCCR view night--r9-insertion-kit-wall ground mark Bays n 3
+UCCR view night--r9-insertion-kit-wall ground mark Gutter n 1
+UCCR view night--r9-insertion-kit-wall ground mark Manhole n 2
+UCCR view night--r9-insertion-kit-wall ground mark Oil n 1
+UCCR view night--r9-insertion-kit-wall ground mark Patch n 8
+UCCR view night--r9-insertion-kit-wall lane wire n 6
+UCCR view night--r9-insertion-kit-wall RoofShack RoofClutter n 3
+UCCR view night--r9-insertion-kit-wall span cable n 7
+UCCR view night--r9-insertion-kit-wall swag string lights n 1
+UCCR view night--r9-insertion-kit-wall WaterTank RoofClutter n 1
+UCCR shot night--r9-insertion-kit-wall cam (80.00, 7.00, 421.00) rot (357.00, 0.00, 0.00) fov 60 draws 379 tris 674380
+UCCR kithits lot kind Kit shape 7 KX 47 KZ 434 W 15 D 14 Y 0
+UCCR kithits lot kind Kit shape 19 KX 100 KZ 433 W 10 D 10 Y 0
+UCCR kithits lot kind Kit shape 19 KX 100 KZ 472 W 10 D 10 Y 0
+UCCR kithits lot kind Kit shape 2 KX 66 KZ 449 W 14 D 15 Y 0
+UCCR kithits lot kind Kit shape 8 KX 49 KZ 467 W 14 D 15 Y 0
+UCCR kithits lot kind Kit shape 1 KX 51 KZ 470 W 9 D 9 Y 39
+UCCR kithits chunk 1944 kind Block hp 700 max 700 cells 610 destroyable True whole True
+UCCR kithits scratch hp 665.0/700 stage 0 whole True state Standing
+UCCR shot hit-scratch--r9-insertion-kit-wall cam (80.00, 7.00, 421.00) rot (357.00, 0.00, 0.00) fov 60 draws 379 tris 674380
+UCCR kithits quarter hp 525.0/700 stage 0 whole True state Standing
+UCCR shot hit-quarter--r9-insertion-kit-wall cam (80.00, 7.00, 421.00) rot (357.00, 0.00, 0.00) fov 60 draws 379 tris 674380
+UCCR kithits stage hp 350.0/700 stage 1 whole False state Standing
+UCCR shot hit-stage--r9-insertion-kit-wall cam (80.00, 7.00, 421.00) rot (357.00, 0.00, 0.00) fov 60 draws 404 tris 672704
+UCCR view night--a10-street-301 Antenna RoofClutter n 1
+UCCR view night--a10-street-301 Dish RoofClutter n 1
+UCCR view night--a10-street-301 ground mark Bays n 2
+UCCR view night--a10-street-301 ground mark Gutter n 2
+UCCR view night--a10-street-301 ground mark Manhole n 1
+UCCR view night--a10-street-301 ground mark Oil n 10
+UCCR view night--a10-street-301 ground mark Patch n 10
+UCCR view night--a10-street-301 ground mark Stencil n 3
+UCCR view night--a10-street-301 lane wire n 9
+UCCR view night--a10-street-301 span cable n 3
+UCCR view night--a10-street-301 span string lights n 2
+UCCR view night--a10-street-301 swag string lights n 3
+UCCR view night--a10-street-301 WaterTank RoofClutter n 1
+UCCR shot night--a10-street-301 cam (137.40, 8.60, 304.40) rot (12.00, 90.00, 0.00) fov 60 draws 5610 tris 2589139
+UCCR shot night--a11-x-junction-corner cam (456.60, 8.60, 137.40) rot (12.00, 0.00, 0.00) fov 60 draws 3269 tris 1712053
+UCCR view night--c9-under-deck-signs ground mark Stencil n 1
+UCCR view night--c9-under-deck-signs kerb pile (counter canvas) n 1
+UCCR view night--c9-under-deck-signs Puddle Ground n 2
+UCCR view night--c9-under-deck-signs SignBlade Blade n 1
+UCCR view night--c9-under-deck-signs SignBox Stall n 1
+UCCR shot night--c9-under-deck-signs cam (337.00, 4.55, 138.00) rot (2.00, 14.00, 0.00) fov 60 draws 3385 tris 1709554
+UCCR shot night--t0-topdown cam (384.00, 400.00, 256.00) rot (90.00, 0.00, 0.00) fov 60 draws 7694 tris 2725150
+UCCR shot day--h1-high-sw cam (-80.00, 150.00, -80.00) rot (32.00, 45.00, 0.00) fov 60 draws 4903 tris 2323698
+UCCR shot day--h3-high-ne cam (850.00, 150.00, 590.00) rot (32.00, 225.00, 0.00) fov 60 draws 5377 tris 1975604
+UCCR shot day--r1-spine-junction cam (257.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 4384 tris 1993859
+UCCR shot day--c1-under-deck-relay cam (330.00, 4.55, 440.00) rot (4.00, 0.00, 0.00) fov 70 draws 744 tris 1050614
+UCCR shot day--c2-under-deck-mid cam (347.00, 4.55, 270.00) rot (4.00, 0.00, 0.00) fov 70 draws 1921 tris 1354157
+UCCR shot day--a4-megablock-state-screens cam (407.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 3127 tris 1626876
+UCCR shot day--a7-kerb-strip-boards cam (257.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 4531 tris 1926841
+UCCR shot day--r9b-insertion-ads cam (59.40, 8.60, 420.70) rot (12.00, 90.00, 0.00) fov 60 draws 4740 tris 2263266
+UCCR shot day--r9c-insertion-board-close cam (66.00, 12.00, 428.00) rot (358.00, 90.00, 0.00) fov 40 draws 3531 tris 1701886
+UCCR shot day--t0-topdown cam (384.00, 400.00, 256.00) rot (90.00, 0.00, 0.00) fov 40 draws 7690 tris 2698054
+UCCR holo liberation road at (205.50, 1.00, 205.50)
+UCCR holo uplink street at (300.50, 1.00, 420.50)
+UCCR holo avenue at (470.50, 1.00, 262.50)
+UCCR holo podium edge at (532.50, 21.00, 240.50)
+UCCR screen look 0 route False market False mast False pos (302.30, 12.50, 45.00) n (1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 1 route False market False mast False pos (388.70, 13.00, 123.00) n (-1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 2 route False market False mast False pos (387.70, 15.00, 186.00) n (-1.00, 0.00, 0.00) 4x8 cant 12
+UCCR screen look 3 route False market False mast False pos (299.00, 12.50, 195.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 4 route False market False mast False pos (302.30, 12.50, 192.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 5 route False market False mast False pos (387.70, 10.50, 267.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 6 route False market False mast False pos (303.00, 12.50, 320.70) n (0.00, 0.00, -1.00) 6x3 cant 12
+UCCR screen look 7 route False market False mast False pos (306.30, 12.50, 324.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 8 route False market False mast False pos (306.30, 14.00, 346.00) n (1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 9 route False market False mast False pos (303.00, 12.50, 408.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 10 route False market False mast False pos (306.30, 12.50, 405.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 11 route False market False mast False pos (388.70, 12.50, 439.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 12 route False market False mast False pos (302.30, 13.00, 503.00) n (1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 13 route False market False mast False pos (438.30, 12.50, 76.00) n (1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 14 route False market False mast False pos (431.00, 12.50, 107.70) n (0.00, 0.00, -1.00) 6x3 cant 12
+UCCR screen look 15 route False market False mast False pos (427.70, 12.50, 111.00) n (-1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 16 route False market False mast False pos (439.30, 13.00, 180.00) n (1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 17 route False market False mast False pos (474.50, 18.00, 223.30) n (0.00, 0.00, 1.00) 3x6 cant 12
+UCCR screen look 18 route False market False mast False pos (472.70, 18.00, 221.50) n (-1.00, 0.00, 0.00) 3x6 cant 12
+UCCR screen look 19 route False market False mast False pos (463.00, 12.50, 301.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 20 route False market False mast False pos (459.70, 12.50, 298.00) n (-1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 21 route False market False mast True pos (436.50, 10.00, 354.50) n (0.00, 0.00, -1.00) 3x6 cant -18
+UCCR screen look 22 route False market False mast False pos (462.50, 18.00, 436.30) n (0.00, 0.00, 1.00) 3x6 cant 12
+UCCR screen look 23 route False market False mast False pos (460.70, 18.00, 434.50) n (-1.00, 0.00, 0.00) 3x6 cant 12
+UCCR screen look 24 route False market False mast False pos (436.30, 13.50, 441.00) n (1.00, 0.00, 0.00) 5x5 cant 12
+UCCR screen look 25 route False market False mast False pos (37.00, 19.00, 78.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 26 route False market False mast True pos (101.50, 9.00, 83.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 27 route False market False mast False pos (172.00, 11.50, 106.70) n (0.00, 0.00, -1.00) 5x5 cant 12
+UCCR screen look 28 route False market False mast True pos (238.50, 10.00, 83.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 29 route False market False mast False pos (294.00, 13.00, 87.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 30 route False market False mast False pos (299.00, 12.50, 87.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 31 route False market False mast False pos (302.30, 12.50, 84.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 32 route False market False mast True pos (414.50, 10.00, 110.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 33 route False market False mast False pos (426.00, 15.00, 87.30) n (0.00, 0.00, 1.00) 4x8 cant 12
+UCCR screen look 34 route False market False mast False pos (489.00, 10.50, 106.70) n (0.00, 0.00, -1.00) 12x3 cant 12
+UCCR screen look 35 route False market False mast False pos (22.00, 19.00, 188.30) n (0.00, 0.00, 1.00) 4x8 cant 12
+UCCR screen look 36 route False market False mast False pos (102.00, 13.00, 188.30) n (0.00, 0.00, 1.00) 4x8 cant 12
+UCCR screen look 37 route False market False mast False pos (164.00, 21.00, 179.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 38 route False market False mast False pos (228.00, 16.50, 220.70) n (0.00, 0.00, -1.00) 5x5 cant 12
+UCCR screen look 39 route False market False mast False pos (297.00, 13.00, 195.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 40 route False market False mast False pos (397.00, 11.00, 220.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 41 route False market False mast True pos (495.50, 10.00, 218.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 42 route False market False mast False pos (514.70, 12.50, 205.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 43 route False market False mast False pos (45.00, 21.00, 298.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 44 route False market False mast True pos (102.50, 10.00, 297.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 45 route False market False mast False pos (160.00, 15.00, 321.70) n (0.00, 0.00, -1.00) 4x8 cant 12
+UCCR screen look 46 route False market False mast True pos (215.50, 9.00, 324.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 47 route False market False mast False pos (270.00, 17.50, 295.30) n (0.00, 0.00, 1.00) 5x5 cant 12
+UCCR screen look 48 route False market False mast True pos (302.50, 9.00, 297.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 49 route False market False mast False pos (400.00, 13.00, 296.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 50 route False market False mast False pos (514.70, 12.50, 311.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 51 route False market False mast False pos (56.00, 19.00, 435.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 52 route False market False mast False pos (171.00, 23.00, 434.70) n (0.00, 0.00, -1.00) 4x8 cant 12
+UCCR screen look 53 route False market False mast False pos (280.00, 13.50, 403.30) n (0.00, 0.00, 1.00) 5x5 cant 12
+UCCR screen look 54 route False market False mast False pos (395.00, 13.00, 427.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 55 route False market False mast True pos (458.50, 9.00, 404.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 56 route False market False mast False pos (514.70, 12.50, 418.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 57 route False market True mast False pos (167.00, 25.00, 230.70) n (0.00, 0.00, -1.00) 4x8 cant 12
+UCCR screen look 58 route False market False mast False pos (514.70, 12.50, 168.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 59 route False market False mast False pos (505.00, 11.00, 176.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 60 route False market False mast False pos (82.30, 19.50, 248.00) n (1.00, 0.00, 0.00) 5x5 cant 12
+UCCR screen look 61 route False market False mast False pos (107.70, 13.50, 294.00) n (-1.00, 0.00, 0.00) 5x5 cant 12
+UCCR done
