@@ -28,8 +28,7 @@ namespace Hardlight.Runtime.Dressing
                 if (UndercityAdSites.IsWall(s.Mount))
                 {
                     var n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]);
-                    bool alongZ = UndercityAdSites.DX[s.Dir] != 0;
-                    var at = alongZ ? new Vector3(s.X, 0f, s.Z) : new Vector3(s.X, 0f, s.Z);
+                                        var at = new Vector3(s.X, 0f, s.Z);
                     var pos = new Vector3(at.x, s.Y + h * 0.5f, at.z) + n * (Proud * 0.5f + 0.05f);
                     list.Add(Make(d, pos, n, w, h, look++, s));
                 }
@@ -46,7 +45,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]);
                     var pos = new Vector3(s.X + 0.5f, s.Y + MastBottom + h * 0.5f, s.Z + 0.5f);
-                    var sc = new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = 0, Mast = true, MastFoot = s.Y, Look = look++, Cant = UndercityLandmark.MastCant, Market = s.Street == "market" };
+                    var sc = new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = 0, Mast = true, MastFoot = s.Y, Look = look++, Cant = UndercityLandmark.MastCant, Market = s.Street == "market", State = s.Fac == "state" };
                     list.Add(sc);
                 }
             }
@@ -58,7 +57,7 @@ namespace Hardlight.Runtime.Dressing
             // the chunk the wall belongs to: the cell behind the face at the board's middle (a falling chunk hides the screen, as the existing ones)
             var g = d.Grid; int bx = Mathf.FloorToInt(pos.x - n.x * (Proud * 0.5f + 0.55f)), bz = Mathf.FloorToInt(pos.z - n.z * (Proud * 0.5f + 0.55f)), by = Mathf.Clamp(Mathf.FloorToInt(pos.y), 0, g.H - 1);
             int chunk = g.InBounds(bx, by, bz) && d.ChunkOf != null ? d.ChunkOf[g.Index(bx, by, bz)] : 0;
-            return new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = chunk, Look = look, Market = s.Street == "market", Cant = UndercityLandmark.WallCantFor(h) };
+            return new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = chunk, Look = look, Market = s.Street == "market", Cant = UndercityLandmark.WallCantFor(h), State = s.Fac == "state" };
         }
     }
 }

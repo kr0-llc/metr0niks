@@ -1034,77 +1034,80 @@ M['landmarks'] = [l for l in M['landmarks'] if not l['kind'].startswith('tut-')]
 
 # ---- ADS (Undercity ads takeover, slice 2, sub-slice 7a; kr0 2026-12-05 "improve the look of the map and placements of ads"): the hand-placed ad and sign sites, written to ext.ads.
 # Placed by street and wall logic (visual plan s3), never by camera view: every wall, corner and sign sits on solid wall with air in front (the wall behind is solid over the whole
-# board, the board is at most 70 % of its wall run and keeps a metre of wall past each end and 1.5 m over it, its bottom is 8 to 14 m up), every mast stands on open floor on a
-# kerb strip 5 to 8 m outside the 16 m lane, no two large boards on one street within 60 m, no two sites facing each other within 40 m, every arterial has a site at least every
+# board, the board is at most 70 % of its wall run and keeps a metre of wall past each end and 1.5 m over it, its bottom is 8 to 14 m over the floor in front), every mast stands on open floor on the
+# 13 m line (5 m outside the 16 m lane), facing along its street, no two large boards on one street within 60 m, no two sites facing each other within 40 m, every arterial has a site at least every
 # 120 m, every plaza has one, each of the 8 X junctions (x 440 and the avenue crossing z 87, 195, 301 and 408) a corner wrap. Nothing sits in the Liberation ring, a relay ring, the
 # terminal's 55 m disc or on a vault. HardlightUndercityAdSitesTests checks every rule on the real grid; edit the table by hand and run that test. Fields: id; mount = an ASSET-117
 # family and size (wall_v|wall_w|wall_u|wall_s|roof_w|roof_u|mast_v|mast_s|corner_v|corner_w, sizes in UndercityAdSites) or sign; x, y, z in metres, y = the board's bottom (a
 # mast: the floor); dir = the wall's outward normal 0 +x, 1 -x, 2 +z, 3 -z (a corner: 4 +x+z, 5 +x-z, 6 -x+z, 7 -x-z: the way the building's corner points); for a wall or sign x and z are
-# the board's middle along the wall and the wall's plane (the axis across the normal), for a corner the building's outer edge, for a mast the footing cell; street = the street
+# the board's middle along the wall and the wall's plane (the axis across the normal), for a corner the building's outer edge, for a mast the footing cell (a mast faces ALONG its street,
+# footing on the 13 m line: 3 m past the kerb, 5 m outside the lane); y of a wall or corner = the bottom, which is 8 to 14 m OVER THE FLOOR IN FRONT of it (not over grid row 0: the podium floor is 21);
+# an END WALL (id ending e) is a large board centred on a street that runs into a wall, facing back along it (z 195, 301, 408 into the podium's west wall at x 515); street = the street
 # it serves (z87, z195, z301, z408, x440, avenue, or the plazas market, podium and the Market Cut, cut); fac = state or corp (a State board never takes cyan or Krew pink,
 # a corp one never the State's red; the palette is the view's); word = a wayfinding sign's English word (UndercityPlan.Font, content/text/_proposed/2026-12-06-undercity-wayfinding-words.json).
 ADS = [
     # avenue
     dict(id='av-1w', mount='wall_u', x=302, y=11, z=45, dir=0, street='avenue', fac='state'),
-    dict(id='av-2c', mount='corner_w', x=302, y=10, z=87, dir=4, street='avenue', fac='state'),
-    dict(id='av-3w', mount='wall_w', x=389, y=11, z=123, dir=1, street='avenue', fac='corp'),
-    dict(id='av-4w', mount='wall_v', x=388, y=11, z=186, dir=1, street='avenue', fac='corp'),
-    dict(id='av-5c', mount='corner_w', x=302, y=10, z=195, dir=4, street='avenue', fac='state'),
-    dict(id='av-6w', mount='wall_s', x=388, y=8, z=269, dir=1, street='avenue', fac='corp'),
-    dict(id='av-7c', mount='corner_w', x=306, y=10, z=321, dir=5, street='avenue', fac='state'),
-    dict(id='av-8w', mount='wall_w', x=306, y=11, z=346, dir=0, street='avenue', fac='state'),
-    dict(id='av-9c', mount='corner_w', x=306, y=10, z=408, dir=4, street='avenue', fac='state'),
-    dict(id='av-10w', mount='wall_u', x=389, y=11, z=439, dir=1, street='avenue', fac='corp'),
-    dict(id='av-11w', mount='wall_w', x=302, y=11, z=503, dir=0, street='avenue', fac='state'),
+    dict(id='av-2w', mount='wall_w', x=389, y=11, z=123, dir=1, street='avenue', fac='corp'),
+    dict(id='av-3w', mount='wall_v', x=388, y=11, z=186, dir=1, street='avenue', fac='corp'),
+    dict(id='av-4c', mount='corner_w', x=302, y=11, z=195, dir=4, street='avenue', fac='state'),
+    dict(id='av-5w', mount='wall_u', x=388, y=9, z=267, dir=1, street='avenue', fac='corp'),
+    dict(id='av-6c', mount='corner_w', x=306, y=11, z=321, dir=5, street='avenue', fac='state'),
+    dict(id='av-7w', mount='wall_w', x=306, y=12, z=346, dir=0, street='avenue', fac='state'),
+    dict(id='av-8c', mount='corner_w', x=306, y=11, z=408, dir=4, street='avenue', fac='state'),
+    dict(id='av-9w', mount='wall_u', x=389, y=11, z=439, dir=1, street='avenue', fac='corp'),
+    dict(id='av-10w', mount='wall_w', x=302, y=11, z=503, dir=0, street='avenue', fac='state'),
     # x440
     dict(id='x4-1w', mount='wall_u', x=438, y=11, z=76, dir=0, street='x440', fac='corp'),
-    dict(id='x4-2c', mount='corner_w', x=482, y=12, z=107, dir=7, street='x440', fac='corp'),
+    dict(id='x4-2c', mount='corner_w', x=428, y=11, z=108, dir=7, street='x440', fac='corp'),
     dict(id='x4-3w', mount='wall_w', x=439, y=11, z=180, dir=0, street='x440', fac='corp'),
-    dict(id='x4-4c', mount='corner_v', x=473, y=10, z=223, dir=6, street='x440', fac='corp'),
-    dict(id='x4-5w', mount='wall_s', x=438, y=8, z=289, dir=0, street='x440', fac='corp'),
-    dict(id='x4-6c', mount='corner_v', x=466, y=12, z=301, dir=4, street='x440', fac='corp'),
-    dict(id='x4-7m', mount='mast_v', x=436, y=1, z=354, dir=0, street='x440', fac='corp'),
-    dict(id='x4-8c', mount='corner_v', x=461, y=12, z=407, dir=6, street='x440', fac='corp'),
-    dict(id='x4-9w', mount='wall_s', x=436, y=11, z=441, dir=0, street='x440', fac='corp'),
+    dict(id='x4-4c', mount='corner_v', x=473, y=15, z=223, dir=6, street='x440', fac='corp'),
+    dict(id='x4-5c', mount='corner_w', x=460, y=11, z=301, dir=6, street='x440', fac='corp'),
+    dict(id='x4-6m', mount='mast_v', x=436, y=1, z=354, dir=3, street='x440', fac='corp'),
+    dict(id='x4-7c', mount='corner_v', x=461, y=15, z=436, dir=6, street='x440', fac='corp'),
+    dict(id='x4-8w', mount='wall_s', x=436, y=11, z=441, dir=0, street='x440', fac='corp'),
     # z87
-    dict(id='z87-1w', mount='wall_w', x=39, y=11, z=78, dir=2, street='z87', fac='corp'),
-    dict(id='z87-2m', mount='mast_s', x=101, y=1, z=83, dir=2, street='z87', fac='corp'),
-    dict(id='z87-3w', mount='wall_s', x=172, y=10, z=107, dir=3, street='z87', fac='corp'),
-    dict(id='z87-4m', mount='mast_v', x=238, y=1, z=83, dir=2, street='z87', fac='corp'),
+    dict(id='z87-1w', mount='wall_w', x=37, y=17, z=78, dir=2, street='z87', fac='corp'),
+    dict(id='z87-2m', mount='mast_s', x=101, y=1, z=83, dir=1, street='z87', fac='corp'),
+    dict(id='z87-3w', mount='wall_s', x=172, y=9, z=107, dir=3, street='z87', fac='corp'),
+    dict(id='z87-4m', mount='mast_v', x=238, y=1, z=83, dir=1, street='z87', fac='corp'),
     dict(id='z87-5w', mount='wall_w', x=294, y=11, z=87, dir=2, street='z87', fac='corp'),
-    dict(id='z87-6m', mount='mast_v', x=393, y=1, z=83, dir=2, street='z87', fac='corp'),
-    dict(id='z87-7w', mount='wall_v', x=426, y=11, z=87, dir=2, street='z87', fac='corp'),
-    dict(id='z87-8w', mount='wall_s', x=487, y=8, z=107, dir=3, street='z87', fac='corp'),
+    dict(id='z87-6c', mount='corner_w', x=302, y=11, z=87, dir=4, street='z87', fac='state'),
+    dict(id='z87-7m', mount='mast_v', x=414, y=1, z=110, dir=1, street='z87', fac='corp'),
+    dict(id='z87-8w', mount='wall_v', x=426, y=11, z=87, dir=2, street='z87', fac='corp'),
+    dict(id='z87-9w', mount='wall_u', x=489, y=9, z=107, dir=3, street='z87', fac='corp'),
     # z195
-    dict(id='z195-1w', mount='wall_s', x=36, y=8, z=190, dir=2, street='z195', fac='corp'),
+    dict(id='z195-1w', mount='wall_v', x=22, y=15, z=188, dir=2, street='z195', fac='corp'),
     dict(id='z195-2w', mount='wall_v', x=102, y=9, z=188, dir=2, street='z195', fac='corp'),
-    dict(id='z195-3w', mount='wall_v', x=162, y=11, z=179, dir=2, street='z195', fac='corp'),
-    dict(id='z195-4w', mount='wall_s', x=228, y=11, z=221, dir=3, street='z195', fac='corp'),
+    dict(id='z195-3w', mount='wall_w', x=164, y=19, z=179, dir=2, street='z195', fac='corp'),
+    dict(id='z195-4w', mount='wall_s', x=228, y=14, z=221, dir=3, street='z195', fac='corp'),
     dict(id='z195-5w', mount='wall_w', x=297, y=11, z=195, dir=2, street='z195', fac='corp'),
     dict(id='z195-6w', mount='wall_w', x=397, y=9, z=221, dir=3, street='z195', fac='corp'),
-    dict(id='z195-7m', mount='mast_v', x=495, y=1, z=218, dir=3, street='z195', fac='corp'),
+    dict(id='z195-7m', mount='mast_v', x=495, y=1, z=218, dir=1, street='z195', fac='corp'),
+    dict(id='z195-8e', mount='wall_u', x=515, y=11, z=205, dir=1, street='z195', fac='state'),
     # z301
-    dict(id='z301-1w', mount='wall_w', x=45, y=11, z=298, dir=2, street='z301', fac='corp'),
-    dict(id='z301-2m', mount='mast_v', x=102, y=1, z=297, dir=2, street='z301', fac='corp'),
+    dict(id='z301-1w', mount='wall_w', x=45, y=19, z=298, dir=2, street='z301', fac='corp'),
+    dict(id='z301-2m', mount='mast_v', x=102, y=1, z=297, dir=1, street='z301', fac='corp'),
     dict(id='z301-3w', mount='wall_v', x=160, y=11, z=322, dir=3, street='z301', fac='corp'),
-    dict(id='z301-4m', mount='mast_s', x=215, y=1, z=297, dir=2, street='z301', fac='corp'),
-    dict(id='z301-5w', mount='wall_s', x=270, y=8, z=296, dir=2, street='z301', fac='corp'),
-    dict(id='z301-6m', mount='mast_s', x=302, y=1, z=297, dir=2, street='z301', fac='corp'),
+    dict(id='z301-4m', mount='mast_s', x=215, y=1, z=324, dir=1, street='z301', fac='corp'),
+    dict(id='z301-5w', mount='wall_s', x=270, y=15, z=295, dir=2, street='z301', fac='corp'),
+    dict(id='z301-6m', mount='mast_s', x=302, y=1, z=297, dir=1, street='z301', fac='corp'),
     dict(id='z301-7w', mount='wall_w', x=400, y=11, z=296, dir=2, street='z301', fac='corp'),
-    dict(id='z301-8w', mount='wall_v', x=503, y=11, z=321, dir=3, street='z301', fac='corp'),
+    dict(id='z301-8e', mount='wall_u', x=515, y=11, z=311, dir=1, street='z301', fac='state'),
     # z408
-    dict(id='z408-1w', mount='wall_w', x=56, y=11, z=436, dir=3, street='z408', fac='corp'),
-    dict(id='z408-2w', mount='wall_v', x=171, y=11, z=435, dir=3, street='z408', fac='corp'),
+    dict(id='z408-1w', mount='wall_w', x=56, y=17, z=436, dir=3, street='z408', fac='corp'),
+    dict(id='z408-2w', mount='wall_v', x=171, y=19, z=435, dir=3, street='z408', fac='corp'),
     dict(id='z408-3w', mount='wall_s', x=280, y=11, z=403, dir=2, street='z408', fac='corp'),
     dict(id='z408-4w', mount='wall_w', x=395, y=11, z=428, dir=3, street='z408', fac='corp'),
-    dict(id='z408-5w', mount='wall_s', x=465, y=11, z=407, dir=2, street='z408', fac='corp'),
+    dict(id='z408-5m', mount='mast_s', x=458, y=1, z=404, dir=1, street='z408', fac='corp'),
+    dict(id='z408-6e', mount='wall_u', x=515, y=11, z=418, dir=1, street='z408', fac='state'),
     # market
-    dict(id='mkt-1w', mount='wall_v', x=167, y=11, z=231, dir=3, street='market', fac='corp'),
+    dict(id='mkt-1w', mount='wall_v', x=167, y=21, z=231, dir=3, street='market', fac='corp'),
     # podium
     dict(id='pod-1w', mount='wall_u', x=515, y=11, z=168, dir=1, street='podium', fac='state'),
-    dict(id='pod-2w', mount='wall_s', x=505, y=8, z=177, dir=3, street='podium', fac='state'),
+    dict(id='pod-2w', mount='wall_w', x=505, y=9, z=177, dir=3, street='podium', fac='state'),
     # cut
-    dict(id='cut-1w', mount='wall_s', x=82, y=11, z=248, dir=0, street='cut', fac='corp'),
+    dict(id='cut-1w', mount='wall_s', x=82, y=17, z=248, dir=0, street='cut', fac='corp'),
     dict(id='cut-2w', mount='wall_s', x=108, y=11, z=294, dir=1, street='cut', fac='corp'),
     # deck
     dict(id='deck-1', mount='sign', x=323, y=6, z=26, dir=2, street='avenue', fac='state', word='EXIT'),

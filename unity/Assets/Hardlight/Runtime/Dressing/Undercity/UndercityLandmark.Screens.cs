@@ -28,14 +28,24 @@ namespace Hardlight.Runtime.Dressing
         /// A screen's face set once the screens' mesh has been built for it (null before, and for a look past 63).
         public static FaceSet FacesOf(int look) => look >= 0 && look < faceSets.Length ? faceSets[look] : null;
 
-        /// A screen's family: one in three is a State screen, the rest megacorp (a screen never mixes the two).
-        public static FaceFamily FamilyOf(int look) => look % 3 == 2 ? FaceFamily.State : FaceFamily.Megacorp;
+        /// A screen's family is its site's: a State site (`fac` state in ext.ads) shows State faces, a corp site megacorp ones (a screen never mixes the two).
+        public static FaceFamily FamilyOf(in Screen s) => s.State ? FaceFamily.State : FaceFamily.Megacorp;
+
+        /// The SIGNAL RESTORED face a box of this aspect shows: the shader's twin (Hardlight/Screen, log-aspect midpoints 0.707 and 1.414): Vertical, Square, else the Wide one,
+        /// which the 4:1 UltraWide boards (no restored face of their own) take, letterboxed. Zero when the shape's face is not packed and Wide is not either.
+        public static Vector4 RestoredFor(ScreenFaces faces, float boxAspect)
+        {
+            if (faces == null) return Vector4.zero;
+            var rr = faces.Restored;
+            if (boxAspect < 0.7071f && faces.RestoredV.z > 0f) rr = faces.RestoredV;
+            else if (boxAspect >= 0.7071f && boxAspect < 1.4142f && faces.RestoredS.z > 0f) rr = faces.RestoredS;
+            return rr;
+        }
 
         /// The faces of a screen of this look and shape (null when the atlas is missing or has none).
-        public static FaceSet PlanFaces(ScreenFaces faces, int look, float aspect)
+        public static FaceSet PlanFaces(ScreenFaces faces, int look, float aspect, FaceFamily fam)
         {
-            if (faces == null) return null;
-            var fam = FamilyOf(look); var shape = faces.Nearest(aspect, fam);
+            if (faces == null) return null; var shape = faces.Nearest(aspect, fam);
             var pool = faces.Pool(shape, fam);
             if (pool.Length == 0) { fam = fam == FaceFamily.State ? FaceFamily.Megacorp : FaceFamily.State; shape = faces.Nearest(aspect, fam); pool = faces.Pool(shape, fam); }
             if (pool.Length == 0) return null;
@@ -183,7 +193,7 @@ namespace Hardlight.Runtime.Dressing
                 float room = top - bottom - bandH - fw, picH = Mathf.Min(room, iw / MinPicAspect);
                 if (room - picH < 1.5f + fw) picH = room;
                 float picY = bottom + bandH + fw, aspect = iw / Mathf.Max(picH, 0.1f);
-                var fs = PlanFaces(faces, s.Look, aspect);
+                var fs = PlanFaces(faces, s.Look, aspect, FamilyOf(s));
                 if (s.Look >= 0 && s.Look < faceSets.Length) faceSets[s.Look] = fs;
                 int np = fs != null ? fs.Pics.Length : 1;
                 b.K = new Vector4(1f, Phase(s.Look), Period(s.Look), np);

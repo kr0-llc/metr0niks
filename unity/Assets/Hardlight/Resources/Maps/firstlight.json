@@ -401,18 +401,17 @@
    { "from": "undercity", "x": 0, "z": 87, "w": 306, "d": 234 }
   ],
   "ads": [
-   { "id": "z87-3w", "mount": "wall_s", "x": 172, "y": 10, "z": 20, "dir": 3, "street": "z87", "fac": "corp" },
-   { "id": "z195-1w", "mount": "wall_s", "x": 36, "y": 8, "z": 103, "dir": 2, "street": "z195", "fac": "corp" },
+   { "id": "z87-3w", "mount": "wall_s", "x": 172, "y": 9, "z": 20, "dir": 3, "street": "z87", "fac": "corp" },
+   { "id": "z195-1w", "mount": "wall_v", "x": 22, "y": 15, "z": 101, "dir": 2, "street": "z195", "fac": "corp" },
    { "id": "z195-2w", "mount": "wall_v", "x": 102, "y": 9, "z": 101, "dir": 2, "street": "z195", "fac": "corp" },
-   { "id": "z195-3w", "mount": "wall_v", "x": 162, "y": 11, "z": 92, "dir": 2, "street": "z195", "fac": "corp" },
-   { "id": "z195-4w", "mount": "wall_s", "x": 228, "y": 11, "z": 134, "dir": 3, "street": "z195", "fac": "corp" },
+   { "id": "z195-3w", "mount": "wall_w", "x": 164, "y": 19, "z": 92, "dir": 2, "street": "z195", "fac": "corp" },
+   { "id": "z195-4w", "mount": "wall_s", "x": 228, "y": 14, "z": 134, "dir": 3, "street": "z195", "fac": "corp" },
    { "id": "z195-5w", "mount": "wall_w", "x": 297, "y": 11, "z": 108, "dir": 2, "street": "z195", "fac": "corp" },
-   { "id": "z301-1w", "mount": "wall_w", "x": 45, "y": 11, "z": 211, "dir": 2, "street": "z301", "fac": "corp" },
-   { "id": "z301-2m", "mount": "mast_v", "x": 102, "y": 1, "z": 210, "dir": 2, "street": "z301", "fac": "corp" },
-   { "id": "z301-4m", "mount": "mast_s", "x": 215, "y": 1, "z": 210, "dir": 2, "street": "z301", "fac": "corp" },
-   { "id": "z301-5w", "mount": "wall_s", "x": 270, "y": 8, "z": 209, "dir": 2, "street": "z301", "fac": "corp" },
-   { "id": "mkt-1w", "mount": "wall_v", "x": 167, "y": 11, "z": 144, "dir": 3, "street": "market", "fac": "corp" },
-   { "id": "cut-1w", "mount": "wall_s", "x": 82, "y": 11, "z": 161, "dir": 0, "street": "cut", "fac": "corp" },
+   { "id": "z301-1w", "mount": "wall_w", "x": 45, "y": 19, "z": 211, "dir": 2, "street": "z301", "fac": "corp" },
+   { "id": "z301-2m", "mount": "mast_v", "x": 102, "y": 1, "z": 210, "dir": 1, "street": "z301", "fac": "corp" },
+   { "id": "z301-5w", "mount": "wall_s", "x": 270, "y": 15, "z": 208, "dir": 2, "street": "z301", "fac": "corp" },
+   { "id": "mkt-1w", "mount": "wall_v", "x": 167, "y": 21, "z": 144, "dir": 3, "street": "market", "fac": "corp" },
+   { "id": "cut-1w", "mount": "wall_s", "x": 82, "y": 17, "z": 161, "dir": 0, "street": "cut", "fac": "corp" },
    { "id": "cut-2w", "mount": "wall_s", "x": 108, "y": 11, "z": 207, "dir": 1, "street": "cut", "fac": "corp" }
   ]
  }

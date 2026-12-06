@@ -1,4 +1,4 @@
-UCCR district Undercity t 0.6866667 only a1,a2,a4,r2,r3,r6,c1,c2,e5,c9 noday True seed 4242 raidSeed 605467039 runSeed 4242 raid.Seed 4242
+UCCR district Undercity t 0.6866667 only a1,a2,a4,r2,r3,r6,c1,c2,e5,c9 noday True seed 4242 raidSeed 466211036 runSeed 4242 raid.Seed 4242
 UCCR census Hardlight/actors/.../Cylinder renderers 16 verts 1408
 UCCR census Hardlight/actors/.../tripo barrels (one piece) renderers 1 verts 8388
 UCCR census Hardlight/actors/.../tripo bunker renderers 1 verts 8543
@@ -63,7 +63,7 @@ UCCR census Hardlight/dressing/.../newsbox renderers 5 verts 360
 UCCR census Hardlight/dressing/.../plates renderers 1 verts 132
 UCCR census Hardlight/dressing/.../ring s# r# renderers 12 verts 383918
 UCCR census Hardlight/dressing/.../rubble pile renderers 20 verts 87360
-UCCR census Hardlight/dressing/.../screens renderers 1 verts 20820
+UCCR census Hardlight/dressing/.../screens renderers 1 verts 21170
 UCCR census Hardlight/dressing/.../shutters renderers 61 verts 4392
 UCCR census Hardlight/dressing/.../skybridge renderers 5 verts 24415
 UCCR census Hardlight/dressing/.../stencil plates renderers 1 verts 1056
@@ -102,8 +102,8 @@ UCCR census uc ground/lit # renderers 1 verts 2356
 UCCR census uc ground/lit white # renderers 1 verts 3952
 UCCR census uc ground/pool # renderers 3 verts 15850
 UCCR census uc ground/tone # renderers 1 verts 9240
-UCCR census total renderers 3030 verts 4234344 classes 103
-UCCR wayfinding mounted: 11 plates, 2 draws, 4702 tris, parent uc landmark; screens 61
+UCCR census total renderers 3030 verts 4234694 classes 103
+UCCR wayfinding mounted: 11 plates, 2 draws, 4702 tris, parent dressing; screens 62
 UCCR census lights 23
 UCCR plan Antenna RoofClutter n 56
 UCCR plan Awning Mouth n 38
@@ -196,7 +196,7 @@ UCCR state Dock n 6
 UCCR state Screen n 6
 UCCR state Banner n 2
 UCCR state cams 30 clad 192
-UCCR screens wall 53 mast 8 route 0 market 1
+UCCR screens wall 53 mast 9 route 0 market 1
 UCCR holos n 4
 UCCR class Antenna RoofClutter n 56 bands 22 34 0 0 0 floats 0
 UCCR class Awning Mouth n 28 bands 4 22 2 0 0 floats 0
@@ -357,7 +357,7 @@ UCCR cloth banner pieces 1
 UCCR housing total n 0
 UCCR streetcells open 191762 grid 768x512
 UCCR shot night--e5-avenue-south-end cam (443.40, 8.60, 52.60) rot (12.00, 180.00, 0.00) fov 60 draws 29 tris 996
-UCCR shot night--r2-avenue-junction cam (456.60, 8.60, 67.40) rot (12.00, 0.00, 0.00) fov 60 draws 350 tris 601524
+UCCR shot night--r2-avenue-junction cam (456.60, 8.60, 67.40) rot (12.00, 0.00, 0.00) fov 60 draws 350 tris 602168
 UCCR view night--r3-row-street-87 Antenna RoofClutter n 2
 UCCR view night--r3-row-street-87 Awning Mouth n 3
 UCCR view night--r3-row-street-87 corner stack blade (unlit) n 2
@@ -383,8 +383,8 @@ UCCR view night--r3-row-street-87 span cable n 2
 UCCR view night--r3-row-street-87 span string lights n 3
 UCCR view night--r3-row-street-87 swag string lights n 3
 UCCR view night--r3-row-street-87 WaterTank RoofClutter n 1
-UCCR shot night--r3-row-street-87 cam (107.40, 8.60, 90.40) rot (12.00, 90.00, 0.00) fov 60 draws 4128 tris 1540156
-UCCR shot night--r6-podium-approach cam (467.40, 8.60, 255.40) rot (12.00, 90.00, 0.00) fov 60 draws 4916 tris 2461594
+UCCR shot night--r3-row-street-87 cam (107.40, 8.60, 90.40) rot (12.00, 90.00, 0.00) fov 60 draws 4128 tris 1540800
+UCCR shot night--r6-podium-approach cam (467.40, 8.60, 255.40) rot (12.00, 90.00, 0.00) fov 60 draws 4916 tris 2462238
 UCCR view night--c1-under-deck-relay Awning Mouth n 3
 UCCR view night--c1-under-deck-relay corner stack blade (unlit) n 6
 UCCR view night--c1-under-deck-relay Counter Mouth n 3
@@ -399,7 +399,7 @@ UCCR view night--c1-under-deck-relay SignBox Stall n 1
 UCCR view night--c1-under-deck-relay SignGrille Blade n 2
 UCCR view night--c1-under-deck-relay SignPill Stall n 3
 UCCR view night--c1-under-deck-relay SignRound Stall n 3
-UCCR shot night--c1-under-deck-relay cam (330.00, 4.55, 440.00) rot (4.00, 0.00, 0.00) fov 70 draws 2520 tris 1142433
+UCCR shot night--c1-under-deck-relay cam (330.00, 4.55, 440.00) rot (4.00, 0.00, 0.00) fov 70 draws 2520 tris 1143077
 UCCR view night--c2-under-deck-mid Awning Mouth n 2
 UCCR view night--c2-under-deck-mid Counter Mouth n 2
 UCCR view night--c2-under-deck-mid Dish RoofClutter n 1
@@ -411,8 +411,8 @@ UCCR view night--c2-under-deck-mid SignBlade Blade n 1
 UCCR view night--c2-under-deck-mid SignBox Stall n 1
 UCCR view night--c2-under-deck-mid SignPill Stall n 1
 UCCR view night--c2-under-deck-mid WaterTank RoofClutter n 1
-UCCR shot night--c2-under-deck-mid cam (347.00, 4.55, 270.00) rot (4.00, 0.00, 0.00) fov 70 draws 687 tris 796400
-UCCR shot night--a1-screen-street-x440 cam (464.90, 8.60, 92.40) rot (12.00, 0.00, 0.00) fov 60 draws 1866 tris 1111287
+UCCR shot night--c2-under-deck-mid cam (347.00, 4.55, 270.00) rot (4.00, 0.00, 0.00) fov 70 draws 687 tris 797044
+UCCR shot night--a1-screen-street-x440 cam (464.90, 8.60, 92.40) rot (12.00, 0.00, 0.00) fov 60 draws 1866 tris 1111931
 UCCR view night--a2-market-screens Dish RoofClutter n 1
 UCCR view night--a2-market-screens ground mark BayBox n 6
 UCCR view night--a2-market-screens ground mark Cones n 16
@@ -435,8 +435,8 @@ UCCR view night--a2-market-screens span cable n 4
 UCCR view night--a2-market-screens span string lights n 8
 UCCR view night--a2-market-screens swag string lights n 1
 UCCR view night--a2-market-screens WaterTank RoofClutter n 1
-UCCR shot night--a2-market-screens cam (107.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 3790 tris 1417762
-UCCR shot night--a4-megablock-state-screens cam (407.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 5242 tris 2437262
+UCCR shot night--a2-market-screens cam (107.40, 8.60, 198.40) rot (12.00, 90.00, 0.00) fov 60 draws 3790 tris 1418406
+UCCR shot night--a4-megablock-state-screens cam (407.40, 8.60, 293.40) rot (12.00, 90.00, 0.00) fov 60 draws 5242 tris 2437906
 UCCR view night--a10-street-301 ground mark Bays n 2
 UCCR view night--a10-street-301 ground mark Gutter n 2
 UCCR view night--a10-street-301 ground mark Manhole n 1
@@ -447,72 +447,73 @@ UCCR view night--a10-street-301 lane wire n 8
 UCCR view night--a10-street-301 span cable n 2
 UCCR view night--a10-street-301 span string lights n 2
 UCCR view night--a10-street-301 swag string lights n 1
-UCCR shot night--a10-street-301 cam (137.40, 8.60, 304.40) rot (12.00, 90.00, 0.00) fov 60 draws 3075 tris 1286444
-UCCR shot night--a11-x-junction-corner cam (456.60, 8.60, 137.40) rot (12.00, 0.00, 0.00) fov 60 draws 5556 tris 2242165
-UCCR shot night--c9-under-deck-signs cam (337.00, 4.55, 138.00) rot (2.00, 14.00, 0.00) fov 60 draws 3209 tris 1310747
+UCCR shot night--a10-street-301 cam (137.40, 8.60, 304.40) rot (12.00, 90.00, 0.00) fov 60 draws 3075 tris 1287088
+UCCR shot night--a11-x-junction-corner cam (456.60, 8.60, 137.40) rot (12.00, 0.00, 0.00) fov 60 draws 5556 tris 2242809
+UCCR shot night--c9-under-deck-signs cam (337.00, 4.55, 138.00) rot (2.00, 14.00, 0.00) fov 60 draws 3209 tris 1311391
 UCCR holo liberation road at (205.50, 1.00, 205.50)
 UCCR holo uplink street at (300.50, 1.00, 420.50)
 UCCR holo avenue at (470.50, 1.00, 262.50)
 UCCR holo podium edge at (532.50, 21.00, 240.50)
 UCCR screen look 0 route False market False mast False pos (302.30, 12.50, 45.00) n (1.00, 0.00, 0.00) 12x3 cant 12
-UCCR screen look 1 route False market False mast False pos (299.00, 11.50, 87.30) n (0.00, 0.00, 1.00) 6x3 cant 12
-UCCR screen look 2 route False market False mast False pos (302.30, 11.50, 84.00) n (1.00, 0.00, 0.00) 6x3 cant 12
-UCCR screen look 3 route False market False mast False pos (388.70, 13.00, 123.00) n (-1.00, 0.00, 0.00) 8x4 cant 12
-UCCR screen look 4 route False market False mast False pos (387.70, 15.00, 186.00) n (-1.00, 0.00, 0.00) 4x8 cant 12
-UCCR screen look 5 route False market False mast False pos (299.00, 11.50, 195.30) n (0.00, 0.00, 1.00) 6x3 cant 12
-UCCR screen look 6 route False market False mast False pos (302.30, 11.50, 192.00) n (1.00, 0.00, 0.00) 6x3 cant 12
-UCCR screen look 7 route False market False mast False pos (387.70, 10.50, 269.00) n (-1.00, 0.00, 0.00) 5x5 cant 12
-UCCR screen look 8 route False market False mast False pos (303.00, 11.50, 320.70) n (0.00, 0.00, -1.00) 6x3 cant 12
-UCCR screen look 9 route False market False mast False pos (306.30, 11.50, 324.00) n (1.00, 0.00, 0.00) 6x3 cant 12
-UCCR screen look 10 route False market False mast False pos (306.30, 13.00, 346.00) n (1.00, 0.00, 0.00) 8x4 cant 12
-UCCR screen look 11 route False market False mast False pos (303.00, 11.50, 408.30) n (0.00, 0.00, 1.00) 6x3 cant 12
-UCCR screen look 12 route False market False mast False pos (306.30, 11.50, 405.00) n (1.00, 0.00, 0.00) 6x3 cant 12
-UCCR screen look 13 route False market False mast False pos (388.70, 12.50, 439.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
-UCCR screen look 14 route False market False mast False pos (302.30, 13.00, 503.00) n (1.00, 0.00, 0.00) 8x4 cant 12
-UCCR screen look 15 route False market False mast False pos (438.30, 12.50, 76.00) n (1.00, 0.00, 0.00) 12x3 cant 12
-UCCR screen look 16 route False market False mast False pos (485.00, 13.50, 106.70) n (0.00, 0.00, -1.00) 6x3 cant 12
-UCCR screen look 17 route False market False mast False pos (481.70, 13.50, 110.00) n (-1.00, 0.00, 0.00) 6x3 cant 12
-UCCR screen look 18 route False market False mast False pos (439.30, 13.00, 180.00) n (1.00, 0.00, 0.00) 8x4 cant 12
-UCCR screen look 19 route False market False mast False pos (474.50, 13.00, 223.30) n (0.00, 0.00, 1.00) 3x6 cant 12
-UCCR screen look 20 route False market False mast False pos (472.70, 13.00, 221.50) n (-1.00, 0.00, 0.00) 3x6 cant 12
-UCCR screen look 21 route False market False mast False pos (438.30, 10.50, 289.00) n (1.00, 0.00, 0.00) 5x5 cant 12
-UCCR screen look 22 route False market False mast False pos (464.50, 15.00, 301.30) n (0.00, 0.00, 1.00) 3x6 cant 12
-UCCR screen look 23 route False market False mast False pos (466.30, 15.00, 299.50) n (1.00, 0.00, 0.00) 3x6 cant 12
-UCCR screen look 24 route False market False mast True pos (436.50, 10.00, 354.50) n (1.00, 0.00, 0.00) 3x6 cant -18
-UCCR screen look 25 route False market False mast False pos (462.50, 15.00, 407.30) n (0.00, 0.00, 1.00) 3x6 cant 12
-UCCR screen look 26 route False market False mast False pos (460.70, 15.00, 405.50) n (-1.00, 0.00, 0.00) 3x6 cant 12
-UCCR screen look 27 route False market False mast False pos (436.30, 13.50, 441.00) n (1.00, 0.00, 0.00) 5x5 cant 12
-UCCR screen look 28 route False market False mast False pos (39.00, 13.00, 78.30) n (0.00, 0.00, 1.00) 8x4 cant 12
-UCCR screen look 29 route False market False mast True pos (101.50, 9.00, 83.50) n (0.00, 0.00, 1.00) 4x4 cant -18
-UCCR screen look 30 route False market False mast False pos (172.00, 12.50, 106.70) n (0.00, 0.00, -1.00) 5x5 cant 12
-UCCR screen look 31 route False market False mast True pos (238.50, 10.00, 83.50) n (0.00, 0.00, 1.00) 3x6 cant -18
-UCCR screen look 32 route False market False mast False pos (294.00, 13.00, 87.30) n (0.00, 0.00, 1.00) 8x4 cant 12
-UCCR screen look 33 route False market False mast True pos (393.50, 10.00, 83.50) n (0.00, 0.00, 1.00) 3x6 cant -18
-UCCR screen look 34 route False market False mast False pos (426.00, 15.00, 87.30) n (0.00, 0.00, 1.00) 4x8 cant 12
-UCCR screen look 35 route False market False mast False pos (487.00, 10.50, 106.70) n (0.00, 0.00, -1.00) 5x5 cant 12
-UCCR screen look 36 route False market False mast False pos (36.00, 10.50, 190.30) n (0.00, 0.00, 1.00) 5x5 cant 12
-UCCR screen look 37 route False market False mast False pos (102.00, 13.00, 188.30) n (0.00, 0.00, 1.00) 4x8 cant 12
-UCCR screen look 38 route False market False mast False pos (162.00, 15.00, 179.30) n (0.00, 0.00, 1.00) 4x8 cant 12
-UCCR screen look 39 route False market False mast False pos (228.00, 13.50, 220.70) n (0.00, 0.00, -1.00) 5x5 cant 12
-UCCR screen look 40 route False market False mast False pos (297.00, 13.00, 195.30) n (0.00, 0.00, 1.00) 8x4 cant 12
-UCCR screen look 41 route False market False mast False pos (397.00, 11.00, 220.70) n (0.00, 0.00, -1.00) 8x4 cant 12
-UCCR screen look 42 route False market False mast True pos (495.50, 10.00, 218.50) n (0.00, 0.00, -1.00) 3x6 cant -18
-UCCR screen look 43 route False market False mast False pos (45.00, 13.00, 298.30) n (0.00, 0.00, 1.00) 8x4 cant 12
-UCCR screen look 44 route False market False mast True pos (102.50, 10.00, 297.50) n (0.00, 0.00, 1.00) 3x6 cant -18
+UCCR screen look 1 route False market False mast False pos (388.70, 13.00, 123.00) n (-1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 2 route False market False mast False pos (387.70, 15.00, 186.00) n (-1.00, 0.00, 0.00) 4x8 cant 12
+UCCR screen look 3 route False market False mast False pos (299.00, 12.50, 195.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 4 route False market False mast False pos (302.30, 12.50, 192.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 5 route False market False mast False pos (387.70, 10.50, 267.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 6 route False market False mast False pos (303.00, 12.50, 320.70) n (0.00, 0.00, -1.00) 6x3 cant 12
+UCCR screen look 7 route False market False mast False pos (306.30, 12.50, 324.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 8 route False market False mast False pos (306.30, 14.00, 346.00) n (1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 9 route False market False mast False pos (303.00, 12.50, 408.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 10 route False market False mast False pos (306.30, 12.50, 405.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 11 route False market False mast False pos (388.70, 12.50, 439.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 12 route False market False mast False pos (302.30, 13.00, 503.00) n (1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 13 route False market False mast False pos (438.30, 12.50, 76.00) n (1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 14 route False market False mast False pos (431.00, 12.50, 107.70) n (0.00, 0.00, -1.00) 6x3 cant 12
+UCCR screen look 15 route False market False mast False pos (427.70, 12.50, 111.00) n (-1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 16 route False market False mast False pos (439.30, 13.00, 180.00) n (1.00, 0.00, 0.00) 8x4 cant 12
+UCCR screen look 17 route False market False mast False pos (474.50, 18.00, 223.30) n (0.00, 0.00, 1.00) 3x6 cant 12
+UCCR screen look 18 route False market False mast False pos (472.70, 18.00, 221.50) n (-1.00, 0.00, 0.00) 3x6 cant 12
+UCCR screen look 19 route False market False mast False pos (463.00, 12.50, 301.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 20 route False market False mast False pos (459.70, 12.50, 298.00) n (-1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 21 route False market False mast True pos (436.50, 10.00, 354.50) n (0.00, 0.00, -1.00) 3x6 cant -18
+UCCR screen look 22 route False market False mast False pos (462.50, 18.00, 436.30) n (0.00, 0.00, 1.00) 3x6 cant 12
+UCCR screen look 23 route False market False mast False pos (460.70, 18.00, 434.50) n (-1.00, 0.00, 0.00) 3x6 cant 12
+UCCR screen look 24 route False market False mast False pos (436.30, 13.50, 441.00) n (1.00, 0.00, 0.00) 5x5 cant 12
+UCCR screen look 25 route False market False mast False pos (37.00, 19.00, 78.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 26 route False market False mast True pos (101.50, 9.00, 83.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 27 route False market False mast False pos (172.00, 11.50, 106.70) n (0.00, 0.00, -1.00) 5x5 cant 12
+UCCR screen look 28 route False market False mast True pos (238.50, 10.00, 83.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 29 route False market False mast False pos (294.00, 13.00, 87.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 30 route False market False mast False pos (299.00, 12.50, 87.30) n (0.00, 0.00, 1.00) 6x3 cant 12
+UCCR screen look 31 route False market False mast False pos (302.30, 12.50, 84.00) n (1.00, 0.00, 0.00) 6x3 cant 12
+UCCR screen look 32 route False market False mast True pos (414.50, 10.00, 110.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 33 route False market False mast False pos (426.00, 15.00, 87.30) n (0.00, 0.00, 1.00) 4x8 cant 12
+UCCR screen look 34 route False market False mast False pos (489.00, 10.50, 106.70) n (0.00, 0.00, -1.00) 12x3 cant 12
+UCCR screen look 35 route False market False mast False pos (22.00, 19.00, 188.30) n (0.00, 0.00, 1.00) 4x8 cant 12
+UCCR screen look 36 route False market False mast False pos (102.00, 13.00, 188.30) n (0.00, 0.00, 1.00) 4x8 cant 12
+UCCR screen look 37 route False market False mast False pos (164.00, 21.00, 179.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 38 route False market False mast False pos (228.00, 16.50, 220.70) n (0.00, 0.00, -1.00) 5x5 cant 12
+UCCR screen look 39 route False market False mast False pos (297.00, 13.00, 195.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 40 route False market False mast False pos (397.00, 11.00, 220.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 41 route False market False mast True pos (495.50, 10.00, 218.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
+UCCR screen look 42 route False market False mast False pos (514.70, 12.50, 205.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 43 route False market False mast False pos (45.00, 21.00, 298.30) n (0.00, 0.00, 1.00) 8x4 cant 12
+UCCR screen look 44 route False market False mast True pos (102.50, 10.00, 297.50) n (-1.00, 0.00, 0.00) 3x6 cant -18
 UCCR screen look 45 route False market False mast False pos (160.00, 15.00, 321.70) n (0.00, 0.00, -1.00) 4x8 cant 12
-UCCR screen look 46 route False market False mast True pos (215.50, 9.00, 297.50) n (0.00, 0.00, 1.00) 4x4 cant -18
-UCCR screen look 47 route False market False mast False pos (270.00, 10.50, 296.30) n (0.00, 0.00, 1.00) 5x5 cant 12
-UCCR screen look 48 route False market False mast True pos (302.50, 9.00, 297.50) n (0.00, 0.00, 1.00) 4x4 cant -18
+UCCR screen look 46 route False market False mast True pos (215.50, 9.00, 324.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 47 route False market False mast False pos (270.00, 17.50, 295.30) n (0.00, 0.00, 1.00) 5x5 cant 12
+UCCR screen look 48 route False market False mast True pos (302.50, 9.00, 297.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
 UCCR screen look 49 route False market False mast False pos (400.00, 13.00, 296.30) n (0.00, 0.00, 1.00) 8x4 cant 12
-UCCR screen look 50 route False market False mast False pos (503.00, 15.00, 320.70) n (0.00, 0.00, -1.00) 4x8 cant 12
-UCCR screen look 51 route False market False mast False pos (56.00, 13.00, 435.70) n (0.00, 0.00, -1.00) 8x4 cant 12
-UCCR screen look 52 route False market False mast False pos (171.00, 15.00, 434.70) n (0.00, 0.00, -1.00) 4x8 cant 12
+UCCR screen look 50 route False market False mast False pos (514.70, 12.50, 311.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 51 route False market False mast False pos (56.00, 19.00, 435.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 52 route False market False mast False pos (171.00, 23.00, 434.70) n (0.00, 0.00, -1.00) 4x8 cant 12
 UCCR screen look 53 route False market False mast False pos (280.00, 13.50, 403.30) n (0.00, 0.00, 1.00) 5x5 cant 12
 UCCR screen look 54 route False market False mast False pos (395.00, 13.00, 427.70) n (0.00, 0.00, -1.00) 8x4 cant 12
-UCCR screen look 55 route False market False mast False pos (465.00, 13.50, 407.30) n (0.00, 0.00, 1.00) 5x5 cant 12
-UCCR screen look 56 route False market True mast False pos (167.00, 15.00, 230.70) n (0.00, 0.00, -1.00) 4x8 cant 12
-UCCR screen look 57 route False market False mast False pos (514.70, 12.50, 168.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
-UCCR screen look 58 route False market False mast False pos (505.00, 10.50, 176.70) n (0.00, 0.00, -1.00) 5x5 cant 12
-UCCR screen look 59 route False market False mast False pos (82.30, 13.50, 248.00) n (1.00, 0.00, 0.00) 5x5 cant 12
-UCCR screen look 60 route False market False mast False pos (107.70, 13.50, 294.00) n (-1.00, 0.00, 0.00) 5x5 cant 12
+UCCR screen look 55 route False market False mast True pos (458.50, 9.00, 404.50) n (-1.00, 0.00, 0.00) 4x4 cant -18
+UCCR screen look 56 route False market False mast False pos (514.70, 12.50, 418.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 57 route False market True mast False pos (167.00, 25.00, 230.70) n (0.00, 0.00, -1.00) 4x8 cant 12
+UCCR screen look 58 route False market False mast False pos (514.70, 12.50, 168.00) n (-1.00, 0.00, 0.00) 12x3 cant 12
+UCCR screen look 59 route False market False mast False pos (505.00, 11.00, 176.70) n (0.00, 0.00, -1.00) 8x4 cant 12
+UCCR screen look 60 route False market False mast False pos (82.30, 19.50, 248.00) n (1.00, 0.00, 0.00) 5x5 cant 12
+UCCR screen look 61 route False market False mast False pos (107.70, 13.50, 294.00) n (-1.00, 0.00, 0.00) 5x5 cant 12
 UCCR done

@@ -104,6 +104,40 @@ namespace Hardlight.Tests
             finally { UndercityWayfinding.Clear(); Object.DestroyImmediate(parent.gameObject); }
         }
 
+        static ScreenFaces Faces() { ScreenFaces.ForgetForTests(); return ScreenFaces.Load(); }
+
+        [Test] public void StateSitesShowStateFaces_AndCorpSitesMegacorpFaces()
+        {
+            var f = Faces(); Assert.NotNull(f, "the face atlas loads");
+            var plan = UndercityAdScreens.Plan(D, All); int state = 0, corp = 0;
+            foreach (var sc in plan)
+            {
+                var fs = UndercityLandmark.PlanFaces(f, sc.Look, sc.W / sc.H, UndercityLandmark.FamilyOf(sc)); Assert.NotNull(fs, "look " + sc.Look);
+                foreach (int i in fs.Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family, "screen " + sc.Look + " at " + sc.Pos);
+                if (sc.State) state++; else corp++;
+            }
+            int wantState = 0; foreach (var s in All) if (s.Fac == "state" && s.Mount != AdMount.Sign) wantState += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+            Assert.AreEqual(wantState, state, "the State sites are the State screens"); Assert.Greater(corp, state);
+            // the built mesh gives each screen its own family's pool (FacesOf is set by it)
+            UndercityLandmark.ScreenPicsMesh(plan, UndercityPlan.Font, f, null, null);
+            foreach (var sc in plan) foreach (int i in UndercityLandmark.FacesOf(sc.Look).Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family);
+        }
+
+        [Test] public void AnUltraWideScreenFallsBackToTheWideFaces_AndTheWideRestoredCard()
+        {
+            var f = Faces(); Assert.NotNull(f);
+            Assert.AreEqual(f.Restored, UndercityLandmark.RestoredFor(f, 4f), "no UltraWide restored card: the Wide one, letterboxed");
+            Assert.Greater(UndercityLandmark.RestoredFor(f, 4f).z, 0f);
+            Assert.AreEqual(f.Restored, UndercityLandmark.RestoredFor(f, 2f)); Assert.AreEqual(f.RestoredV, UndercityLandmark.RestoredFor(f, 0.5f));
+            foreach (var fam in new[] { FaceFamily.Megacorp, FaceFamily.State })
+            {
+                var fs = UndercityLandmark.PlanFaces(f, 3, 3.6f, fam); Assert.NotNull(fs, "a 12 x 3 wall board gets faces: " + fam);
+                foreach (int i in fs.Pics) Assert.That(f.All[i].Shape, Is.EqualTo(FaceShape.Wide).Or.EqualTo(FaceShape.UltraWide), "the nearest packed shape");
+            }
+            bool any = false; foreach (var sc in UndercityAdScreens.Plan(D, All)) if (sc.W / sc.H > 3f) any = true;
+            Assert.IsTrue(any, "the map has 12 x 3 boards");
+        }
+
         [Test] public void NoSignWordSaysWave()
         {
             foreach (var s in UndercityAdSites.Signs(All)) StringAssert.DoesNotContain("wave", s.Word.ToLowerInvariant());

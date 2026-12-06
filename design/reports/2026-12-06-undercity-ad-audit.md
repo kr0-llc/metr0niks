@@ -151,3 +151,13 @@ Roof boards (`roof_w`, `roof_u`) are in the format and none is placed: the ASSET
 - The critique harness opened on First Light's crop (a new campaign starts there since GDD-D255), so its stations past x 306 shot the void; it now restarts as an Uplink raid first. Every earlier set of frames from it, and `UndercityHoloAdCapture` which does the same, should be read with that in mind.
 - The plates stand 1 m off the voxel pillar: the drawn kit pier is 4 m deep, the voxel pillar 2, and a plate on the voxel face sat inside the pier.
 - `HardlightBoardsTests` has the same five red tests on a clean checkout of main (090d1dba2): the keep-out caused none of them.
+
+## Review fix pass (2026-12-06, after `feedback/synthetic/reviewer/2026-12-06-ad-placement-review.md`)
+
+- **Takeover after the rebase:** `HardlightKrewTakeoverTests` 24/24, Feel 6/6, HoloAds 16/16, AdLogic 8/8, Landmark 10/10, AdScreens 10/10. A 12 x 3 UltraWide screen takes the nearest packed shape's faces (Wide) and the Wide SIGNAL RESTORED card (`UndercityLandmark.RestoredFor`, the shader's twin; test).
+- **Faction:** `AdSite.Fac` rides on `Screen.State`; `PlanFaces` takes the family from it (State sites State faces, corp sites megacorp), tested on every screen and on the built mesh's face sets.
+- **Heights** are counted over the floor in front of the board (`UndercityAdSites.FloorOf`, a corner wrap over both wings' floors), in `Geometry`, the sim test and the AdLogic test. Sites that fell under 8 m were raised to 10 over their floor or re-sited on the same wall; the corner at x 440 x z 87 moved across the crossing (its far wing stood over a 10 m terrace), the one at x440 x z408 to its south side.
+- **Masts** face along their street and stand on the 13 m line (`MastOutHi` 5.5; test), clear of every other street's lane.
+- **End walls:** z 195, 301 and 408 run into the podium's west wall at x 515: a large `wall_u` centred on each, facing west down the street (3; z 87 ends on a wall that is not flat). The two across-street boards they displaced (the old z 301 and z 408 copies of today's x 440 screens at x 503 and x 465) are cut.
+- **Counts:** 54 ad sites (7 wall_v, 7 wall_s, 14 wall_w, 9 wall_u, 9 masts, 8 corner wraps) and 11 signs; 62 screens, under the takeover's 64. The relay ring is the 7 m splice reach and a metre (8 m), not 12.
+- `firstlight_crop.py` is checked byte for byte beside the compose script.

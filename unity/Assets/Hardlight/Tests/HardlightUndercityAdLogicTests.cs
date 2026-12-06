@@ -31,13 +31,37 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, UndercityLandmark.PlanScreens(D, false).FindAll(s => s.Cant != 0f).Count, "face off leaves every face flat");
         }
 
-        [Test] public void Masts_StandSixMetresUpOnAFooting_AndWallScreensStartEightToFourteenUp()
+        // the floor in front of a screen: the rows of solid from row 0 up in the column just out of its wall
+        static int FloorBefore(UndercityLandmark.Screen s)
+        {
+            var g = D.Grid; var p = s.Pos + s.N * 0.7f; int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), top = 0;
+            while (top < g.H - 1 && g.Get(x, top, z) != 0) top++;
+            return top;
+        }
+
+        [Test] public void Masts_StandSixMetresUpOnAFooting_AndWallScreensStartEightToFourteenOverTheFloorInFront()
         {
             foreach (var s in UndercityLandmark.PlanScreens(D, true))
             {
                 if (s.Mast) Assert.AreEqual(UndercityAdScreens.MastBottom, s.Pos.y - s.H * 0.5f - s.MastFoot, 1e-3f, "a mast's panel starts 6 m over its footing at " + s.Pos);
-                else Assert.That(s.Pos.y - s.H * 0.5f, Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m up at " + s.Pos);
+                else Assert.That(s.Pos.y - s.H * 0.5f - FloorBefore(s), Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m over its floor at " + s.Pos);
             }
+        }
+
+        [Test] public void MastScreens_FaceAlongTheirStreet_OnTheThirteenMetreLine()
+        {
+            int n = 0;
+            foreach (var s in UndercityLandmark.PlanScreens(D, true))
+            {
+                if (!s.Mast) continue; n++;
+                bool ew = Mathf.Abs(s.N.x) > 0.5f;   // faces along x: its street runs east to west
+                Assert.AreEqual(1f, Mathf.Abs(ew ? s.N.x : s.N.z), 1e-3f, "square on, along a street: " + s.Pos);
+                float across = 1e9f;
+                foreach (var ax in ew ? new[] { 97f, 205f, 311f, 418f } : new[] { 450f })
+                    across = Mathf.Min(across, Mathf.Abs((ew ? s.Pos.z : s.Pos.x) - ax));
+                Assert.That(across, Is.InRange(13f, 13.6f), "the footing stands on the 13 m line (5 m outside the lane) at " + s.Pos);
+            }
+            Assert.Greater(n, 5);
         }
 
         [Test] public void NoScreenStandsInsideTheLiberationRing_AndTheMarketHasItsOwn()
@@ -67,7 +91,8 @@ namespace Hardlight.Tests
                 bool Cell(int a, int y) { int cx = bx + ax * a, cz = bz + az * a; return g.Get(cx, y, cz) != 0 && g.Get(cx + nx, y, cz + nz) == 0; }
                 int lo = 0, hi = 0; Assert.IsTrue(Cell(0, yb), "a solid wall behind " + s.Pos);
                 while (Cell(lo - 1, yb)) lo--; while (Cell(hi + 1, yb)) hi++;
-                Assert.LessOrEqual(s.W, (hi - lo + 1) * UndercityAdSites.WallFill + 1.01f, "at most 70% of its wall face " + s.Pos);
+                bool wing = (s.W == 6f && s.H == 3f) || (s.W == 3f && s.H == 6f);   // a corner wrap's wing runs from its corner: the sim-tier rules test measures that (both wings)
+                if (!wing) Assert.LessOrEqual(s.W, (hi - lo + 1) * UndercityAdSites.WallFill + 1.01f, "at most 70% of its wall face " + s.Pos);
             }
         }
 

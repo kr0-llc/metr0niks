@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 MAPS = os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Resources', 'Maps')
 SRC = os.path.join(MAPS, 'undercity.json')
-OUT = os.path.join(MAPS, 'firstlight.json')
+OUT = os.environ.get('FL_CROP_OUT') or os.path.join(MAPS, 'firstlight.json')   # tests/hardlight/undercity-compose-check.mjs writes elsewhere and compares bytes
 GCS = os.path.join(REPO, 'unity', 'Assets', 'Hardlight', 'Gen', 'Kit', 'UcKitShapes.g.cs')
 
 X0, Z0, W, D = 0, 87, 306, 234          # the crop rect in Undercity metres

@@ -158,7 +158,7 @@ namespace Hardlight.Tests
             var f = Faces(); var plan = UndercityLandmark.PlanScreens(D);
             foreach (var sc in plan)
             {
-                float aspect = sc.W / sc.H; var fs = UndercityLandmark.PlanFaces(f, sc.Look, aspect); Assert.NotNull(fs, "look " + sc.Look);
+                float aspect = sc.W / sc.H; var fs = UndercityLandmark.PlanFaces(f, sc.Look, aspect, UndercityLandmark.FamilyOf(sc)); Assert.NotNull(fs, "look " + sc.Look);
                 foreach (int i in fs.Pics) { Assert.AreEqual(f.All[fs.Pics[0]].Family, f.All[i].Family, "one family a screen"); Assert.AreEqual(f.All[fs.Pics[0]].Shape, f.All[i].Shape, "one shape a screen"); }
                 Assert.AreEqual(FaceFamily.Krew, f.All[fs.Krew].Family);
                 float boxA = Mathf.Clamp(aspect, 0.3f, 2f);

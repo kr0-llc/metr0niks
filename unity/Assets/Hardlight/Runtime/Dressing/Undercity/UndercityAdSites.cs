@@ -73,13 +73,13 @@ namespace Hardlight.Runtime.Dressing
         public const int EdgeMargin = 1;               // whole cells of wall kept free past each end of the board (the spec's 1.5 m, to whole cells)
         public const float TopKeep = 1.5f;             // metres of wall kept above the board
         public const int MastBodyAir = 13;             // a mast's box of air: 5 cells along, 3 deep, this tall
-        public const float MastOutLo = 5f, MastOutHi = 8f;   // a mast's footing stands 5 to 8 m outside the lane (the kerb strip)
+        public const float MastOutLo = 5f, MastOutHi = 5.5f;   // a mast's footing stands on the 13 m line: 5 m outside the 8 m lane half width, 3 m past the kerb (a cell's middle is 13.5)
         public const float MastGap = 24f;              // at most one mast per kerb run per 24 m
         public const float LargeSpan = 60f;            // at most one large site per 60 m of street
         public const float FaceGap = 40f;              // no two sites with opposite normals within 40 m across a street
         public const float ServedGap = 120f;           // every arterial has a site at least every 120 m
         public const float SignGap = 48f;              // a wayfinding sign at least every 48 m under the deck
-        public const float RelayRing = 12f, VaultRing = 12f;   // a relay's and a vault's clear radius (the plan: no site inside a relay ring or on a vault spot)
+        public const float RelayRing = 8f, VaultRing = 12f;   // a relay's (its 7 m splice reach and a metre) and a vault's clear radius (the plan: no site inside a relay ring or on a vault spot)
 
         /// The streets the sites serve. The avenue's lane is the whole rect (its walls are far off).
         public static readonly AdStreet[] Streets =
@@ -191,6 +191,33 @@ namespace Hardlight.Runtime.Dressing
             return null;
         }
 
+        /// The floor top (m) in front of a board: the rows of solid from the grid's row 0 up in the column just out of the wall at the board's middle (a street is 1, the podium 21).
+        /// A mast stands on its own footing (its Y). Board heights are counted from this, never from row 0.
+        public static int FloorOf(VoxelGrid g, in AdSite s)
+        {
+            if (IsMast(s.Mount)) return s.Y;
+            int x, z;
+            if (IsCorner(s.Mount))
+            {
+                int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
+                int bx = sx > 0 ? s.X - 1 : s.X, bz = sz > 0 ? s.Z - 1 : s.Z;
+                int fa = ColumnTop(g, bx, bz + sz), fb = ColumnTop(g, bx + sx, bz);   // in front of wing A and of wing B: the higher floor counts
+                return Math.Max(fa, fb);
+            }
+            else
+            {
+                int nx = DX[s.Dir], nz = DZ[s.Dir]; bool alongZ = nx != 0; int front = (nx > 0 || nz > 0) ? (alongZ ? s.X : s.Z) : (alongZ ? s.X : s.Z) - 1;
+                int along = alongZ ? s.Z : s.X;
+                x = alongZ ? front : along; z = alongZ ? along : front;
+            }
+            return ColumnTop(g, x, z);
+        }
+
+        static int ColumnTop(VoxelGrid g, int x, int z) { int top = 0; while (top < g.H - 1 && Solid(g, x, top, z)) top++; return top; }
+
+        /// A wall or corner board's bottom over the floor in front of it (the 8 to 14 m rule).
+        public static int HeightOver(VoxelGrid g, in AdSite s) => s.Y - FloorOf(g, s);
+
         /// The first reason a site's own geometry is wrong against the grid, or null: its wall solid over the whole board with air in front, the bottom 8 to 14 m, the board at most
         /// 70 percent of the wall run and clear of the run's ends, 1.5 m of wall kept over it, a mast on open floor with its box of air, a corner with both wings on solid walls.
         public static string Geometry(VoxelGrid g, in AdSite s)
@@ -200,14 +227,16 @@ namespace Hardlight.Runtime.Dressing
             {
                 bool sign = s.Mount == AdMount.Sign;
                 bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
-                if (!sign && (s.Y < BottomLo || s.Y > BottomHi)) return "bottom " + s.Y + " m is outside 8 to 14";
+                if (!sign) { int over = s.Y - FloorOf(g, s); if (over < BottomLo || over > BottomHi) return "bottom " + over + " m over the floor in front is outside 8 to 14"; }
                 return WallBoard(g, s.Dir, plane, c, w, s.Y, h, sign, out _, out _);
             }
             if (IsCorner(s.Mount))
             {
                 int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
                 int bx = sx > 0 ? s.X - 1 : s.X, bz = sz > 0 ? s.Z - 1 : s.Z;   // the building's corner cell
-                if (s.Y < BottomLo || s.Y > BottomHi) return "bottom " + s.Y + " m is outside 8 to 14";
+                { int sx0 = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz0 = (s.Dir == 4 || s.Dir == 6) ? 1 : -1, bx0 = sx0 > 0 ? s.X - 1 : s.X, bz0 = sz0 > 0 ? s.Z - 1 : s.Z;
+                  foreach (int fl in new[] { ColumnTop(g, bx0, bz0 + sz0), ColumnTop(g, bx0 + sx0, bz0) })   // both wings: each 8 to 14 m over the floor in front of it
+                  { int over = s.Y - fl; if (over < BottomLo || over > BottomHi) return "bottom " + over + " m over the floor in front of a wing is outside 8 to 14"; } }
                 int y0 = s.Y, y1 = s.Y + (int)Math.Ceiling(h - 1e-3f); int wing = (int)Math.Ceiling(w - 1e-3f);
                 for (int y = y0; y < y1; y++)
                 {

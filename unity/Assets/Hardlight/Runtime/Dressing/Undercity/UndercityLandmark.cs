@@ -68,6 +68,8 @@ namespace Hardlight.Runtime.Dressing
             /// Change 6 (`look adface`): degrees the face turns about its bottom edge, positive toward the street (a wall screen looks down at it), negative back
             /// (a mast's face looks up at the high camera). Route: an ad mast along a crew route (not the market's).
             public float Cant; public bool Route; public int RouteIx;
+            /// The site's faction (ext.ads `fac`): State sites show State faces, corp sites megacorp ones.
+            public bool State;
         }
 
         /// Change 6: a wall screen's top juts at most MaxJut metres into the street (WallCant at most); masts lean back MastCant degrees.

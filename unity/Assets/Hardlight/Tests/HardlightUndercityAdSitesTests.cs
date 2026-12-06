@@ -36,11 +36,12 @@ namespace Hardlight.Tests
             foreach (var s in All) Assert.IsNull(UndercityAdSites.Geometry(G, s), s.ToString());
         }
 
-        [Test] public void WallAndCornerBoardsStartEightToFourteenMetresUp()
+        [Test] public void WallAndCornerBoardsStartEightToFourteenMetresOverTheFloorInFrontOfThem()
         {
             int n = 0;
             foreach (var s in Ads)
-                if (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount)) { n++; Assert.That(s.Y, Is.InRange(UndercityAdSites.BottomLo, UndercityAdSites.BottomHi), s.ToString()); }
+                if (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount))
+                { n++; Assert.That(UndercityAdSites.HeightOver(G, s), Is.InRange(UndercityAdSites.BottomLo, UndercityAdSites.BottomHi), s + " (floor " + UndercityAdSites.FloorOf(G, s) + ")"); }
             Assert.Greater(n, 30);
         }
 
@@ -89,6 +90,7 @@ namespace Hardlight.Tests
                 {
                     if (r.Kind != "street") continue;
                     bool ew = r.D == 20 && r.W >= 700, ns = r.W == 20 && r.D >= 500;
+                    if (!UndercityAdSites.IsMast(s.Mount) && s.Mount != AdMount.Sign && (ew ? UndercityAdSites.DX[Math.Min(s.Dir, 3)] != 0 && s.Dir < 4 : ns && UndercityAdSites.DZ[Math.Min(s.Dir, 3)] != 0 && s.Dir < 4)) continue;   // an end wall closes the street it faces along: it is the lane's end, not in it
                     if (ew && z > r.Z + 2 && z < r.Z + 18) Assert.Fail(s.Id + " stands in the lane of the street at z " + r.Z);
                     if (ns && x > r.X + 2 && x < r.X + 18) Assert.Fail(s.Id + " stands in the lane of the street at x " + r.X);
                 }
@@ -113,7 +115,34 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void MastFootingsStandOnTheKerbStripFiveToEightMetresOutsideTheLane()
+        [Test] public void MastsFaceAlongTheirStreet_NotAcrossIt()
+        {
+            int n = 0;
+            foreach (var s in Ads)
+            {
+                if (!UndercityAdSites.IsMast(s.Mount)) continue;
+                n++; Assert.IsTrue(UndercityAdSites.TryStreet(s.Street, out var st), s.Id);
+                bool facesX = UndercityAdSites.DX[s.Dir] != 0;
+                Assert.AreEqual(st.AlongX, facesX, s.Id + " faces " + s.Dir + " on a street that runs " + (st.AlongX ? "east to west" : "north to south"));
+            }
+            Assert.Greater(n, 5);
+        }
+
+        [Test] public void EveryStreetThatEndsOnAWallHasABoardOnItFacingAlongTheStreet()
+        {
+            // z 195, 301 and 408 run into the podium's west wall at x 515 (z 87 ends in a wall that is not flat): a large board centred on each street, facing west down it
+            int ends = 0;
+            foreach (var id in new[] { "z195", "z301", "z408" })
+            {
+                UndercityAdSites.TryStreet(id, out var st); bool has = false;
+                foreach (var s in Ads)
+                    if (s.Street == id && UndercityAdSites.IsWall(s.Mount) && s.Dir == 1 && s.X >= 514 && Math.Abs(s.Z - st.Axis) <= 8 && UndercityAdSites.IsLarge(s.Mount)) has = true;
+                Assert.IsTrue(has, id + " has no end-wall board"); ends++;
+            }
+            Assert.AreEqual(3, ends);
+        }
+
+        [Test] public void MastFootingsStandOnTheThirteenMetreLine_FiveMetresOutsideTheLane()
         {
             int n = 0;
             foreach (var s in Ads)
