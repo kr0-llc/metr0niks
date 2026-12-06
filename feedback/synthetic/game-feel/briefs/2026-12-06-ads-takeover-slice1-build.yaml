@@ -1,0 +1,22 @@
+request_id: 2026-12-06-ads-takeover-slice1-build
+mode: build
+question: >
+  Fun gate for Undercity ads takeover slice 1. Does the Uplink activation read as a big Krew moment; is the splice
+  tease noticeable; does the hold's back-and-forth read as a fight the Krew is winning; is the quiet window around the
+  boss at 8 s right; does SIGNAL RESTORED read on vertical screens; what will a player miss.
+scope:
+  - BOARD.md#Undercity ads takeover, slice 1
+  - design/gdd.md#Feel (Krew screens)
+  - feedback/synthetic/reviewer/2026-12-06-ads-takeover-slice1-review.md
+  - unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs
+  - unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeoverFeel.cs
+  - unity/Assets/Hardlight/Resources/Screens/HlScreens.json
+  - unity/Assets/Hardlight/Tests/PlayMode/UndercityHoloAdCapture.cs
+  - unity/Assets/Core/Profile/RulesProfile.cs
+evidence:
+  - art/hardlight/playtest/2026-12-06-ad-takeover/strip.jpg
+  - art/hardlight/playtest/2026-12-06-ad-takeover/raw/
+  - art/hardlight/playtest/2026-12-06-ad-takeover/takeover-s8..s11.gif
+not_in_evidence: [audio by ear, reduced-effects run, moving or top-down camera, plaza figure, guest peer]
+budget:
+  max_findings: 12

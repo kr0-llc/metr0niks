@@ -1,0 +1,213 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-12-06-ads-takeover-slice1-build",
+  "date": "2026-12-06",
+  "mode": "build",
+  "brief": {
+    "path": "feedback/synthetic/game-feel/briefs/2026-12-06-ads-takeover-slice1-build.yaml",
+    "question": "Fun gate: activation as a big Krew moment, splice tease, hold as a fight the Krew wins, quiet window round the 8 s boss, SIGNAL RESTORED on vertical screens, what a player misses.",
+    "budget": { "max_findings": 12 }
+  },
+  "inputs_read": [
+    { "path": "BOARD.md" },
+    { "path": "design/gdd.md" },
+    { "path": "feedback/synthetic/reviewer/2026-12-06-ads-takeover-slice1-review.md" },
+    { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs" },
+    { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeoverFeel.cs" },
+    { "path": "unity/Assets/Hardlight/Resources/Screens/HlScreens.json" },
+    { "path": "unity/Assets/Hardlight/Tests/PlayMode/UndercityHoloAdCapture.cs" },
+    { "path": "unity/Assets/Hardlight/Sim/RaidExtract.cs" },
+    { "path": "unity/Assets/Core/Profile/RulesProfile.cs" },
+    { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/strip.jpg" },
+    { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/raw/takeover-splice-flash--s8.jpg" },
+    { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/raw/takeover-hold--s9.jpg" }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, no block. Faces read well straight on: Krew pink and cyan pop off the dark glass, the taken state is clean, no strobe or bloom in frame. But the hold hands the block back to the State for most of the 90 s charge (share = raw Charge), the splice tease shows on 0 of 4 captured screens, SIGNAL RESTORED is a thin band on vertical glass, and the wide 'wave of pink' read has no capture.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "high",
+      "title": "The hold gives the block back to the State for half the charge: share = raw Charge over a 90 s charge",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "line": 77, "quote": "if (H(seed, k, 5) >= f.Share) { r.Face = Face.Restored; r.Blend = 0f; }" },
+        { "path": "unity/Assets/Core/Profile/RulesProfile.cs", "line": 71, "quote": "public float ChargeTime = 90f;" },
+        { "path": "design/gdd.md", "line": 634, "quote": "During the hold the State fights back with SIGNAL RESTORED cards, losing ground as the zone charges." },
+        { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/strip.jpg", "quote": "hold column: 3 of 4 screens (s8 guesthouse, s9 beer, s11 mech fix) show SIGNAL RESTORED; only s10 stays THINGS ARE NOT OK" },
+        { "path": "unity/Assets/Hardlight/Tests/PlayMode/UndercityHoloAdCapture.cs", "line": 102, "quote": "raid.Charge = Mathf.Clamp01((secs - 16f) / 18f);" },
+        { "path": "feedback/synthetic/reviewer/2026-12-06-ads-takeover-slice1-review.md", "line": 62, "quote": "So from 10 s, about 80 to 95% of screens go back to SIGNAL RESTORED within one 3 to 6 s slot. The pink payoff is mostly gone by about 15 s." }
+      ],
+      "recommendation": "Give the Krew a floor so the State loses ground from the start: share = min(0.85, 0.5 + 0.5 * Charge) until Taken (the 0.85 cap leaves a last few screens for the lock to snap, see GF-7). Make a RESTORED slot a cut-in, not a reign: show SIGNAL RESTORED for at most 2 s of the slot, then mosh back to Krew. The hold capture was taken at a synthetic charge of 0.5 at 20 s in; a real raid reaches 0.22 there, so play is worse than the frame.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "Uplink hold, 10 s to about 50 s after activation (boss fight and charge)",
+        "dimension": "escalation",
+        "risk": { "type": "disengagement", "player_moment": "We hacked it and ten seconds later the whole block is back to the State's red eye. Did the hack fail?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 0, "on_theme": 1, "fair": 2 },
+        "curve": {
+          "assumes": "charge from activation, every living mech inside, ChargeTime 90 s; half the squad inside halves the charge column",
+          "columns": ["t_after_activation_s", "charge", "krew_share_now", "krew_share_try"],
+          "rows": [[7, 0.08, 1.0, 1.0], [10, 0.11, 0.11, 0.56], [15, 0.17, 0.17, 0.58], [30, 0.33, 0.33, 0.67], [45, 0.5, 0.5, 0.75], [60, 0.67, 0.67, 0.83], [90, 1.0, 1.0, 0.85], ["taken", 1.0, 1.0, 1.0]]
+        },
+        "knobs": [
+          { "param": "hold share (Frame.Share fill)", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeoverView.cs", "now": "Share = Charge", "try": "Share = min(0.85, 0.5 + 0.5 * Charge) while Taken < 0" },
+          { "param": "RESTORED time in a slot", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "now": "whole slot, 3 to 6 s", "try": "at most 2 s, then a MoshTime 0.4 s back to Krew (mirror in HlKrew.hlsl)" },
+          { "param": "capture charge ramp", "file": "unity/Assets/Hardlight/Tests/PlayMode/UndercityHoloAdCapture.cs", "now": "(secs - 16) / 18", "try": "secs / 90 (the real ChargeTime), and add hold frames at 15 s and 45 s" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Splice tease: 0 of 4 captured screens react, and the Krew frame lasts only 0.4 s",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/raw/takeover-splice-flash--s8.jpg", "quote": "0.55 s after the splice: LABOR IS GLORY poster whole, no tear rows, no pirate blocks, no Krew frame; same on s9, s10, s11 (strip.jpg column 1 = column 2)" },
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "line": 18, "quote": "public const float SpliceRadius = 80f, SpliceTear = 1.5f, SpliceFlashFrom = 0.35f, SpliceFlashTo = 0.75f, SpliceJitter = 0.4f, SpliceGap = 1.5f;" },
+        { "path": "BOARD.md", "line": 117, "quote": "the Krew's hack is seen, not told: splices make the street's ads stutter, then the Uplink's signal rolls out across the block in pink" }
+      ],
+      "recommendation": "At 0.55 s a screen in reach would show a tear of 0.63 to 0.9, so all four captured screens are past 80 m from every relay: the tease is unproven, not broken. Recapture with a screen inside 80 m of a spliced relay. The player splicing is fighting splice responses, so 0.4 s of Krew face is a glance at best: lengthen the frame to 0.9 s and widen the reach, or have slice 2's placement test require a screen within 80 m of each relay.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "splicing a relay before the Uplink",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I spliced three relays and never noticed the screens did anything." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "SpliceFlashTo", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "now": "0.75 s (0.4 s Krew)", "try": "1.25 s (0.9 s Krew; still 2 face changes, under 3 a second)" },
+          { "param": "SpliceRadius", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "now": "80 m", "try": "120 m, or keep 80 and add a slice 2 test: >= 1 screen within 80 m of each relay" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "medium",
+      "title": "SIGNAL RESTORED is Wide only: on vertical glass it is a thin band in a black screen",
+      "evidence": [
+        { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/raw/takeover-hold--s9.jpg", "quote": "vertical BEER screen: SIGNAL RESTORED tile fills about 28% of the glass height (y 460 to 545 of 360 to 660), the rest is black; reads as a dead screen" },
+        { "path": "unity/Assets/Hardlight/Resources/Screens/HlScreens.json", "line": 353, "quote": "\"id\": \"w-state-restored\"," },
+        { "path": "BOARD.md", "line": 109, "quote": "`v-state-restored` (SIGNAL RESTORED 訊號已恢復), as ASSET-107 r2 drafts" }
+      ],
+      "recommendation": "The plan named a vertical v-state-restored; a wide one was built. Three of the four captured screens are vertical, so most hold flips land as a black panel with a small strip. Straight on at 10 m it reads; from the top-down camera it will read as 'screen off', not 'State back'. Add the vertical SIGNAL RESTORED face at the r2 fix (art-director), or until then fill the letterbox with the State red scan backdrop.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "minute",
+        "beat": "hold, a screen flips to SIGNAL RESTORED",
+        "dimension": "readability",
+        "risk": { "type": "frustration", "player_moment": "Some screens just went dark. Broken, or the State?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "SIGNAL RESTORED faces", "file": "tools/sailout-ads/make_ads.py", "now": "w-state-restored (Wide) only", "try": "add v-state-restored (Vertical) and s-state-restored (Square), so the restored card fills >= 70% of the glass on every shape" }
+        ],
+        "basis": "capture"
+      }
+    },
+    {
+      "id": "GF-4",
+      "severity": "medium",
+      "title": "The activation's big moment has no wide capture, no plaza eye frame and no listen",
+      "evidence": [
+        { "path": "BOARD.md", "line": 118, "quote": "from the chase and top-down captures the front reads as one wave of pink from the terminal (game-feel), at least 3 screens flip in frame during the first 3 s of the activation" },
+        { "path": "BOARD.md", "line": 125, "quote": "Not checked: a hands-on moving-camera pass, audio by ear, reduced-effects and guest peer by eye." },
+        { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/strip.jpg", "quote": "each frame frames one screen straight on; front-1p5s shows all 4 still State, front-3s all 4 Krew; no frame shows two screens flipping or the terminal" }
+      ],
+      "recommendation": "Per screen the flip is strong: pink and cyan Krew faces against State red are an unmistakable change, and front-3s shows 4 of 4 flipped. Whether it reads as one rolling wave from the terminal, with the eye tearing into the slashed 0 and the sting, is not in evidence. Before Done, the verifier shoots the plan's chase and top-down frames at 0, 1, 2 and 3 s after activation from the terminal, plus the plaza figure, and counts screens flipping in frame (criterion: >= 3 in 3 s). If fewer than 3 screens sit within 180 m of the terminal in the chase view, that is slice 2's placement job; note it there.",
+      "routes_to": "architect",
+      "details": {
+        "loop_level": "raid",
+        "beat": "Uplink activation, 0 to 7 s",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "I hit the terminal and the boss is coming; I never looked at the screens." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "curve": { "columns": ["t_s", "front_radius_m"], "rows": [[1, 60], [1.5, 90], [3, 180], [6.4, 384]] },
+        "knobs": [
+          { "param": "capture stations", "file": "unity/Assets/Hardlight/Tests/PlayMode/UndercityHoloAdCapture.cs", "now": "4 screens straight on", "try": "add chase and top-down from the terminal at 0, 1, 2, 3 s and the plaza eye at its front arrival" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-5",
+      "severity": "low",
+      "title": "Hold flips are hard cuts: the State's push back shows no struggle",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "line": 77, "quote": "if (H(seed, k, 5) >= f.Share) { r.Face = Face.Restored; r.Blend = 0f; }" }
+      ],
+      "recommendation": "The front's flips tear and mosh; the hold's are plain face swaps, which read as an ad rotation, not a fight. Give each hold flip both ways the 0.4 s mosh (one face change per flip, still under 3 a second; none when reduced).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "hold, a screen changes side",
+        "dimension": "feedback_juice",
+        "risk": { "type": "disengagement", "player_moment": "The ads changed. So what?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 1, "fair": 2 },
+        "knobs": [
+          { "param": "hold flip transition", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "now": "hard cut, Blend 0", "try": "Tear 1 and Mosh over MoshTime 0.4 s at each slot boundary where the side changes (mirror in HlKrew.hlsl)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-6",
+      "severity": "low",
+      "title": "The State's restores land 2 to 8 s after the boss, mid-fight, where nobody looks",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "line": 21, "quote": "public const float QuietFrom = 7f, QuietTo = 10f, MinSlot = 3f, MaxSlot = 6f, TakenSpread = 0.8f, FadeTime = 0.5f, LampTime = 0.6f;" },
+        { "path": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "line": 74, "quote": "float len = MinSlot + (MaxSlot - MinSlot) * H(seed, 0, 3), s0 = q + len * H(seed, 0, 4);" }
+      ],
+      "recommendation": "The quiet window is right where it is: the front ends by 6.95 s and nothing moves 7 to 10 s, so the boss lands on still screens. But every screen's first restore falls between 10 and 16 s, the boss's opening attacks. With GF-1's floor fewer screens flip, but they still go when the player cannot look; they then see a changed block later with no cause. Hold the first slot Krew: QuietTo 10 -> 14 s.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "boss landing at 8 s and its first attacks",
+        "dimension": "pacing",
+        "risk": { "type": "frustration", "player_moment": "After the boss I looked up and half the screens were red again; when did that happen?" },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "QuietTo", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeover.cs", "now": "10 s", "try": "14 s (keep QuietFrom 7 s; mirror in HlKrew.hlsl and the quiet-window test)" }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-7",
+      "severity": "low",
+      "title": "The take has little left to flip, and UPLINK HACKED only shows on wide screens",
+      "evidence": [
+        { "path": "unity/Assets/Hardlight/Resources/Screens/HlScreens.json", "line": 213, "quote": "\"en\": \"UPLINK HACKED\"," },
+        { "path": "unity/Assets/Hardlight/Resources/Screens/HlScreens.json", "line": 203, "quote": "\"id\": \"w-krew-uplink\"," },
+        { "path": "art/hardlight/playtest/2026-12-06-ad-takeover/strip.jpg", "quote": "taken column: THINGS ARE NOT OK, EAT REAL FOOD, THINGS ARE NOT OK, BE FREE; no screen shows UPLINK HACKED" }
+      ],
+      "recommendation": "Two small payoff gaps. (a) With share = Charge, the screens drift to all Krew as the charge fills, so the lock at UPLINK TAKEN snaps almost nothing; GF-1's 0.85 cap keeps about 15% of screens on the State so the take visibly finishes the job inside its 0.8 s spread. (b) The face that names the event is Wide only, so a vertical-heavy block never says it. Add a vertical or square UPLINK HACKED at the r2 fix, or show it first on the wide screens nearest the terminal.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "raid",
+        "beat": "UPLINK TAKEN lock and the block after",
+        "dimension": "reward_cadence",
+        "risk": { "type": "disengagement", "player_moment": "It said taken, but the screens looked the same as a second ago." },
+        "rubric": { "readable": 1, "responsive": 2, "satisfying": 1, "on_theme": 2, "fair": 2 },
+        "knobs": [
+          { "param": "share cap before Taken", "file": "unity/Assets/Hardlight/Runtime/Dressing/Undercity/KrewTakeoverView.cs", "now": "none (reaches 1.0)", "try": "0.85" },
+          { "param": "UPLINK HACKED shapes", "file": "tools/sailout-ads/make_ads.py", "now": "Wide only", "try": "add a Vertical variant (r2 draft, kr0's mark)" }
+        ],
+        "basis": "capture"
+      }
+    }
+  ],
+  "not_checked": [
+    "Audio by ear: the activation sting, splice blip, glitches and the lock (juicer note says no listening pass).",
+    "Reduced-effects (F8) run: no tear, 0.5 s cross-fade, no hold flips.",
+    "Moving camera, chase and top-down views; screen count in frame in the first 3 s (GF-4).",
+    "Plaza State figure tearing into the slashed 0, and whether the 0 blooms (reviewer m7).",
+    "Lamp stutter as the front passes (two dark beats in 0.6 s on paper; not in any frame).",
+    "Guest peer agreement by eye; Krew-held revisit by play.",
+    "Hold timing in a real raid: the capture's charge ramp is synthetic (18 s, not 90 s)."
+  ]
+}
