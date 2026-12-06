@@ -143,3 +143,11 @@ Roof boards (`roof_w`, `roof_u`) are in the format and none is placed: the ASSET
    boards differ; the sites do not join that rule yet (a State pole near a megacorp wall board is possible). A question for the faction pass, not changed here.
 3. **Words.** EXIT 出口, METRO 地鐵, PODIUM 平台, STATION 車站, HOSPITAL 醫院, AVENUE 大道 are drafted (`content/text/_proposed/2026-12-06-undercity-wayfinding-words.json`, each `zh_check: native-reader-needed`);
    MARKET 市場 and CLINIC 診所 reuse the shop list. The plates carry a word, not an arrow: they say what the pillar bay is near, not which way to walk.
+
+## 7b and the captures (2026-12-06)
+
+- `UndercityLandmark.PlanScreens` is now the map's sites (61 screens, one merged mesh, under the takeover's 64): the grid searches and the route masts are gone. First Light's crop carries the 13 sites inside it.
+- Before and after, night, seed 4242: `art/hardlight/playtest/2026-12-06-ad-placement/{before,after}/` (`contact-before-after.jpg` is a sheet of four stations). Before is the 7a state with the landmark's old grid placement. Draw calls: 0 more at every station but c2 (+2, the plates); triangles +25 792 a frame (the screens' words, 15 screens become 61); screen mesh vertices 6 384 to 20 820.
+- The critique harness opened on First Light's crop (a new campaign starts there since GDD-D255), so its stations past x 306 shot the void; it now restarts as an Uplink raid first. Every earlier set of frames from it, and `UndercityHoloAdCapture` which does the same, should be read with that in mind.
+- The plates stand 1 m off the voxel pillar: the drawn kit pier is 4 m deep, the voxel pillar 2, and a plate on the voxel face sat inside the pier.
+- `HardlightBoardsTests` has the same five red tests on a clean checkout of main (090d1dba2): the keep-out caused none of them.

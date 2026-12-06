@@ -98,7 +98,7 @@ namespace Hardlight.Tests
             {
                 var root = UndercityLandmark.Mount(parent, D);
                 Assert.IsNotNull(root); var w = UndercityWayfinding.Instance;
-                Assert.IsNotNull(w, "the plates mount with the landmark"); Assert.AreEqual(root.transform, w.transform.parent);
+                Assert.IsNotNull(w, "the plates mount with the landmark"); Assert.AreEqual(parent, w.transform.parent, "beside the landmark's root, not inside it");
                 Assert.AreEqual(UndercityAdSites.Signs(All).Count, w.SignCount);
             }
             finally { UndercityWayfinding.Clear(); Object.DestroyImmediate(parent.gameObject); }
