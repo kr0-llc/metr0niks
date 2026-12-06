@@ -1,0 +1,299 @@
+- id: bark.krew-screen-food.1
+  slot: food
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Nutrient+ jab; sentence case, the screen engine applies caps"
+  text: "Nutrient+ is not dinner"
+  zh: "Nutrient+不是晚餐"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-food.2
+  slot: food
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Nutrient+ jab; sentence case, the screen engine applies caps"
+  text: "Ask what's in it"
+  zh: "問問裡面有什麼"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-food.3
+  slot: food
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Nutrient+ jab; sentence case, the screen engine applies caps"
+  text: "Read the ration sticker"
+  zh: "讀讀口糧貼紙"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-food.4
+  slot: food
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Nutrient+ jab; sentence case, the screen engine applies caps"
+  text: "Your ration is lying"
+  zh: "你的口糧在說謊"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-food.5
+  slot: food
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Nutrient+ jab; sentence case, the screen engine applies caps"
+  text: "Paste is not food"
+  zh: "這團糊糊不是食物"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-censor.1
+  slot: censor
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, censorship, 'things are ok' jab; sentence case, the screen engine applies caps"
+  text: "The sign lied. We don't"
+  zh: "招牌說謊，我們不說謊"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-censor.2
+  slot: censor
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, censorship, 'things are ok' jab; sentence case, the screen engine applies caps"
+  text: "No filter tonight"
+  zh: "今晚不過濾"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-censor.3
+  slot: censor
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, censorship, 'things are ok' jab; sentence case, the screen engine applies caps"
+  text: "The mic is ours now"
+  zh: "麥克風現在是我們的"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-censor.4
+  slot: censor
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, censorship, 'things are ok' jab; sentence case, the screen engine applies caps"
+  text: "They said it's fine"
+  zh: "他們說一切都好"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-censor.5
+  slot: censor
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, censorship, 'things are ok' jab; sentence case, the screen engine applies caps"
+  text: "Look up. We're on"
+  zh: "抬頭，我們上線了"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-state.1
+  slot: state
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, State smile and mandatory unity jab; sentence case, the screen engine applies caps"
+  text: "Their smile is a leash"
+  zh: "他們的微笑是牽繩"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-state.2
+  slot: state
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, State smile and mandatory unity jab; sentence case, the screen engine applies caps"
+  text: "Mandatory isn't friendly"
+  zh: "強制不是友善"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-state.3
+  slot: state
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, State smile and mandatory unity jab; sentence case, the screen engine applies caps"
+  text: "Unity? Ask the queue"
+  zh: "團結？問問隊伍"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-state.4
+  slot: state
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, State smile and mandatory unity jab; sentence case, the screen engine applies caps"
+  text: "Stop smiling, start looking"
+  zh: "別笑了，看看四周"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-state.5
+  slot: state
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, State smile and mandatory unity jab; sentence case, the screen engine applies caps"
+  text: "Whose duty is safety?"
+  zh: "安全是誰的責任？"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-mega.1
+  slot: mega
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, megacorp ad jab; sentence case, the screen engine applies caps"
+  text: "Certified? Certify this"
+  zh: "認證？先認證這個"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-mega.2
+  slot: mega
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, megacorp ad jab; sentence case, the screen engine applies caps"
+  text: "Emotion control: off"
+  zh: "情緒控制：關閉"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-mega.3
+  slot: mega
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, megacorp ad jab; sentence case, the screen engine applies caps"
+  text: "The doctor sends a bill"
+  zh: "醫生會寄帳單"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-mega.4
+  slot: mega
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, megacorp ad jab; sentence case, the screen engine applies caps"
+  text: "Pills can't fix this"
+  zh: "藥丸治不好這個"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-mega.5
+  slot: mega
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, megacorp ad jab; sentence case, the screen engine applies caps"
+  text: "Certified happy? Check the label"
+  zh: "認證快樂？看看標籤"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-call.1
+  slot: call
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Krew call to the crowd; sentence case, the screen engine applies caps"
+  text: "Tell a neighbour"
+  zh: "告訴鄰居"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-call.2
+  slot: call
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Krew call to the crowd; sentence case, the screen engine applies caps"
+  text: "Keep it loud"
+  zh: "繼續大聲播"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-call.3
+  slot: call
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Krew call to the crowd; sentence case, the screen engine applies caps"
+  text: "Pass it on"
+  zh: "傳下去"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-call.4
+  slot: call
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Krew call to the crowd; sentence case, the screen engine applies caps"
+  text: "Turn it up"
+  zh: "開大聲"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-screen-call.5
+  slot: call
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Hacked Undercity screens, Krew call to the crowd; sentence case, the screen engine applies caps"
+  text: "Build something big"
+  zh: "造點大的"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, faction.government, faction.megacorps, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"

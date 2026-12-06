@@ -1,0 +1,65 @@
+# Fixed screen text, not a pick: the four Krew lines kr0 made canon English (GDD-D269, 2026-12-05) and the State SIGNAL RESTORED card. Chinese still needs a native reader.
+- id: bark.krew-canon-zh.1
+  slot: canon
+  canon_english: kr0, GDD-D269 (not a candidate; the keep-3 selection must not drop it)
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Canon English line, Traditional Chinese pair (keep: ASSET-107 v-krew-notok)"
+  text: "Things are not OK"
+  zh: "一切都不好"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-canon-zh.2
+  slot: canon
+  canon_english: kr0, GDD-D269 (not a candidate; the keep-3 selection must not drop it)
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Canon English line, Traditional Chinese pair (keep: ASSET-107 w-krew-uplink)"
+  text: "Uplink hacked"
+  zh: "上行鏈路已破解"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-canon-zh.3
+  slot: canon
+  canon_english: kr0, GDD-D269 (not a candidate; the keep-3 selection must not drop it)
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Canon English line, Traditional Chinese pair (keep: ASSET-107 s-krew-free)"
+  text: "Be free"
+  zh: "要自由"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-canon-zh.4
+  slot: canon
+  canon_english: kr0, GDD-D269 (not a candidate; the keep-3 selection must not drop it)
+  kind: bark
+  speaker: "The Krew (pirate broadcast)"
+  context: "Canon English line, Traditional Chinese pair (primary; short alt 吃真食物 (no face prints either yet))"
+  text: "Eat real food"
+  zh: "吃真正的食物"
+  alt_zh: "吃真食物"
+  zh_check: native-reader-needed
+  grounded_in: [faction.crew, term.nutrient-plus, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"
+
+- id: bark.krew-state-card.1
+  slot: state-card
+  kind: bark
+  speaker: "The State (system card)"
+  context: "State card when the State retakes the Uplink; State voice, procedure"
+  text: "Signal restored"
+  zh: "訊號已恢復"
+  zh_check: native-reader-needed
+  grounded_in: [faction.government, place.extraction-point]
+  status: proposed
+  source: "lore-writer, 2026-12-05, 2026-12-06-krew-screen-lines (round 2)"

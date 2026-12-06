@@ -1,0 +1,231 @@
+{
+  "request_id": "2026-12-06-krew-screen-lines",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "bark.krew-screen-food.1",
+      "slot": "food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-food.2",
+      "slot": "food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-food.3",
+      "slot": "food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.8,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-food.4",
+      "slot": "food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-food.5",
+      "slot": "food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-censor.1",
+      "slot": "censor",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-censor.2",
+      "slot": "censor",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-censor.3",
+      "slot": "censor",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.8,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-censor.4",
+      "slot": "censor",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-censor.5",
+      "slot": "censor",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-state.1",
+      "slot": "state",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-state.2",
+      "slot": "state",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-state.3",
+      "slot": "state",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-state.4",
+      "slot": "state",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-state.5",
+      "slot": "state",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.8,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-mega.1",
+      "slot": "mega",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-mega.2",
+      "slot": "mega",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-mega.3",
+      "slot": "mega",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-mega.4",
+      "slot": "mega",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-mega.5",
+      "slot": "mega",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.775,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-call.1",
+      "slot": "call",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-call.2",
+      "slot": "call",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-call.3",
+      "slot": "call",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.75,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-screen-call.4",
+      "slot": "call",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-screen-call.5",
+      "slot": "call",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": false
+    }
+  ]
+}
