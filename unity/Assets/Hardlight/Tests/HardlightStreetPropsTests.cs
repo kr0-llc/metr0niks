@@ -87,7 +87,7 @@ namespace Hardlight.Tests
             foreach (int s in Seeds)
                 foreach (var p in P(s))
                 {
-                    if (p.Kind == StreetPropKind.StencilPlate) continue;
+                    if (p.Kind == StreetPropKind.StencilPlate || p.Kind == StreetPropKind.Mast) continue;   // masts stand on a kerb line, not at a wall foot (UndercityLightsTests)
                     Assert.GreaterOrEqual(HlDressing.FreeRun(D(s).Grid, p.Cx, p.Cy, p.Cz, p.Dir), HlDressing.LaneWidth + 2, "seed " + s + " " + p.Kind);
                     var face = new Vector3(p.Cx + 0.5f, p.Cy, p.Cz + 0.5f); var d = p.Pos - face; d.y = 0;
                     Assert.LessOrEqual(Mathf.Abs(Vector3.Dot(d, Billboards.Outward(p.Dir))), Mathf.Max(2.5f, StreetPropKit.Row(p.Kind).Size.z * 0.5f + 0.6f + LaneSlack), "at the wall foot");
@@ -345,6 +345,32 @@ namespace Hardlight.Tests
                 int hit = 0; dr.Trampled += _ => hit++;
                 dr.Tick(first.Pos);
                 Assert.GreaterOrEqual(hit, 1);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Mast_IsPlacedByTheLightPlanAndNeverAtRandom()
+        {
+            Assert.Greater(StreetPropKit.Row(StreetPropKind.Mast).Cap, 6, "L1: the old cap of 6 is gone, the rhythm sets the count");
+            var plan = UndercityLightPlan.Masts(D(4)); var list = P(4); int n = 0;
+            foreach (var p in list) if (p.Kind == StreetPropKind.Mast) { n++; Assert.IsTrue(plan.Exists(m => (m.Pos - p.Pos).sqrMagnitude < 0.01f), $"mast {p.Pos} is a plan station"); }
+            Assert.Greater(n, 10);
+        }
+
+        [Test]
+        public void Mast_ViewMergesThemIntoFewMeshesAndAddsNoLight()
+        {
+            var go = new GameObject("dressing"); var dr = go.AddComponent<HlDressing>();
+            try
+            {
+                dr.Build(D(4), 4);
+                int masts = 0; foreach (var p in dr.StreetPropList) if (p.Kind == StreetPropKind.Mast) masts++;
+                Assume.That(masts > 10);
+                Assert.Greater(dr.MastMeshes, 0, "the masts merged (the GLB mesh is readable)");
+                var sp = go.transform.Find("street props"); foreach (Transform c in sp) Assert.AreNotEqual("mast", c.name, "no per-mast object");
+                Assert.LessOrEqual(dr.MastMeshes, 12, "one merged mesh per 128 m square, never one object per mast");
+                var root = go.transform.Find("street props"); Assert.IsNotNull(root); Assert.AreEqual(0, root.GetComponentsInChildren<Light>(true).Length, "the street props add no real-time Light");
             }
             finally { Object.DestroyImmediate(go); }
         }

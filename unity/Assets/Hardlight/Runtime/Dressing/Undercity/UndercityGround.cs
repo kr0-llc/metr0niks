@@ -41,6 +41,11 @@ namespace Hardlight.Runtime.Dressing
         public const float Region = 256f;
         public readonly Dictionary<int, GdAcc> Tone = new Dictionary<int, GdAcc>(), Lit = new Dictionary<int, GdAcc>(), Glow = new Dictionary<int, GdAcc>(), Pool = new Dictionary<int, GdAcc>();
         public readonly List<HlNightPools.Src> Sources = new List<HlNightPools.Src>();
+        /// Map look wave 3: the standing pieces of the light rhythm (posts and heads in Fix, lenses and strips in FixGlow), kept apart from the flat ground layers the ground tests check.
+        public readonly Dictionary<int, GdAcc> Fix = new Dictionary<int, GdAcc>(), FixGlow = new Dictionary<int, GdAcc>();
+        /// The cold strips under the deck, per deck chunk id: the view hides a strip's mesh with its chunk.
+        public readonly Dictionary<int, GdAcc> DeckGlow = new Dictionary<int, GdAcc>();
+        public LightsReport Lights;   // map look wave 3: the masts, deck strips and floods UndercityLights added (null before Plan ran)
         public float SurfY;
         public int Slab, Emblems, Banners, Boards, Strips, Windows, Hatches, Bands, Joints, Stains, Drains, PodiumPools, SlumPools, RedGround, RedWalls, RedDecks, StreetMarks;
         public Vector2 Terminal;
@@ -97,6 +102,7 @@ namespace Hardlight.Runtime.Dressing
             Walls(b);
             Slum(b);
             RedRoute(b);
+            UndercityLights.Add(p, d, b.Slab);   // map look wave 3: the mast pools, the under-deck strips and the podium floods
             return p;
         }
 

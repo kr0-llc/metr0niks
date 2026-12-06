@@ -24,7 +24,7 @@ namespace Hardlight.Runtime.Dressing
             new PropRow { Kind = StreetPropKind.Vending, Source = PropSource.TripoGlb, Ref = "street-vending", Size = new Vector3(1.7f, 2.5f, 1.4f), Cap = 8, Where = "undercity and plaza; gunmetal, a Commerce picture panel" },
             new PropRow { Kind = StreetPropKind.Kiosk, Source = PropSource.TripoGlb, Ref = "street-kiosk", Size = new Vector3(3.4f, 4.0f, 3.7f), Cap = 6, Where = "undercity and plaza" },
             new PropRow { Kind = StreetPropKind.NewsBox, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.6f, 1.1f, 0.5f), Cap = 5, Where = "civic band; State red and gunmetal" },
-            new PropRow { Kind = StreetPropKind.Mast, Source = PropSource.TripoGlb, Ref = "street-mast", Size = new Vector3(2.8f, 14f, 5.9f), Cap = 6, Where = "avenue kerbs and plaza edges; a 14 m sodium mast whose arm reaches over the street above the 11 m headroom (the lamp head is dark by day; BoardLook-style schedule later)" },
+            new PropRow { Kind = StreetPropKind.Mast, Source = PropSource.TripoGlb, Ref = "street-mast", Size = new Vector3(2.8f, 14f, 5.9f), Cap = 128, Where = "the light rhythm (UndercityLightPlan): a 14 m sodium mast every 30 m on both kerbs of the avenue, x440 and the podium approach, its arm over the street above the 11 m headroom; placed by the plan, never at random" },
             new PropRow { Kind = StreetPropKind.Barrel, Source = PropSource.Procedural, Ref = "", Size = new Vector3(0.7f, 1.0f, 0.7f), Cap = 3, Where = "undercity; an emissive flicker, no light" },
             // The size is the hulk laid along the wall (x along, z out): 10 m long, 5 m deep, the taller hulk's 4.4 m. Ref is the first variant; Wrecks lists both.
             new PropRow { Kind = StreetPropKind.Wreck, Source = PropSource.TripoGlb, Ref = "street-patrol-car-derelict", Size = new Vector3(10f, 4.4f, 5f), Cap = 3, Where = "undercity and under the avenue deck, against a back wall off the walk lane, never on the podium or in the uplink's clear disc; a rusted hulk, background only (not a breakable, not trampled)" },
@@ -104,9 +104,9 @@ namespace Hardlight.Runtime.Dressing
                 StreetPropKind kind;
                 uint r = (h >> 8) % 8;
                 if (band == Band.Undercity) kind = r < 3 ? StreetPropKind.Vending : r < 5 ? StreetPropKind.Kiosk : r < 7 ? StreetPropKind.Barrel : StreetPropKind.Bollard;
-                else if (band == Band.Avenue) kind = r < 2 ? StreetPropKind.Mast : StreetPropKind.Bollard;
+                else if (band == Band.Avenue) kind = StreetPropKind.Bollard;   // the avenue's masts are the light plan's (L1)
                 else if (band == Band.Civic) kind = r < 6 ? StreetPropKind.NewsBox : StreetPropKind.Bollard;
-                else if (plaza) kind = r < 3 ? StreetPropKind.Vending : r < 4 ? StreetPropKind.Mast : r < 5 ? StreetPropKind.Kiosk : StreetPropKind.Bollard;
+                else if (plaza) kind = r < 3 ? StreetPropKind.Vending : r < 5 ? StreetPropKind.Kiosk : StreetPropKind.Bollard;
                 else continue;
                 var row = StreetPropKit.Row(kind);
                 int rowN = kind == StreetPropKind.Bollard ? 3 + (int)((h >> 4) % 3) : 1;
@@ -130,8 +130,23 @@ namespace Hardlight.Runtime.Dressing
                 if (kind == StreetPropKind.Vending) vend.Add(at);
                 count[(int)kind] += rowN; cells.Add(cell);
             }
+            AddMasts(d, cells, list);
             PlaceWrecks(d, cands, blockers, ins, ext, cells, list);
             return list;
+        }
+
+        // L1: the light plan's masts, after every other prop and before the wrecks. A mast within MastPropGap of a placed prop is left out (the plan keeps the next station).
+        public const float MastPropGap = 3f;
+        static void AddMasts(District d, HashSet<long> cells, List<StreetProp> list)
+        {
+            foreach (var m in UndercityLightPlan.Masts(d))
+            {
+                bool near = false;
+                foreach (var q in list) { var v = q.Pos - m.Pos; v.y = 0; if (v.sqrMagnitude < MastPropGap * MastPropGap) { near = true; break; } }
+                if (near) continue;
+                list.Add(new StreetProp { Kind = StreetPropKind.Mast, Pos = m.Pos, Yaw = m.Yaw, Dir = m.Dir, Chunk = m.Chunk, Hash = (uint)(m.Line * 977 + (int)m.Pos.x * 31 + (int)m.Pos.z), Band = BuildingKinds.BandOf(d.Level, Mathf.FloorToInt(m.Pos.x)), Cx = m.Cx, Cy = m.Cy, Cz = m.Cz });
+                cells.Add(Cell(Mathf.FloorToInt(m.Pos.x), Mathf.FloorToInt(m.Pos.y), Mathf.FloorToInt(m.Pos.z)));
+            }
         }
 
         // The second pass: the same candidates in the same hash order, so the wrecks are as deterministic as the rest and leave them where they stood.
@@ -214,7 +229,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         static bool Near(List<Vector3> l, Vector3 p, float r) { foreach (var q in l) { var d = q - p; d.y = 0; if (d.sqrMagnitude < r * r) return true; } return false; }
-        static int FloorChunk(District d, int x, int y, int z) => d.Grid.InBounds(x, y, z) ? d.ChunkOf[d.Grid.Index(x, y, z)] : 0;
+        internal static int FloorChunk(District d, int x, int y, int z) => d.Grid.InBounds(x, y, z) ? d.ChunkOf[d.Grid.Index(x, y, z)] : 0;
     }
 
     // The props' view: one object per prop (the mech tramples it, like a crate), one shared lit material; a vending machine's panel is a
@@ -232,6 +247,9 @@ namespace Hardlight.Runtime.Dressing
         readonly Material[] glbMats = new Material[GlbSlots];
         readonly TripoAsset[] glbAssets = new TripoAsset[GlbSlots];
         public int StreetPropObjects => streetProps.Count;
+        /// L1: the merged mast meshes drawn (a square of MastCell metres each; 0 when the GLB is missing or not readable and each mast is its own object).
+        public const float MastCell = 128f;
+        public int MastMeshes { get; private set; }
         public int StreetPropsDropped { get; private set; }
 
         /// True when a street prop stands on the floor under its footprint (HlDressing.StandsOn); a mast, a wreck and a stencil plate always.
@@ -257,6 +275,7 @@ namespace Hardlight.Runtime.Dressing
                 fireMat.SetColor("_BaseColor", BoardPalette.Hex("ff9a3c")); fireMat.SetFloat("_UseVertexColor", 1f); fireMat.SetColor("_EmissionColor", new Color(0.9f, 0.45f, 0.12f));
             }
             var body = new MeshB(); var extra = new MeshB(); var plates = new MeshB();
+            var mastCells = new Dictionary<int, List<CombineInstance>>(); Material mastMat = null; MastMeshes = 0;
             bool ucCover = UndercityDressing.On(d);
             int vendCut = 0; foreach (int i in BoardRefs.Of(Faction.Commerce)) { if (BoardRefs.Cuts[i].Id == "b-pill-pack") vendCut = i; }
             foreach (var p in StreetPropList)
@@ -279,6 +298,13 @@ namespace Hardlight.Runtime.Dressing
                 if (row.Source == PropSource.TripoGlb && TryGlb(p, out var ga, out var gm))
                 {
                     bool wreck = p.Kind == StreetPropKind.Wreck;
+                    if (p.Kind == StreetPropKind.Mast && ga.Mesh.isReadable)
+                    {   // L1: the masts are merged, one mesh per MastCell square and material (no object each, no collider, never trampled)
+                        int key = Mathf.FloorToInt(p.Pos.x / MastCell) * 1000 + Mathf.FloorToInt(p.Pos.z / MastCell);
+                        if (!mastCells.TryGetValue(key, out var ml)) mastCells[key] = ml = new List<CombineInstance>();
+                        ml.Add(new CombineInstance { mesh = ga.Mesh, transform = Matrix4x4.TRS(p.Pos, rot, Vector3.one) });
+                        mastMat = gm; continue;
+                    }
                     var g = new GameObject(wreck ? StreetPropKit.RefOf(p) : p.Kind.ToString().ToLowerInvariant());
                     g.transform.SetParent(root, false); g.transform.SetPositionAndRotation(p.Pos, wreck ? rot * Quaternion.Euler(0, 90f, 0) : rot);   // a hulk's long axis (its +Z) along the wall
                     g.AddComponent<MeshFilter>().sharedMesh = ga.Mesh;
@@ -348,6 +374,14 @@ namespace Hardlight.Runtime.Dressing
                 props.Add((go, p.Chunk, 0));
             }
             if (plates.V.Count > 0) Emit(root.gameObject, "stencil plates", plates, litMat, false);
+            var mk = new List<int>(mastCells.Keys); mk.Sort();
+            foreach (int k in mk)
+            {
+                var mm = new Mesh { name = "hl street masts " + k, indexFormat = IndexFormat.UInt32 }; mm.CombineMeshes(mastCells[k].ToArray(), true, true); mm.RecalculateBounds(); ownMeshes.Add(mm);
+                var mg = new GameObject("masts " + k); mg.transform.SetParent(root, false);
+                mg.AddComponent<MeshFilter>().sharedMesh = mm; var mr2 = mg.AddComponent<MeshRenderer>(); mr2.sharedMaterial = mastMat; mr2.renderingLayerMask |= Feel.HlLook.SpillLayer;
+                props.Add((mg, 0, 0)); MastMeshes++;
+            }
             BuildDebris(d, seed, root);
         }
 
