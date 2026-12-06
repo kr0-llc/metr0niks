@@ -21,6 +21,8 @@ namespace Hardlight.Runtime.Dressing
 
         /// No front glitch between QuietFrom and QuietTo s after the activation: the boss lands at 8 s and its landing owns the mix.
         public static bool InQuiet(float now, float activated) => activated >= 0f && now >= activated + KrewTakeover.QuietFrom && now < activated + KrewTakeover.QuietTo;
+        /// The takeover's sting, lock, blip and glitches play in the Uplink raid only (the one whose extract takes the node), and not on a Krew-held revisit where every screen is already Krew.
+        public static bool Plays(Raid raid, bool held) => raid != null && raid.Spec.Kind == RaidKind.Uplink && !held;
         /// A front glitch may play when the last one was at least GlitchGap ago (3 a second at most).
         public static bool GapOk(float now, float last) => now - last >= GlitchGap;
         /// Gain of a distant glitch d metres from the camera: 0 past GlitchRange, a quiet 0.3 at the foot.
@@ -32,7 +34,7 @@ namespace Hardlight.Runtime.Dressing
         AudioClip[] clips; AudioSource[] pool; int next;
         HlRunner hooked; Raid lastRaid;
         readonly KrewTakeover.Frame frame = new KrewTakeover.Frame();
-        float takenAt = -1f; bool wasChoose, seenFirst, ready;
+        bool ready, held;
         float lastGlitch = -10f;
         uint[] seeds; float[] cx, cz; float[] prevMosh;
         List<UndercityLandmark.Screen> plan;
@@ -59,6 +61,7 @@ namespace Hardlight.Runtime.Dressing
         }
 
         void OnDisable() { Unhook(); }
+        void OnDestroy() { if (clips != null) foreach (var c in clips) if (c != null) { if (Application.isPlaying) Destroy(c); else DestroyImmediate(c); } clips = null; }
         void Unhook() { if (hooked != null) hooked.SimEvent -= OnEvent; hooked = null; }
 
         void LateUpdate()
@@ -67,8 +70,9 @@ namespace Hardlight.Runtime.Dressing
             var runner = HlRunner.Instance; var raid = runner != null ? runner.Raid : null;
             if (runner != hooked) { Unhook(); if (runner != null) { runner.SimEvent += OnEvent; hooked = runner; } }
             if (raid == null) return;
-            if (!ReferenceEquals(raid, lastRaid)) { lastRaid = raid; takenAt = -1f; wasChoose = false; seenFirst = false; lastGlitch = -10f; for (int k = 0; k < prevMosh.Length; k++) prevMosh[k] = -1f; }
-            KrewTakeoverView.Fill(frame, raid, false, FeelSettings.Reduced, ref takenAt, ref wasChoose, ref seenFirst);
+            if (!ReferenceEquals(raid, lastRaid)) { lastRaid = raid; lastGlitch = -10f; for (int k = 0; k < prevMosh.Length; k++) prevMosh[k] = -1f; }
+            held = KrewTakeoverView.Held(runner);
+            KrewTakeoverView.Fill(frame, raid, held, FeelSettings.Reduced);
             Cascade();
         }
 
@@ -81,17 +85,17 @@ namespace Hardlight.Runtime.Dressing
             {
                 float m = live ? KrewTakeover.Eval(f, cx[k], cz[k], seeds[k]).Mosh : -1f;
                 bool start = m >= 0f && prevMosh[k] < 0f; prevMosh[k] = m;
-                if (!start || cam == null || InQuiet(f.Now, f.Activated) || !GapOk(Time.unscaledTime, lastGlitch)) continue;
+                if (!start || cam == null || InQuiet(f.Now, f.Activated) || !GapOk(f.Now, lastGlitch)) continue;
                 float dx = cx[k] - at.x, dz = cz[k] - at.z, g = GlitchGain(Mathf.Sqrt(dx * dx + dz * dz));
                 if (g <= 0f) continue;
-                lastGlitch = Time.unscaledTime;
+                lastGlitch = f.Now;   // the raid clock, so a pause or a catch-up never clusters glitches
                 Play(Cue.Glitch, g, 0.9f + 0.2f * KrewTakeover.H(seeds[k], 0, 7), new Vector3(cx[k], at.y, cz[k]), true);
             }
         }
 
         void OnEvent(HlEvent e)
         {
-            if (!ready) return;
+            if (!ready || !Plays(lastRaid, held)) return;   // the Uplink raid alone, and never on a Krew-held revisit
             switch (e.Type)
             {
                 case HlEv.Activated: Play(Cue.Sting, 0.55f, 1f, default, false); break;

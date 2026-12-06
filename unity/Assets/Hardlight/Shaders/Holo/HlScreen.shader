@@ -116,7 +116,7 @@ Shader "Hardlight/Screen"
                 float r = length(p * float2(1.0, 0.8));
                 float ring = step(abs(r - 0.5 * min(aspect, 1.0)), 0.1 * min(aspect, 1.0));
                 float slash = step(abs(p.x * 0.8 - p.y * 0.6), 0.06 * min(aspect, 1.0)) * step(r, 0.68 * min(aspect, 1.0));
-                float row = floor(uv.y * 14.0), k = floor(_Time.y * 9.0);
+                float row = floor(uv.y * 14.0), k = floor(_KrewNow * 3.0);
                 float block = step(0.82, ScHash(row * 3.3 + floor(uv.x * 5.0 + ScHash(row + k) * 5.0) * 1.7 + k));
                 half3 c = half3(0.025, 0.02, 0.035);
                 c = lerp(c, half3(0.9, 0.9, 0.95) * 0.5, block * 0.6);
@@ -179,11 +179,8 @@ Shader "Hardlight/Screen"
                     half3 kp = Letter(i.uv7, muv, boxA);
                     pic = lerp(pic, kp, step(rh, kr.mosh));
                 }
-                if (kr.tear > 0.0)   // the tear's backdrop: blocks of the pirate frame between the rows
-                {
-                    float bh = KrewH((uint)(i.uv6.z + 0.5), (uint)row8 + 53u * (uint)tk, 14u);
-                    pic = lerp(pic, Pirate(uv, boxA, tk), step(1.0 - 0.28 * kr.tear, bh));
-                }
+                if (kr.tear > 0.0 && KrewBlock((uint)(i.uv6.z + 0.5), (uint)row8, kr.tear))   // the tear's backdrop: blocks of the pirate frame between the rows, re-rolled 3 times a second at most
+                    pic = Pirate(uv, boxA, 0.0);
                 half3 outc = pic * light * flash * scan;
                 if (_Punch > 0.0)
                 {

@@ -85,6 +85,14 @@ float KrewLamp(float x, float z)
     if (_KrewCalm > 0.5 || _KrewFrontT0 < 0.0) return 1.0;
     float u = _KrewNow - (_KrewFrontT0 + KrewArrival(distance(float2(x, z), _KrewUplink.xy), 0u));
     if (u < 0.0 || u >= KREW_LAMP) return 1.0;
-    return ((int)floor(u * 18.0) % 2 == 0) ? 0.15 : 1.0;
+    int beat = (int)floor(u / 0.15);
+    return (beat == 0 || beat == 2) ? 0.15 : 1.0;   // two dark beats in the 0.6 s window
+}
+
+// the tear's pirate-frame blocks over a row: re-rolled 3 times a second at most (the row shift may stay fast); twin of KrewTakeover.BlockOn
+bool KrewBlock(uint seed, uint row, float tear)
+{
+    uint kb = (uint)floor(_KrewNow * 3.0);
+    return tear > 0.0 && KrewH(seed, row + 53u * kb, 14u) >= 1.0 - 0.28 * tear;
 }
 #endif

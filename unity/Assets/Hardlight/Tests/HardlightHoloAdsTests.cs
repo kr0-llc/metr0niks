@@ -129,7 +129,7 @@ namespace Hardlight.Tests
             var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
             Assert.IsTrue(ImageConversion.LoadImage(tex, System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.dataPath, "Hardlight/Resources/Screens/HlScreens.png"))));
             Assert.AreEqual(2048, tex.width); Assert.AreEqual(2048, tex.height);
-            var px = tex.GetPixels32(); int krewPinkTexels = 0;
+            var px = tex.GetPixels32(); int krewPinkTexels = 0, stateRed = 0;
             foreach (var face in f.All)
             {
                 int x0 = Mathf.RoundToInt(face.Rect.x * 2048f), y0 = Mathf.RoundToInt(face.Rect.y * 2048f), w = Mathf.RoundToInt(face.Rect.z * 2048f), h = Mathf.RoundToInt(face.Rect.w * 2048f);
@@ -141,10 +141,13 @@ namespace Hardlight.Tests
                         float gap = Mathf.Abs(Mathf.DeltaAngle(hd, 332f));
                         if (face.Family == FaceFamily.Krew) { if (gap < 20f) krewPinkTexels++; continue; }
                         Assert.IsFalse(hd >= 150f && hd <= 230f, face.Id + ": no cyan or teal on a State or megacorp tile (" + c + ")");
-                        Assert.GreaterOrEqual(gap, 33f, face.Id + ": no texel within 35 degrees of the Krew pink (" + c + ")");
+                        // the 35 degree rule is for megacorp magenta (kr0): the scan covers the pink and magenta band 300 to 347, so a State red (hue 352 to 15) is not a Krew pink
+                        Assert.IsFalse(hd >= 300f && hd <= 347f, face.Id + ": no pink or magenta texel near the Krew pink (" + c + ")");
+                        if (face.Family == FaceFamily.State && (hd >= 345f || hd <= 15f) && ss > 0.5f) stateRed++;
                     }
             }
             Assert.Greater(krewPinkTexels, 2000, "the Krew tiles keep their pink");
+            Assert.Greater(stateRed, 5000, "the State tiles keep their canon red");
             Object.DestroyImmediate(tex);
         }
 

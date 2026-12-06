@@ -17,6 +17,7 @@ namespace Hardlight.Runtime.Dressing
 
         public const float SpliceRadius = 80f, SpliceTear = 1.5f, SpliceFlashFrom = 0.35f, SpliceFlashTo = 0.75f, SpliceJitter = 0.4f, SpliceGap = 1.5f;
         public const float FrontSpeed = 60f, FrontCap = 6.4f, FrontJitter = 0.15f, MoshTime = 0.4f;
+        public const float LampBeat = 0.15f, BlockRate = 3f, BlockShare = 0.28f;
         public const float QuietFrom = 7f, QuietTo = 10f, MinSlot = 3f, MaxSlot = 6f, TakenSpread = 0.8f, FadeTime = 0.5f, LampTime = 0.6f;
         public const int MaxRelays = 4;
 
@@ -113,7 +114,16 @@ namespace Hardlight.Runtime.Dressing
             if (f.Reduced || f.Activated < 0f) return 1f;
             float u = f.Now - (f.Activated + Arrival(Dist(x, z, f.UpX, f.UpZ), seed));
             if (u < 0f || u >= LampTime) return 1f;
-            return (int)Math.Floor(u * 18f) % 2 == 0 ? 0.15f : 1f;
+            int beat = (int)Math.Floor(u / LampBeat);
+            return beat == 0 || beat == 2 ? 0.15f : 1f;   // two dark beats in the 0.6 s window, never more
+        }
+
+        /// The tear's pirate-frame blocks (the pink and grey patches between the rows): row 0..9 of a face is covered when this is true. Re-rolled BlockRate (3) times a second at most,
+        /// so the luminance never flashes faster than kr0's 3 a second; the share shrinks with the tear. The shader's KrewBlock is the twin. The row shift itself may stay fast.
+        public static bool BlockOn(uint seed, int row, float now, float tear)
+        {
+            uint kb = (uint)Math.Floor(now * BlockRate);
+            return tear > 0f && H(seed, (uint)row + 53u * kb, 14u) >= 1f - BlockShare * tear;
         }
 
         /// The per-screen Krew mix (0 none .. 1 all Krew) the wet-street spill reads, and whether the State's SIGNAL RESTORED card is up.

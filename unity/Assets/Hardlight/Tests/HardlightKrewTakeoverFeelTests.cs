@@ -25,6 +25,12 @@ namespace Hardlight.Tests
             Assert.AreEqual(0.5f, KrewTakeoverFeel.Gain(KrewTakeoverFeel.Cue.Sting, true)); Assert.AreEqual(0.5f, KrewTakeoverFeel.Gain(KrewTakeoverFeel.Cue.Lock, true));
             Assert.AreEqual(1f, KrewTakeoverFeel.Gain(KrewTakeoverFeel.Cue.Blip, false));
         }
+        [Test] public void Plays_OnlyInTheUplinkRaid_AndNotOnAKrewHeldRevisit()
+        {
+            var up = new Hardlight.Sim.Raid(Hardlight.Sim.RaidSpec.Uplink(1), 77, 1); var lib = new Hardlight.Sim.Raid(Hardlight.Sim.RaidSpec.Liberation(1), 77, 1);
+            Assert.IsTrue(KrewTakeoverFeel.Plays(up, false)); Assert.IsFalse(KrewTakeoverFeel.Plays(lib, false), "no sting or lock outside the Uplink raid");
+            Assert.IsFalse(KrewTakeoverFeel.Plays(up, true), "a revisit's screens are already Krew"); Assert.IsFalse(KrewTakeoverFeel.Plays(null, false));
+        }
         [Test] public void Init_SynthesisesFourShortClipsAndFourVoices()
         {
             var go = new GameObject("krew feel test");

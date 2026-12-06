@@ -136,13 +136,14 @@ Shader "Hardlight/InkLit"
             float4 _HlLamp[8];      // the nearest lamp heads to the focus: xyz position, w the fade level 0..1 (a warm pool on the road under it and on the wall beside it)
             float4 _HlLampF[8];     // x the lamp's foot height (its road pool lights only the surface near it)
             float4 _HlKrewLamp;     // Krew takeover (GDD-D269, KrewTakeover.Lamp): x, z the terminal, z-slot the activation (s, -1 none or reduced effects), w the raid clock (s)
-            // the road lamps' stutter as the takeover's front passes: 0.6 s of dark beats (1 lit, 0.15 dark); 0.12212 = FrontJitter x H(0,0,2), the CPU twin's seed 0
+            // the road lamps' stutter as the takeover's front passes: 0.6 s window with two dark beats (1 lit, 0.15 dark); 0.12212 = FrontJitter x H(0,0,2), the CPU twin's seed 0
             float KrewLampK(float2 xz)
             {
                 if (_HlKrewLamp.z < 0.0) return 1.0;
                 float u = _HlKrewLamp.w - (_HlKrewLamp.z + min(distance(xz, _HlKrewLamp.xy) / 60.0, 6.4) + 0.12212);
                 if (u < 0.0 || u >= 0.6) return 1.0;
-                return ((int)floor(u * 18.0) % 2 == 0) ? 0.15 : 1.0;
+                int beat = (int)floor(u / 0.15);
+                return (beat == 0 || beat == 2) ? 0.15 : 1.0;   // two dark beats in the window
             }
             float4 _HlHolo;         // the hologram's light: xyz position, w range (UndercityLandmark.LightPos, LightRange)
             float4 _HlHoloCol;      // rgb its colour, a the strength (night level, 0 off)

@@ -21,7 +21,9 @@ namespace Hardlight.Runtime.Dressing
         readonly KrewTakeover.Frame frame = new KrewTakeover.Frame();
         readonly Vector4[] relayV = new Vector4[KrewTakeover.MaxRelays];
         List<UndercityLandmark.Screen> plan; uint[] seeds; float[] cx, cz;
-        Raid lastRaid; float takenAt = -1f; bool wasChoose, seenFirst; float previewT0 = -1f;
+        Raid lastRaid; float previewT0 = -1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void InitGlobals() { Off(); }   // "not yet" (-1) before any view runs, never a time of 0
 
         public void Init(List<UndercityLandmark.Screen> screens)
         {
@@ -46,23 +48,34 @@ namespace Hardlight.Runtime.Dressing
             Step(raid, Held(runner), FeelSettings.Reduced, LookProfile.AdPirate);
         }
 
-        /// Krew-held: op 1 (First Light's Undercity op) is done. Solo and host read their campaign; a guest reads the room's map state, so both peers agree.
-        static bool Held(HlRunner runner)
+        // The decoded room state is cached by the MapBytes reference: a guest decodes once per new array, not once a frame.
+        static byte[] heldKey; static bool heldRoom; static readonly CityMapState heldMap = new CityMapState { UseRoom = true };
+
+        /// Krew-held: op 1 (First Light's Undercity op) is done. Solo and host read their campaign; a guest reads the room's map state, so both peers agree (no room state yet: not held).
+        public static bool Held(HlRunner runner)
         {
             var g = runner.Game; if (g == null) return false;
-            if (g.Link != null && g.Link.Client != null && g.Link.Client.MapBytes != null)
+            var guest = g.Link != null && g.Link.Client != null;
+            return HeldFrom(guest, guest ? g.Link.Client.MapBytes : null, g.Campaign != null ? g.Campaign.Progress : null);
+        }
+
+        /// The pure read behind Held: a guest's room bytes (cached by reference, no allocation after the first decode) or a solo or host campaign's progress.
+        public static bool HeldFrom(bool guest, byte[] mapBytes, OpProgress progress)
+        {
+            if (guest)
             {
-                var m = new CityMapState(); if (m.Decode(g.Link.Client.MapBytes) == null) { m.UseRoom = true; return m.State(Ops.FirstLight) == DistrictState.Done; }
+                if (mapBytes == null) return false;
+                if (!ReferenceEquals(mapBytes, heldKey)) { heldKey = mapBytes; heldRoom = heldMap.Decode(mapBytes) == null && heldMap.State(Ops.FirstLight) == DistrictState.Done; }
+                return heldRoom;
             }
-            var p = g.Campaign != null ? g.Campaign.Progress : null;
-            return p != null && p.IsDone(Ops.FirstLight);
+            return progress != null && progress.IsDone(Ops.FirstLight);
         }
 
         /// One frame: reads the raid, fills the frame, sets the globals and the per-screen mix. Public for a test.
         public void Step(Raid r, bool held, bool reduced, bool preview)
         {
-            if (!ReferenceEquals(r, lastRaid)) { lastRaid = r; takenAt = -1f; wasChoose = false; seenFirst = false; previewT0 = -1f; }
-            Fill(frame, r, held, reduced, ref takenAt, ref wasChoose, ref seenFirst);
+            if (!ReferenceEquals(r, lastRaid)) { lastRaid = r; previewT0 = -1f; }
+            Fill(frame, r, held, reduced);
             if (preview && !held && frame.Activated < 0f)   // `look adpirate`: a fake activation at the focus (the first mech), the front leaving it now
             {
                 if (previewT0 < 0f) previewT0 = frame.Now;
@@ -73,18 +86,17 @@ namespace Hardlight.Runtime.Dressing
             Publish();
         }
 
-        /// The raid's numbers into the frame (a test calls this on a built raid). takenAt, wasChoose and seenFirst are the view's memory of the Choose phase.
-        public static void Fill(KrewTakeover.Frame f, Raid r, bool held, bool reduced, ref float takenAt, ref bool wasChoose, ref bool seenFirst)
+        /// The raid's numbers into the frame (a test calls this on a built raid). The activation, the front, the hold and the taken beat belong to the Uplink raid alone (the one whose
+        /// extract takes the node); a Krew-held revisit shows the faces on any Undercity raid, and the splice teases show wherever relays exist. Taken is the phase's own tick, the same on every peer.
+        public static void Fill(KrewTakeover.Frame f, Raid r, bool held, bool reduced)
         {
             const float dt = FixedClock.Dt;
-            f.Now = r.Tick * dt; f.Held = held; f.Reduced = reduced; f.Share = Mathf.Clamp01(r.Charge);
+            bool uplink = r.Spec.Kind == RaidKind.Uplink;
+            f.Now = r.Tick * dt; f.Held = held; f.Reduced = reduced; f.Share = uplink ? Mathf.Clamp01(r.Charge) : 0f;
             var ex = r.Level != null ? r.Level.Extract : null;
             if (ex != null && ex.Length >= 3) { f.UpX = ex[0]; f.UpZ = ex[2]; }
-            f.Activated = r.ActivatedAt >= 0 ? r.ActivatedAt * dt : -1f;
-            bool choose = r.Phase >= ExtractPhase.Choose;
-            if (choose && !wasChoose) takenAt = seenFirst ? f.Now : f.Now - 1000f;   // taken just now, or already when this view first looked: no replay
-            if (!choose) takenAt = -1f;
-            wasChoose = choose; seenFirst = true; f.Taken = takenAt;
+            f.Activated = uplink && r.ActivatedAt >= 0 ? r.ActivatedAt * dt : -1f;
+            f.Taken = uplink && r.Phase >= ExtractPhase.Choose ? r.PhaseTick * dt : -1f;
             var rel = r.Relays; int n = rel.Count;
             for (int i = 0; i < KrewTakeover.MaxRelays; i++)
             {
@@ -101,7 +113,7 @@ namespace Hardlight.Runtime.Dressing
             Shader.SetGlobalVector(UplinkId, new Vector4(f.UpX, f.UpZ, f.Activated, f.Taken));
             Shader.SetGlobalFloat(NowId, f.Now); Shader.SetGlobalFloat(ShareId, f.Share); Shader.SetGlobalFloat(HeldId, f.Held ? 1f : 0f);
             Shader.SetGlobalFloat(CalmId, f.Reduced ? 1f : 0f); Shader.SetGlobalFloat(FrontId, f.Activated);
-            Shader.SetGlobalVector(LampId, new Vector4(f.UpX, f.UpZ, f.Reduced ? -1f : f.Activated, f.Now));
+            Shader.SetGlobalVector(LampId, new Vector4(f.UpX, f.UpZ, f.Reduced || f.Held ? -1f : f.Activated, f.Now));   // no stutter when reduced or on a Krew-held revisit
             for (int k = 0; k < seeds.Length; k++)
             {
                 var res = KrewTakeover.Eval(f, cx[k], cz[k], seeds[k]); int look = plan[k].Look;

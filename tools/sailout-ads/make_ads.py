@@ -929,7 +929,6 @@ def v_krew_food(size, rng):
     d.line([(W * 0.2, H * 0.16), (W * 0.8, H * 0.52)], fill=PINK + (255,), width=34)
     d.line([(W * 0.8, H * 0.16), (W * 0.2, H * 0.52)], fill=PINK + (255,), width=34)
     img = glow(img, lay, 18, 1.0)
-    img = glow(img, text_layer(size, 'SIGNAL CUT IN', F_MONO, (60, H * 0.04, W - 60, H * 0.075), CYAN + (255,)), 8, 1.0)
     img = glow(img, spray(size, 'EAT REAL', F_KREW, (40, H * 0.6, W - 40, H * 0.72), PINK, rng), 14, 1.1)
     img = glow(img, spray(size, 'FOOD', F_KREW, (40, H * 0.72, W - 40, H * 0.85), CYAN, rng), 16, 1.2)
     img = glow(img, spray(size, '吃真正的食物', F_CJK, (60, H * 0.87, W - 60, H * 0.96), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)

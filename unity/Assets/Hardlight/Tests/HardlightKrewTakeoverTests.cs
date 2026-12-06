@@ -179,15 +179,36 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Lamps_StutterOnceAsTheFrontPasses_SixTenthsOfASecond()
+        public void Lamps_StutterOnceAsTheFrontPasses_TwoDarkBeatsInSixTenthsOfASecond()
         {
-            var f = Fr(); f.Activated = 5f; float x = 120f, z = 0f, ar = 5f + KrewTakeover.Arrival(120f, 0u); int dark = 0;
-            for (float t = 0f; t < 30f; t += Dt)
+            var f = Fr(); f.Activated = 5f; float x = 120f, z = 0f, ar = 5f + KrewTakeover.Arrival(120f, 0u);
+            var onsets = new List<float>(); float prev = 1f;
+            for (float t = 0f; t < 30f; t += Dt / 4f)
             {
                 f.Now = t; float k = KrewTakeover.Lamp(f, x, z);
-                if (t < ar || t >= ar + KrewTakeover.LampTime) Assert.AreEqual(1f, k, "lit outside the window (t " + t + ")"); else if (k < 1f) dark++;
+                if (t < ar || t >= ar + KrewTakeover.LampTime) Assert.AreEqual(1f, k, "lit outside the window (t " + t + ")");
+                if (k < 1f && prev >= 1f) onsets.Add(t);
+                prev = k;
             }
-            Assert.Greater(dark, 5, "some dark beats inside the window"); Assert.Less(dark, 32);
+            Assert.AreEqual(2, onsets.Count, "two dark beats, once, as the front passes");
+            for (int i = 0; i + 3 < onsets.Count; i++) Assert.Greater(onsets[i + 3] - onsets[i], 1f);
+        }
+
+        [Test]
+        public void TearBlocks_ReRollAtMostThreeTimesASecond()
+        {
+            for (uint seed = 1; seed <= 40; seed++)
+                for (int row = 0; row < 10; row++)
+                {
+                    var changes = new List<float>(); bool prev = false;
+                    for (float t = 100f; t < 104f; t += Dt / 4f)
+                    {
+                        bool on = KrewTakeover.BlockOn(seed, row, t, 1f);   // the worst case: a full tear, 28% of the rows
+                        if (on != prev) changes.Add(t); prev = on;
+                    }
+                    for (int i = 0; i + 3 < changes.Count; i++) Assert.GreaterOrEqual(changes[i + 3] - changes[i], 0.99f, "seed " + seed + " row " + row + ": block on or off more than 3 times inside a second");
+                }
+            Assert.IsFalse(KrewTakeover.BlockOn(3u, 2, 10f, 0f), "no tear, no blocks");
         }
 
         // ---- spill, and the view
@@ -218,16 +239,16 @@ namespace Hardlight.Tests
             var (raid, go, v, plan) = Rig();
             try
             {
-                var f = new KrewTakeover.Frame(); float taken = -1f; bool was = false, seen = false;
-                KrewTakeoverView.Fill(f, raid, false, false, ref taken, ref was, ref seen);
+                var f = new KrewTakeover.Frame();
+                KrewTakeoverView.Fill(f, raid, false, false);
                 Assert.AreEqual(raid.Tick * Dt, f.Now, 1e-5f); Assert.AreEqual(-1f, f.Activated); Assert.AreEqual(-1f, f.Taken); Assert.AreEqual(raid.ExtractX, f.UpX); Assert.AreEqual(raid.ExtractZ, f.UpZ);
                 for (int i = 0; i < Mathf.Min(3, raid.Relays.Count); i++) { Assert.AreEqual(raid.Relays[i].X, f.Relays[i * 4]); Assert.AreEqual(-1f, f.Relays[i * 4 + 2], "not spliced yet"); }
                 Assert.AreEqual(-1f, f.Relays[3 * 4 + 2], "the fourth slot is empty on a three-relay map");
                 raid.DevSpliceRelays();
-                KrewTakeoverView.Fill(f, raid, false, false, ref taken, ref was, ref seen);
+                KrewTakeoverView.Fill(f, raid, false, false);
                 Assert.GreaterOrEqual(f.Relays[2], 0f, "a spliced relay carries its tick as seconds");
                 Assert.AreEqual(raid.Relays[0].SplicedTick * Dt, f.Relays[2], 1e-5f);
-                Assert.IsFalse(f.Held); KrewTakeoverView.Fill(f, raid, true, true, ref taken, ref was, ref seen); Assert.IsTrue(f.Held); Assert.IsTrue(f.Reduced);
+                Assert.IsFalse(f.Held); KrewTakeoverView.Fill(f, raid, true, true); Assert.IsTrue(f.Held); Assert.IsTrue(f.Reduced);
             }
             finally { Object.DestroyImmediate(go); }
         }
@@ -274,6 +295,40 @@ namespace Hardlight.Tests
             Assert.Greater(eye, 0, "the State's eye"); Assert.Greater(zero, 0, "the Krew's slashed 0");
             for (int i = 0; i < u2.Count; i++) if (u2[i].x > 0.5f) { Assert.AreEqual(UndercityLandmark.HoloAt.x, u2[i].y); Assert.AreEqual(UndercityLandmark.HoloAt.z, u2[i].z); Assert.AreEqual(0f, u2[i].w, "not a street projector"); }
             for (int i = 0; i < u2.Count; i++) if (u2[i].x == UndercityLandmark.FigRoleZero) { var c = m.colors[i].gamma; Assert.Greater(c.r, 0.9f); Assert.Less(c.g, 0.4f); Assert.Greater(c.b, 0.45f, "Krew pink #ff4f9a"); }
+        }
+
+        [Test]
+        public void Held_OnAGuest_DecodesOncePerArray_AndAllocatesNothingAfter()
+        {
+            var m = new CityMapState { UseRoom = true, RoomStates = 2 };   // op 1 Done in the room view
+            var bytes = m.Encode();
+            Assert.IsFalse(KrewTakeoverView.HeldFrom(true, null, null), "no room state yet: not held");
+            Assert.IsTrue(KrewTakeoverView.HeldFrom(true, bytes, null));
+            long a = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 500; i++) Assert.IsTrue(KrewTakeoverView.HeldFrom(true, bytes, null));
+            Assert.AreEqual(0L, System.GC.GetAllocatedBytesForCurrentThread() - a, "a guest's frame does no decode and no allocation");
+            m.RoomStates = 0; var open = m.Encode(); Assert.IsFalse(KrewTakeoverView.HeldFrom(true, open, null), "a new array is read again");
+        }
+
+        [Test]
+        public void NonUplinkRaid_LeavesTheTakeoverOff_ButKeepsTheKrewHeldRevisitAndTheSplices()
+        {
+            var raid = new Raid(RaidSpec.Liberation(1), 77, 1); raid.ActivatedAt = raid.Tick; raid.Phase = ExtractPhase.Choose; raid.PhaseTick = raid.Tick; raid.Charge = 1f;
+            var f = new KrewTakeover.Frame(); KrewTakeoverView.Fill(f, raid, false, false);
+            Assert.AreEqual(-1f, f.Activated, "no front outside the Uplink raid"); Assert.AreEqual(-1f, f.Taken, "no taken beat outside the Uplink raid"); Assert.AreEqual(0f, f.Share);
+            for (float t = 0f; t < 30f; t += 0.5f) { var r = At(f, f.UpX + 50f, f.UpZ, 9u, t); Assert.AreEqual(F.Normal, r.Face); Assert.AreEqual(-1f, r.Mosh); }
+            KrewTakeoverView.Fill(f, raid, true, false); Assert.IsTrue(f.Held, "a Krew-held revisit shows the faces on any Undercity raid");
+            Assert.AreEqual(F.Krew, At(f, 100f, 100f, 3u, 1f).Face);
+            var up = new Raid(RaidSpec.Uplink(1), 77, 1); up.ActivatedAt = 120; KrewTakeoverView.Fill(f, up, false, false); Assert.AreEqual(120 * Dt, f.Activated, 1e-5f, "the Uplink raid plays it");
+        }
+
+        [Test]
+        public void Taken_IsThePhasesOwnTick_TheSameWhateverFrameAPeerFirstLooks()
+        {
+            var raid = new Raid(RaidSpec.Uplink(1), 77, 1); raid.Phase = ExtractPhase.Choose; raid.PhaseTick = 777;
+            var a = new KrewTakeover.Frame(); var b = new KrewTakeover.Frame();
+            raid.Tick = 800; KrewTakeoverView.Fill(a, raid, false, false); raid.Tick = 4000; KrewTakeoverView.Fill(b, raid, false, false);
+            Assert.AreEqual(777 * Dt, a.Taken, 1e-5f); Assert.AreEqual(a.Taken, b.Taken);
         }
 
         // ---- the files

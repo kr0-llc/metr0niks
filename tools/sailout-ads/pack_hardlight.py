@@ -9,7 +9,7 @@ Reads the 22 non-logo canon faces (art/sailout/canon/ads/) and the two r2 drafts
   unity/Assets/Hardlight/Resources/Screens/HlScreens.png.meta (only when missing)
 
 State and megacorp faces get the commerce-safe remap here (what BoardPalette.CommerceSafe does at runtime for the paper boards): cyan and teal
-become warm white or sodium amber, and every hue within 35 degrees of the Krew pink #ff4f9a moves off it (a State red moves to a red-orange).
+become warm white or sodium amber, and every magenta within 35 degrees of the Krew pink #ff4f9a moves off it (a State red is left as it is).
 Krew faces keep pink and cyan. The canon PNGs are never edited. Deterministic: the same inputs give the same bytes.
 """
 import json, os, sys
@@ -27,7 +27,6 @@ OUT = os.path.join(ROOT, 'unity/Assets/Hardlight/Resources/Screens')
 ATLAS = 2048
 PAD = 4                      # replicated edge round every tile, so a compressed block or a mip never bleeds a neighbour in
 KREW_HUE = 332.0             # #ff4f9a
-GAP = 36.0                   # megacorp hue gap is 35; one degree of margin
 GLOW_R2 = {'v-krew-food': '#ff4f9a', 'w-state-restored': '#e0283c'}
 
 
@@ -70,10 +69,11 @@ def commerce_safe(a, min_sat=0.22, min_val=0.27):   # a little wider than the ru
         hh = np.where(pale, 36.0, 39.6)          # 0.1 and 0.11 of a turn
         ss = np.where(pale, 0.12, 0.85)
         out[cyan] = hsv_to_rgb(hh[cyan], ss[cyan], v[cyan])
-    dh = np.abs(((h - KREW_HUE) + 180.0) % 360.0 - 180.0)
-    pink = live & ~cyan & (dh < GAP)
+    # megacorp magenta only (kr0 via the orchestrator, 2026-12-06): a hue within 35 degrees of the Krew pink on its magenta side (297 to 332) slides to violet (255 to 295, 40 degrees off at the
+    # nearest), a rare pink on the red side (333 to 349) goes to State red (352). A State red itself (hue 352 to 15) is left exactly as kr0 kept it.
+    pink = live & ~cyan & (h >= KREW_HUE - 35.0) & (h <= 349.0)
     if pink.any():
-        nh = np.where(h <= KREW_HUE, KREW_HUE - GAP - 1.0, (KREW_HUE + GAP + 1.0) % 360.0)
+        nh = np.where(h <= KREW_HUE, 255.0 + (h - (KREW_HUE - 35.0)) / 35.0 * 40.0, 352.0)
         out[pink] = hsv_to_rgb(nh[pink], s[pink], v[pink])
     return out
 
