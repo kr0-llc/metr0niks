@@ -53,10 +53,10 @@ namespace Hardlight.Tests
             Debug.Log("UCHA district " + run.Raid.District.Level.Profile + " t " + Time.timeSinceLevelLoad);
             var d = run.Raid.District;
 
-            IEnumerator Shot(string dir, string name, Vector3 m, Vector3 pos, float yaw)
+            IEnumerator Shot(string dir, string name, Vector3 m, Vector3 pos, float yaw, float pitch = 40f)
             {
                 var m0 = run.Raid.Mechs[0]; m0.X = m.x; m0.Y = m.y; m0.Z = m.z; m0.Grounded = true; run.Actors.Stand(0, m);
-                cam.transform.SetPositionAndRotation(pos, Quaternion.Euler(40f, yaw, 0f)); cam.fieldOfView = 52f;
+                cam.transform.SetPositionAndRotation(pos, Quaternion.Euler(pitch, yaw, 0f)); cam.fieldOfView = 52f;
                 { float t0 = Time.realtimeSinceStartup; int f = 0; while (f++ < 8 || Time.realtimeSinceStartup - t0 < 1.0f) yield return null; }   // the wet lobes fade in on real time
                 var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render();
                 int dc = UnityEditor.UnityStats.drawCalls, sp = UnityEditor.UnityStats.setPassCalls, tr = UnityEditor.UnityStats.triangles;
@@ -96,12 +96,17 @@ namespace Hardlight.Tests
             }
             // the Krew's takeover (GDD-D269): the raid stays paused and its clock is Raid.Tick x Dt, so each frame is one set tick. The relays are spliced at t0, the Uplink
             // activates 5 s later, the zone is taken at 35 s. Captures: the splice's tear and flash, the front passing (1.5 s and 3 s in), the hold, and the taken block.
-            var raid = run.Raid; int t0 = 600; raid.Tick = t0; raid.DevSpliceRelays(); raid.ActivatedAt = t0 + 5 * 60; raid.Phase = Hardlight.Sim.ExtractPhase.Boss;
+            var raid = run.Raid; int t0 = 600; raid.Spec.Kind = Hardlight.Sim.RaidKind.Uplink; raid.Tick = t0; raid.DevSpliceRelays(); raid.ActivatedAt = t0 + 5 * 60; raid.Phase = Hardlight.Sim.ExtractPhase.Boss;
             IEnumerator Take(string name, float secs, string view)
             {
                 raid.Tick = t0 + Mathf.RoundToInt(secs * 60f); raid.Phase = secs >= 35f ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((secs - 16f) / 18f);
                 for (int i = 0; i < 4; i++) yield return null;
                 foreach (var v in Views) if (v.Name.StartsWith(view)) yield return Shot("takeover-" + name, v.Name, v.Mech, v.Cam, v.Yaw);
+                if (view == "09") foreach (var s in UndercityLandmark.PlanScreens(d))   // a straight-on frame of each screen (14 m out, level), the faces read whole
+                {
+                    var fwd = -s.N; var mm = new Vector3(s.Pos.x, 1f, s.Pos.z) + s.N * 30f; var cc = new Vector3(s.Pos.x, s.Pos.y, s.Pos.z) + s.N * 16f;
+                    yield return Shot("takeover-" + name, "s" + s.Look, mm, cc, Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg, 4f);
+                }
             }
             foreach (var view in new[] { "04", "09", "05" })
             {
