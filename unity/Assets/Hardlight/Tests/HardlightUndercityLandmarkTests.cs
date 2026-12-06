@@ -63,17 +63,17 @@ namespace Hardlight.Tests
             var a = UndercityLandmark.PlanScreens(D); var b = UndercityLandmark.PlanScreens(D);
             Assert.AreEqual(a.Count, b.Count); Assert.Greater(a.Count, 0, "the x 440 street and the market have faces");
             for (int i = 0; i < a.Count; i++) { Assert.AreEqual(a[i].Pos, b[i].Pos); Assert.AreEqual(a[i].W, b[i].W); }
-            var g = D.Grid; int street = 0, market = 0, route = 0;
+            var g = D.Grid; int street = 0, market = 0;
             foreach (var s in a)
             {
-                if (s.Route) route++; else if (s.Market) market++; else street++;
+                if (s.Market) market++; else street++;
                 if (s.Mast) { Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(s.Pos.x), 0, Mathf.FloorToInt(s.Pos.z)), "a mast stands on solid ground"); continue; }
                 var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f);
                 Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(s.Pos.y), Mathf.FloorToInt(behind.z)), "a solid wall behind " + s.Pos);
                 Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");
                 Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");
             }
-            Assert.LessOrEqual(street, UndercityLandmark.MaxStreetScreens); Assert.LessOrEqual(market, UndercityLandmark.MaxMarketScreens); Assert.LessOrEqual(route, UndercityLandmark.MaxRouteMasts * UndercityLandmark.Routes.Length);
+            Assert.Greater(street, 30, "the streets"); Assert.Greater(market, 0, "the market"); Assert.LessOrEqual(a.Count, 64, "the hide mask is 64 bits");
         }
 
         [Test] public void Screens_AreWarm_NoPinkNoMagentaNoCyan_AndMastsKeepOffTheSquareMiddle()
@@ -86,7 +86,7 @@ namespace Hardlight.Tests
             foreach (var s in plan) if (s.Market)
             {
                 market++;
-                if (s.Mast) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), UndercityLandmark.MarketAt), 29f, "a mast stands at the square's edge, outside the 25 m ring");
+                if (s.Mast) Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), UndercityLandmark.MarketAt), 25f, "a mast stands outside the 25 m ring");
             }
             Assert.Greater(market, 0, "the market square has screens");
         }

@@ -17,88 +17,68 @@ namespace Hardlight.Tests
         [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
         [TearDown] public void Down() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
 
-        [Test] public void Masts_ClearElevenMetres_ThreeARouteAtMost_AndTheUplinkStreetShowsTwo()
+        // 7b (ads takeover slice 2): PlanScreens is the map's hand-placed sites (ext.ads), not a search of the grid; the placement rules are HardlightUndercityAdSitesTests (sim tier).
+        static List<AdSite> Sites => UndercityAdSites.Ads(UndercityAdSites.Read(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity")));
+
+        [Test] public void PlanScreens_AreExactlyTheMapsSites_AWallOneACornerTwoAMastOne_NoRouteMastsLeft()
         {
-            var plan = UndercityLandmark.PlanScreens(D, true); var perRoute = new int[UndercityLandmark.Routes.Length];
-            foreach (var s in plan)
-            {
-                if (!s.Mast) continue;
-                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f - s.MastFoot, 11f - 1e-3f, "a mast's panel clears 11 m at " + s.Pos);
-                if (s.Route) perRoute[s.RouteIx]++;
-            }
-            foreach (int n in perRoute) Assert.LessOrEqual(n, UndercityLandmark.MaxRouteMasts, "a cap a route, not one for the map");
-            Assert.GreaterOrEqual(perRoute[1], 2, "the Uplink drop street (z 418) shows at least two masts: " + string.Join(",", perRoute));
-            Assert.Greater(perRoute[0], 0, "the Liberation spine has some"); Assert.Greater(perRoute[2], 0, "the avenue has some");
+            int want = 0, masts = 0; foreach (var st in Sites) { want += UndercityAdSites.IsCorner(st.Mount) ? 2 : 1; if (UndercityAdSites.IsMast(st.Mount)) masts++; }
+            var plan = UndercityLandmark.PlanScreens(D, true); var again = UndercityLandmark.PlanScreens(D, true);
+            Assert.AreEqual(want, plan.Count); Assert.AreEqual(plan.Count, again.Count);
+            Assert.LessOrEqual(plan.Count, 64, "the screens' hide mask is 64 bits");
+            int m = 0; foreach (var s in plan) { Assert.IsFalse(s.Route, "no route mast is searched any more"); if (s.Mast) m++; }
+            Assert.AreEqual(masts, m);
+            Assert.AreEqual(0, UndercityLandmark.PlanScreens(D, false).FindAll(s => s.Cant != 0f).Count, "face off leaves every face flat");
         }
 
-        [Test] public void Masts_StandOutsideTheLiberationRing_AndTheMarketOnesRoundIt()
+        [Test] public void Masts_StandSixMetresUpOnAFooting_AndWallScreensStartEightToFourteenUp()
+        {
+            foreach (var s in UndercityLandmark.PlanScreens(D, true))
+            {
+                if (s.Mast) Assert.AreEqual(UndercityAdScreens.MastBottom, s.Pos.y - s.H * 0.5f - s.MastFoot, 1e-3f, "a mast's panel starts 6 m over its footing at " + s.Pos);
+                else Assert.That(s.Pos.y - s.H * 0.5f, Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m up at " + s.Pos);
+            }
+        }
+
+        [Test] public void NoScreenStandsInsideTheLiberationRing_AndTheMarketHasItsOwn()
         {
             Assert.IsTrue(UndercityLandmark.LiberationRing(D.Level, out var lc, out float lr));
             Assert.AreEqual(lc.x, UndercityLandmark.MarketAt.x, 1f); Assert.AreEqual(lc.y, UndercityLandmark.MarketAt.y, 1f);
             int market = 0;
             foreach (var s in UndercityLandmark.PlanScreens(D, true))
             {
-                if (!s.Mast) continue;
-                Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), lc), lr + 4f - 1e-3f, "no mast inside the ring: " + s.Pos);
-                if (s.Market) { market++; Assert.Less(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), lc), lr + 20f, "a market mast stands round the ring, not far off"); }
+                Assert.GreaterOrEqual(Vector2.Distance(new Vector2(s.Pos.x, s.Pos.z), lc), lr - 1e-3f, "no screen inside the ring: " + s.Pos);
+                if (s.Market) market++;
             }
-            Assert.Greater(market, 0, "the market has its masts");
-        }
-
-        [Test] public void RouteMasts_StandOnTheKerb_AndFaceAlongTheStreet()
-        {
-            foreach (var s in UndercityLandmark.PlanScreens(D, true))
-            {
-                if (!s.Route) continue;
-                var r = UndercityLandmark.Routes[s.RouteIx]; var dir = (r[1] - r[0]).normalized;
-                float off = Mathf.Abs(Vector2.Dot(new Vector2(s.Pos.x, s.Pos.z) - r[0], new Vector2(-dir.y, dir.x)));
-                Assert.GreaterOrEqual(off, 8f + 4f, "the footing stands outside the 16 m lane (a 4 m margin at least): " + s.Pos);
-                Assert.AreEqual(-1f, Vector3.Dot(s.N, new Vector3(dir.x, 0f, dir.y)), 1e-3f, "faces back along its street");
-            }
+            Assert.Greater(market, 0, "the market square has a screen");
         }
 
         [Test] public void WallScreens_OnSolidWalls_NoWiderThan70Percent_NoOverhang_AboveTheShopfronts()
         {
             var g = D.Grid; var walls = new List<UndercityLandmark.Screen>();
-            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Mast && !s.Market) walls.Add(s);
-            Assert.GreaterOrEqual(walls.Count, 2, "the avenue's junctions have their screens");
+            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Mast) walls.Add(s);
+            Assert.GreaterOrEqual(walls.Count, 30, "the streets have their wall screens");
             foreach (var s in walls)
             {
-                int nx = Mathf.RoundToInt(s.N.x), nz = Mathf.RoundToInt(s.N.z); Assert.AreEqual(1, Mathf.Abs(nz), "a corner wall faces along the cross street (+z or -z), never across the avenue");
-                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 10f, "above the shopfront band");
-                // the wall run (solid, two cells out open) at the screen's bottom edge, along the wall
+                int nx = Mathf.RoundToInt(s.N.x), nz = Mathf.RoundToInt(s.N.z);
+                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f - 1e-3f, "above the shopfront band");
                 var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.05f + 0.5f); int yb = Mathf.FloorToInt(s.Pos.y - s.H * 0.5f) + 1;
                 int ax = nx != 0 ? 0 : 1, az = nx != 0 ? 1 : 0, bx = Mathf.FloorToInt(behind.x), bz = Mathf.FloorToInt(behind.z);
                 bool Cell(int a, int y) { int cx = bx + ax * a, cz = bz + az * a; return g.Get(cx, y, cz) != 0 && g.Get(cx + nx, y, cz + nz) == 0; }
                 int lo = 0, hi = 0; Assert.IsTrue(Cell(0, yb), "a solid wall behind " + s.Pos);
                 while (Cell(lo - 1, yb)) lo--; while (Cell(hi + 1, yb)) hi++;
-                Assert.LessOrEqual(s.W, (hi - lo + 1) * UndercityLandmark.WallFill + 1e-3f, "at most 70% of its wall face " + s.Pos);
-                // solid behind the whole panel: its four corners and middle
-                float top = s.Pos.y + s.H * 0.5f - 1f;
-                foreach (float u in new[] { -0.5f, 0f, 0.5f })
-                    foreach (float y in new[] { s.Pos.y - s.H * 0.5f + 1f, s.Pos.y, top })
-                    {
-                        var p = behind + (nx != 0 ? Vector3.forward : Vector3.right) * (u * s.W);
-                        Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(p.x), Mathf.FloorToInt(y), Mathf.FloorToInt(p.z)), "wall behind the panel at " + p + " y " + y);
-                    }
+                Assert.LessOrEqual(s.W, (hi - lo + 1) * UndercityAdSites.WallFill + 1.01f, "at most 70% of its wall face " + s.Pos);
             }
         }
 
-        [Test] public void WallScreens_OneEvery120MetresOfTheAvenue_NeverWithin60OfEachOther()
+        [Test] public void TheAvenueHasAScreenInEvery120MetresOfItsLength()
         {
             var z = new List<float>();
-            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Market && (!s.Mast || (s.Route && s.RouteIx == 2))) z.Add(s.Pos.z);   // wall screens and the avenue's masts
-            z.Sort();
-            for (int i = 1; i < z.Count; i++) if (i < 0) Assert.Fail();
-            // one large ad (a wall screen) per 60 m: the corner walls are at different junctions, 90 m or more apart
-            var wl = new List<float>(); foreach (var s in UndercityLandmark.PlanStreetWalls(D)) wl.Add(s.Pos.z); wl.Sort();
-            for (int i = 1; i < wl.Count; i++) Assert.GreaterOrEqual(wl[i] - wl[i - 1], UndercityLandmark.StreetSpacing, "at most one large ad per 60 m");
-            // every 120 m window of the avenue's z 0 to 512 that has a wall tall enough holds one: the windows the map's walls allow (checked against the candidates)
-            var all = new List<float>(); foreach (var s in UndercityLandmark.PlanStreetWalls(D)) all.Add(s.Pos.z);
+            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (s.Pos.x > 280f && s.Pos.x < 415f && !s.Market) z.Add(s.Pos.z);
             for (float w0 = 0f; w0 + 120f <= 512f; w0 += 60f)
             {
                 int n = 0; foreach (float v in z) if (v >= w0 && v < w0 + 120f) n++;
-                Assert.GreaterOrEqual(n, 1, "a screen serves z " + w0 + " to " + (w0 + 120f) + ": " + string.Join(",", z));
+                Assert.GreaterOrEqual(n, 1, "a screen serves z " + w0 + " to " + (w0 + 120f));
             }
         }
 

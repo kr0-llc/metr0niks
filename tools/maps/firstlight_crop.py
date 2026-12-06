@@ -49,6 +49,26 @@ def clip(r):
     return o
 
 
+ADS_SIZE = {'wall_v': (4, 8), 'wall_w': (8, 4), 'wall_u': (12, 3), 'wall_s': (5, 5), 'mast_v': (3, 6), 'mast_s': (4, 4), 'corner_v': (3, 6), 'corner_w': (6, 3)}
+DX, DZ = (1, -1, 0, 0), (0, 0, 1, -1)
+
+
+def ad_box(a):
+    """The ground a site takes in undercity metres (x0, z0, x1, z1): a wall board its width and 3 m out, a corner wrap its two wings, a mast 3 m round. None for a sign (the deck is not in the crop)."""
+    m = a['mount']
+    if m == 'sign': return None
+    w = ADS_SIZE[m][0]
+    if m.startswith('mast'): return (a['x'] - 3, a['z'] - 3, a['x'] + 4, a['z'] + 4)
+    if m.startswith('corner'):
+        sx = 1 if a['dir'] in (4, 5) else -1; sz = 1 if a['dir'] in (4, 6) else -1
+        xs = (a['x'] - sx * w, a['x'] + sx * 3); zs = (a['z'] - sz * w, a['z'] + sz * 3)
+        return (min(xs), min(zs), max(xs), max(zs))
+    d = a['dir']
+    if DX[d]:
+        xs = (a['x'], a['x'] + DX[d] * 3); return (min(xs), a['z'] - w // 2 - 2, max(xs), a['z'] + w // 2 + 3)
+    zs = (a['z'], a['z'] + DZ[d] * 3); return (a['x'] - w // 2 - 2, min(zs), a['x'] + w // 2 + 3, max(zs))
+
+
 def inside(x, z): return X0 <= x < X0 + W and Z0 <= z < Z0 + D
 
 
@@ -88,13 +108,18 @@ def main():
         c = clip(p)
         if c: prims.append(c)
     out['prims'] = prims
-    out['ext'] = {'crop': [{'from': src['map'], 'x': X0, 'z': Z0, 'w': W, 'd': D}]}
+    ads = []
+    for a in src.get('ext', {}).get('ads', []):   # every site whose ground is inside the crop, shifted: First Light's ads are the Undercity's own, no grid search (2026-12-06)
+        b = ad_box(a)
+        if b is None or b[0] < X0 + 2 or b[1] < Z0 + 2 or b[2] > X0 + W - 2 or b[3] > Z0 + D - 2: continue
+        o = dict(a); o['x'] -= X0; o['z'] -= Z0; ads.append(o)
+    out['ext'] = {'crop': [{'from': src['map'], 'x': X0, 'z': Z0, 'w': W, 'd': D}], 'ads': ads}
     text = json.dumps(out, indent=1)
     # one item a line, as undercity.json reads
     text = re.sub(r'\{\n\s+([^{}\[\]]*?)\n\s+\}', lambda m: '{ ' + re.sub(r',\n\s+', ', ', m.group(1)) + ' }', text)
     text = re.sub(r'\[\n\s+([-\d,\s]*?)\n\s+\]', lambda m: '[' + re.sub(r',\s+', ', ', m.group(1)) + ']', text)
     open(OUT, 'w').write(text + '\n')
-    print(f'firstlight.json: {W} x {D}, {len(streets)} streets, {len(lots)} of {len(src["lots"])} lots, {len(prims)} prims, {len(marks)} landmarks')
+    print(f'firstlight.json: {W} x {D}, {len(streets)} streets, {len(lots)} of {len(src["lots"])} lots, {len(prims)} prims, {len(marks)} landmarks, {len(ads)} ad sites')
 
 
 if __name__ == '__main__':

@@ -56,15 +56,10 @@ namespace Hardlight.Runtime.Dressing
         // ---- the screens
         /// The screens' warm palette (no pink, magenta or cyan: those are the Krew's): sodium amber, sodium orange, warm white.
         public static readonly Color AdAmber = HlPalette.Hex("ffc35a"), AdOrange = HlPalette.Hex("e8862a"), AdWhite = HlPalette.Hex("fff0d4");
-        public const int MaxStreetScreens = 8, MaxMarketScreens = 3;
-        public const float StreetX = 440f, StreetZ0 = 96f, StreetZ1 = 430f, StreetScreenW = 5.5f, StreetScreenHMax = 18f, StreetScreenHMin = 10f, ScreenLow = 9f, Proud = 0.5f;
-        /// A3 (wall logic, kr0 2026-12-01): a screen is at most WallFill of its wall face wide, one large ad per StreetSpacing m of x 440 (both sides together), a wall plane within WallReach m of the street line,
-        /// the street's cross-street edges (a junction corner is within CornerReach m of one) and the buckets the avenue's length is cut into (one screen a bucket where a wall allows).
-        public const float WallFill = 0.7f, StreetSpacing = 60f, WallReach = 34f, CornerReach = 16f, BucketLen = 64f;
-        public static readonly float[] JunctionEdges = { 87f, 107f, 195f, 215f, 301f, 321f, 408f, 428f };
+        /// How far a wall screen stands off its wall (m).
+        public const float Proud = 0.5f;
         /// The market square's centre: the Liberation ring's centre (160, 205) and the middle of its 48 m plaza.
         public static readonly Vector2 MarketAt = new Vector2(160f, 205f);
-        public const float MarketRadius = 30f, MarketScreenW = 3.2f, MarketScreenHMax = 12f, MarketScreenHMin = 7f;
 
         /// One screen: its centre, the outward normal of the wall it hangs on, its size and the chunk it rides.
         public struct Screen
@@ -109,164 +104,20 @@ namespace Hardlight.Runtime.Dressing
 
         // ---- the plan: where the screens go (pure, from the grid)
 
-        /// The screens of a district, in a fixed order. Empty off the Undercity. face (null: LookProfile.AdFace) cants them and adds the route masts.
+        /// The screens of a district, in the file's order (7b of the ads takeover, slice 2): the map's hand-placed sites (`ext.ads` of the map the district was built from, UndercityAdSites),
+        /// as UndercityAdScreens gives them. There is no search of the grid any more: placement is the map's. Empty off the Undercity and for a map with no sites (First Light's
+        /// crop carries its own). face (null: LookProfile.AdFace) cants the wall screens toward the street and leans the masts back; false leaves every face flat.
         public static List<Screen> PlanScreens(District d, bool? face = null)
         {
-            var list = new List<Screen>();
-            if (d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity || d.Grid == null) return list;
+            if (d == null || d.Level == null || d.Level.Profile != ProfileId.Undercity || d.Grid == null) return new List<Screen>();
+            string map = d.Level.MapName;
+            if (string.IsNullOrEmpty(map) || !Hardlight.Gen.Maps.AuthoredMap.Has(map)) return new List<Screen>();
             bool cant = face ?? LookProfile.AdFace;
-            var g = d.Grid;
-            // the x 440 street (A3): wall screens by wall logic, one a bucket down its whole length
-            int street = 0;
-            foreach (var sc0 in PlanStreetWalls(d))
-            {
-                var sc = sc0; sc.Look = street; if (cant) sc.Cant = WallCantFor(sc.H); list.Add(sc); street++;
-            }
-            // the market square: short screens on the walls round (140, 205), one a compass side
-            int market = 0;
-            int[,] dirs = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
-            for (int k = 0; k < 4 && market < MaxMarketScreens; k++)
-            {
-                if (FaceFrom(g, d, MarketAt.x, MarketAt.y, dirs[k, 0], dirs[k, 1], MarketRadius, MarketScreenW, MarketScreenHMin, MarketScreenHMax, 7f + k, out var sc))
-                { sc.Look = MaxStreetScreens + market; sc.Market = true; if (cant) sc.Cant = WallCantFor(sc.H); list.Add(sc); market++; }
-            }
-            // no wall face round the square: short masts stand on the plaza's edge, round the Liberation ring and out of it (view only, no collision)
-            bool libM = LiberationRing(d.Level, out var lcM, out float lrM);
-            for (int k = 0; k < 4 && market < MaxMarketScreens; k++)
-            {
-                float a = (45f + 90f * k) * Mathf.Deg2Rad; var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                for (float rad = MastRadius; rad <= MastRadius + 8f; rad += 1f)
-                {
-                    int mx = Mathf.RoundToInt(MarketAt.x + dir.x * rad), mz = Mathf.RoundToInt(MarketAt.y + dir.y * rad);
-                    if (libM && Vector2.Distance(new Vector2(mx + 0.5f, mz + 0.5f), lcM) < lrM + 4f) continue;
-                    if (!MastSpot(g, mx, mz, out int gy, MastAir)) continue;
-                    var toMid = new Vector3(-dir.x, 0f, -dir.y);
-                    list.Add(new Screen { Pos = new Vector3(mx + 0.5f, gy + MastScreenLow + MastScreenH * 0.5f, mz + 0.5f), N = toMid, W = MarketScreenW, H = MastScreenH, Chunk = 0, Market = true, Look = MaxStreetScreens + market, Mast = true, MastFoot = gy, Cant = cant ? MastCant : 0f });
-                    market++; break;
-                }
-            }
-            if (cant) RouteMasts(d, list);
+            var list = UndercityAdScreens.Plan(d, UndercityAdSites.Ads(UndercityAdSites.Read(Hardlight.Gen.Maps.AuthoredMap.LoadCached(map))));
+            if (!cant) for (int i = 0; i < list.Count; i++) { var s = list[i]; s.Cant = 0f; list[i] = s; }
             return list;
         }
 
-        /// A2: the plaza-edge masts start at MastRadius from the ring's centre (a corner of the 48 m plaza is 34 m out); a panel's bottom is 11 m up (the clearance standard).
-        public const float MastRadius = 31f, MastScreenH = 9f, MastScreenLow = 11f;
-        public const int MastAir = 22;
-
-        // Open ground at (x, z): a solid floor cell with 14 m of air above it over the 5 x 5 round it (nothing to push a mast into a wall or a stall).
-        internal static bool MastSpot(VoxelGrid g, int x, int z, out int groundTop, int air = 15)
-        {
-            groundTop = 1;
-            if (!g.InBounds(x - 2, 0, z - 2) || !g.InBounds(x + 2, air, z + 2)) return false;
-            if (g.Get(x, 0, z) == 0) return false;
-            for (int dx = -2; dx <= 2; dx++)
-                for (int dz = -2; dz <= 2; dz++)
-                    for (int y = 1; y <= air; y++) if (g.Get(x + dx, y, z + dz) != 0) return false;
-            return true;
-        }
-
-        /// A3 (fix pass): the avenue's screens never face across it. They hang on the corner walls of its junctions: at each cross street (JunctionEdges pairs) the wall of a corner
-        /// block whose normal runs along the cross street's axis (+z on the north wall, -z on the south wall), within JunctionX of the avenue; one a junction (the one nearest the
-        /// avenue's edge, then the taller), so no two face each other across a cross street.
-        public const float JunctionX = 60f;
-        public static List<Screen> PlanStreetWalls(District d)
-        {
-            var g = d.Grid; var picked = new List<Screen>();
-            for (int j = 0; j + 1 < JunctionEdges.Length && picked.Count < MaxStreetScreens; j += 2)
-            {
-                float za = JunctionEdges[j], zb = JunctionEdges[j + 1]; int zm = Mathf.RoundToInt((za + zb) * 0.5f);
-                Screen best = default; float bestScore = -999f;
-                for (float x = StreetX - JunctionX; x <= StreetX + 20f + JunctionX; x += 2f)
-                    for (int s = 0; s < 2; s++)
-                    {
-                        int sz = s == 0 ? -1 : 1;   // scan north (-z) from the street's middle: the north wall faces +z
-                        if (!FaceAlongZ(g, d, Mathf.RoundToInt(x), zm, sz, StreetScreenW, StreetScreenHMin, StreetScreenHMax, ScreenLow, out var sc)) continue;
-                        float edge = Mathf.Min(Mathf.Abs(sc.Pos.x - StreetX), Mathf.Abs(sc.Pos.x - (StreetX + 20f)));
-                        float score = (edge <= CornerReach ? 4f : 0f) - edge * 0.05f + sc.H * 0.1f + sc.W * 0.2f;
-                        if (score > bestScore) { bestScore = score; best = sc; }
-                    }
-                if (best.W > 0f) picked.Add(best);
-            }
-            return picked;
-        }
-
-        // A wall face with its normal on z north (sz -1) or south (+1) of the cross street's middle (x, zm): scan from the middle to the first wall within 16 m.
-        static bool FaceAlongZ(VoxelGrid g, District d, int x, int zm, int sz, float w, float hMin, float hMax, float low, out Screen sc)
-        {
-            sc = default; int y = 1 + Mathf.RoundToInt(low) + 1;
-            for (int dz = 2; dz < 16; dz++)
-            {
-                int z = zm + sz * dz;
-                if (g.Get(x, y, z) != 0) return TryScreen(g, d, x, y, z, 0, -sz, w, hMin, hMax, low, out sc);
-            }
-            return false;
-        }
-
-        // A face on the wall west or east of the street line x = line, at z .. z + w: scan outward from the line at the screen's low edge (a wall plane within WallReach of the line).
-        static bool Face(VoxelGrid g, District d, float line, float z, int side, float w, float hMin, float hMax, float low, bool market, out Screen sc)
-        {
-            sc = default;
-            int zc = Mathf.RoundToInt(z + w * 0.5f);
-            int y = 1 + Mathf.RoundToInt(low) + 1;
-            for (int dx = 0; dx < (int)WallReach; dx++)
-            {
-                int x = Mathf.RoundToInt(line) + side * dx;
-                if (g.Get(x, y, zc) != 0) return TryScreen(g, d, x, y, zc, -side, 0, w, hMin, hMax, low, out sc);
-            }
-            return false;
-        }
-
-        // The same, from a point along one compass step (sx, sz) until a wall.
-        static bool FaceFrom(VoxelGrid g, District d, float px, float pz, int sx, int sz, float reach, float w, float hMin, float hMax, float low, out Screen sc)
-        {
-            sc = default;
-            int y = 1 + Mathf.RoundToInt(low) + 1;
-            for (int s = 2; s < reach; s++)
-            {
-                int x = Mathf.RoundToInt(px) + sx * s, z = Mathf.RoundToInt(pz) + sz * s;
-                if (g.Get(x, y, z) != 0) return TryScreen(g, d, x, y, z, -sx, -sz, w, hMin, hMax, low, out sc);
-            }
-            return false;
-        }
-
-        // The wall cell (x, y, z) faces (nx, nz) outward (one of the four compass steps). A3 (wall logic): the flat run of wall along it (solid, its two cells out open)
-        // at the screen's low edge sets the size: the screen is at most WallFill of the run wide (never under 3/4 of w: a narrower wall takes no screen), centred on
-        // the run, so nothing overhangs the wall's end; hMin to hMax tall from low up while the whole width stays on the wall; its top keeps 1.5 m of wall.
-        static bool TryScreen(VoxelGrid g, District d, int x, int y, int z, int nx, int nz, float w, float hMin, float hMax, float low, out Screen sc)
-        {
-            sc = default;
-            // across the wall: along z when the normal is on x, along x when it is on z
-            int ax = nx != 0 ? 0 : 1, az = nx != 0 ? 1 : 0;
-            int y0 = 2 + Mathf.RoundToInt(low), top = y0;   // one row over the awning ledge the shopfronts jut at 9 to 10 m
-            bool Cell(int a, int yy) { int cx = x + ax * a, cz = z + az * a; return g.Get(cx, yy, cz) != 0 && g.Get(cx + nx, yy, cz + nz) == 0 && g.Get(cx + nx * 2, yy, cz + nz * 2) == 0; }
-            int lo = 0, hi = 0;
-            if (!Cell(0, y0 + 1)) return false;
-            while (lo > -40 && Cell(lo - 1, y0 + 1)) lo--;
-            while (hi < 40 && Cell(hi + 1, y0 + 1)) hi++;
-            float run = hi - lo + 1, sw = Mathf.Min(w, run * WallFill);
-            if (sw < w * 0.75f) return false;
-            float cen = (lo + hi + 1) * 0.5f;   // the run's middle, in cells from the probe cell's low edge
-            int a0 = Mathf.FloorToInt(cen - sw * 0.5f + 1e-3f), a1 = Mathf.CeilToInt(cen + sw * 0.5f - 1e-3f) - 1;
-            for (int yy = y0; yy < y0 + Mathf.RoundToInt(hMax); yy++)
-            {
-                bool ok = true;
-                for (int a = a0; a <= a1 && ok; a++) ok = Cell(a, yy);
-                if (!ok) break;
-                top = yy + 1;
-            }
-            float h = top - y0 - 1.5f;   // keep clear of the roof line
-            if (h < hMin) return false;
-            h = Mathf.Min(h, hMax);
-            float fx = nx > 0 ? x + 1f : nx < 0 ? x : x + cen, fz = nz > 0 ? z + 1f : nz < 0 ? z : z + cen;   // the face plane, centred on the run along it
-            if (nx != 0) fz = z + cen; else fx = x + cen;
-            var n = new Vector3(nx, 0f, nz);
-            var pos = new Vector3(fx, y0 + 0.75f + h * 0.5f, fz) + n * (Proud * 0.5f + 0.05f);
-            int ym = Mathf.Clamp(y0 + Mathf.RoundToInt(h * 0.5f), 0, g.H - 1);
-            int cxm = x + ax * Mathf.FloorToInt(cen), czm = z + az * Mathf.FloorToInt(cen);
-            int chunk = d.ChunkOf != null ? d.ChunkOf[g.Index(cxm, ym, czm)] : 0;
-            sc = new Screen { Pos = pos, N = n, W = sw, H = h, Chunk = chunk };
-            return true;
-        }
 
         // ---- the rim: a faint red edge on the roofs that face the plaza (the chase camera looks down 40 degrees and never sees the figure, so
         // the roofs it can see carry its colour): a thin bar along the east edge of a tall roof, where the roof drops away to the east.

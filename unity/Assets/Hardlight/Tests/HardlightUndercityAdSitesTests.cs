@@ -203,5 +203,34 @@ namespace Hardlight.Tests
             }
             foreach (var cjk in new[] { "出口", "地鐵", "平台" }) StringAssert.Contains(cjk, font);
         }
+
+        // ---- First Light carries the Undercity's own sites (tools/maps/firstlight_crop.py, 2026-12-06): the crop's, shifted, and each stands on the crop's own walls
+        static Raid FirstLight => new Raid(RaidSpec.FirstLightTraining(1), 77, 1);
+
+        [Test] public void FirstLightsSitesAreTheUndercitysInsideTheCrop_ShiftedAndEveryOneStandsOnItsWalls()
+        {
+            var fl = AuthoredMap.LoadCached("firstlight"); var sites = UndercityAdSites.Read(fl);
+            Assert.GreaterOrEqual(sites.Count, 8, "the crop has sites");
+            var crop = fl.Ext["crop"][0]; int x0 = crop.Int("x"), z0 = crop.Int("z");
+            var src = new Dictionary<string, AdSite>(); foreach (var a in All) src[a.Id] = a;
+            var g = FirstLight.District.Grid;
+            foreach (var s in sites)
+            {
+                Assert.IsTrue(src.TryGetValue(s.Id, out var u), s.Id + " is an Undercity site");
+                Assert.AreEqual((u.X - x0, u.Y, u.Z - z0, u.Dir, u.Mount), (s.X, s.Y, s.Z, s.Dir, s.Mount), s.Id + " is shifted, nothing else");
+                Assert.AreNotEqual(AdMount.Sign, s.Mount, "the deck is not in the crop");
+                Assert.IsNull(UndercityAdSites.Geometry(g, s), s.ToString());
+            }
+        }
+
+        [Test] public void FirstLightsSitesKeepOutOfTheLiberationRing()
+        {
+            var lv = FirstLight.Level;
+            foreach (var s in UndercityAdSites.Read(AuthoredMap.LoadCached("firstlight")))
+            {
+                UndercityAdSites.Centre(s, out float x, out float z);
+                foreach (var m in lv.Marks) if (m.Kind == MarkKind.Liberation) Assert.GreaterOrEqual(Math.Sqrt((x - m.X - 0.5f) * (x - m.X - 0.5f) + (z - m.Z - 0.5f) * (z - m.Z - 0.5f)), m.Holds != null && m.Holds.Length > 0 && m.Holds[0] > 0 ? m.Holds[0] : 25f, s.Id);
+            }
+        }
     }
 }

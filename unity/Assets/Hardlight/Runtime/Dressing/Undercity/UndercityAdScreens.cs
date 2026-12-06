@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Hardlight.Runtime.Dressing
 {
     /// <summary>The map's `ext.ads` sites as the screens the Undercity landmark draws (Undercity ads takeover, slice 2, sub-slice 7a). Pure placement, no scene: the same grid gives
-    /// the same list. 7b swaps UndercityLandmark.PlanScreens onto this (the grid searches PlanStreetWalls, FaceFrom and RouteMasts go); until then nothing draws from it.
+    /// the same list. UndercityLandmark.PlanScreens is this list since 7b (the grid searches are gone).
     /// A wall site is one screen; a corner wrap is two (one a wing); a mast is a screen on a footing; a roof board is not placed on the Undercity yet; a sign is
     /// UndercityWayfinding's. The screen frames are ASSET-117's, so a kept mesh swaps in per mount without a map edit.</summary>
     public static class UndercityAdScreens

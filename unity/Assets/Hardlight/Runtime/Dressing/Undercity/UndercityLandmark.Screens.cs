@@ -213,56 +213,6 @@ namespace Hardlight.Runtime.Dressing
             return b.ToMesh("uc landmark screens");
         }
 
-        // ---- change 6: ad masts along the crew routes
-
-        /// The crew streets (x, z), drop point to objective, each an axis-aligned run along a street's centre line (A2, street logic): the Liberation spine (z 205, the deck's street),
-        /// the Uplink drop street (z 418) and the avenue (x 450, x440's centre) north to the plaza.
-        public static readonly Vector2[][] Routes =
-        {
-            new[] { new Vector2(60f, 205f), new Vector2(430f, 205f) },
-            new[] { new Vector2(14f, 418f), new Vector2(430f, 418f) },
-            new[] { new Vector2(450f, 408f), new Vector2(450f, 150f) },
-        };
-        /// At most this many masts a route (A2: a cap per route, not one for the map).
-        public const int MaxRouteMasts = 3;
-        /// A route mast: RouteMastW by RouteMastH, its bottom RouteMastLow (the 11 m clearance) over the street, RouteMastGap from any other mast and RouteWallGap from a wall screen, its footing on a kerb
-        /// (KerbOff m off the street's centre line, a 20 m street's edge), facing back along the street toward the crew coming in.
-        public const float RouteMastW = 3.6f, RouteMastH = 5f, RouteMastLow = 11f, RouteMastGap = 70f, RouteWallGap = 30f, RouteStep = 12f;
-        /// Metres off each route's centre line to the footing (fix pass: outside the 16 m fight lane): the spine's and the insertion street's 5 m kerb strips (12.5), the avenue's plaza edge (13).
-        public static readonly float[] KerbOff = { 12.5f, 12.5f, 13f };
-
-        static void RouteMasts(District d, List<Screen> list)
-        {
-            var g = d.Grid; bool lib = LiberationRing(d.Level, out var lc, out float lr), term = TerminalZone(d.Level, out var tc, out float tr);
-            int look0 = MaxStreetScreens + MaxMarketScreens, n = 0;
-            for (int ri = 0; ri < Routes.Length; ri++)
-            {
-                var route = Routes[ri]; var a = route[0]; var dir = route[route.Length - 1] - a; float len = dir.magnitude; dir /= len; var perp = new Vector2(-dir.y, dir.x);
-                for (int k = 0; k < MaxRouteMasts; k++)
-                {
-                    float centre = len * (2 * k + 1) / (2f * MaxRouteMasts); bool placed = false;
-                    for (int j = 0; j < 13 && !placed; j++)   // the target first, then 6 m steps either way
-                    {
-                        float t = centre + ((j + 1) / 2) * 6f * (j % 2 == 1 ? 1 : -1);
-                        if (t < 8f || t > len - 8f) continue;
-                        for (int sd = 0; sd < 2 && !placed; sd++)
-                        {
-                            int side = ((k + sd) & 1) == 0 ? 1 : -1;
-                            var q = a + dir * t + perp * (side * KerbOff[ri]); int x = Mathf.FloorToInt(q.x), z = Mathf.FloorToInt(q.y);
-                            var at = new Vector2(x + 0.5f, z + 0.5f);
-                            if (lib && Vector2.Distance(at, lc) < lr + RingMargin) continue;
-                            if (term && Vector2.Distance(at, tc) < tr + ZoneMargin + 5f) continue;
-                            bool far = true; foreach (var o in list) if (Vector2.Distance(at, new Vector2(o.Pos.x, o.Pos.z)) < (o.Mast ? RouteMastGap : RouteWallGap)) { far = false; break; }
-                            if (!far || !MastSpot(g, x, z, out int gy, MastAir)) continue;
-                            var face = new Vector3(-dir.x, 0f, -dir.y);   // back along the street, toward the crew coming in
-                            list.Add(new Screen { Pos = new Vector3(at.x, gy + RouteMastLow + RouteMastH * 0.5f, at.y), N = face, W = RouteMastW, H = RouteMastH, Chunk = 0, Mast = true, MastFoot = gy, Route = true, RouteIx = ri, Look = look0 + n, Cant = MastCant });
-                            n++; placed = true;
-                        }
-                    }
-                }
-            }
-        }
-
         // ---- change 7: wet-street sources (HlNightPools reads them under `look washsrc`)
 
         /// The street projectors' red feet and the screens' spill, rebuilt with each mount; WetVersion moves when they change.
