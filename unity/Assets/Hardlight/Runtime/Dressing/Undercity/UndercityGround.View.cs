@@ -64,6 +64,8 @@ namespace Hardlight.Runtime.Dressing
             whiteMat = new Material(litMat) { name = "uc ground white" }; ownMats.Add(whiteMat);
             foreach (var kv in Plan.Lit) { SplitWhite(kv.Value, out var wa, out var ra); Emit("lit " + kv.Key, ra, litMat, false, false); Emit("lit white " + kv.Key, wa, whiteMat, false, false); }
             foreach (var kv in Plan.Glow) Emit("glow " + kv.Key, kv.Value, glowMat, false, false);
+            foreach (var kv in Plan.Fix) Emit("light fixtures " + kv.Key, kv.Value, toneMat, false, false);   // map look wave 3: mast and flood posts
+            foreach (var kv in Plan.FixGlow) Emit("light glow " + kv.Key, kv.Value, glowMat, false, false);   // lamp lenses, flood lenses, the strips under the deck
             foreach (var kv in Plan.Pool) Emit("pool " + kv.Key, kv.Value, poolMat, true, true);
             HlNightPools.Extra.Clear(); HlNightPools.Extra.AddRange(Plan.Sources); HlNightPools.ExtraVersion++;
             Update();
