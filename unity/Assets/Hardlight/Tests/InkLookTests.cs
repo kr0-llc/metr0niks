@@ -40,8 +40,9 @@ namespace Hardlight.Tests
         [Test]
         public void FlatKit_ParsesIsTheFlatFamilyAndTheSettingsDropdownOffersEveryLook()
         {
-            var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            var was = Hardlight.Runtime.Dressing.LookProfile.Shader; var wasSt = Hardlight.Runtime.Dressing.LookProfile.Style;
             bool had = PlayerPrefs.HasKey(Hardlight.Runtime.Dressing.LookProfile.ShaderKey); int old = PlayerPrefs.GetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, -1);
+            bool hadSt = PlayerPrefs.HasKey(Hardlight.Runtime.Dressing.LookProfile.StyleKey); int oldSt = PlayerPrefs.GetInt(Hardlight.Runtime.Dressing.LookProfile.StyleKey, -1);
             try
             {
                 Hardlight.Runtime.Dressing.LookProfile.SetShader("flat");
@@ -63,9 +64,14 @@ namespace Hardlight.Tests
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Menu.Length, Is.EqualTo(10)); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Menu[0].Look, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "FLAT heads the dropdown");
                 foreach (var m in Hardlight.Runtime.Dressing.LookProfile.Menu) Assert.That(System.Array.IndexOf(Hardlight.Runtime.Dressing.LookProfile.MenuLooks, m.Look), Is.GreaterThanOrEqualTo(0), m.Look.ToString());
                 PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, 99);
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "an odd saved value is the default, FLAT");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.FlatKit), "an odd saved value is the default, Flat Kit (GDD-D276)");
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.FlatKit); Hardlight.Runtime.Dressing.LookProfile.LoadStyle((int)Hardlight.Runtime.Dressing.FlatKitStyle.Bold);
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.MenuIndex, Is.EqualTo(Hardlight.Runtime.Dressing.LookProfile.DefaultMenuIndex)); Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultMenuIndex, Is.EqualTo(2), "Flat Kit: Bold");
+                for (int i = 1; i <= Hardlight.Runtime.Dressing.LookProfile.Menu.Length; i++) Assert.That(Hardlight.Runtime.Dressing.LookProfile.CycleMenu(), Is.EqualTo((2 + i) % Hardlight.Runtime.Dressing.LookProfile.Menu.Length), "Shift+T steps the list round");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.FlatKit)); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Style, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Bold), "and back to Bold");
+                Assert.That(PlayerPrefs.GetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, -1), Is.EqualTo((int)Hardlight.Runtime.Dressing.ShaderLook.FlatKit), "a Shift+T pick is saved like a Settings pick");
             }
-            finally { if (had) PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, old); else PlayerPrefs.DeleteKey(Hardlight.Runtime.Dressing.LookProfile.ShaderKey); Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); }
+            finally { if (had) PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, old); else PlayerPrefs.DeleteKey(Hardlight.Runtime.Dressing.LookProfile.ShaderKey); if (hadSt) PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.StyleKey, oldSt); else PlayerPrefs.DeleteKey(Hardlight.Runtime.Dressing.LookProfile.StyleKey); Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); Hardlight.Runtime.Dressing.LookProfile.LoadStyle((int)wasSt); }
         }
 
         [Test]
@@ -77,8 +83,8 @@ namespace Hardlight.Tests
             try
             {
                 PlayerPrefs.DeleteKey(K);
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk), "A is the default");
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SavedStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk));
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Bold), "B is the default (GDD-D276)");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SavedStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Bold));
                 CollectionAssert.AreEqual(new[] { "Clean ink", "Bold", "Two band", "Comic" }, Hardlight.Runtime.Dressing.LookProfile.StyleNames);
                 var s = Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk;
                 for (int i = 0; i < 4; i++) s = Hardlight.Runtime.Dressing.LookProfile.NextStyle(s);
@@ -87,8 +93,8 @@ namespace Hardlight.Tests
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Style, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Comic));
                 Assert.That(PlayerPrefs.GetInt(K), Is.EqualTo(3));
                 PlayerPrefs.SetInt(K, 9);
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SavedStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk), "an odd saved value is the default");
-                Hardlight.Runtime.Dressing.LookProfile.LoadStyle(-2); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Style, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk));
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.SavedStyle, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Bold), "an odd saved value is the default");
+                Hardlight.Runtime.Dressing.LookProfile.LoadStyle(-2); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Style, Is.EqualTo(Hardlight.Runtime.Dressing.FlatKitStyle.Bold));
                 var b = Hardlight.Runtime.Dressing.HlFlatKitOutline.Preset(Hardlight.Runtime.Dressing.FlatKitStyle.Bold); var a = Hardlight.Runtime.Dressing.HlFlatKitOutline.Preset(Hardlight.Runtime.Dressing.FlatKitStyle.CleanInk);
                 Assert.That(b.Thickness, Is.GreaterThan(a.Thickness)); Assert.That(b.Color && !a.Color, Is.True, "Bold adds colour edges");
                 Assert.That(Hardlight.Runtime.Dressing.HlFlatKitOutline.Preset(Hardlight.Runtime.Dressing.FlatKitStyle.Comic).Edge.b, Is.GreaterThan(0.2f), "Comic outlines blue-violet");
@@ -168,7 +174,7 @@ namespace Hardlight.Tests
             var shader = Hardlight.Runtime.Dressing.LookProfile.Shader;
             try
             {
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultShader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "FLAT stays the default look; FLAT KIT is a Settings option (kr0 2026-12-06)");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.DefaultShader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.FlatKit), "Flat Kit: Bold is the default look (kr0 2026-12-07, GDD-D276)");
                 Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.ShaderLook.Cel);   // the cel switch below is the CEL look's
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Get("cel"), Is.True, "cel defaults on (kr0 2026-11-18)");
                 Hardlight.Runtime.Dressing.LookProfile.Set("cel", false); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Cel, Is.False);

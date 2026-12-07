@@ -531,11 +531,12 @@ namespace Hardlight.Runtime
             TipId? id = scout.HasValue ? Ui.ControlHint.ScoutPill(scout, scoutT) : (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
             if (id == TipId.Netsight && scout == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
             bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
+            bool lookHint = camHint && Ui.ControlHint.LookHint(r);   // GDD-D276: then SHIFT+T, the look
             bool extHint = !id.HasValue && !camHint && Ui.ControlHint.ExtractHint(r, m);   // GDD-D272: the box says EXTRACT, the pill carries the key
-            var caps = camHint ? Ui.ControlHint.Camera : extHint ? Ui.ControlHint.ExtractCaps : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
+            var caps = lookHint ? Ui.ControlHint.Look : camHint ? Ui.ControlHint.Camera : extHint ? Ui.ControlHint.ExtractCaps : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
             if (!Lane.Free) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); return; }   // QA F7 (2026-12-06): the key pill waits while the centre lane holds a toast or a card (no stack over the reticle)
-            int sig = camHint ? 99999 : extHint ? 99998 : (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
+            int sig = lookHint ? 99997 : camHint ? 99999 : extHint ? 99998 : (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
             if (sig != hintSig)
             {
                 hintSig = sig; hintClock = 0f;
@@ -552,7 +553,7 @@ namespace Hardlight.Runtime
                     hintCap[i].color = mouse ? PInk.Pink : Color.white; hintKey[i].color = mouse ? Color.white : PInk.Ink0;
                     hintKey[i].fontSize = hintKey[i].text.Length > 3 ? 15 : 20;   // SPACE, SHIFT, ENTER: the small size
                 }
-                hintWords.text = camHint ? Ui.ControlHint.CameraWords : extHint ? Ui.ControlHint.ExtractWords : Ui.ControlHint.Words(id.Value, tips.Jetted, tips.Dashed, tips.CanDash);
+                hintWords.text = lookHint ? Ui.ControlHint.LookWords : camHint ? Ui.ControlHint.CameraWords : extHint ? Ui.ControlHint.ExtractWords : Ui.ControlHint.Words(id.Value, tips.Jetted, tips.Dashed, tips.CanDash);
             }
             if (!hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(true);
             hintClock += dt;
@@ -996,6 +997,8 @@ namespace Hardlight.Runtime
         public void ClearToast() { Lane.Clear(); toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
         // P2 (DP-14): every toast line goes through the centre lane: shown at once when the lane is free, else queued (ToastLane.ToastWait at most)
         // call: a wave's arrival or end, an Elite inbound (GDD-D211 (4)): it cuts a card and is never dropped for waiting (ToastLane)
+        /// A plain toast from outside the HUD's events (Shift+T names the new look, GDD-D276).
+        public void Notice(string s) => Toast(s);
         void Toast(string s, bool cleared = false, bool call = false) => Lane.Push(call ? Ui.LaneKind.Call : Ui.LaneKind.Toast, toastShow ??= ToastShow, s, -1f, cleared ? 1 : 0);
 
         // the lane's show callbacks, cached (no closure per event): the words and the cleared flag ride on the lane's current item
