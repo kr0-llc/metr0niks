@@ -203,7 +203,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ScreenPicsMesh_SamplesTheAtlas_AndKeepsTheFramesWarm()
+        public void ScreenPicsMesh_SamplesTheAtlas_AndKeepsTheFramesOffCyan()
         {
             var faces = Faces();
             var plan = UndercityLandmark.PlanScreens(D);
@@ -223,7 +223,7 @@ namespace Hardlight.Tests
             }
             Assert.AreEqual(plan.Count * 4, pics, "one picture quad a screen");
             Assert.Greater(band, 0, "the scrolling word bands");
-            for (int i = 0; i < k.Count; i++) if (k[i].x < 0.5f) { var c = m.colors[i].gamma; Assert.GreaterOrEqual(c.r + 1e-3f, c.b, "warm frames: " + c); }   // change 5 waits: no new colour
+            for (int i = 0; i < k.Count; i++) if (k[i].x < 0.5f) { var c = m.colors[i].gamma; Assert.IsFalse(c.b > c.r + 0.05f && c.g > c.r + 0.05f, "no cyan: " + c); }   // 3b-1: the strip takes the faction colour (State red, amber, warm white or violet #c84bff), so the old warm-only frame is gone; never cyan
         }
 
         [Test]

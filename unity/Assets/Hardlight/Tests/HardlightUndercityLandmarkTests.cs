@@ -121,7 +121,7 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void Mount_AddsNoCollider_TwoDraws_AndNothingOffTheUndercity()
+        [Test] public void Mount_AddsNoCollider_ThreeDraws_AndNothingOffTheUndercity()
         {
             var parent = new GameObject("parent");
             try
@@ -130,9 +130,9 @@ namespace Hardlight.Tests
                 Assert.NotNull(root, "the Undercity mounts it");
                 Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 60f, "mid-figure, over the podium"); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
-                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 3, "the figure, one mesh of street projectors and one mesh of screens");
+                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 4, "the figure, one mesh of street projectors, one mesh of screens and (3b-1) one opaque mesh of every screen's steel frame");
                 var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);
-                Assert.LessOrEqual(mats.Count, 3);
+                Assert.LessOrEqual(mats.Count, 4);
                 Assert.AreEqual(0, UndercityLandmark.PlanScreens(null).Count);
                 UndercityLandmark.On = false;
                 Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing"); Assert.IsFalse(UndercityLandmark.Enabled, "and no light");

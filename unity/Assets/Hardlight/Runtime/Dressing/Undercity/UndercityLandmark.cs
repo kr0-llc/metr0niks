@@ -70,6 +70,8 @@ namespace Hardlight.Runtime.Dressing
             public float Cant; public bool Route; public int RouteIx;
             /// The site's faction (ext.ads `fac`): State sites show State faces, corp sites megacorp ones.
             public bool State;
+            /// The Neon ad kit piece (NeonAdKit ids) this screen's steel frame is, or null for the plain painted frame (a test's hand-made screen).
+            public string Piece;
         }
 
         /// Change 6: a wall screen's top juts at most MaxJut metres into the street (WallCant at most); masts lean back MastCant degrees.
@@ -440,7 +442,8 @@ namespace Hardlight.Runtime.Dressing
                 {
                     mf.sharedMesh = ScreenPicsMesh(plan, font, faces, null, rims);
                     Setup(scr.AddComponent<MeshRenderer>(), pics);
-                    scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, faces);
+                    var frames = MountFrames(root.transform, plan);   // 3b-1: the Neon kit's steel frames, one opaque draw (asserts the kit: no fallback)
+                    scr.AddComponent<UndercityScreens>().Init(d, plan, font, mf, rims, faces, frames);
                     scr.AddComponent<KrewTakeoverView>().Init(plan);   // the Krew's hack on the screens, the plaza figure and the lamps (view only)
                 }
                 else
@@ -455,6 +458,22 @@ namespace Hardlight.Runtime.Dressing
             root.AddComponent<LookWatch>().Init(parent, d);
             Shader.SetGlobalFloat(LineNearId, LookProfile.LineNear ? 1f : 0f);
             return root;
+        }
+
+        /// The screens' steel frames (Neon ads slice 3b-1): the kit's pieces merged into one vertex-coloured mesh on a child of the root, lit as the Undercity's other vertex-colour meshes.
+        /// NeonAdKit.Require throws NeonAdKit.MissingMessage when the kit is not baked: no null fallback.
+        static NeonAdFrames MountFrames(Transform root, List<Screen> plan)
+        {
+            bool any = false; foreach (var s in plan) if (s.Piece != null) { any = true; break; }
+            if (!any) return null;   // the A/B off switch (UndercityAdScreens.UseKit): the plain frames of before
+            var kit = NeonAdKit.Require();
+            var frames = NeonAdFrames.Build(plan, kit);
+            var mat = new Material(HlPalette.Lit) { name = "uc neon ad frames" };
+            mat.SetColor("_BaseColor", Color.white); mat.SetFloat("_UseVertexColor", 1f); mat.SetFloat("_WashScale", 0.6f);
+            var go = new GameObject("neon ad frames"); go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = frames.Mesh;
+            Setup(go.AddComponent<MeshRenderer>(), mat);
+            return frames;
         }
 
         // The canon hologram floats (change 2): off is the old look exactly.
@@ -508,35 +527,47 @@ namespace Hardlight.Runtime.Dressing
         }
     }
 
-    /// Hides a screen when the chunk it hangs on falls or is gone: the mesh is rebuilt without it (checked twice a second).
+    /// Hides a screen when the chunk it hangs on falls or is gone (checked twice a second): its steel frame collapses in place (NeonAdFrames: no new mesh, no allocation) and the
+    /// screen mesh is rebuilt without it. The mask is a bool a screen, sized once (the old 64-bit mask never hid a screen past index 63).
     public sealed class UndercityScreens : MonoBehaviour
     {
-        District d; List<UndercityLandmark.Screen> plan; List<UndercityLandmark.Rim> rims; UcSignFont font; MeshFilter mf; ScreenFaces refs; ulong shown = ~0UL; float next;
+        District d; List<UndercityLandmark.Screen> plan; List<UndercityLandmark.Rim> rims; UcSignFont font; MeshFilter mf; ScreenFaces refs; bool[] up; NeonAdFrames frames; float next;
 
-        public void Init(District district, List<UndercityLandmark.Screen> screens, UcSignFont f, MeshFilter filter, List<UndercityLandmark.Rim> rimList, ScreenFaces pictures)
-        { d = district; plan = screens; font = f; mf = filter; rims = rimList; refs = pictures; shown = Mask(); }
+        public void Init(District district, List<UndercityLandmark.Screen> screens, UcSignFont f, MeshFilter filter, List<UndercityLandmark.Rim> rimList, ScreenFaces pictures, NeonAdFrames frameSet = null)
+        { d = district; plan = screens; font = f; mf = filter; rims = rimList; refs = pictures; frames = frameSet; up = new bool[plan.Count]; for (int k = 0; k < up.Length; k++) up[k] = IsUp(k); }
 
-        ulong Mask()
+        /// Whether screen k is shown now (its chunk stands or creaks, or it is on no chunk).
+        public bool IsShown(int k) => up[k];
+
+        bool IsUp(int k)
         {
-            ulong m = 0;
-            for (int k = 0; k < plan.Count && k < 64; k++)
+            int id = plan[k].Chunk;
+            return id <= 0 || id >= d.Chunks.Count || d.Chunks[id].State == ChunkState.Standing || d.Chunks[id].State == ChunkState.Creaking;
+        }
+
+        /// One check: moves the mask to the chunks' state; on a change, collapses or restores the frames and rebuilds the screen mesh. Returns whether anything changed
+        /// (no change allocates nothing).
+        public bool Tick()
+        {
+            bool any = false;
+            for (int k = 0; k < up.Length; k++)
             {
-                int id = plan[k].Chunk;
-                bool up = id <= 0 || id >= d.Chunks.Count || d.Chunks[id].State == ChunkState.Standing || d.Chunks[id].State == ChunkState.Creaking;
-                if (up) m |= 1UL << k;
+                bool u = IsUp(k); if (u == up[k]) continue;
+                up[k] = u; any = true; if (frames != null) frames.Set(k, u);
             }
-            return m;
+            if (!any) return false;
+            if (frames != null) frames.Apply();
+            var old = mf.sharedMesh;
+            System.Func<int, bool> keep = k => up[k];
+            mf.sharedMesh = refs != null ? UndercityLandmark.ScreenPicsMesh(plan, font, refs, keep, rims) : UndercityLandmark.ScreensMesh(plan, font, keep, rims);
+            if (old) { if (Application.isPlaying) Destroy(old); else DestroyImmediate(old); }
+            return true;
         }
 
         void Update()
         {
             if (Time.time < next) return; next = Time.time + 0.5f;
-            var m = Mask(); if (m == shown) return;
-            shown = m;
-            var old = mf.sharedMesh;
-            System.Func<int, bool> keep = k => (m & (1UL << k)) != 0;
-            mf.sharedMesh = refs != null ? UndercityLandmark.ScreenPicsMesh(plan, font, refs, keep, rims) : UndercityLandmark.ScreensMesh(plan, font, keep, rims);
-            if (old) Destroy(old);
+            Tick();
         }
     }
 }

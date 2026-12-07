@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using Hardlight.Gen.Maps;
+using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Hardlight.Tests
+{
+    // Neon ads slice 3b-1: the steel frames of the Undercity's screens (NeonAdFrames): one opaque mesh, a vertex range a screen, hidden in place with its chunk, the 256-screen takeover.
+    // Needs the baked kit (see HardlightNeonAdKitTests): a thread without packs Ignores, a thread with them and no kit fails with the one message.
+    public class HardlightNeonAdFramesTests
+    {
+        static District district; static List<AdSite> sites;
+        static District D => district ??= new District(4, new List<HlEvent>());
+        static List<AdSite> All => sites ??= UndercityAdSites.Read(AuthoredMap.LoadCached("undercity"));
+
+        static NeonAdKit Kit()
+        {
+            var k = NeonAdKit.TryLoad();
+            if (k == null || k.pieces == null || k.pieces.Length < NeonAdKit.Expected)
+            {
+                if (!Directory.Exists(Path.Combine(Application.dataPath, "_DLNK/Neon props - Ads"))) { Debug.Log("[NeonAdKit] packs never linked in this project: the frame tests are ignored"); Assert.Ignore(NeonAdKit.MissingMessage); }
+                Assert.Fail(NeonAdKit.MissingMessage);
+            }
+            return k;
+        }
+
+        static List<UndercityLandmark.Screen> Many(int n, int chunk = 0)
+        {
+            var list = new List<UndercityLandmark.Screen>(); string[] ids = { NeonAdKit.Vertical, NeonAdKit.Wide, NeonAdKit.Ultra, NeonAdKit.Square };
+            for (int k = 0; k < n; k++)
+            {
+                var wh = k % 4 == 0 ? new Vector2(4f, 8f) : k % 4 == 1 ? new Vector2(8f, 4f) : k % 4 == 2 ? new Vector2(12f, 3f) : new Vector2(5f, 5f);
+                list.Add(new UndercityLandmark.Screen { Pos = new Vector3(20f + k * 9f, 14f, 40f), N = Vector3.forward, W = wh.x, H = wh.y, Chunk = chunk, Look = k, Cant = 12f, State = k % 2 == 0, Piece = ids[k % 4], Mast = k % 17 == 16, MastFoot = 1f });
+            }
+            return list;
+        }
+
+        [Test] public void AllTheFramesAreOneOpaqueMeshWithAVertexRangeAScreen()
+        {
+            var plan = Many(40); var f = NeonAdFrames.Build(plan, Kit());
+            Assert.AreEqual(1, f.Mesh.subMeshCount, "one mesh, one draw");
+            Assert.AreEqual(plan.Count, f.Screens);
+            int sum = 0;
+            for (int k = 0; k < plan.Count; k++) { Assert.Greater(f.Count(k), 40, "screen " + k + " has its frame"); Assert.AreEqual(sum, f.First(k)); sum += f.Count(k); }
+            Assert.AreEqual(f.Mesh.vertexCount, sum);
+            Assert.AreEqual(f.Mesh.vertexCount, f.Mesh.colors.Length, "vertex coloured");
+            Assert.AreEqual(0, f.Mesh.uv.Length, "no texture");
+        }
+
+        [Test] public void TheRealMapsScreensEachTakeTheirMountsPieceAndSitOnTheFace()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); Assert.Greater(plan.Count, 50);
+            var kit = Kit(); var f = NeonAdFrames.Build(plan, kit); int k = 0;
+            foreach (var s in All)
+            {
+                if (s.Mount == AdMount.Sign || UndercityAdSites.IsRoof(s.Mount)) continue;
+                int wings = UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+                for (int w = 0; w < wings; w++, k++)
+                {
+                    Assert.AreEqual(NeonAdKit.IdFor(s.Mount), plan[k].Piece, s.Id);
+                    UndercityLandmark.Basis(plan[k], out _, out _, out var nf, out var ctr);
+                    // the frame's bounds are centred on the screen's face and stand behind it: the lit plane (the picture) is in front of every frame vertex but the lip
+                    var b = new Bounds(f.Current[f.First(k)], Vector3.zero); for (int i = 0; i < f.Count(k); i++) b.Encapsulate(f.Current[f.First(k) + i]);
+                    Assert.Less((b.center - ctr).magnitude, plan[k].H * 0.5f + 1f, s.Id + " the frame hugs its screen");
+                    float front = float.MinValue; for (int i = 0; i < f.Count(k); i++) front = Mathf.Max(front, Vector3.Dot(f.Current[f.First(k) + i] - ctr, nf));
+                    Assert.Less(front, 0.12f, s.Id + " nothing of the frame stands in front of the picture but the lip");
+                }
+            }
+        }
+
+        [Test] public void AFramesVerticesCollapseInPlaceAndComeBack_ForAScreenPastIndex64()
+        {
+            var plan = Many(130); var f = NeonAdFrames.Build(plan, Kit());
+            int a = f.First(100), c = f.Count(100); var before = (Vector3[])f.Current.Clone();
+            Assert.IsTrue(f.Set(100, false)); f.Apply();
+            UndercityLandmark.Basis(plan[100], out _, out _, out _, out var ctr);
+            for (int i = 0; i < c; i++) Assert.AreEqual(ctr, f.Current[a + i], "screen 100's frame is a point");
+            for (int i = 0; i < before.Length; i++) if (i < a || i >= a + c) Assert.AreEqual(before[i], f.Current[i], "no other frame moves");
+            Assert.IsFalse(f.Shown(100)); Assert.IsFalse(f.Set(100, false), "hiding twice changes nothing");
+            Assert.IsTrue(f.Set(100, true)); f.Apply();
+            for (int i = 0; i < before.Length; i++) Assert.AreEqual(before[i], f.Current[i]);
+        }
+
+        [Test] public void HidingAndShowingAFrameAllocatesNothing()
+        {
+            var plan = Many(130); var f = NeonAdFrames.Build(plan, Kit());
+            f.Set(70, false); f.Apply(); f.Set(70, true); f.Apply();   // warm up
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) { f.Set(70, false); f.Apply(); f.Set(70, true); f.Apply(); }
+            Assert.AreEqual(0L, System.GC.GetAllocatedBytesForCurrentThread() - before, "SetVertices of a preallocated array: no managed allocation");
+        }
+
+        [Test] public void TheMaskTickHidesAFrameWhenItsChunkFallsForAnyScreenIndex_AndAllocatesNothingWhenNothingMoved()
+        {
+            var d = D; int cid = -1; for (int i = 1; i < d.Chunks.Count; i++) if (d.Chunks[i].State == ChunkState.Standing) { cid = i; break; }
+            Assert.Greater(cid, 0);
+            var plan = Many(130, cid); var kit = Kit(); var frames = NeonAdFrames.Build(plan, kit);
+            var go = new GameObject("screens test"); var mf = go.AddComponent<MeshFilter>(); mf.sharedMesh = UndercityLandmark.ScreensMesh(plan, null, null, null);
+            var us = go.AddComponent<UndercityScreens>(); us.Init(d, plan, null, mf, new List<UndercityLandmark.Rim>(), null, frames);
+            try
+            {
+                Assert.IsTrue(us.IsShown(5) && us.IsShown(100), "standing: every screen is up");
+                Assert.IsFalse(us.Tick()); long before = System.GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 50; i++) us.Tick();
+                Assert.AreEqual(0L, System.GC.GetAllocatedBytesForCurrentThread() - before, "a tick that finds nothing changed allocates nothing");
+                d.Chunks[cid].State = ChunkState.Falling;
+                Assert.IsTrue(us.Tick());
+                Assert.IsFalse(us.IsShown(100), "a screen past index 63 hides (the 64-bit mask never did)"); Assert.IsFalse(us.IsShown(129));
+                Assert.IsFalse(frames.Shown(100)); Assert.IsFalse(frames.Shown(129));
+                UndercityLandmark.Basis(plan[100], out _, out _, out _, out var ctr);
+                Assert.AreEqual(ctr, frames.Current[frames.First(100)], "its frame collapsed with it");
+            }
+            finally { d.Chunks[cid].State = ChunkState.Standing; Object.DestroyImmediate(go.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(go); }
+        }
+
+        [Test] public void TheTakeoverCarriesTwoHundredFiftySixScreens_AndTheMeshHandsEveryScreenItsSeedPastIndex64()
+        {
+            Assert.AreEqual(256, KrewTakeover.MaxScreens);
+            Assert.AreEqual(256, KrewTakeover.ScreenMix.Length); Assert.AreEqual(256, KrewTakeover.ScreenRestored.Length);
+            var plan = Many(256); var kit = Kit();
+            var f = NeonAdFrames.Build(plan, kit); Assert.AreEqual(256, f.Screens);
+            var m = UndercityLandmark.ScreenPicsMesh(plan, null, null, null, null);   // no atlas: the geometry and the takeover contract only
+            var u6 = new List<Vector4>(); m.GetUVs(6, u6); Assert.AreEqual(m.vertexCount, u6.Count);
+            var seen = new HashSet<int>();
+            for (int i = 0; i < u6.Count; i++)
+            {
+                if (u6[i].z == 0f) continue;   // the glass, frame and band quads carry no seed; the picture quad carries it
+                for (int k = 0; k < 256; k++) if (u6[i].z == (float)KrewTakeover.Seed(k)) { seen.Add(k); break; }
+            }
+            Assert.AreEqual(256, seen.Count, "every picture quad, 64 and past, carries its own seed in uv6 (the GPU twin reads it per vertex)");
+            // CPU twin: the timeline for a screen past 64 is the same function of its seed as for one under it
+            var fr = new KrewTakeover.Frame { Now = 20f, UpX = 100f, UpZ = 100f, Activated = 2f, Share = 1f };
+            var r1 = KrewTakeover.Eval(fr, 300f, 40f, KrewTakeover.Seed(200)); var r2 = KrewTakeover.Eval(fr, 300f, 40f, KrewTakeover.Seed(200));
+            Assert.AreEqual(r1.Face, r2.Face); Assert.AreEqual(r1.Blend, r2.Blend);
+            string hlsl = File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight/Shaders/Holo/HlKrew.hlsl"));
+            StringAssert.DoesNotContain("[64]", hlsl, "no per-screen shader array of the old size"); Assert.IsFalse(Regex.IsMatch(hlsl, @"<\s*64\b"), "no screen index cap in the shader twin");
+            Assert.IsFalse(Regex.IsMatch(File.ReadAllText(Path.Combine(Application.dataPath, "Hardlight/Shaders/Holo/HlScreen.shader")), @"MaxScreens|\[64\]"));
+        }
+
+        [Test] public void AMixOfAllFourShapesAndMastsSeatsWithoutAFlippedWinding()
+        {
+            var plan = Many(256); var f = NeonAdFrames.Build(plan, Kit());
+            var tris = f.Mesh.triangles; var vs = f.Mesh.vertices; var ns = f.Mesh.normals; int bad = 0, total = 0;
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                var n = Vector3.Cross(vs[tris[i + 1]] - vs[tris[i]], vs[tris[i + 2]] - vs[tris[i]]);
+                if (n.sqrMagnitude < 1e-10f) continue; total++;
+                // Unity front faces wind clockwise: the geometric normal of a clockwise triangle points the same way as the vertex normal's negative cross; compare against the shading normal
+                if (Vector3.Dot(n.normalized, ns[tris[i]]) < -0.2f) bad++;
+            }
+            Assert.Greater(total, 0);
+            Assert.Less(bad / (float)total, 0.05f, "the seat keeps the pack's winding (a mirrored matrix is flipped back)");
+        }
+
+        [Test] public void TheStripTakesTheFactionColour_NeverCyanNorTheKrewPink()
+        {
+            var pink = HlPinkHue();
+            for (int look = 0; look < 12; look++)
+            {
+                var s = new UndercityLandmark.Screen { Look = look, State = look % 2 == 0 };
+                var c = UndercityLandmark.StripColour(s); Color.RGBToHSV(c, out float h, out float sat, out _);
+                if (s.State) Assert.AreEqual(UndercityLandmark.StateRed, c);
+                Assert.IsFalse(sat > 0.3f && h > 0.45f && h < 0.55f, "no cyan " + look);
+                Assert.IsFalse(sat > 0.3f && Mathf.Abs(h - pink) < 0.03f, "not #ff4f9a " + look);
+            }
+            var corp = new HashSet<Color>(); for (int look = 3; look < 6; look++) corp.Add(UndercityLandmark.StripColour(new UndercityLandmark.Screen { Look = look }));
+            Assert.AreEqual(3, corp.Count, "megacorp screens cycle amber, warm white and violet");
+        }
+
+        static float HlPinkHue() { Color.RGBToHSV(new Color(1f, 0.31f, 0.60f), out float h, out _, out _); return h; }
+    }
+}

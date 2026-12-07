@@ -89,6 +89,10 @@ namespace Hardlight.Runtime.Dressing
             c *= SpillGain * pulse; c.a = 1f; return c;
         }
 
+        /// The glow strip of a kit frame (3b-1): State screens carry State red, a corp screen amber, warm white or violet by its look (no cyan, never the Krew's pink).
+        public static readonly Color StripAmber = HlPalette.Hex("ffb347"), StripViolet = HlPalette.Hex("c84bff");
+        public static Color StripColour(in Screen s) => s.State ? StateRed : (s.Look % 3) == 0 ? StripAmber : (s.Look % 3) == 1 ? AdWhite : StripViolet;
+
         /// The screens' render queue: inside the prepass range (at most 2500) and after the opaque queue.
         public const int ScreenQueue = 2450;
 
@@ -169,10 +173,12 @@ namespace Hardlight.Runtime.Dressing
                 var s = screens[k];
                 Basis(s, out var right, out var up, out var nf, out var ctr); b.Nrm = nf;
                 var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
+                bool kit = s.Piece != null;   // 3b-1: the steel frame is the NeonAdKit piece (NeonAdFrames); the strip takes the faction colour, no ink edge and no painted post
+                if (kit) { col = StripColour(s); alt = col; }
                 float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f), mast = s.Mast ? 1f : 0f;
                 Vector3 C(float x, float y, float lift = 0f) => ctr + right * x + up * y + nf * lift;
                 b.K = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast); b.R0 = b.R1 = b.R2 = Vector4.zero; b.S6 = b.S7 = Vector4.zero;
-                if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its middle
+                if (s.Mast && !kit)   // the mast: a thin dark post behind the panel, ground to its middle
                 {
                     var mc = new Color(0.16f, 0.12f, 0.1f); float x = 0.22f;
                     var back = ctr - nf * 0.35f; var foot = new Vector3(back.x, s.MastFoot, back.z);
@@ -181,7 +187,7 @@ namespace Hardlight.Runtime.Dressing
                     b.Nrm = nf;
                 }
                 float ink = LookProfile.AdRead ? ScreenInkRead : 0.14f;   // P3: a heavier ink frame round the screen
-                b.Quad(C(-hw - ink, -hh - ink, -0.03f), C(hw + ink, -hh - ink, -0.03f), C(hw + ink, hh + ink, -0.03f), C(-hw - ink, hh + ink, -0.03f), new Color(0.05f, 0.04f, 0.035f), 0.95f);   // the ink edge
+                if (!kit) b.Quad(C(-hw - ink, -hh - ink, -0.03f), C(hw + ink, -hh - ink, -0.03f), C(hw + ink, hh + ink, -0.03f), C(-hw - ink, hh + ink, -0.03f), new Color(0.05f, 0.04f, 0.035f), 0.95f);   // the ink edge
                 b.Quad(C(-hw, -hh), C(hw, -hh), C(hw, hh), C(-hw, hh), new Color(0.09f, 0.06f, 0.04f), 0.92f);                                                                                  // the glass
                 b.Quad(C(-hw, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, -hh + fw, 0.04f), C(-hw, -hh + fw, 0.04f), col, 0.95f);                                                                    // the frame
                 b.Quad(C(-hw, hh - fw, 0.04f), C(hw, hh - fw, 0.04f), C(hw, hh, 0.04f), C(-hw, hh, 0.04f), col, 0.95f);

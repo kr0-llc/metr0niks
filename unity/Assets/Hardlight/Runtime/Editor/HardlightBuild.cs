@@ -95,6 +95,7 @@ namespace Hardlight.Runtime
             var stripping = PlayerSettings.GetManagedStrippingLevel(buildTarget);
             var il2cppArgs = PlayerSettings.GetAdditionalIl2CppArgs();
             string webOptWas = null;
+            RequireNeonAdKit();   // the Undercity's ad frames (slice 3b-1): a build without the baked kit fails here, not with missing frames
             var missingShaders = HlShaderRefs.Missing();
             if (missingShaders.Length > 0)
             {
@@ -152,6 +153,13 @@ namespace Hardlight.Runtime
                 AssetDatabase.SaveAssets();
             }
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        /// Fail clear (Neon ads 3b-1): the git-ignored, pack-derived Neon ad kit must be baked (npm run packs:link, then Hardlight > Build > Bake Neon Ad Kit) or the build stops.
+        public static void RequireNeonAdKit()
+        {
+            var kit = AssetDatabase.LoadAssetAtPath<Hardlight.Runtime.Dressing.NeonAdKit>("Assets/Hardlight/Resources/NeonAds/NeonAdKit.asset");
+            if (kit == null || kit.pieces == null || kit.pieces.Length < Hardlight.Runtime.Dressing.NeonAdKit.Expected) throw new BuildFailedException(Hardlight.Runtime.Dressing.NeonAdKit.MissingMessage);
         }
 
         // Where the bytes go: the size by asset type and the 25 biggest assets, so a size budget can be read from the log.
