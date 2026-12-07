@@ -3300,12 +3300,12 @@
         "content/text/_proposed/2026-12-07-krew-real-food.yaml"
       ],
       "images": [
-        "art/drafts/ASSET-107/r3/ASSET-107-w-krew-chew.png",
-        "art/drafts/ASSET-107/r3/ASSET-107-v-krew-place.png",
-        "art/drafts/ASSET-107/r3/ASSET-107-w-krew-slurp.png",
-        "art/drafts/ASSET-107/r3/ASSET-107-w-krew-carrot.png",
-        "art/drafts/ASSET-107/r3/ASSET-107-s-krew-water.png",
-        "art/drafts/ASSET-107/r3/ASSET-107-s-krew-smash.png"
+        "art/sailout/canon/ads/ASSET-107-w-krew-chew.png",
+        "art/sailout/canon/ads/ASSET-107-v-krew-place.png",
+        "art/sailout/canon/ads/ASSET-107-w-krew-slurp.png",
+        "art/sailout/canon/ads/ASSET-107-w-krew-carrot.png",
+        "art/sailout/canon/ads/ASSET-107-s-krew-water.png",
+        "art/sailout/canon/ads/ASSET-107-s-krew-smash.png"
       ],
       "from": "art-director",
       "added": "2026-12-07",

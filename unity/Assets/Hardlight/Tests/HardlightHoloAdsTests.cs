@@ -105,12 +105,12 @@ namespace Hardlight.Tests
         static ScreenFaces Faces() { var f = ScreenFaces.Load(); Assume.That(f != null, "the screen atlas (Resources/Screens)"); return f; }
 
         [Test]
-        public void Faces_AreTheAtlasByShapeAndFamily_NineOfThemDrafts()
+        public void Faces_AreTheAtlasByShapeAndFamily_ThreeOfThemDrafts()
         {
             var f = Faces();
             Assert.AreEqual(33, f.All.Length, "22 canon faces, the five r2 faces and the six r3 Krew faces");
             int drafts = 0; foreach (var x in f.All) { if (x.Draft) drafts++; Assert.That(x.Rect.x >= 0f && x.Rect.y >= 0f && x.Rect.x + x.Rect.z <= 1f && x.Rect.y + x.Rect.w <= 1f, x.Id + ": inside the atlas"); }
-            Assert.AreEqual(9, drafts, "v-s-SIGNAL RESTORED cards, v-krew-uplink (r2) and the six r3 faces are drafts; kr0 kept v-krew-food and w-state-restored (2026-12-07)");
+            Assert.AreEqual(3, drafts, "v-s-SIGNAL RESTORED cards and v-krew-uplink (r2) are drafts; kr0 kept v-krew-food, w-state-restored and all six r3 real-food faces (2026-12-07)");
             Assert.GreaterOrEqual(f.RestoredIndexV, 0); Assert.GreaterOrEqual(f.RestoredIndexS, 0); Assert.AreEqual(FaceShape.Vertical, f.All[f.RestoredIndexV].Shape); Assert.AreEqual(FaceShape.Square, f.All[f.RestoredIndexS].Shape);
             Assert.GreaterOrEqual(f.RestoredIndex, 0); Assert.IsFalse(f.All[f.RestoredIndex].Draft, "w-state-restored is canon since 2026-12-07");
             for (int sh = 0; sh < 4; sh++)
