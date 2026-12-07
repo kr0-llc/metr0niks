@@ -95,6 +95,9 @@ namespace Hardlight.Runtime.Ui
                     Add(into, RowKind.State, ExtractHud.DropBossFor(r));   // KILL THE JUGGERNAUT / KILL THE WARDEN
                     Add(into, RowKind.Current, r.InsideCount() == 0 && !r.ChargedHold ? ObjectiveStrip.GetIn : ObjectiveStrip.HoldZone, ro, Held);   // the zone bar moved out of the boss bar
                     break;
+                case ExtractPhase.Secure:   // GDD-D265: the boss is down; the box says where (EXTRACT AT THE UPLINK, then EXTRACTING n), HOLD E stays on the terminal prompt
+                    Add(into, RowKind.Extract, ObjectiveStrip.Line(r) ?? ExtractHud.ExtractAt);
+                    break;
                 default:
                     if (r.RelaysShown) { Add(into, RowKind.Current, ObjectiveStrip.Splice, ro, Spliced); Add(into, RowKind.Next, ObjectiveStrip.Hack); }
                     else Add(into, RowKind.Current, r.Wave <= 0 ? ObjectiveStrip.GetReady : ObjectiveStrip.ClearWave, None, Cleared);   // the old counted waves

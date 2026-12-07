@@ -190,7 +190,7 @@ namespace Hardlight.Runtime.Ui
                 case ExtractPhase.Charge:
                     if (r.ChargedHold) return null;
                     return r.InsideCount() == 0 ? GetIn : HoldZone;
-                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractHud.ExtractingText(r) : ExtractHud.ExtractHoldText;   // GDD-D265: the quiet Uplink ending
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractHud.ExtractingText(r) : ExtractHud.ExtractAt;   // GDD-D265: the quiet Uplink ending; the box names no key, HOLD E stays on the terminal prompt (GDD-D272)
                 default:
                     if (r.RelaysShown) return Splice;
                     return r.Wave <= 0 ? GetReady : ClearWave;   // the old counted waves (no splice responses): no counter, the line only

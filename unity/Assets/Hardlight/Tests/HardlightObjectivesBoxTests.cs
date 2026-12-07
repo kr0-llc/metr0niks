@@ -70,6 +70,16 @@ namespace Hardlight.Tests
         static Color HlPaletteRed() => Hardlight.Runtime.Feel.HlPalette.GovRed;
 
         [Test]
+        public void AfterTheBossFalls_TheBoxSaysExtractAtTheUplink_AndNamesNoKey()   // GDD-D265: HOLD E stays on the terminal prompt, not in the box
+        {
+            var r = Uplink(); r.Phase = ExtractPhase.Secure; r.ExtractLingerAt = -1;
+            Assert.AreEqual(ExtractHud.ExtractAt, ObjectiveStrip.Line(r));
+            var rows = Rows(r);
+            Assert.AreEqual(1, rows.Count, Show(rows));
+            Assert.AreEqual(RowKind.Extract, rows[0].Kind); Assert.AreEqual("EXTRACT AT THE UPLINK", rows[0].Text);
+        }
+
+        [Test]
         public void TheExtractPrompt_IsOneRow_ExactlyEXTRACT_WithThePinkRunOut()   // item 15
         {
             var r = Uplink(); r.Phase = ExtractPhase.Choose; r.Choosing = true; r.ChooseT = r.Rules.ChooseTime * 0.5f;
