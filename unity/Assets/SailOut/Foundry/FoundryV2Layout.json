@@ -2573,6 +2573,27 @@
    "note": "a slag pour across the canyon lane east of the route's turn"
   }
  ],
+ "floors": {
+  "pave": true,
+  "cell": 36,
+  "rects": [
+   {
+    "x0": 0,
+    "z0": 0,
+    "x1": 1200,
+    "z1": 927
+   }
+  ],
+  "skip": [
+   {
+    "x0": 696,
+    "z0": 36,
+    "x1": 920,
+    "z1": 196
+   }
+  ],
+  "_doc": "rects: x0 z0 x1 z1 paved on a grid of the cut tiles (36 x 51.5 m); skip: no tile whose centre falls inside"
+ },
  "look": {
   "kitCladding": true,
   "_doc": "round 4 look trial: clad the halls with Hardlight's Foundry kit (FoundryKitClad.cs); false keeps the pack-textured walls"
@@ -10165,231 +10186,6 @@
    ],
    "h": 13.3,
    "role": "pipe across the street"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 134.0,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 185.5,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 237.0,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 288.5,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 340.0,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 391.5,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 443.0,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 494.5,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 546.0,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 597.5,
-   "z": 143.5,
-   "y": -20.54,
-   "rot": 270,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: canyon paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 799.5,
-   "z": 493.1,
-   "y": -20.46,
-   "rot": 180,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: proving hall paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 920.5,
-   "z": 493.1,
-   "y": -20.5,
-   "rot": 0,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: proving hall paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 799.5,
-   "z": 544.6,
-   "y": -20.46,
-   "rot": 180,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: proving hall paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 920.5,
-   "z": 544.6,
-   "y": -20.5,
-   "rot": 0,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: proving hall paving"
-  },
-  {
-   "piece": "Ground_05",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
-   "zone": "floors",
-   "x": 750,
-   "z": 708,
-   "y": -20.54,
-   "rot": 90,
-   "fp": [
-    215.1,
-    51.5
-   ],
-   "h": 25.4,
-   "role": "floor: north gate apron and street"
   }
  ]
 }

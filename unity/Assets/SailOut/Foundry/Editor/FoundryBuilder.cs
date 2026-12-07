@@ -113,11 +113,17 @@ namespace SailOut.Foundry
             var lit = Lighting(root.transform, lay);
             var enclRoot = Sub("Enclosures"); var enclNote = BuildEnclosures(lay, enclRoot);
             var upRoot = Sub("Uplink"); var upNote = BuildUplink(lay, upRoot);
+            var floorRoot = Sub("Floors"); var floorNote = BuildFloors(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), floorRoot, out float paved);   // round 5: the pack's floors
+            if (paved > 0f)
+            {   // the pack floors replace the generated ground: the halls' floor slabs and the ground slabs stop drawing; their colliders stay the walk surface
+                foreach (var t in enclRoot.GetComponentsInChildren<Transform>(true)) if (t.name == "floor" && t.TryGetComponent<MeshRenderer>(out var fr)) fr.enabled = false;
+                foreach (var t in groundRoot.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("ground ") && t.TryGetComponent<MeshRenderer>(out var gr)) gr.enabled = false;
+            }
             var kitRoot = Sub("Kit cladding"); var kitNote = BuildKitCladding(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), lay, kitRoot);   // round 4 look trial (look.kitCladding)
             var hzRoot = Sub("Hazards"); var hzNote = BuildHazards(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), hzRoot);   // not static: loads fall, barrels go
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
-            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
+            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot, floorRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
                 foreach (var tr in t.GetComponentsInChildren<Transform>(true))
                 {
                     if (tr.GetComponentInChildren<Animator>(true) || tr.GetComponentInChildren<SkinnedMeshRenderer>(true)) continue;
@@ -127,7 +133,7 @@ namespace SailOut.Foundry
             var occ = BakeOcclusion();   // round 2 (performance): the halls and the canyon walls hide most of the map from street level
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {kitNote}; {upNote}; {hzNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {floorNote}; {kitNote}; {upNote}; {hzNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);

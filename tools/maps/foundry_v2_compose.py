@@ -560,16 +560,10 @@ droids = [{"x": 262, "z": 268, "kind": "repair", "broken": False}, {"x": 490, "z
 # 14 m up on two posts; `ang` is the pylon's bearing from the terminal (degrees, counter-clockwise from east). The pylons are cover in the fight.
 screens = [{"x": round(WARDEN["x"] + 46 * math.cos(math.radians(a)), 1), "z": round(WARDEN["z"] + 46 * math.sin(math.radians(a)), 1), "ang": a, "h": 14}
            for a in range(int(22.5), 360, 45)]
-# ---- floors (kr0 2026-12-06: "the kit comes with floors"): the pack's Ground_05 paving strip (215 x 51.5 m; its first 145 m is dead flat with painted bays,
-# drains and joints, the last 70 m steps up 5 m and drops into a trench). Its flat top (20.6 m above its base) is laid 6 cm over the generated ground, and
-# the rough end is buried under a wall or a Warden tier. Mesh colliders, no shadows (FoundryBuilder). Laid last, so the fill never sees them.
-G5_TOP = 20.6; FLOOR_Y = round(-G5_TOP + 0.06, 2)
-for k in range(10):   # across the canyon lane and the insertion, rough end south under the canyon's south wall; flat from z 106 to 251
-    piece("Ground_05", round(134 + 51.5 * k, 1), 143.5, 0, 0, "floors", rot=270, y=FLOOR_Y, role="floor: canyon paving")
-for k, z in enumerate((493.1, 544.6)):   # the proving hall between the tiers (z 467 to 570): rough ends under the west and east stacks; the rows by the doors and the gate went (exposed ramps and a 5 m lip)
-    piece("Ground_05", 799.5, z, 0, 0, "floors", rot=180, y=FLOOR_Y + 0.08, role="floor: proving hall paving")
-    piece("Ground_05", 920.5, z, 0, 0, "floors", rot=0, y=FLOOR_Y + 0.04, role="floor: proving hall paving")
-piece("Ground_05", 750, 708, 0, 0, "floors", rot=90, y=FLOOR_Y, role="floor: north gate apron and street")   # rough end north, past the bridge foot
+# ---- floors (kr0 2026-12-07: "use the floors from the industry asset pack"): the builder cuts the flat, marked windows out of the pack's Ground_05 and paves these
+# rects with them (FoundryFloors.cs); the slag pit keeps its own relief. The round 3 strips (whole Ground_05 pieces with their rough ends buried) are gone.
+FLOORS = {"pave": True, "cell": 36, "rects": [{"x0": 0, "z0": 0, "x1": 1200, "z1": 927}], "skip": [{"x0": 696, "z0": 36, "x1": 920, "z1": 196}],
+          "_doc": "rects: x0 z0 x1 z1 paved on a grid of the cut tiles (36 x 51.5 m); skip: no tile whose centre falls inside"}
 
 # ---- hazards (kr0 2026-12-06: "include hazards"; SoHazard): slag pools that burn whatever stands in them, fuel barrels and hung loads the pilots shoot to hurt
 # enemies, one slag pour across a side lane on a timer. Each is off the Uplink route (checked), near a relay or in the boss's hall.
@@ -595,7 +589,7 @@ spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only
         "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "top_deck": 24, "pit": -15},
         "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
         "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "hazards": HAZARDS,
-        "look": {"kitCladding": KIT_CLADDING, "_doc": "round 4 look trial: clad the halls with Hardlight's Foundry kit (FoundryKitClad.cs); false keeps the pack-textured walls"}, "pieces": pieces}
+        "floors": FLOORS, "look": {"kitCladding": KIT_CLADDING, "_doc": "round 4 look trial: clad the halls with Hardlight's Foundry kit (FoundryKitClad.cs); false keeps the pack-textured walls"}, "pieces": pieces}
 
 # ---------------------------------------------------------------------------------------------------------------------------- check
 # ---------------------------------------------------------------------------------------------------------------------------- enclosure checks
