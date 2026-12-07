@@ -3342,6 +3342,29 @@
       "from": "architect",
       "added": "2026-12-07",
       "status": "open"
+    },
+    {
+      "id": "q-elite-look-2026-12-07",
+      "kind": "question",
+      "title": "Elite look pass: thicker arms, bigger, calmer arms",
+      "ask": "From your report a7cfcb5d. The Riot Captain is now 1.4x a walker (was 1.3x; sim and art one height), his upper arms, forearms and gun forearm are 1.35 to 1.45x thicker with ball-and-socket joints kept seated, and his arms no longer flail: hits jolt them at most every 0.4 s and only a few degrees, the gun stays up through a burst instead of pumping, and they ease slower than the body. Keep, Fix (say what) or Drop.",
+      "options": [
+        "Keep",
+        "Fix (note what)",
+        "Drop"
+      ],
+      "links": [
+        "feedback/human/web/20261207183923-a7cfcb5d/report.md",
+        "art/hardlight/meshes/elite/fit/thicken.py"
+      ],
+      "images": [
+        "art/hardlight/meshes/elite/renders/2026-12-07-arms-compare.jpg",
+        "art/hardlight/meshes/elite/renders/2026-12-07-arms-before.jpg",
+        "art/hardlight/meshes/elite/renders/2026-12-07-arms-after.jpg"
+      ],
+      "from": "art-director",
+      "added": "2026-12-07",
+      "status": "open"
     }
   ]
 }
