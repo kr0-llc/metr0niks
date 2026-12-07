@@ -154,8 +154,9 @@ namespace SailOut.Foundry
             }
             foreach (float z in new[] { 322f, 355f, 390f })
             {
-                Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(r.xMin + e.t + 4.5f, 0f, z), 90f, root, true, n);
-                Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(r.xMax - e.t - 4.5f, 0f, z), 90f, root, true, n);
+                // never in a doorway: the Uplink route comes in through the west door (335-375)
+                if (!e.doors.Any(d => d.side == "w" && z > d.from - 8f && z < d.to + 8f)) Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(r.xMin + e.t + 4.5f, 0f, z), 90f, root, true, n);
+                if (!e.doors.Any(d => d.side == "e" && z > d.from - 8f && z < d.to + 8f)) Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "boiler", new Vector3(r.xMax - e.t - 4.5f, 0f, z), 90f, root, true, n);
             }
             foreach (float x in new[] { 620f, 668f, 770f, 868f })
             {

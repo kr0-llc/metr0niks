@@ -219,6 +219,24 @@ namespace SailOut.Foundry
         }
 
         // every deck: a slab at its height (turned about its centre by ang; holes where a flight climbs through it), columns under it down to the ground every 30 m along both long edges
+        // a ground door of an unturned hall, with 2 m either side and 10 m in front of the wall either way (a gantry column stood in the war works' door to the proving hall)
+        static bool InDoorway(LLayout lay, float x, float z)
+        {
+            foreach (var e in lay.enclosures ?? new LEnclosure[0])
+            {
+                if (Mathf.Abs(e.ang) > 0.01f || e.doors == null) continue;
+                var r = R4(e.rect);
+                foreach (var d in e.doors)
+                {
+                    if (d.y > 0.01f) continue;
+                    bool ns = d.side == "n" || d.side == "s"; float wall = d.side == "n" ? r.yMax : d.side == "s" ? r.yMin : d.side == "e" ? r.xMax : r.xMin;
+                    float along = ns ? x : z, across = ns ? z : x;
+                    if (along > d.from - 2f && along < d.to + 2f && Mathf.Abs(across - wall) < 10f) return true;
+                }
+            }
+            return false;
+        }
+
         static int BuildDecks(LLayout lay, Transform parent, out int columns)
         {
             columns = 0; int n = 0;
@@ -245,7 +263,7 @@ namespace SailOut.Foundry
                     {
                         float s = side * (wid * 0.5f - 0.7f); var local = alongX ? new Vector3(t, 0f, s) : new Vector3(s, 0f, t);
                         var c = centre + rot * local; float h = d.y - DeckThick;
-                        if (h < 1f || holes.Any(ho => ho.Contains(new Vector2(c.x, c.z)))) continue;
+                        if (h < 1f || holes.Any(ho => ho.Contains(new Vector2(c.x, c.z))) || InDoorway(lay, c.x, c.z)) continue;
                         var cg = new GameObject("column"); cg.transform.SetParent(parent); cg.transform.position = new Vector3(c.x, h * 0.5f, c.z);
                         var size = new Vector3(1.2f, h, 1.2f);
                         cg.AddComponent<MeshFilter>().sharedMesh = BoxMesh(cg.transform.position, size, 6f); cg.AddComponent<MeshRenderer>().sharedMaterial = BoxMat("Rail");
