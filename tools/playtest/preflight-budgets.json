@@ -9,8 +9,8 @@
     "why": "Per platform (Mono Linux may differ from the Windows build; preflight.ps1 reads windows, preflight.sh reads linux; --record-hash writes only its own platform, an empty pin is a FAIL until recorded). StateHash at tick 3600 of the seed-4242 solo autopilot raid in the BUILD (e20683a, matched 3 of 3 runs). A change means the build plays differently: fine when sim rules changed on purpose, then re-record with -RecordHash / --record-hash"
   },
   "buildMB": {
-    "max": 750,
-    "why": "unzipped folder; raised 600 -> 750 on 2026-11-21 (4292c106 is 679 MB, zip 410 MB: Foundry Belt kit, op 2 art and garage frame art since the 404 MB 2026-11-18 build). Shrinking textures (5.4 MB uncompressed mech textures, 7 MB garage frame jpgs) is the follow-up, not a release blocker"
+    "max": 1300,
+    "why": "unzipped folder; raised 750 -> 1300 on 2026-12-07 (kr0: \"It's ok to make the game bigger\"; c6223e89a is 1098 MB, zip 563 MB: Bell-E's 4K pack textures for the garage preview, +360 MB, and the droid kit); raised 600 -> 750 on 2026-11-21 (4292c106 is 679 MB, zip 410 MB: Foundry Belt kit, op 2 art and garage frame art since the 404 MB 2026-11-18 build). Shrinking textures (5.4 MB uncompressed mech textures, 7 MB garage frame jpgs) is the follow-up, not a release blocker"
   },
   "bootToTitleS": {
     "max": 15,
