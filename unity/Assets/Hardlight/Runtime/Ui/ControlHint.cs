@@ -21,7 +21,7 @@ namespace Hardlight.Runtime.Ui
             switch (id)
             {
                 case TipId.Move: return Move;
-                case TipId.JumpDash: return !canDash ? Jet : !jetted && !dashed ? JetDash : !jetted ? Jet : Dash;
+                case TipId.JumpDash: return !canDash ? Jet : !jetted && !dashed ? JetDash : !jetted ? Jet : !dashed ? Dash : JetDash;   // GDD-D279: both done, the air dash is left: Space, then Shift in the air
                 case TipId.Fire: return Fire;
                 case TipId.Heavy: return Heavy;
                 case TipId.Netsight: return Netsight;
@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Ui
             switch (id)
             {
                 case TipId.Move: return "MOVE";
-                case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : "DASH";
+                case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : !dashed ? "DASH" : "JETS, THEN DASH IN THE AIR";   // GDD-D279: the air dash
                 case TipId.Fire: return "FIRE";
                 case TipId.Heavy: return "HEAVY · HOLD, LET GO ON THE RING";
                 case TipId.Netsight: return "NETSIGHT VISION";
@@ -79,7 +79,7 @@ namespace Hardlight.Runtime.Ui
             switch (r.TutStage)
             {
                 case TutStep.Move: return TipId.Move;
-                case TutStep.JetDash: return r.TutJetDone && r.TutDashDone ? (TipId?)null : TipId.JumpDash;
+                case TutStep.JetDash: return r.TutJetDone && r.TutDashDone && (r.TutAirDashDone || !r.TutWantsAirDash) ? (TipId?)null : TipId.JumpDash;
                 case TutStep.Shoot: return TipId.Fire;
                 case TutStep.Heavy: return TipId.Heavy;
             }

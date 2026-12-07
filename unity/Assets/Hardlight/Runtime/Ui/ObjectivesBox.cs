@@ -149,6 +149,7 @@ namespace Hardlight.Runtime.Ui
                 case TutStep.JetDash:   // kr0 report db45382b: the two verbs as rows, each struck once done; the key stays on the key pill
                     Add(into, r.TutJetDone ? RowKind.Done : RowKind.Current, ObjectiveStrip.TutJet, DoneWord);
                     Add(into, r.TutDashDone ? RowKind.Done : RowKind.Current, ObjectiveStrip.TutDash, DoneWord);
+                    if (r.TutWantsAirDash) Add(into, r.TutAirDashDone ? RowKind.Done : RowKind.Current, ObjectiveStrip.TutAirDash, DoneWord);   // GDD-D279: a dash while airborne
                     break;
                 case TutStep.Shoot: Add(into, RowKind.Current, ObjectiveStrip.TutShoot, ObjectiveStrip.Readout(r), DoneWord); break;
                 case TutStep.Heavy: Add(into, RowKind.Current, ObjectiveStrip.TutLine(r) ?? ObjectiveStrip.TutHeavy, DoneWord); break;

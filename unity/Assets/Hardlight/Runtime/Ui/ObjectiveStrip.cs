@@ -37,7 +37,7 @@ namespace Hardlight.Runtime.Ui
             GetReady = "GET READY";
         // GDD-D213, kr0 2026-12-02 (desk 608bd4da, 7dede434): First Light's card is a quest line, two or three words, no key names
         // (the small icon hint names the key only when the pilot stalls, GDD-D245)
-        public const string TutMove = "MOVE TO POINT", TutJetDash = "JUMP AND DASH", TutJet = "JUMP", TutDash = "DASH",
+        public const string TutMove = "MOVE TO POINT", TutJetDash = "JUMP AND DASH", TutJet = "JUMP", TutDash = "DASH", TutAirDash = "AIR DASH",
             TutShoot = "SHOOT THE DRONES", TutHeavy = "LAND THE HEAVY", TutCut = "CUT THE WALKER", TutBox = "SPLICE THE BOX";
         // P2 (GF-1, DP-9): HEAVY's line waits for the walker to land; GF-3: the box's line comes BoxDelay after the HEAVY pass (PERFECT's read)
         public const string WalkerIncoming = "WALKER INCOMING";
@@ -207,7 +207,7 @@ namespace Hardlight.Runtime.Ui
             {
                 switch (r.TutStage)
                 {
-                    case TutStep.JetDash: o.Kind = ReadoutKind.Pips; o.Count = 2; o.Lit = (r.TutJetDone ? 1 : 0) + (r.TutDashDone ? 1 : 0); break;
+                    case TutStep.JetDash: o.Kind = ReadoutKind.Pips; o.Count = r.TutWantsAirDash ? 3 : 2; o.Lit = (r.TutJetDone ? 1 : 0) + (r.TutDashDone ? 1 : 0) + (r.TutAirDashDone ? 1 : 0); break;   // GDD-D279: the air dash is the third pip
                     case TutStep.Shoot: o.Kind = ReadoutKind.Pips; o.Count = TutTune.Drones; o.Lit = Mathf.Min(o.Count, r.TutDronesDown); break;
                     case TutStep.Box: o.Kind = ReadoutKind.Bar; o.Part = r.TutBoxHold; break;
                 }
