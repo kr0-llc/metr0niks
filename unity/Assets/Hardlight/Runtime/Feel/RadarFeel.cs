@@ -46,8 +46,8 @@ namespace Hardlight.Runtime.Feel
         public static float PingAlphaAt(float age)
         {
             float run = Sim.HlTune.PingWaveTime;
-            if (age < 0f || age >= run + PingLinger) return 0f;
-            return age <= run ? PingAlpha * (1f - 0.35f * age / run) : PingAlpha * 0.65f * (1f - (age - run) / PingLinger);
+            if (age < 0f || age >= PingLife) return 0f;   // one end-of-life sum (PingLife), so the fade never leaves a float crumb at its end
+            return age <= run ? PingAlpha * (1f - 0.35f * age / run) : PingAlpha * 0.65f * Clamp01(1f - (age - run) / PingLinger);
         }
         public static float PingGrow(float age, bool reduced) => reduced ? 1f : Clamp01(age / Sim.HlTune.PingWaveTime);
 
