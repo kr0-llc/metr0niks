@@ -38,7 +38,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void FlatKit_ParsesIsTheFlatFamilyAndTheSettingsRowOffersFlatAndFlatKit()
+        public void FlatKit_ParsesIsTheFlatFamilyAndTheSettingsDropdownOffersEveryLook()
         {
             var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
             bool had = PlayerPrefs.HasKey(Hardlight.Runtime.Dressing.LookProfile.ShaderKey); int old = PlayerPrefs.GetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, -1);
@@ -55,13 +55,13 @@ namespace Hardlight.Tests
                 Assert.That(HlLook.FlatGlobal(Hardlight.Runtime.Dressing.LookProfile.Flat, 2f, 0.55f, 0f).x, Is.EqualTo(1f));
                 var seen = new System.Collections.Generic.List<Hardlight.Runtime.Dressing.ShaderLook>();
                 var l = Hardlight.Runtime.Dressing.LookProfile.MenuLooks[0];
-                for (int i = 0; i < 2; i++) { seen.Add(l); l = Hardlight.Runtime.Dressing.LookProfile.NextMenuLook(l); }
-                Assert.That(l, Is.EqualTo(Hardlight.Runtime.Dressing.LookProfile.MenuLooks[0]), "two steps come back round");
-                CollectionAssert.AreEqual(new[] { "Flat", "Flat Kit" }, Hardlight.Runtime.Dressing.LookProfile.MenuNames);
+                for (int i = 0; i < 7; i++) { seen.Add(l); l = Hardlight.Runtime.Dressing.LookProfile.NextMenuLook(l); }
+                Assert.That(l, Is.EqualTo(Hardlight.Runtime.Dressing.LookProfile.MenuLooks[0]), "seven steps come back round");
+                CollectionAssert.AreEqual(new[] { "Flat", "Flat Kit", "Soft cel", "Ink", "Cel", "Cel all", "Plain" }, Hardlight.Runtime.Dressing.LookProfile.MenuNames);
                 Hardlight.Runtime.Dressing.LookProfile.Saved = Hardlight.Runtime.Dressing.ShaderLook.FlatKit;
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.FlatKit)); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Shader, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.FlatKit));
-                PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, (int)Hardlight.Runtime.Dressing.ShaderLook.Ink);
-                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "a look the menu no longer offers is the default");
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Menu.Length, Is.EqualTo(10)); Assert.That(Hardlight.Runtime.Dressing.LookProfile.Menu[0].Look, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "FLAT heads the dropdown");
+                foreach (var m in Hardlight.Runtime.Dressing.LookProfile.Menu) Assert.That(System.Array.IndexOf(Hardlight.Runtime.Dressing.LookProfile.MenuLooks, m.Look), Is.GreaterThanOrEqualTo(0), m.Look.ToString());
                 PlayerPrefs.SetInt(Hardlight.Runtime.Dressing.LookProfile.ShaderKey, 99);
                 Assert.That(Hardlight.Runtime.Dressing.LookProfile.Saved, Is.EqualTo(Hardlight.Runtime.Dressing.ShaderLook.Flat), "an odd saved value is the default, FLAT");
             }

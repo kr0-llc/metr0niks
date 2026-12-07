@@ -194,8 +194,28 @@ namespace Hardlight.Runtime.Dressing
         /// The Flat Kit look is on and the pack is in this build: HlFlatKitSwap swaps the materials and our ink lines are off.
         public static bool FlatKit => Shader == ShaderLook.FlatKit && HlFlatKitSwap.Available;
         /// The Settings Display "Shader" row cycles these, in this order (plain English).
-        public static readonly ShaderLook[] MenuLooks = { ShaderLook.Flat, ShaderLook.FlatKit };
-        public static readonly string[] MenuNames = { "Flat", "Flat Kit" };
+        public static readonly ShaderLook[] MenuLooks = { ShaderLook.Flat, ShaderLook.FlatKit, ShaderLook.SoftCel, ShaderLook.Ink, ShaderLook.Cel, ShaderLook.CelAll, ShaderLook.Plain };
+        public static readonly string[] MenuNames = { "Flat", "Flat Kit", "Soft cel", "Ink", "Cel", "Cel all", "Plain" };
+        /// The Settings Display "Shader" dropdown (kr0 2026-12-06: "choices like a drop down for multiple looks"): every look, the Flat Kit
+        /// one once per style. Entry i is worded by the Loc key "set.look" + i. FLAT, the default, is first.
+        public static readonly (ShaderLook Look, FlatKitStyle Style)[] Menu =
+        {
+            (ShaderLook.Flat, FlatKitStyle.CleanInk), (ShaderLook.FlatKit, FlatKitStyle.CleanInk), (ShaderLook.FlatKit, FlatKitStyle.Bold),
+            (ShaderLook.FlatKit, FlatKitStyle.TwoBand), (ShaderLook.FlatKit, FlatKitStyle.Comic), (ShaderLook.SoftCel, FlatKitStyle.CleanInk),
+            (ShaderLook.Ink, FlatKitStyle.CleanInk), (ShaderLook.Cel, FlatKitStyle.CleanInk), (ShaderLook.CelAll, FlatKitStyle.CleanInk), (ShaderLook.Plain, FlatKitStyle.CleanInk),
+        };
+        /// The dropdown entry of the look now on (the style counts only for Flat Kit); 0 (FLAT) when nothing matches.
+        public static int MenuIndex
+        {
+            get { for (int i = 0; i < Menu.Length; i++) if (Menu[i].Look == Shader && (Shader != ShaderLook.FlatKit || Menu[i].Style == Style)) return i; return 0; }
+        }
+        /// Picks dropdown entry i: saves the look (and the Flat Kit style) on this device and applies it at once.
+        public static void PickMenu(int i)
+        {
+            if (i < 0 || i >= Menu.Length) i = 0;
+            if (Menu[i].Look == ShaderLook.FlatKit) SavedStyle = Menu[i].Style;
+            Saved = Menu[i].Look;
+        }
         /// The saved pick (PlayerPrefs ShaderKey); the default when nothing or something odd is saved.
         public static ShaderLook Saved
         {
