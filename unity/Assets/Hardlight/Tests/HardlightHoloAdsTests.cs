@@ -16,7 +16,7 @@ namespace Hardlight.Tests
         static District district;
         static District D => district ??= new District(4, new List<HlEvent>());
 
-        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
+        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; if (!NeonAdKit.Whole(NeonAdKit.TryLoad())) NeonAdKit.MarkLoggedForTests(); }   // no baked kit on this runner: the planner logs its one missing-kit error and draws plain frames
         [TearDown] public void Down() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
 
         [Test]
