@@ -65,6 +65,21 @@ namespace SailOut.EditorTools
             EditorApplication.EnterPlaymode();
         }
 
+        // Q1 2026-12-07: every renderer's materials are there and compile (a null or error-shader material draws pink); "name (slot)" for each one that is not
+        public static List<string> MaterialAudit(IEnumerable<Renderer> renderers)
+        {
+            var bad = new List<string>();
+            foreach (var r in renderers)
+            {
+                if (!r) continue; var ms = r.sharedMaterials;
+                if (ms.Length == 0 && !(r is ParticleSystemRenderer)) continue;
+                if (r is ParticleSystemRenderer && ms.Length == 0) { bad.Add(r.name + " (no material)"); continue; }
+                for (int i = 0; i < ms.Length; i++)
+                    if (!ms[i] || !ms[i].shader || ms[i].shader.name == "Hidden/InternalErrorShader" || !ms[i].shader.isSupported) bad.Add($"{r.name} ({i})");
+            }
+            return bad;
+        }
+
         public static string Status() => File.Exists(LogPath) ? File.ReadAllText(LogPath) : "no log";
 
         static void Tick()
@@ -412,6 +427,9 @@ namespace SailOut.EditorTools
                 var byKind = new Dictionary<SoHazard.Kind, SoHazard>();
                 foreach (var hz in SoHazard.All) if (hz && !byKind.ContainsKey(hz.Type)) byKind[hz.Type] = hz;
                 Log($"HAZARDS: {SoHazard.All.Count} in the map ({string.Join(", ", byKind.Keys)})");
+                var badMats = MaterialAudit(UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));   // Q1: pink sparks
+                Log(badMats.Count == 0 ? "MATERIALS ok: no renderer with a null or broken material" : $"MATERIALS: {badMats.Count} broken: {string.Join(", ", badMats.Take(10))}");
+                if (badMats.Count > 0) { Finish(false, badMats.Count + " renderers with a null or broken material, first " + badMats[0]); yield break; }
                 foreach (var k in new[] { SoHazard.Kind.Slag, SoHazard.Kind.Burst, SoHazard.Kind.Drop, SoHazard.Kind.Pour })
                     if (!byKind.ContainsKey(k)) { Finish(false, "no " + k + " hazard in the map"); yield break; }
                 foreach (var k in new[] { SoHazard.Kind.Burst, SoHazard.Kind.Drop })

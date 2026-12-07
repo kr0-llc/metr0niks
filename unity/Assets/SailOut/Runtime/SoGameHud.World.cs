@@ -56,6 +56,8 @@ namespace SailOut
         {
             var mech = mis.Mech;
             Goals();
+            KeepOut();
+            edges.Clear(); labels.Clear();
             foreach (var g in goals)
             {
                 float dist = mech ? Vector3.Distance(mech.transform.position, g.At) : 0f;
@@ -65,10 +67,9 @@ namespace SailOut
                 if (on)
                 {
                     if (mis.PhaseName == "Charging") continue;   // the zone's own ring marks it
-                    SoHudDraw.Shout(new Rect(at.x - 220f, at.y - 34f, 440f, 34f), g.Name, 33, g.Col);
-                    SoHudDraw.Shout(new Rect(at.x - 120f, at.y - 4f, 240f, 30f), d, 28);
+                    labels.Add(new Edge { At = at, Name = g.Name, Dist = d, Col = g.Col, Goal = true });
                 }
-                else EdgeArrow(at, dir, g.Name, d, g.Col, true);
+                else edges.Add(new Edge { At = at, Dir = dir, Name = g.Name, Dist = d, Col = g.Col, Goal = true });
             }
 
             // shooters off screen
@@ -76,10 +77,94 @@ namespace SailOut
             {
                 bool on = EdgePoint(s.From + Vector3.up * 2f, out var at, out var dir);
                 if (on) continue;
-                EdgeArrow(at, dir, "SHOOTER", null, SoHudDraw.State, false);
+                edges.Add(new Edge { At = at, Dir = dir, Name = "SHOOTER", Dist = null, Col = SoHudDraw.State, Goal = false });
             }
+            PlaceEdges();
+            foreach (var l in labels)
+            {
+                SoHudDraw.Shout(new Rect(l.At.x - 220f, l.At.y - 34f, 440f, 34f), l.Name, 33, l.Col);
+                SoHudDraw.Shout(new Rect(l.At.x - 120f, l.At.y - 4f, 240f, 30f), l.Dist, 28);
+            }
+            foreach (var e in edges) EdgeArrow(e.At, e.Dir, e.Name, e.Dist, e.Col, e.Goal);
 
             HoldCap();
+        }
+
+        // Q4 (QA 2026-12-07, SailOut Foundry): off-screen markers clamped onto one spot and over the ARMOUR and ROCKETS bars ("UPLINK · LOCKED" on
+        // "RELAY WAR WORKS FLOOR", two relays drawn on each other read as a doubled "RRELAY ..."). As Hardlight's HudKeepOut: each marker's footprint
+        // (arrow and label) is pushed out of the HUD panels, then markers are placed in a stable order (goals first, in mission order) and each one
+        // that lands on a panel or a placed one slides along its screen edge toward the middle until it is clear.
+        struct Edge { public Vector2 At, Dir; public string Name, Dist; public Color Col; public bool Goal; }
+        readonly List<Edge> edges = new List<Edge>(), labels = new List<Edge>();   // labels: goals on screen, a name over a distance at the beam
+        readonly List<Rect> keepOut = new List<Rect>(), placed = new List<Rect>();
+        float barsBottom = 140f, stripBottom = 90f;
+        public static string LastEdges = "";   // the last frame's placed edge markers (SoUplinkCheck and the dev console read it)
+
+        void KeepOut()
+        {
+            keepOut.Clear();
+            keepOut.Add(new Rect(0f, 0f, 36f + 486f + 190f, barsBottom + 12f));                       // ARMOUR, ROCKETS or HEAT, OVERCLOCK (top left)
+            keepOut.Add(new Rect(sw * 0.5f - 530f, 0f, 1060f, stripBottom + 12f));                   // the objective strip and the boss bar (top centre)
+            keepOut.Add(new Rect(sw - 440f, 0f, 440f, 100f));                                       // scrap (top right)
+            float rr = RadarR + 20f; var rc = new Vector2(sw - 36f - RadarR - 4f, 1080f - 36f - RadarR - 4f);
+            keepOut.Add(new Rect(rc.x - rr, rc.y - rr, rr * 2f + 40f, rr * 2f + 40f));                 // the radar (bottom right)
+        }
+
+        // the screen box an edge marker covers: its arrow and its label (as EdgeArrow lays them out)
+        static Rect Foot(Vector2 at, Vector2 dir, bool hasDist)
+        {
+            bool horiz = Mathf.Abs(dir.x) > 0.55f; const float w = 260f; float h = hasDist ? 64f : 40f;
+            if (horiz)
+            {
+                float x0 = dir.x > 0 ? at.x - w - 34f - 26f : at.x - 26f;
+                return new Rect(x0, at.y - Mathf.Max(h * 0.5f, 28f), w + 60f, Mathf.Max(h, 56f));
+            }
+            float y0 = dir.y > 0 ? at.y - 58f - h * 0.5f - 6f : at.y - 26f;
+            return new Rect(at.x - w * 0.5f, y0, w, h + 58f);
+        }
+
+        // a goal's on-screen label: the name over the distance, centred on the beam point
+        static Rect LabelFoot(Vector2 at) => new Rect(at.x - 170f, at.y - 36f, 340f, 64f);
+
+        void PlaceEdges()
+        {
+            placed.Clear();
+            // on-screen labels first, at their beams: one that lands on a panel or another label climbs (drops under a top panel) until it is clear
+            for (int i = 0; i < labels.Count; i++)
+            {
+                var l = labels[i]; var at = l.At;
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    var f = LabelFoot(at); Rect? hitR = null;
+                    foreach (var k in keepOut) if (f.Overlaps(k)) { hitR = k; break; }
+                    if (hitR.HasValue && hitR.Value.center.y < 540f) { at.y = hitR.Value.yMax + 38f; continue; }   // under a top panel
+                    bool hit = hitR.HasValue; if (!hit) foreach (var p in placed) if (f.Overlaps(p)) { hit = true; break; }
+                    if (!hit) break;
+                    at.y -= 26f; if (at.y < 60f) { at.y = 60f; at.x += 30f; }
+                }
+                placed.Add(LabelFoot(at)); l.At = at; labels[i] = l;
+            }
+            for (int i = 0; i < edges.Count; i++)
+            {
+                var e = edges[i]; bool horiz = Mathf.Abs(e.Dir.x) > 0.55f; bool dist = e.Dist != null;
+                // slide along the edge toward its middle (out of the corner panels): down a side edge from the upper half, up from the lower; along the top and bottom inward
+                Vector2 step = horiz ? new Vector2(0f, e.At.y > 540f ? -1f : 1f) : new Vector2(e.At.x > sw * 0.5f ? -1f : 1f, 0f);
+                var at = e.At;
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    var f = Foot(at, e.Dir, dist); bool hit = false;
+                    foreach (var k in keepOut) if (f.Overlaps(k)) { hit = true; break; }
+                    if (!hit) foreach (var p in placed) if (f.Overlaps(p)) { hit = true; break; }
+                    if (!hit) break;
+                    at += step * 24f;
+                    at.x = Mathf.Clamp(at.x, 70f, sw - 70f); at.y = Mathf.Clamp(at.y, 90f, 990f);
+                }
+                placed.Add(Foot(at, e.Dir, dist)); e.At = at; edges[i] = e;
+            }
+            var sb = new System.Text.StringBuilder(); sb.Append("sw " + sw.ToString("0") + ": ");
+            foreach (var e in edges) sb.Append(e.Name + " at " + e.At.ToString("0") + " dir " + e.Dir.ToString("0.00") + "; ");
+            foreach (var l in labels) sb.Append(l.Name + " label at " + l.At.ToString("0") + "; ");
+            LastEdges = sb.ToString();
         }
 
         void EdgeArrow(Vector2 at, Vector2 dir, string name, string dist, Color col, bool goal)

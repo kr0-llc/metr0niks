@@ -181,7 +181,7 @@ namespace SailOut
             if (!taken && !failed)
             {
                 Bars();
-                float yb = Strip();
+                float yb = Strip(); stripBottom = yb;
                 Scrap();
                 World();
                 Cursor();
@@ -229,6 +229,7 @@ namespace SailOut
                 Row(x, y, arty ? "ARTILLERY" : "ROCKETS", 1f - Mathf.Clamp01(left / Mathf.Max(0.01f, total)), left > 0f ? SoHudDraw.Heat : SoHudDraw.Cyan, left > 0f ? left.ToString("0.0") : "RDY");
                 y += 54f;
             }
+            barsBottom = y + (SoOverdrive.On ? 54f : 0f);   // Q4: the edge markers keep out of the bars
             if (SoOverdrive.On)
             {
                 string t = Mathf.CeilToInt(SoOverdrive.Left) + " S";

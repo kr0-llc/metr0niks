@@ -36,7 +36,7 @@ namespace SailOut.Foundry
             if (kitMat) return kitMat;
             kitMat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Fv2_kit_trim" };
             kitMat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(KitAtlas)); kitMat.SetColor("_BaseColor", new Color(0.5f, 0.47f, 0.44f)); kitMat.SetFloat("_Smoothness", 0.22f); kitMat.SetFloat("_Metallic", 0.35f);   // gunmetal: the atlas was painted for the ink shader and reads pale and clean under URP Lit
-            AssetDatabase.CreateAsset(kitMat, MatDir + "/Fv2_kit_trim.mat"); return kitMat;
+            kitMat = SaveMat(kitMat, MatDir + "/Fv2_kit_trim.mat"); return kitMat;
         }
 
         // One wall face of kit bays. `start` is the face's left end on the wall plane at the floor, `out` the way the face looks (into the room for an inner face);
