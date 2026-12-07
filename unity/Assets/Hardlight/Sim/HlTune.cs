@@ -203,8 +203,8 @@ namespace Hardlight.Sim
         public const float NaniteDelay = 3f, NaniteRate = 2f, NaniteCue = 1f;   // NaniteCue: seconds of repair per NaniteRepair event
 
         // ---- the extraction point (GDD-D101): distances; the rule values (times, caps) are in RulesProfile
-        public const float ZoneRadius = 55f;       // the zone at full size: a ring of 55 m around the terminal (= RaidGen.ExtractR; GDD-D122, kr0 2026-11-16 "a bit bigger"; 45 from 2026-11-14, 30, 16 and 12 before)
-        public const float ZoneGrowTime = 8f;      // GDD-D103, D122, D173: the zone grows out of the terminal from 0 to ZoneRadius over 8 s after the activation (6.9 m/s at the rim; 11 s before), full the tick the Juggernaut lands (BossLandDelay)
+        public const float ZoneRadius = 70f;       // the zone at full size: a ring of 70 m around the terminal (= RaidGen.ExtractR; GDD-D282, kr0 2026-12-07 "even bigger"; 55 from 2026-11-16 (GDD-D122), 45, 30, 16 and 12 before). A district whose pad is smaller keeps its own (Raid.ZoneFull: the Foundry 55)
+        public const float ZoneGrowTime = 8f;      // GDD-D103, D122, D173: the zone grows out of the terminal from 0 to ZoneRadius over 8 s after the activation (8.75 m/s at the rim for 70 m; 11 s before), full the tick the Juggernaut lands (BossLandDelay)
         public const float NightTime = 45f;        // GDD-D111 look: the district dims from day to night over this many seconds from the activation (Raid.NightBlend); a view value, no rule reads it
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
@@ -213,8 +213,8 @@ namespace Hardlight.Sim
         public const float TerminalLineY = 2f;     // GDD-D207: the console's point above the terminal's floor; the holder needs a clear line from its chest or head to it
         public const float TerminalReachUp = 8f;   // ... standing within 8 m above or below the terminal's floor, or in the air over it up to ZoneAirCeiling (a jump keeps the hold going)
         public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
-        public const float TrickleLo = 80f, TrickleHi = 120f;  // the charge trickle lands 80 to 120 m from the terminal, well outside the zone (GDD-D103, D122; 70 to 110 for the 45 m zone, 30 to 60 before)
-        public const float AroundLo = ZoneRadius + 20f, AroundHi = 110f;   // the rest of wave 5 lands 75 to 110 m around the terminal, 20 m past the full zone (GDD-D103, D122; 60 to 105 for the 45 m zone, 45 to 90 for 30)
+        public const float TrickleLo = ZoneRadius + 25f, TrickleHi = 135f;  // the charge trickle lands 95 to 135 m from the terminal, 25 m outside the zone (GDD-D103, D280; 80 to 120 for the 55 m zone, 70 to 110 for 45, 30 to 60 before)
+        public const float AroundLo = ZoneRadius + 20f, AroundHi = 125f;   // the rest of wave 5 lands 90 to 125 m around the terminal, 20 m past the full zone (GDD-D103, D280; 75 to 110 for the 55 m zone, 60 to 105 for 45, 45 to 90 for 30)
         public const float OutsideWiden = 2f;      // no node in a band: the band's far edge widens x2 once (never its near edge, so a drop never lands in the zone)
         public const float AroundFloor = 8f;                   // ... on nodes within 8 m of the point's floor height (the podium, not a roof)
         public const int TrailLo = 3, TrailHi = 5;             // scrap cubes per Route waypoint on the trail to the point

@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D282.
+Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D283.
 
 ## Goal
 

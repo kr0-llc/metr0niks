@@ -102,13 +102,13 @@ namespace Hardlight.Gen
         // the numbers stay because the nav (HlTune.NavClear, NavFoot) is sized for the 5 x 5, 7 to 8 cell walker and Bulwark (NavRules), and Clear is also a
         // generation input (glass at PodY + Clear), so changing it moves every district hash.
         public const int Clear = 11, Foot = 2, MaxDrop = 6;
-        public const int ExtractR = 55;              // the extraction zone's full radius (GDD-D122, kr0 2026-11-16 "a bit bigger"; 45 from 2026-11-14, 30, 16 and 12 before). Equals HlTune.ZoneRadius (a test)
-        public static readonly int[] ExtractRFallbacks = { 55, 50, 45 };   // EX-7: the first radius whose clear disc fits the podium; never under 45, and none fires at L 480
+        public const int ExtractR = 70;              // the extraction zone's full radius (GDD-D282, kr0 2026-12-07 "even bigger"; 55 from 2026-11-16, 45, 30, 16 and 12 before). Equals HlTune.ZoneRadius (a test)
+        public static readonly int[] ExtractRFallbacks = { 70, 62, 55 };   // EX-7: the first radius (+ 8 m) that fits the podium; never under 55, and none fires on the Undercity (T 157 m east of PodX, 250 m from a z edge)
         public const int TerminalPadR = 5;           // GDD-D103: the zone grows out of the uplink terminal, so no ring is painted; a 5 m ring marks the terminal's pad
         // The uplink area (GDD-D121; design/city-planning.md section 11), in metres from the terminal T.
         public const int PodiumStrip = 62;           // Undercity look S6: no podium tower on an authored map within 64 m of the west wall (a bare slab strip 62 m deep from x PodX + 2), for the State fortress
         public const int TerminalFromEast = 96;      // T stands at x = L - 96, z = D / 2 plus or minus 8
-        public const int ClearR = ExtractR + 8;      // the clear disc: bare podium floor, nothing above it (63 m)
+        public const int ClearR = 63;                // the clear disc: bare podium floor, nothing above it (63 m: the 55 m zone + 8). GDD-D282 grew the zone to 70 m and kept this disc and the band: the zone's rim now takes in the band's first breakables, cover inside the hold
         public const int BandR = 90;                 // the edge band, ClearR to BandR: breakables, the station's west edge, two canopies; buildings stand past it
         public const int GapW = 16;                  // the radial gaps through the band (6 or more, 12 m or more apart)
         public const int PropGap = 9;                // clear metres between two breakables: the boss's gap (section 10); section 11's 12 m does not fit 31 props in the band
