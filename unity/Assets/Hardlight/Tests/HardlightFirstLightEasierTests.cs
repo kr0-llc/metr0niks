@@ -134,14 +134,14 @@ namespace Hardlight.Tests
             var easy = Lib(true, 5); easy.DevLibJump(3); var hard = Lib(false, 5); hard.DevLibJump(3);
             var counts = new Dictionary<int, int>();
             foreach (var q in hard.Queue) counts[q & 0x3F] = counts.TryGetValue(q & 0x3F, out int c) ? c + 1 : 1;
-            // the Elite (code 2) keeps its count; GDD-D280: the drones (code 0) are halved, the tick pack (code 4) lands FlTune.Wave3TickPacks times
+            // the Elite (code 2) keeps its count; GDD-D281: the drones (code 0) are halved, the tick pack (code 4) lands FlTune.Wave3TickPacks times
             int expect = 0; foreach (var kv in counts) expect += kv.Key == 2 ? kv.Value : kv.Key == 0 ? HlTune.LibCount(kv.Value) / 2 : kv.Key == 4 ? HlTune.LibCount(kv.Value) * FlTune.Wave3TickPacks : HlTune.LibCount(kv.Value);
             Assert.AreEqual(expect, easy.WaveQuota);
             Assert.AreEqual(4, easy.Queue[0], "wave 3 opens with its tick pack");
             Assert.AreEqual(3, HlTune.LibCount(4)); Assert.AreEqual(1, HlTune.LibCount(1));
         }
 
-        // GDD-D280 (kr0 2026-12-07, report 026e424a): First Light's wave 3 lands its tick pack again, spaced FlTune.Wave3PackGap apart, with half the drones
+        // GDD-D281 (kr0 2026-12-07, report 026e424a): First Light's wave 3 lands its tick pack again, spaced FlTune.Wave3PackGap apart, with half the drones
         [Test] public void FirstLight_Wave3_LandsSpacedTickPacks_AndHalfItsDrones()
         {
             var r = Lib(true); r.DevLibJump(3); r.Events.Clear();

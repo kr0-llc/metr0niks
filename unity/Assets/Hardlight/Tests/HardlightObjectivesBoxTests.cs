@@ -172,7 +172,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void FirstLight_JumpDashAndAirDash_AreThreeRows_EachStruckOnceDone()   // kr0 report db45382b; GDD-D279 adds AIR DASH
+        public void FirstLight_JumpDashAndAirDash_AreThreeRows_EachStruckOnceDone()   // kr0 report db45382b; GDD-D280 adds AIR DASH
         {
             var r = Training(TutStep.JetDash);
             var rows = Rows(r);
@@ -299,7 +299,7 @@ namespace Hardlight.Tests
             {
                 rig.Tick();
                 var box = rig.Hud.Objectives;
-                Assert.AreEqual(3, box.RowCount); Assert.AreEqual(ObjectiveStrip.TutJet + "|" + ObjectiveStrip.TutDash + "|" + ObjectiveStrip.TutAirDash, box.RowsKey);   // GDD-D279
+                Assert.AreEqual(3, box.RowCount); Assert.AreEqual(ObjectiveStrip.TutJet + "|" + ObjectiveStrip.TutDash + "|" + ObjectiveStrip.TutAirDash, box.RowsKey);   // GDD-D280
                 int serial = box.DoneSerial;
                 var p = r.Mechs[0];
                 r.Step(new[] { PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Jet) }); r.Events.Clear();

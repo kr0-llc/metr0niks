@@ -29,7 +29,7 @@ namespace Hardlight.Tests
                     if (verbAt < 0) verbAt = r.Tick;
                     int k = r.Tick - verbAt;
                     byte b = !r.TutJetDone && k % 30 == 0 ? PilotInput.Jet : r.TutJetDone && !r.TutDashDone && p.Grounded && k % 30 == 15 ? PilotInput.Dash : (byte)0;
-                    if (r.TutJetDone && r.TutDashDone && !r.TutAirDashDone)   // GDD-D279: then jets and a dash in the air
+                    if (r.TutJetDone && r.TutDashDone && !r.TutAirDashDone)   // GDD-D280: then jets and a dash in the air
                         b = p.Grounded && k % 60 == 30 ? PilotInput.Jet : !p.Grounded && k % 60 == 40 ? PilotInput.Dash : (byte)0;
                     return PilotInput.Make(0f, 0f, p.X + 40f, ex, p.Z, b);
                 }
@@ -173,7 +173,7 @@ namespace Hardlight.Tests
             Run(r, 3f);   // land
             r.Step(new[] { Press(r, PilotInput.Dash) }); r.Events.Clear();
             Assert.IsTrue(r.TutDashDone); Assert.IsFalse(r.TutAirDashDone, "a ground dash is not the air dash");
-            Assert.AreEqual(TutStep.JetDash, r.TutStage, "GDD-D279: the air dash is still owed");
+            Assert.AreEqual(TutStep.JetDash, r.TutStage, "GDD-D280: the air dash is still owed");
             Run(r, 3f);
             r.Step(new[] { Press(r, PilotInput.Jet) }); r.Events.Clear();
             Run(r, 0.15f);

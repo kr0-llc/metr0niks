@@ -89,7 +89,7 @@ namespace Hardlight.Sim
         /// <summary>Seconds until the called wave lands (0 when none is called): the incoming tell.</summary>
         public float LibIncomingT => LibNext > 0 && LibCallAt >= 0 ? Math.Max(0, LibCallAt - Tick) * FixedClock.Dt : 0f;
         /// <summary>A Liberation that extracted LIBERATED: the op's Crackdown meter goes back to 0 (Campaign.EndCrack's reset, GDD-D208 EX-5/GF-5).</summary>
-        /// <summary>GDD-D280: First Light wave 3's tick packs still to land, their size and code, and the wave time (WaveT) the next lands at.</summary>
+        /// <summary>GDD-D281: First Light wave 3's tick packs still to land, their size and code, and the wave time (WaveT) the next lands at.</summary>
         public int FlPacksLeft { get; private set; }
         int FlPackSize; byte FlPackCode; float FlPackAt;
         public bool CrackdownResets => Spec.Kind == RaidKind.Liberation && Liberated && State == RaidState.Extracted;
@@ -247,7 +247,7 @@ namespace Hardlight.Sim
                 foreach (var e in Enemies) if (isWaveUnit(e)) e.Spill = true;
                 alive = 0;
             }
-            if (FlPacksLeft > 0 && WaveT >= FlPackAt)   // GDD-D280: the next spaced tick pack joins the drop list
+            if (FlPacksLeft > 0 && WaveT >= FlPackAt)   // GDD-D281: the next spaced tick pack joins the drop list
             {
                 FlPacksLeft--; FlPackAt += FlTune.Wave3PackGap; TailT = 0;
                 if (Queue.Count == 0) SpawnT = 0;
@@ -450,7 +450,7 @@ namespace Hardlight.Sim
             h.U(0x1B3AUL); h.F(LibX); h.F(LibY); h.F(LibZ); h.F(LibR); h.F(LibFill); h.U((ulong)LibWavesEnded); h.B(Liberated); h.B(LibStarted);
             h.U((ulong)LibNext); h.U((ulong)(LibCallAt + 1)); h.U((ulong)(LibSector + 1)); h.U((ulong)(libLast + 1)); h.U((ulong)libSegShown); h.B(libContested); h.U((ulong)LibBounty);
             foreach (var e in Enemies) if (e.LibIn > 0) { h.U((ulong)e.Id); h.F(e.LibIn); }
-            if (FlPacksLeft > 0) { h.U(0x1BF7UL); h.U((ulong)FlPacksLeft); h.U((ulong)FlPackSize); h.U(FlPackCode); h.F(FlPackAt); }   // GDD-D280
+            if (FlPacksLeft > 0) { h.U(0x1BF7UL); h.U((ulong)FlPacksLeft); h.U((ulong)FlPackSize); h.U(FlPackCode); h.F(FlPackAt); }   // GDD-D281
             if (LibCamsBroken > 0 || libCamsAsked)   // GDD-D214: hashed once a camera falls or the bar waits on one, so a run that breaks none hashes as before
             {
                 h.U(0x1BCAUL); h.B(libCamsAsked); h.U((ulong)libCamPatrolMask);

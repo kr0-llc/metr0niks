@@ -62,9 +62,9 @@ namespace Hardlight.Sim
         public int TutHint { get; private set; }
         public bool TutJetDone { get; private set; }
         public bool TutDashDone { get; private set; }
-        /// <summary>GDD-D279 (kr0 2026-12-07, report c503f6eb): JET AND DASH also wants one air dash, a dash while airborne (a ground dash never counts).</summary>
+        /// <summary>GDD-D280 (kr0 2026-12-07, report c503f6eb): JET AND DASH also wants one air dash, a dash while airborne (a ground dash never counts).</summary>
         public bool TutAirDashDone { get; private set; }
-        /// <summary>GDD-D279: this raid's JET AND DASH asks for the air dash (the rules have it).</summary>
+        /// <summary>GDD-D280: this raid's JET AND DASH asks for the air dash (the rules have it).</summary>
         public bool TutWantsAirDash => Rules.Has(Features.AirDash);
         /// <summary>SHOOT: tutorial drones down so far (0 to TutTune.Drones).</summary>
         public int TutDronesDown { get; private set; }
@@ -174,7 +174,7 @@ namespace Hardlight.Sim
                         else if (e.Type == HlEv.Dash)
                         {
                             if (!TutDashDone) { TutDashDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 2, p.X, p.Y, p.Z); }
-                            if (e.B == 1 && TutWantsAirDash && !TutAirDashDone) { TutAirDashDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 3, p.X, p.Y, p.Z); }   // GDD-D279: only a dash while airborne
+                            if (e.B == 1 && TutWantsAirDash && !TutAirDashDone) { TutAirDashDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 3, p.X, p.Y, p.Z); }   // GDD-D280: only a dash while airborne
                         }
                     }
                     if (p.Stats.NoDash || TutJetDone && TutDashDone && (TutAirDashDone || !TutWantsAirDash)) tutBegin(TutStep.Shoot);   // legs that cannot dash cannot jet in the sim either: nothing to teach
@@ -362,7 +362,7 @@ namespace Hardlight.Sim
             h.U(0x7E7B); h.U((ulong)TutStage); h.F(TutT); h.U((ulong)TutHint); h.B(TutJetDone); h.B(TutDashDone); h.U((ulong)TutDronesDown);
             h.B(TutHeavyLanded); h.U((ulong)TutMisses); h.U((ulong)TutWalkerId); h.U((ulong)TutBoxTicks); h.B(TutBoxSpliced); h.B(TutSkipped); h.U((ulong)(TutDoneTick + 1));
             h.F(TutMoveX); h.F(TutMoveZ); h.F(TutBoxX); h.F(TutBoxY); h.F(TutBoxZ);
-            if (TutAirDashDone) h.U(0x7E7C);   // GDD-D279
+            if (TutAirDashDone) h.U(0x7E7C);   // GDD-D280
         }
     }
 }

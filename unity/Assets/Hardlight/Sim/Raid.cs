@@ -197,7 +197,7 @@ namespace Hardlight.Sim
         /// GDD-D171: the HUD's "k LEFT" in a kill wave: kills still needed (never below 0).
         public int KillsLeft => Math.Max(0, WaveQuota - WaveKills);
         /// GDD-D155: units still to land (held groups) plus the live queue.
-        public int Unlanded => Queue.Count + HeldCount + FlPacksLeft * FlPackSize;   // GDD-D280: First Light wave 3's packs still to come
+        public int Unlanded => Queue.Count + HeldCount + FlPacksLeft * FlPackSize;   // GDD-D281: First Light wave 3's packs still to come
         public int HeldCount { get { int n = 0; foreach (var k in Held) if (k != 255) n++; return n; } }
         public float SpawnT, Breather = 1f, WaveT, ExitT, TailT;   // TailT: seconds the queue has been empty with enemies still alive   // wave 1 drops 1 s after insertion
         public bool Done;
@@ -763,7 +763,7 @@ namespace Hardlight.Sim
             if (!HlRoster.BulwarksOn) bulwarks = 0;   // GDD-D190: Bulwarks are off in every mission
             if (LibFirstLight && n >= HlTune.LibCountFromWave)   // kr0 2026-12-01 (879b0221): shorter waves 3 to 5
             { drones = HlTune.LibCount(drones); walkers = HlTune.LibCount(walkers); snipers = HlTune.LibCount(snipers); ticks = HlTune.LibCount(ticks); bulwarks = HlTune.LibCount(bulwarks); }
-            if (LibFirstLight && n == Rules.Waves.Length && ticks > 0)   // GDD-D280: First Light's wave 3: half the drones, its tick pack again and again, spaced out (libWaveStep)
+            if (LibFirstLight && n == Rules.Waves.Length && ticks > 0)   // GDD-D281: First Light's wave 3: half the drones, its tick pack again and again, spaced out (libWaveStep)
             { drones /= 2; FlPacksLeft = FlTune.Wave3TickPacks - 1; FlPackSize = ticks; FlPackCode = tc; FlPackAt = FlTune.Wave3PackGap; }
             if (n == Rules.Waves.Length && Spec.Kind == RaidKind.Uplink) snipers += Tune.UplinkSnipers;
             bool boss = WaveTable.HasBoss(Rules, n, LevelNo);   // a boss takes the place of one Elite (GDD-D71)

@@ -207,7 +207,7 @@ namespace Hardlight.Runtime.Ui
             {
                 switch (r.TutStage)
                 {
-                    case TutStep.JetDash: o.Kind = ReadoutKind.Pips; o.Count = r.TutWantsAirDash ? 3 : 2; o.Lit = (r.TutJetDone ? 1 : 0) + (r.TutDashDone ? 1 : 0) + (r.TutAirDashDone ? 1 : 0); break;   // GDD-D279: the air dash is the third pip
+                    case TutStep.JetDash: o.Kind = ReadoutKind.Pips; o.Count = r.TutWantsAirDash ? 3 : 2; o.Lit = (r.TutJetDone ? 1 : 0) + (r.TutDashDone ? 1 : 0) + (r.TutAirDashDone ? 1 : 0); break;   // GDD-D280: the air dash is the third pip
                     case TutStep.Shoot: o.Kind = ReadoutKind.Pips; o.Count = TutTune.Drones; o.Lit = Mathf.Min(o.Count, r.TutDronesDown); break;
                     case TutStep.Box: o.Kind = ReadoutKind.Bar; o.Part = r.TutBoxHold; break;
                 }

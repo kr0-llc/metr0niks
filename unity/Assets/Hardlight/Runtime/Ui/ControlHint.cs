@@ -21,7 +21,7 @@ namespace Hardlight.Runtime.Ui
             switch (id)
             {
                 case TipId.Move: return Move;
-                case TipId.JumpDash: return !canDash ? Jet : !jetted && !dashed ? JetDash : !jetted ? Jet : !dashed ? Dash : JetDash;   // GDD-D279: both done, the air dash is left: Space, then Shift in the air
+                case TipId.JumpDash: return !canDash ? Jet : !jetted && !dashed ? JetDash : !jetted ? Jet : !dashed ? Dash : JetDash;   // GDD-D280: both done, the air dash is left: Space, then Shift in the air
                 case TipId.Fire: return Fire;
                 case TipId.Heavy: return Heavy;
                 case TipId.Netsight: return Netsight;
@@ -40,7 +40,7 @@ namespace Hardlight.Runtime.Ui
             switch (id)
             {
                 case TipId.Move: return "MOVE";
-                case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : !dashed ? "DASH" : "JETS, THEN DASH IN THE AIR";   // GDD-D279: the air dash
+                case TipId.JumpDash: return !canDash ? "JUMP JETS" : !jetted && !dashed ? "JETS AND DASH" : !jetted ? "JUMP JETS" : !dashed ? "DASH" : "JETS, THEN DASH IN THE AIR";   // GDD-D280: the air dash
                 case TipId.Fire: return "FIRE";
                 case TipId.Heavy: return "HEAVY · HOLD, LET GO ON THE RING";
                 case TipId.Netsight: return "NETSIGHT VISION";
@@ -59,7 +59,7 @@ namespace Hardlight.Runtime.Ui
 
         /// <summary>The training beat in play, as the tip whose icon it wants, or null: nothing before TrainingStall seconds into the beat, none for a verb already done.</summary>
         /// <summary>kr0 2026-12-03: First Light's training opens by teaching T, the camera view, for its first CameraHintSecs (the MOVE beat), before any other pill.</summary>
-        /// GDD-D276 (kr0 2026-12-07, "include it with the camera onboarding"): the same pill then teaches Y, the look (GDD-D279), from LookHintFrom to CameraHintSecs.
+        /// GDD-D276 (kr0 2026-12-07, "include it with the camera onboarding"): the same pill then teaches Y, the look (GDD-D280), from LookHintFrom to CameraHintSecs.
         public const float CameraHintSecs = TrainingStall, LookHintFrom = 5f;
         public static readonly Cap[] Camera = { Cap.T }, Look = { Cap.Y };
         public const string CameraWords = "CAMERA VIEW", LookWords = "CHANGE LOOK";
