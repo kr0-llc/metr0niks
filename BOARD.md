@@ -31,6 +31,8 @@ One row per goal item, in kr0's order.
 | **7. First district (Undercity) plays well** | QA thread | Op 1 is First Light, ?, Uplink (protocol 130). Uplink director ([GDD-D228, D229](decisions/gdd-decisions.md)), vaults, relays, radar, unskippable onboarding ([GDD-D249, D250](decisions/gdd-decisions.md)) on main. Open: the step hologram still plays the Liberation loop under a First Light caption; Dao, Dz33 and First Light lines are drafts (lore-writer); built-not-done [GDD-D245](decisions/gdd-decisions.md) icon hints and D246 co-op on the host's clock (backlog) |
 | **8. Release** | verifier | See Release state. Next cut on kr0's "cut release" |
 
+- **Look (2026-12-07, [GDD-D276](decisions/gdd-decisions.md)):** Flat Kit: Bold is the default look (saved look keys bumped), Shift+T in a mission cycles the Settings look list, First Light's camera pill teaches SHIFT+T after T. Owed: build machines need `npm run packs:link` or a release ships soft cel (plan risk 1). Red on main before this, not from it: HardlightUndercityAdLogicTests, HardlightUndercityAdScreensTests, HardlightHoloAdsTests (ad screen counts 319 vs 388, board heights).
+
 ## Main-tip gate
 
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
