@@ -12,9 +12,10 @@ namespace Hardlight.Runtime.Droids
     public static class DroidKit
     {
         public const string Dir = "Droids", RepairName = "DroidRepair", OverclockName = "DroidOverclock";
-        /// <summary>The Animator states the bake makes (the pack's own clip names, as SailOut plays them).</summary>
-        public const string Idle = "Idle", LookAround = "IdleLookAround", Fly = "FlyNormal", Death = "Death", Pliers = "UsePliers1", Weld = "UseWeldingDevice", Hack = "UseElectronicHackingDevice";
-        public static readonly string[] Clips = { Idle, LookAround, Fly, Death, Pliers, Weld, Hack };
+        /// <summary>The Animator states the bake makes (the pack's own clip names). The Maintenance Orb has no fly clip (SailOut's "FlyNormal" is
+        /// Orb 01's, another rig), so it flies on its hover Idle.</summary>
+        public const string Idle = "Idle", LookAround = "IdleLookAround", Fly = Idle, Death = "Death", Pliers = "UsePliers1", Weld = "UseWeldingDevice", Hack = "UseElectronicHackingDevice";
+        public static readonly string[] Clips = { Idle, LookAround, Death, Pliers, Weld, Hack };
         public const string MissingLine = "Droid kit missing: run npm run packs:link, then Hardlight > Build > Bake Droid Kit (the field repair droids draw as plain orbs)";
         /// <summary>The kit's scale in the world (the Orb is about 1 m across; 2 reads beside a 6.5 m mech, as SailOut's).</summary>
         public const float Scale = 2f, PlainBody = 1.6f;
