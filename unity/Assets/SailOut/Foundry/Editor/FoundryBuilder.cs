@@ -136,7 +136,8 @@ namespace SailOut.Foundry
 
             var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {floorNote}; {kitNote}; {upNote}; {hzNote}; {reliefNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
-            var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
+            var bad = SailOut.EditorTools.SoUplinkCheck.MaterialAudit(scene.IsValid() && scene.isLoaded ? scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Renderer>(true)) : new Renderer[0]);
+            var note = $"{level.Note}; {occ}; materials: {(bad.Count == 0 ? "none null or broken" : bad.Count + " BROKEN: " + string.Join(", ", bad.Take(8)))}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
             return note;
         }
@@ -483,7 +484,7 @@ namespace SailOut.Foundry
                         if (m.HasProperty("_BumpMap") && m.GetTexture("_BumpMap")) { t.SetTexture("_BumpMap", m.GetTexture("_BumpMap")); t.EnableKeyword("_NORMALMAP"); }
                         if (m.HasProperty("_EmissionMap") && m.GetTexture("_EmissionMap")) { t.SetTexture("_EmissionMap", m.GetTexture("_EmissionMap")); t.EnableKeyword("_EMISSION"); t.SetColor("_EmissionColor", m.HasProperty("_EmissionColor") ? m.GetColor("_EmissionColor") : Color.white); }
                         t.SetFloat("_Smoothness", 0.3f);
-                        AssetDatabase.CreateAsset(t, MatDir + "/Fv2_pack_" + twins.Count + ".mat");
+                        t = SaveMat(t, MatDir + "/Fv2_pack_" + twins.Count + ".mat");
                         twins[m] = t;
                     }
                     mats[i] = t; dirty = true; fixedMats++;
@@ -547,7 +548,7 @@ namespace SailOut.Foundry
             {
                 var sky = new Material(skyShader);
                 sky.SetColor("_Color1", SkyHorizon); sky.SetColor("_Color2", SkyZenith); sky.SetFloat("_Exponent", 0.6f);
-                AssetDatabase.CreateAsset(sky, MatDir + "/Fv2_Sky.mat");
+                sky = SaveMat(sky, MatDir + "/Fv2_Sky.mat");
                 RenderSettings.skybox = sky;
             }
             else RenderSettings.skybox = null;
@@ -801,7 +802,7 @@ namespace SailOut.Foundry
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        // URP/Particles/Unlit, transparent surface; additive for flames, alpha blend for smoke. Recreated each build so stale settings cannot hide the plumes.
+        // URP/Particles/Unlit, transparent surface; additive for flames, alpha blend for smoke. Settings rewritten each build (in place: SaveMat) so stale ones cannot hide the plumes.
         static Material ParticleMat(string name, bool additive)
         {
             string path = MatDir + "/Fv2_" + name + ".mat";
@@ -815,8 +816,19 @@ namespace SailOut.Foundry
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             m.SetOverrideTag("RenderType", "Transparent");
             m.SetColor("_BaseColor", Color.white);
-            AssetDatabase.CreateAsset(m, path);   // replaces any old file
-            return m;
+            return SaveMat(m, path);
+        }
+
+        // Q1 2026-12-07 (pink sparks): CreateAsset over an existing path replaces the asset and breaks every reference already made to it (earlier
+        // renderers in this build, the saved scene). Every builder material goes through here: an existing asset is updated in place, a missing one created.
+        static Material SaveMat(Material fresh, string path)
+        {
+            var have = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!have) { AssetDatabase.CreateAsset(fresh, path); return fresh; }
+            if (have == fresh) { EditorUtility.SetDirty(have); return have; }
+            have.shader = fresh.shader; have.CopyPropertiesFromMaterial(fresh); have.shaderKeywords = fresh.shaderKeywords; have.renderQueue = fresh.renderQueue;
+            have.SetOverrideTag("RenderType", fresh.GetTag("RenderType", false, "")); have.globalIlluminationFlags = fresh.globalIlluminationFlags;
+            Object.DestroyImmediate(fresh); EditorUtility.SetDirty(have); return have;
         }
 
         static Material InkMat(string name, Color col)
