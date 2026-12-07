@@ -113,8 +113,9 @@ namespace Hardlight.Sim
         public int VaultCapBonus => capBumpUntil >= 0 && Tick < capBumpUntil ? 1 : 0;
         /// <summary>Vaults still shut.</summary>
         public int VaultsLeft { get { int n = 0; for (int i = 0; i < vaults.Count; i++) if (!vaults[i].Cracked) n++; return n; } }
-        /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).</summary>
-        public bool VaultsSealed => Choosing || Phase >= ExtractPhase.Boss;
+        /// <summary>The Uplink is activated (wave 5, the charge, the Extract prompt) or the prompt is open: every door is sealed (EX-1, kr0 2026-11-21).
+        /// GDD-D265 (kr0 2026-12-07: "vaults reopen after boss falls"): in the quiet Uplink ending (Secure) the doors open again for looting.</summary>
+        public bool VaultsSealed => (Choosing || Phase >= ExtractPhase.Boss) && Phase != ExtractPhase.Secure;
         /// <summary>Vault i is shut to a breach now: every door once VaultsSealed, and GDD-D208 (default, a kr0 question) in a Liberation every door but band 2's.</summary>
         public bool VaultShut(int i) => VaultsSealed || Spec.Kind == RaidKind.Liberation && i >= 0 && i < (vaults?.Count ?? 0) && (vaults[i].Band != LibTune.VaultBand || TutActive);   // GDD-D213 (EX-3): band 2's too while First Light's beats run
 
@@ -314,6 +315,7 @@ namespace Hardlight.Sim
                 Emit(HlEv.CrateDropped, c.Id, 1, c.X, c.Y, c.Z);   // B 1: from a vault (0: an Elite's)
             }
             // the response squad: 2 drones, then a walker per standing camera; the first drone at once (EX-3, EX-4), the rest queued
+            if (Phase == ExtractPhase.Secure) return;   // GDD-D265: nothing lands after the Uplink boss falls, a breach's squad included
             var b = by >= 0 && by < Mechs.Count ? by : 0;
             int first = HunterCap == HunterTune.CapWalk ? 1 : 0;   // build audit EX-3 (GDD-D209: the cap, not the phase, now the terminal is lit from the drop): at once only while that makes 6 or fewer (GDD-D167 (5): 5 then 6 a pilot)
             if (squadRoom(v.Index, b) < first || !landSquad(v.Index, b, false, first)) squadQ.Insert(0, v.Index * 8 + b * 2);   // ... else at the head of the queue (no unit is cut)

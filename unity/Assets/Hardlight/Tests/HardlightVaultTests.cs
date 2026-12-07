@@ -621,6 +621,33 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, r.VaultBreaches);
         }
 
+        // GDD-D265 (kr0 2026-12-07: "vaults reopen after boss falls"): the quiet Uplink ending opens the doors again; a breach pays its stash and pod but
+        // calls no squad (nothing lands after the boss).
+        [Test]
+        public void AfterTheUplinkBossFalls_TheDoorsReopen_AndABreachCallsNoSquad()
+        {
+            Assume.That(Raid.QuietUplinkEnd, "the quiet ending is on");
+            var r = Approach(); Activate(r);
+            Run(r, HardlightExtractTests.Staged + 10);
+            Enemy boss = null; foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) boss = e;
+            Assert.IsNotNull(boss, "the boss landed");
+            r.DevKill(boss);
+            Assert.AreEqual(ExtractPhase.Secure, r.Phase);
+            Assert.IsFalse(r.VaultsSealed, "the doors reopen");
+            r.ClearEnemies();
+            var v = Podium(r);
+            Assert.IsFalse(r.VaultShut(v.Index));
+            StandAt(r, r.Mechs[0], v, 2.5f);
+            int spawned = r.Spawned;
+            Run(r, Hold + 10, Using(r, 0));
+            Assert.IsTrue(v.Cracked, "an E hold opens it");
+            Assert.Greater(v.Cubes, 0, "the stash sprays");
+            Assert.AreEqual(0, Squad(r, v), "no squad lands"); Assert.AreEqual(0, r.SquadQueued, "and none is queued");
+            Run(r, 30 * Hz);
+            Assert.AreEqual(spawned, r.Spawned, "nothing lands later either");
+            Assert.AreEqual(ExtractPhase.Secure, r.Phase);
+        }
+
         [Test]
         public void AQueue_IsDroppedAtTheActivation()
         {
