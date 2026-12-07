@@ -17,6 +17,7 @@ namespace SailOut.Foundry
     public static class SoFoundryUplinkScene
     {
         public const string ScenePath = SoSceneBuilder.Root + "/Scenes/SailOutFoundryUplink.unity";
+        const float FloorDrop = 6f;
         const string OrbPrefab = "Assets/Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/Orb 01/Prefabs/Orb_01.prefab";
 
         [Serializable] class P3 { public string id; public float x, y, z; }
@@ -42,10 +43,11 @@ namespace SailOut.Foundry
             m.Mech = Object.FindAnyObjectByType<SoMech>();
             SoPilotIntroWire.Wire(m);   // start on foot from a garage beside the insertion, as the Undercity run does
             if (m.Mech) SoSpawnCatalogBuilder.Wire(m.Mech.transform.root.gameObject);   // the F4 enemy picker and `spawn`
-            // a relay's y is its deck: the beacon drops from just above it, so the bridge relay lands on the walkway inside the gallery, not on its roof
-            m.Relays = up.relays.Select(r => new Vector3(r.x, r.y > 0f ? r.y + 1.5f : 1f, r.z)).ToArray();
+            // a relay's y is its deck: the beacon drops from just above it, so the bridge relay lands on the walkway inside the gallery, not on its roof.
+            // MakeBeacon drops from the sky unless y > 5, so a floor spot starts at 6 m: under the hall roofs (the war works relay, the terminal), not on them
+            m.Relays = up.relays.Select(r => new Vector3(r.x, r.y > 0f ? r.y + 1.5f : FloorDrop, r.z)).ToArray();
             m.RelayNames = up.relays.Select(r => "Relay " + (r.id ?? "").Replace('-', ' ')).ToArray();
-            m.Terminal = new Vector3(up.terminal.x, 1f, up.terminal.z);
+            m.Terminal = new Vector3(up.terminal.x, FloorDrop, up.terminal.z);
 
             var set = SoDroidPrefab.Holder(levels.gameObject);
             set.Mech = m.Mech;
