@@ -57,6 +57,7 @@ namespace SailOut.Foundry
             var go = new GameObject("sign " + text); go.transform.SetParent(parent); go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
             var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.font = font; tm.fontSize = 64; tm.characterSize = charSize; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = col;
             var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = SignMat(font, col); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<SoSignText>().Sh = Shader.Find("SailOut/SignText");   // the font's own shader ignores depth: the arsenal sign showed through every wall
         }
         static Material SignMat(Font font, Color col)
         {
