@@ -21,7 +21,7 @@ namespace Hardlight.Tests
     {
         const int W = 1280, H = 720;
         const float WalkStep = 45f;
-        const int MaxWalk = 14, MaxMarks = 16;
+        const int MaxWalk = 20, MaxMarks = 16;   // 2026-12-07: 20 (was 14) so an Undercity walk reaches the deck cover at z 314 and 250
 
         static string outDirG;
         static void Log(string line)

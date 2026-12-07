@@ -1,0 +1,252 @@
+LCC map undercity file undercity profile Undercity grid 768x97x512 vox/m 1 kind Uplink
+LCC shot undercity--t0-topdown cam 384 400 256 rot 90 0 fov 60 ortho True
+LCC shot undercity--h1-high-sw cam -77 150 -51 rot 32 45 fov 60 ortho False
+LCC shot undercity--h2-high-se cam 845 150 -51 rot 32 315 fov 60 ortho False
+LCC shot undercity--h3-high-ne cam 845 150 563 rot 32 225 fov 60 ortho False
+LCC shot undercity--h4-high-nw cam -77 150 563 rot 32 135 fov 60 ortho False
+LCC mark undercity Pillar 323 0 9
+LCC mark undercity Pillar 351 0 9
+LCC mark undercity Pillar 323 0 25
+LCC mark undercity Pillar 351 0 25
+LCC mark undercity Pillar 323 0 41
+LCC mark undercity Pillar 351 0 41
+LCC mark undercity Pillar 323 0 57
+LCC mark undercity Pillar 351 0 57
+LCC mark undercity Pillar 323 0 73
+LCC mark undercity Pillar 351 0 73
+LCC mark undercity Pillar 323 0 89
+LCC mark undercity Pillar 351 0 89
+LCC mark undercity Pillar 323 0 105
+LCC mark undercity Pillar 351 0 105
+LCC mark undercity Pillar 323 0 121
+LCC mark undercity Pillar 351 0 121
+LCC mark undercity Pillar 323 0 137
+LCC mark undercity Pillar 351 0 137
+LCC mark undercity Pillar 323 0 153
+LCC mark undercity Pillar 351 0 153
+LCC mark undercity Pillar 323 0 169
+LCC mark undercity Pillar 351 0 169
+LCC mark undercity Pillar 323 0 185
+LCC mark undercity Pillar 351 0 185
+LCC mark undercity Pillar 323 0 201
+LCC mark undercity Pillar 351 0 201
+LCC mark undercity Pillar 323 0 217
+LCC mark undercity Pillar 351 0 217
+LCC mark undercity Pillar 323 0 233
+LCC mark undercity Pillar 351 0 233
+LCC mark undercity Pillar 323 0 249
+LCC mark undercity Pillar 351 0 249
+LCC mark undercity Pillar 323 0 265
+LCC mark undercity Pillar 351 0 265
+LCC mark undercity Pillar 323 0 281
+LCC mark undercity Pillar 351 0 281
+LCC mark undercity Pillar 323 0 297
+LCC mark undercity Pillar 351 0 297
+LCC mark undercity Pillar 323 0 313
+LCC mark undercity Pillar 351 0 313
+LCC mark undercity Pillar 323 0 329
+LCC mark undercity Pillar 351 0 329
+LCC mark undercity Pillar 323 0 345
+LCC mark undercity Pillar 351 0 345
+LCC mark undercity Pillar 323 0 361
+LCC mark undercity Pillar 351 0 361
+LCC mark undercity Pillar 323 0 377
+LCC mark undercity Pillar 351 0 377
+LCC mark undercity Pillar 323 0 393
+LCC mark undercity Pillar 351 0 393
+LCC mark undercity Pillar 323 0 409
+LCC mark undercity Pillar 351 0 409
+LCC mark undercity Pillar 323 0 425
+LCC mark undercity Pillar 351 0 425
+LCC mark undercity Pillar 323 0 441
+LCC mark undercity Pillar 351 0 441
+LCC mark undercity Pillar 323 0 457
+LCC mark undercity Pillar 351 0 457
+LCC mark undercity Pillar 323 0 473
+LCC mark undercity Pillar 351 0 473
+LCC mark undercity Pillar 323 0 489
+LCC mark undercity Pillar 351 0 489
+LCC mark undercity Pillar 323 0 505
+LCC mark undercity Pillar 351 0 505
+LCC mark undercity Turret 556 20 85
+LCC mark undercity Turret 556 20 108
+LCC mark undercity Extract 672 20 262
+LCC mark undercity Pillar 741 20 30
+LCC mark undercity Pillar 759 20 30
+LCC mark undercity Pillar 741 20 46
+LCC mark undercity Pillar 759 20 46
+LCC mark undercity Pillar 741 20 62
+LCC mark undercity Pillar 759 20 62
+LCC mark undercity Pillar 741 20 78
+LCC mark undercity Pillar 759 20 78
+LCC mark undercity Pillar 741 20 94
+LCC mark undercity Pillar 759 20 94
+LCC mark undercity Pillar 741 20 110
+LCC mark undercity Pillar 759 20 110
+LCC mark undercity Pillar 741 20 126
+LCC mark undercity Pillar 759 20 126
+LCC mark undercity Pillar 741 20 142
+LCC mark undercity Pillar 759 20 142
+LCC mark undercity Pillar 741 20 158
+LCC mark undercity Pillar 759 20 158
+LCC mark undercity Pillar 741 20 174
+LCC mark undercity Pillar 759 20 174
+LCC mark undercity Pillar 741 20 190
+LCC mark undercity Pillar 759 20 190
+LCC mark undercity Pillar 741 20 206
+LCC mark undercity Pillar 759 20 206
+LCC mark undercity Pillar 741 20 222
+LCC mark undercity Pillar 759 20 222
+LCC mark undercity Pillar 741 20 238
+LCC mark undercity Pillar 759 20 238
+LCC mark undercity Pillar 741 20 254
+LCC mark undercity Pillar 759 20 254
+LCC mark undercity Pillar 741 20 270
+LCC mark undercity Pillar 759 20 270
+LCC mark undercity Pillar 741 20 286
+LCC mark undercity Pillar 759 20 286
+LCC mark undercity Pillar 741 20 302
+LCC mark undercity Pillar 759 20 302
+LCC mark undercity Pillar 741 20 318
+LCC mark undercity Pillar 759 20 318
+LCC mark undercity Pillar 741 20 334
+LCC mark undercity Pillar 759 20 334
+LCC mark undercity Pillar 741 20 350
+LCC mark undercity Pillar 759 20 350
+LCC mark undercity Pillar 741 20 366
+LCC mark undercity Pillar 759 20 366
+LCC mark undercity Pillar 741 20 382
+LCC mark undercity Pillar 759 20 382
+LCC mark undercity Pillar 741 20 398
+LCC mark undercity Pillar 759 20 398
+LCC mark undercity Pillar 741 20 414
+LCC mark undercity Pillar 759 20 414
+LCC mark undercity Pillar 741 20 430
+LCC mark undercity Pillar 759 20 430
+LCC mark undercity Pillar 741 20 446
+LCC mark undercity Pillar 759 20 446
+LCC mark undercity Pillar 741 20 462
+LCC mark undercity Pillar 759 20 462
+LCC mark undercity Pillar 741 20 478
+LCC mark undercity Pillar 759 20 478
+LCC mark undercity Pillar 741 20 494
+LCC mark undercity Pillar 759 20 494
+LCC mark undercity Pillar 640 20 187
+LCC mark undercity Pillar 640 20 191
+LCC mark undercity Pillar 656 20 187
+LCC mark undercity Pillar 656 20 191
+LCC mark undercity Pillar 672 20 187
+LCC mark undercity Pillar 672 20 191
+LCC mark undercity Vault 638 20 352
+LCC mark undercity Pillar 622 20 333
+LCC mark undercity Pillar 622 20 337
+LCC mark undercity Pillar 638 20 333
+LCC mark undercity Pillar 638 20 337
+LCC mark undercity Pillar 654 20 333
+LCC mark undercity Pillar 654 20 337
+LCC mark undercity Uplink 548 21 205
+LCC mark undercity Turret 517 20 167
+LCC mark undercity Turret 579 20 242
+LCC mark undercity Insert 3 0 418
+LCC mark undercity Uplink 321 0 425
+LCC mark undercity Patrol 282 0 418
+LCC mark undercity Patrol 337 0 432
+LCC mark undercity Patrol 337 16 205
+LCC mark undercity Patrol 560 20 219
+LCC mark undercity Turret 365 16 479
+LCC mark undercity Vault 302 0 472
+LCC mark undercity Vault 387 0 228
+LCC mark undercity Vault 514 0 257
+LCC mark undercity Camera 649 28 343
+LCC mark undercity Camera 638 29 338
+LCC mark undercity Camera 302 8 458
+LCC mark undercity Camera 322 11 474
+LCC mark undercity Camera 387 8 250
+LCC mark undercity Camera 387 8 242
+LCC mark undercity Camera 496 10 270
+LCC mark undercity Camera 508 10 270
+LCC mark undercity Relay 196 9 401
+LCC mark undercity Relay 330 0 470
+LCC mark undercity Relay 450 0 300
+LCC mark undercity Liberation 160 0 205
+LCC mark undercity LibCamera 204 7 223
+LCC mark undercity LibCamera 138 6 181
+LCC mark undercity LibCamera 185 6 177
+LCC mark undercity Tutorial 85 0 205
+LCC mark undercity Tutorial 108 0 205
+LCC mark undercity Tutorial 116 0 205
+LCC mark undercity Tutorial 126 0 211
+LCC route undercity level (3,418) > (313,418) > (337,432) > (361,432) > (361,475) > (337,475) > (337,205) > (517,205) > (536,205) > (573,226) > (672,262)
+LCC shot undercity--w00-3-418-top cam -25 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w00-3-418-chase cam -10 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w01-48-418-top cam 20 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w01-48-418-chase cam 35 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w02-93-418-top cam 65 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w02-93-418-chase cam 80 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w03-138-418-top cam 110 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w03-138-418-chase cam 125 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w04-183-418-top cam 155 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w04-183-418-chase cam 170 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w05-228-418-top cam 200 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w05-228-418-chase cam 215 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w06-273-418-top cam 245 42 418 rot 56 90 fov 55 ortho False
+LCC shot undercity--w06-273-418-chase cam 260 9 411 rot 12 90 fov 60 ortho False
+LCC shot undercity--w07-313-418-top cam 289 42 404 rot 56 60 fov 55 ortho False
+LCC shot undercity--w07-313-418-chase cam 305 9 406 rot 12 60 fov 60 ortho False
+LCC shot undercity--w08-337-432-top cam 309 42 432 rot 56 90 fov 55 ortho False
+LCC shot undercity--w08-337-432-chase cam 324 9 425 rot 12 90 fov 60 ortho False
+LCC shot undercity--w09-361-432-top cam 361 42 404 rot 56 0 fov 55 ortho False
+LCC shot undercity--w09-361-432-chase cam 368 9 419 rot 12 0 fov 60 ortho False
+LCC shot undercity--w10-361-475-top cam 389 58 475 rot 56 270 fov 55 ortho False
+LCC shot undercity--w10-361-475-chase cam 374 25 482 rot 12 270 fov 60 ortho False
+LCC shot undercity--w11-337-475-top cam 337 58 503 rot 56 180 fov 55 ortho False
+LCC shot undercity--w11-337-475-chase cam 330 25 488 rot 12 180 fov 60 ortho False
+LCC shot undercity--w12-337-430-top cam 337 58 458 rot 56 180 fov 55 ortho False
+LCC shot undercity--w12-337-430-chase cam 330 25 443 rot 12 180 fov 60 ortho False
+LCC shot undercity--w13-337-385-top cam 337 58 413 rot 56 180 fov 55 ortho False
+LCC shot undercity--w13-337-385-chase cam 330 25 398 rot 12 180 fov 60 ortho False
+LCC shot undercity--w14-337-340-top cam 337 58 368 rot 56 180 fov 55 ortho False
+LCC shot undercity--w14-337-340-chase cam 330 25 353 rot 12 180 fov 60 ortho False
+LCC shot undercity--w15-337-295-top cam 337 58 323 rot 56 180 fov 55 ortho False
+LCC shot undercity--w15-337-295-chase cam 330 25 308 rot 12 180 fov 60 ortho False
+LCC shot undercity--w16-337-250-top cam 337 58 278 rot 56 180 fov 55 ortho False
+LCC shot undercity--w16-337-250-chase cam 330 25 263 rot 12 180 fov 60 ortho False
+LCC shot undercity--w17-337-205-top cam 309 58 205 rot 56 90 fov 55 ortho False
+LCC shot undercity--w17-337-205-chase cam 324 25 198 rot 12 90 fov 60 ortho False
+LCC shot undercity--w18-382-205-top cam 354 58 205 rot 56 90 fov 55 ortho False
+LCC shot undercity--w18-382-205-chase cam 369 25 198 rot 12 90 fov 60 ortho False
+LCC shot undercity--w19-427-205-top cam 399 58 205 rot 56 90 fov 55 ortho False
+LCC shot undercity--w19-427-205-chase cam 414 25 198 rot 12 90 fov 60 ortho False
+LCC shot undercity--m00-extract-672-262-top cam 631 62 272 rot 56 103 fov 55 ortho False
+LCC shot undercity--m00-extract-672-262-chase cam 645 29 262 rot 12 103 fov 60 ortho False
+LCC shot undercity--m01-vault-638-352-top cam 596 80 356 rot 56 96 fov 55 ortho False
+LCC shot undercity--m01-vault-638-352-chase cam 611 47 348 rot 12 96 fov 60 ortho False
+LCC shot undercity--m02-uplink-548-205-top cam 509 62 220 rot 56 111 fov 55 ortho False
+LCC shot undercity--m02-uplink-548-205-chase cam 521 29 209 rot 12 111 fov 60 ortho False
+LCC shot undercity--m03-insert-3-418-top cam 3 42 376 rot 56 0 fov 55 ortho False
+LCC shot undercity--m03-insert-3-418-chase cam 10 9 391 rot 12 0 fov 60 ortho False
+LCC shot undercity--m04-uplink-321-425-top cam 279 42 424 rot 56 89 fov 55 ortho False
+LCC shot undercity--m04-uplink-321-425-chase cam 295 9 418 rot 12 89 fov 60 ortho False
+LCC shot undercity--m05-vault-302-472-top cam 261 58 465 rot 56 80 fov 55 ortho False
+LCC shot undercity--m05-vault-302-472-chase cam 277 25 461 rot 12 80 fov 60 ortho False
+LCC shot undercity--m06-vault-387-228-top cam 349 42 247 rot 56 116 fov 55 ortho False
+LCC shot undercity--m06-vault-387-228-chase cam 360 9 234 rot 12 116 fov 60 ortho False
+LCC shot undercity--m07-vault-514-257-top cam 474 42 270 rot 56 107 fov 55 ortho False
+LCC shot undercity--m07-vault-514-257-chase cam 487 9 259 rot 12 107 fov 60 ortho False
+LCC shot undercity--m08-relay-196-401-top cam 154 42 405 rot 56 95 fov 55 ortho False
+LCC shot undercity--m08-relay-196-401-chase cam 169 9 397 rot 12 95 fov 60 ortho False
+LCC shot undercity--m09-relay-330-470-top cam 289 42 463 rot 56 81 fov 55 ortho False
+LCC shot undercity--m09-relay-330-470-chase cam 305 9 459 rot 12 81 fov 60 ortho False
+LCC shot undercity--m10-relay-450-300-top cam 409 42 311 rot 56 105 fov 55 ortho False
+LCC shot undercity--m10-relay-450-300-chase cam 423 9 300 rot 12 105 fov 60 ortho False
+LCC shot undercity--m11-liberation-160-205-top cam 135 42 239 rot 56 144 fov 55 ortho False
+LCC shot undercity--m11-liberation-160-205-chase cam 139 9 222 rot 12 144 fov 60 ortho False
+LCC shot undercity--m12-tutorial-85-205-top cam 70 42 244 rot 56 159 fov 55 ortho False
+LCC shot undercity--m12-tutorial-85-205-chase cam 69 9 227 rot 12 159 fov 60 ortho False
+LCC shot undercity--m13-tutorial-108-205-top cam 89 42 243 rot 56 154 fov 55 ortho False
+LCC shot undercity--m13-tutorial-108-205-chase cam 90 9 226 rot 12 154 fov 60 ortho False
+LCC shot undercity--m14-tutorial-116-205-top cam 96 42 242 rot 56 152 fov 55 ortho False
+LCC shot undercity--m14-tutorial-116-205-chase cam 98 9 225 rot 12 152 fov 60 ortho False
+LCC shot undercity--m15-tutorial-126-211-top cam 105 46 247 rot 56 149 fov 55 ortho False
+LCC shot undercity--m15-tutorial-126-211-chase cam 107 13 230 rot 12 149 fov 60 ortho False
+LCC done
