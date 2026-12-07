@@ -26,7 +26,7 @@ tip of an origin `claude/*` branch that changes `unity/` and, with `--publish`, 
     git push -u origin <your branch>          # then a few minutes later:
     git fetch origin ci/ucompile && git show FETCH_HEAD:$(git rev-parse HEAD).txt
 
-The timer is off until kr0 says yes to the results branch (it is a push to origin). Without `--publish` it only logs.
+On since kr0's OK, 2026-12-07. Without `--publish` it only logs.
 
 **Main-tip gate.** `tools/maintip/gate.mjs` runs ucompile before the Unity classes; a tip that does not compile gets
 `Unity COMPILE FAIL` on BOARD.md with the first error and takes no runner.
