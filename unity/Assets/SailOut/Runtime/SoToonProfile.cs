@@ -273,7 +273,7 @@ namespace SailOut
         void FogPass()
         {
             if (!FogSettings) return;
-            var lv = SoLevelLook.Active;
+            var lv = Application.isPlaying ? SoLevelLook.Active : null;   // only in play: in the Editor the profile asset keeps its own fog
             Color n = lv ? lv.FogNear : FogNear, m = lv ? lv.FogMid : FogMid, f = lv ? lv.FogFar : FogFar, mist = lv ? lv.GroundMist : GroundMist;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(n, 0), new GradientColorKey(m, 0.5f), new GradientColorKey(f, 1) },
