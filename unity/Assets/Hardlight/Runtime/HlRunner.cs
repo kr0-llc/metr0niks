@@ -318,7 +318,7 @@ namespace Hardlight.Runtime
             if (Raid.State != RaidState.Playing || Raid.Mechs[LocalIdx].Dead) Input.CloseNetsight();
             bool open = !Paused && !CameraFree && (ScriptedInput.HasValue ? ScriptedInput.Value.Has(PilotInput.Netsight) : Input.NetsightHeld);
             // the frame the map opens, its cursor starts on my mech (kr0, 2026-11-07); the camera blend runs on unscaled time (0.12 s in, 0.08 s out)
-            if (open && !netWasOpen) { Net.Cursor = NetsightBlend.CursorStart(Raid, LocalIdx); Chase.NetsightView_Reset(); }
+            if (open && !netWasOpen) { Net.Cursor = NetsightBlend.CursorStart(Raid, LocalIdx); Chase.NetsightView_Reset(); Chase.NetZoom = NetsightBlend.OpenZoom(Raid, LocalIdx, Cam != null ? Cam.aspect : 16f / 9f); }   // QA U8: open framing the mech and the Uplink
             netWasOpen = open;
             Net.SetOpen(open);
             bool vision = !Paused && !CameraFree && !open && (ScriptedInput.HasValue ? ScriptedInput.Value.InVision : Input.VisionOn);   // GDD-D267: Netsight vision (Tab)
@@ -367,7 +367,7 @@ namespace Hardlight.Runtime
             if (Chase != null && Chase.Cam != null) using (MkLensHide.Auto()) LensHide.Tick(mv.Breaker ? mv.Breaker.transform : null, Chase.Cam.transform.position, !CameraFree && Chase.Netsight <= 0f && !HlPhoto.On);   // the lens never shows the inside of my mech (op 2 playthrough bug 1)
             using (MkNet.Auto()) Net.Render();
             Hud.MapView = open;   // the street HUD hides with the map on screen, not a tick later with the sim's InMap
-            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; using (MkHud.Auto()) Hud.CrosshairAtAim = Input.AimOffCentre && !Autopilot; Hud.VisionOn = Net.VisionOpen && !Net.Open && Net.VisionPlacing; Hud.VisionScreen = Input.VisionScreen; Hud.DeniedShots = Input.DeniedShots; Hud.Tick(Raid, LocalIdx, Cam, Hud.CrosshairAtAim ? Input.FrameAim(Raid, LocalIdx) : Input.AimPoint, Autopilot, Alpha); }
+            if (!CameraFree) { Hud.KeysLive = !Paused && !Held && !InputMuted && !DevMuted; using (MkHud.Auto()) Hud.CrosshairAtAim = Input.AimOffCentre && !Autopilot; Hud.VisionOn = Net.VisionOpen && !Net.Open && Net.VisionPlacing; Hud.VisionShown = Net.VisionOpen && !Net.Open; Hud.VisionScreen = Input.VisionScreen; Hud.DeniedShots = Input.DeniedShots; Hud.Tick(Raid, LocalIdx, Cam, Hud.CrosshairAtAim ? Input.FrameAim(Raid, LocalIdx) : Input.AimPoint, Autopilot, Alpha); }
             if (!Paused && Raid.State == RaidState.Playing && !CameraFree) using (MkPacing.Auto()) Pacing();
             if (Raid.State != RaidState.Playing)
             {

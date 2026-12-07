@@ -123,6 +123,7 @@ namespace Hardlight.Runtime
         // P2: the low-armour edge and heartbeat (DP-2), the strip's plate (DP-13), the sniper's paint off screen (DP-4), the combo's fade (DP-17)
         Image lowEdge, stripPlate; CanvasGroup stripPlateGroup, comboGroup; AudioSource heartVoice; AudioClip heartClip;
         readonly Image[] paintBeam = new Image[2], paintArrow = new Image[2];
+        readonly Image[] shooterArrow = new Image[3]; readonly int[] shooterIds = new int[3];   // QA F9 (2026-12-06): drones shooting me from off screen or under the bottom HUD
         float lowT, heartT, comboAge; int comboSeen = -1; bool tabTaught; Raid tabRaid; Vector4 stripBoxSet = new Vector4(-1, -1, -1, -1);
         /// Tests: the low-armour edge's alpha now (0 hidden), the armour bar in its low colour, the heartbeats played this raid.
         public float LowEdgeAlpha => lowEdge != null && lowEdge.gameObject.activeSelf ? lowEdge.color.a : 0f;
@@ -269,6 +270,12 @@ namespace Hardlight.Runtime
                 paintArrow[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
                 paintBeam[i].gameObject.SetActive(false); paintArrow[i].gameObject.SetActive(false);
             }
+            for (int i = 0; i < shooterArrow.Length; i++)
+            {   // QA F9: a drone winding up on me, or whose orb flies at me, that I cannot see: a small red arrow at the edge toward it
+                shooterArrow[i] = Img(arrowsRoot, "ShooterArrow", Ui.HlUi.Down, Feel.HlPalette.GovRed, Vector2.zero, new Vector2(34, 26), new Vector2(0.5f, 0.5f));
+                shooterArrow[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+                shooterArrow[i].gameObject.SetActive(false);
+            }
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
             extractDist = Ui.HlUi.Label(extractArrow.rectTransform, "", 24, PInk.Cyan, new Vector2(0, -50f), new Vector2(160, 30), TextAnchor.MiddleCenter, true, 3f);   // QA 2026-12-02: the Uplink pointer says how far
@@ -334,6 +341,8 @@ namespace Hardlight.Runtime
             tabCard = Cap("NetHint", KeyMap.KeyLabel(KeyMap.Current.Get(Act.Vision)).ToUpperInvariant(), RowBw, 64f, out var tabFill, out tabKey);   // GDD-D267: the vision key (Tab), where powers cast
             hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
             tabFill.transform.parent.gameObject.SetActive(false); hintImg = tabCard; paperTint = CardIdle;
+            visChip = Label(hintRoot, Ui.PlayerWords.VisionOnChip, shout, 26, PInk.Cyan, Vector2.zero, 2f);   // QA U8 (2026-12-06): Netsight vision left on drains Bandwidth, so it says so beside the key
+            { var t = visChip.rectTransform; t.anchorMin = t.anchorMax = new Vector2(1f, 0.5f); t.pivot = new Vector2(0f, 0.5f); t.anchoredPosition = new Vector2(10f, 0f); t.sizeDelta = new Vector2(220f, BarH + 6f); visChip.alignment = TextAnchor.MiddleLeft; visChip.gameObject.SetActive(false); }
             Gate(0, heat.rectTransform.parent); Gate(0, heatLabel); Gate(0, heatNum);                     // GDD-D250: HEAT from JET AND DASH
             Gate(2, atb.rectTransform.parent);                                                              // the heavy's line from HEAVY
             Gate(3, bw.rectTransform.parent); Gate(3, bwLabel); Gate(3, bwNum); Gate(3, hintRoot); Gate(3, castWrap);   // Bandwidth, the cast list and TAB when the beats end
@@ -524,6 +533,7 @@ namespace Hardlight.Runtime
             bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
             var caps = camHint ? Ui.ControlHint.Camera : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
+            if (!Lane.Free) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); return; }   // QA F7 (2026-12-06): the key pill waits while the centre lane holds a toast or a card (no stack over the reticle)
             int sig = camHint ? 99999 : (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
             if (sig != hintSig)
             {
@@ -621,8 +631,10 @@ namespace Hardlight.Runtime
             lockPulse = (lockPulse + udt) % 1f;   // the 2 Hz pulse repeats each half second: wrap so it never grows
             for (int i = 0; i < 5; i++)
             {
-                SetShown(segTrack[i].rectTransform, seg);
-                if (!seg) continue;
+                bool segOn = seg && i < o.Count;   // QA F10: First Light shows its three segments, not five with the third lit
+                SetShown(segTrack[i].rectTransform, segOn);
+                if (!segOn) continue;
+                segTrack[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.SegX(i, o.Count) + Ui.ObjectiveStrip.SegW * 0.5f, 0f);
                 bool full = i < o.Lit, filling = i == o.Lit;
                 segFill[i].fillAmount = full ? 1f : filling ? o.Part : 0f;
                 segFill[i].color = full ? PInk.Pink : PInk.Cyan;
@@ -639,6 +651,7 @@ namespace Hardlight.Runtime
                 if (i >= 3) continue;
                 bool cam = seg && o.Cams >= 0;
                 SetShown(camPip[i].rectTransform, cam);
+                if (cam) camPip[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.CamX(i, o.Count), 0f);
                 if (cam) camPip[i].color = i < o.Cams ? Feel.HlPalette.GovRed : ReadoutDim;   // a standing camera red, a broken one dim
             }
             SetShown(barRoot, bar);
@@ -1191,6 +1204,10 @@ namespace Hardlight.Runtime
         /// GDD-D267: a power is armed in Netsight vision (the runner sets these each frame): the crosshair gives way to the placement cursor at VisionScreen,
         /// and each new DeniedShots count (a fire or heavy press in a Netsight view) plays the refusal: the cursor flashes red and shakes, a buzz, a toast.
         public bool VisionOn; public Vector2 VisionScreen; public int DeniedShots;
+        /// QA U8 (2026-12-06): Netsight vision is on (placing or not; the runner sets it each frame): the VISION ON chip shows beside the Tab key.
+        public bool VisionShown;
+        Text visChip;
+        public bool VisionChipShown => visChip != null && visChip.gameObject.activeInHierarchy;
         int deniedSeen; float denyT;
         Image visCursor, visDot;
         public const float DenyTime = 0.35f;
@@ -1281,6 +1298,7 @@ namespace Hardlight.Runtime
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
             TickSniperPaint(r, m, cam);
+            TickShooterArrows(r, m, cam);
             TickCover(r, cam, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             DrawLockMark(cam, dt, m.InMap);
             // the Bandwidth bar in the vitals (the local pilot's own meter, GDD-D79): a gain pulses it (a white flash that settles to cyan)
@@ -1392,6 +1410,7 @@ namespace Hardlight.Runtime
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
             TickPlate(r);
             crosshair.gameObject.SetActive(!mapOpen && !VisionOn);
+            { bool chip = VisionShown && !mapOpen; if (visChip.gameObject.activeSelf != chip) visChip.gameObject.SetActive(chip); }
             TickVisionCursor(mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
@@ -1519,6 +1538,62 @@ namespace Hardlight.Runtime
                 }
             }
             for (int i = n; i < paintArrow.Length; i++) if (paintArrow[i].gameObject.activeSelf) { paintArrow[i].gameObject.SetActive(false); paintBeam[i].gameObject.SetActive(false); }
+        }
+
+        /// QA F9 (2026-12-06): how many shooter arrows are up (tests).
+        public int ShooterArrowsShown { get { int n = 0; foreach (var a in shooterArrow) if (a != null && a.gameObject.activeSelf) n++; return n; } }
+        /// The metres round the mech within which an orb flying at it, or a drone winding up, gets an arrow when its drone is not in view.
+        public const float ShooterReach = 45f;
+
+        /// The drones shooting at m (an orb of theirs flies at it within ShooterReach, or they wind up within it), at most into.Length; returns the count.
+        public static int Shooters(Raid r, Mech m, int[] into)
+        {
+            int n = 0;
+            float reach2 = ShooterReach * ShooterReach;
+            for (int i = 0; i < r.Orbs.Count && n < into.Length; i++)
+            {
+                var o = r.Orbs[i]; if (o.Red) continue;
+                float dx = m.X - o.X, dz = m.Z - o.Z;
+                if (dx * dx + dz * dz > reach2 || dx * o.Vx + dz * o.Vz <= 0f) continue;   // far, or flying away
+                if (System.Array.IndexOf(into, o.From, 0, n) < 0) into[n++] = o.From;
+            }
+            foreach (var e in r.Enemies)
+            {
+                if (n >= into.Length) break;
+                if (!e.Alive || e.Kind != EnemyKind.Drone || e.Wind <= 0f) continue;
+                float dx = m.X - e.X, dz = m.Z - e.Z;
+                if (dx * dx + dz * dz > reach2) continue;
+                if (System.Array.IndexOf(into, e.Id, 0, n) < 0) into[n++] = e.Id;
+            }
+            return n;
+        }
+
+        void TickShooterArrows(Raid r, Mech m, Camera cam)
+        {
+            int shown = 0;
+            if (cam != null && !m.Dead && Street(m) && r.State == RaidState.Playing)
+            {
+                int n = Shooters(r, m, shooterIds);
+                var size = ((RectTransform)transform).rect.size;
+                float sw = Mathf.Max(1, cam.pixelWidth), sh = Mathf.Max(1, cam.pixelHeight), kx = size.x / sw, ky = size.y / sh, k = sh / 1080f;
+                float band = Feel.PodWatch.HudBottom * k;
+                for (int j = 0; j < n && shown < shooterArrow.Length; j++)
+                {
+                    Enemy e = null; foreach (var x in r.Enemies) if (x.Id == shooterIds[j]) { e = x; break; }
+                    if (e == null || !e.Alive) continue;
+                    var sp = cam.WorldToScreenPoint(new Vector3(e.X, e.Y, e.Z));
+                    bool seen = Feel.PodWatch.OnScreen(sp, sw, sh);
+                    if (seen && sp.y > band) continue;   // in view, over the bottom HUD: the drone itself reads
+                    Vector2 pos; float ang;
+                    if (!Feel.PodWatch.EdgeArrow(sp, sw, sh, Feel.SniperLaser.EdgeMargin * k, out pos, out ang)) { pos = new Vector2(sp.x, band + 40f * k); ang = -90f; }   // under the vitals or the radar: point down at it
+                    var a = shooterArrow[shown++];
+                    if (!a.gameObject.activeSelf) a.gameObject.SetActive(true);
+                    a.rectTransform.anchoredPosition = new Vector2((pos.x - sw * 0.5f) * kx, (pos.y - sh * 0.5f) * ky);
+                    a.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ang + 90f);
+                    a.rectTransform.localScale = Vector3.one * (e.Wind > 0f && !Feel.FeelSettings.Reduced ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 16f) : 1f);
+                }
+            }
+            for (int i = shown; i < shooterArrow.Length; i++) if (shooterArrow[i].gameObject.activeSelf) shooterArrow[i].gameObject.SetActive(false);
         }
 
         // The cast strip's rows left to right with no gap for a hidden one: 1, 2, 3, R, Q (UI S4; one row since GDD-D253). Placed only when a row
@@ -1763,7 +1838,7 @@ namespace Hardlight.Runtime
                 }
             }
             extractGroup.alpha = HudCover.Step(extractGroup.alpha, card, udt);
-            waveGroup.alpha = HudCover.Step(waveGroup.alpha, top, udt);
+            waveGroup.alpha = HudCover.Step(waveGroup.alpha, top, udt, HudCover.StripFaded);
         }
 
         // Release pass 2026-11-18 (playtester run 2, finding 8): an edge mark slides in along its own direction until it is clear of the
@@ -2158,6 +2233,9 @@ namespace Hardlight.Runtime
         public static bool Covers(Rect card, Vector2 pt) => pt.x >= card.xMin - Margin && pt.x <= card.xMax + Margin && pt.y >= card.yMin - Margin && pt.y <= card.yMax + Margin;
         /// The card's alpha one frame on: toward Faded while it covers a threat, back to 1 when clear.
         public static float Step(float alpha, bool covering, float dt) => Mathf.MoveTowards(alpha, covering ? Faded : 1f, Rate * Mathf.Max(0f, dt));
+        /// QA F9 (2026-12-06): the objective strip only dims to StripFaded over a threat; at Faded it read as a ghost (a bug), and the line is the one thing to read.
+        public const float StripFaded = 0.7f;
+        public static float Step(float alpha, bool covering, float dt, float faded) => Mathf.MoveTowards(alpha, covering ? faded : 1f, Rate * Mathf.Max(0f, dt));
     }
 
     // The boss banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT, kr0 2026-11-16): once per boss as it lands, Seconds long; then the bar.

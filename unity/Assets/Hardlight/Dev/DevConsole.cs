@@ -223,7 +223,7 @@ namespace Hardlight.Dev
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("tutorial", "on [SEED]|skip|beat N", "First Light's training (GDD-D213): on drops a training Liberation on the Undercity now (solo, sandboxed, banks nothing); skip ends the beats as SKIP TRAINING does; beat N (1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E) jumps to that beat; no args shows the beat, its seconds and hint step", NetPolicy.Off, a => Tutorial(a));
             Add("liberation", "[SEED]", "play a single Liberation on the Undercity (hold the market square through five waves, Elites on 3 and 5) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Liberation));
-            Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
+            Add("op", "N|next", "take every op before N, then start op N and open it (sandboxed save); `op next` moves the op in progress on one step with nothing banked, ending the mission first when inside one (a dev campaign banks no mission, TDD-D50)", NetPolicy.Off, a => Arg(a, 1).ToLowerInvariant() == "next" ? DevOpNext() : DevOp(Int(a, 1)), taints: Taint.Campaign);
             // kr0 2026-12-02 (f9901c72): `next` is `op next`; `uplinkboss` starts a solo Uplink and jumps to its boss fight (stage 5)
             Add("next", "", "shorthand for `op next`: move the op in progress on one step with nothing banked", NetPolicy.Off, a => DevOpNext(), taints: Taint.Campaign);
             Add("uplinkboss", "[juggernaut|warden] [SEED]", "play a single Uplink raid (sandboxed, banks nothing) and jump straight to its boss fight (`wave 5`): juggernaut (the default) on the Undercity, warden on the Foundry Belt", NetPolicy.Off, a => UplinkBoss(a), taints: Taint.Campaign);
@@ -369,10 +369,18 @@ namespace Hardlight.Dev
         public string DevOpNext()
         {
             var g = NeedGame();
-            if (g.Phase == Phase.Raid) throw new Exception("leave the mission first");
             if (g.Campaign == null || g.Campaign.CurrentOp == null) throw new Exception("no op in progress (`op N` starts one)");
             EnsureSandbox();
             MarkDevCampaign();   // TDD-D50: a hand-moved op is a dev campaign
+            if (g.Phase == Phase.Raid)
+            {   // QA U9 (2026-12-06): from inside a raid, end it the dev way first (a dev campaign's raid banks nothing and loses no op: EndDevRaid), then move the step;
+                // the report follows as usual and its Continue goes on to the next step
+                if (Ctx.Net) throw new Exception("leave the mission first (co-op)");
+                g.Abandon();
+                string moved = AdvanceOpStep(g.Campaign, out bool _);
+                g.Save(g.Campaign.Save);
+                return "mission ended, banks nothing; " + moved;
+            }
             string line = AdvanceOpStep(g.Campaign, out bool opDone);
             g.Save(g.Campaign.Save);
             if (opDone) g.ShowCityMap(); else if (g.Campaign.AtRestStop) g.ShowRestStop(); else g.ShowGarage();

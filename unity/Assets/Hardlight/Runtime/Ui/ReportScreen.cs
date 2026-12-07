@@ -318,8 +318,8 @@ namespace Hardlight.Runtime.Ui
         {
             var r = new ReceiptData { Total = bankDelta };
             var w = s.Total ?? new WaveStats();
-            r.Lines.Add(new Line { Label = PlayerWords.KillsLine(w.Kills), Value = w.ScrapKills.ToString(), Signed = w.ScrapKills, Summed = true });
-            if (w.Spans > 0 || w.ScrapCollapse > 0) r.Lines.Add(new Line { Label = PlayerWords.SpansLine(w.Spans), Value = w.ScrapCollapse.ToString(), Signed = w.ScrapCollapse, Summed = true });
+            r.Lines.Add(new Line { Label = PlayerWords.KillsLine(w.Kills), Value = ScrapValue(w.ScrapKills), Signed = w.ScrapKills, Summed = true });
+            if (w.Spans > 0 || w.ScrapCollapse > 0) r.Lines.Add(new Line { Label = PlayerWords.SpansLine(w.Spans), Value = ScrapValue(w.ScrapCollapse), Signed = w.ScrapCollapse, Summed = true });
             int bounty = Mathf.Clamp(s.Bounty, 0, Mathf.Max(0, w.ScrapPay));   // the bounty rides in ScrapPay (RaidLiberation.liberate); the rest of it (a Convoy's pay) is the mission pay line below
             if (bounty > 0) r.Lines.Add(new Line { Label = BountyLine, Value = "+" + bounty, Signed = bounty, Summed = true });
             if (w.ReviveSpent > 0) r.Lines.Add(new Line { Label = PlayerWords.RevivesLine(w.Revives), Value = "−" + w.ReviveSpent, Signed = -w.ReviveSpent, Summed = true });
@@ -343,6 +343,9 @@ namespace Hardlight.Runtime.Ui
             if (r.Lines.Count > MaxLines) r.Lines.RemoveRange(MaxLines, r.Lines.Count - MaxLines);
             return r;
         }
+
+        /// QA U7 (2026-12-06): a count line's scrap carries its sign like every other scrap line ("Kills ×17 ... +39"), so the value never reads as a second count.
+        public static string ScrapValue(int n) => n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0";
 
         /// Dao's row: "DAO PAYS · 14 boards" (the value column carries "+X"); a single board is "1 board".
         public static string DaoLine(int boards) => $"DAO PAYS · {boards} {(boards == 1 ? "board" : "boards")}";
