@@ -59,12 +59,12 @@ namespace Hardlight.Runtime.Ui
 
         /// <summary>The training beat in play, as the tip whose icon it wants, or null: nothing before TrainingStall seconds into the beat, none for a verb already done.</summary>
         /// <summary>kr0 2026-12-03: First Light's training opens by teaching T, the camera view, for its first CameraHintSecs (the MOVE beat), before any other pill.</summary>
-        /// GDD-D278 (kr0 2026-12-07, "include it with the camera onboarding"): the same pill then teaches SHIFT+T, the look, from LookHintFrom to CameraHintSecs.
+        /// GDD-D276 (kr0 2026-12-07, "include it with the camera onboarding"): the same pill then teaches SHIFT+T, the look, from LookHintFrom to CameraHintSecs.
         public const float CameraHintSecs = TrainingStall, LookHintFrom = 5f;
         public static readonly Cap[] Camera = { Cap.T }, Look = { Cap.Shift, Cap.T };
         public const string CameraWords = "CAMERA VIEW", LookWords = "CHANGE LOOK";
         public static bool CameraHint(Raid r) => r != null && r.FlOn && r.TutActive && r.TutStage == TutStep.Move && r.TutT < CameraHintSecs && r.State == RaidState.Playing;
-        /// The camera pill's second half: SHIFT+T, the look (GDD-D278).
+        /// The camera pill's second half: SHIFT+T, the look (GDD-D276).
         public static bool LookHint(Raid r) => CameraHint(r) && r.TutT >= LookHintFrom;
 
         /// <summary>GDD-D272 (HUD layout A): the box says EXTRACT and the key pill carries the key. While the Uplink's extract prompt runs (Raid.Choosing)

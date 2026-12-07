@@ -388,7 +388,7 @@ namespace Hardlight.Tests
             Assert.IsNull(ControlHint.TrainingTip(Stalled(TutStep.Box)), "HOLD E has its own ring");
         }
 
-        // GDD-D278 (kr0 2026-12-07): the camera pill teaches T, then SHIFT+T for the look, then gives way to the MOVE pill
+        // GDD-D276 (kr0 2026-12-07): the camera pill teaches T, then SHIFT+T for the look, then gives way to the MOVE pill
         [Test] public void Training_TheCameraPill_ThenTheLookPill_ThenMove()
         {
             var r = Training(TutStep.Move);

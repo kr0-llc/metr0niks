@@ -407,7 +407,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(10, s.Shaders.Length, "every look, Flat Kit once per style");
                 Assert.AreEqual(Hardlight.Runtime.Dressing.LookProfile.ProfileCount, s.Profiles.Length, "kr0 2026-12-07: the look profiles, built-ins then slots");
                 Assert.IsFalse(s.ShaderList.activeSelf, "the dropdown starts shut");
-                Assert.AreEqual("FLAT KIT: BOLD", s.ShaderPick.GetComponentInChildren<Text>().text.ToUpperInvariant(), "the button names Flat Kit: Bold, the default (GDD-D278)");
+                Assert.AreEqual("FLAT KIT: BOLD", s.ShaderPick.GetComponentInChildren<Text>().text.ToUpperInvariant(), "the button names Flat Kit: Bold, the default (GDD-D276)");
                 s.ShaderPick.onClick.Invoke(); Assert.IsTrue(s.ShaderList.activeSelf && s.Shaders[0].gameObject.activeInHierarchy, "the button opens the list");
                 Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[2].GetComponent<Image>().color, "Flat Kit: Bold is lit");
                 s.Shaders[0].onClick.Invoke();   // Flat

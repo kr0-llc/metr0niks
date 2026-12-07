@@ -431,7 +431,7 @@ namespace Hardlight.Runtime
                 float nowT = Time.unscaledTime; bool live = !ended && run.Raid.State == RaidState.Playing;
                 if (k != null && k.escapeKey.wasPressedThisFrame && !ended && !Metr0niks.Feedback.FeedbackModal.OwnsKeys) { escGate.RealEsc(nowT); if (escGate.RealEscToggles(nowT)) RaidEsc(); }   // an Esc-like just opened it: the same press, no close
                 else if (escGate.Frame(escLike, live, IsPaused, nowT, Hardlight.Web.HlWeb.GameReleasedAt)) SetPaused(true);   // the browser ate the Esc (fullscreen exit): open only, never close
-                if (k != null && k.tKey.wasPressedThisFrame && live && !IsPaused && !SettingsOpen && !run.DevMuted && !KeyMap.Current.Uses(Key.T)) { if (k.shiftKey.isPressed) CycleLook(); else CycleCamera(); }   // kr0 2026-12-01 (8b22bd88): T changes the camera; GDD-D278: Shift+T the look
+                if (k != null && k.tKey.wasPressedThisFrame && live && !IsPaused && !SettingsOpen && !run.DevMuted && !KeyMap.Current.Uses(Key.T)) { if (k.shiftKey.isPressed) CycleLook(); else CycleCamera(); }   // kr0 2026-12-01 (8b22bd88): T changes the camera; GDD-D276: Shift+T the look
                 if (!ended) CollectTorn();   // I3: a torn cut joins the collection now, not at the bank
                 SpendRelinkIfFired();        // GDD-D240: a fired Relink spike is spent at once, whatever happens after
                 TrainedTick();               // GDD-D213, D249: the Trained bit once First Light's beats end
@@ -488,7 +488,7 @@ namespace Hardlight.Runtime
             if (run.Input != null) run.Input.ResetTopCursor();
         }
 
-        /// Shift+T in a raid (kr0 2026-12-07, GDD-D278): the next look in the Settings Shader list, saved like the Settings pick, named in a toast.
+        /// Shift+T in a raid (kr0 2026-12-07, GDD-D276): the next look in the Settings Shader list, saved like the Settings pick, named in a toast.
         public void CycleLook()
         {
             int i = Dressing.LookProfile.CycleMenu();
