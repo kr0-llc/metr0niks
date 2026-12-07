@@ -54,7 +54,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.AreEqual(Ops.FirstLight, map.Selected);
             Assert.AreEqual("DIVE IN", Words(map.StartButton)); Assert.IsTrue(map.StartEnabled); Assert.AreEqual(Hardlight.InkKit.Ink.Pink, map.StartButton.image.color);
             Assert.AreEqual("UNDERCITY", map.Title.text); StringAssert.StartsWith("NEXT", map.Head.text);
-            StringAssert.Contains("STATE UPLINK", map.Sub.text); StringAssert.Contains("a Juggernaut", map.GuardLine.text); StringAssert.Contains(CityMapScreen.GivesTitle(1), map.GivesHead.text);
+            StringAssert.Contains("STATE UPLINK", map.Sub.text); Assert.AreEqual("AT THE UPLINK", map.GuardLine.text); StringAssert.Contains("Juggernaut", map.BossCaption.text); StringAssert.Contains(CityMapScreen.GivesTitle(1), map.GivesHead.text);
         }
 
         [Test] public void ReleaseGate_Op2IsComingSoon_WhileConvoyAndStrikeHaveNoViews()
@@ -140,11 +140,31 @@ namespace Hardlight.Tests
             Open(Fresh()); Assert.IsTrue(map.PressEnter()); Assert.AreEqual(MapPhase.District, map.Phase); Assert.IsTrue(map.Busy);
         }
 
-        [Test] public void ALockedDistrict_PicksNothing()
+        [Test] public void ALockedDistrict_ShowsItsCard_ButCannotDive()   // kr0 report 29ed79b3
         {
             Open(Fresh());
-            Assert.IsFalse(map.Select(3)); Assert.AreEqual(1, map.Selected); Assert.AreEqual("", map.Msg.text);
+            Assert.IsTrue(map.Select(3), "a locked district can be picked to read its card"); Assert.AreEqual(3, map.Selected); Assert.AreEqual("", map.Msg.text);
             Assert.AreEqual(CityMapScreen.NodeState.Locked, map.ShownState(3));
+            Assert.AreEqual("MINISTRY CORE", map.Title.text); StringAssert.StartsWith("LOCKED", map.Sub.text);
+            Assert.AreEqual("LOCKED", Words(map.StartButton)); Assert.IsFalse(map.StartEnabled); Assert.IsFalse(map.StartButton.interactable); Assert.IsTrue(map.StartLockShown);
+            StringAssert.Contains("Foundry Belt's Uplink", map.Note.text, "the card says what opens it");
+            Assert.AreEqual("not available", map.PressStart()); Assert.AreEqual(MapPhase.Orbit, map.Phase, "no dive into a locked district");
+            Assert.IsFalse(map.PressEnter() && map.Phase != MapPhase.Orbit, "Enter does not dive either");
+            map.Refresh(); Assert.AreEqual(3, map.Selected, "a redraw keeps the locked pick");
+        }
+
+        [Test] public void NoTagLine_UnderTheViaducts_AnywhereOnTheMap()   // kr0 report 99907a29
+        {
+            Open(Fresh());
+            for (int id = 0; id <= Ops.Count; id++)
+            {
+                map.Select(id);
+                foreach (var t in new[] { map.Head, map.Sub, map.ObjectiveText, map.Note }) StringAssert.DoesNotContain("viaduct", t.text.ToLowerInvariant(), "district " + id);
+            }
+            map.Select(Ops.FirstLight); Dive();
+            Assert.AreEqual("UNDERCITY", map.DistrictTitle.text); StringAssert.DoesNotContain("VIADUCT", map.DistrictTag.text);
+            StringAssert.StartsWith("OP 1 · ", map.DistrictTag.text); StringAssert.Contains("STATE UPLINK", map.DistrictTag.text);
+            Assert.IsNull(map.HeaderRect.GetComponent<Image>(), "the district's name is a caption over the viewer, not a card");
         }
 
         [Test] public void TheGarageNode_ReadsGoToGarage()

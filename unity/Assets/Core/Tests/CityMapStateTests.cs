@@ -54,7 +54,8 @@ namespace Metr0niks.Core.Tests
         [Test] public void ALockedDistrict_NeverDives()
         {
             var m = Map(Fresh());
-            Assert.IsFalse(m.Apply(MapIntent.Pick, 3), "op 3 is locked"); Assert.IsFalse(m.CanDive(3)); Assert.AreEqual("LOCKED", m.OrbitLabel(3));
+            Assert.IsTrue(m.Apply(MapIntent.Pick, 3), "a locked district can be picked to read its card (kr0 report 29ed79b3)"); Assert.IsFalse(m.CanDive(3)); Assert.AreEqual("LOCKED", m.OrbitLabel(3));
+            Assert.IsFalse(m.Apply(MapIntent.Dive), "op 3 is locked"); Assert.AreEqual(MapPhase.Orbit, m.Phase);
         }
 
         [Test] public void AComingSoonDistrict_NeverDives()
