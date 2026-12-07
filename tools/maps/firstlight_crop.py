@@ -113,7 +113,7 @@ def main():
         b = ad_box(a)
         if b is None or b[0] < X0 + 2 or b[1] < Z0 + 2 or b[2] > X0 + W - 2 or b[3] > Z0 + D - 2: continue
         o = dict(a); o['x'] -= X0; o['z'] -= Z0; ads.append(o)
-    out['ext'] = {'crop': [{'from': src['map'], 'x': X0, 'z': Z0, 'w': W, 'd': D}], 'ads': ads}
+    out['ext'] = {'crop': [{'from': src['map'], 'x': X0, 'z': Z0, 'w': W, 'd': D}], 'ads': ads}   # GDD-D276: ext.droids is dropped (First Light's walled slum has no field repair droids)
     text = json.dumps(out, indent=1)
     # one item a line, as undercity.json reads
     text = re.sub(r'\{\n\s+([^{}\[\]]*?)\n\s+\}', lambda m: '{ ' + re.sub(r',\n\s+', ', ', m.group(1)) + ' }', text)

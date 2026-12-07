@@ -59,9 +59,8 @@ namespace Hardlight.Sim
                 if (taker != null) { applyPod(o, taker); Pods.RemoveAt(i); continue; }
                 foreach (var e in Enemies)
                 {
-                    if (!e.Alive || e.Dropping || e.Off > 0) continue;   // a shut-off enemy takes no pod
+                    if (!takesPods(e)) continue;
                     if (e.Kind == EnemyKind.Drone && e.PodId != o.Id) continue;   // a drone only takes the pod it is going for
-                    if (e.Kind == EnemyKind.Sniper || e.Kind == EnemyKind.Tick || e.Fixed) continue;   // a sniper holds its roof, a tick has no hands; GDD-D133: the Warden never takes pods
                     float reach = e.Armored ? e.R : HlTune.PodTake;
                     float dy = e.Kind == EnemyKind.Drone ? e.Y - HlTune.DroneHover - o.Y : e.Y - o.Y;
                     if (Math.Abs(dy) > 6 || Dist2(e.X, e.Z, o.X, o.Z) > reach * reach) continue;
@@ -69,6 +68,11 @@ namespace Hardlight.Sim
                 }
             }
         }
+
+        /// <summary>The units that take pods (and steal working droids, GDD-D276): a living, landed unit that is not shut off (Blackout), not a
+        /// sniper (it holds its roof), not a tick (no hands) and not fixed (GDD-D133: the Warden never takes pods).</summary>
+        internal static bool takesPods(Enemy e) =>
+            e.Alive && !e.Dropping && e.Off <= 0 && e.Kind != EnemyKind.Sniper && e.Kind != EnemyKind.Tick && !e.Fixed;
 
         /// <summary>GDD-D270 (kr0 2026-12-07, ported from SailOut's vault pods): a Field repair pod waits on the floor for a mech whose armour is
         /// full, so walking over it at full armour no longer wastes it; a Convoy pod that would still mend a hurt truck is taken as before.
@@ -120,7 +124,17 @@ namespace Hardlight.Sim
 
         void applyPod(Pod o, Mech q)
         {
-            if (o.Type == PodType.Repair)
+            applyBoost(o.Type, q);
+            if (o.TruckShare > 0 && Truck != null) repairTruck(o.TruckShare);
+            PodsTakenByMechs++; Stats.At(q.Idx, Row).PodsTaken++;
+            Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
+        }
+
+        /// <summary>A pod's (or a field repair droid's, GDD-D276) effect on a pilot: Field repair 40% of max armour, or Overclock 15 s (ending a
+        /// lockout at once, GDD-D189).</summary>
+        void applyBoost(PodType t, Mech q)
+        {
+            if (t == PodType.Repair)
             {
                 float got = Math.Min(q.MaxArmor - q.Armor, q.MaxArmor * Rules.PodHeal);
                 q.Armor += got;
@@ -131,17 +145,19 @@ namespace Hardlight.Sim
                 if (q.Over > 0) { q.Over = 0; Emit(HlEv.Cooled, q.Idx); }   // GDD-D189: taking an Overclock ends a lockout at once
                 q.Overclock = Rules.OverclockTime; Emit(HlEv.Overclock, q.Idx, 0, q.X, q.Y, q.Z, Rules.OverclockTime);
             }
-            if (o.TruckShare > 0 && Truck != null) repairTruck(o.TruckShare);
-            PodsTakenByMechs++; Stats.At(q.Idx, Row).PodsTaken++;
-            Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
 
-        // An enemy that takes a pod: a repair heals it 40%, an Overclock makes a drone fire EnemyOverclockMul as often for the rest of its
-        // life (a walker gains nothing).
+        // An enemy that takes a pod (or steals a droid): a repair heals it 40%, an Overclock makes a drone fire EnemyOverclockMul as often for the
+        // rest of its life (a walker gains nothing).
+        static void applyBoostEnemy(PodType t, Enemy e)
+        {
+            if (t == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * HlTune.EnemyPodHeal);
+            else e.Overclocked = true;
+        }
+
         void applyPodEnemy(Pod o, Enemy e)
         {
-            if (o.Type == PodType.Repair) e.Hp = Math.Min(e.MaxHp, e.Hp + e.MaxHp * HlTune.EnemyPodHeal);
-            else e.Overclocked = true;
+            applyBoostEnemy(o.Type, e);
             e.PodId = -1; PodsStolen++;
             var near = nearestPlayer(o.X, o.Z); if (near != null) Stats.At(near.Idx, Row).PodsStolen++;
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, -1 - e.Id);

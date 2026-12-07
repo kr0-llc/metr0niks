@@ -293,6 +293,7 @@ namespace Hardlight.Sim
             squadTick();   // GDD-D145 (RaidSquad): the camping window and the squads' fire turns, before the enemies think
             packTick(dt);  // GDD-D149 (RaidPack): a lurking pack calls drones onto its mech
             updatePods(dt);
+            updateDroids(inputs);   // GDD-D276 (RaidDroids): the fix and use holds, the work and apply, the steals
             updateShells(dt); updateWardenShells(dt);   // GDD-D133: the Warden's barrage lands even after it dies
             updateCrates(dt);
             updateVaults(inputs);   // GDD-D166 (RaidVaults): this tick's heavies on a door, the holds, the response squad's queue
@@ -1298,6 +1299,7 @@ namespace Hardlight.Sim
             HashPropaganda(ref h);   // GDD-D135: nothing unless the raid has a target list
             HashVaults(ref h);       // GDD-D166: nothing until a hold begins, a vault opens or a camera falls
             HashRelays(ref h);       // GDD-D167: nothing until a relay is posted, held, moved or found unreachable
+            HashDroids(ref h);       // GDD-D276: nothing until a droid is held, fixed, used, sought or stolen
             HashHunters(ref h);      // GDD-D167 (relays build audit EX-2): nothing until a downed pilot's hunters lift off
             HashDirector(ref h);     // GDD-D229: nothing outside an Uplink raid's stream
             h.U(District.Hash());

@@ -1246,6 +1246,14 @@
       {"id": "up-1", "mount": "sign", "x": 470, "y": 5, "z": 301, "dir": 2, "street": "z301", "word": "UPLINK", "place": "uplink", "bld": "mega-e2", "fac": "state", "arrow": "L"},
       {"id": "up-2", "mount": "sign", "x": 499, "y": 5, "z": 195, "dir": 2, "street": "z195", "word": "UPLINK", "place": "uplink", "bld": "mega-e1", "fac": "state", "arrow": "L"},
       {"id": "up-3", "mount": "sign", "x": 503, "y": 4, "z": 408, "dir": 2, "street": "z408", "word": "UPLINK", "place": "uplink", "bld": "mega-e3", "fac": "state", "arrow": "UL"}
+    ],
+    "droids": [
+      {"x": 175, "y": 0, "z": 401, "kind": "repair", "broken": 1, "_at": "slum-roof relay, 22 m west (band 2)"},
+      {"x": 229, "y": 0, "z": 299, "kind": "repair", "broken": 0, "_at": "band 2 slum street, off the route"},
+      {"x": 329, "y": 0, "z": 445, "kind": "repair", "broken": 0, "_at": "overpass relay, 26 m north (band 3)"},
+      {"x": 449, "y": 0, "z": 271, "kind": "overclock", "broken": 0, "_at": "megablocks relay, 30 m north (band 4)"},
+      {"x": 409, "y": 0, "z": 419, "kind": "overclock", "broken": 1, "_at": "band 4 north rows, off the route"},
+      {"x": 479, "y": 0, "z": 149, "kind": "repair", "broken": 1, "_at": "band 4 south street, off the route"}
     ]
   }
 }

@@ -299,6 +299,12 @@ namespace Hardlight.Sim
         UplinkSecure,    // once: an Uplink raid's boss is down, nothing lands from now on and the terminal re-arms for the extract hold. X..Z the terminal
         ExtractHold,     // the extract hold at the terminal (phase Secure): A the pilot, B 1 holding (every quarter second) or 0 let go; V the kept progress 0..1
         ExtractCountdown,// a pilot finished the extract hold: the shared countdown starts. A the pilot; V seconds (ExtractLinger); X..Z the terminal
+        // ---- field repair droids (GDD-D276, RaidDroids); appended, never renumber. The apply itself emits Repaired or Overclock (and Cooled) as a pod does
+        DroidFixed,      // a broken droid's fix hold finished: it rises and is working after DroidTune.RiseTime. A the droid (index in Raid.Droids), B the pilot; X..Z its spot on the floor; V its PodType
+        DroidUsed,       // a pilot's use hold bound a working droid: it flies to that mech and applies after DroidTune.WorkTime. A the droid, B the pilot, V its PodType; X..Z its spot
+        DroidRefused,    // a pilot at full armour held E at a working repair droid in reach: it waits (once per approach). A the droid, B the pilot; X..Z its spot
+        DroidStolen,     // an enemy took a working droid (the pod's enemy effect). A the droid, B -1 - the enemy's id, V its PodType; X..Z its spot
+        DroidSpent,      // the bound pilot went down before the apply: the droid is spent with no effect. A the droid, B the pilot; X..Z the mech
     }
 
     public struct HlEvent
