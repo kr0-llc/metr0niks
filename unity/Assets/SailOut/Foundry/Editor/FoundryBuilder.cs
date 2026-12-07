@@ -66,7 +66,7 @@ namespace SailOut.Foundry
         const float DeckThick = 1.2f, StepRise = 0.4f, GroundThick = 2f;
 
         [Serializable] class LBounds { public float W, D; }
-        [Serializable] class LDeck { public string id, zone; public float[] rect; public float y, ang; }
+        [Serializable] class LDeck { public string id, zone; public float[] rect; public float y, ang; public bool solid; }
         [Serializable] class LRamp { public string id, kind, zone; public float[] from, to; public float w; }
         [Serializable] class LPiece { public string piece, path, zone, role, tint; public float x, z, y, rot; public float[] fp; }
         [Serializable] class LXZ { public float x, z; }
@@ -122,11 +122,12 @@ namespace SailOut.Foundry
                     GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticFlags); staticCount++;
                 }
             EditorSceneManager.SaveScene(scene, ScenePath);
+            var occ = BakeOcclusion();   // round 2 (performance): the halls and the canyon walls hide most of the map from street level
             AssetDatabase.SaveAssets();
 
             var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {upNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
-            var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
+            var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
             return note;
         }
@@ -237,13 +238,30 @@ namespace SailOut.Foundry
             return false;
         }
 
+        // baked occlusion culling for the level scene (occluders and occludees are the static flags set in Build); about 3.5 minutes
+        public static string BakeOcclusion()
+        {
+            StaticOcclusionCulling.smallestOccluder = 8f; StaticOcclusionCulling.smallestHole = 0.5f; StaticOcclusionCulling.backfaceThreshold = 100f;
+            var t = System.Diagnostics.Stopwatch.StartNew(); bool ok = StaticOcclusionCulling.Compute();
+            EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            return ok ? $"occlusion baked in {t.Elapsed.TotalSeconds:0} s" : "occlusion bake FAILED";
+        }
+
+        static readonly List<(Rect, float)> Tiers = new List<(Rect, float)>();   // the solid Warden tiers, for FoundryHalls to dress
         static int BuildDecks(LLayout lay, Transform parent, out int columns)
         {
+            Tiers.Clear();
             columns = 0; int n = 0;
             foreach (var d in lay.decks)
             {
                 if (d.y < -1f) continue;   // the pit floor is built with the ground
                 var r = R4(d.rect); float yaw = -d.ang; n++;
+                if (d.solid)
+                {   // a Warden tier: a steel-clad block from the floor to its top (the top is the deck's walking face), no columns (FoundryHalls dresses its faces)
+                    var blk = Box("tier " + d.id, new Vector3(r.center.x, d.y * 0.5f, r.center.y), new Vector3(r.width, d.y, r.height), "Rust", parent, true, yaw);
+                    var cap = Box("tier top " + d.id, new Vector3(r.center.x, d.y - 0.05f, r.center.y), new Vector3(r.width + 0.2f, 0.2f, r.height + 0.2f), "Deck", parent, false, yaw);
+                    Tiers.Add((r, d.y)); continue;
+                }
                 var holes = DeckHoles(lay, d);
                 GameObject go;
                 if (holes.Count == 0) go = Slab("deck " + d.id, r, d.y, DeckThick, "Deck", parent, yaw);
@@ -346,7 +364,7 @@ namespace SailOut.Foundry
         // one layout piece: a pack FBX (turned PieceYaw) or a ProtoFactor prefab (scaled so its longer side is the footprint's), centred on x,z with its bottom at y,
         // turned `rot` degrees counter-clockwise on the map. A solid box only when it stands on the ground and no deck or ramp runs through it.
         const float PitReliefY = 0.3f;   // Ground_04_a is 31 m tall relief: squashed to 9 m so it stays inside the 15 m pit
-        static readonly HashSet<string> NoSolid = new HashSet<string> { "Mega_factory_assembly_02", "Grain_terminal_assembly", "Ground_04_a" };
+        static readonly HashSet<string> NoSolid = new HashSet<string> { "Mega_factory_assembly_02", "Grain_terminal_assembly", "Ground_04_a", "Grain_terminal_01" };   // open frames (the colossus jig scaffold too)
         static GameObject PlacePiece(LPiece p, Transform parent, List<Rect> blockers, out bool solid, out string why)
         {
             solid = false; why = null;
@@ -478,6 +496,10 @@ namespace SailOut.Foundry
                 RenderSettings.skybox = sky;
             }
             else RenderSettings.skybox = null;
+            // the level keeps this night in play: the toon profile's time of day and purple fog pass stand aside while it is loaded (SoLevelLook)
+            var look = new GameObject("Level look").AddComponent<SoLevelLook>(); look.transform.SetParent(_lightsRoot);
+            look.FogNear = new Color(FogColour.r * 0.5f, FogColour.g * 0.5f, FogColour.b * 0.5f, 0f); look.FogMid = new Color(FogColour.r, FogColour.g, FogColour.b, 0.42f);
+            look.FogFar = new Color(SkyHorizon.r, SkyHorizon.g, SkyHorizon.b, 0.62f); look.FogStart = 25f; look.FogEnd = 480f; look.GroundMist = new Color(0.35f, 0.24f, 0.14f, 0.3f);
             var moon = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
             if (!moon) { moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; }
             moon.transform.SetParent(_lightsRoot, true);

@@ -171,38 +171,80 @@ namespace SailOut.Foundry
             }
         }
 
-        // the proving hall (kr0 2026-12-06: epic scale, the pack's parts): three rows of pipe racks under the 80 m roof, two bands of greebles up the long walls,
-        // 18 m vats and boilers down the service lanes behind the cradles, vents on the outer faces, stores by the south doors. Everything from the rect, nothing by hand.
+        // the proving hall (kr0 2026-12-06: epic scale, the pack's parts; look target art/drafts/ASSET-115/r1/wardens-floor-a.png). The layout carries the tiers, the gallery,
+        // the colossi, cranes and the wall lining; here: pipe racks under the roof, roof trusses and skylight strips, a hull plate on chains under the bridge cranes,
+        // a furnace door in the west wall, painted bays, rails and hazard lines on the floor, sparks and red work lights on the colossi, pack parts on the tiers.
         static void DressProvingHall(LEnclosure e, Rect r, Transform root, int[] n, float top)
         {
-            float cx = r.center.x, cz = r.center.y; int k = 0;
+            float cx = 860f, cz = 517f; int k = 0;
             foreach (float z in new[] { r.yMin + 30f, cz, r.yMax - 30f })
                 foreach (float x in Spaced(r.xMin + 50f, r.xMax - 50f, 80f))
                 {
                     bool a = k++ % 2 == 0; float h = a ? 9.5f : 11.7f;
                     Prop(IzB + (a ? "Mega_pipes_07" : "Mega_pipes_09") + ".fbx", "ceiling pipe rack", new Vector3(x, top - 0.2f - h, z), 0f, root, false, n);
                 }
-            foreach (float y in new[] { 19f, 46f })
-                foreach (float x in Spaced(r.xMin + 20f, r.xMax - 20f, 30f))
-                {
-                    if (!e.doors.Any(d => d.side == "n" && x > d.from - 8f && x < d.to + 8f && y < d.y + d.h + 4f)) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x, y, r.yMax - e.t - 0.6f), 0f, root, false, n);
-                    if (!e.doors.Any(d => d.side == "s" && x > d.from - 8f && x < d.to + 8f && y < d.y + d.h + 4f)) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x + 15f, y, r.yMin + e.t + 0.6f), 0f, root, false, n);
-                }
-            foreach (float z in Spaced(cz - 60f, cz + 60f, 30f))
-            {
-                bool vat = Mathf.Abs(z - cz) > 20f;
-                foreach (float x in new[] { r.xMin + e.t + 7f, r.xMax - e.t - 7f })
-                    Prop(vat ? IzG + "Evaporator_02.fbx" : IzM + "Greeble_B/Greeble_B_02.fbx", vat ? "vat" : "boiler", new Vector3(x, 0f, z), vat ? 0f : 90f, root, true, n);
-            }
             foreach (float x in Spaced(r.xMin + 25f, r.xMax - 25f, 50f))
             {
                 if (!e.doors.Any(d => d.side == "n" && x > d.from - 8f && x < d.to + 8f)) Prop(IzM + "Greeble_A/Greeble_A_02.fbx", "outer greeble", new Vector3(x, 30f, r.yMax + 1.3f), 0f, root, false, n);
                 Prop(IzM + "Vents/Vents_04.fbx", "outer vent", new Vector3(x, 50f, r.yMax + 1.3f), 0f, root, false, n);
             }
-            foreach (float x in new[] { r.xMin + 60f, r.xMin + 170f })
+            // roof trusses across the span every 24 m (two chords and posts) and three warm skylight strips along it
+            var sky = EmissiveMat("Skylight", Hex("ffcf90"), 1.6f);
+            foreach (float x in Spaced(r.xMin + 22f, r.xMax - 22f, 24f))
             {
-                Prop(IzM + "Crates/Crates_01.fbx", "crates", new Vector3(x, 0f, r.yMin + e.t + 5f), 15f, root, true, n);
-                Prop(IzM + "Barrels_B/Barrels_B_01.fbx", "barrels", new Vector3(x + 9f, 0f, r.yMin + e.t + 5f), 0f, root, true, n);
+                Box("truss chord", new Vector3(x, top - 1.6f, r.center.y), new Vector3(1.4f, 1.4f, r.height - 4f), "Rail", root);
+                Box("truss chord", new Vector3(x, top - 9f, r.center.y), new Vector3(1.0f, 1.0f, r.height - 4f), "Rail", root);
+                foreach (float z in Spaced(r.yMin + 12f, r.yMax - 12f, 22f)) Box("truss post", new Vector3(x, top - 5.3f, z), new Vector3(0.6f, 7.4f, 0.6f), "Rail", root);
+            }
+            foreach (float z in new[] { cz - 62f, cz, cz + 62f }) { var st = Box("skylight", new Vector3(r.center.x, top - 0.15f, z), new Vector3(r.width - 30f, 0.25f, 3.5f), "Rail", root); st.GetComponent<Renderer>().sharedMaterial = sky; }
+            // the bridge cranes over the disc (layout, 28 m): a hull plate on four chains under each, its underside 25 m up, above the Warden's 22 m
+            foreach (float z in new[] { cz - 30f, cz + 30f })
+            {
+                Box("hull plate", new Vector3(cx, 25.6f, z), new Vector3(15f, 1.2f, 10f), "Rust", root);
+                foreach (var o in new[] { new Vector2(-6f, -4f), new Vector2(6f, -4f), new Vector2(-6f, 4f), new Vector2(6f, 4f) })
+                    Box("chain", new Vector3(cx + o.x * 0.7f, 28.2f, z + o.y * 0.7f), new Vector3(0.25f, 4.2f, 0.25f), "Rail", root);
+            }
+            // chains and hooks hanging from the pipe racks over the gallery
+            foreach (float x in Spaced(r.xMin + 60f, r.xMax - 60f, 40f)) { Box("chain", new Vector3(x, 46f, 443f), new Vector3(0.3f, 30f, 0.3f), "Rail", root); Box("hook", new Vector3(x, 30.5f, 443f), new Vector3(1.6f, 1.2f, 0.5f), "Rust", root); }
+            // a furnace door in the west wall, north of the stack: a glowing slab, fire on its threshold, molten light
+            float fz = 594f; var glow = EmissiveMat("FurnaceDoor", MoltenColour, 4.5f);
+            var fd = Box("furnace door", new Vector3(r.xMin + e.t + 0.25f, 9f, fz), new Vector3(0.3f, 18f, 22f), "Rail", root); fd.GetComponent<Renderer>().sharedMaterial = glow;
+            Box("furnace frame", new Vector3(r.xMin + e.t + 0.6f, 18.6f, fz), new Vector3(1.2f, 1.4f, 25f), "Ochre", root);
+            if (_flameMat) Fire("furnace door", new Vector3(r.xMin + e.t + 5f, 0.05f, fz), 2.2f, _flameMat, _discMat);
+            // the floor: painted bays in front of the colossi, two steel rails along the hall, hazard lines at the tiers' feet and under the gallery edge
+            foreach (float x in new[] { 830f, 930f }) Box("painted bay", new Vector3(x, 0.06f, 577f), new Vector3(56f, 0.05f, 3f), "Ochre", root);
+            foreach (float z in new[] { 452f, 455.5f }) Box("floor rail", new Vector3(r.center.x, 0.1f, z), new Vector3(r.width - 20f, 0.18f, 0.45f), "Rail", root);
+            Box("hazard line", new Vector3(r.center.x, 0.06f, 450.6f), new Vector3(290f, 0.05f, 0.8f), "Ochre", root);
+            foreach (float x in new[] { 779.2f, 940.8f }) Box("hazard line", new Vector3(x, 0.06f, 517f), new Vector3(0.8f, 0.05f, 112f), "Ochre", root);
+            // the colossi under construction: sparks on their hulls, red work lights, a crane hook down to each
+            var sparkMat = ParticleMat("Spark", true); int sparks = 0;
+            foreach (var (p, go) in Placed)
+            {
+                if (!go || p.role == null || !p.role.StartsWith("colossus")) continue;
+                var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue;
+                var b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
+                foreach (var f in new[] { new Vector3(-0.3f, 0.55f, -0.45f), new Vector3(0.25f, 0.8f, -0.4f), new Vector3(0.05f, 0.35f, -0.5f) })
+                { Sparks("colossus sparks", b.center + Vector3.Scale(b.extents * 2f, f), root, sparkMat, 26f); sparks++; }
+                Lamp("colossus work light", b.center.x - b.extents.x * 0.6f, 6f, b.min.z - 6f, Hex("ff3020"), 40f, 700f);
+                Lamp("colossus work light", b.center.x + b.extents.x * 0.6f, b.max.y + 4f, b.center.z, Hex("ff3020"), 45f, 900f);
+                Box("crane hook line", new Vector3(b.center.x, (b.max.y + 44f) * 0.5f, b.center.z), new Vector3(0.35f, 44f - b.max.y, 0.35f), "Rail", root);
+            }
+            // the Warden's tiers: pack pipe runs along their disc-facing feet, railings round the tops, the pack's boilers, vents and crates at the back of each top
+            foreach (var t in Tiers)
+            {
+                var tr = t.Item1; float y = t.Item2; bool west = tr.center.x < cx;
+                float face = west ? tr.xMax : tr.xMin; float sgn = west ? 1f : -1f;
+                Prop(IzB + (y < 9f ? "Mega_pipes_07" : "Mega_pipes_09") + ".fbx", "tier pipe run", new Vector3(face + sgn * 2.4f, y - 8f + 0.3f, tr.center.y), 90f, root, false, n);
+                Box("tier rail", new Vector3(face - sgn * 0.3f, y + 0.55f, tr.center.y), new Vector3(0.25f, 1.1f, tr.height), "Ochre", root);
+                float back = west ? tr.xMin + 5f : tr.xMax - 5f;
+                Prop(IzM + "Greeble_B/Greeble_B_02.fbx", "tier boiler", new Vector3(back, y, tr.center.y - tr.height * 0.3f), 90f, root, false, n);
+                Prop(IzM + "Vents/Vents_04.fbx", "tier vent", new Vector3(back, y, tr.center.y + tr.height * 0.25f), 0f, root, false, n);
+                Prop(IzM + "Crates/Crates_01.fbx", "tier crates", new Vector3(back, y, tr.center.y + tr.height * 0.4f), 0f, root, false, n);
+                // pilasters every 12 m round the block and a pack pipe run along each long face, so the block reads as plated machinery, not a box
+                for (float zz = tr.yMin + 6f; zz < tr.yMax - 3f; zz += 12f) Box("tier pilaster", new Vector3(face + sgn * 0.5f, y * 0.5f, zz), new Vector3(1.0f, y, 1.4f), "Podium", root);
+                for (float xx = tr.xMin + 6f; xx < tr.xMax - 3f; xx += 12f) foreach (float zf in new[] { tr.yMin - 0.5f, tr.yMax + 0.5f }) Box("tier pilaster", new Vector3(xx, y * 0.5f, zf), new Vector3(1.4f, y, 1.0f), "Podium", root);
+                if (y < 9f) foreach (float zf in new[] { tr.yMin - 3f, tr.yMax + 3f }) for (float xx = tr.xMin + 22f; xx < tr.xMax - 10f; xx += 44f) Prop(IzB + "Mega_pipes_06.fbx", "tier pipe", new Vector3(xx, 0f, zf), 0f, root, false, n);   // on the floor along the lowest block
+                foreach (float z in new[] { tr.yMin + 0.6f, tr.yMax - 0.6f }) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "tier greeble", new Vector3(tr.center.x, y - 8f + 0.5f, z + (z < tr.center.y ? -0.8f : 0.8f)), z < tr.center.y ? 180f : 0f, root, false, n);
             }
         }
 
