@@ -219,7 +219,7 @@ A third-person twin-stick: the legs and the torso are steered separately, so you
 | Left mouse (hold) | Right-arm light gun |
 | Right mouse (press, hold, release) | Left-arm heavy weapon: starts the timing ring, release to fire |
 | Q | Shoulder active, if one is fitted |
-| Shift | Dash in your drive direction, on the ground or once in the air |
+| Shift | Dash in your drive direction, on the ground or once in the air; keep holding to run |
 | Space | Jump-jet, the vertical boost; one per airtime, back on landing |
 | Tab | Turn Netsight vision on or off; in vision the mouse looks around, 1 to 3 pick a Netsight power to place, a click (or the same key) casts it, the right button cancels |
 | M | Open or close the Netsight map |
@@ -291,9 +291,9 @@ Damage to mechs is the enemy's damage × the op tuning's damage scale (and × 1.
 ### Heat
 
 - **The heat meter** runs 0 to 100 and drains 20 a second on a mech with the base heat rating.
-- **What adds heat:** minigun 3.2 a shot (11 a second), shotgun 16 a shot, rail rifle 24 a shot, plasma cutter 1 a hit, pile-bunker 28 a shot, mag-winch 28 a launch (none per reel pulse), mortar 18 a volley, dash and jet 10 each, and 5 a second for each latched tick drone. The bunker-buster adds none per shot: its costs are weight, speed, recoil and a slower torso.
+- **What adds heat:** minigun 3.2 a shot (11 a second), shotgun 16 a shot, rail rifle 24 a shot, plasma cutter 1 a hit, pile-bunker 28 a shot, mag-winch 28 a launch (none per reel pulse), mortar 18 a volley, dash and jet 10 each, running 8 a second (and heat does not drain while running), and 5 a second for each latched tick drone. The bunker-buster adds none per shot: its costs are weight, speed, recoil and a slower torso.
 - **Heat rating** is the mech stat (base 100) that parts change: a positive change runs hotter, a negative one cooler. Every heat gain is × (1 + (rating − 100) ÷ 200) below 100 and × (1 + (rating − 100) ÷ 100) above it, and the drain is 20 × (1 + (100 − rating) × 0.015) a second, never below 8. So a Cryo-vent heatsink (rating −33) heats about 16% slower and cools about 50% faster.
-- **Overheat:** at 100 the mech locks for 3 s: light guns, dash, jets and the heavy weapon stop, a running ring is cancelled as a Miss (nothing fires), and heat falls to 0. The Cryo flash-vent ends a lockout at once.
+- **Overheat:** at 100 the mech locks for 3 s: light guns, dash, jets and the heavy weapon stop, a run ends (the pilot presses Shift again to dash once it cools), a running ring is cancelled as a Miss (nothing fires), and heat falls to 0. The Cryo flash-vent ends a lockout at once.
 
 ### Damage to the city
 
@@ -348,7 +348,8 @@ A mech is a frame with six slots: Core, Arm-R (light gun), Arm-L (heavy weapon),
 | Heat rating | 100 | How fast the heat meter fills and drains (see Heat) |
 
 - **Size:** the starter mech stands 6.5 m tall. It reaches top speed in about half a second.
-- **Movement:** the dash is a 22 m/s burst for 0.4 s (about 9 m), 1.3 s between dashes; it works once in the air. The jump-jet is one vertical boost per airtime. Siege treads have neither.
+- **Movement:** the dash is a 22 m/s burst for 0.4 s (about 9 m), 1.3 s between dashes; it works once in the air.
+- **Running** ([GDD-D283](../decisions/gdd-decisions.md)): holding Shift after a dash keeps the mech running on the ground once the burst ends. A run is fast when the mech is cool and slows as heat climbs, most at first: 16 m/s at heat 0, about 14 at heat 30, about 12 at heat 50 and 10 m/s at 100 (a walk is 8), times the legs' speed and an Overclock's speed boost. It adds 8 heat a second and the heat does not drain while running, so a run from cool lasts about 11 s before it overheats the mech; firing while running adds the gun's heat on top. Letting go of Shift ends the run; standing still or leaving the ground pauses it (no heat), and landing with Shift still held runs on. A run does not fling ticks (only the dash does) and does not count as a dash against stomps and quake rings. An Overclock builds no heat, so a run under it holds its speed for the whole buff. The HEAT bar reads HEAT: RUNNING while the mech runs. The jump-jet is one vertical boost per airtime. Siege treads have neither.
 - **Armour:** one pool; weapons are never disabled. The Nanite repair core restores 2 armour a second after 3 s without damage.
 
 ### Parts
@@ -368,8 +369,8 @@ The garage sells 22 parts in three rarities. The four starters are free. Every o
 | Shoulder | Twin-pod siege mortar | Epic · 175 | power +5, weight +24, speed −4 | Q lobs two shells onto the cursor, 16 to 57 m away, every 7 s: 30 damage at the centre, 15 at the edge of a 7 m splash, and a hole in the city. 18 heat |
 | Shoulder | Cryo flash-vent | Rare · 70 | weight +10, heat −15 | Q dumps all heat, even in a lockout, and slows enemies within 16 m to 40% for 3 s (8 damage). 10 s recharge |
 | Shoulder | Uplink antenna | Rare · 96 | weight +6 | Your Bandwidth gains and refill are 50% bigger and your Netsight powers and Trace cost 20% less. No active |
-| Legs | Jump-jets (starter) | Common · free | weight +8 | Shift dashes (10 heat), Space jets |
-| Legs | Strider servo-legs | Rare · 88 | armour −10, speed +14, weight +2 | The dash recharges almost twice as fast and costs half the heat |
+| Legs | Jump-jets (starter) | Common · free | weight +8 | Shift dashes (10 heat), hold to run (8 heat a second), Space jets |
+| Legs | Strider servo-legs | Rare · 88 | armour −10, speed +14, weight +2 | The dash recharges almost twice as fast and costs half the heat, and so does a run (4 heat a second) |
 | Legs | Siege treads | Rare · 122 | armour +25, speed −8, weight +38 | Immune to recoil and walker shoves. No dash or jet; turns at half speed |
 | Core | Composite frame | Common · 26 | armour −15, speed +10, weight −12 | Lighter and faster, with less armour |
 | Core | Ablative slag-plating | Rare · 140 | armour +60, speed −20, weight +40 | Much tougher, about 30% slower |

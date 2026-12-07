@@ -47,6 +47,10 @@ namespace Hardlight.Sim
         public const float DashSpeed = 22f, DashTime = 0.4f, DashHeat = 10f;
         // kr0's call (2026-11-02): Shift also dashes in the air, horizontally, no vertical gain; one air dash per airtime (back on landing);
         // it shares the dash cooldown and adds DashHeat like the ground dash. Jet (Space) stays the vertical boost.
+        // GDD-D283 (kr0 2026-12-07, "allow users to run at the cost of accruing heat"): holding Shift after a ground dash keeps the mech running.
+        // Run speed tapers with heat, RunTop m/s at heat 0 to RunFloor at 100 (front-loaded: Raid.RunSpeed) (a walk is MechSpeed 8); a run adds RunHeat a second (x the heat rating
+        // and the legs' DashHeatMul) and heat does not drain while running, so a long run ends in the usual overheat.
+        public const float RunTop = 16f, RunFloor = 10f, RunHeat = 8f;
         public const float JetVy = 20f, JetTime = 0.6f, JetGravity = 6f, JetCooldown = 1.2f, JetHeat = 10f, JetPush = 6f;
         public const float EyeHeight = 7f * MechScale;   // torso / muzzle height above the feet
 

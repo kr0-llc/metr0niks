@@ -1,0 +1,211 @@
+{
+  "agent": "game-feel",
+  "request_id": "2026-12-07-ground-run",
+  "date": "2026-12-07",
+  "mode": "plan",
+  "brief": {
+    "path": "prompt (no brief file)",
+    "question": "Pacing and agency of the GDD-D283 ground run: worth using, heat a real choice vs shooting, 15 to 10 m/s reads fast-then-slower, number moves, feel cues.",
+    "budget": {
+      "max_findings": 4
+    }
+  },
+  "inputs_read": [
+    {
+      "path": "design/gdd.md"
+    },
+    {
+      "path": "decisions/gdd-decisions.md"
+    }
+  ],
+  "verdict": "concerns",
+  "summary": "Concerns, no block. On paper the run is worth using (15 m/s is 1.9x a walk, 8 heat/s with no drain is a real tax on shooting) but the 15 to 10 slope is too shallow to read as fast-then-slower and 10 m/s is only 25% over a walk, so the late run feels like a tired walk. Overheat during a run is the cliff and needs a warning. All on paper: no capture or play log.",
+  "findings": [
+    {
+      "id": "GF-1",
+      "severity": "medium",
+      "title": "15 to 10 m/s is a 33% drop spread over about 12 s: it will not read as fast-then-slower",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 352,
+          "quote": "15 m/s at heat 0 falling evenly to 10 m/s at 100 (a walk is 8)"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 294,
+          "quote": "running 8 a second (and heat does not drain while running)"
+        }
+      ],
+      "recommendation": "Heat climbs 8/s, so speed loses about 0.4 m/s each second: under the just-noticeable step for a mech at this camera distance. Steepen the top and lift the floor: 16 m/s at 0 down to 10 at 100, curved so the first 30 heat costs 2 m/s (a felt hitch) and the rest eases. Also keep 10 as the floor only if the walk stays 8; below 25% over walk the run stops being a choice.",
+      "routes_to": "architect",
+      "proposed": true,
+      "details": {
+        "loop_level": "second",
+        "beat": "holding Shift after a dash, from cool to overheat",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I held Shift and it felt the same speed the whole way."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "curve": {
+          "columns": [
+            "run_s_from_cool",
+            "heat",
+            "speed_now",
+            "speed_try_16_10"
+          ],
+          "rows": [
+            [
+              0,
+              0,
+              15,
+              16
+            ],
+            [
+              3,
+              24,
+              13.8,
+              13.9
+            ],
+            [
+              6,
+              48,
+              12.6,
+              12.4
+            ],
+            [
+              9,
+              72,
+              11.4,
+              10.9
+            ],
+            [
+              12,
+              96,
+              10.2,
+              10.2
+            ]
+          ]
+        },
+        "knobs": [
+          {
+            "param": "run speed at heat 0",
+            "file": "unity/Assets/Hardlight/Sim/HlMoveTune.cs",
+            "now": "15 m/s",
+            "try": "16 m/s"
+          },
+          {
+            "param": "run speed curve",
+            "file": "unity/Assets/Hardlight/Sim/HlMoveTune.cs",
+            "now": "linear in heat",
+            "try": "speed = 10 + 6 * (1 - heat/100)^1.5 (front-loaded drop)"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-2",
+      "severity": "medium",
+      "title": "Heat is a real choice, but overheat while running is a cliff with no warning in the spec",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 296,
+          "quote": "at 100 the mech locks for 3 s: light guns, dash, jets and the heavy weapon stop, a run ends"
+        },
+        {
+          "path": "design/gdd.md",
+          "line": 352,
+          "quote": "a run from cool lasts about 11 s before it overheats the mech; firing while running adds the gun's heat on top"
+        }
+      ],
+      "recommendation": "Run plus minigun is 19 heat/s: about 5 s from cool, and from heat 60 about 2 s. That is a good tension (run or shoot, not both) but the end is a 3 s stop in the open next to Police sprint and sniper fire, which can read as a trap. Add a warning at heat 80 (HEAT bar pulse, run tone rising) so the player chooses to let go. Keep 8 heat/s: lower makes run free, higher shortens it under 8 s from cool, which is too short to cross a district block (about 100 m).",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "minute",
+        "beat": "running across the open while Police walkers sprint and snipers watch",
+        "dimension": "fairness",
+        "risk": {
+          "type": "frustration",
+          "player_moment": "I was running away and the mech just stopped in the open."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 1
+        },
+        "knobs": [
+          {
+            "param": "run heat per second",
+            "file": "unity/Assets/Hardlight/Sim/HlTune.cs",
+            "now": "8",
+            "try": "8 (keep)"
+          },
+          {
+            "param": "overheat warning threshold",
+            "file": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+            "now": "none for a run",
+            "try": "pulse at heat 80 while HEAT: RUNNING"
+          }
+        ],
+        "basis": "on_paper"
+      }
+    },
+    {
+      "id": "GF-3",
+      "severity": "low",
+      "title": "Feel cues the views need so the run reads as a state, not a number",
+      "evidence": [
+        {
+          "path": "design/gdd.md",
+          "line": 352,
+          "quote": "The HEAT bar reads HEAT: RUNNING while the mech runs."
+        }
+      ],
+      "recommendation": "Text alone is not enough at top-down range. Needs: (1) a dust or speed trail that thins as speed falls, so the slowdown is seen; (2) camera pull-out or FOV nudge of a few percent at 15 m/s that eases back; (3) footfall pitch or tempo that drops with heat; (4) heat bar turns amber then red with the speed; (5) a distinct start cue when the dash hands over to the run (22 to 15 m/s, a visible step), and a stop cue at overheat. Standing still pauses the run, so show a paused state on the bar.",
+      "routes_to": "implementer",
+      "details": {
+        "loop_level": "second",
+        "beat": "dash into run and the late run",
+        "dimension": "feedback_juice",
+        "risk": {
+          "type": "disengagement",
+          "player_moment": "I could not tell I was running or when it was fading."
+        },
+        "rubric": {
+          "readable": 1,
+          "responsive": 2,
+          "satisfying": 1,
+          "on_theme": 2,
+          "fair": 2
+        },
+        "basis": "on_paper",
+        "knobs": [
+          {
+            "param": "view feel cues (trail, footfall tempo, heat-80 pulse)",
+            "file": "unity/Assets/Hardlight/Runtime/HlHud.cs",
+            "now": "HEAT: RUNNING label only",
+            "try": "juice pass"
+          }
+        ]
+      }
+    }
+  ],
+  "not_checked": [
+    "Any played feel: no capture, play log or sweep; every judgement is on paper.",
+    "Police walker sprint, stomp and sniper reach against run speed (no numbers read).",
+    "Co-op: several mechs running at once, camera framing at 15 m/s.",
+    "Interaction with Overclock and Cryo heat rating builds (heat 0 gain under Overclock holds full speed all buff)."
+  ]
+}

@@ -155,7 +155,7 @@ namespace Hardlight.Sim
             var g = District.Grid;
             p.X = Math.Max(1f, Math.Min(g.W - 1f, x)); p.Z = Math.Max(1f, Math.Min(g.D - 1f, z));
             p.Y = y ?? FloorAt(p.X, p.Z, Move.MechRadius, 40);
-            p.Vx = p.Vz = p.Vy = 0; p.Grounded = true; p.DashT = 0; p.JetT = 0; p.ShoveT = 0; winchDrop(p, 4); p.WinchGrace = 0;   // GDD-D168 (EX-3)
+            p.Vx = p.Vz = p.Vy = 0; p.Grounded = true; p.DashT = 0; p.Running = p.RunOn = false; p.JetT = 0; p.ShoveT = 0; winchDrop(p, 4); p.WinchGrace = 0;   // GDD-D168 (EX-3)
             RefreshFlow();
         }
 

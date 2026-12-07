@@ -159,6 +159,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(Hardlight.InkKit.Ink.Orange, HudText.HeatColour(1f, true), "locked: orange");
             Assert.AreEqual("LOCKED 2.5 s", HudText.HeatLabel(2.5f, false)); Assert.AreEqual("HEAT x1.5", HudText.HeatLabel(0f, true)); Assert.AreEqual("HEAT", HudText.HeatLabel(0f, false));
             Assert.AreSame(HudText.HeatLabel(1.23f, false), HudText.HeatLabel(1.21f, false), "built once per tenth");
+            Assert.AreEqual("HEAT: RUNNING", HudText.HeatLabel(0f, false, true)); Assert.AreEqual("LOCKED 2.5 s", HudText.HeatLabel(2.5f, false, true), "a lockout reads over the run");   // GDD-D283
         }
 
         // Distinct enough to read apart at a glance: the channels differ by at least 0.25 in sum (pink #ff4f9a vs orange differs in green and blue).
