@@ -365,7 +365,7 @@ namespace Hardlight.Tests
                 var rects = new List<Rect>();
                 var v = HlHud.VitalsRect(new Vector2(wh.x / k, 1080f));
                 rects.Add(new Rect(v.x * k, v.y * k, v.width * k, v.height * k));                                   // vitals, R, Q and TAB caps inside
-                rects.Add(new Rect(wh.x - 340f * k, HlHud.ScrapY * k, 300f * k, 80f * k));                          // Scrap
+                var sc = HlHud.ScrapRect(new Vector2(wh.x / k, 1080f)); rects.Add(new Rect(sc.x * k, sc.y * k, sc.width * k, sc.height * k));   // Scrap (GDD-D272: top left)
                 var c = HlHud.CastRect(); rects.Add(new Rect(c.x * k, c.y * k, c.width * k, c.height * k));            // the cast strip (GDD-D253)
                 var rr = MinimapRadar.RectIn(new Vector2(wh.x / k, 1080f)); rects.Add(new Rect(rr.x * k, rr.y * k, rr.width * k, rr.height * k));   // the radar
                 foreach (var r in rects) Assert.IsFalse(chip.Overlaps(r), wh + " chip " + chip + " hits " + r);

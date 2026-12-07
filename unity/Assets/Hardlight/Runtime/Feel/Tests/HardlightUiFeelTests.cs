@@ -506,11 +506,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void PodArrowOnTheRightEdgeSitsOffTheScrap()
+        public void PodArrowOnTheRightEdgeSitsOffTheRightColumn()   // GDD-D272: the Alert Level panel over the OBJECTIVES box
         {
             Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(2500, 970, 30), 1920, 1080, 190, out var pos, out _));
-            Assume.That(pos.x, Is.GreaterThan(1920f - 40f - HlHud.ScrapW), "the arrow is on the scrap's span");
-            Assert.LessOrEqual(pos.y, 1080f - (HlHud.ScrapTop + HlHud.ScrapH) - 30f, "half an arrow clear of the scrap's foot");
+            Assume.That(pos.x, Is.GreaterThan(1920f - 40f - CrackdownStrip.W), "the arrow is on the column's span");
+            Assert.LessOrEqual(pos.y, 1080f - HlHud.RightColumnFoot - 30f, "half an arrow clear of the column's foot");
         }
     }
 }

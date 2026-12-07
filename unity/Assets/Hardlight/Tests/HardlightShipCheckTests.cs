@@ -385,10 +385,10 @@ namespace Hardlight.Tests
             yield return ("street", street);
             var tip = street; tip.Tip = true; tip.TipAt = new Vector2(0f, -170f - TipCard.Height * 0.5f); yield return ("tip card", tip);
             var tipHigh = street; tipHigh.Tip = true; tipHigh.TipAt = new Vector2(0f, 90f + TipCard.Height * 0.5f + 60f); yield return ("tip card above", tipHigh);
-            var ext = street; ext.Extract = true; yield return ("extraction strip", ext);
+            var box = street; box.Box = ObjectivesBox.MaxH; yield return ("objectives box", box);   // GDD-D272: the box took the Uplink strip's place
             var talk = street; talk.Comms = true; talk.Effects = EffectChips.Capacity; yield return ("comms and effects", talk);
-            var coop = street; coop.Partner = true; yield return ("co-op partner card", coop);
-            var all = street; all.Tip = true; all.Comms = true; all.Effects = EffectChips.Capacity; all.Partner = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
+            var coop = street; coop.Coop = true; yield return ("co-op", coop);   // GDD-D272: no partner card
+            var all = street; all.Tip = true; all.Comms = true; all.Effects = EffectChips.Capacity; all.Coop = true; all.TipAt = tip.TipAt; all.Box = ObjectivesBox.MaxH; yield return ("all", all);
         }
 
         static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };   // 16:9, 16:10, 21:9 (CanvasScaler Expand)
@@ -662,7 +662,7 @@ namespace Hardlight.Tests
                 var b = rig.Boss(900); b.Z = m.Z - 80f;   // behind the lens: no head-to-core column on screen
                 rig.Tick(); rig.Tick();
                 Assert.IsNull(rig.Hud.StripText, "the boss fight writes no strip line");
-                Assert.IsFalse(rig.Hud.transform.Find("Combat/Extract").gameObject.activeSelf, "the Uplink card stays down");
+                Assert.IsNull(rig.Hud.transform.Find("Combat/Extract"), "GDD-D272: the Uplink card is gone");
                 Assert.IsNull(rig.Hud.WaveText, "the top line hides");
                 var canvas = ((RectTransform)rig.Hud.transform).rect.size;
                 if (canvas.x < 1900f || canvas.y < 1000f) Assert.Inconclusive("the batch screen gave the HUD canvas " + canvas + ": too small to lay out the bar");

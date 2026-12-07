@@ -112,11 +112,11 @@ namespace Hardlight.Tests
         {
             var r = Liberated();
             Assert.AreEqual(ObjectiveStrip.Liberated, ObjectiveStrip.Line(r));
-            Assert.AreEqual("LIBERATED · EXTRACT ▸ ENTER", ObjectiveStrip.Liberated);
+            Assert.AreEqual("LIBERATED · EXTRACT", ObjectiveStrip.Liberated, "GDD-D272: no key name in the line (the key pill shows it)");
             using (var rig = new Rig(r))
             {
                 rig.Tick();
-                Assert.AreEqual(ExtractHud.Printable(ObjectiveStrip.Liberated), rig.Hud.ObjectiveLine);
+                Assert.AreEqual(ObjectiveRows.Extract, rig.Hud.ObjectiveLine, "GDD-D272: the box's Extract row says EXTRACT");
                 Assert.IsNull(rig.Hud.StripText, "the old Uplink card (UPLINK READY / EXTRACT) stays down");
                 foreach (var t in rig.Hud.GetComponentsInChildren<Text>(false)) StringAssert.DoesNotContain("UPLINK", t.text.ToUpperInvariant(), "no Uplink words in a Liberation");
             }
@@ -129,7 +129,7 @@ namespace Hardlight.Tests
             using (var rig = new Rig(r))
             {
                 rig.Tick();
-                Assert.AreEqual(ObjectiveStrip.HoldLine(ObjectiveStrip.CamsLeft(r)), rig.Hud.ObjectiveLine);   // P2 (DP-6): the cameras named
+                Assert.AreEqual(ObjectiveRows.LibHoldLine(r), rig.Hud.ObjectiveLine);   // GDD-D272: the cameras have their own row
                 Assert.IsNull(rig.Hud.StripText, "no Uplink card");
                 Assert.AreEqual(ReadoutKind.Segments, rig.Hud.ReadoutShown);
             }
@@ -216,23 +216,18 @@ namespace Hardlight.Tests
         static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };
 
         [Test]
-        public void TheStrip_ClearsTheVitals_TheScrapAndCrackdownColumnWithItsTag_ThePartnerCard_TheToastAndTheStamp()
+        public void TheCallsBand_ClearsTheColumns_AndTheStampSitsUnderTheToast()   // GDD-D272 (the strip's band is the calls band now)
         {
             foreach (var c in Canvases)
-                foreach (bool coop in new[] { false, true })
-                {
-                    var s = ObjectiveStrip.Area(c, coop); string at = c + (coop ? " co-op" : " solo");
-                    Assert.LessOrEqual(s.width, ObjectiveStrip.MaxW, at);
-                    Assert.IsFalse(s.Overlaps(HlHud.VitalsRect(c)) || s.Overlaps(HlHud.CastRect()), at + ": clear of the vitals and the cast strip (bottom left since GDD-D253)");
-                    Assert.Greater(s.xMin, PartnerCard.At.x + PartnerCard.Size.x, at + ": right of the top-left column's partner card");
-                    float colLeft = c.x - 40f - CrackdownStrip.W - CrackdownStrip.LateGap - CrackdownStrip.LateW;
-                    Assert.Less(s.xMax, colLeft, at + ": left of the Crackdown plate and its x2 tag");
-                    if (coop) Assert.Greater(s.xMin, PartnerCard.At.x + PartnerCard.Size.x, at + ": right of the partner card");
-                    float toastTop = HlHud.ToastY(false) - HlHud.ToastH * 0.5f;
-                    Assert.Less(c.y - s.yMin, toastTop, at + ": the toast sits under the strip");
-                    Assert.GreaterOrEqual(LiberationZoneView.StampTop, toastTop + HlHud.ToastH, at + ": the LIBERATED stamp sits under the toast");
-                    Assert.Greater(s.yMin, c.y - (-CommsCard.At.y), at + ": above the comms card");
-                }
+            {
+                var band = HlHud.BeatBandFor(c, -1f); string at = c.ToString();
+                Assert.IsFalse(band.Overlaps(HlHud.ScrapRect(c)) || band.Overlaps(HlHud.CommsRect(c)), at + ": clear of the top-left column");
+                Assert.IsFalse(band.Overlaps(HlHud.AlertRect(c)) || band.Overlaps(ObjectivesBox.RectIn(c, ObjectivesBox.MaxH)), at + ": clear of the right column");
+                Assert.IsFalse(band.Overlaps(HlHud.VitalsRect(c)) || band.Overlaps(HlHud.CastRect()), at + ": clear of the vitals and the tiles");
+                float toastTop = HlHud.ToastY(false) - HlHud.ToastH * 0.5f;
+                Assert.GreaterOrEqual(c.y - band.yMin, toastTop + HlHud.ToastH, at + ": the toast inside the band");
+                Assert.GreaterOrEqual(LiberationZoneView.StampTop, toastTop + HlHud.ToastH, at + ": the LIBERATED stamp sits under the toast");
+            }
         }
 
         [Test]
@@ -274,7 +269,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void UnderTheBossBar_OnlyTheZoneBarShows_NoLine()   // M3
+        public void UnderTheBossBar_TheBoxHoldsTheZoneBar()   // M3; GDD-D272: the zone bar moved into the OBJECTIVES box
         {
             var r = Uplink(); r.Phase = ExtractPhase.Boss; r.Charge = 0.4f;
             var m = r.Mechs[0];
@@ -282,24 +277,28 @@ namespace Hardlight.Tests
             using (var rig = new Rig(r))
             {
                 rig.Tick();
-                Assert.IsNull(rig.Hud.ObjectiveLine, "the top strip yields to the bar");
-                Assert.IsNull(ObjectiveStrip.Line(r), "no line under the bar");
-                Assert.AreEqual(0.4f, rig.Hud.BossZoneFill, 1e-4f, "the zone bar under it");
+                Assert.IsNull(ObjectiveStrip.Line(r), "no strip line under the bar");
+                var box = rig.Hud.Objectives; int zone = -1, state = -1;
+                for (int i = 0; i < box.RowCount; i++) { if (box.RowReadout(i).Kind == ReadoutKind.Bar) zone = i; if (box.Kind(i) == RowKind.State) state = i; }
+                Assert.GreaterOrEqual(state, 0, "a State row names the Juggernaut");
+                StringAssert.Contains("JUGGERNAUT", box.RowText(state));
+                Assert.GreaterOrEqual(zone, 0, "the zone row carries the bar");
+                Assert.AreEqual(0.4f, box.RowReadout(zone).Part, 1e-4f, "the zone bar in the box");
             }
         }
 
         [Test]
-        public void TheBusyRects_HoldTheStrip_AndBeatBandIsTheStrip()
+        public void TheBusyRects_HoldTheBox_AndBeatBandIsTheCallsBand()
         {
             var c = new Vector2(1920f, 1080f); var busy = new List<Rect>();
-            HlHud.BusyFor(c, new HlHud.HudUp { Strip = true }, busy);
-            CollectionAssert.Contains(busy, ObjectiveStrip.Area(c, false));
+            HlHud.BusyFor(c, new HlHud.HudUp { Box = 120f }, busy);
+            CollectionAssert.Contains(busy, ObjectivesBox.RectIn(c, 120f));
             var r = Lib(); r.DevLibJump(2); InZone(r); Run(r, 0.5f);
             using (var rig = new Rig(r))
             {
                 rig.Tick();
                 var size = ((RectTransform)rig.Hud.transform).rect.size;
-                Assert.AreEqual(ObjectiveStrip.Area(size, false), rig.Hud.BeatBand, "pod tags keep out of the strip");
+                Assert.AreEqual(HlHud.BeatBandFor(size, -1f), rig.Hud.BeatBand, "pod tags keep out of the calls band");
             }
         }
 

@@ -17,7 +17,7 @@ namespace Hardlight.Tests
         [SetUp] public void Up() => LookProfile.SetAll(true);
         [TearDown] public void Down() => LookProfile.SetAll(true);
 
-        static List<Rect> Panels() { var l = new List<Rect>(); HudKeepOut.Rects(Canvas, l); return l; }
+        static List<Rect> Panels() { var l = new List<Rect>(); HudKeepOut.Rects(Canvas, l, -1f, false); return l; }   // the box at its tallest, no boss bar
 
         [Test]
         public void HudKeep_OnByDefault_OffInLookOld()
@@ -27,19 +27,30 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Panels_AreTheColumnTheStripTheCrackdownColumnThePodChipTheVitalsTheCastStripAndTheRadar()
+        public void Panels_AreTheColumnsTheCallsBandThePodChipTheBottomLeftBlockTheTilesAndTheRadar()   // GDD-D272 item 12
         {
             var p = Panels();
             Assert.AreEqual(7, p.Count);
-            Assert.IsTrue(p[0].Contains(new Vector2(200f, 1000f)), "the top-left column (partner card, effects, comms)");
-            Assert.IsTrue(p[0].Contains(new Vector2(600f, 1080f - 470f)), "down to the comms card");
-            Assert.IsTrue(p[1].Contains(new Vector2(960f, 1040f)), "the objective strip");
-            Assert.IsTrue(p[2].Contains(new Vector2(1800f, 1000f)), "the Crackdown plate");
+            Assert.AreEqual(new Rect(0f, 1080f - 238f, 690f, 238f), p[0], "the top-left column: scrap plate and comms, 690 x 238");
+            Assert.IsTrue(p[0].Contains(new Vector2(200f, 1000f)), "the scrap plate"); Assert.IsTrue(p[0].Contains(new Vector2(600f, 1080f - 220f)), "down to the comms card");
+            Assert.IsTrue(p[1].Contains(new Vector2(960f, 1040f)), "the calls band"); Assert.AreEqual(100f, p[1].height, 0.01f); Assert.AreEqual(580f, p[1].width, 0.01f);
+            Assert.IsTrue(p[2].Contains(new Vector2(1800f, 1000f)), "the Alert Level panel"); Assert.IsTrue(p[2].Contains(new Vector2(1700f, 1080f - 480f)), "down to the box at its tallest");
+            Assert.AreEqual(450f, p[2].width, 0.01f, "400 + 40 + Gap"); Assert.AreEqual(500f, p[2].height, 0.01f, "capped at 490 + Gap");
             Assert.IsTrue(p[3].Contains(new Vector2(960f, 30f)), "the pod chip, bottom centre (GDD-D253)");
-            Assert.IsTrue(p[4].Contains(new Vector2(200f, 200f)), "the vitals, bottom left (GDD-D253)");
-            Assert.IsTrue(p[5].Contains(new Vector2(600f, 85f)), "the cast strip under them");
+            Assert.IsTrue(p[4].Contains(new Vector2(200f, 200f)), "the vitals, bottom left (GDD-D253)"); Assert.IsTrue(p[4].Contains(new Vector2(200f, 400f)), "and the effect chips over them");
+            Assert.IsTrue(p[5].Contains(new Vector2(450f, 85f)), "the power tiles under them");
             Assert.IsTrue(p[6].Contains(new Vector2(1760f, 170f)), "the minimap radar, bottom right");
             foreach (var r in p) Assert.IsFalse(r.Contains(new Vector2(960f, 540f)), "never the middle of the frame");
+            var boss = new List<Rect>(); HudKeepOut.Rects(Canvas, boss, 260f, true);
+            Assert.AreEqual(240f, boss[1].height, 0.01f, "the calls band reaches under the docked boss bar");
+            Assert.AreEqual(270f, boss[2].height, 0.01f, "the column hugs a short box (260 + Gap)");
+        }
+
+        [Test]
+        public void ARelayMarker_InTheColumn_IsPushedOutOfIt()   // GDD-D272 item 12: a relay marker at (1700, 250 down) leaves the column
+        {
+            var moved = HudKeepOut.Push(RelayFx.MarkerRect(new Vector2(1700f, 1080f - 250f)), Canvas, Panels());
+            Assert.LessOrEqual(moved.yMax, Panels()[2].yMin + 1e-3f, "under the column's foot");
         }
 
         [Test]
@@ -68,7 +79,7 @@ namespace Hardlight.Tests
         public void PodsLostLine_SitsUnderTheComboColumn()   // QA 2026-11-30 (shots 25, 58): "1 POD LOST" printed over COMBO X4
         {
             float comboFoot = HlHud.ComboY - 162f - 15f;   // the STILL line is the combo's lowest row (px from the canvas top, negative down)
-            Assert.Less(HlPodHud.LostY + 22f, comboFoot, "the 44 pt line's top is below the combo's foot");
+            Assert.Less(HlPodHud.LostY + 22f, comboFoot, "the 44 pt line's top is below the combo's foot (the combo under the box at its tallest)");
             Assert.Greater(HlPodHud.LostY - 22f, -1080f + 240f, "and still above the pod chip at the bottom");
         }
 

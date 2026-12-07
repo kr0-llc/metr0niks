@@ -162,7 +162,7 @@ namespace Hardlight.Tests
         {
             var r = Charging(1, 1f); ToPoint(r, 0); r.Phase = ExtractPhase.Choose; r.Choosing = true; r.ChooseT = r.Rules.ChooseTime * 0.5f;
             Assert.AreEqual("UPLINK READY", ExtractHud.Strip(r, r.Mechs[0]));
-            Assert.AreEqual("EXTRACT ▸ ENTER", ExtractHud.Sub(r, r.Mechs[0]));
+            Assert.AreEqual("EXTRACT", ExtractHud.Sub(r, r.Mechs[0]), "GDD-D272: no key name (the key pill shows it)");
             Assert.AreEqual(0.5f, ExtractHud.ChooseFill(r), 1e-4f);
         }
 
@@ -211,24 +211,29 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheHud_DrawsTheStrip_AndTheNetsightMapHidesIt()
+        public void TheHud_DrawsTheBox_AndTheNetsightMapKeepsIt()   // GDD-D272 item 4: the Alert Level panel and the box stay up on the map
         {
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); Assert.IsNotNull(rig.Hud.ObjectiveLine, "GDD-D211: the objective strip"); StringAssert.DoesNotContain(" M", rig.Hud.ObjectiveLine, "no metres in it"); Assert.IsNull(rig.Hud.StripText, "the old card stays down");
-                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNull(rig.Hud.ObjectiveLine);
+                rig.Tick(); Assert.IsNotNull(rig.Hud.ObjectiveLine, "the OBJECTIVES box"); StringAssert.DoesNotContain(" M", rig.Hud.ObjectiveLine, "no metres in it"); Assert.IsNull(rig.Hud.StripText, "the old card stays down");
+                r.Mechs[0].InMap = true; rig.Tick(); Assert.IsNotNull(rig.Hud.ObjectiveLine, "the box stays on the map");
+                Assert.IsTrue(rig.Hud.AlertLevel.Root.gameObject.activeInHierarchy, "and the Alert Level panel");
+                Assert.IsFalse(rig.Hud.ScrapRoot.gameObject.activeSelf, "the scrap plate hides");
             }
         }
 
         [Test]
-        public void TheStrip_SitsWhereTheWaveNumberSat_NotMidScreen()   // web playtest ea795159 / 1734aecc / 158ef637
+        public void TheObjectives_SitTopRight_NotMidScreen()   // web playtest ea795159 / 1734aecc / 158ef637; GDD-D272: the box under the Alert Level
         {
             var r = AtApproach(); Away(r, 0);
             using (var rig = new Rig(r))
             {
-                rig.Tick(); Assert.AreEqual(-1f, rig.Hud.StripTop, "GDD-D211: the card is down, the objective strip sits on the top line");
+                rig.Tick();
                 Assert.IsNotNull(rig.Hud.ObjectiveLine);
+                var box = rig.Hud.Objectives.Root;
+                Assert.AreEqual(new Vector2(1f, 1f), box.anchorMin, "anchored top right");
+                Assert.AreEqual(-ObjectivesBox.Top, box.anchoredPosition.y, 0.01f, "under the Alert Level panel");
             }
         }
 
