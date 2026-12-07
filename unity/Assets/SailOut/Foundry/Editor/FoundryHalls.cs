@@ -222,6 +222,17 @@ namespace SailOut.Foundry
                 Lamp("colossus work light", b.center.x - b.extents.x * 0.6f, 6f, b.min.z - 6f, Hex("ff3020"), 40f, 700f);
                 Lamp("colossus work light", b.center.x + b.extents.x * 0.6f, b.max.y + 4f, b.center.z, Hex("ff3020"), 45f, 900f);
                 Box("crane hook line", new Vector3(b.center.x, (b.max.y + 44f) * 0.5f, b.center.z), new Vector3(0.35f, 44f - b.max.y, 0.35f), "Rail", root);
+                // round 4: under construction, not a toy: dark primer and bare metal on the statue, every fourth part keeps its red plating; the pale head goes grey
+                var primer = PrimerMats(); int idx = 0;
+                foreach (var rr in rs)
+                {
+                    var ms = rr.sharedMaterials;
+                    for (int q = 0; q < ms.Length; q++) { bool keepRed = (idx++ % 4 == 1) && !rr.name.ToLowerInvariant().Contains("head"); if (!keepRed) ms[q] = primer[(idx + q) % primer.Length]; }
+                    rr.sharedMaterials = ms;
+                }
+                foreach (var f in new[] { new Vector3(-0.45f, 0.95f, -0.2f), new Vector3(0.45f, 0.7f, -0.3f), new Vector3(0f, 1.02f, 0.3f) })
+                { Sparks("scaffold welding sparks", b.center + Vector3.Scale(b.extents, f * 2f) + Vector3.up * 0.5f, root, sparkMat, 34f); sparks++; }
+                foreach (float sx in new[] { -1f, 1f }) Lamp("scaffold work light", b.center.x + sx * (b.extents.x + 4f), b.max.y * 0.8f, b.center.z - b.extents.z, Hex("ffd9a0"), 50f, 1100f);
             }
             // ---- round 3 (kr0 2026-12-06: "another pass at the look and feel"): the walls above the lining, the end walls, air and light
             // a catwalk at 40 m along both long walls, on brackets, with a railing: the upper walls read as structure, not panels
@@ -239,8 +250,9 @@ namespace SailOut.Foundry
             int screens = 0;
             if (wide.Count > 0)
             {
-                var spots = new List<(Vector3, float)> { (new Vector3(r.xMin + e.t + 0.8f, 52f, r.center.y), 90f), (new Vector3(r.xMax - e.t - 0.8f, 52f, r.center.y), -90f) };
-                foreach (float x in new[] { r.xMin + 90f, r.center.x, r.xMax - 90f }) { spots.Add((new Vector3(x, 58f, r.yMin + e.t + 0.8f), 0f)); spots.Add((new Vector3(x, 58f, r.yMax - e.t - 0.8f), 180f)); }
+                const float off = 2.4f;   // clear of the kit cladding's 1.35 m relief and its 1.5 m piers (round 4)
+                var spots = new List<(Vector3, float)> { (new Vector3(r.xMin + e.t + off, 52f, r.center.y), 90f), (new Vector3(r.xMax - e.t - off, 52f, r.center.y), -90f) };
+                foreach (float x in new[] { r.xMin + 90f, r.center.x, r.xMax - 90f }) { spots.Add((new Vector3(x, 58f, r.yMin + e.t + off), 0f)); spots.Add((new Vector3(x, 58f, r.yMax - e.t - off), 180f)); }
                 foreach (var (at, yaw) in spots)
                 {
                     var ad = Put(wide[screens % wide.Count], "State wall screen", at, yaw, 0f, root); if (!ad) continue;
@@ -249,12 +261,12 @@ namespace SailOut.Foundry
                 }
             }
             // haze: big slow warm particles through the hall's volume, and slanted light shafts under the three skylight strips
-            var hazeMat = ParticleMat("Haze", false); hazeMat.SetColor("_BaseColor", new Color(0.55f, 0.36f, 0.2f, 0.07f));
+            var hazeMat = ParticleMat("Haze", false); hazeMat.SetColor("_BaseColor", new Color(0.55f, 0.36f, 0.2f, 0.11f));   // round 4: thicker
             var hz = new GameObject("hall haze"); hz.transform.SetParent(root); hz.transform.position = new Vector3(r.center.x, 18f, r.center.y);
             var ps = hz.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var pm = ps.main; pm.loop = true; pm.prewarm = true; pm.startLifetime = 40f; pm.startSpeed = 0.4f; pm.startSize = new ParticleSystem.MinMaxCurve(26f, 48f); pm.maxParticles = 70;
-            pm.startColor = new Color(0.55f, 0.36f, 0.2f, 0.07f); pm.simulationSpace = ParticleSystemSimulationSpace.World;
-            var pe = ps.emission; pe.rateOverTime = 1.6f;
+            var pm = ps.main; pm.loop = true; pm.prewarm = true; pm.startLifetime = 40f; pm.startSpeed = 0.4f; pm.startSize = new ParticleSystem.MinMaxCurve(30f, 56f); pm.maxParticles = 120;
+            pm.startColor = new Color(0.55f, 0.36f, 0.2f, 0.11f); pm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var pe = ps.emission; pe.rateOverTime = 2.8f;
             var psh = ps.shape; psh.shapeType = ParticleSystemShapeType.Box; psh.scale = new Vector3(r.width - 30f, 30f, r.height - 30f);
             var pr = hz.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = hazeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false; ps.Play();
             var shaft = ParticleMat("LightShaft", true); shaft.SetColor("_BaseColor", new Color(1f, 0.72f, 0.42f, 0.05f)); shaft.SetTexture("_BaseMap", null);
@@ -289,6 +301,22 @@ namespace SailOut.Foundry
                 if (y < 9f) foreach (float zf in new[] { tr.yMin - 3f, tr.yMax + 3f }) for (float xx = tr.xMin + 22f; xx < tr.xMax - 10f; xx += 44f) Prop(IzB + "Mega_pipes_06.fbx", "tier pipe", new Vector3(xx, 0f, zf), 0f, root, false, n);   // on the floor along the lowest block
                 foreach (float z in new[] { tr.yMin + 0.6f, tr.yMax - 0.6f }) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "tier greeble", new Vector3(tr.center.x, y - 8f + 0.5f, z + (z < tr.center.y ? -0.8f : 0.8f)), z < tr.center.y ? 180f : 0f, root, false, n);
             }
+        }
+
+        // dark primer, bare metal and a dull grey: the colossi's statue materials (the enemy prefabs keep their own)
+        static Material[] primerMats;
+        static Material[] PrimerMats()
+        {
+            if (primerMats != null && primerMats.All(m => m)) return primerMats;
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            Material M(string n, string hex, float metal, float smooth)
+            {
+                var path = MatDir + "/Fv2_" + n + ".mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m) { m = new Material(lit) { name = "Fv2_" + n }; AssetDatabase.CreateAsset(m, path); }
+                m.SetColor("_BaseColor", Hex(hex)); m.SetFloat("_Metallic", metal); m.SetFloat("_Smoothness", smooth); EditorUtility.SetDirty(m); return m;
+            }
+            primerMats = new[] { M("ColossusPrimer", "2a2c2f", 0.2f, 0.25f), M("ColossusBareMetal", "4e5256", 0.5f, 0.32f), M("ColossusOxide", "3a2b24", 0.1f, 0.2f) };
+            return primerMats;
         }
 
         static void DressCastingHall(LEnclosure e, Rect r, Transform root, int[] n, float top)

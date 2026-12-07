@@ -113,6 +113,7 @@ namespace SailOut.Foundry
             var lit = Lighting(root.transform, lay);
             var enclRoot = Sub("Enclosures"); var enclNote = BuildEnclosures(lay, enclRoot);
             var upRoot = Sub("Uplink"); var upNote = BuildUplink(lay, upRoot);
+            var kitRoot = Sub("Kit cladding"); var kitNote = BuildKitCladding(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), lay, kitRoot);   // round 4 look trial (look.kitCladding)
             var hzRoot = Sub("Hazards"); var hzNote = BuildHazards(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), hzRoot);   // not static: loads fall, barrels go
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
@@ -126,7 +127,7 @@ namespace SailOut.Foundry
             var occ = BakeOcclusion();   // round 2 (performance): the halls and the canyon walls hide most of the map from street level
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {upNote}; {hzNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {kitNote}; {upNote}; {hzNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
