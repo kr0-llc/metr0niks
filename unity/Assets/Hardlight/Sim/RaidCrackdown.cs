@@ -47,7 +47,7 @@ namespace Hardlight.Sim
         /// <summary>kr0 2026-12-02: an Uplink raid's boss fight (the hack is done, the boss is not down: ExtractPhase.Boss) holds only the boss and the mobs it
         /// summons. The Crackdown adds nothing to it: no patrol lands (crackPatrol) and the boss stage's roster carries no extra wave mobs (bossOpening
         /// reads the scale tier as 0 while RaidExtract.activate builds it). The meter keeps counting and the Alert Level still pays out.</summary>
-        public bool BossFightUp => Responses && Phase == ExtractPhase.Boss;
+        public bool BossFightUp => Responses && (Phase == ExtractPhase.Boss || Phase == ExtractPhase.Secure);   // GDD-D265: and after the boss falls, nothing lands
         bool bossOpening;   // set only inside RaidExtract.activate's beginWave: the boss stage's roster is built without the tier's extra mobs
 
         /// <summary>Seconds to the next patrol drop (0 when none is planned).</summary>

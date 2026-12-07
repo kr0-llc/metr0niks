@@ -17,6 +17,10 @@ namespace Hardlight.Tests
     // the toast band), the Crackdown x2 tag (GF-2), no Uplink wave counter. Views only; one rule per test.
     public class HardlightObjectiveStripTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static Raid Lib() { var r = new Raid(RaidSpec.Liberation(1), 77, 1); r.Dev.God = true; r.Dev.Freeze = true; return r; }
         static Raid Uplink() => new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
         static void Run(Raid r, float s) { var inp = new PilotInput[r.Mechs.Count]; for (int t = 0; t < (int)(s * 60); t++) { r.Step(inp); r.Events.Clear(); } }

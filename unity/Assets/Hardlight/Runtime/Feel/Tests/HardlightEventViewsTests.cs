@@ -13,6 +13,10 @@ namespace Hardlight.Tests
     // the sniper's body laser, the ricochet spray, caps and cleanup. Views only; the sim is stepped for real where timing matters.
     public class HardlightEventViewsTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static HlEvent Ev(HlEv t, int a = 0, int b = 0, float v = 0) => new HlEvent { Type = t, A = a, B = b, V = v };
         bool reducedBefore; GameObject host;
         [SetUp] public void Before() { reducedBefore = FeelSettings.Reduced; FeelSettings.Reduced = false; host = new GameObject("evt"); }

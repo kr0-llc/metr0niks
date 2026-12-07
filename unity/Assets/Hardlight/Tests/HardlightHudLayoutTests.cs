@@ -17,6 +17,10 @@ namespace Hardlight.Tests
     // card at the bottom; LORE-D8: one name, Uplink, and JUGGERNAUT on the boss). Views only; one rule per test.
     public class HardlightHudLayoutTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static Loadout With(params string[] ids)
         {
             var l = Loadout.Starter();

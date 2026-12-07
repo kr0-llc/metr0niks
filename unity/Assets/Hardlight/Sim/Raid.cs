@@ -848,7 +848,7 @@ namespace Hardlight.Sim
                 if (FinalClear) return;                                                          // wave 5 is clear and the zone is charging: nothing more to drop
                 if (!Responses) Emit(HlEv.WaveCleared, Wave);                                   // GDD-D228: an Uplink raid clears no wave (its boss stage ends quietly)
                 if (row == Rules.Waves.Length && Phase == ExtractPhase.Waves) beginChoose();   // a raid with no wave before its last (one-wave rules): no point to reach
-                else if (row == Rules.Waves.Length) { FinalClear = true; if (Phase == ExtractPhase.Boss) startCharge(); }   // GDD-D101: no boss or Elite fell this wave: the charge starts on the clear
+                else if (row == Rules.Waves.Length) { FinalClear = true; if (Phase == ExtractPhase.Boss) bossDown(); }   // GDD-D101: no boss or Elite fell this wave: the charge starts on the clear
                 else if (Responses) return;                                                      // GDD-D228: nothing between the boss stage's rows to clear
                 else if (row == Rules.Waves.Length - 1) openExtract();                           // GDD-D101: wave 4 is clear, the point lights (the revive check runs first)
                 else { reviveCheck(); Breather = Rules.WaveBreather; }                             // G: a down partner comes back at the clear of waves 1 to 3

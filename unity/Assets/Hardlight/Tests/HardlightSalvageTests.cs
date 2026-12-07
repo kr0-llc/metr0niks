@@ -9,6 +9,10 @@ namespace Hardlight.Tests
     // in Core.Tests/SalvageRulesTests.cs. One rule per test; the sim is driven by hand (an Elite placed and killed, a mech stood on the crate).
     public class HardlightSalvageTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static readonly RulesProfile P = RulesProfile.Default;
         static ulong Needy => SalvageRules.Pool(CampaignSave.NewCampaign(7));
         static Loadout NeedyLoadout() { var l = Loadout.Starter(); l.CratePool = Needy; return l; }

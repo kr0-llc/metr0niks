@@ -1994,6 +1994,10 @@ namespace Hardlight.Runtime
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "KILL THE " + Ui.PlayerWords.Juggernaut, DropWarden = "KILL THE " + Ui.PlayerWords.Warden,   // S4 review M3: one word for the boss action, KILL (D211)
             DropElite = "KILL THE ELITE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
+        /// GDD-D265: the quiet Uplink ending. The boss down, HOLD E TO EXTRACT at the terminal (EXTRACT AT THE UPLINK away from it), then EXTRACTING n.
+        public const string ExtractHoldText = "HOLD E TO EXTRACT", ExtractAt = "EXTRACT AT THE " + Ui.PlayerWords.UplinkCaps, Extracting = "EXTRACTING ";
+        /// GDD-D265: EXTRACTING and the whole seconds left of the shared countdown (5, 4 ... 1).
+        public static string ExtractingText(Raid r) => Extracting + Mathf.Max(1, Mathf.CeilToInt(r.ExtractLingerLeft - 1e-3f));
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
         /// NC-1 (narrative check, UI S4): the charged beat names what to drop ("IT" read as the Uplink). The GDD Charge line still says
         /// CHARGED · KILL THE BOSS; its text waits on kr0.
@@ -2059,6 +2063,7 @@ namespace Hardlight.Runtime
             k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
             k = k * 101 + (charge ? Percent(r.Charge) : 0);
             k = k * 2 + (locked ? 1 : 0);
+            k = k * 8 + (r.Phase == ExtractPhase.Secure ? Mathf.Min(7, Mathf.CeilToInt(r.ExtractLingerLeft - 1e-3f)) : 0);   // GDD-D265: the countdown's second
             k = k * 4 + (locked ? Mathf.Min(3, r.RelaysSpliced) : 0);
             k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
             return k;
@@ -2084,6 +2089,7 @@ namespace Hardlight.Runtime
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : HoldZone + " · " + Percent(r.Charge) + "%";
                     }
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractingText(r) : !m.Dead && r.InReach(m) ? ExtractHoldText : ExtractAt;   // GDD-D265
                 default: return Locked(r) ? Feel.RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired) : null;   // GF-1: the relays during the waves from wave 1's clear
             }
         }
@@ -2108,6 +2114,7 @@ namespace Hardlight.Runtime
                         if (!m.Dead && !r.InZone(m)) return "YOU ARE OUTSIDE · " + speed;
                         return (living - inside == 1 ? "PARTNER OUTSIDE · " : $"{living - inside} OUTSIDE · ") + speed;
                     }
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 || m.Dead || r.InReach(m) ? null : Ahead + WholeMetres(r, m) + " M";   // GDD-D265: how far to the terminal
                 default: return null;   // F4 feedback: no redundant NEXT RELAY sub-line during locked waves
             }
         }
@@ -2129,7 +2136,7 @@ namespace Hardlight.Runtime
         /// The Uplink marker's footprint round its anchor (the 64 px beacon and its metres 50 px under it).
         public static readonly Rect MarkerFoot = new Rect(-80f, -50f - 15f, 160f, 50f + 15f + 32f);
 
-        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && !r.RelaysLocked && r.HoldPick(m.Idx, out _) == Raid.HoldTerminal;
+        public static bool HoldShown(Raid r, Mech m) => (r.Phase == ExtractPhase.Approach || r.ExtractArmed) && !m.Dead && !r.RelaysLocked && r.HoldPick(m.Idx, out _) == Raid.HoldTerminal;   // GDD-D265: and the extract hold
 
         /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.
         public static string HoldLabel(bool locked) => locked ? LockedPrompt : HoldPrompt;
@@ -2137,12 +2144,16 @@ namespace Hardlight.Runtime
         /// The hold ring's fill: the mech's own ActivateT over the hold, carried on by the render time while it is held.
         public static float HoldFill(Mech m, RulesProfile rules, float renderSeconds) =>
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
+        /// GDD-D265: the extract hold's fill (ExtractHold seconds, not the hack's).
+        public static float ExtractFill(Mech m, float renderSeconds) => m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / HlTune.ExtractHold);
 
         /// GDD-D207 (2, 4): the live fill while this mech holds, else the terminal's kept progress as a part ring (Raid.TerminalHold).
-        public static float HoldFill(Mech m, Raid r, float renderSeconds) => m.ActivateT > 0 ? HoldFill(m, r.Rules, renderSeconds) : r.Phase == ExtractPhase.Approach ? r.TerminalHold : 0f;
+        public static float HoldFill(Mech m, Raid r, float renderSeconds) =>
+            r.Phase == ExtractPhase.Secure ? (m.ActivateT > 0 ? ExtractFill(m, renderSeconds) : r.ExtractHoldFill)   // GDD-D265
+            : m.ActivateT > 0 ? HoldFill(m, r.Rules, renderSeconds) : r.Phase == ExtractPhase.Approach ? r.TerminalHold : 0f;
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : (r.Charging || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge) && !r.InZone(m));   // QA 2026-12-02: the boss phase before it lands points at the zone too
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach || r.ExtractArmed ? !r.InReach(m) && !r.RelaysLocked : (r.Charging || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge) && !r.InZone(m));   // GDD-D265: back to the terminal for the extract hold   // QA 2026-12-02: the boss phase before it lands points at the zone too
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)

@@ -389,7 +389,7 @@ namespace Hardlight.Sim
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
-            if (b.Id == ChargeBossId && Phase == ExtractPhase.Boss) startCharge();   // GDD-D101: wave 5's boss (or Elite) is down
+            if (b.Id == ChargeBossId && Phase == ExtractPhase.Boss) bossDown();   // GDD-D101: wave 5's boss (or Elite) is down
         }
 
         // ---- GDD-D97: standing still. Every StillSample the mech's position goes into a ring that spans the StillWindow; it is still while every

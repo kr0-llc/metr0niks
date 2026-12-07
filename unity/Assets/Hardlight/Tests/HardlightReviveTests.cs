@@ -11,6 +11,10 @@ namespace Hardlight.Tests
     // and freeze are on so nothing the responses do moves the numbers; the partner is put down by hand.
     public class HardlightReviveTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static List<HlEvent> Step(Raid r, byte b0 = 0, byte b1 = 0)
         {
             var f = new PilotInput[r.Mechs.Count];

@@ -12,6 +12,10 @@ namespace Hardlight.Tests
     // View state only; the rules are in HardlightExtractTests. One rule per test.
     public class HardlightExtractViewTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static PilotInput[] Idle(Raid r)
         {
             var f = new PilotInput[r.Mechs.Count];

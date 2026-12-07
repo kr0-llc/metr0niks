@@ -250,7 +250,7 @@ namespace Hardlight.Sim
                     if (d < best) { best = d; kind = HoldBox; idx = 0; }
                     if (aims && aimCos(ax, az, q, TutBoxX, TutBoxZ, out float c) && c > bestCos) { bestCos = c; aKind = HoldBox; aIdx = 0; }
                 }
-                if (Phase == ExtractPhase.Approach && InReach(q))
+                if ((Phase == ExtractPhase.Approach || ExtractArmed) && InReach(q))   // GDD-D265: and the extract hold
                 {
                     float d = Dist2(q.X, q.Z, ExtractX, ExtractZ);
                     if (d < best) { best = d; kind = HoldTerminal; idx = 0; }

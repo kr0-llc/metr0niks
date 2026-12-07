@@ -11,6 +11,10 @@ namespace Hardlight.Tests
     // God and freeze are on so nothing the waves do moves the numbers; the partner is put down by hand. One rule per test.
     public class HardlightSpectateTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static Raid Pair(RulesProfile rules = null)
         {
             var r = new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1, null, rules ?? RaidFixtures.ReviveOn);   // GDD-D152: the revive rule path, on

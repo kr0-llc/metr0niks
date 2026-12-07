@@ -8,6 +8,10 @@ namespace Hardlight.Tests
     // boss sting, the charge drone rising with the percent, its stutter while nobody holds the zone, the 100% chord. One rule per test.
     public class HardlightExtractFeelTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static HlEvent Ev(HlEv t, int a = 0, int b = 0, float v = 0) => new HlEvent { Type = t, A = a, B = b, V = v };
 
         [Test]
