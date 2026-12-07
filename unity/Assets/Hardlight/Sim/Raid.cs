@@ -515,7 +515,6 @@ namespace Hardlight.Sim
             {
                 p.BwWait = HlTune.BwRegenDelay;
                 if (Dev.InfBandwidth) return;
-                if (LibFirstLight && FlPhase == FlPhase.Scout) return;   // GDD-D271 (kr0 2026-12-07, QA F8): First Light's scout is onboarding: vision and the map cost nothing while Dz33 talks
                 float drain = (p.InVision ? HlTune.VisionDrain : 0f) + (p.InMap ? HlTune.MapDrain : 0f);
                 p.Bw.Value = Math.Max(0f, p.Bw.Value - drain * dt);
                 if (p.Bw.Value <= 0f) { p.NetOut = true; p.InMap = p.InVision = false; Emit(HlEv.NetsightOut, p.Idx, 0, p.X, p.Y, p.Z); }

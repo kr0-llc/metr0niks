@@ -117,20 +117,6 @@ namespace Hardlight.Tests
             r.DevLibCamBreak(0, 0); Assert.AreEqual(1, r.LibCamsBroken, "hittable once the hunt began");
         }
 
-        // GDD-D271 (kr0 2026-12-07, QA F8): the scout is onboarding: vision drains no Bandwidth while the pilot reads Dz33; the hunt drains again
-        [Test] public void Scout_VisionDrainsNoBandwidth_TheHuntDoes()
-        {
-            var r = Train(); Run(r, 0.1f); r.SkipTutorial(); Run(r, 0.1f);
-            Assert.AreEqual(FlPhase.Scout, r.FlPhase);
-            float before = r.Mechs[0].Bw.Value;
-            Run(r, 5f, Net(r));
-            Assert.AreEqual(FlPhase.Scout, r.FlPhase); Assert.AreEqual(before, r.Mechs[0].Bw.Value, 1e-4f, "no drain in the scout");
-            r.DevFlClearHunt(); Assert.AreNotEqual(FlPhase.Scout, r.FlPhase);
-            float hunt = r.Mechs[0].Bw.Value;
-            Run(r, 2f, Net(r));
-            Assert.Less(r.Mechs[0].Bw.Value, hunt, "vision drains again after the scout");
-        }
-
         [Test] public void Scout_RunsOutAfterTheFallback_WithoutNetsight()
         {
             var r = Train(); Run(r, 0.1f); r.SkipTutorial(); Run(r, FlTune.ScoutMax - 1f);
