@@ -416,8 +416,9 @@ namespace Hardlight.Tests
         public void TheFrameStrip_ListsBreakerThenLongshot_AndOnlyTheBreakerIsAvailable()
         {
             var cards = GarageFrames.Cards();
-            Assert.AreEqual(2, cards.Count);
-            Assert.AreEqual(GarageFrames.Breaker, cards[0].Id); Assert.AreEqual(GarageFrames.Longshot, cards[1].Id);
+            Assert.AreEqual(3, cards.Count);
+            Assert.AreEqual(GarageFrames.Breaker, cards[0].Id); Assert.AreEqual(GarageFrames.Longshot, cards[1].Id); Assert.AreEqual(GarageFrames.BellE, cards[2].Id);
+            Assert.IsFalse(GarageFrames.Available(GarageFrames.BellE), "Bell-E is a tease too (kr0 2026-12-07)");
             Assert.IsTrue(GarageFrames.Available(GarageFrames.Breaker));
             Assert.IsFalse(GarageFrames.Available(GarageFrames.Longshot), "frames are unbuilt: the Longshot is a tease");
             foreach (var c in cards)
@@ -691,6 +692,26 @@ namespace Hardlight.Tests
             Assert.Less(pos.z, foot.z, "toward the lens (the lens is in front of the bay)");
             Assert.AreEqual(Hardlight.Runtime.Garage.GarageFeeds.Back, new Vector2(pos.x - foot.x, pos.z - foot.z).magnitude, 1e-3f);
             Assert.AreEqual(foot.x, look.x, 1e-4f);
+        }
+            // kr0 2026-12-07: clicking Bell-E shows its model in the centre of the garage, turned by the same drag; equip stays off.
+        [Test]
+        public void AComingSoonFrame_TakesTheBay_TurnsWithTheDrag_AndGivesItBack()
+        {
+            gm.Show(Loadout.Starter(), Slot.ArmR, false);
+            var breaker = gm.Mech; string key = gm.Key;
+            gm.ShowFrame(GarageFrames.BellE);
+            Assert.IsNotNull(gm.Frame, "the model is in the bay");
+            Assert.AreSame(gm.Turntable, gm.Frame.transform.parent, "on the turntable, so the drag turns it");
+            Assert.IsFalse(breaker.gameObject.activeSelf, "the Breaker steps aside");
+            Assert.AreEqual(FrameModels.For(GarageFrames.BellE) != null, gm.FrameFromPack, "the pack's model when linked, else the stand-in");
+            var b = GarageFramePreview.Bounds(gm.Frame);
+            Assert.AreEqual(gm.Turntable.position.x, b.center.x, 0.05f, "centred"); Assert.AreEqual(gm.Turntable.position.z, b.center.z, 0.05f);
+            Assert.Greater(b.size.y, 2f, "Breaker-sized, not a toy");
+            gm.Show(GarageMech.Shown(Loadout.Starter(), Slot.ArmR, "shotgun"), Slot.ArmR, true);
+            Assert.IsFalse(gm.Mech.gameObject.activeSelf, "a part preview behind it stays hidden while the frame shows");
+            gm.Show(Loadout.Starter(), Slot.ArmR, false);
+            gm.ShowFrame(null);
+            Assert.IsNull(gm.Frame); Assert.IsTrue(gm.Mech.gameObject.activeSelf, "the Breaker is back"); Assert.AreEqual(key, gm.Key, "the loadout never changed");
         }
     }
 }
