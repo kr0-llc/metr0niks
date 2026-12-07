@@ -174,7 +174,7 @@ namespace Hardlight.Tests
         [Test]
         public void ProtocolIsEight()
         {
-            Assert.AreEqual(144, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout; 6: the crew Flag in each input; 7: the Ext byte (Use, GDD-D101); 8: Setup flag bit 2 (GDD-D133); 9: DetMath sim math, fingerprint in the payload (TDD-D36); 10: the Warden fight under the switch, W1; 11: Setup flag bits 1 and 3, the MissionTune and the raid spec (TDD-D37, D41)
+            Assert.AreEqual(147, HlBuild.Protocol);   // 3: the tune in Setup; 4: the co-op dev bytes in each input; 5: the crate pool in the loadout; 6: the crew Flag in each input; 7: the Ext byte (Use, GDD-D101); 8: Setup flag bit 2 (GDD-D133); 9: DetMath sim math, fingerprint in the payload (TDD-D36); 10: the Warden fight under the switch, W1; 11: Setup flag bits 1 and 3, the MissionTune and the raid spec (TDD-D37, D41)
         }
 
         [Test]
