@@ -63,3 +63,4 @@ unity/Assets/Hardlight/Tests/HardlightLookProfilesTests.cs  # does not build out
 unity/Assets/Hardlight/Tests/HardlightTraceMarkTests.cs  # does not build outside Unity (2026-12-07)
 unity/Assets/Hardlight/Runtime/Feel/BlastCues.cs  # does not build outside Unity (2026-12-07)
 unity/Assets/Hardlight/Runtime/Feel/Tests/HardlightBlastCueTests.cs  # does not build outside Unity (2026-12-07)
+unity/Assets/Hardlight/Runtime/Feel/Tests/HardlightDroidFeelTests.cs  # does not build outside Unity (2026-12-07)
