@@ -259,28 +259,34 @@ namespace SailOut
                 Set(OutlineSettings, "fadeRangeEnd", OutlineFadeEnd);
                 Changed(OutlineSettings);
             }
-            if (FogSettings)
-            {
-                var g = new Gradient();
-                g.SetKeys(new[] { new GradientColorKey(FogNear, 0), new GradientColorKey(FogMid, 0.5f), new GradientColorKey(FogFar, 1) },
-                          new[] { new GradientAlphaKey(FogNear.a, 0), new GradientAlphaKey(FogMid.a, 0.5f), new GradientAlphaKey(FogFar.a, 1) });
-                Set(FogSettings, "distanceGradient", g);
-                Set(FogSettings, "near", FogStart);
-                Set(FogSettings, "far", FogEnd);
-                var h = new Gradient();
-                h.SetKeys(new[] { new GradientColorKey(GroundMist, 0), new GradientColorKey(GroundMist, 1) }, new[] { new GradientAlphaKey(GroundMist.a, 0), new GradientAlphaKey(0, 1) });
-                Set(FogSettings, "heightGradient", h);
-                Set(FogSettings, "heightFogIntensity", GroundMistAmount);
-                Changed(FogSettings);
-            }
+            FogPass();
             SoLook.ToonPasses(Outline, Fog);
             SoLook.ToonBloom(BloomThreshold, BloomIntensity);
             SoLookWorld.Apply(this, SoLook.IsToon);
             SoLookActors.Dirty = true;
         }
 
-        /// <summary>Time of day only (a level change swapped the scene's light): no material is re-toned.</summary>
-        public void Retime() { SoLookWorld.Apply(this, SoLook.IsToon); }
+        /// <summary>Time of day only (a level change swapped the scene's light): no material is re-toned. A level with its own look (SoLevelLook) keeps its fog too.</summary>
+        public void Retime() { FogPass(); SoLookWorld.Apply(this, SoLook.IsToon); }
+
+        // the Flat Kit fog pass: this profile's gradient, or the loaded level's own (SoLevelLook, the Foundry's brown smog) while one is loaded
+        void FogPass()
+        {
+            if (!FogSettings) return;
+            var lv = SoLevelLook.Active;
+            Color n = lv ? lv.FogNear : FogNear, m = lv ? lv.FogMid : FogMid, f = lv ? lv.FogFar : FogFar, mist = lv ? lv.GroundMist : GroundMist;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(n, 0), new GradientColorKey(m, 0.5f), new GradientColorKey(f, 1) },
+                      new[] { new GradientAlphaKey(n.a, 0), new GradientAlphaKey(m.a, 0.5f), new GradientAlphaKey(f.a, 1) });
+            Set(FogSettings, "distanceGradient", g);
+            Set(FogSettings, "near", lv ? lv.FogStart : FogStart);
+            Set(FogSettings, "far", lv ? lv.FogEnd : FogEnd);
+            var h = new Gradient();
+            h.SetKeys(new[] { new GradientColorKey(mist, 0), new GradientColorKey(mist, 1) }, new[] { new GradientAlphaKey(mist.a, 0), new GradientAlphaKey(0, 1) });
+            Set(FogSettings, "heightGradient", h);
+            Set(FogSettings, "heightFogIntensity", GroundMistAmount);
+            Changed(FogSettings);
+        }
 
         static void Set(object o, string field, object v) => o.GetType().GetField(field, BindingFlags.Public | BindingFlags.Instance)?.SetValue(o, v);
 
