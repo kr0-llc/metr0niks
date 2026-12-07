@@ -1,0 +1,7 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-06 19:32:58 · up 933 s
+# this run's log
+[19:17:26] [Hardlight.Net] build dev protocol 138 math 8836efa01e90e6a8
+[19:19:24] HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 37 ms
+[19:23:45] Hardlight: Extracted on wave 3 at 258 s; first contact 18.2 s, longest gap with no enemy in view 26.6 s
+[19:29:13] [boss 28] phase 1 at 100 % health
+[19:31:07] [boss 28] phase 2 at 66 % health
