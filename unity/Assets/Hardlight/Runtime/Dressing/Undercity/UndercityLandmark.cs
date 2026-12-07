@@ -466,8 +466,7 @@ namespace Hardlight.Runtime.Dressing
         {
             bool any = false; foreach (var s in plan) if (s.Piece != null) { any = true; break; }
             if (!any) return null;   // the A/B off switch (UndercityAdScreens.UseKit): the plain frames of before
-            var kit = NeonAdKit.Require();
-            var frames = NeonAdFrames.Build(plan, kit);
+            var frames = NeonAdFrames.Build(plan, NeonAdKit.Require());   // a plan with pieces means UseKit saw the kit
             var mat = new Material(HlPalette.Lit) { name = "uc neon ad frames" };
             mat.SetColor("_BaseColor", Color.white); mat.SetFloat("_UseVertexColor", 1f); mat.SetFloat("_WashScale", 0.6f);
             var go = new GameObject("neon ad frames"); go.transform.SetParent(root, false);

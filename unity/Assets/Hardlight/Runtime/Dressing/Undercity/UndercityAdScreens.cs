@@ -24,10 +24,9 @@ namespace Hardlight.Runtime.Dressing
             get
             {
 #if UNITY_EDITOR
-                return !System.IO.File.Exists("Temp/hl-neon-off");
-#else
-                return true;
+                if (System.IO.File.Exists("Temp/hl-neon-off")) return false;
 #endif
+                return NeonAdKit.Available;   // no kit: one error in the log and the plain frames, never a throw
             }
         }
 

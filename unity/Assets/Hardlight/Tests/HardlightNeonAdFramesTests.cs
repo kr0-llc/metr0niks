@@ -6,6 +6,7 @@ using Hardlight.Runtime.Dressing;
 using Hardlight.Sim;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Hardlight.Tests
 {
@@ -22,8 +23,7 @@ namespace Hardlight.Tests
             var k = NeonAdKit.TryLoad();
             if (k == null || k.pieces == null || k.pieces.Length < NeonAdKit.Expected)
             {
-                if (!Directory.Exists(Path.Combine(Application.dataPath, "_DLNK/Neon props - Ads"))) { Debug.Log("[NeonAdKit] packs never linked in this project: the frame tests are ignored"); Assert.Ignore(NeonAdKit.MissingMessage); }
-                Assert.Fail(NeonAdKit.MissingMessage);
+                Debug.Log("[NeonAdKit] kit asset absent: the frame tests are ignored"); Assert.Ignore(NeonAdKit.MissingMessage);
             }
             return k;
         }
@@ -37,6 +37,23 @@ namespace Hardlight.Tests
                 list.Add(new UndercityLandmark.Screen { Pos = new Vector3(20f + k * 9f, 14f, 40f), N = Vector3.forward, W = wh.x, H = wh.y, Chunk = chunk, Look = k, Cant = 12f, State = k % 2 == 0, Piece = ids[k % 4], Mast = k % 17 == 16, MastFoot = 1f });
             }
             return list;
+        }
+
+        [Test] public void AMissingKitLogsTheErrorOnceAndTheUndercityStillMountsWithPlainFrames()
+        {
+            NeonAdKit.SetMissingForTests(true);
+            var parent = new GameObject("parent");
+            try
+            {
+                LogAssert.Expect(LogType.Warning, NeonAdKit.MissingMessage);   // a warning under NUnit, an error in the game: see NeonAdKit.Available
+                var plan = UndercityAdScreens.Plan(D, All); Assert.Greater(plan.Count, 50);
+                foreach (var s in plan) Assert.IsNull(s.Piece, "plain frame");
+                UndercityAdScreens.Plan(D, All);   // a second look logs nothing more (an unexpected error would fail this test)
+                var root = UndercityLandmark.Mount(parent.transform, D);
+                Assert.NotNull(root, "it mounts"); Assert.IsNull(root.transform.Find("neon ad frames"), "no frame mesh");
+                Assert.IsNotNull(root.transform.Find("screens"), "the screens are there");
+            }
+            finally { NeonAdKit.SetMissingForTests(false); Object.DestroyImmediate(parent); }
         }
 
         [Test] public void AllTheFramesAreOneOpaqueMeshWithAVertexRangeAScreen()

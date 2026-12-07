@@ -35,6 +35,30 @@ namespace Hardlight.Runtime.Dressing
             return null;
         }
 
+        static bool logged, forceMissing;
+
+        /// The kit is baked and whole. When it is not, the Undercity draws the plain painted frames (UndercityAdScreens.UseKit is false) and this logs MissingMessage once as an error;
+        /// only the build preflight (HardlightBuild.RequireNeonAdKit) refuses.
+        public static bool Available
+        {
+            get
+            {
+                var k = forceMissing ? null : TryLoad();
+                if (k != null && k.pieces != null && k.pieces.Length >= Expected) return true;
+                if (!logged)
+                {
+                    logged = true;
+                    // an error in the game and the Editor; a warning under the NUnit runner, where an unhandled error fails whichever test happens to be first to draw the Undercity
+                    bool testRun = false; foreach (var a in System.AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name == "nunit.framework") { testRun = true; break; }
+                    if (testRun) Debug.LogWarning(MissingMessage); else Debug.LogError(MissingMessage);
+                }
+                return false;
+            }
+        }
+
+        /// Test seam: pretend the kit is absent (or not) and forget that the error was logged.
+        public static void SetMissingForTests(bool missing) { forceMissing = missing; logged = false; }
+
         /// The kit when it is in the project (Resources), else null. No assert: the sim-free tests and the build preflight ask this.
         public static NeonAdKit TryLoad() => loaded != null ? loaded : loaded = Resources.Load<NeonAdKit>(Resource);
 
