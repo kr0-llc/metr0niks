@@ -50,7 +50,8 @@ namespace Hardlight.Tests
         {
             var signs = UndercityAdSites.Signs(All); var font = UndercityPlan.Font;
             Assert.GreaterOrEqual(font.Way.Count, 5, "the way list is baked");
-            UndercityWayfinding.Build(signs, font, null, out var plates, out var words, out int drawn);
+            var cues = UndercityWayPlan.Cues(Hardlight.Gen.Maps.AuthoredMap.LoadCached("undercity")); Assert.GreaterOrEqual(cues.Count, 3, "the cues are in the mesh the colour check reads");
+            UndercityWayfinding.Build(signs, cues, font, null, out var plates, out var words, out int drawn);   // the mesh the game draws: plates, words and the cues' chevrons
             Assert.AreEqual(signs.Count, drawn, "every sign's word is in the font");
             Assert.Greater(words.vertexCount, signs.Count * 20); Assert.Greater(plates.vertexCount, 0);
             var lv = D.Level; var deck = signs.FindAll(x => x.Street == "avenue");

@@ -230,7 +230,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(font.Contains("\"en\":\"" + s.Word + "\""), s.Id + ": " + s.Word + " is not in sign-words.json");
                 StringAssert.DoesNotContain("wave", s.Word.ToLowerInvariant());
             }
-            foreach (var cjk in new[] { "平台", "上線", "天橋", "天台", "大廈", "市場" }) StringAssert.Contains(cjk, font);
+            foreach (var cjk in new[] { "平台", "上行鏈路", "天橋", "天台", "大廈", "市場" }) StringAssert.Contains(cjk, font);
         }
 
         // ---- First Light carries the Undercity's own sites (tools/maps/firstlight_crop.py, 2026-12-06): the crop's, shifted, and each stands on the crop's own walls

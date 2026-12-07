@@ -18,8 +18,8 @@ namespace Hardlight.Runtime.Dressing
         public static UndercityWayfinding Instance { get; private set; }
 
         // the plate: State gunmetal with a State red edge, the words State white (art/bible.md State family; the palette of UndercityState)
-        /// The route cue's chevrons: the Uplink's cyan, lit.
-        public static readonly Color Cue = HlPalette.Hex("38e1ff");
+        /// The route cue's chevrons: State street paint, the plates' off-white, lit (never crew cyan or pink: it is the street's, not a Netsight guide; review 2026-12-07).
+        public static readonly Color Cue = HlPalette.Hex(UndercityState.Lens);
         public static readonly Color Plate = HlPalette.Hex(UndercityState.GunmetalLift), Deep = HlPalette.Hex(UndercityState.GunmetalDeep), Edge = HlPalette.Hex(UndercityState.State), Words = HlPalette.Hex(UndercityState.Lens);
         /// How far the plate stands off the pillar (m; under 8 m up a wall piece stays at 0.3 m or less proud, visual plan section 3), the red edge's width, the inner margin.
         public const float PierOut = 1f, WallOut = 0.05f;

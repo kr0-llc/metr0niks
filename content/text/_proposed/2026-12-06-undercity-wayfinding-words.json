@@ -2,7 +2,7 @@
   "request_id": "2026-12-06-undercity-wayfinding-words",
   "status": "proposed",
   "source": "implementer draft for the lore-writer, 2026-12-06 (Undercity ads takeover slice 2, sub-slice 7a), reworked 2026-12-07 (slice 3a, kr0: wayfinding plates yes, name only real places on the map); the lore-writer and narrative-consistency review it before kr0 accepts",
-  "notes": "Wayfinding plates (State white on gunmetal) under the transit deck and on the megablocks relay's wall, each with an arrow: generic place words for marks the Undercity map really has (the market plaza, the podium, the Uplink terminal, the overpass relay, the slum roofs relay, the megablocks relay), no proper noun, no brand, no slogan. en is at most 10 characters; zh is at most 4, traditional script. Five words (kind way, baked by art/hardlight/kit/kitbash/blender/sign_font.py into sign-words.json as kind way, a list the shop signs never draw from): PODIUM, UPLINK, OVERPASS, ROOFS, BLOCKS; the plates also use MARKET 市場 of the shop list as it is. METRO, STATION, HOSPITAL, CLINIC, AVENUE and EXIT are dropped: the map has no such place within 250 m of a plate. Every new Chinese line is zh_check: native-reader-needed (Hong Kong usage: 平台 a podium deck, 上線 going online, 天橋 a footbridge, 天台 a rooftop, 大廈 a tower block).",
+  "notes": "Wayfinding plates (State white on gunmetal) under the transit deck and on the megablocks relay's wall, each with an arrow: generic place words for marks the Undercity map really has (the market plaza, the podium, the Uplink terminal, the overpass relay, the slum roofs relay, the megablocks relay), no proper noun, no brand, no slogan. en is at most 10 characters; zh is at most 4, traditional script. Five words (kind way, baked by art/hardlight/kit/kitbash/blender/sign_font.py into sign-words.json as kind way, a list the shop signs never draw from): PODIUM, UPLINK, OVERPASS, ROOFS, BLOCKS; the plates also use MARKET 市場 of the shop list as it is. METRO, STATION, HOSPITAL, CLINIC, AVENUE and EXIT are dropped: the map has no such place within 250 m of a plate. Every new Chinese line is zh_check: native-reader-needed (Hong Kong usage: 平台 a podium deck, 上行鏈路 the uplink, 天橋 a footbridge, 天台 a rooftop, 大廈 a tower block).",
   "reuses": [
     "MARKET 市場 (market kind of 2026-11-22-undercity-sign-words.json)",
     "CLINIC 診所 (clinic kind of 2026-11-22-undercity-sign-words.json)"
@@ -22,10 +22,10 @@
       },
       {
         "en": "UPLINK",
-        "zh": "上線",
+        "zh": "上行鏈路",
         "zh_script": "traditional",
         "zh_check": "native-reader-needed",
-        "meaning": "the Uplink terminal: going online",
+        "meaning": "the Uplink terminal, the uplink (the canon 上行鏈路 of the ASSET-107 faces)",
         "grounded_in": [
           "place.the-city",
           "faction.government"

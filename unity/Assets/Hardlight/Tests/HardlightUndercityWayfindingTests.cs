@@ -4,6 +4,7 @@ using System.IO;
 using Hardlight.Gen;
 using Hardlight.Gen.Maps;
 using Hardlight.Runtime.Dressing;
+using Hardlight.Sim;
 using NUnit.Framework;
 
 namespace Hardlight.Tests
@@ -75,7 +76,7 @@ namespace Hardlight.Tests
         {
             string font = FontText;
             foreach (var p in Places) StringAssert.Contains("\"en\":\"" + p.Word + "\"", font, p.Id);
-            foreach (string zh in new[] { "平台", "上線", "天橋", "天台", "大廈", "市場" }) StringAssert.Contains(zh, font);
+            foreach (string zh in new[] { "平台", "上行鏈路", "天橋", "天台", "大廈", "市場" }) StringAssert.Contains(zh, font);
         }
 
         // ---- the Uplink dead end: a plate and a floor cue lead east from the megablocks relay
@@ -105,6 +106,51 @@ namespace Hardlight.Tests
             Assert.AreNotEqual(-1, street, "it lies in one of the east-west streets (z 87, 195, 301, 408)");
         }
 
+        [Test] public void EachEastWestStreetThatReachesTheUplinkHasAnUplinkPlateAndACue()
+        {
+            foreach (string street in new[] { "z195", "z301", "z408" })
+            {
+                bool plate = false; foreach (var s in Signs) if (s.Place == "uplink" && s.Street == street) plate = true;
+                Assert.IsTrue(plate, street + " has an UPLINK plate");
+                bool cue = false; foreach (var c in UndercityWayPlan.Cues(Spec)) if (c.Place == "uplink" && c.Dir == 0 && c.Z >= int.Parse(street.Substring(1)) && c.Z < int.Parse(street.Substring(1)) + 20) cue = true;
+                Assert.IsTrue(cue, street + " has an eastward cue");
+            }
+        }
+
+        static District district; static District D => district ??= new District(4, new List<HlEvent>());
+
+        [Test] public void EveryCueLiesOnOpenStreetFloorAtFloorHeightForItsWholeLength()
+        {
+            var g = D.Grid;
+            foreach (var c in UndercityWayPlan.Cues(Spec))
+                for (int t = 0; t <= c.Len; t++)
+                    for (int dz = -3; dz <= 3; dz++)
+                    {
+                        int x = c.X + UndercityAdSites.DX[c.Dir] * t, z = c.Z + dz;
+                        Assert.AreNotEqual(0, g.Get(x, c.Y - 1, z), c.Id + " has floor under (" + x + "," + z + ")");
+                        for (int y = c.Y; y < c.Y + 4; y++) Assert.AreEqual(0, g.Get(x, y, z), c.Id + " is open over (" + x + "," + z + ")");
+                    }
+        }
+
+        [Test] public void NoPlateStandsInTheRoomOfAnAdSite()
+        {
+            var rooms = UndercityAdSites.Boxes(All);
+            foreach (var s in Signs)
+            {
+                float x0 = s.X - UndercityAdSites.SignW * 0.5f, x1 = s.X + UndercityAdSites.SignW * 0.5f, y0 = s.Y, y1 = s.Y + UndercityAdSites.SignH, z0 = s.Z - 0.1f, z1 = s.Z + 1.1f;
+                if (UndercityAdSites.DX[s.Dir] != 0) { x0 = s.X - 0.1f; x1 = s.X + 1.1f; z0 = s.Z - UndercityAdSites.SignW * 0.5f; z1 = s.Z + UndercityAdSites.SignW * 0.5f; }
+                foreach (var r in rooms)
+                    Assert.IsFalse(x0 < r[3] && x1 > r[0] && y0 < r[4] && y1 > r[1] && z0 < r[5] && z1 > r[2], s.Id + " stands in an ad site's room");
+            }
+        }
+
+        [Test] public void AStreetPlateRecordsTheBuildingItHangsOn()
+        {
+            var kinds = Kinds();
+            foreach (var s in Signs) Assert.IsTrue(kinds.ContainsKey(s.Bld ?? ""), s.Id);
+            foreach (var s in Signs) if (s.Id.StartsWith("up-")) Assert.IsTrue(s.Bld.StartsWith("mega-") || s.Bld == "podium", s.Id + " hangs on " + s.Bld);
+        }
+
         // ---- factions: each site wears the faction of the building it hangs on
         static Dictionary<string, string> Kinds()
         {
@@ -117,6 +163,7 @@ namespace Hardlight.Tests
             var kinds = Kinds();
             foreach (var s in All)
             {
+                if (!IsSite(s)) continue;   // a plate is State street furniture, whatever building it hangs on
                 Assert.IsTrue(kinds.TryGetValue(s.Bld ?? "", out string kind), s.Id + " hangs on a named building");
                 Assert.AreEqual(kind == "civic" ? "state" : "corp", s.Fac, s.Id + " on " + s.Bld);
             }
@@ -125,7 +172,7 @@ namespace Hardlight.Tests
         [Test] public void OneBuildingWearsOneFaction()
         {
             var by = new Dictionary<string, string>();
-            foreach (var s in All) { if (by.TryGetValue(s.Bld, out string f)) Assert.AreEqual(f, s.Fac, s.Id + " on " + s.Bld); else by[s.Bld] = s.Fac; }
+            foreach (var s in All) { if (!IsSite(s)) continue; if (by.TryGetValue(s.Bld, out string f)) Assert.AreEqual(f, s.Fac, s.Id + " on " + s.Bld); else by[s.Bld] = s.Fac; }
         }
 
         [Test] public void TwoFactionsOnOneWallFaceStand40MetresApart()

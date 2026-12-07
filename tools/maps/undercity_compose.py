@@ -1124,7 +1124,7 @@ BUILDINGS += [dict(id='podium', kind='civic'), dict(id='slum', kind='commercial'
 BKIND = {b['id']: b['kind'] for b in BUILDINGS}
 GAPS = [(87, 107), (195, 215), (301, 321), (408, 428)]
 def building_of(s):
-    if s['mount'] == 'sign': return 'deck'
+    if s['mount'] == 'sign' and s['street'] == 'avenue': return 'deck'   # a street plate hangs on the building it is on, but is State street furniture (fac state whatever the building)
     if s['mount'].startswith('mast'): return 'mast'
     if s['id'] in ('pod-1w', 'pod-2w'): return 'podium'   # the podium's own boards
     nx, nz = (1, -1, 0, 0, 1, 1, -1, -1)[s['dir']], (0, 0, 1, -1, 1, -1, 1, -1)[s['dir']]
@@ -1172,11 +1172,17 @@ SIGNS = []
 for i_, (z_, d_, x_, pl_) in enumerate(DECK_PLATES, 1):
     assert z_ % 16 == (10 if d_ == 2 else 8), (z_, d_)
     SIGNS.append(dict(id=f'deck-{i_}', mount='sign', x=x_, y=6, z=z_, dir=d_, street='avenue', word=PL[pl_]['word'], place=pl_))
-SIGNS += [dict(id='up-1', mount='sign', x=470, y=5, z=301, dir=2, street='x440', word='UPLINK', place='uplink')]   # on the south face of the block at the megablocks relay's north-east corner
+# UPLINK plates on the walls of the z301 street (the block at the megablocks relay's north-east corner), the z195 street and the z408 street, each on a face looking back along the x440 side with
+# the Uplink within 250 m (the z408 one stands at x 503: from the x440 junction at z 418 the Uplink is 272 m away)
+SIGNS += [dict(id='up-1', mount='sign', x=470, y=5, z=301, dir=2, street='z301', word='UPLINK', place='uplink'),
+          dict(id='up-2', mount='sign', x=499, y=5, z=195, dir=2, street='z195', word='UPLINK', place='uplink'),
+          dict(id='up-3', mount='sign', x=503, y=4, z=408, dir=2, street='z408', word='UPLINK', place='uplink')]
 for s in SIGNS:
     s['bld'] = building_of(s); s['fac'] = 'state'; s['arrow'] = arrow_to(s, PL[s['place']])
 ADS += SIGNS
-CUES = [dict(id='uplink-east', kind='strip', x=464, y=1, z=311, dir=0, len=44, place='uplink', bld='mega-e2')]   # chevrons along the floor of the z301 street from the x440 street east, view-only
+CUES = [dict(id='uplink-east', kind='strip', x=464, y=1, z=311, dir=0, len=44, place='uplink', bld='mega-e2'),   # chevrons in State street paint along the floor of the z301 street from the x440 street east, view-only
+        dict(id='uplink-east-195', kind='strip', x=464, y=1, z=205, dir=0, len=44, place='uplink', bld='mega-e1'),
+        dict(id='uplink-east-408', kind='strip', x=464, y=1, z=418, dir=0, len=44, place='uplink', bld='mega-e4')]
 for c in CUES:
     p = PL[c['place']]; ang = math.degrees(math.acos(((1, -1, 0, 0)[c['dir']] * (p['x'] - c['x']) + (0, 0, 1, -1)[c['dir']] * (p['z'] - c['z'])) / math.hypot(p['x'] - c['x'], p['z'] - c['z']))); assert ang <= WAY_ARC
 M['ext']['places'] = PLACES

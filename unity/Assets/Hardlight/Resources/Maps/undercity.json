@@ -950,7 +950,9 @@
       {"id": "blocks", "word": "BLOCKS", "src": "relay:megablocks", "x": 450, "z": 300}
     ],
     "cues": [
-      {"id": "uplink-east", "kind": "strip", "x": 464, "y": 1, "z": 311, "dir": 0, "len": 44, "place": "uplink", "bld": "mega-e2"}
+      {"id": "uplink-east", "kind": "strip", "x": 464, "y": 1, "z": 311, "dir": 0, "len": 44, "place": "uplink", "bld": "mega-e2"},
+      {"id": "uplink-east-195", "kind": "strip", "x": 464, "y": 1, "z": 205, "dir": 0, "len": 44, "place": "uplink", "bld": "mega-e1"},
+      {"id": "uplink-east-408", "kind": "strip", "x": 464, "y": 1, "z": 418, "dir": 0, "len": 44, "place": "uplink", "bld": "mega-e4"}
     ],
     "buildings": [
       {"id": "kerb0", "kind": "civic"},
@@ -1045,7 +1047,9 @@
       {"id": "deck-12", "mount": "sign", "x": 323, "y": 6, "z": 442, "dir": 2, "street": "avenue", "word": "BLOCKS", "place": "blocks", "bld": "deck", "fac": "state", "arrow": "U"},
       {"id": "deck-13", "mount": "sign", "x": 351, "y": 6, "z": 472, "dir": 3, "street": "avenue", "word": "OVERPASS", "place": "overpass", "bld": "deck", "fac": "state", "arrow": "L"},
       {"id": "deck-14", "mount": "sign", "x": 323, "y": 6, "z": 506, "dir": 2, "street": "avenue", "word": "OVERPASS", "place": "overpass", "bld": "deck", "fac": "state", "arrow": "U"},
-      {"id": "up-1", "mount": "sign", "x": 470, "y": 5, "z": 301, "dir": 2, "street": "x440", "word": "UPLINK", "place": "uplink", "bld": "deck", "fac": "state", "arrow": "L"}
+      {"id": "up-1", "mount": "sign", "x": 470, "y": 5, "z": 301, "dir": 2, "street": "z301", "word": "UPLINK", "place": "uplink", "bld": "mega-e2", "fac": "state", "arrow": "L"},
+      {"id": "up-2", "mount": "sign", "x": 499, "y": 5, "z": 195, "dir": 2, "street": "z195", "word": "UPLINK", "place": "uplink", "bld": "mega-e1", "fac": "state", "arrow": "L"},
+      {"id": "up-3", "mount": "sign", "x": 503, "y": 4, "z": 408, "dir": 2, "street": "z408", "word": "UPLINK", "place": "uplink", "bld": "mega-e3", "fac": "state", "arrow": "L"}
     ]
   }
 }
