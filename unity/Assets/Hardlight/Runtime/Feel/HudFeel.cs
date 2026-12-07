@@ -6,14 +6,14 @@ namespace Hardlight.Runtime.Feel
 {
     // The pure motion numbers behind the raid HUD's beats (UI build S2 juice, 2026-11-16), so the EditMode tests read them.
     // Reduced effects (FeelSettings.Reduced): no slam, no slide, no pop, no pulse; the HUD's own fades and the sounds stay.
-    public static class HudMotion
+    public static partial class HudMotion
     {
         // the JUGGERNAUT banner: slams down in BannerSlam, holds (the three-frame hold is the first frames at 1) to BannerHold, then slides
         // out right over BannerOut, so the crosshair is clear by BannerGone (2 s, inside HlHud's 2.5 s; kr0 report 96e99329, 2026-12-07: "make
         // the boss banner last a little bit longer", +1 s on the hold; was 0.75 s, gone by 1 s)
         public const float BannerFrom = 1.5f, BannerSlam = 0.1f, BannerHold = 1.75f, BannerOut = 0.25f, BannerSlideX = 2400f;
         public const float BannerGone = BannerHold + BannerOut;
-        // an Uplink beat change pops its strip; a Bandwidth tick lighting pulses
+        // the retired Uplink strip's pop (GDD-D272: the strip is gone; kept for its tests); a Bandwidth tick lighting pulses
         public const float StripFrom = 1.08f, StripPop = 0.1f;
         public const float TickPeak = 1.6f, TickPulse = 0.25f;   // under UiMotion.MaxScale (review M1)
 
@@ -87,15 +87,21 @@ namespace Hardlight.Runtime.Feel
         }
     }
 
-    // Idle outside a Hardlight game (no HlGame: a lab scene with a bare HlRunner gets no HUD juice). The raid HUD's feel layer: the JUGGERNAUT banner's slam, hold and slide-out (HlHud.BannerRoot, BannerCount), the Uplink strip's pop and
-    // soft tick on a beat change (HlHud.StripText), the Bandwidth tick's pulse and chime when it lights (HlHud.TickLit). Runs after
-    // HlRunner.Update has ticked the HUD (LateUpdate), so it rides on the HUD's own values. Reads only; never writes game state.
+    // Idle outside a Hardlight game (no HlGame: a lab scene with a bare HlRunner gets no HUD juice). The raid HUD's feel layer: the JUGGERNAUT banner's slam, hold and slide-out (HlHud.BannerRoot, BannerCount), the
+    // soft tick on a step done (the OBJECTIVES box's DoneSerial, GDD-D272; was the Uplink strip's beat change), the Bandwidth tick's pulse and
+    // chime when it lights (HlHud.TickLit). GDD-D272 mounts three more: HudDealFeel (the deal-in after DROP IN, the deal-out at the end),
+    // ObjectivesBoxFeel (step done, Alert Level edge, the fold, the Extract pulse) and CommsSlideFeel (the comms card's slide and glitch).
+    // Runs after HlRunner.Update has ticked the HUD (LateUpdate), so it rides on the HUD's own values. Reads only; never writes game state.
     public sealed class HudFeel : MonoBehaviour
     {
         HlRunner run; HlHud hud; Raid raid; float findT;
-        RectTransform banner, extract, popping; CanvasGroup bannerGroup; readonly RectTransform[] tick = new RectTransform[Loadout.HandSize];
+        RectTransform banner; CanvasGroup bannerGroup; readonly RectTransform[] tick = new RectTransform[Loadout.HandSize];
         Vector2 bannerAt; int bannerSeen; float bannerT = -1f; bool bannerMoved;
-        string beat; bool beatKnown; float stripT = -1f, lastBeat = -9f, lastChime = -9f;
+        int doneSeen; bool doneKnown; float lastBeat = -9f, lastChime = -9f;
+        // GDD-D272 (HUD layout A): the three layout-A feel pieces, plain classes ticked here (one owner per HUD piece)
+        readonly ObjectivesBoxFeel boxFeel = new ObjectivesBoxFeel();
+        readonly HudDealFeel deal = new HudDealFeel();
+        readonly CommsSlideFeel commsFeel = new CommsSlideFeel();
         readonly TickWatch watch = new TickWatch(Loadout.HandSize); readonly float[] tickT = { -1f, -1f, -1f };
 
         static RectTransform Find(Transform root, string name)
@@ -109,34 +115,41 @@ namespace Hardlight.Runtime.Feel
         {
             run = r; hud = r.Hud; raid = null;
             banner = hud.BannerRoot; bannerGroup = banner.GetComponent<CanvasGroup>(); bannerAt = banner.anchoredPosition; bannerSeen = hud.BannerCount; bannerT = -1f; bannerMoved = false;
-            extract = Find(hud.transform, "Extract"); popping = null;
             for (int i = 0; i < tick.Length; i++) tick[i] = Find(hud.transform, "tick" + (i + 1));
+            boxFeel.Bind(hud.Objectives, hud.AlertLevel); deal.Bind(hud, boxFeel); commsFeel.Bind(hud.Comms);
         }
+
+        // the HUD gone (no HlGame, a lab scene): every piece back to the HUD's own values, the comms card takes its own slide back
+        void Unbind() { deal.Release(); boxFeel.Release(); commsFeel.Release(); }
 
         void LateUpdate()
         {
-            if (HlGame.Instance == null) { if (hud != null) ResetMotion(); run = null; hud = null; return; }   // review S7
+            if (HlGame.Instance == null) { if (hud != null) { ResetMotion(); Unbind(); } run = null; hud = null; return; }   // review S7
             if (run == null || hud == null)
             {
+                if (hud == null && run != null) Unbind();   // the HUD was destroyed under us
                 run = null; hud = null;
                 if ((findT -= Time.unscaledDeltaTime) > 0f) return;
                 findT = 1f;
                 var r = HlRunner.Instance; if (r == null || r.Hud == null) return;
                 Bind(r);
             }
-            if (!ReferenceEquals(run.Raid, raid)) { raid = run.Raid; watch.Reset(); beatKnown = false; ResetMotion(); }
+            if (!ReferenceEquals(run.Raid, raid)) { raid = run.Raid; watch.Reset(); doneKnown = false; ResetMotion(); }
             if (raid == null) return;
             float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             bool reduced = FeelSettings.Reduced;
             TickBanner(dt, reduced);
-            TickStrip(dt, reduced);
+            TickSteps();
             TickBandwidth(dt, reduced);
+            deal.Tick(raid, dt, reduced);    // first: it may start the box's deal this frame
+            boxFeel.Tick(dt, reduced);
+            commsFeel.Tick(dt, reduced);
         }
 
         // a restart, a new level or the raid ending mid-pulse never leaves a notch or the banner enlarged (review M2)
         void ResetMotion()
         {
-            stripT = -1f; if (popping != null && popping != extract) popping.localScale = Vector3.one; popping = null;
+            deal.Release(); boxFeel.Release(); commsFeel.Reset();
             for (int i = 0; i < tickT.Length; i++) { tickT[i] = -1f; if (tick[i] != null) tick[i].localScale = Vector3.one; }
             if (bannerMoved && banner != null) { banner.anchoredPosition = bannerAt; banner.localScale = Vector3.one; bannerMoved = false; }
         }
@@ -159,31 +172,18 @@ namespace Hardlight.Runtime.Feel
             bannerMoved = true;
         }
 
-        // the Uplink strip: a new beat (not a new number) pops the card and ticks once; the map hiding the strip is not a change.
-        void TickStrip(float dt, bool reduced)
+        // GDD-D272: the step tick. The Uplink strip is gone (HlHud.StripText is always null); a row of the OBJECTIVES box turning Done
+        // (DoneSerial) is the beat now: one soft tick, gated. The look (the check, the mini stamp, the lift) is ObjectivesBoxFeel's. The map
+        // hiding the street HUD changes nothing here: the box stays up on the map.
+        void TickSteps()
         {
-            if (!hud.StreetShown) return;
-            string text = hud.StripText;
-            if (!ReferenceEquals(text, beat) && !HudMotion.SameBeat(text, beat)) { if (Beat(text)) popping = extract; }
-            else { beat = text; beatKnown = true; }   // same beat, new number: remember the text, no tick
-            if (stripT < 0f || popping == null) return;
-            stripT += dt;
-            float s = HudMotion.StripScale(stripT, reduced);
-            if (popping == extract) { if (extract.gameObject.activeInHierarchy && s > extract.localScale.x) extract.localScale = new Vector3(s, s, 1f); }   // never under the HUD's own pop
-            else popping.localScale = new Vector3(s, s, 1f);
-            if (stripT >= HudMotion.StripPop) { stripT = -1f; if (popping != extract) popping.localScale = Vector3.one; popping = null; }
-        }
-
-        bool Beat(string now)
-        {
-            bool fire = beatKnown && now != null;
-            beat = now; beatKnown = true;
-            if (!fire) return false;
-            if (popping != null && popping != extract) popping.localScale = Vector3.one;   // a beat inside the last pop: that one lands first
-            stripT = 0f;
+            var box = hud.Objectives; if (box == null) return;
+            int serial = box.DoneSerial;
+            bool fire = doneKnown && serial > doneSeen;
+            doneSeen = serial; doneKnown = true;
+            if (!fire || raid.State != RaidState.Playing) return;
             var c = UiCues.BeatTick;
             if (Time.unscaledTime - lastBeat >= c.Gap) { lastBeat = Time.unscaledTime; UiSfx.Play(c); }
-            return true;
         }
 
         // a Bandwidth tick lighting: once per crossing, the tick pulses and the chime rises with the slot (one chime a frame, the highest)
