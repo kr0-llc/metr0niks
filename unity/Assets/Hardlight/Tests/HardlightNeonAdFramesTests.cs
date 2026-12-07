@@ -76,9 +76,11 @@ namespace Hardlight.Tests
             {
                 if (s.Mount == AdMount.Sign || UndercityAdSites.IsRoof(s.Mount)) continue;
                 if (s.Mount == AdMount.Neon) { Assert.IsTrue(plan[k].Neon && plan[k].Piece == null, s.Id + " a shopfront neon has no frame"); k++; continue; }
-                int wings = UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+                if (s.Mount == AdMount.BladeN) { Assert.IsTrue(plan[k].Neon && plan[k].Piece == null && plan[k + 1].Back, s.Id + " a neon blade: glow on two faces, no frame"); k += 2; continue; }
+                int wings = UndercityAdSites.IsCorner(s.Mount) || UndercityAdSites.IsBlade(s.Mount) || UndercityAdSites.IsMast(s.Mount) ? 2 : 1;
                 for (int w = 0; w < wings; w++, k++)
                 {
+                    if (wings == 2 && w == 1 && plan[k].Back) { Assert.IsTrue(plan[k].Shared && plan[k].Piece == null, s.Id + " the back face shares the front's frame"); continue; }
                     if (wings == 2 && w == 1) { Assert.IsTrue(plan[k].Shared && plan[k].Piece == null, s.Id + " wing B shares wing A's rigid corner frame"); Assert.AreEqual(0f, plan[k].Cant); continue; }
                     Assert.AreEqual(NeonAdKit.IdFor(s.Mount), plan[k].Piece, s.Id);
                     if (plan[k].Mast) { Assert.Greater(f.Count(k), 40, s.Id + " a mast board has its frame (the shaft's top board also its kit beam)"); continue; }
@@ -192,6 +194,32 @@ namespace Hardlight.Tests
             var plan = UndercityAdScreens.Plan(D, All); int n = 0;
             foreach (var s in plan) { if (s.Mast) continue; n++; Assert.Greater(s.Chunk, 0, "screen " + s.Look + " at " + s.Pos + " depth " + s.Depth + " samples a cell in the air: it would never hide"); }
             Assert.Greater(n, 100);
+        }
+
+        [Test] public void EveryPicturedScreenOnTheRealMapHasAPictureRect_ShortBoardsToo()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); int want = 0; foreach (var s in plan) if (!s.Neon) want++;
+            var m = UndercityLandmark.ScreenPicsMesh(plan, null, null, null, null);
+            var k = new List<Vector4>(); m.GetUVs(1, k); var v = m.vertices; int n = 0, worst = 0; float minSide = 1e9f;
+            for (int i = 0; i < k.Count; i++)
+            {
+                if (!(k[i].x > 0.5f && k[i].x < 1.5f)) continue;   // a picture vertex; four a quad
+                if ((n++ & 3) != 0) continue;
+                float a = (v[i + 1] - v[i]).magnitude, b = (v[i + 3] - v[i]).magnitude; minSide = Mathf.Min(minSide, Mathf.Min(a, b)); if (a * b < 1f) worst++;
+            }
+            Assert.AreEqual(want * 4, n, "one picture quad a pictured screen"); Assert.AreEqual(0, worst, "no screen has an empty picture rect"); Assert.Greater(minSide, 0.7f);
+        }
+
+        [Test] public void MastsAndBladesAreTwoSided_TheBackFaceSharesTheFrontsLookAndOpposesItsNormal()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); int back = 0;
+            for (int i = 1; i < plan.Count; i++)
+            {
+                if (!plan[i].Back) continue; back++; var f = plan[i - 1];
+                Assert.AreEqual(f.Look, plan[i].Look, "the back face is the front's look"); Assert.Less(Vector3.Dot(f.N, plan[i].N), -0.99f, "it faces the other way along the street");
+                Assert.IsTrue(plan[i].Shared || plan[i].Neon, "no frame of its own");
+            }
+            Assert.Greater(back, 60, "every mast board and blade has a back");
         }
 
         [Test] public void TheStripTakesTheFactionColour_NeverCyanNorTheKrewPink()

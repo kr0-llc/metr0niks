@@ -175,7 +175,7 @@ namespace Hardlight.Runtime.Dressing
                 var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
                 bool kit = s.Piece != null || s.Shared;   // 3b-1: the steel frame is the NeonAdKit piece (NeonAdFrames); the strip takes the faction colour, no ink edge and no painted post
                 if (kit) { col = StripColour(s); alt = col; }
-                float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f), mast = s.Mast ? 1f : 0f;
+                float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, Mathf.Min(s.W, s.H) * 0.06f), mast = s.Mast ? 1f : 0f;
                 if (s.Neon)
                 {   // the shopfront band: four lit bars and a dim lit fill, flat on the wall, in the faction colour (no picture, no word, no frame mesh)
                     var nc = StripColour(s); float t = 0.22f;
@@ -208,10 +208,10 @@ namespace Hardlight.Runtime.Dressing
                 b.S6 = Vector4.zero;
                 // the layout, bottom up (the TopDown lens sees a tall screen's lower metres only): the word band, the picture over it, the vertical word in
                 // what is left when that is 1.5 m or more (else the picture takes it)
-                float iw = s.W - fw * 3f, top = hh - fw * 1.5f, bottom = -hh + fw * 1.5f, bandH = Mathf.Clamp(s.H * 0.12f, 1.2f, 2.4f);
-                float room = top - bottom - bandH - fw, picH = Mathf.Min(room, iw / MinPicAspect);
+                float iw = s.W - fw * 3f, top = hh - fw * 1.5f, bottom = -hh + fw * 1.5f, bandH = s.H < 4f || s.Back ? 0f : Mathf.Clamp(s.H * 0.12f, 1.2f, 2.4f), gap = bandH > 0f ? fw : 0f;   // a short board (under 4 m) or a back face carries the picture alone
+                float room = top - bottom - bandH - gap, picH = Mathf.Min(room, iw / MinPicAspect);
                 if (room - picH < 1.5f + fw) picH = room;
-                float picY = bottom + bandH + fw, aspect = iw / Mathf.Max(picH, 0.1f);
+                float picY = bottom + bandH + gap, aspect = iw / Mathf.Max(picH, 0.1f);
                 var fs = PlanFaces(faces, s.Look, aspect, FamilyOf(s));
                 if (s.Look >= 0 && s.Look < faceSets.Length) faceSets[s.Look] = fs;
                 int np = fs != null ? fs.Pics.Length : 1;
@@ -225,7 +225,7 @@ namespace Hardlight.Runtime.Dressing
                 b.Quad(C(-iw * 0.5f, picY, 0.03f), C(iw * 0.5f, picY, 0.03f), C(iw * 0.5f, picY + picH, 0.03f), C(-iw * 0.5f, picY + picH, 0.03f), Color.white, 1f, true);
                 b.K = Vector4.zero; b.R0 = b.R1 = b.R2 = Vector4.zero; b.S6 = b.S7 = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast);
                 b.Quad(C(-iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom + bandH, 0.02f), C(-iw * 0.5f, bottom + bandH, 0.02f), alt, 0.55f);   // the band's field
-                int wi = (s.State && kit) || (kit && s.Gi > 0) || s.W < 3.5f ? -1 : WordOf(font, s.Look);   // a group's later boards and the small posters carry the picture only (the tris)   // a State face carries its own lines; the commerce words are the megacorps'
+                int wi = (s.State && kit) || (kit && s.Gi > 0) || s.W < 3.5f || s.H < 4f || s.Back ? -1 : WordOf(font, s.Look);   // a group's later boards and the small posters carry the picture only (the tris)   // a State face carries its own lines; the commerce words are the megacorps'
                 if (wi >= 0 && font != null)
                 {
                     var w = font.Words[wi];
@@ -257,7 +257,7 @@ namespace Hardlight.Runtime.Dressing
             var g = d.Grid;
             foreach (var s in screens)
             {
-                if (s.Neon) continue;   // a shopfront neon throws no wet-street source (the band is many and low)
+                if (s.Neon || s.Back) continue;   // a shopfront neon and a back face throw no wet-street source (the band is many and low)
                 var p = (s.Mast ? new Vector3(s.Pos.x, s.MastFoot, s.Pos.z) : s.Pos) + s.N * 2.5f;
                 int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), y = Mathf.Clamp(Mathf.FloorToInt(s.Pos.y - s.H * 0.5f), 1, g.H - 1);
                 if (!g.InBounds(x, 0, z)) continue;

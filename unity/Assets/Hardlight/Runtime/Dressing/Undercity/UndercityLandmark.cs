@@ -78,6 +78,10 @@ namespace Hardlight.Runtime.Dressing
             public int Gi; public float Depth;
             /// 3b-2: a shopfront neon band piece: a flush lit frame in the faction colour, no picture, no steel frame, no takeover face.
             public bool Neon;
+            /// 3b-2 visibility pass: the second face of a two-sided board (a blade or a mast board): the same look and takeover as its front, no frame of its own, no word band.
+            public bool Back;
+            /// A face of a blade (perpendicular to its wall, facing along the street): no wall stands directly behind it.
+            public bool Blade;
         }
 
         /// Change 6: a wall screen's top juts at most MaxJut metres into the street (WallCant at most); masts lean back MastCant degrees.

@@ -11,7 +11,7 @@ Rules it keeps (s14): kit at 1:1; buildings in a cluster share party walls (0 m)
 band 2 lots within 32 m of the west lane 15 m or lower; band 4 at most 55% cover, the rows beside the spine 48 m or lower, the tallest
 on the north and south flanks; one mega wedge; the walled block is 4 Kowloon hero blocks round a 20 m gate street.
 """
-import json, os, re, sys
+import json, math, os, re, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1045,11 +1045,16 @@ M['landmarks'] = [l for l in M['landmarks'] if not l['kind'].startswith('tut-')]
 # an END WALL (id ending e) is a large board centred on a street that runs into a wall, facing back along it (z 195, 301, 408 into the podium's west wall at x 515); street = the street
 # it serves (z87, z195, z301, z408, x440, avenue, or the plazas market, podium and the Market Cut, cut); fac = state or corp (a State board never takes cyan or Krew pink,
 # a corp one never the State's red; the palette is the view's); word = a wayfinding sign's English word (UndercityPlan.Font, content/text/_proposed/2026-12-06-undercity-wayfinding-words.json).
+# The rows below are the hand table of slice 2 plus the groups, blades, poles, corner wraps and neon of slices 3b-2 and 3c (kr0 2026-12-07 "place them so it looks good like in the neon bundle demo
+# scenes"; the demo reads as crowded because of blade stacks, mixed facade clusters, poles and a low neon band, not because of more boards). They were authored ONCE with tools/maps/undercity_ads_gen.py
+# (an authoring aid outside this pipeline: it reads the wall table undercity_ad_walls.json, written from the real voxels by the explicit scan HardlightUndercityAdWallScan) and are now plain hand-editable
+# rows; the compose script imports no generator. A group is a run of rows sharing `group` (gi = the box's index, the anchor first; dp = a board's depth off its wall in decimetres; lift = a pole board's
+# metres above a mast's 6 m). A `blade` is perpendicular to its facade, 3 m out over the pavement with a picture on both faces (x, z the point on the wall, dir the wall's outward normal; 9 m up where its reach
+# stays outside every lane, 11 m where it reaches over one); `blade_n` is a 1.5 m neon blade; `neon` a flush shopfront band 3 to 7 m up; `wall_t` 8 x 16 and `wall_p` 3 x 3 boards. Street classes: canyon (x440
+# z 117 to 301, z195 x 185 to 440), lit (z301, z408, the avenue and the rest), calm (z87, the plazas, the deck: no groups). HardlightUndercityAdSitesTests checks every rule on the real grid.
 ADS = [
-    # avenue
     dict(id='av-1w', mount='wall_u', x=302, y=11, z=45, dir=0, street='avenue'),
     dict(id='av-2w', mount='wall_w', x=389, y=11, z=123, dir=1, street='avenue'),
-    dict(id='av-3w', mount='wall_v', x=388, y=11, z=186, dir=1, street='avenue'),
     dict(id='av-4c', mount='corner_w', x=302, y=11, z=195, dir=4, street='avenue'),
     dict(id='av-5w', mount='wall_u', x=388, y=9, z=267, dir=1, street='avenue'),
     dict(id='av-6c', mount='corner_w', x=306, y=11, z=321, dir=5, street='avenue'),
@@ -1057,7 +1062,6 @@ ADS = [
     dict(id='av-8c', mount='corner_w', x=306, y=11, z=408, dir=4, street='avenue'),
     dict(id='av-9w', mount='wall_u', x=389, y=11, z=439, dir=1, street='avenue'),
     dict(id='av-10w', mount='wall_w', x=302, y=11, z=503, dir=0, street='avenue'),
-    # x440
     dict(id='x4-1w', mount='wall_u', x=438, y=11, z=76, dir=0, street='x440'),
     dict(id='x4-2c', mount='corner_w', x=428, y=11, z=108, dir=7, street='x440'),
     dict(id='x4-3w', mount='wall_w', x=439, y=11, z=180, dir=0, street='x440'),
@@ -1066,7 +1070,6 @@ ADS = [
     dict(id='x4-6m', mount='mast_v', x=436, y=1, z=354, dir=3, street='x440'),
     dict(id='x4-7c', mount='corner_v', x=461, y=15, z=436, dir=6, street='x440'),
     dict(id='x4-8w', mount='wall_s', x=436, y=11, z=441, dir=0, street='x440'),
-    # z87
     dict(id='z87-1w', mount='wall_w', x=37, y=17, z=78, dir=2, street='z87'),
     dict(id='z87-2m', mount='mast_s', x=101, y=1, z=83, dir=1, street='z87'),
     dict(id='z87-3w', mount='wall_s', x=172, y=9, z=107, dir=3, street='z87'),
@@ -1076,74 +1079,249 @@ ADS = [
     dict(id='z87-7m', mount='mast_v', x=414, y=1, z=110, dir=1, street='z87'),
     dict(id='z87-8w', mount='wall_v', x=426, y=11, z=87, dir=2, street='z87'),
     dict(id='z87-9w', mount='wall_u', x=489, y=9, z=107, dir=3, street='z87'),
-    # z195
     dict(id='z195-1w', mount='wall_v', x=22, y=15, z=188, dir=2, street='z195'),
-    dict(id='z195-2w', mount='wall_v', x=102, y=9, z=188, dir=2, street='z195'),
     dict(id='z195-3w', mount='wall_w', x=164, y=19, z=179, dir=2, street='z195'),
     dict(id='z195-4w', mount='wall_s', x=228, y=14, z=221, dir=3, street='z195'),
     dict(id='z195-5w', mount='wall_w', x=297, y=11, z=195, dir=2, street='z195'),
     dict(id='z195-6w', mount='wall_w', x=397, y=9, z=221, dir=3, street='z195'),
     dict(id='z195-7m', mount='mast_v', x=495, y=1, z=218, dir=1, street='z195'),
     dict(id='z195-8e', mount='wall_u', x=515, y=11, z=205, dir=1, street='z195'),
-    # z301
     dict(id='z301-1w', mount='wall_w', x=45, y=19, z=298, dir=2, street='z301'),
     dict(id='z301-2m', mount='mast_v', x=102, y=1, z=297, dir=1, street='z301'),
-    dict(id='z301-3w', mount='wall_v', x=160, y=11, z=322, dir=3, street='z301'),
+    dict(id='z301-3w', mount='blade', x=160, y=10, z=322, dir=3, street='z301'),
     dict(id='z301-4m', mount='mast_s', x=215, y=1, z=324, dir=1, street='z301'),
-    dict(id='z301-5w', mount='wall_s', x=270, y=15, z=295, dir=2, street='z301'),
     dict(id='z301-6m', mount='mast_s', x=302, y=1, z=297, dir=1, street='z301'),
     dict(id='z301-7w', mount='wall_w', x=400, y=11, z=296, dir=2, street='z301'),
     dict(id='z301-8e', mount='wall_u', x=515, y=11, z=311, dir=1, street='z301'),
-    # z408
     dict(id='z408-1w', mount='wall_w', x=56, y=17, z=436, dir=3, street='z408'),
     dict(id='z408-2w', mount='wall_v', x=171, y=19, z=435, dir=3, street='z408'),
     dict(id='z408-3w', mount='wall_s', x=280, y=11, z=403, dir=2, street='z408'),
-    dict(id='z408-4w', mount='wall_w', x=395, y=11, z=428, dir=3, street='z408'),
     dict(id='z408-5m', mount='mast_s', x=458, y=1, z=404, dir=1, street='z408'),
     dict(id='z408-6e', mount='wall_u', x=515, y=11, z=418, dir=1, street='z408'),
-    # market
     dict(id='mkt-1w', mount='wall_v', x=167, y=21, z=231, dir=3, street='market'),
-    # podium
     dict(id='pod-1w', mount='wall_u', x=515, y=11, z=168, dir=1, street='podium'),
     dict(id='pod-2w', mount='wall_w', x=505, y=9, z=177, dir=3, street='podium'),
-    # cut
     dict(id='cut-1w', mount='wall_s', x=82, y=17, z=248, dir=0, street='cut'),
     dict(id='cut-2w', mount='wall_s', x=108, y=11, z=294, dir=1, street='cut'),
+    dict(id='g-x440-0-133-1', mount='blade', x=430, y=10, z=133, dir=0, street='x440', group='g-x440-0-133', gi=0),
+    dict(id='g-x440-0-133-2', mount='blade', x=430, y=19, z=133, dir=0, street='x440', group='g-x440-0-133', gi=1),
+    dict(id='g-x440-0-133-3', mount='blade', x=430, y=28, z=133, dir=0, street='x440', group='g-x440-0-133', gi=2),
+    dict(id='g-x440-0-175-1', mount='blade', x=439, y=10, z=175, dir=0, street='x440', group='g-x440-0-175', gi=0),
+    dict(id='g-x440-0-175-2', mount='blade', x=439, y=19, z=175, dir=0, street='x440', group='g-x440-0-175', gi=1),
+    dict(id='g-x440-0-175-3', mount='blade', x=439, y=28, z=175, dir=0, street='x440', group='g-x440-0-175', gi=2),
+    dict(id='g-x440-0-279-1', mount='blade', x=418, y=10, z=279, dir=0, street='x440', group='g-x440-0-279', gi=0),
+    dict(id='g-x440-0-279-2', mount='blade', x=418, y=19, z=279, dir=0, street='x440', group='g-x440-0-279', gi=1),
+    dict(id='g-x440-0-279-3', mount='blade', x=418, y=28, z=279, dir=0, street='x440', group='g-x440-0-279', gi=2),
+    dict(id='g-x440-1-117-1', mount='wall_v', x=460, y=10, z=117, dir=1, street='x440', group='g-x440-1-117', gi=0),
+    dict(id='g-x440-1-117-2', mount='wall_v', x=460, y=19, z=117, dir=1, street='x440', group='g-x440-1-117', gi=1),
+    dict(id='g-z195-2-218-1', mount='blade', x=218, y=10, z=183, dir=2, street='z195', group='g-z195-2-218', gi=0),
+    dict(id='g-z195-2-218-2', mount='blade', x=218, y=19, z=183, dir=2, street='z195', group='g-z195-2-218', gi=1),
+    dict(id='g-z195-2-402-1', mount='blade', x=402, y=10, z=184, dir=2, street='z195', group='g-z195-2-402', gi=0),
+    dict(id='g-z195-2-402-2', mount='blade', x=402, y=19, z=184, dir=2, street='z195', group='g-z195-2-402', gi=1),
+    dict(id='g-z195-2-402-3', mount='blade', x=402, y=28, z=184, dir=2, street='z195', group='g-z195-2-402', gi=2),
+    dict(id='g-z301-2-167-1', mount='blade', x=167, y=10, z=278, dir=2, street='z301', group='g-z301-2-167', gi=0),
+    dict(id='g-z301-2-167-2', mount='blade', x=167, y=19, z=278, dir=2, street='z301', group='g-z301-2-167', gi=1),
+    dict(id='g-z301-2-392-1', mount='blade', x=392, y=10, z=296, dir=2, street='z301', group='g-z301-2-392', gi=0),
+    dict(id='g-z301-2-392-2', mount='blade', x=392, y=19, z=296, dir=2, street='z301', group='g-z301-2-392', gi=1),
+    dict(id='g-z301-3-155-1', mount='wall_p', x=155, y=10, z=322, dir=3, street='z301', group='g-z301-3-155', gi=0),
+    dict(id='g-z301-3-155-2', mount='wall_p', x=155, y=14, z=322, dir=3, street='z301', group='g-z301-3-155', gi=1),
+    dict(id='g-z301-3-155-3', mount='wall_p', x=155, y=18, z=322, dir=3, street='z301', group='g-z301-3-155', gi=2),
+    dict(id='g-z301-3-293-1', mount='wall_w', x=291, y=9, z=321, dir=3, street='z301', group='g-z301-3-293', gi=0),
+    dict(id='g-z301-3-293-2', mount='wall_p', x=297, y=9, z=321, dir=3, street='z301', group='g-z301-3-293', gi=1, dp=10),
+    dict(id='g-z301-3-293-3', mount='wall_p', x=289, y=14, z=321, dir=3, street='z301', group='g-z301-3-293', gi=2, dp=5),
+    dict(id='g-z301-3-293-4', mount='wall_p', x=294, y=14, z=321, dir=3, street='z301', group='g-z301-3-293', gi=3),
+    dict(id='g-z301-3-495-1', mount='wall_v', x=495, y=10, z=321, dir=3, street='z301', group='g-z301-3-495', gi=0),
+    dict(id='g-z301-3-495-2', mount='wall_v', x=495, y=19, z=321, dir=3, street='z301', group='g-z301-3-495', gi=1),
+    dict(id='g-z301-3-495-3', mount='wall_v', x=495, y=28, z=321, dir=3, street='z301', group='g-z301-3-495', gi=2),
+    dict(id='g-z301-3-495-4', mount='wall_v', x=495, y=37, z=321, dir=3, street='z301', group='g-z301-3-495', gi=3),
+    dict(id='g-z408-2-78-1', mount='blade', x=78, y=10, z=400, dir=2, street='z408', group='g-z408-2-78', gi=0),
+    dict(id='g-z408-2-78-2', mount='blade', x=78, y=19, z=400, dir=2, street='z408', group='g-z408-2-78', gi=1),
+    dict(id='g-z408-2-263-1', mount='blade', x=263, y=10, z=403, dir=2, street='z408', group='g-z408-2-263', gi=0),
+    dict(id='g-z408-2-263-2', mount='blade', x=263, y=19, z=403, dir=2, street='z408', group='g-z408-2-263', gi=1),
+    dict(id='g-z408-3-393-1', mount='wall_v', x=393, y=10, z=428, dir=3, street='z408', group='g-z408-3-393', gi=0),
+    dict(id='g-z408-3-393-2', mount='wall_v', x=393, y=19, z=428, dir=3, street='z408', group='g-z408-3-393', gi=1),
+    dict(id='g-z408-3-393-3', mount='wall_v', x=393, y=28, z=428, dir=3, street='z408', group='g-z408-3-393', gi=2),
+    dict(id='g-z408-3-393-4', mount='wall_v', x=393, y=37, z=428, dir=3, street='z408', group='g-z408-3-393', gi=3),
+    dict(id='g-z408-3-465-1', mount='wall_p', x=465, y=11, z=429, dir=3, street='z408', group='g-z408-3-465', gi=0),
+    dict(id='g-z408-3-465-2', mount='wall_p', x=465, y=15, z=429, dir=3, street='z408', group='g-z408-3-465', gi=1),
+    dict(id='g-z408-3-465-3', mount='wall_p', x=465, y=19, z=429, dir=3, street='z408', group='g-z408-3-465', gi=2),
+    dict(id='g-avenue-1-68-1', mount='blade', x=391, y=10, z=68, dir=1, street='avenue', group='g-avenue-1-68', gi=0),
+    dict(id='g-avenue-1-68-2', mount='blade', x=391, y=19, z=68, dir=1, street='avenue', group='g-avenue-1-68', gi=1),
+    dict(id='g-avenue-1-68-3', mount='blade', x=391, y=28, z=68, dir=1, street='avenue', group='g-avenue-1-68', gi=2),
+    dict(id='g-avenue-1-68-4', mount='blade', x=391, y=37, z=68, dir=1, street='avenue', group='g-avenue-1-68', gi=3),
+    dict(id='g-avenue-1-431-1', mount='blade', x=389, y=12, z=431, dir=1, street='avenue', group='g-avenue-1-431', gi=0),
+    dict(id='g-avenue-1-431-2', mount='blade', x=389, y=21, z=431, dir=1, street='avenue', group='g-avenue-1-431', gi=1),
+    dict(id='g-avenue-1-431-3', mount='blade', x=389, y=30, z=431, dir=1, street='avenue', group='g-avenue-1-431', gi=2),
+    dict(id='g-avenue-1-431-4', mount='blade', x=389, y=39, z=431, dir=1, street='avenue', group='g-avenue-1-431', gi=3),
+    dict(id='g-x440-0-431-1', mount='blade', x=413, y=10, z=431, dir=0, street='x440', group='g-x440-0-431', gi=0),
+    dict(id='g-x440-0-431-2', mount='blade', x=413, y=19, z=431, dir=0, street='x440', group='g-x440-0-431', gi=1),
+    dict(id='g-x440-0-431-3', mount='blade', x=413, y=28, z=431, dir=0, street='x440', group='g-x440-0-431', gi=2),
+    dict(id='g-x440-0-431-4', mount='blade', x=413, y=37, z=431, dir=0, street='x440', group='g-x440-0-431', gi=3),
+    dict(id='g-x440-1-20-1', mount='blade', x=471, y=10, z=20, dir=1, street='x440', group='g-x440-1-20', gi=0),
+    dict(id='g-x440-1-20-2', mount='blade', x=471, y=19, z=20, dir=1, street='x440', group='g-x440-1-20', gi=1),
+    dict(id='g-x440-1-20-3', mount='blade', x=471, y=28, z=20, dir=1, street='x440', group='g-x440-1-20', gi=2),
+    dict(id='g-x440-1-20-4', mount='blade', x=471, y=37, z=20, dir=1, street='x440', group='g-x440-1-20', gi=3),
+    dict(id='g-x440-1-324-1', mount='blade', x=491, y=10, z=324, dir=1, street='x440', group='g-x440-1-324', gi=0),
+    dict(id='g-x440-1-324-2', mount='blade', x=491, y=19, z=324, dir=1, street='x440', group='g-x440-1-324', gi=1),
+    dict(id='g-x440-1-324-3', mount='blade', x=491, y=28, z=324, dir=1, street='x440', group='g-x440-1-324', gi=2),
+    dict(id='g-x440-1-324-4', mount='blade', x=491, y=37, z=324, dir=1, street='x440', group='g-x440-1-324', gi=3),
+    dict(id='g-x440-1-390-1', mount='blade', x=493, y=10, z=390, dir=1, street='x440', group='g-x440-1-390', gi=0),
+    dict(id='g-x440-1-390-2', mount='blade', x=493, y=19, z=390, dir=1, street='x440', group='g-x440-1-390', gi=1),
+    dict(id='g-x440-1-390-3', mount='blade', x=493, y=28, z=390, dir=1, street='x440', group='g-x440-1-390', gi=2),
+    dict(id='g-x440-1-485-1', mount='blade', x=493, y=10, z=485, dir=1, street='x440', group='g-x440-1-485', gi=0),
+    dict(id='g-x440-1-485-2', mount='blade', x=493, y=19, z=485, dir=1, street='x440', group='g-x440-1-485', gi=1),
+    dict(id='g-x440-1-485-3', mount='blade', x=493, y=28, z=485, dir=1, street='x440', group='g-x440-1-485', gi=2),
+    dict(id='g-z195-2-103-1', mount='blade', x=103, y=10, z=188, dir=2, street='z195', group='g-z195-2-103', gi=0),
+    dict(id='g-z195-2-103-2', mount='blade', x=103, y=19, z=188, dir=2, street='z195', group='g-z195-2-103', gi=1),
+    dict(id='g-z195-3-20-1', mount='blade', x=20, y=10, z=228, dir=3, street='z195', group='g-z195-3-20', gi=0),
+    dict(id='g-z195-3-20-2', mount='blade', x=20, y=19, z=228, dir=3, street='z195', group='g-z195-3-20', gi=1),
+    dict(id='g-z195-3-20-3', mount='blade', x=20, y=28, z=228, dir=3, street='z195', group='g-z195-3-20', gi=2),
+    dict(id='g-z195-3-20-4', mount='blade', x=20, y=37, z=228, dir=3, street='z195', group='g-z195-3-20', gi=3),
+    dict(id='g-pole-z301-0-39-1', mount='mast_v', x=39, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-39', gi=0),
+    dict(id='g-pole-z301-0-39-2', mount='mast_s', x=39, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-39', gi=1, lift=7),
+    dict(id='g-pole-z301-0-39-3', mount='mast_s', x=39, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-39', gi=2, lift=12),
+    dict(id='g-pole-z301-0-39-4', mount='mast_s', x=39, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-39', gi=3, lift=17),
+    dict(id='g-pole-z301-0-39-5', mount='mast_s', x=39, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-39', gi=4, lift=22),
+    dict(id='g-pole-z301-1-239-1', mount='mast_v', x=239, y=1, z=324, dir=1, street='z301', group='g-pole-z301-1-239', gi=0),
+    dict(id='g-pole-z301-1-239-2', mount='mast_s', x=239, y=1, z=324, dir=1, street='z301', group='g-pole-z301-1-239', gi=1, lift=7),
+    dict(id='g-pole-z301-1-239-3', mount='mast_s', x=239, y=1, z=324, dir=1, street='z301', group='g-pole-z301-1-239', gi=2, lift=12),
+    dict(id='g-pole-z301-1-239-4', mount='mast_s', x=239, y=1, z=324, dir=1, street='z301', group='g-pole-z301-1-239', gi=3, lift=17),
+    dict(id='g-pole-z301-1-239-5', mount='mast_s', x=239, y=1, z=324, dir=1, street='z301', group='g-pole-z301-1-239', gi=4, lift=22),
+    dict(id='g-pole-z301-0-439-1', mount='mast_v', x=439, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-439', gi=0),
+    dict(id='g-pole-z301-0-439-2', mount='mast_s', x=439, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-439', gi=1, lift=7),
+    dict(id='g-pole-z301-0-439-3', mount='mast_s', x=439, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-439', gi=2, lift=12),
+    dict(id='g-pole-z301-0-439-4', mount='mast_s', x=439, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-439', gi=3, lift=17),
+    dict(id='g-pole-z301-0-439-5', mount='mast_s', x=439, y=1, z=324, dir=0, street='z301', group='g-pole-z301-0-439', gi=4, lift=22),
+    dict(id='g-pole-z408-0-30-1', mount='mast_v', x=30, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-30', gi=0),
+    dict(id='g-pole-z408-0-30-2', mount='mast_s', x=30, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-30', gi=1, lift=7),
+    dict(id='g-pole-z408-0-30-3', mount='mast_s', x=30, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-30', gi=2, lift=12),
+    dict(id='g-pole-z408-0-30-4', mount='mast_s', x=30, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-30', gi=3, lift=17),
+    dict(id='g-pole-z408-0-30-5', mount='mast_s', x=30, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-30', gi=4, lift=22),
+    dict(id='g-pole-z408-0-234-1', mount='mast_v', x=234, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-234', gi=0),
+    dict(id='g-pole-z408-0-234-2', mount='mast_s', x=234, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-234', gi=1, lift=7),
+    dict(id='g-pole-z408-0-234-3', mount='mast_s', x=234, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-234', gi=2, lift=12),
+    dict(id='g-pole-z408-0-234-4', mount='mast_s', x=234, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-234', gi=3, lift=17),
+    dict(id='g-pole-z408-0-234-5', mount='mast_s', x=234, y=1, z=431, dir=0, street='z408', group='g-pole-z408-0-234', gi=4, lift=22),
+    dict(id='g-pole-z408-1-482-1', mount='mast_v', x=482, y=1, z=431, dir=1, street='z408', group='g-pole-z408-1-482', gi=0),
+    dict(id='g-pole-z408-1-482-2', mount='mast_s', x=482, y=1, z=431, dir=1, street='z408', group='g-pole-z408-1-482', gi=1, lift=7),
+    dict(id='g-pole-z408-1-482-3', mount='mast_s', x=482, y=1, z=431, dir=1, street='z408', group='g-pole-z408-1-482', gi=2, lift=12),
+    dict(id='g-pole-z408-1-482-4', mount='mast_s', x=482, y=1, z=431, dir=1, street='z408', group='g-pole-z408-1-482', gi=3, lift=17),
+    dict(id='g-pole-z408-1-482-5', mount='mast_s', x=482, y=1, z=431, dir=1, street='z408', group='g-pole-z408-1-482', gi=4, lift=22),
+    dict(id='g-pole-avenue-2-30-1', mount='mast_v', x=393, y=1, z=30, dir=2, street='avenue', group='g-pole-avenue-2-30', gi=0),
+    dict(id='g-pole-avenue-2-30-2', mount='mast_s', x=393, y=1, z=30, dir=2, street='avenue', group='g-pole-avenue-2-30', gi=1, lift=7),
+    dict(id='g-pole-avenue-2-30-3', mount='mast_s', x=393, y=1, z=30, dir=2, street='avenue', group='g-pole-avenue-2-30', gi=2, lift=12),
+    dict(id='g-pole-avenue-2-30-4', mount='mast_s', x=393, y=1, z=30, dir=2, street='avenue', group='g-pole-avenue-2-30', gi=3, lift=17),
+    dict(id='g-pole-avenue-2-30-5', mount='mast_s', x=393, y=1, z=30, dir=2, street='avenue', group='g-pole-avenue-2-30', gi=4, lift=22),
+    dict(id='g-pole-avenue-2-297-1', mount='mast_v', x=393, y=1, z=297, dir=2, street='avenue', group='g-pole-avenue-2-297', gi=0),
+    dict(id='g-pole-avenue-2-297-2', mount='mast_s', x=393, y=1, z=297, dir=2, street='avenue', group='g-pole-avenue-2-297', gi=1, lift=7),
+    dict(id='g-pole-avenue-2-297-3', mount='mast_s', x=393, y=1, z=297, dir=2, street='avenue', group='g-pole-avenue-2-297', gi=2, lift=12),
+    dict(id='g-pole-avenue-2-297-4', mount='mast_s', x=393, y=1, z=297, dir=2, street='avenue', group='g-pole-avenue-2-297', gi=3, lift=17),
+    dict(id='g-pole-avenue-2-297-5', mount='mast_s', x=393, y=1, z=297, dir=2, street='avenue', group='g-pole-avenue-2-297', gi=4, lift=22),
+    dict(id='g-pole-x440-2-138-1', mount='mast_v', x=463, y=1, z=138, dir=2, street='x440', group='g-pole-x440-2-138', gi=0),
+    dict(id='g-pole-x440-2-138-2', mount='mast_s', x=463, y=1, z=138, dir=2, street='x440', group='g-pole-x440-2-138', gi=1, lift=7),
+    dict(id='g-pole-x440-2-138-3', mount='mast_s', x=463, y=1, z=138, dir=2, street='x440', group='g-pole-x440-2-138', gi=2, lift=12),
+    dict(id='g-pole-x440-2-138-4', mount='mast_s', x=463, y=1, z=138, dir=2, street='x440', group='g-pole-x440-2-138', gi=3, lift=17),
+    dict(id='g-pole-x440-2-138-5', mount='mast_s', x=463, y=1, z=138, dir=2, street='x440', group='g-pole-x440-2-138', gi=4, lift=22),
+    dict(id='g-pole-x440-2-244-1', mount='mast_v', x=463, y=1, z=244, dir=2, street='x440', group='g-pole-x440-2-244', gi=0),
+    dict(id='g-pole-x440-2-244-2', mount='mast_s', x=463, y=1, z=244, dir=2, street='x440', group='g-pole-x440-2-244', gi=1, lift=7),
+    dict(id='g-pole-x440-2-244-3', mount='mast_s', x=463, y=1, z=244, dir=2, street='x440', group='g-pole-x440-2-244', gi=2, lift=12),
+    dict(id='g-pole-x440-2-244-4', mount='mast_s', x=463, y=1, z=244, dir=2, street='x440', group='g-pole-x440-2-244', gi=3, lift=17),
+    dict(id='g-pole-x440-2-244-5', mount='mast_s', x=463, y=1, z=244, dir=2, street='x440', group='g-pole-x440-2-244', gi=4, lift=22),
+    dict(id='g-pole-z195-0-185-1', mount='mast_v', x=185, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-185', gi=0),
+    dict(id='g-pole-z195-0-185-2', mount='mast_s', x=185, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-185', gi=1, lift=7),
+    dict(id='g-pole-z195-0-185-3', mount='mast_s', x=185, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-185', gi=2, lift=12),
+    dict(id='g-pole-z195-0-185-4', mount='mast_s', x=185, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-185', gi=3, lift=17),
+    dict(id='g-pole-z195-0-185-5', mount='mast_s', x=185, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-185', gi=4, lift=22),
+    dict(id='g-pole-z195-0-285-1', mount='mast_v', x=285, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-285', gi=0),
+    dict(id='g-pole-z195-0-285-2', mount='mast_s', x=285, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-285', gi=1, lift=7),
+    dict(id='g-pole-z195-0-285-3', mount='mast_s', x=285, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-285', gi=2, lift=12),
+    dict(id='g-pole-z195-0-285-4', mount='mast_s', x=285, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-285', gi=3, lift=17),
+    dict(id='g-pole-z195-0-285-5', mount='mast_s', x=285, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-285', gi=4, lift=22),
+    dict(id='g-pole-z195-0-399-1', mount='mast_v', x=399, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-399', gi=0),
+    dict(id='g-pole-z195-0-399-2', mount='mast_s', x=399, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-399', gi=1, lift=7),
+    dict(id='g-pole-z195-0-399-3', mount='mast_s', x=399, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-399', gi=2, lift=12),
+    dict(id='g-pole-z195-0-399-4', mount='mast_s', x=399, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-399', gi=3, lift=17),
+    dict(id='g-pole-z195-0-399-5', mount='mast_s', x=399, y=1, z=218, dir=0, street='z195', group='g-pole-z195-0-399', gi=4, lift=22),
+    dict(id='g-corner-450-205-5', mount='corner_v', x=439, y=9, z=173, dir=5, street='x440'),
+    dict(id='g-corner-450-311-5', mount='corner_v', x=418, y=9, z=277, dir=5, street='x440'),
+    dict(id='n-x440-0-12', mount='neon', x=424, y=5, z=12, dir=0, street='x440'),
+    dict(id='n-x440-0-69', mount='neon', x=438, y=5, z=69, dir=0, street='x440'),
+    dict(id='n-x440-0-81', mount='neon', x=438, y=5, z=81, dir=0, street='x440'),
+    dict(id='n-x440-0-112', mount='neon', x=413, y=5, z=112, dir=0, street='x440'),
+    dict(id='n-x440-0-124', mount='neon', x=440, y=5, z=124, dir=0, street='x440'),
+    dict(id='n-x440-0-169', mount='neon', x=410, y=5, z=169, dir=0, street='x440'),
+    dict(id='n-x440-0-181', mount='neon', x=439, y=5, z=181, dir=0, street='x440'),
+    dict(id='n-x440-0-259', mount='neon', x=429, y=5, z=259, dir=0, street='x440'),
+    dict(id='n-x440-0-280', mount='neon', x=418, y=5, z=280, dir=0, street='x440'),
+    dict(id='n-x440-0-292', mount='neon', x=438, y=5, z=292, dir=0, street='x440'),
+    dict(id='n-x440-0-437', mount='neon', x=436, y=5, z=437, dir=0, street='x440'),
+    dict(id='n-x440-1-17', mount='neon', x=471, y=5, z=17, dir=1, street='x440'),
+    dict(id='n-x440-1-32', mount='neon', x=472, y=5, z=32, dir=1, street='x440'),
+    dict(id='n-x440-1-48', mount='neon', x=472, y=5, z=48, dir=1, street='x440'),
+    dict(id='n-x440-1-61', mount='neon', x=472, y=5, z=61, dir=1, street='x440'),
+    dict(id='n-x440-1-73', mount='neon', x=472, y=5, z=73, dir=1, street='x440'),
+    dict(id='n-x440-1-112', mount='neon', x=460, y=5, z=112, dir=1, street='x440'),
+    dict(id='n-x440-1-127', mount='neon', x=461, y=5, z=127, dir=1, street='x440'),
+    dict(id='n-x440-1-280', mount='neon', x=460, y=5, z=280, dir=1, street='x440'),
+    dict(id='n-x440-1-337', mount='neon', x=491, y=5, z=337, dir=1, street='x440'),
+    dict(id='n-x440-1-390', mount='neon', x=493, y=5, z=390, dir=1, street='x440'),
+    dict(id='n-x440-1-402', mount='neon', x=460, y=5, z=402, dir=1, street='x440'),
+    dict(id='n-x440-1-440', mount='neon', x=493, y=5, z=440, dir=1, street='x440'),
+    dict(id='n-x440-1-486', mount='neon', x=493, y=5, z=486, dir=1, street='x440'),
+    dict(id='n-x440-1-498', mount='neon', x=460, y=5, z=498, dir=1, street='x440'),
+    dict(id='n-avenue-0-10', mount='neon', x=302, y=5, z=10, dir=0, street='avenue'),
+    dict(id='n-avenue-0-22', mount='neon', x=302, y=5, z=22, dir=0, street='avenue'),
+    dict(id='n-avenue-0-34', mount='neon', x=302, y=5, z=34, dir=0, street='avenue'),
+    dict(id='n-avenue-0-46', mount='neon', x=302, y=5, z=46, dir=0, street='avenue'),
+    dict(id='n-avenue-0-58', mount='neon', x=302, y=5, z=58, dir=0, street='avenue'),
+    dict(id='n-avenue-0-70', mount='neon', x=302, y=5, z=70, dir=0, street='avenue'),
+    dict(id='n-avenue-0-134', mount='neon', x=302, y=5, z=134, dir=0, street='avenue'),
+    dict(id='n-avenue-0-146', mount='neon', x=302, y=5, z=146, dir=0, street='avenue'),
+    dict(id='n-avenue-0-158', mount='neon', x=302, y=5, z=158, dir=0, street='avenue'),
+    dict(id='n-avenue-0-170', mount='neon', x=302, y=5, z=170, dir=0, street='avenue'),
+    dict(id='n-avenue-0-182', mount='neon', x=302, y=5, z=182, dir=0, street='avenue'),
+    dict(id='n-avenue-0-255', mount='neon', x=302, y=5, z=255, dir=0, street='avenue'),
+    dict(id='n-avenue-0-324', mount='neon', x=306, y=5, z=324, dir=0, street='avenue'),
+    dict(id='n-avenue-0-336', mount='neon', x=306, y=5, z=336, dir=0, street='avenue'),
+    dict(id='n-avenue-0-348', mount='neon', x=306, y=7, z=348, dir=0, street='avenue'),
+    dict(id='n-avenue-0-393', mount='neon', x=306, y=5, z=393, dir=0, street='avenue'),
+    dict(id='n-avenue-0-405', mount='neon', x=306, y=5, z=405, dir=0, street='avenue'),
+    dict(id='n-avenue-0-431', mount='neon', x=302, y=5, z=431, dir=0, street='avenue'),
+    dict(id='n-avenue-0-443', mount='neon', x=302, y=5, z=443, dir=0, street='avenue'),
+    dict(id='n-avenue-0-455', mount='neon', x=302, y=5, z=455, dir=0, street='avenue'),
+    dict(id='n-avenue-0-486', mount='neon', x=302, y=5, z=486, dir=0, street='avenue'),
+    dict(id='n-avenue-0-498', mount='neon', x=302, y=5, z=498, dir=0, street='avenue'),
+    dict(id='n-avenue-1-12', mount='neon', x=390, y=5, z=12, dir=1, street='avenue'),
+    dict(id='n-avenue-1-69', mount='neon', x=391, y=5, z=69, dir=1, street='avenue'),
+    dict(id='n-avenue-1-113', mount='neon', x=388, y=5, z=113, dir=1, street='avenue'),
+    dict(id='n-avenue-1-125', mount='neon', x=389, y=5, z=125, dir=1, street='avenue'),
+    dict(id='n-avenue-1-174', mount='neon', x=388, y=5, z=174, dir=1, street='avenue'),
+    dict(id='n-avenue-1-186', mount='neon', x=388, y=5, z=186, dir=1, street='avenue'),
+    dict(id='n-avenue-1-242', mount='neon', x=388, y=5, z=242, dir=1, street='avenue'),
+    dict(id='n-avenue-1-254', mount='neon', x=388, y=5, z=254, dir=1, street='avenue'),
+    dict(id='n-avenue-1-266', mount='neon', x=388, y=5, z=266, dir=1, street='avenue'),
+    dict(id='n-avenue-1-278', mount='neon', x=388, y=5, z=278, dir=1, street='avenue'),
+    dict(id='n-avenue-1-290', mount='neon', x=388, y=5, z=290, dir=1, street='avenue'),
+    dict(id='n-avenue-1-432', mount='neon', x=389, y=5, z=432, dir=1, street='avenue'),
+    dict(id='n-avenue-1-444', mount='neon', x=389, y=5, z=444, dir=1, street='avenue'),
+    dict(id='nb-x440-0-20', mount='blade_n', x=409, y=9, z=20, dir=0, street='x440'),
+    dict(id='nb-x440-0-68', mount='blade_n', x=438, y=9, z=68, dir=0, street='x440'),
+    dict(id='nb-x440-0-111', mount='blade_n', x=413, y=9, z=111, dir=0, street='x440'),
+    dict(id='nb-x440-0-168', mount='blade_n', x=410, y=9, z=168, dir=0, street='x440'),
+    dict(id='nb-x440-0-252', mount='blade_n', x=429, y=9, z=252, dir=0, street='x440'),
+    dict(id='nb-x440-0-281', mount='blade_n', x=418, y=9, z=281, dir=0, street='x440'),
+    dict(id='nb-x440-0-436', mount='blade_n', x=436, y=9, z=436, dir=0, street='x440'),
+    dict(id='nb-x440-1-16', mount='blade_n', x=471, y=9, z=16, dir=1, street='x440'),
+    dict(id='nb-x440-1-47', mount='blade_n', x=472, y=9, z=47, dir=1, street='x440'),
+    dict(id='nb-x440-1-71', mount='blade_n', x=472, y=9, z=71, dir=1, street='x440'),
+    dict(id='nb-x440-1-111', mount='blade_n', x=460, y=9, z=111, dir=1, street='x440'),
+    dict(id='nb-x440-1-135', mount='blade_n', x=461, y=9, z=135, dir=1, street='x440'),
+    dict(id='nb-x440-1-279', mount='blade_n', x=460, y=9, z=279, dir=1, street='x440'),
+    dict(id='nb-x440-1-326', mount='blade_n', x=491, y=9, z=326, dir=1, street='x440'),
+    dict(id='nb-x440-1-392', mount='blade_n', x=493, y=9, z=392, dir=1, street='x440'),
+    dict(id='nb-x440-1-439', mount='blade_n', x=493, y=9, z=439, dir=1, street='x440'),
+    dict(id='nb-x440-1-487', mount='blade_n', x=493, y=9, z=487, dir=1, street='x440'),
 ]
-
-# ---- GROUPS, NEON AND POLES (slices 3b-2 and the density pass, kr0 2026-12-07 "place them so it looks good like in the neon bundle demo scenes"): the Neon demo scenes read as crowded because of blade
-# STACKS, mixed-size facade CLUSTERS (a tower board, mediums and small posters at depths 0 to 1.5 m), POLES and a low band of shopfront neon, not because of more boards. tools/maps/undercity_ads_gen.py
-# places them from the wall table (undercity_ad_walls.json): each group is a row of ordinary ext.ads boxes sharing `group` (gi = the box's index, the anchor first; dp = the board's depth off the
-# wall in decimetres; lift = a pole board's metres above a mast's 6 m), so every per-box rule of HardlightUndercityAdSitesTests holds for each box. Street classes (the city-planner's):
-# CANYON (x440 z 117 to 301, z195 x 185 to 440 outside the Liberation ring: up to 2 groups per facade per 60 m with 12 m or more bare between), LIT (z301, z408, the avenue: about 1.5 groups per
-# 100 m), CALM (z87, the plazas, the deck: nothing new). A group's first board stands 8 to 10 m over the floor in front (stacks 9 to 10), a patch is at most 60 percent of its wall run,
-# a group wears one faction (its first box's building), the neon band is flush on a shop frontage's low rows (3 to 7 m, no door, one per 12 m), nothing sits in a lane or an objective ring.
-# Single boards from the hand table above stay unless a group or a neon piece overlaps or faces them; the end-wall boards, corner wraps and masts are kept first.
-import sys, math
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import undercity_ads_gen as AG
-PROTECT = [a for a in ADS if a['id'].endswith('e') or a['mount'].startswith(('corner', 'mast'))]
-placed_ = AG.Placed(PROTECT)
-GEN = []
-NGROUP = {}
-for st_, rng_ in AG.CANYON.items():
-    for d_ in ((2, 3) if AG.ALONGX[st_] else (0, 1)): NGROUP[(st_, d_)] = AG.groups_on(st_, d_, rng_, True, placed_, GEN, AG.CANYON_SPACING)
-for st_, rngs_ in AG.LIT.items():
-    for d_ in ((2, 3) if AG.ALONGX[st_] else (0, 1)):
-        for rng_ in rngs_: NGROUP[(st_, d_, rng_)] = AG.groups_on(st_, d_, rng_, False, placed_, GEN, AG.LIT_SPACING)
-POLE_BOARDS = [('mast_v', 0), ('mast_s', 7), ('mast_s', 12), ('mast_s', 17), ('mast_s', 22)]
-NPOLE = sum(AG.poles(st_, (30, 490), 200, placed_, GEN, POLE_BOARDS) for st_ in ('z301', 'z408', 'avenue')) + sum(AG.poles(st_, AG.CANYON[st_], 100, placed_, GEN, POLE_BOARDS, True) for st_ in ('x440', 'z195'))
-NCORNER = AG.corners('450-205', 1, [4 if False else 6], placed_, GEN) + AG.corners('450-311', 1, [6], placed_, GEN)
-NNEON = 0
-for st_, d_ in (('x440', 0), ('x440', 1), ('avenue', 0), ('avenue', 1)): NNEON += AG.neon_band(st_, d_, (10, 500), placed_, GEN)
-KEPT = []
-for a_ in ADS:
-    if a_ in PROTECT or a_['mount'] == 'sign': KEPT.append(a_); continue
-    if placed_.clash(a_, a_['street'] in AG.CANYON): continue
-    placed_.add(a_); KEPT.append(a_)
-print(f'ads: {len(KEPT)} of {len(ADS)} singles kept, {sum(1 for b in GEN if b.get("gi") == 0)} groups ({NPOLE} poles, {NCORNER} corner wraps), {NNEON} neon pieces, {len(GEN)} generated sites')
-ADS = KEPT + GEN
-GROUPS = [b for b in GEN if 'group' in b]
 
 # ---- FACTIONS (slice 3a, kr0 2026-12-07 "keep it mixed and logical"): every ad site takes the faction of the building it hangs on, never of its side of the avenue.
 # A building is civic (the State's: kerb lots, the annex, the podium, the census blocks) or commercial (the megacorps': shops, malls, tenements, ad masts). bld names the building; fac is
@@ -1184,7 +1362,7 @@ def _faces(a):
     if a['dir'] >= 4: return [(0 if a['dir'] in (4, 5) else 1, a['x']), (2 if a['dir'] in (4, 6) else 3, a['z'])]
     return [(a['dir'], a['x'] if a['dir'] < 2 else a['z'])]
 def _pt(a): return (a['x'], a['z'])
-for n_ in [a for a in ADS if a['mount'] == 'neon']:
+for n_ in [a for a in ADS if a['mount'] in ('neon', 'blade_n')]:
     for o_ in ADS:
         if o_ is n_ or o_['fac'] == n_['fac'] or not (set(_faces(o_)) & set(_faces(n_))): continue
         if math.hypot(_pt(o_)[0] - _pt(n_)[0], _pt(o_)[1] - _pt(n_)[1]) < 40: ADS.remove(n_); break

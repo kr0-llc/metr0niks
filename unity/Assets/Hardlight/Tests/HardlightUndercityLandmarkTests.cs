@@ -68,6 +68,7 @@ namespace Hardlight.Tests
             {
                 if (s.Market) market++; else street++;
                 if (s.Mast) { Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(s.Pos.x), 0, Mathf.FloorToInt(s.Pos.z)), "a mast stands on solid ground"); continue; }
+                if (s.Blade) continue;   // a blade faces along its street: no wall stands directly behind its face
                 var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f + s.Depth);
                 Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(s.Pos.y), Mathf.FloorToInt(behind.z)), "a solid wall behind " + s.Pos);
                 Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");

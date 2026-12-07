@@ -22,11 +22,11 @@ namespace Hardlight.Tests
 
         [Test] public void PlanScreens_AreExactlyTheMapsSites_AWallOneACornerTwoAMastOne_NoRouteMastsLeft()
         {
-            int want = 0, masts = 0; foreach (var st in Sites) { want += UndercityAdSites.IsCorner(st.Mount) ? 2 : 1; if (UndercityAdSites.IsMast(st.Mount)) masts++; }
+            int want = 0, masts = 0; foreach (var st in Sites) { want += UndercityAdSites.Faces(st.Mount); if (UndercityAdSites.IsMast(st.Mount)) masts++; }
             var plan = UndercityLandmark.PlanScreens(D, true); var again = UndercityLandmark.PlanScreens(D, true);
             Assert.AreEqual(want, plan.Count); Assert.AreEqual(plan.Count, again.Count);
             Assert.LessOrEqual(plan.Count, KrewTakeover.MaxScreens, "the takeover's screen cap (3b-2: the hide mask is a bool a screen, not 64 bits)");
-            int m = 0; foreach (var s in plan) { Assert.IsFalse(s.Route, "no route mast is searched any more"); if (s.Mast) m++; }
+            int m = 0; foreach (var s in plan) { Assert.IsFalse(s.Route, "no route mast is searched any more"); if (s.Mast && !s.Back) m++; }
             Assert.AreEqual(masts, m);
             Assert.AreEqual(0, UndercityLandmark.PlanScreens(D, false).FindAll(s => s.Cant != 0f).Count, "face off leaves every face flat");
         }
@@ -82,7 +82,7 @@ namespace Hardlight.Tests
         [Test] public void WallScreens_OnSolidWalls_NoWiderThan70Percent_NoOverhang_AboveTheShopfronts()
         {
             var g = D.Grid; var walls = new List<UndercityLandmark.Screen>();
-            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Mast) walls.Add(s);
+            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Mast && !s.Blade) walls.Add(s);   // a blade faces along its street: no wall stands behind its face
             Assert.GreaterOrEqual(walls.Count, 30, "the streets have their wall screens");
             foreach (var s in walls)
             {

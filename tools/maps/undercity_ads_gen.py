@@ -1,6 +1,7 @@
 """The Undercity's ad groups, shopfront neon, corner wraps and poles (slice 3b-2 density pass, kr0 2026-12-07 "place them so it looks good like in the neon bundle demo scenes").
 
-Read by undercity_compose.py's ADS block. Everything here is street and wall logic, never camera framing: a group stands on a tall wall facade of a canyon or a lit street, a neon band piece on
+AN AUTHORING AID, NOT PART OF THE PIPELINE (kr0: map edits only by hand through tools/maps/undercity_compose.py). It was run once and its output was written into the ADS rows of undercity_compose.py as literal, hand-editable rows;
+the compose script imports nothing from here. Use it to draft a new batch of rows, review them, and paste them into the ADS table. Everything here is street and wall logic, never camera framing: a group stands on a tall wall facade of a canyon or a lit street, a neon band piece on
 a shop frontage's low rows, a pole on a kerb footing, a corner wrap on a junction's outer building corner. The wall table (undercity_ad_walls.json, written by the explicit scan
 HardlightUndercityAdWallScan from the real voxels) says which cells are solid face, where the floor in front is and how tall the unbroken wall is; `fits` repeats UndercityAdSites.WallBoard on
 it, so a box accepted here is a box the sim-tier tests accept. Deterministic: no random, fixed sweeps.
@@ -14,8 +15,8 @@ for w_ in D['walls']:
     m_ = CELLS.setdefault((w_['st'], w_['d'], w_['p']), {})
     for c0_, c1_, f_, low_, t_ in w_['s']:
         for c_ in range(c0_, c1_ + 1): m_[c_] = (f_, low_, t_)
-WIDTH = dict(wall_v=4, wall_w=8, wall_u=12, wall_s=5, wall_t=8, wall_p=3, neon=4, corner_v=3, corner_w=6, mast_v=3, mast_s=4)
-HEIGHT = dict(wall_v=8, wall_w=4, wall_u=3, wall_s=5, wall_t=16, wall_p=3, neon=1.5, corner_v=6, corner_w=3, mast_v=6, mast_s=4)
+WIDTH = dict(blade=3, blade_n=1.5, wall_v=4, wall_w=8, wall_u=12, wall_s=5, wall_t=8, wall_p=3, neon=4, corner_v=3, corner_w=6, mast_v=3, mast_s=4)
+HEIGHT = dict(blade=8, blade_n=4, wall_v=8, wall_w=4, wall_u=3, wall_s=5, wall_t=16, wall_p=3, neon=1.5, corner_v=6, corner_w=3, mast_v=6, mast_s=4)
 ALONGX = {'z87': True, 'z195': True, 'z301': True, 'z408': True, 'x440': False, 'avenue': False}
 AXIS = {'z87': 97, 'z195': 205, 'z301': 311, 'z408': 418, 'x440': 450, 'avenue': 347}
 DX, DZ = (1, -1, 0, 0), (0, 0, 1, -1)
@@ -31,6 +32,24 @@ def facing_planes(st, d):
     """The planes whose boards face the street: a +z or +x board on the side before its axis, a -z or -x board on the far side (and 9 m or more off the axis)."""
     ax = AXIS[st]
     return sorted(p for (s, dd, p) in CELLS if s == st and dd == d and ((d in (0, 2) and p <= ax - 9) or (d in (1, 3) and p >= ax + 9)))
+
+
+ALONG = dict(blade=1, blade_n=1)   # a blade's footprint on its wall is one cell; WIDTH is its reach out over the street
+BLADE_REACH = {'blade': 3, 'blade_n': 1.5}
+
+
+LANE = {'avenue': 41}
+
+
+def lane_half(st): return LANE.get(st, 8)
+
+
+def blade_y(st, p, f):
+    """A blade's bottom over the floor in front: 9 m when its whole 3 m reach stays outside the lane, 11 m when it reaches over it."""
+    return f + (11 if abs(p - AXIS[st]) - 3 < lane_half(st) else 9)
+
+
+def along_w(m): return ALONG.get(m, WIDTH[m])
 
 
 def cell(key, c): return CELLS.get(key, {}).get(c)
@@ -107,7 +126,7 @@ class Placed:
     def rect(self, a):
         """(dir, plane, along0, along1, y0, y1) of a wall box, else None."""
         if a['mount'].startswith(('mast', 'corner', 'sign')): return None
-        w, h = WIDTH[a['mount']], HEIGHT[a['mount']]
+        w, h = along_w(a['mount']), HEIGHT[a['mount']]
         al = a['x'] if DX[a['dir']] == 0 else a['z']; pl = a['z'] if DX[a['dir']] == 0 else a['x']
         return (a['dir'], pl, al - w / 2, al + w / 2, a['y'], a['y'] + h)
 
@@ -118,7 +137,7 @@ class Placed:
         for a in self.boxes:
             ra = self.rect(a)
             if rn and ra and rn[0] == ra[0] and abs(rn[1] - ra[1]) <= 4 and rn[2] < ra[3] + 0.5 and ra[2] < rn[3] + 0.5 and rn[4] < ra[5] + 0.5 and ra[4] < rn[5] + 0.5: return True
-            if n['mount'] == 'neon' or a['mount'] == 'neon' or a.get('mount') == 'sign': continue
+            if n['mount'] in ('neon', 'blade', 'blade_n') or a['mount'] in ('neon', 'blade', 'blade_n') or a.get('mount') == 'sign': continue
             if n.get('group') and n.get('group') == a.get('group'): continue
             if n['dir'] < 4 and a['dir'] < 4 and DX[n['dir']] + DX[a['dir']] == 0 and DZ[n['dir']] + DZ[a['dir']] == 0 and (DX[n['dir']] or DZ[n['dir']]):
                 ax_, az_ = centre(a)
@@ -172,12 +191,15 @@ def groups_on(street, d, rng, canyon, placed, out, spacing):
             done = False
             for off_i, name in enumerate(ORDER[(n % 3) if canyon else 0:] + ORDER[:(n % 3) if canyon else 0]):
                 t = TEMPLATES[name]
-                y0 = f + (9 if name.startswith('stack') else 8 + (c % 3 == 0))
+                blade = name.startswith('stack') and name != 'stackp' and abs(p - AXIS[st]) >= 11
+                if blade: t = [('blade', u, v, dp) for (m, u, v, dp) in t]   # a blade out over the pavement (3 m out); on a nearer facade a flush stack
+                y0 = blade_y(st, p, f) if blade else f + (9 if name.startswith('stack') else 8 + (c % 3 == 0))
                 boxes = []; ok = True
                 for gi, (m, u, v, dp) in enumerate(t):
                     cc = c + u; y = y0 + v; key = (st, d, p)
                     e = cell(key, cc)
-                    if e is None or not fits(key, cc, WIDTH[m], y, HEIGHT[m]): ok = False; break
+                    if e is None or not fits(key, cc, along_w(m), y, HEIGHT[m]): ok = False; break
+                    if m == 'wall_p' and abs(p - AXIS[st]) > 14: ok = False; break   # posters only on the facades on the street's own line
                     if gi == 0 and not 8 <= y - e[0] <= 14: ok = False; break
                     x, z = flat(st, d, p, cc)
                     if in_rings(x, z) or not lane_ok(st, p, cc): ok = False; break
@@ -185,7 +207,7 @@ def groups_on(street, d, rng, canyon, placed, out, spacing):
                     boxes.append(dict(id='', mount=m, x=(cc if ALONGX[st] else p), y=y, z=(p if ALONGX[st] else cc), dir=d, street=st, group='', gi=gi, **({'dp': dpe} if dpe else {})))
                 if not ok: continue
                 # the patch: at most 60 percent of the wall run and a wall of at least 20 m for a cluster
-                al0 = min(c + u - WIDTH[m] / 2 for (m, u, v, dp) in t); al1 = max(c + u + WIDTH[m] / 2 for (m, u, v, dp) in t)
+                al0 = min(c + u - along_w(m) / 2 for (m, u, v, dp) in t); al1 = max(c + u + along_w(m) / 2 for (m, u, v, dp) in t)
                 run = run_at((st, d, p), c, y0, y0 + 2)
                 if al1 - al0 > 0.6 * max(run, 1) + 1e-3: continue
                 gid = f'g-{st}-{d}-{c}'
@@ -247,3 +269,38 @@ def corners(junction, want, existing_dirs, placed, out):
         placed.add(b); out.append(b); used.add(c['d']); n += 1
         if n >= want: break
     return n
+
+
+def neon_blades(street, d, rng, placed, out, step=24):
+    """Neon blades (1.5 m out, 4 m tall, glow on both faces) at shop frontage, 8 m up over the kerb strip (the whole reach outside every lane)."""
+    st = street; planes = [p for p in facing_planes(st, d) if abs(p - AXIS[st]) >= 10]
+    last = -99; n = 0
+    for c in range(rng[0], rng[1]):
+        if c - last < step: continue
+        for p in planes:
+            e = cell((st, d, p), c)
+            if e is None or e[1] != 1 or e[0] > 3: continue
+            y = e[0] + 8
+            if not fits((st, d, p), c, 1, y, 4): continue
+            x, z = flat(st, d, p, c)
+            if in_rings(x, z) or not lane_ok(st, p, c): continue
+            b = dict(id=f'nb-{st}-{d}-{c}', mount='blade_n', x=(c if ALONGX[st] else p), y=y, z=(p if ALONGX[st] else c), dir=d, street=st)
+            if placed.clash(b, True): continue
+            placed.add(b); out.append(b); last = c; n += 1
+            break
+    return n
+
+
+def to_blade(a):
+    """A hand-placed flush wall_v on an arterial's side wall as a blade (or None when the wall or the clearance does not take it)."""
+    if a['mount'] != 'wall_v' or a['street'] not in AXIS or a['dir'] >= 4: return None
+    st = a['street']; d = a['dir']; al = a['x'] if ALONGX[st] else a['z']; p = a['z'] if ALONGX[st] else a['x']
+    if ALONGX[st] == (DX[d] != 0): return None   # an end wall facing along its street stays a flush board
+    off = abs(p - AXIS[st])
+    if off < 11: return None
+    e = cell((st, d, p), al)
+    if e is None or e[0] > 3: return None
+    y = blade_y(st, p, e[0])
+    if not fits((st, d, p), al, 1, y, 8): return None
+    b = dict(a); b['mount'] = 'blade'; b['y'] = y
+    return b

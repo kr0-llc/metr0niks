@@ -80,7 +80,7 @@ namespace Hardlight.Runtime.Dressing
                 case AdMount.WallW: return Wide;
                 case AdMount.WallU: return Ultra;
                 case AdMount.WallS: case AdMount.MastS: case AdMount.WallP: return Square;
-                case AdMount.WallT: return Vertical;
+                case AdMount.WallT: case AdMount.Blade: return Vertical;
                 case AdMount.CornerV: return CornerV;   // a corner wrap is one rigid kit L (3b-2): the wings stand flat and meet at its vertex
                 case AdMount.CornerW: return CornerW;
                 default: return Square;

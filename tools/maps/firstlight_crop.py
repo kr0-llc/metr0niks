@@ -49,7 +49,7 @@ def clip(r):
     return o
 
 
-ADS_SIZE = {'wall_v': (4, 8), 'wall_w': (8, 4), 'wall_u': (12, 3), 'wall_s': (5, 5), 'mast_v': (3, 6), 'mast_s': (4, 4), 'corner_v': (3, 6), 'corner_w': (6, 3), 'wall_t': (8, 16), 'wall_p': (3, 3), 'neon': (4, 2)}
+ADS_SIZE = {'wall_v': (4, 8), 'wall_w': (8, 4), 'wall_u': (12, 3), 'wall_s': (5, 5), 'mast_v': (3, 6), 'mast_s': (4, 4), 'corner_v': (3, 6), 'corner_w': (6, 3), 'wall_t': (8, 16), 'wall_p': (3, 3), 'neon': (4, 2), 'blade': (1, 8), 'blade_n': (1, 4)}   # a blade's width on its wall is one cell (it reaches 3 m out)
 DX, DZ = (1, -1, 0, 0), (0, 0, 1, -1)
 
 

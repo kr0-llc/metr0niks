@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Dressing
         public const float MastBottom = 6f;
         /// 3b-1: a kit frame is a box 0.94 m deep behind its lit plane (NeonAdFrames.Depth of it is drawn), so a wall screen stands this much farther off the wall than before and the box
         /// shows its sides.
-        public const float KitStand = 0.3f, NeonStand = 0.15f;
+        public const float KitStand = 0.3f, NeonStand = 0.3f, BladeHalf = 0.3f;
 
         /// The A/B for the before and after captures (Editor only): an empty file Temp/hl-neon-off in the Unity project puts the old plain frames back (no kit piece, the old standoff).
         public static bool UseKit
@@ -50,6 +50,18 @@ namespace Hardlight.Runtime.Dressing
                     if (neon) { sc0.Neon = true; sc0.Cant = 0f; }
                     list.Add(sc0);
                 }
+                else if (UndercityAdSites.IsBlade(s.Mount))
+                {   // a blade: perpendicular to its facade, W() out over the pavement, a picture on each face (the second face shares the first's frame and look)
+                    var n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]); var u = new Vector3(-n.z, 0f, n.x); bool nb = s.Mount == AdMount.BladeN;
+                    var mid = new Vector3(s.X, s.Y + h * 0.5f, s.Z) + n * (w * 0.5f + 0.05f);
+                    var cell = WallCell(s, h); int bl = look++;
+                    for (int side = 1; side >= -1; side -= 2)
+                    {
+                        var sc1 = Make(d, mid + u * (BladeHalf * side), u * side, w, h, bl, s, kit && !nb, cell);
+                        sc1.Cant = 0f; sc1.Blade = true; sc1.Neon = nb; if (side < 0) { sc1.Back = true; sc1.Shared = !nb; sc1.Piece = null; }
+                        list.Add(sc1);
+                    }
+                }
                 else if (UndercityAdSites.IsCorner(s.Mount))
                 {
                     int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
@@ -72,6 +84,11 @@ namespace Hardlight.Runtime.Dressing
                     var pos = new Vector3(s.X + 0.5f, s.Y + MastBottom + s.Lift + h * 0.5f, s.Z + 0.5f);
                     var sc = new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = 0, Mast = true, MastFoot = s.Y, Gi = s.Gi, Look = look++, Cant = UndercityLandmark.MastCant, Market = s.Street == "market", State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
                     list.Add(sc);
+                    if (kit)
+                    {   // two-sided: the same board back to back on the other side of the frame (no new frame, no new look)
+                        var back = sc; back.Back = true; back.Shared = true; back.Piece = null; back.N = -n; back.Pos = pos - n * (BladeHalf * 2f + 0.02f); back.Cant = -sc.Cant;
+                        list.Add(back);
+                    }
                 }
             }
             return list;
