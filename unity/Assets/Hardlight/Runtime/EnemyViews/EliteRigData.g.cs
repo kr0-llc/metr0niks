@@ -23,24 +23,24 @@ namespace Hardlight.Runtime
         public const int ShinRl = 13;
         public const int SpearPart = 14;
         /// The riot gun's barrel mouths in the right forearm's pivot frame (rig units at the part's scale); it fires down the forearm (-Y).
-        public static readonly Vector3 GunMuzzle = new Vector3(-0.00223f, -0.54974f, 0.00225f);
+        public static readonly Vector3 GunMuzzle = new Vector3(-0.00304f, -0.54974f, 0.00306f);
         public static readonly Part[] Parts =
         {
             new Part("base", "elite-base", -1, false, 1.00000f, new Vector3(-0.00000f, 0.77572f, 0.00000f), Q(0.00000f, -0.00000f, -0.00000f, 1.00000f)),
             new Part("torso", "elite-torso", 0, false, 0.92000f, new Vector3(-0.00633f, 0.14774f, 0.09906f), Q(0.00000f, -0.00000f, -0.00000f, 1.00000f)),
             new Part("upper_arm_r", "elite-upper-arm", 1, false, 0.64000f, new Vector3(-0.20932f, 0.45803f, 0.00355f), Q(0.00000f, -0.00000f, -0.03490f, 0.99939f)),
-            new Part("forearm_r", "elite-gun-forearm", 2, false, 0.62000f, new Vector3(-0.18028f, -0.42108f, 0.00457f), Q(-0.06971f, -0.00243f, 0.03481f, 0.99696f)),
+            new Part("forearm_r", "elite-gun-forearm", 2, false, 0.62000f, new Vector3(-0.18028f, -0.41758f, 0.00457f), Q(-0.06971f, -0.00243f, 0.03481f, 0.99696f)),
             new Part("thigh_fr", "elite-thigh", 0, false, 0.44000f, new Vector3(-0.18077f, 0.06800f, 0.15200f), Q(0.00000f, -0.70711f, -0.00000f, 0.70711f)),
             new Part("shin_fr", "elite-shin", 4, false, 0.52000f, new Vector3(0.10670f, -0.33866f, 0.08159f), Q(0.00000f, 0.70711f, -0.00000f, 0.70711f)),
             new Part("thigh_rr", "elite-thigh", 0, false, 0.44000f, new Vector3(-0.16429f, 0.04429f, -0.24000f), Q(0.00000f, -0.70711f, -0.00000f, 0.70711f)),
             new Part("shin_rr", "elite-shin", 6, false, 0.52000f, new Vector3(0.10670f, -0.33866f, 0.08159f), Q(0.00000f, 0.70711f, -0.00000f, 0.70711f)),
             new Part("upper_arm_l", "elite-upper-arm", 1, true, 0.64000f, new Vector3(0.20856f, 0.45803f, 0.00355f), Q(0.00000f, -0.00000f, 0.03490f, 0.99939f)),
-            new Part("forearm_l", "elite-forearm", 8, true, 0.62000f, new Vector3(0.18028f, -0.41904f, 0.00457f), Q(-0.06971f, 0.00243f, -0.03481f, 0.99696f)),
+            new Part("forearm_l", "elite-forearm", 8, true, 0.62000f, new Vector3(0.18028f, -0.41742f, 0.00457f), Q(-0.06971f, 0.00243f, -0.03481f, 0.99696f)),
             new Part("thigh_fl", "elite-thigh", 0, true, 0.44000f, new Vector3(0.18077f, 0.06800f, 0.15200f), Q(0.00000f, 0.70711f, -0.00000f, 0.70711f)),
             new Part("shin_fl", "elite-shin", 10, true, 0.52000f, new Vector3(-0.10670f, -0.33866f, 0.08159f), Q(0.00000f, -0.70711f, -0.00000f, 0.70711f)),
             new Part("thigh_rl", "elite-thigh", 0, true, 0.44000f, new Vector3(0.16429f, 0.04429f, -0.24000f), Q(0.00000f, 0.70711f, -0.00000f, 0.70711f)),
             new Part("shin_rl", "elite-shin", 12, true, 0.52000f, new Vector3(-0.10670f, -0.33866f, 0.08159f), Q(0.00000f, -0.70711f, -0.00000f, 0.70711f)),
-            new Part("spear", "elite-spear", 9, false, 1.45000f, new Vector3(0.06023f, -0.48417f, 0.05288f), Q(0.12187f, -0.00000f, -0.00000f, 0.99255f)),
+            new Part("spear", "elite-spear", 9, false, 1.45000f, new Vector3(0.06029f, -0.48417f, 0.04662f), Q(0.12187f, -0.00000f, -0.00000f, 0.99255f)),
         };
     }
 }
