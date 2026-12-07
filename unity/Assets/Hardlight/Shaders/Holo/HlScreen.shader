@@ -146,7 +146,12 @@ Shader "Hardlight/Screen"
                     return half4(alb * lit * lerp(1.0, scan, _Level), 1.0);
                 }
                 float light = lerp(_Day, _Glow, night), fade = ScMechFade(i.positionWS, i.uv5.w) * ScStrip(i.clip);
-                if (i.uv1.x < 0.5) return half4(i.color.rgb * light, i.color.a * fade);
+                if (i.uv1.x < 0.5)
+                {   // a kit screen's strip carries its screen's seed in uv6: it goes the pirate pink with the face (the front, the hold and taken; HlKrew.hlsl)
+                    half3 fc = i.color.rgb;
+                    if (i.uv6.z > 0.5) { KrewR ks = KrewEval(i.uv6.x, i.uv6.y, (uint)(i.uv6.z + 0.5)); float pk = (ks.face > 0.5 && ks.face < 1.5) ? ks.blend : 0.0; if (ks.mosh >= 0.0) pk = max(pk, 1.0 - ks.mosh * 0.5); fc = lerp(fc, _PirateCol.rgb * 1.3, pk); }
+                    return half4(fc * light, i.color.a * fade);
+                }
                 if (i.uv1.x > 1.5) { ScBandClip(i.uv1, i.bandX, i.uv5.z); return half4(i.color.rgb * light * 1.1, i.color.a * fade); }
                 // the picture
                 KrewR kr = KrewEval(i.uv6.x, i.uv6.y, (uint)(i.uv6.z + 0.5));   // the takeover: which face this screen shows now, how torn it is, how far its datamosh is

@@ -77,8 +77,9 @@ namespace Hardlight.Tests
             ("a12-x440-relay-east", Lens.Free, new Vector3(452f, 1f, 326f), 144f, new Vector3(452f, 6f, 326f), 12f, 70f),   // slice 3a: the megablocks relay looking north-east, the UPLINK plate on the block's south face and the cue's chevrons east along the z 301 street
             ("a13-x440-relay-topdown", Lens.Free, new Vector3(470f, 1f, 318f), 180f, new Vector3(470f, 42f, 346f), 56f, 55f),   // slice 3a review: the UPLINK plate and the cue from the top-down play camera's angle
             ("a14-ad-copy-x440", Lens.Free, new Vector3(452f, 1f, 76f), 270f, new Vector3(458f, 10f, 76f), 4f, 60f),   // slice 3a review: an ad board's word band carries ad copy (x4-1w)
-            ("b1-blade-stack-x440", Lens.Free, new Vector3(456f, 1f, 441f), 270f, new Vector3(463f, 8f, 441f), -22f, 80f),   // slice 3b-2: the 3-board blade stack on the megablock wall (g-x2), looking west across x 440
-            ("b2-facade-cluster-x440", Lens.Free, new Vector3(456f, 1f, 80f), 270f, new Vector3(463f, 8f, 80f), -22f, 80f),   // slice 3b-2: the 5-board mixed facade cluster (g-x1)
+            ("b1-blade-stack-x440", Lens.Free, new Vector3(456f, 1f, 325f), 90f, new Vector3(450f, 8f, 325f), -20f, 80f),   // slice 3b-2 density pass: the stack on the megablock wall at x 491 (g-x440-1-325), looking east across x 440
+            ("b2-stack-z195", Lens.Free, new Vector3(405f, 1f, 205f), 180f, new Vector3(405f, 8f, 214f), -20f, 80f),   // the stack on the z 195 street's north wall (g-z195-2-403), looking up the face
+            ("b3-pole-x440", Lens.Free, new Vector3(463f, 1f, 165f), 180f, new Vector3(463f, 8f, 172f), -18f, 80f),   // the five-board pole at the x 440 kerb (g-pole-x440-2-138)
             ("c9-under-deck-signs", Lens.Eye, new Vector3(337f, 1f, 130f), 14f, new Vector3(337f, 4.55f, 138f), 2f, 60f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };
 
@@ -330,7 +331,8 @@ namespace Hardlight.Tests
                 cam.targetTexture = prev;
                 File.WriteAllBytes(Path.Combine(outDir, file + ".jpg"), tex.EncodeToJPG(85)); Object.Destroy(tex);
                 if (viewPieces.Count > 0 && file.StartsWith("night")) LogView(file, cam);
-                Log($"UCCR shot {file} cam {cam.transform.position} rot {cam.transform.eulerAngles} fov {cam.fieldOfView} draws {dc} tris {tr}");
+                int vis = 0, visNeon = 0; foreach (var sc in UndercityLandmark.PlanScreens(d)) { var vp = cam.WorldToViewportPoint(sc.Pos); if (vp.z > 0f && vp.z < 150f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) { if (sc.Neon) visNeon++; else vis++; } }   // 3b-2: the screens in frame
+                Log($"UCCR shot {file} cam {cam.transform.position} rot {cam.transform.eulerAngles} fov {cam.fieldOfView} draws {dc} tris {tr} screens {vis} neon {visNeon}");
             }
 
             IEnumerator Shot(string prefix, (string Name, Lens Lens, Vector3 Mech, float Yaw, Vector3 Cam, float Pitch, float Fov) v)

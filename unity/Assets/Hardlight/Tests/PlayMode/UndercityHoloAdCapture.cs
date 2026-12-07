@@ -118,17 +118,23 @@ namespace Hardlight.Tests
             }
             // 3b-2: the takeover reaches a screen past index 64 (KrewTakeover.MaxScreens 256): the first non-mast screen with a look of 66 or more, straight on, before the front, as the front passes and taken
             {
-                UndercityLandmark.Screen? past = null;
-                foreach (var s in UndercityLandmark.PlanScreens(d)) if (s.Look >= 66 && !s.Mast) { past = s; break; }
+                UndercityLandmark.Screen? past = null; float best = 1e9f; var ex = raid.Level.Extract;
+                foreach (var s in UndercityLandmark.PlanScreens(d))   // the front leaves the terminal at 60 m/s: a screen about 150 m out flips 2.5 s in, so the frames catch the pink mid-spread
+                {
+                    if (s.Look < 66 || s.Mast || s.Neon) continue;
+                    UndercityLandmark.Basis(s, out _, out _, out _, out var cc); float dd = Mathf.Abs(Vector2.Distance(new Vector2(cc.x, cc.z), new Vector2(ex[0], ex[2])) - 150f);
+                    if (dd < best) { best = dd; past = s; }
+                }
                 Assert.IsTrue(past.HasValue, "a screen past index 64"); var ps = past.Value;
-                Debug.Log($"UCHA past64 look {ps.Look} of {UndercityLandmark.PlanScreens(d).Count} pos {ps.Pos} n {ps.N} {ps.W}x{ps.H}");
-                var pf = -ps.N; var pm = new Vector3(ps.Pos.x, 1f, ps.Pos.z) + ps.N * 30f; var pc = new Vector3(ps.Pos.x, ps.Pos.y, ps.Pos.z) + ps.N * 22f; float pyaw = Mathf.Atan2(pf.x, pf.z) * Mathf.Rad2Deg;
+                UndercityLandmark.Basis(ps, out _, out _, out _, out var pctr); float dist = Vector2.Distance(new Vector2(pctr.x, pctr.z), new Vector2(ex[0], ex[2])), arr = Mathf.Min(dist / KrewTakeover.FrontSpeed, KrewTakeover.FrontCap);
+                Debug.Log($"UCHA past64 look {ps.Look} of {UndercityLandmark.PlanScreens(d).Count} pos {ps.Pos} n {ps.N} {ps.W}x{ps.H} {dist:0} m from the terminal, front arrives {arr:0.00} s after the activation");
+                var pf = -ps.N; var pm = new Vector3(ps.Pos.x, 1f, ps.Pos.z) + ps.N * 30f; var pc = new Vector3(ps.Pos.x, ps.Pos.y, ps.Pos.z) + ps.N * 24f; float pyaw = Mathf.Atan2(pf.x, pf.z) * Mathf.Rad2Deg;
                 raid.ActivatedAt = -1; raid.Tick = t0; raid.Phase = Hardlight.Sim.ExtractPhase.Waves; for (int i = 0; i < 4; i++) yield return null;
                 yield return Shot("takeover-past64", "s" + ps.Look + "-0-before", pm, pc, pyaw, 4f);
                 raid.ActivatedAt = t0 + 5 * 60; raid.Phase = Hardlight.Sim.ExtractPhase.Boss;
-                foreach (var st in new[] { ("1-front", 5f + 3f), ("2-hold", 5f + 15f), ("3-taken", 100f) })
+                foreach (var st in new[] { ("1-front-1s-ahead", arr - 1f), ("2-front-0p2s-in", arr + 0.2f), ("3-front-1p5s-after", arr + 1.5f), ("4-hold", 15f), ("5-taken", 100f - 5f) })
                 {
-                    raid.Tick = t0 + Mathf.RoundToInt(st.Item2 * 60f); raid.Phase = st.Item1 == "3-taken" ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((st.Item2 - 5f) / 90f);
+                    float secs = 5f + Mathf.Max(0f, st.Item2); raid.Tick = t0 + Mathf.RoundToInt(secs * 60f); raid.Phase = st.Item1.StartsWith("5") ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((secs - 5f) / 90f);
                     for (int i = 0; i < 4; i++) yield return null;
                     yield return Shot("takeover-past64", "s" + ps.Look + "-" + st.Item1, pm, pc, pyaw, 4f);
                 }

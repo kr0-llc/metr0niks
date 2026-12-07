@@ -71,7 +71,7 @@ namespace Hardlight.Tests
                 var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f + s.Depth);
                 Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(s.Pos.y), Mathf.FloorToInt(behind.z)), "a solid wall behind " + s.Pos);
                 Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");
-                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");
+                if (!s.Neon) Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");   // the shopfront neon band is the one low piece (3 to 7 m, flush)
             }
             Assert.Greater(street, 30, "the streets"); Assert.Greater(market, 0, "the market"); Assert.LessOrEqual(a.Count, KrewTakeover.MaxScreens, "the takeover's screen cap");
         }

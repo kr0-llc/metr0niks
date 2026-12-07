@@ -33,6 +33,8 @@ namespace Hardlight.Runtime.Dressing
             var o = new NeonAdFrames { first = new int[n], count = new int[n], pivot = new Vector3[n], hidden = new bool[n] };
             var V = new List<Vector3>(); var N = new List<Vector3>(); var C = new List<Color>(); var T = new List<int>();
             var cache = new Dictionary<string, Cut>();
+            var topOf = new Dictionary<(float, float), float>();   // one post a shaft: the highest board of each footing carries it
+            for (int k = 0; k < n; k++) if (plan[k].Mast) { var key = (plan[k].Pos.x, plan[k].Pos.z); topOf[key] = topOf.TryGetValue(key, out var t) ? Mathf.Max(t, plan[k].Pos.y) : plan[k].Pos.y; }
             for (int k = 0; k < n; k++)
             {
                 var s = plan[k]; o.first[k] = V.Count;
@@ -41,7 +43,7 @@ namespace Hardlight.Runtime.Dressing
                 var p = kit.Get(s.Piece); if (p == null || p.mesh == null) throw new InvalidOperationException(NeonAdKit.MissingMessage + " (piece " + s.Piece + ")");
                 var M = s.Corner >= 4 ? Corner(p, s) : Fit(p, s.W, s.H, -right, up, nf, ctr + nf * Lift);
                 Append(V, N, C, T, Cut.Of(cache, p), M);
-                if (s.Mast)
+                if (s.Mast && Mathf.Approximately(topOf[(s.Pos.x, s.Pos.z)], s.Pos.y))
                 {
                     var post = kit.Get(NeonAdKit.Post); if (post == null || post.mesh == null) throw new InvalidOperationException(NeonAdKit.MissingMessage + " (piece " + NeonAdKit.Post + ")");
                     var back = ctr - nf * 0.35f; var foot = new Vector3(back.x, s.MastFoot, back.z);

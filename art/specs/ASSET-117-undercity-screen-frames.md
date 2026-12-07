@@ -19,6 +19,8 @@ tags: [undercity, ads, screens, billboard, frame, wall-screen, rooftop-board, ma
 updated: 2026-12-05
 ---
 
+> **Superseded where a Neon kit fits (2026-12-07, slices 3b-1 to 3c).** The Undercity screens now wear steel frames baked from the Neon Ads pack into the git-ignored `NeonAdKit` (vertical, wide, ultra, square, three corners, beams), one opaque vertex-coloured mesh, with the strip, picture and Krew takeover in the screen mesh (`design/prototypes/hardlight-tdd.md` section 9). These drafts stay as the plain-frame look the game falls back to when the kit is not baked and as the reference for the mast footing. Nothing here is canon; nothing new is generated from it.
+
 ## Why
 
 kr0 approved the Undercity ads takeover on 2026-12-05 (step 4 of 4): the district's State and megacorp ads become lit screens that draw the ASSET-107 faces (`art/specs/ASSET-107-sailout-lore-ads.md`, canon 2026-11-30) through the `Hardlight/Screen` shader (`unity/Assets/Hardlight/Shaders/Holo/HlScreen.shader`). The game dresses walls, roofs and kerbs with these frames; `design/gdd.md` (Economy) makes every wall, rooftop and pole board a target. The frame mesh carries only structure plus one screen quad (uv 0..1) per face. The Neon Ads pack meshes are not shipped, copied or traced (kr0 2026-11-30: the pack's images were only looked at for format).

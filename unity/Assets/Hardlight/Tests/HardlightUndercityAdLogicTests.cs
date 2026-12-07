@@ -45,7 +45,7 @@ namespace Hardlight.Tests
             {
                 if (s.Mast && s.Gi == 0) Assert.AreEqual(UndercityAdScreens.MastBottom, s.Pos.y - s.H * 0.5f - s.MastFoot, 1e-3f, "a mast's panel starts 6 m over its footing at " + s.Pos);
                 else if (s.Mast) Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f - s.MastFoot, UndercityAdScreens.MastBottom + 6f - 1e-3f, "a pole board rides above the first at " + s.Pos);
-                else if (s.Gi == 0) Assert.That(s.Pos.y - s.H * 0.5f - FloorBefore(s), Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m over its floor at " + s.Pos);
+                else if (s.Gi == 0 && !s.Neon) Assert.That(s.Pos.y - s.H * 0.5f - FloorBefore(s), Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m over its floor at " + s.Pos);
             }
         }
 
@@ -87,6 +87,7 @@ namespace Hardlight.Tests
             foreach (var s in walls)
             {
                 int nx = Mathf.RoundToInt(s.N.x), nz = Mathf.RoundToInt(s.N.z);
+                if (s.Neon) continue;
                 if (s.Gi == 0 || s.Pos.y - s.H * 0.5f >= 8f) Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f - 1e-3f, "above the shopfront band");
                 var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.05f + 0.5f + s.Depth); int yb = Mathf.FloorToInt(s.Pos.y - s.H * 0.5f) + 1;
                 int ax = nx != 0 ? 0 : 1, az = nx != 0 ? 1 : 0, bx = Mathf.FloorToInt(behind.x), bz = Mathf.FloorToInt(behind.z);

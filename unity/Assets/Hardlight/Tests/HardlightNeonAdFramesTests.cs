@@ -45,7 +45,7 @@ namespace Hardlight.Tests
             var parent = new GameObject("parent");
             try
             {
-                LogAssert.Expect(LogType.Warning, NeonAdKit.MissingMessage);   // a warning under NUnit, an error in the game: see NeonAdKit.Available
+                LogAssert.Expect(LogType.Error, NeonAdKit.MissingMessage);
                 var plan = UndercityAdScreens.Plan(D, All); Assert.Greater(plan.Count, 50);
                 foreach (var s in plan) Assert.IsNull(s.Piece, "plain frame");
                 UndercityAdScreens.Plan(D, All);   // a second look logs nothing more (an unexpected error would fail this test)
@@ -75,12 +75,13 @@ namespace Hardlight.Tests
             foreach (var s in All)
             {
                 if (s.Mount == AdMount.Sign || UndercityAdSites.IsRoof(s.Mount)) continue;
+                if (s.Mount == AdMount.Neon) { Assert.IsTrue(plan[k].Neon && plan[k].Piece == null, s.Id + " a shopfront neon has no frame"); k++; continue; }
                 int wings = UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
                 for (int w = 0; w < wings; w++, k++)
                 {
                     if (wings == 2 && w == 1) { Assert.IsTrue(plan[k].Shared && plan[k].Piece == null, s.Id + " wing B shares wing A's rigid corner frame"); Assert.AreEqual(0f, plan[k].Cant); continue; }
                     Assert.AreEqual(NeonAdKit.IdFor(s.Mount), plan[k].Piece, s.Id);
-                    if (plan[k].Mast) { Assert.Greater(f.Count(k), 300, s.Id + " a mast carries its kit beam"); continue; }
+                    if (plan[k].Mast) { Assert.Greater(f.Count(k), 40, s.Id + " a mast board has its frame (the shaft's top board also its kit beam)"); continue; }
                     if (plan[k].Corner >= 4) { Assert.Greater(f.Count(k), 40, s.Id + " carries the rigid corner"); continue; }
                     UndercityLandmark.Basis(plan[k], out _, out _, out var nf, out var ctr);
                     // the frame's bounds are centred on the screen's face and stand behind it: the lit plane (the picture) is in front of every frame vertex but the lip
@@ -137,21 +138,21 @@ namespace Hardlight.Tests
             finally { d.Chunks[cid].State = ChunkState.Standing; Object.DestroyImmediate(go.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(go); }
         }
 
-        [Test] public void TheTakeoverCarriesTwoHundredFiftySixScreens_AndTheMeshHandsEveryScreenItsSeedPastIndex64()
+        [Test] public void TheTakeoverCarriesFiveHundredTwelveScreens_AndTheMeshHandsEveryScreenItsSeedPastIndex64()
         {
-            Assert.AreEqual(256, KrewTakeover.MaxScreens);
-            Assert.AreEqual(256, KrewTakeover.ScreenMix.Length); Assert.AreEqual(256, KrewTakeover.ScreenRestored.Length);
-            var plan = Many(256); var kit = Kit();
-            var f = NeonAdFrames.Build(plan, kit); Assert.AreEqual(256, f.Screens);
+            int cap = KrewTakeover.MaxScreens; Assert.AreEqual(512, cap);
+            Assert.AreEqual(cap, KrewTakeover.ScreenMix.Length); Assert.AreEqual(cap, KrewTakeover.ScreenRestored.Length);
+            var plan = Many(cap); var kit = Kit();
+            var f = NeonAdFrames.Build(plan, kit); Assert.AreEqual(cap, f.Screens);
             var m = UndercityLandmark.ScreenPicsMesh(plan, null, null, null, null);   // no atlas: the geometry and the takeover contract only
             var u6 = new List<Vector4>(); m.GetUVs(6, u6); Assert.AreEqual(m.vertexCount, u6.Count);
             var seen = new HashSet<int>();
             for (int i = 0; i < u6.Count; i++)
             {
                 if (u6[i].z == 0f) continue;   // the glass, frame and band quads carry no seed; the picture quad carries it
-                for (int k = 0; k < 256; k++) if (u6[i].z == (float)KrewTakeover.Seed(k)) { seen.Add(k); break; }
+                for (int k = 0; k < cap; k++) if (u6[i].z == (float)KrewTakeover.Seed(k)) { seen.Add(k); break; }
             }
-            Assert.AreEqual(256, seen.Count, "every picture quad, 64 and past, carries its own seed in uv6 (the GPU twin reads it per vertex)");
+            Assert.AreEqual(cap, seen.Count, "every picture quad, 64 and past, carries its own seed in uv6 (the GPU twin reads it per vertex)");
             // CPU twin: the timeline for a screen past 64 is the same function of its seed as for one under it
             var fr = new KrewTakeover.Frame { Now = 20f, UpX = 100f, UpZ = 100f, Activated = 2f, Share = 1f };
             var r1 = KrewTakeover.Eval(fr, 300f, 40f, KrewTakeover.Seed(200)); var r2 = KrewTakeover.Eval(fr, 300f, 40f, KrewTakeover.Seed(200));
@@ -176,6 +177,23 @@ namespace Hardlight.Tests
             Assert.Less(bad / (float)total, 0.05f, "the seat keeps the pack's winding (a mirrored matrix is flipped back)");
         }
 
+        [Test] public void AThreeBoardPoleDrawsOneKitPostAndAFrameEach()
+        {
+            var kit = Kit(); var pole = new List<UndercityLandmark.Screen>();
+            string[] ids = { NeonAdKit.Vertical, NeonAdKit.Square, NeonAdKit.Square }; float[] lift = { 0f, 7f, 12f }; float[] w = { 3f, 4f, 4f }, h = { 6f, 4f, 4f };
+            for (int i = 0; i < 3; i++) pole.Add(new UndercityLandmark.Screen { Pos = new Vector3(50.5f, 1f + 6f + lift[i] + h[i] * 0.5f, 60.5f), N = Vector3.right, W = w[i], H = h[i], Mast = true, MastFoot = 1f, Look = i, Cant = -18f, Piece = ids[i] });
+            var f = NeonAdFrames.Build(pole, kit);
+            int want = kit.Get(NeonAdKit.Vertical).mesh.vertexCount + 2 * kit.Get(NeonAdKit.Square).mesh.vertexCount + kit.Get(NeonAdKit.Post).mesh.vertexCount;
+            Assert.AreEqual(want, f.Vertices, "one post a shaft, on the top board: three frames and one post");
+        }
+
+        [Test] public void EveryWallAndCornerScreenOnTheRealMapHangsOnAChunk()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); int n = 0;
+            foreach (var s in plan) { if (s.Mast) continue; n++; Assert.Greater(s.Chunk, 0, "screen " + s.Look + " at " + s.Pos + " depth " + s.Depth + " samples a cell in the air: it would never hide"); }
+            Assert.Greater(n, 100);
+        }
+
         [Test] public void TheStripTakesTheFactionColour_NeverCyanNorTheKrewPink()
         {
             var pink = HlPinkHue();
@@ -183,9 +201,10 @@ namespace Hardlight.Tests
             {
                 var s = new UndercityLandmark.Screen { Look = look, State = look % 2 == 0 };
                 var c = UndercityLandmark.StripColour(s); Color.RGBToHSV(c, out float h, out float sat, out _);
-                if (s.State) Assert.AreEqual(UndercityLandmark.StateRed, c);
+                if (s.State) { Assert.AreEqual(UndercityLandmark.StateRed, c); continue; }
                 Assert.IsFalse(sat > 0.3f && h > 0.45f && h < 0.55f, "no cyan " + look);
-                Assert.IsFalse(sat > 0.3f && Mathf.Abs(h - pink) < 0.03f, "not #ff4f9a " + look);
+                float dh = Mathf.Abs(h - pink); dh = Mathf.Min(dh, 1f - dh);
+                Assert.IsFalse(sat > 0.3f && dh < 45f / 360f, "at least 45 degrees off #ff4f9a: " + look + " " + c + " (" + dh * 360f + ")");
             }
             var corp = new HashSet<Color>(); for (int look = 3; look < 6; look++) corp.Add(UndercityLandmark.StripColour(new UndercityLandmark.Screen { Look = look }));
             Assert.AreEqual(3, corp.Count, "megacorp screens cycle amber, warm white and violet");

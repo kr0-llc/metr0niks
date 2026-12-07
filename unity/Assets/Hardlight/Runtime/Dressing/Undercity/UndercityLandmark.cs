@@ -76,6 +76,8 @@ namespace Hardlight.Runtime.Dressing
             public int Corner; public bool Shared;
             /// 3b-2: the box's index in its group (0 for a single board or a group's first, whose 8 to 14 m bottom rule holds) and how far (m) it stands off the wall beyond the usual (a cluster's depth).
             public int Gi; public float Depth;
+            /// 3b-2: a shopfront neon band piece: a flush lit frame in the faction colour, no picture, no steel frame, no takeover face.
+            public bool Neon;
         }
 
         /// Change 6: a wall screen's top juts at most MaxJut metres into the street (WallCant at most); masts lean back MastCant degrees.

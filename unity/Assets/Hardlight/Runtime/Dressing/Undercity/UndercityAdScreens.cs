@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Dressing
         public const float MastBottom = 6f;
         /// 3b-1: a kit frame is a box 0.94 m deep behind its lit plane (NeonAdFrames.Depth of it is drawn), so a wall screen stands this much farther off the wall than before and the box
         /// shows its sides.
-        public const float KitStand = 0.3f;
+        public const float KitStand = 0.3f, NeonStand = 0.15f;
 
         /// The A/B for the before and after captures (Editor only): an empty file Temp/hl-neon-off in the Unity project puts the old plain frames back (no kit piece, the old standoff).
         public static bool UseKit
@@ -44,8 +44,11 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]);
                                         var at = new Vector3(s.X, 0f, s.Z);
-                    var pos = new Vector3(at.x, s.Y + h * 0.5f, at.z) + n * (stand + s.Dp * 0.1f);
-                    list.Add(Make(d, pos, n, w, h, look++, s, kit));
+                    bool neon = s.Mount == AdMount.Neon;   // the shopfront band: flush on the wall (0.15 m), no frame, glow only
+                    var pos = new Vector3(at.x, s.Y + h * 0.5f, at.z) + n * (neon ? NeonStand : stand + s.Dp * 0.1f);
+                    var sc0 = Make(d, pos, n, w, h, look++, s, kit && !neon, WallCell(s, h));
+                    if (neon) { sc0.Neon = true; sc0.Cant = 0f; }
+                    list.Add(sc0);
                 }
                 else if (UndercityAdSites.IsCorner(s.Mount))
                 {
@@ -57,11 +60,11 @@ namespace Hardlight.Runtime.Dressing
                     if (kit)
                     {   // the baked corner piece is one rigid L (NeonAdFrames): both wings stand flat and meet at its vertex, one stand off each wall
                         posA.x += sx * stand; posB.z += sz * stand;
-                        var a = Make(d, posA, nA, w, h, look++, s, kit); var bw = Make(d, posB, nB, w, h, look++, s, kit);
+                        var a = Make(d, posA, nA, w, h, look++, s, kit, WingCell(s, w, h, true)); var bw = Make(d, posB, nB, w, h, look++, s, kit, WingCell(s, w, h, false));
                         a.Cant = 0f; bw.Cant = 0f; a.Corner = s.Dir; bw.Shared = true; bw.Piece = null;
                         list.Add(a); list.Add(bw);
                     }
-                    else { list.Add(Make(d, posA, nA, w, h, look++, s, kit)); list.Add(Make(d, posB, nB, w, h, look++, s, kit)); }
+                    else { list.Add(Make(d, posA, nA, w, h, look++, s, kit, WingCell(s, w, h, true))); list.Add(Make(d, posB, nB, w, h, look++, s, kit, WingCell(s, w, h, false))); }
                 }
                 else if (UndercityAdSites.IsMast(s.Mount))
                 {
@@ -74,11 +77,25 @@ namespace Hardlight.Runtime.Dressing
             return list;
         }
 
-        static UndercityLandmark.Screen Make(District d, Vector3 pos, Vector3 n, float w, float h, int look, in AdSite s, bool kit)
+        /// The solid cell a wall board hangs on (at the board's middle height), found from the site itself and never from the standoff or a cluster's depth: the cell just behind the wall's plane.
+        public static Vector3Int WallCell(in AdSite s, float h)
         {
-            // the chunk the wall belongs to: the cell behind the face at the board's middle (a falling chunk hides the screen, as the existing ones)
-            var g = d.Grid; int bx = Mathf.FloorToInt(pos.x - n.x * (Proud * 0.5f + 0.55f)), bz = Mathf.FloorToInt(pos.z - n.z * (Proud * 0.5f + 0.55f)), by = Mathf.Clamp(Mathf.FloorToInt(pos.y), 0, g.H - 1);
-            int chunk = g.InBounds(bx, by, bz) && d.ChunkOf != null ? d.ChunkOf[g.Index(bx, by, bz)] : 0;
+            int nx = UndercityAdSites.DX[s.Dir], nz = UndercityAdSites.DZ[s.Dir]; bool alongZ = nx != 0; int y = s.Y + (int)(h * 0.5f);
+            return alongZ ? new Vector3Int(nx > 0 ? s.X - 1 : s.X, y, s.Z) : new Vector3Int(s.X, y, nz > 0 ? s.Z - 1 : s.Z);
+        }
+
+        /// The solid cell wing A (normal along z, running back along x from the corner) or wing B of a corner wrap hangs on.
+        public static Vector3Int WingCell(in AdSite s, float w, float h, bool wingA)
+        {
+            int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1, bx = sx > 0 ? s.X - 1 : s.X, bz = sz > 0 ? s.Z - 1 : s.Z, half = (int)(w * 0.5f), y = s.Y + (int)(h * 0.5f);
+            return wingA ? new Vector3Int(bx - sx * half, y, bz) : new Vector3Int(bx, y, bz - sz * half);
+        }
+
+        static UndercityLandmark.Screen Make(District d, Vector3 pos, Vector3 n, float w, float h, int look, in AdSite s, bool kit, Vector3Int cell)
+        {
+            // the chunk the wall belongs to (a falling chunk hides the screen, as the existing ones)
+            var g = d.Grid; int by = Mathf.Clamp(cell.y, 0, g.H - 1);
+            int chunk = g.InBounds(cell.x, by, cell.z) && d.ChunkOf != null ? d.ChunkOf[g.Index(cell.x, by, cell.z)] : 0;
             return new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = chunk, Look = look, Gi = s.Gi, Depth = s.Dp * 0.1f, Market = s.Street == "market", Cant = UndercityLandmark.WallCantFor(h), State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
         }
     }

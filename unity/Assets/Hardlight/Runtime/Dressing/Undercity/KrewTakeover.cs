@@ -151,7 +151,7 @@ namespace Hardlight.Runtime.Dressing
         public static float KrewMix(in Result r) => r.Face == Face.Krew ? r.Blend : (r.Mosh >= 0f ? r.Mosh : 0f);
 
         /// Per-screen mixes (index = the screen's Look) the view fills each frame and HlNightPools' spill reads (UndercityLandmark.AdSpill). Static, preallocated.
-        public const int MaxScreens = 256;   // the screens the takeover carries: the stacks and clusters of the Neon ads (slice 3b) go past 64; the GPU twin reads each screen's seed from its vertices, so no shader array has this size
+        public const int MaxScreens = 512;   // the screens the takeover carries: the stacks and clusters of the Neon ads (slice 3b) go past 64; the GPU twin reads each screen's seed from its vertices, so no shader array has this size
         public static readonly float[] ScreenMix = new float[MaxScreens];
         public static readonly bool[] ScreenRestored = new bool[MaxScreens];
         public static void ClearMix() { Array.Clear(ScreenMix, 0, MaxScreens); Array.Clear(ScreenRestored, 0, MaxScreens); }

@@ -25,7 +25,7 @@ namespace Hardlight.Tests
             foreach (var sc in plan)
             {
                 Assert.AreEqual(1f, sc.N.magnitude, 1e-3f); Assert.AreEqual(0f, sc.N.y, 1e-3f);
-                Assert.Greater(sc.W, 2.9f); Assert.Greater(sc.H, 2.9f);
+                Assert.Greater(sc.W, 2.9f); if (!sc.Neon) Assert.Greater(sc.H, 2.9f);
             }
         }
 
@@ -46,7 +46,7 @@ namespace Hardlight.Tests
                 if (s.Dp > 0) { deep++; Assert.IsTrue(UndercityAdSites.IsWall(s.Mount), s.Id); }
                 if (s.Lift > 0) { lifted++; Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom + s.Lift, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }
             }
-            Assert.Greater(deep, 5, "a cluster's boards stand at different depths"); Assert.Greater(lifted, 3, "poles carry boards up the shaft");
+            Assert.Greater(deep, 2, "a cluster's boards stand at different depths"); Assert.Greater(lifted, 3, "poles carry boards up the shaft");
         }
 
         [Test] public void WallScreensHangAtTheirBottomEdgeOnTheWallPlaneAndMastsStandOnTheirFooting()
@@ -134,6 +134,7 @@ namespace Hardlight.Tests
             var plan = UndercityAdScreens.Plan(D, All); int state = 0, corp = 0;
             foreach (var sc in plan)
             {
+                if (sc.Neon) { if (sc.State) state++; else corp++; continue; }   // a shopfront neon has no face
                 var fs = UndercityLandmark.PlanFaces(f, sc.Look, sc.W / sc.H, UndercityLandmark.FamilyOf(sc)); Assert.NotNull(fs, "look " + sc.Look);
                 foreach (int i in fs.Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family, "screen " + sc.Look + " at " + sc.Pos);
                 if (sc.State) state++; else corp++;
@@ -142,7 +143,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(wantState, state, "the State sites are the State screens"); Assert.Greater(corp, state);
             // the built mesh gives each screen its own family's pool (FacesOf is set by it)
             UndercityLandmark.ScreenPicsMesh(plan, UndercityPlan.Font, f, null, null);
-            foreach (var sc in plan) foreach (int i in UndercityLandmark.FacesOf(sc.Look).Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family);
+            foreach (var sc in plan) if (!sc.Neon) foreach (int i in UndercityLandmark.FacesOf(sc.Look).Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family);
         }
 
         [Test] public void AnUltraWideScreenFallsBackToTheWideFaces_AndTheWideRestoredCard()

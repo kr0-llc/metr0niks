@@ -37,21 +37,22 @@ namespace Hardlight.Runtime.Dressing
 
         static bool logged, forceMissing;
 
-        /// The kit is baked and whole. When it is not, the Undercity draws the plain painted frames (UndercityAdScreens.UseKit is false) and this logs MissingMessage once as an error;
-        /// only the build preflight (HardlightBuild.RequireNeonAdKit) refuses.
+        /// A kit with its pieces, every one with a mesh.
+        public static bool Whole(NeonAdKit k)
+        {
+            if (k == null || k.pieces == null || k.pieces.Length < Expected) return false;
+            foreach (var p in k.pieces) if (p == null || p.mesh == null) return false;
+            return true;
+        }
+
+        /// The kit is baked and whole (the same check as Require). When it is not, the Undercity draws the plain painted frames (UndercityAdScreens.UseKit is false) and this
+        /// logs MissingMessage once as an error; only the build preflight (HardlightBuild.RequireNeonAdKit) refuses.
         public static bool Available
         {
             get
             {
-                var k = forceMissing ? null : TryLoad();
-                if (k != null && k.pieces != null && k.pieces.Length >= Expected) return true;
-                if (!logged)
-                {
-                    logged = true;
-                    // an error in the game and the Editor; a warning under the NUnit runner, where an unhandled error fails whichever test happens to be first to draw the Undercity
-                    bool testRun = false; foreach (var a in System.AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name == "nunit.framework") { testRun = true; break; }
-                    if (testRun) Debug.LogWarning(MissingMessage); else Debug.LogError(MissingMessage);
-                }
+                if (Whole(forceMissing ? null : TryLoad())) return true;
+                if (!logged) { logged = true; Debug.LogError(MissingMessage); }
                 return false;
             }
         }
@@ -66,8 +67,7 @@ namespace Hardlight.Runtime.Dressing
         public static NeonAdKit Require()
         {
             var k = TryLoad();
-            if (k == null || k.pieces == null || k.pieces.Length < Expected) throw new InvalidOperationException(MissingMessage);
-            foreach (var p in k.pieces) if (p == null || p.mesh == null) throw new InvalidOperationException(MissingMessage);
+            if (!Whole(k)) throw new InvalidOperationException(MissingMessage);
             return k;
         }
 
@@ -79,7 +79,8 @@ namespace Hardlight.Runtime.Dressing
                 case AdMount.WallV: case AdMount.MastV: return Vertical;
                 case AdMount.WallW: return Wide;
                 case AdMount.WallU: return Ultra;
-                case AdMount.WallS: case AdMount.MastS: return Square;
+                case AdMount.WallS: case AdMount.MastS: case AdMount.WallP: return Square;
+                case AdMount.WallT: return Vertical;
                 case AdMount.CornerV: return CornerV;   // a corner wrap is one rigid kit L (3b-2): the wings stand flat and meet at its vertex
                 case AdMount.CornerW: return CornerW;
                 default: return Square;
