@@ -261,12 +261,13 @@ function scrap(css,receipt){
 function partner(css){return `<div class="abs plate" style="${css};width:300px;padding:8px 14px"><div class="o" style="font-size:24px;color:#38e1ff">PILOT 2</div><div class="bar" style="height:20px;margin-top:4px"><i style="width:72%;background:#38e1ff"></i></div></div>`}
 function bars(paper,lift){
  const b=(n,f,c,v,nc)=>`<div style="display:flex;align-items:center;gap:14px;margin:8px 0"><span class="o" style="font-size:34px;width:170px;color:${nc||'#fff'}">${n}</span>${`<div class="bar" style="width:300px"><i style="width:${f}%;background:${c}"></i></div>`}<span class="o" style="font-size:32px">${v}</span></div>`;
- return `<div class="abs" style="left:40px;bottom:${lift?172:120}px;${paper?'background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;padding:6px 16px;':''}">${b('ARMOUR',74,'#ff4f9a',74)}${b('HEAT',38,'#ffad33',38)}${b('BANDWIDTH',55,'#38e1ff',55,'#38e1ff')}</div>`;
+ return `<div class="abs" style="left:40px;bottom:${lift?130:120}px;${paper?'background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;padding:6px 16px;':''}">${b('ARMOUR',74,'#ff4f9a',74)}${b('HEAT',38,'#ffad33',38)}${b('BANDWIDTH',55,'#38e1ff',55,'#38e1ff')}</div>`;
 }
 function powersStrip(){return `<div class="abs o" style="left:40px;bottom:44px;display:flex;gap:26px;font-size:30px;align-items:center"><span><span class="cap">1</span> BLACKOUT</span><span><span class="cap">2</span> DECOY</span><span><span class="cap">R</span> TRACE</span></div>`}
 function powersTiles(left){
- const t=(k,n,cd)=>`<div style="text-align:center"><div style="width:96px;height:96px;border:4px solid #15121e;box-shadow:4px 5px 0 #15121e;background:${cd?'#2c2a3e':'#38e1ff'};display:flex;align-items:center;justify-content:center;font-size:${cd?40:26}px;color:${cd?'#fff':'#15121e'}" class="${cd?'o':''}">${cd||n}</div><span class="cap" style="margin-top:-14px;position:relative">${k}</span></div>`;
- return `<div class="abs" style="${left?'left:40px':'right:40px'};bottom:30px;display:flex;gap:16px">${t('1','BLACK<br>OUT','')}${t('2','DECOY','6')}${t('R','TRACE','')}${t('RMB','HEAVY','')}</div>`;
+ const z=left?64:96,f=left?17:26,fc=left?28:40,cs=left?'min-width:34px;height:34px;font-size:20px;border-width:3px;margin-top:-10px':'margin-top:-14px';
+ const t=(k,n,cd)=>`<div style="text-align:center"><div style="width:${z}px;height:${z}px;border:4px solid #15121e;box-shadow:3px 4px 0 #15121e;background:${cd?'#2c2a3e':'#38e1ff'};display:flex;align-items:center;justify-content:center;line-height:1;font-size:${cd?fc:f}px;color:${cd?'#fff':'#15121e'}" class="${cd?'o':''}">${cd||n}</div><span class="cap" style="${cs};position:relative">${k}</span></div>`;
+ return `<div class="abs" style="${left?'left:40px':'right:40px'};bottom:30px;display:flex;gap:${left?12:16}px">${t('1','BLACK<br>OUT','')}${t('2','DECOY','6')}${t('R','TRACE','')}${t('RMB','HEAVY','')}</div>`;
 }
 function radar(css,size,paperLabel){
  return `<div class="abs" style="${css};width:${size}px;height:${size}px">
