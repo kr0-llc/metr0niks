@@ -45,10 +45,12 @@ namespace SailOut.Foundry
                 m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON");
                 var alpha = T("_AlphaMap", "_MaskMap"); if (alpha) m.SetTexture("_BaseMap", baseMap);
             }
-            const string detailPath = "Assets/_IndustrialZone/Textures/Concrete_floor_normal.jpg";
-            if (AssetImporter.GetAtPath(detailPath) is TextureImporter di && di.textureType != TextureImporterType.NormalMap) { di.textureType = TextureImporterType.NormalMap; di.SaveAndReimport(); }   // imported as colour it bent every normal and darkened the floor
+            // round 7: the 4K tileable concrete's height map, converted to a normal map on import, is the close-range detail (the 2K pack normal read soft at the feet)
+            const string detailPath = "Assets/_IndustrialZone/Finishes/Textures/concrete_floor_height.jpg";
+            if (AssetImporter.GetAtPath(detailPath) is TextureImporter di && (di.textureType != TextureImporterType.NormalMap || !di.convertToNormalmap || Mathf.Abs(di.heightmapScale - 0.06f) > 0.001f))
+            { di.textureType = TextureImporterType.NormalMap; di.convertToNormalmap = true; di.heightmapScale = 0.06f; di.maxTextureSize = 4096; di.anisoLevel = 8; di.SaveAndReimport(); }
             var detail = AssetDatabase.LoadAssetAtPath<Texture2D>(detailPath);
-            if (detail) { m.SetTexture("_DetailNormalMap", detail); m.SetFloat("_DetailNormalMapScale", 0.55f); m.SetTextureScale("_DetailAlbedoMap", new Vector2(64f, 64f)); m.EnableKeyword("_DETAIL_MULX2"); }
+            if (detail) { m.SetTexture("_DetailNormalMap", detail); m.SetFloat("_DetailNormalMapScale", 0.35f); m.SetTextureScale("_DetailAlbedoMap", new Vector2(64f, 64f)); m.EnableKeyword("_DETAIL_MULX2"); }
             AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(MatDir + "/" + m.name.Replace(' ', '_') + ".mat"));   // the finish sets reuse material names: never overwrite another set's
             floorMats[src] = m; return m;
         }

@@ -46,7 +46,7 @@ namespace SailOut.Foundry
             if (m.Mech) SoSpawnCatalogBuilder.Wire(m.Mech.transform.root.gameObject);   // the F4 enemy picker and `spawn`
             // a relay's y is its deck: the beacon drops from just above it, so the bridge relay lands on the walkway inside the gallery, not on its roof.
             // MakeBeacon drops from the sky unless y > 5, so a floor spot starts at 6 m: under the hall roofs (the war works relay, the terminal), not on them
-            m.Relays = up.relays.Select(r => new Vector3(r.x, r.y > 0f ? r.y + 1.5f : FloorDrop, r.z)).ToArray();
+            m.Relays = up.relays.Select(r => new Vector3(r.x, r.y > 4f ? r.y + 1.5f : r.y + FloorDrop, r.z)).ToArray();
             m.RelayNames = up.relays.Select(r => "Relay " + (r.id ?? "").Replace('-', ' ')).ToArray();
             m.Terminal = new Vector3(up.terminal.x, FloorDrop, up.terminal.z);
 

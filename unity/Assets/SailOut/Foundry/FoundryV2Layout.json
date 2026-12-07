@@ -1191,6 +1191,18 @@
     312
    ],
    "y": 16
+  },
+  {
+   "id": "relay3_apron",
+   "zone": "war_works",
+   "rect": [
+    706,
+    343,
+    734,
+    367
+   ],
+   "y": 1.2,
+   "solid": true
   }
  ],
  "ramps": [
@@ -1801,6 +1813,38 @@
     16
    ],
    "w": 4
+  },
+  {
+   "id": "relay3_apron_ramp_s",
+   "kind": "ramp",
+   "zone": "war_works",
+   "from": [
+    720,
+    325,
+    0
+   ],
+   "to": [
+    720,
+    343,
+    1.2
+   ],
+   "w": 12
+  },
+  {
+   "id": "relay3_apron_ramp_n",
+   "kind": "ramp",
+   "zone": "war_works",
+   "from": [
+    720,
+    385,
+    0
+   ],
+   "to": [
+    720,
+    367,
+    1.2
+   ],
+   "w": 12
   }
  ],
  "warden": {
@@ -1918,7 +1962,7 @@
   {
    "id": "war-works-floor",
    "x": 720,
-   "y": 0,
+   "y": 1.2,
    "z": 355
   }
  ],
@@ -1948,7 +1992,7 @@
    {
     "id": "war-works-floor",
     "x": 720,
-    "y": 0,
+    "y": 1.2,
     "z": 355
    }
   ],
@@ -2571,6 +2615,250 @@
    "rot": 0,
    "h": 22,
    "note": "a slag pour across the canyon lane east of the route's turn"
+  }
+ ],
+ "relief": [
+  {
+   "kind": "kerb",
+   "rect": [
+    266.2,
+    172,
+    267.8,
+    194
+   ],
+   "h": 1.6,
+   "note": "cover beside the canyon leg of the route"
+  },
+  {
+   "kind": "kerb",
+   "rect": [
+    266.2,
+    202,
+    267.8,
+    224
+   ],
+   "h": 1.6,
+   "note": "cover beside the canyon leg of the route"
+  },
+  {
+   "kind": "kerb",
+   "rect": [
+    266.2,
+    232,
+    267.8,
+    254
+   ],
+   "h": 1.6,
+   "note": "cover beside the canyon leg of the route"
+  },
+  {
+   "kind": "kerb",
+   "rect": [
+    232.2,
+    232,
+    233.8,
+    254
+   ],
+   "h": 1.6,
+   "note": "cover beside the canyon leg of the route"
+  },
+  {
+   "kind": "slag_channel",
+   "rect": [
+    260.5,
+    328,
+    263.5,
+    355
+   ],
+   "h": 0.0,
+   "note": "molten run north from the stove slag pool"
+  },
+  {
+   "kind": "kerb",
+   "rect": [
+    258.0,
+    328,
+    259.20000000000005,
+    355
+   ],
+   "h": 1.2,
+   "note": "the slag channel's lips"
+  },
+  {
+   "kind": "kerb",
+   "rect": [
+    264.79999999999995,
+    328,
+    266.0,
+    355
+   ],
+   "h": 1.2,
+   "note": "the slag channel's lips"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    600,
+    410,
+    640,
+    416
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    700,
+    410,
+    740,
+    416
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    800,
+    410,
+    840,
+    416
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    541,
+    335,
+    547,
+    375
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    893,
+    335,
+    899,
+    375
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    610,
+    294,
+    650,
+    300
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    790,
+    294,
+    830,
+    300
+   ],
+   "h": 0.15,
+   "note": "war_works_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    700,
+    411,
+    740,
+    417
+   ],
+   "h": 0.15,
+   "note": "proving_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    800,
+    411,
+    840,
+    417
+   ],
+   "h": 0.15,
+   "note": "proving_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    720,
+    617,
+    780,
+    623
+   ],
+   "h": 0.15,
+   "note": "proving_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    990,
+    232,
+    1030,
+    238
+   ],
+   "h": 0.15,
+   "note": "casting_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    1060,
+    232,
+    1100,
+    238
+   ],
+   "h": 0.15,
+   "note": "casting_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    947,
+    270,
+    953,
+    300
+   ],
+   "h": 0.15,
+   "note": "casting_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    1000,
+    352,
+    1040,
+    358
+   ],
+   "h": 0.15,
+   "note": "casting_hall"
+  },
+  {
+   "kind": "threshold",
+   "rect": [
+    1137,
+    280,
+    1143,
+    310
+   ],
+   "h": 0.15,
+   "note": "casting_hall"
   }
  ],
  "floors": {

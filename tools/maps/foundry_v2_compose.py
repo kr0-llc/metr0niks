@@ -329,7 +329,8 @@ def orect_dist(cxp, czp, rc):
 # the war works floor (0); the terminal stands on the Warden's floor. Then the band's empty floor is filled with the pack's mid-size parts as blocks
 # between 20 m streets, and props line the streets, so no lane looks out onto bare floor.
 INSERT = {"x": 140, "z": 145}
-relays = [{"id": "stove-deck", "x": 315, "y": 8, "z": 290}, {"id": "conveyor-bridge-top", "x": round(mx), "y": 16, "z": round(mz)}, {"id": "war-works-floor", "x": 720, "y": 0, "z": 355}]
+APRON_Y = 1.2   # round 7: the ground relay stands on a raised apron (relays 1 and 2 already stand on the 8 m and 16 m decks)
+relays = [{"id": "stove-deck", "x": 315, "y": 8, "z": 290}, {"id": "conveyor-bridge-top", "x": round(mx), "y": 16, "z": round(mz)}, {"id": "war-works-floor", "x": 720, "y": APRON_Y, "z": 355}]
 TERMINAL = {"x": WARDEN["x"], "y": 0, "z": WARDEN["z"]}
 _ru = (ux, uz)
 UPLINK_ROUTE = [  # polylines a mech walks: kept clear of new pieces (half width UPLINK_HALF)
@@ -593,12 +594,37 @@ HAZARDS = [
 
 KIT_CLADDING = "--no-kit" not in sys.argv   # python3 tools/maps/foundry_v2_compose.py --no-kit writes the layout with the cladding off
 
+# ---- round 7 (kr0 2026-12-07 via the coordinator: the Ground pieces' relief as features): a raised apron with ramps at the ground relay, cover kerbs
+# beside the canyon leg of the route, a slag channel between kerbs running north from the stove slag pool, and steel thresholds at the hall doors.
+# The apron is a solid deck (Reach and WalkCheck test it); the rest is relief the builder lays as boxes (FoundryRelief.cs), checked below against
+# the pieces, the decks and the Uplink route.
+deck("relay3_apron", 706, 343, 734, 367, APRON_Y, "war_works", solid=True)
+ramp("relay3_apron_ramp_s", "ramp", (720, 325, 0), (720, 343, APRON_Y), 12, "war_works")   # north and south: stations 3 and 4 stand either side to the west and east
+ramp("relay3_apron_ramp_n", "ramp", (720, 385, 0), (720, 367, APRON_Y), 12, "war_works")
+RELIEF = []
+def relief(kind, x0, z0, x1, z1, h, note=""):
+    RELIEF.append({"kind": kind, "rect": [x0, z0, x1, z1], "h": h, "note": note})
+for xc, z0 in ((267, 172), (267, 202), (267, 232), (233, 232)):   # 22 m kerbs beside the canyon leg (the west side is built up south of 230), gaps to step through
+    relief("kerb", xc - 0.8, z0, xc + 0.8, z0 + 22, 1.6, "cover beside the canyon leg of the route")
+relief("slag_channel", 260.5, 328, 263.5, 355, 0.0, "molten run north from the stove slag pool")
+for xc in (258.6, 265.4): relief("kerb", xc - 0.6, 328, xc + 0.6, 355, 1.2, "the slag channel's lips")
+for e in enclosures:
+    if e["kind"] != "hall" or e["ang"]: continue
+    x0, z0, x1, z1 = e["rect"]
+    for d in e["doors"]:
+        if d["y"] != 0: continue
+        a, b = d["from"], d["to"]
+        if d["side"] == "n": relief("threshold", a, z1 - 3, b, z1 + 3, 0.15, e["id"])
+        elif d["side"] == "s": relief("threshold", a, z0 - 3, b, z0 + 3, 0.15, e["id"])
+        elif d["side"] == "w": relief("threshold", x0 - 3, a, x0 + 3, b, 0.15, e["id"])
+        elif d["side"] == "e": relief("threshold", x1 - 3, a, x1 + 3, b, 0.15, e["id"])
+
 uplink = {"insert": INSERT, "terminal": TERMINAL, "relays": relays, "route": UPLINK_ROUTE, "drones": drone_spots, "droids": droids, "screens": screens, "lamps": uplink_lamps,
           "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"}
 spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
         "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "top_deck": 24, "pit": -15},
         "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
-        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "hazards": HAZARDS,
+        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "hazards": HAZARDS, "relief": RELIEF,
         "floors": FLOORS, "look": {"kitCladding": KIT_CLADDING, "_doc": "round 4 look trial: clad the halls with Hardlight's Foundry kit (FoundryKitClad.cs); false keeps the pack-textured walls"}, "pieces": pieces}
 
 # ---------------------------------------------------------------------------------------------------------------------------- check
@@ -765,6 +791,20 @@ def check():
         if not (0 <= x <= W and 0 <= z <= D): errs.append("convoy point out of bounds")
     nenc = check_enclosures(errs)
     check_overlaps(errs)
+    for f in RELIEF:   # round 7 relief: kerbs and channels clear of pieces, decks and the route; thresholds only sit in their doors
+        x0, z0, x1, z1 = f["rect"]; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        if f["kind"] == "threshold": continue
+        for pc in pieces:
+            if pc["y"] > 2 or pc["zone"] == "floors": continue
+            fw, fd = pc["fp"] if pc.get("rot", 0) % 180 == 0 else pc["fp"][::-1]
+            if abs(pc["x"] - cx) < (fw + x1 - x0) / 2 - 0.5 and abs(pc["z"] - cz) < (fd + z1 - z0) / 2 - 0.5: errs.append("relief %s at (%.0f,%.0f) overlaps piece %s" % (f["kind"], cx, cz, pc["piece"]))
+        for d in decks:
+            dx0, dz0, dx1, dz1 = d["rect"]
+            if d["y"] < 4 and x0 < dx1 and dx0 < x1 and z0 < dz1 and dz0 < z1: errs.append("relief %s at (%.0f,%.0f) overlaps deck %s" % (f["kind"], cx, cz, d["id"]))
+        pts = [(x0, z0), (x1, z0), (x0, z1), (x1, z1), (cx, cz)]
+        for line in UPLINK_ROUTE:
+            for a, b in zip(line, line[1:]):
+                if any(_seg_dist(px, pz, a, b) < UPLINK_HALF for px, pz in pts): errs.append("relief %s at (%.0f,%.0f) on the Uplink route" % (f["kind"], cx, cz))
     for h in HAZARDS:   # never on the Uplink route (a pour is a strip across its lane, tested by its corners and middle)
         pts = [(h["x"], h["z"])] if h["type"] != "pour" else [(h["x"], h["z"] + dz) for dz in (-h["l"] / 2, 0, h["l"] / 2)]
         reach = h.get("r", h.get("w", 8) / 2)
@@ -804,7 +844,7 @@ def png():
     for p in pieces:
         fw, fd = p["fp"]; poly = [P(*c) for c in corners(p["x"] - fw / 2, p["z"] - fd / 2, p["x"] + fw / 2, p["z"] + fd / 2, p["rot"])]
         dr.polygon(poly, fill=(42, 45, 51) if p["zone"] == "skyline" else (62, 66, 74), outline=(120, 120, 120))
-    for d in sorted(decks, key=lambda d: d["y"]): dr.polygon([P(*c) for c in corners(*d["rect"], d.get("ang", 0))], fill=col[d["y"]], outline=(0, 0, 0))
+    for d in sorted(decks, key=lambda d: d["y"]): dr.polygon([P(*c) for c in corners(*d["rect"], d.get("ang", 0))], fill=col.get(d["y"], (200, 170, 120)), outline=(0, 0, 0))
     for r in ramps: dr.line([P(*r["from"][:2]), P(*r["to"][:2])], fill=(235, 235, 235) if r["kind"] == "stairs" else (255, 255, 150), width=3)
     for e in enclosures: dr.polygon([P(*c) for c in corners(*e["rect"], e["ang"])], outline=(255, 140, 60), width=3); dr.text(P(e["rect"][0] + 4, e["rect"][3] - 4), "enclosed: " + e["id"], fill=(255, 170, 90))
     wx, wz, wr = WARDEN["x"], WARDEN["z"], WARDEN["r"]; dr.ellipse([P(wx - wr, wz + wr), P(wx + wr, wz - wr)], fill=(107, 35, 48), outline=(255, 79, 154), width=3); dr.text(P(wx - 15, wz), "Warden", fill=(255, 255, 255))

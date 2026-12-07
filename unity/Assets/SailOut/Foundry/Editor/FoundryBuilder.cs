@@ -121,9 +121,10 @@ namespace SailOut.Foundry
             }
             var kitRoot = Sub("Kit cladding"); var kitNote = BuildKitCladding(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), lay, kitRoot);   // round 4 look trial (look.kitCladding)
             var hzRoot = Sub("Hazards"); var hzNote = BuildHazards(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), hzRoot);   // not static: loads fall, barrels go
+            var reliefRoot = Sub("Relief"); var reliefNote = BuildRelief(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), reliefRoot);   // round 7
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
-            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot, floorRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
+            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot, floorRoot, reliefRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
                 foreach (var tr in t.GetComponentsInChildren<Transform>(true))
                 {
                     if (tr.GetComponentInChildren<Animator>(true) || tr.GetComponentInChildren<SkinnedMeshRenderer>(true)) continue;
@@ -133,7 +134,7 @@ namespace SailOut.Foundry
             var occ = BakeOcclusion();   // round 2 (performance): the halls and the canyon walls hide most of the map from street level
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {floorNote}; {kitNote}; {upNote}; {hzNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {floorNote}; {kitNote}; {upNote}; {hzNote}; {reliefNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
