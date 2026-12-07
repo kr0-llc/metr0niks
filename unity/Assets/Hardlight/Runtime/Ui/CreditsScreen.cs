@@ -16,7 +16,8 @@ namespace Hardlight.Runtime.Ui
     public sealed class CreditsScreen : MonoBehaviour
     {
         /// The roll's length, and the order of its canvas: over the city map (30), under Settings and its feedback form (45) and transmissions (90).
-        public const float RollTime = 40f;   // kr0 2026-12-07: the roll grew to the website's list; 40 s keeps the old scroll speed public const int Order = 40;
+        public const float RollTime = 40f;   // kr0 2026-12-07: the roll grew to the website's list; 40 s keeps the old scroll speed
+        public const int Order = 40;
         public const string TakenHead = "UNDERCITY TAKEN";
         public const string StillBuilding = "The Krew's network is live in the Undercity. The next districts are still being built: the Foundry Belt is open now, more is coming.";
         public const string FeedbackAsk = "Press ? to tell us what you think";
