@@ -528,7 +528,7 @@ namespace Hardlight.Tests
                     if (t.fontSize == 30) Assert.IsTrue(t.enabled, "the toast line stays");
                     else Assert.IsFalse(t.enabled, "title and pips hidden: " + t.text);
             }
-            finally { Object.DestroyImmediate(hud.gameObject); }
+            finally { UnityEngine.Object.DestroyImmediate(hud.gameObject); }
         }
 
         // ---- the whole run, and the other kinds

@@ -81,7 +81,7 @@ namespace Hardlight.Runtime
         readonly string[] castName = new string[CastRows]; readonly int[] castCost = new int[CastRows], castSecs = new int[CastRows]; readonly byte[] castState = new byte[CastRows];
         readonly int[] castShown = new int[CastRows]; readonly bool[] castOn = new bool[CastRows]; int castLayout = -1;
         readonly string[] castWords = new string[CastRows];
-        const string TraceWord = "TRACE", HeavyWord = "HEAVY";
+        const string TraceWord = "TRACE", HeavyName = "HEAVY";
         Vector2 tabAt;
         RectTransform crosshair, comboRoot, titleRoot, endRoot, combatRoot, arrowsRoot;
         RectTransform p1Root, scrapRoot, hintRoot;      // the street HUD pieces the Netsight map hides (QA UX-2); hintRoot is the TAB cap
@@ -1341,8 +1341,8 @@ namespace Hardlight.Runtime
                 if (has)
                 {
                     float fillTo = Mathf.Max(1f, r.Rules.AtbFill);
-                    if (m.Atb >= r.Rules.AtbFill) SetTile(5, 0, HeavyWord, 0, 0f);
-                    else SetTile(5, 3, HeavyWord, 0, m.Atb / fillTo);
+                    if (m.Atb >= r.Rules.AtbFill) SetTile(5, 0, HeavyName, 0, 0f);
+                    else SetTile(5, 3, HeavyName, 0, m.Atb / fillTo);
                 }
             }
             { // the comms card rides up under the effect chips that are up (UI S4)
