@@ -160,7 +160,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(TipText.BriefingLine, SplashWords.Job(StepKind.Uplink), "the Uplink raid keeps the tip's line");
             Assert.AreEqual(SplashWords.Liberation, SplashWords.Job(StepKind.Liberation), "GDD-D208: a Liberation names its zone, no boss");
             Assert.AreEqual(SplashWords.FirstLight, SplashWords.Job(StepKind.FirstLight), "kr0 2026-12-02: First Light's job is the cameras, the drones, then the zone");
-            StringAssert.Contains("six cameras", SplashWords.FirstLight); StringAssert.Contains("three waves", SplashWords.FirstLight);
+            StringAssert.Contains("four cameras", SplashWords.FirstLight); StringAssert.Contains("three waves", SplashWords.FirstLight);
             StringAssert.Contains("three waves", SplashWords.MissionInfo(StepKind.FirstLight)); StringAssert.DoesNotContain("five", SplashWords.MissionInfo(StepKind.FirstLight).ToLowerInvariant());
         }
 

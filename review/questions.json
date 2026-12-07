@@ -3235,26 +3235,27 @@
     {
       "id": "q-qa-2026-12-02-undercity-playtest",
       "kind": "question",
-      "title": "QA playtest New campaign to Undercity: which fixes go first?",
-      "ask": "I played main 12b572a5b from NEW CAMPAIGN through First Light, the Chapel stop and the Uplink boss (report linked). Top issues: (1) the training's SHOOT beat killed a fresh pilot in about 45 s, the two drones came from the side or behind; (2) world markers draw over Dz33's and Spooky J's words; (3) the Uplink and its zone are hard to find (no distance label, nothing on Netsight); (4) the loading card's mission text spills out of its card; (5) the F2 form overlap is still there. Smaller text items: Dz33's first line still says Uplink raid, Chapel vows only show their effect on hover, Abandon text says only the mission's scrap is lost, the First Light receipt says Liberation bounty. Recommended: send 1 to 5 to the QA thread as one fix slice now, the text items as a quick fix.",
+      "title": "QA playtest New campaign to Undercity (synced to main 2026-12-07): which fixes go first?",
+      "ask": "Synced to latest main (93ce566b) from the two QA runs of 2026-12-06 (First Light from a fresh save, and the Undercity Uplink), as you asked. Fixed since 12-02: a fresh pilot no longer leaves SHOOT near death (training hits stop at 30% armour), the briefing and splash say four cameras, no vault marker during training, the Uplink has a distance label and shows on Netsight, the off-screen Uplink arrow stays under the objective strip, and after a Trace the Netsight vision now draws a ring and a beacon over walls on every revealed camera, vault and enemy (your report 303d30fc). Still open, ranked: (1) HEAVY beat: the walker walks 78 m then piles onto the mech and the heavy misses on walls; (2) the camera can sit inside a facade or behind a neon box and hide the mech; (3) the Uplink terminal is primitive stand-ins and HOLD E floats at the reticle, not on the terminal; (4) world markers still clash with Dz33's and Spooky J's dialogue box; (5) the Uplink ending is a straight cut to the receipt (no takeover beat seen); (6) a dead-end alley on the way to the Uplink with the marker pointing through buildings. Smaller: mirrored text on sign backs, receipt Kills/scrap columns, Netsight map opens too zoomed in, no op next from inside a raid (dev). Objective lines naming keys (QA F5) is left out: it conflicts with your 2026-12-02 no key names. Recommended: 1 to 4 as one fix slice now, 5 and 6 with the Uplink look work, the smaller items as a quick fix.",
       "options": [
-        "Fix 1 to 5 now, text items as a quick fix",
+        "Fix 1 to 4 now, 5 and 6 with the Uplink look, small items as a quick fix",
         "Fix only 1 and 2 now",
         "Hold, I will play it first"
       ],
       "links": [
-        "feedback/synthetic/qa/2026-12-02-qa-new-campaign-to-undercity.md",
-        "art/hardlight/playtest/2026-12-02-qa/"
+        "feedback/synthetic/qa/2026-12-06-first-light-onboarding.md",
+        "feedback/synthetic/qa/2026-12-06-undercity-uplink.md",
+        "feedback/synthetic/qa/2026-12-02-qa-new-campaign-to-undercity.md"
       ],
       "images": [
-        "art/hardlight/playtest/2026-12-02-qa/09-training-drones-behind.jpg",
-        "art/hardlight/playtest/2026-12-02-qa/15-markers-over-dialog.jpg",
-        "art/hardlight/playtest/2026-12-02-qa/25-netsight-no-zone.jpg",
-        "art/hardlight/playtest/2026-12-02-qa/07-loading-card-overflow.jpg",
-        "art/hardlight/playtest/2026-12-02-qa/12-f2-form-overlap.jpg"
+        "feedback/synthetic/qa/2026-12-06-first-light-onboarding/h5.jpg",
+        "feedback/synthetic/qa/2026-12-06-first-light-onboarding/b5b.jpg",
+        "feedback/synthetic/qa/2026-12-06-undercity-uplink/08-hold-e-prompt-not-on-terminal.jpg",
+        "feedback/synthetic/qa/2026-12-06-undercity-uplink/02-dialogue-covers-relay-marker.jpg",
+        "feedback/synthetic/qa/2026-12-06-undercity-uplink/14-receipt.jpg"
       ],
-      "from": "QA playtest thread",
-      "added": "2026-12-02",
+      "from": "QA playtest thread (resynced by the feedback thread)",
+      "added": "2026-12-07",
       "status": "open"
     },
     {

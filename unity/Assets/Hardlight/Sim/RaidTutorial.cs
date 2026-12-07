@@ -19,6 +19,7 @@ namespace Hardlight.Sim
         public const float WalkerLeash = 90f;        // HEAVY: a walker knocked or strayed this far from the mech lifts off and another drops (past the whole beat path, so a walker on its way is never lifted)
         public const float DroneDmgMul = 0.4f;       // SHOOT: the training drones' damage on top of DmgMul (a fresh pilot's first fight: kr0 2026-12-02 playtest, dead in 45 s)
         public const float DmgMul = 0.5f;            // the tutorial's State units deal half damage
+        public const float ArmorFloor = 0.3f;        // QA 2026-12-06 (F1, twice reported): a hit during the beats never takes the pilot under this share of max armour
         public const float BoxReach = RelayTune.Reach, BoxReachDy = RelayTune.ReachDy;   // HOLD E: the relay's reach (GDD-D207) ...
         public const float BoxHold = RelayTune.HoldTime;   // ... and its 2.5 s hold, kept on a let-go
         public const float EaseReach = 2f;           // the ease (45 s): the box's reach x2

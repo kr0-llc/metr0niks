@@ -429,6 +429,19 @@ namespace Hardlight.Tests
             foreach (var d in Units(r, 1)) Assert.AreEqual(normal * TutTune.DmgMul * TutTune.DroneDmgMul, d.DmgMul, 1e-4f);
         }
 
+        [Test] public void Training_NeverTakesThePilotUnderTheArmourFloor()
+        {
+            // QA 2026-12-06 (F1): a fresh pilot left SHOOT at 9 armour; a hit during the beats stops at TutTune.ArmorFloor of max
+            var r = At(TutStep.Shoot); Land(r); r.Dev.God = false;
+            var m = r.Mechs[0];
+            r.hitMech(m, m.MaxArmor * 5f, 0, m.X, m.Y, m.Z);
+            Assert.IsFalse(m.Dead);
+            Assert.AreEqual(m.MaxArmor * TutTune.ArmorFloor, m.Armor, 1e-3f);
+            r.SkipTutorial();
+            r.hitMech(m, m.MaxArmor * 5f, 0, m.X, m.Y, m.Z);
+            Assert.IsTrue(m.Dead, "past the beats a hit counts in full");
+        }
+
         [Test] public void TrainingUnits_AreNoWaveUnits_AndNeverContest()
         {
             var r = At(TutStep.Heavy); Land(r);

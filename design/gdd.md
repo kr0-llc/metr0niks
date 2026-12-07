@@ -416,7 +416,7 @@ Each pilot keeps a collection of the propaganda posters they have torn down, the
 Pods are one-use boosts that land during a wave, and every pod is a race.
 
 - Each wave (in an Uplink raid, each splice response) drops two pods at random times 1.5 to 6 s into it, on open ground 40 to 85 m ahead (in First Light and a Liberation 15 to 40 m from the zone's centre), at least 4 m from every mech. A marker and a 3 s countdown show where each lands. First Light's training drops none.
-- A mech that touches a pod takes it. Drones below half health go for pods, and an armoured enemy that walks over one takes it too (a walker that takes Field repair heals). A toast says when an enemy takes one.
+- A mech that touches a pod takes it, except a Field repair pod at full armour: it waits on the floor and the pilot is told "Armour is full: the repair pod waits for you" (a Convoy pod that would still mend a hurt truck is taken). A pod is a drum with a dome cap, green for Field repair and orange for Overclock; POD INBOUND shows when one is called, it drops from 30 m in the marker's last 0.8 s and lands with a dust ring and a thud, and its tag says what it gives in its colour (FIELD REPAIR +40%, OVERCLOCK 15 S). Drones below half health go for pods, and an armoured enemy that walks over one takes it too (a walker that takes Field repair heals). A toast says when an enemy takes one.
 - A State vault drops one more pod when it opens. Pods not yet dropped when a wave clears never drop. Pods on the floor despawn when the Extract prompt opens.
 
 | Pod | Odds | Effect |

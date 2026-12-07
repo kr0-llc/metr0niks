@@ -89,7 +89,7 @@
   "sp.convoy": "Escolta el camión hasta el final: solo avanza si estás cerca.",
   "sp.sabotage": "Coloca las cargas en los puntos vigilados del distrito.",
   "sp.liberation": "Defiende la manzana durante cinco oleadas: quédate en la zona para tomarla.",
-  "sp.firstlight": "Limpia el barrio: destruye las seis cámaras del Estado y sus drones de patrulla, y luego asegura la zona durante tres oleadas.",
+  "sp.firstlight": "Limpia el barrio: destruye las cuatro cámaras del Estado y sus drones de patrulla, y luego asegura la zona durante tres oleadas.",
   "sp.mission": "MISIÓN",
   "sp.info.uplink": "Tres relés, luego el hackeo, luego el {0}. Sin oleadas: el Estado no para de llegar.",
   "sp.info.convoy": "El camión marca el ritmo. Si lo pierdes, pierdes la misión.",

@@ -36,12 +36,12 @@ One row per goal item, in kr0's order.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-07 01:06 UTC `6be58d663` (5 commits since `238139a64`): Unity FAIL 65 classes, failed: HardlightFlagTests, HardlightTuneDataTests, HardlightSalvageTests, NetCoreTests, HardlightUnknownStopTests, NetMapSyncTests; sim PASS (37 min)
+- 2026-12-07 00:30 UTC `238139a64` (6 commits since `93ce566b3`): Unity FAIL 18 classes, failed: HardlightVaultFeelTests; sim PASS (11 min)
+- 2026-12-06 23:01 UTC `d4a1f1974` (4 commits since `5ca821a3d`): Unity FAIL 46 classes, failed: HardlightStepHoloTests; sim PASS (24 min)
+- 2026-12-06 22:04 UTC `d7e3f075f` (1 commit since `a42bd2571`): Unity PASS 2 classes; sim PASS (1 min)
 - 2026-12-06 05:13 UTC `c525eb187` (17 commits since `e8a8fc6be`): Unity PASS 41 classes; sim PASS (34 min)
 - 2026-12-06 02:46 UTC `c8b29aafb` (1 commit since `3c428e256`): Unity PASS 6 classes (6 cached); sim PASS (0 min)
-- 2026-12-06 02:19 UTC `090d1dba2` (10 commits since `2ed2aa213`): Unity PASS 12 classes; sim PASS (4 min)
-- 2026-12-06 02:10 UTC `88aff0ca5` (1 commit since `8c50e2116`): Unity PASS 5 classes; sim PASS (7 min)
-- 2026-12-06 00:13 UTC `3a505290d` (3 commits since `e40586c1d`): Unity PASS 1 classes; sim PASS (1 min)
-- 2026-12-06 00:12 UTC `e40586c1d` (1 commit since `cc10b5bc3`): Unity FAIL 34 classes, failed: HardlightFlagTests, HardlightShipCheckTests, HardlightVaultFeelTests, HardlightHudTests, HardlightMobPerfTests; sim PASS (15 min)
 <!-- maintip:end -->
 
 ## In flight
@@ -64,8 +64,10 @@ Every other claim is released. Coordination detail: [design/handoffs/2026-11-30-
 
 ## Open for kr0
 
+- **QA iteration 2026-12-06 (First Light + Undercity Uplink, main a42bd2571):** reports [first light](feedback/synthetic/qa/2026-12-06-first-light-onboarding.md), [uplink](feedback/synthetic/qa/2026-12-06-undercity-uplink.md). On main: training armour floor 30% (TutTune.ArmorFloor), four-camera copy everywhere, no vault marker in training, Uplink arrow kept under the strip. Open: HEAVY walker walks 78 m and piles on the mech (F2), camera inside facades (F3/U3), objective lines with no key names (F5, conflicts with kr0 2026-12-02 "no key names"), Trace shows no cameras (F8), the Uplink terminal is still primitive stand-ins (U2), dead-end alley on the way to the Uplink, no `op next` from inside a raid (U9).
+- **Feedback fixes 2026-12-07 (thread "Fix feedback: chase camera and Netsight visibility"):** Chase is the default camera again (report 8192f501, hl.camera.v 3); Netsight vision draws a ring and a beacon over walls on every Trace-revealed camera, vault and mob (303d30fc, view only). Not compiled in an Editor before the push (cloud thread): the main-tip gate's scoped classes (HardlightCameraViewTests, HardlightNetsightVisionTests) are the check. Desk question `q-qa-2026-12-02-undercity-playtest` resynced to main and back on the desk.
 - Undercity ads (2026-12-06): desk `q-asset-107-r2-faces` (EAT REAL FOOD, SIGNAL RESTORED, vertical UPLINK HACKED drafts; Chinese needs a native reader), ASSET-117 frames r1, 15 Krew lines in `content/text/_proposed/2026-12-06-krew-screen-lines.yaml`. City-planner questions: keep the avenue split (State west, megacorp east) as a zone key; may boards project up to 4 m above 11 m (visual plan caps 1.2 m); 9 m board bottoms on streets 30 m or narrower; wayfinding names only real on-map places with arrows; red and white State floods on the podium approach instead of sodium; State slogan on the BEER board, co-branding or not.
-- Juggernaut v5 (GDD-D268, 2026-12-05): (1) the model's **licence is unknown**; every build now carries it, so no release build until the modeler confirms it. (2) The weak point shows only on the back skull, but the sim's weak point is a timer: a hit from any side counts double while it is open. Keep it so (the skull is the cue), add a front cue, or make it a back-only rule (a GDD rule change)?
+- Juggernaut v5 (GDD-D268, 2026-12-05): (1) ~~licence unknown~~: kr0 holds it (2026-12-06), Stumoya credited in game and on the landing credits. (2) The weak point shows only on the back skull, but the sim's weak point is a timer: a hit from any side counts double while it is open. Keep it so (the skull is the cue), add a front cue, or make it a back-only rule (a GDD rule change)?
 Reconciled with the Review Desk 2026-12-02 (questions.json, marks.json, submissions).
 
 - Combat feedback, Proposed for kr0's OK (2026-12-03): GDD-D263 (spray reflected off the Juggernaut's shield hurts mobs, reports 6948eb75) and GDD-D264 (a Good heavy stuns 0.5 s, report c0d5e441). Tuning of the boss's ticks and drones is a separate build (see the thread's report).

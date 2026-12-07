@@ -748,6 +748,7 @@ namespace Hardlight.Runtime
                 case HlEv.TickBoom: if (!Hardlight.Runtime.Feel.FeelSettings.Reduced) refuseFlash = 1f; break;       // the blast flashes the heat bar
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
                 case HlEv.Extracted: if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;
+                case HlEv.PodMarker: if (Time.unscaledTime - podSaidAt > 2f) { podSaidAt = Time.unscaledTime; Toast(Feel.PodWatch.InboundLine); } break;   // GDD-D270: SailOut's POD INBOUND (one toast for a pair)
                 case HlEv.Activated: holdFlash = 1f; break;                       // the ring flashes white as the boss comes
                 case HlEv.ChargeStart: stripPop = 1f; break;
                 case HlEv.ExtractOpen: stripPop = 1f; break;
@@ -996,11 +997,11 @@ namespace Hardlight.Runtime
                 var vp = cam.WorldToViewportPoint(new Vector3(r.ExtractX, r.ExtractY + 6f, r.ExtractZ));
                 bool inView = vp.z > 0 && vp.x > 0.05f && vp.x < 0.95f && vp.y > 0.05f && vp.y < 0.95f;
                 var d = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) d = -d;
-                if (inView) extractArrow.rectTransform.anchoredPosition = new Vector2(d.x * size.x, d.y * size.y);
+                if (inView) extractArrow.rectTransform.anchoredPosition = new Vector2(d.x * size.x, Mathf.Min(d.y * size.y, ExtractHud.ArrowTop * size.y));   // QA 2026-12-06 (U1): never under the objective strip
                 else
                 {
                     if (d.sqrMagnitude < 1e-4f) d = Vector2.up;
-                    d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.40f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
+                    d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), (d.y > 0f ? ExtractHud.ArrowTop : 0.40f) * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
                     extractArrow.rectTransform.anchoredPosition = d * k;
                 }
                 { int dm = ExtractHud.WholeMetres(r, m); if (dm != extractDistShown) { extractDistShown = dm; extractDist.text = dm + " M"; } }
@@ -1146,6 +1147,9 @@ namespace Hardlight.Runtime
 
         // Co-op dev console: what the host's dev input just did, on every machine ("Host: god on, 5 walkers"). View only.
         public void HostDev(string s) => Toast(s);
+        /// GDD-D270: the line when the local mech stands on a repair pod at full armour (HlPodFx, PodWatch.WaitLine).
+        public void PodToast(string s) => Toast(s);
+        float podSaidAt = -10f;
 
         static readonly (byte bit, string name)[] DevNames = { (DevOps.God, "god"), (DevOps.Freeze, "freeze"), (DevOps.InfHeat, "infinite heat"), (DevOps.InfBandwidth, "infinite bandwidth"), (DevOps.InfAmmo, "infinite ammo"), (DevOps.TruckGod, "TRUCK GOD") };
 
@@ -1865,6 +1869,8 @@ namespace Hardlight.Runtime
     // OPENS; the boss up KILL THE JUGGERNAUT / THEN HOLD THE ZONE; the charge HOLD THE ZONE · n% / k/m IN ZONE; at 100% UPLINK READY / EXTRACT ▸ ENTER.
     public static class ExtractHud
     {
+        /// QA 2026-12-06 (U1): the Uplink arrow's highest point, a share of the canvas height above the centre, so it stays under the objective strip (top 110 px of 1080).
+        public const float ArrowTop = 0.33f;
         public const string HoldText = "HACK THE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "KILL THE " + Ui.PlayerWords.Juggernaut, DropWarden = "KILL THE " + Ui.PlayerWords.Warden,   // S4 review M3: one word for the boss action, KILL (D211)
             DropElite = "KILL THE ELITE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",

@@ -102,7 +102,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (Partner) return;
             repairA = Mathf.Max(repairA, FeelSettings.Flash(a));
-            Toast(amount > 0 ? $"Armour repaired +{amount}" : "Armour repaired");
+            Toast(amount > 0 ? $"Field repair: armour +{amount}" : "Field repair");   // GDD-D270: SailOut's words
         }
 
         // A big word under the crosshair for about a second (the Overclock pickup): slams in from large, holds, fades. Reduced effects: no slam, a plain fade.

@@ -111,15 +111,15 @@ namespace Hardlight.Tests
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(camGo); }
         }
 
-        // kr0 2026-12-01 (8b22bd88): Shoulder is the default, once for every saved choice; T steps through the views.
+        // kr0 2026-12-06 (8192f501): Chase is the default, once for every saved choice; T steps through the views.
         [Test]
-        public void TheDefault_IsShoulder_AndTStepsThroughEveryView()
+        public void TheDefault_IsChase_AndTStepsThroughEveryView()
         {
             int was = PlayerPrefs.GetInt(CameraViews.Key, -1), ver = PlayerPrefs.GetInt(CameraViews.VersionKey, -1);
             try
             {
                 PlayerPrefs.SetInt(CameraViews.Key, (int)CameraView.TopDown); PlayerPrefs.DeleteKey(CameraViews.VersionKey);
-                Assert.AreEqual((int)CameraView.Shoulder, CameraViews.Load(), "an old Top-down choice moves to Shoulder once");
+                Assert.AreEqual((int)CameraView.Chase, CameraViews.Load(), "an old Top-down choice moves to Chase once");
                 CameraViews.Save((int)CameraView.TopDown); Assert.AreEqual((int)CameraView.TopDown, CameraViews.Load(), "then the player's pick sticks");
                 Assert.AreEqual(1, CameraViews.Next(0)); Assert.AreEqual(0, CameraViews.Next(CameraViews.Names.Length - 1));
             }

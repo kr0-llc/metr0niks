@@ -8,7 +8,7 @@ The Juggernaut boss as the game draws it by default (GDD-D268, kr0 2026-12-05: n
 | Zip sha256 | `85bc5104e23f2e6bd081f85ffbe933fb715c311350a2fadb0cb946cd97a1793b` |
 | Received | 2026-12-04 (assessed the same day: https://claude.ai/artifact/TzXHqvzVu5Y7sRvGD1Ns41) |
 | Idle | `Robot_V5_clips_GLB.zip` (20 clips, packed 2026-12-04): only `Juggernaut_V3_Idle_Maya.glb` is new, sha256 `4c8e8cf4546c79858e391be6d5ba2e1c87007a456a0f7e560f0d66dc92077328`; the other 19 are byte-identical to `Robot_V5.zip`'s (checked 2026-12-05) |
-| Licence | **UNKNOWN**, pending the modeler. Do not ship a release build with it until kr0 has the licence |
+| Licence | kr0 holds it (2026-12-06). Condition: the modeler, Stumoya, is on the credits (in-game roll and the landing credits page) |
 | Built | 2026-12-05 by `build-v5.py` (Blender 5.3, headless; no script from the zip was run), rebuilt the same day with the Idle |
 | Output | `juggernaut-v5.glb`, 9.3 MB, sha256 `98f3e7b44332939bd7b7b32a5e52e207b86986c5326d363ff518f2c02811de3e` |
 
@@ -42,6 +42,6 @@ Idle check (2026-12-05): against the modeler's Idle file the body's box matches 
 - **Opening vents** (the phase glow) and the knuckle plant: none.
 - The base colour is very dark (baked shading); it needs the FLAT pass for the ink look.
 - The head has a purple tint.
-- The licence.
+- ~~The licence~~: kr0 has it (2026-12-06); Stumoya is credited.
 
 Not asked any more (GDD-D268): the bigger super-arm, removing the back skull.

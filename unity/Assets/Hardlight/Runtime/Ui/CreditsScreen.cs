@@ -25,7 +25,7 @@ namespace Hardlight.Runtime.Ui
         /// The ground behind the roll and the card: solid dark, so the map never shows through (kr0 report 7f3a5738).
         public static readonly Color Ground = new Color(0.03f, 0.03f, 0.05f, 1f);
 
-        /// The credit lines, top to bottom (kr0 2026-11-30: "kr0 / mushislove / my love mhz / dz33 / JJ", then Spooky Johnson and Y-Hat). A line starting with "#" is a head.
+        /// The credit lines, top to bottom (kr0 2026-11-30: "kr0 / mushislove / my love mhz / dz33 / JJ", then Spooky Johnson and Y-Hat; kr0 2026-12-06: Stumoya for the Juggernaut model). A line starting with "#" is a head.
         /// kr0 and Metr0niks carry the pink 0 (Brand). No asset-pack line: no licence in the repo asks for one (fonts are OFL with their
         /// licence files shipped beside them; the Downtown kit is CC0).
         public static readonly string[] Lines =
@@ -43,6 +43,9 @@ namespace Hardlight.Runtime.Ui
             "JJ",
             "Spooky Johnson",   // q-d1-polish-calls (kr0 2026-11-30): "add "Spooky Johnson" and "Y-Hat" to credits"; the shout font sets them in caps
             "Y-Hat",
+            "",
+            "#3D MODELING AND ANIMATION",
+            "Stumoya",          // kr0 2026-12-06: the Juggernaut (Robot V5) model's maker must be on the credits; spelled as the landing credits and artstation.com/stumoya
             "",
             "#THANK YOU FOR PLAYING",
         };

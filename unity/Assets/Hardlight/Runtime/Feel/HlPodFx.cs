@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Feel
     // Drop-pod markers (kr0, 2026-11-02: "more obvious where they are, and their expiration time"). Views only; reads
     // Raid.Pods and the enemy count, listens to PodGone / PodsCleared. For each pod on the floor:
     //   a 24 m inked light column (Hardlight/PodBeacon, a near pass from 22 to 28 m out plus a dim checker ghost through buildings),
-    //   at most 2 m wide, in the crew colour (cyan Field repair, pink Overclock) (quiet beacons, rec 4)
+    //   at most 2 m wide, in the pod colour (GDD-D270: green Field repair, orange Overclock) (quiet beacons, rec 4)
     //   a ground ring at the pickup radius
     //   off screen only: one edge arrow, REPAIR 70 M (HlPodHud); near arrows merge into 2 PODS · 70 M (rec 2; on screen LoopHud tags it)
     // The final wave is the one where clearing it despawns the pods (PodWatch.Expiring); with two or fewer enemies left
@@ -71,7 +71,9 @@ namespace Hardlight.Runtime.Feel
             else if (e.Type == HlEv.PodsCleared) hud.ShowLost(PodWatch.LostLine(e.A));
         }
 
-        public static Color Tint(PodType t) => t == PodType.Repair ? PInk.Cyan : PInk.Pink;
+        /// GDD-D270 (kr0 2026-12-07, ported from SailOut): Field repair green, Overclock orange (were crew cyan and pink).
+        public static Color Tint(PodType t) => t == PodType.Repair ? RepairGreen : ClockOrange;
+        public static readonly Color RepairGreen = new Color(0.35f, 1f, 0.55f), ClockOrange = new Color(1f, 0.62f, 0.2f);
 
         public void Clear()
         {
@@ -183,7 +185,16 @@ namespace Hardlight.Runtime.Feel
             string text = ShowStatusChip && shown ? PodWatch.Line(raid) : "";   // kr0 2026-12-02 (desk aa9659f4): the bottom-centre "POD n - expire at wave clear" chip is gone; the arrows and the warning stay
             hud.SetLine(text, Pulse, Warning);
             hud.Tick(dt, shown);
+
+            // GDD-D270 (ported from SailOut): standing on a repair pod at full armour says it waits, once per pod until the mech steps off
+            if (shown)   // hidden frames (pause, hud off) keep the last pod so the line does not replay
+            {
+                int waiting = PodWatch.Waiting(raid, mech);
+                if (waiting >= 0 && waiting != waitSaid) runner.Hud.PodToast(PodWatch.WaitLine);
+                waitSaid = waiting;
+            }
         }
+        int waitSaid = -1;
 
         /// The bottom-centre pod status chip (PodWatch.Line). Off since kr0's desk report aa9659f4.
         public const bool ShowStatusChip = false;
