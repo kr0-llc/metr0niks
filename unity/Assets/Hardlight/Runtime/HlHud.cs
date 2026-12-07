@@ -1234,6 +1234,7 @@ namespace Hardlight.Runtime
             float glow = Feel.OverclockFeel.HeatGlow(oc, Time.unscaledTime, Feel.FeelSettings.Reduced);
             heatGlow.enabled = glow > 0f; if (oc) heatGlow.color = new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, glow);
             if (oc && m.Over <= 0) heat.color = Color.Lerp(heat.color, Color.white, glow * 0.35f);   // the bar burns brighter: heat builds x1.5
+            if (m.Over > 0 && !m.Dead) heat.color = Color.Lerp(heat.color, Color.white, Feel.OverheatFeel.BarPulse(m.Over, Time.unscaledTime, Feel.FeelSettings.Reduced));   // kr0 report 8adc17c1: the locked bar throbs white-hot
             { var hl = HudText.HeatLabel(m.Over, oc); if (!ReferenceEquals(heatLabel.text, hl)) heatLabel.text = hl; }   // cached strings: none built per frame
             { int a = Mathf.CeilToInt(m.Armor), h = Mathf.RoundToInt(m.Heat); if (a != shownArmour) { shownArmour = a; armorNum.text = HudText.Num(a); } if (h != shownHeat) { shownHeat = h; heatNum.text = HudText.Num(h); } }
             effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced);

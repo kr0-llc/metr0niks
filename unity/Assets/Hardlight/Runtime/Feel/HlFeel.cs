@@ -411,7 +411,24 @@ namespace Hardlight.Runtime.Feel
             if (runner.Actors.Mechs.Count > Local) { var mv = runner.Actors.Mechs[Local]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
             Dressing.Follow(runner.Alpha);
             TickExtract();
+            TickOverheat();
             Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[Local].Dead);
+        }
+
+        // kr0 report 8adc17c1: a locked frame vents steam off its back for the whole lockout (OverheatFeel), every pilot's, so a partner's reads too.
+        readonly float[] ventT = new float[8];
+        void TickOverheat()
+        {
+            var raid = runner.Raid; var views = runner.Actors.Mechs;
+            for (int i = 0; i < raid.Mechs.Count && i < ventT.Length; i++)
+            {
+                var m = raid.Mechs[i];
+                if (m.Dead || runner.Paused || i >= views.Count) { ventT[i] = 0f; continue; }
+                int n = OverheatFeel.Puffs(ref ventT[i], Time.deltaTime, m.Over, raid.Rules.HeatLockout, FeelSettings.Reduced);
+                if (n <= 0) continue;
+                var at = Vector3.Lerp(views[i].Prev, views[i].Cur, runner.Alpha) + Vector3.up * OverheatFeel.VentY;
+                Bursts.Emit(Burst.Steam, at, n, Vector3.up, 1f);
+            }
         }
 
         // The extraction point's running pieces, from sim state each frame: the charge drone (on through the charge, pitch from the percent,
