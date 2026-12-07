@@ -6303,13 +6303,12 @@
       "done": false
     },
     "dec-gdd-d238": {
-      "mark": "change",
-      "note": "sync with latest work",
+      "mark": "accept",
+      "note": "",
       "keep": [],
-      "rev": "74f412fa",
-      "at": "2026-12-07T03:10:07.843Z",
-      "done": true,
-      "done_note": "Row changed to match the SailOut Foundry v2 Uplink work (Uplink only, walk-in war factory, Warden floor inside); still Proposed for kr0."
+      "rev": "b33948c1",
+      "at": "2026-12-07T06:21:01.143Z",
+      "done": false
     },
     "dec-tdd-d56": {
       "mark": "accept",
@@ -6644,8 +6643,8 @@
       "mark": "Keep all six",
       "note": "",
       "keep": [],
-      "rev": "37a4c1d1",
-      "at": "2026-12-07T05:13:49.351Z",
+      "rev": "11b16daa",
+      "at": "2026-12-07T06:21:09.342Z",
       "done": false
     },
     "q-hud-layout": {

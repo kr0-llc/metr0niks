@@ -218,7 +218,7 @@ async function fire() {
   let mcp = null; try { mcp = await window.claude.use('mcp'); } catch (e) { mcp = null; }
   if (!mcp) return 'the Claude Code Remote connector is not available here';
   try { await mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: D.routine.trigger_id }); return 'sent'; }
-  catch (e) { const c = e && e.code || 'error'; return c === 'server_not_connected' ? 'add Claude Code Remote in claude.ai Settings, Connectors' : c === 'needs_reauth' ? 'reconnect Claude Code Remote in claude.ai Settings' : c === 'not_granted' || c === 'approval_required' ? 'the connector was not allowed for this page' : 'the routine did not start (' + c + ')'; }
+  catch (e) { const c = e && e.code || 'error'; return c === 'server_not_connected' ? 'add Claude Code Remote in claude.ai Settings, Connectors' : c === 'needs_reauth' ? 'reconnect Claude Code Remote in claude.ai Settings' : c === 'not_granted' || c === 'approval_required' || c === 'consent_required' ? 'the connector was not allowed for this page (allow it in the page\'s Permissions menu)' : c === 'not_in_manifest' ? 'this page version does not declare the connector' : 'the routine did not start (' + c + (e && e.message ? ': ' + String(e.message).slice(0, 300) : '') + ')'; }
 }
 async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; } }
 async function submit() {
