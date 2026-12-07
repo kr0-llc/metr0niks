@@ -21,7 +21,7 @@ namespace Hardlight.Runtime
         public bool NetsightHeld => NetsightOpen;            // the older name
         public void CloseNetsight() { NetsightOpen = false; VisionOn = false; Armed = 0; }
         public void OpenNetsight() { NetsightOpen = true; VisionOn = false; Armed = 0; }   // dev tools: the same as M
-        /// GDD-D267: Netsight vision, Tab toggles it. The mouse looks around as in the street (kr0 2026-12-05) until a key 1 to 3 arms that hand
+        /// GDD-D267: Netsight vision, Tab toggles it (a key 1 to 3 or R also turns it on, QuickSlot). The mouse looks around as in the street (kr0 2026-12-05) until a key 1 to 3 arms that hand
         /// slot: then the crosshair becomes a free placement cursor whose ground point (VisionCursor, on a HlTune.VisionGrid grid, VisionNear to
         /// VisionFar from the mech) is where the power lands. A left click or the same key again casts it, the right button or Tab cancels, and the
         /// mouse looks again. The map and vision never show together: opening one shuts the other.
@@ -38,6 +38,21 @@ namespace Hardlight.Runtime
             if (Armed == s) { slot = s; Armed = 0; return; }
             if (Armed == 0) ResetVisionCursor();
             Armed = s;
+        }
+        /// kr0 report aad459ca (2026-12-07): "when a power like 1 or 2 or R are pressed, activate netsight vision so players can quickly cast".
+        /// A key 1 to 3 outside vision turns vision on and arms that slot (the same key again casts it, as in vision). Not with the map open,
+        /// and not while a script hides the powers (First Light's scout).
+        public void QuickSlot(byte s, bool powersHidden = false)
+        {
+            if (s == 0 || NetsightOpen) return;
+            if (!VisionOn) { if (powersHidden) return; OpenVision(); }
+            PressSlot(s);
+        }
+        /// R: Trace, any time; outside vision it also turns vision on so what Trace reveals shows at once (kr0 report aad459ca). The map stays the map.
+        public void QuickTrace(bool powersHidden = false)
+        {
+            slot = HlTune.PingSlot;
+            if (!VisionOn && !NetsightOpen && !powersHidden) OpenVision();
         }
         /// A left click while placing casts the armed power at the cursor; the right button drops it. Both give the mouse back to the look.
         public void PlaceArmed() { if (Placing) slot = Armed; Armed = 0; }
@@ -237,16 +252,15 @@ namespace Hardlight.Runtime
                 if (k.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
                 if (Hit(k, Act.Dash) || k.rightShiftKey.wasPressedThisFrame) latched |= PilotInput.Dash;
                 if (Hit(k, Act.Jet)) latched |= PilotInput.Jet;
-                if (Hit(k, Act.Ping)) slot = HlTune.PingSlot;   // R: Trace, any time
+                bool hidden = raidForCursor != null && raidForCursor.FlPowersHidden;
+                if (Hit(k, Act.Ping)) QuickTrace(hidden);   // R: Trace, any time (and vision on, kr0 report aad459ca)
                 if (Hit(k, Act.Ability)) latched |= PilotInput.Ability;   // the shoulder active (siege mortar, Cryo flash-vent): nothing read Q before QA fix round 1
                 // the Extract prompt at 100%: Enter extracts (GDD-D102: F no longer does anything here; Overtime is gone)
                 if (Hit(k, Act.Extract) || k.numpadEnterKey.wasPressedThisFrame) latched |= PilotInput.Extract;
-                if (VisionOn)
-                {   // the hand: 1 to 3 arm a power for placement (the mouse becomes the cursor); the same key again casts it
-                    if (Hit(k, Act.Slot1)) PressSlot(1);
-                    if (Hit(k, Act.Slot2)) PressSlot(2);
-                    if (Hit(k, Act.Slot3)) PressSlot(3);
-                }
+                // the hand: 1 to 3 arm a power for placement (the mouse becomes the cursor), turning vision on first if it is off; the same key again casts it
+                if (Hit(k, Act.Slot1)) QuickSlot(1, hidden);
+                if (Hit(k, Act.Slot2)) QuickSlot(2, hidden);
+                if (Hit(k, Act.Slot3)) QuickSlot(3, hidden);
             }
             if (m != null && m.rightButton.wasPressedThisFrame && !placeClick) latched |= PilotInput.Heavy;
             if (m != null && m.middleButton.wasPressedThisFrame && raidForCursor != null
