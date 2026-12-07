@@ -188,6 +188,10 @@ namespace Hardlight.Runtime.Feel
                         if (!partner && cue.HitStop > 0) HitStop(cue.HitStop, Nearest(raid, at, 9f));
                         break;
                     }
+                case HlEv.UplinkSecure:                                              // the boss is down: dust ring at the terminal and a short cyan edge flash (no hit-stop)
+                    Bursts.Floor(e.Y); Bursts.Emit(cue.Burst, at, cue.Count, Vector3.zero, 2.5f);
+                    Hud.Tint(Hardlight.InkKit.Ink.Cyan, cue.Flash);
+                    break;
                 case HlEv.Heavy:
                     Bursts.Floor(MechY(raid, e.A));
                     Bursts.Emit(cue.Burst, at, cue.Count, Aim(raid, e.A), 1.2f);
@@ -328,7 +332,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return new Vector3(e.X, e.Y, e.Z);   // kr0 2026-11-18: the take-off, the landing, the fire
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return new Vector3(e.X, e.Y, e.Z);   // GDD-D111: the drone, the aim ring, the release, the burst
                 case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);
-                case HlEv.BusterBlast: case HlEv.BossBlockTell: case HlEv.BossBlockUp: case HlEv.ZoneGrown: return new Vector3(e.X, e.Y, e.Z);   // juice run 2026-12-07: the blast point, the Juggernaut, the zone's centre (not the pilot's feet)
+                case HlEv.UplinkSecure: case HlEv.SurgeSlam: case HlEv.SpearThrow: case HlEv.BossBlockDrop: case HlEv.LibSegment: case HlEv.BusterBlast: case HlEv.BossBlockTell: case HlEv.BossBlockUp: case HlEv.ZoneGrown: return new Vector3(e.X, e.Y, e.Z);   // juice run 2026-12-07: the blast point, the Juggernaut, the zone's centre (not the pilot's feet)
                 case HlEv.WardenBarrage:                                            // the stacks fire: the sound is at the Warden, not at the line it aims at
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.Y + Hardlight.Sim.HlWarden.Height, en.Z);
                     return new Vector3(e.X, e.Y, e.Z);
@@ -425,8 +429,25 @@ namespace Hardlight.Runtime.Feel
             if (runner.Actors.Mechs.Count > Local) { var mv = runner.Actors.Mechs[Local]; Dressing.Tick(Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha)); }
             Dressing.Follow(runner.Alpha);
             TickExtract();
+            TickCountdown();
             TickOverheat();
             Hud.Tick(TorsoScreen(), runner.Raid.State == RaidState.Playing && !runner.Paused && !runner.Raid.Mechs[Local].Dead);
+        }
+
+        // GDD-D265: the shared extract countdown, one heavier beat per whole second (4..1; the event itself is the 5). Read from sim state, so a pause or a reload stays right.
+        int countdownLast;
+        void TickCountdown()
+        {
+            var raid = runner.Raid;
+            if (raid.Phase != ExtractPhase.Secure || raid.ExtractLingerAt < 0) { countdownLast = 0; return; }
+            if (countdownLast == 0) countdownLast = ExtractCues.CountdownSeconds;
+            int n = ExtractCues.TickerBeat(raid.ExtractLingerLeft, countdownLast);
+            if (n == 0) return;
+            countdownLast = n;
+            var c = ExtractCues.Beat(n);
+            Audio.Play(c.Sound, c.Volume, c.Pitch, null);
+            CameraFx.Shake.Add(c.Trauma);
+            if (c.Punch != 0f) CameraFx.Punch(c.Punch);
         }
 
         // kr0 report 8adc17c1: a locked frame vents steam off its back for the whole lockout (OverheatFeel), every pilot's, so a partner's reads too.

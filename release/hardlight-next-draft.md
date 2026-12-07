@@ -18,26 +18,33 @@ Prep only. Nothing goes to itch or the web until kr0 says "cut release". Base: m
 
 **Screens.** The ? stops deal their choices as a row of big cards, with Repair as a card. Locked districts on the city map show their card, and the cards read like dossiers. The Collection blurs what you have not found yet; click a monster for its details.
 
-**Settings.** Chase is the default camera again (T still switches). Display has a Shader list with look profiles (Standard, Bold comic, Noir rain) and three slots to save your own, plus a colour-vision setting.
+**A bolder look.** The game now starts in a bold flat-shaded comic look. Press Y to cycle the looks, or pick one in Settings > Display, which also has look profiles (Standard, Bold comic, Noir rain), three slots to save your own and a colour-vision setting. Chase is the default camera again (T still switches).
 
-**First Light.** Patrol walkers start well away from your drop, training never takes your armour below 30%, and the hunt counts four cameras.
+**First Light.** Patrol walkers start well away from your drop, training never takes your armour below 30%, the hunt counts four cameras, the jet-and-dash lesson asks for an air dash, and wave 3 comes as three spaced packs with half the drones.
+
+**The Elite.** The Riot Captain is a little bigger, with thicker arms that no longer flail.
+
+**Bell-E, coming soon.** A new frame waits in the garage: click its card to see it stand in the bay. You can't fit it yet.
+
+**Small things.** The Uplink's field no longer shows before you activate it. A click or a hold rolls the credits four times faster.
 
 **Co-op:** this build does not connect with older builds. Both players need the latest download.
 
-_To add if they land before the cut:_ Flat Bold as the default look (Shift+T switches looks), field repair robots, cover on the boss arenas, long legs and First Light's square, Bell-E as a coming-soon frame.
+_To add when it lands (the cut waits for it, kr0 2026-12-07 21:33Z):_ **Field repair robots** (wording to check against the build): broken droids lie around the district; hold E for 2 s to fix one, then tap E to send it to your mech. A repair droid restores 40% armour, a hack droid gives Overclock. Watch out: badly damaged State drones steal working droids. _Left out on purpose:_ the Undercity cover fixes (on a branch until kr0 plays them).
 
 ## Release checklist
 
-Status 2026-12-07 19:00Z. ✓ done, ✗ blocks, ○ at cut time.
+Status 2026-12-07 21:45Z. ✓ done, ✗ blocks, ○ at cut time.
 
 | # | Item | State |
 | --- | --- | --- |
-| 1 | Main-tip gate green | ✓ HardlightTipCardTests and HardlightDaoGreetingTests fixed and green in Unity (release thread, 2026-12-07) |
+| 1 | Main-tip gate green | ✗ reds since 19:00Z: HardlightGarageViewTests (frame strip, Bell-E), HardlightHoloAdsTests, HardlightUndercityAdScreensTests (3), InkLookTests (look default); two runs gave no results (runner exit 6). Re-running on the latest main |
 | 2 | `HardlightMobPerfTests.ASniperIsFourteenBakedMeshes` (line renderers) | ✓ fixed in `be9982aba` (expects 3) |
 | 3 | Neon Ad Kit: may the baked, pack-derived kit ship inside builds? | ✓ yes (kr0 2026-12-07 18:54Z); raw packs stay out of git |
-| 4 | Neon Ad Kit baked in the main checkout (`npm run packs:link` done there; Hardlight > Build > Bake Neon Ad Kit not yet: `Resources/NeonAds/NeonAdKit.asset` missing). Without it the build preflight fails | ✗ at cut, needs an Editor slot in `~/Developer/Metr0niks` (that checkout is 9 behind with a local `manifest.json` change) |
+| 4 | Neon Ad Kit baked in the main checkout | ✓ `Resources/NeonAds/NeonAdKit.asset` baked 2026-12-07 06:59 local; no kit code changed since. build-packs copies it into the build worktree |
 | 5 | Juggernaut V5 licence | ✓ kr0 holds it (2026-12-06); Stumoya in the credits |
-| 6 | In-flight threads landed or left out on purpose | ○ Flat Bold default, field repair robots, level critique fixes (protocol 145), Bell-E coming soon, feedback triage |
+| 6 | In-flight work | ○ field repair robots (the cut waits for them, kr0 21:33Z). Landed: Flat Kit Bold default with Y (GDD-D276, D279), Bell-E coming soon (GDD-D277), Elite rework, First Light wave 3 and air dash (protocol 146). Out on purpose: Undercity cover fixes (branch, kr0 to play) |
+| 6b | Flat Kit linked in the build worktree (Bold is the default look) | ○ check at build: `npm run packs:link` covers FlatKit |
 | 7 | Preflight on the release commit, tick-3600 hash pin re-recorded (last pin `537efb528`, protocol 136; main is at 144+) | ○ at cut |
 | 8 | Load time: drop-in freeze about 5 s (kr0 accepted on Dec 3); READ ME still warns of 20 s | ○ measure on the preflight, keep or trim the warning |
 | 9 | Co-op smoke `smoke.sh --lan --chaos` on the release commit | ○ at cut |

@@ -32,6 +32,7 @@ namespace Hardlight.Sim
         public byte PrevPower;
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
+        public bool Running, RunOn;                       // GDD-D283: Running = this Shift hold began with a dash (cleared on release, overheat, a shove); RunOn = running this tick (grounded, moving, out of the burst): adds heat, stops the drain
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter(), RulesProfile.Default);   // what its loadout gives (M2)
         public Loadout Loadout = Loadout.Starter();
@@ -319,8 +320,8 @@ namespace Hardlight.Sim
 
         void updatePlayer(Mech p, float dt, PilotInput inp)
         {
-            if (p.Dead) { p.InMap = p.InVision = false; return; }   // GDD-D267: a dead or rebooting pilot has no Netsight view open
-            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; p.InMap = p.InVision = false; return; }   // GDD-D240: rebooting
+            if (p.Dead) { p.InMap = p.InVision = false; p.Running = p.RunOn = false; return; }   // GDD-D267: a dead or rebooting pilot has no Netsight view open (GDD-D283: nor a run)
+            if ((p.RelinkT > 0 || p.RelinkGuardT > 0) && relinkTick(p, dt)) { p.Prev = inp.Buttons; p.InMap = p.InVision = false; p.Running = p.RunOn = false; return; }   // GDD-D240: rebooting
             byte pressed = (byte)(inp.Buttons & ~p.Prev);
             p.Prev = inp.Buttons;
             if (p.Overclock > 0)
@@ -359,7 +360,7 @@ namespace Hardlight.Sim
                 p.Over -= dt; p.Heat = Heat.DrainedWhileLocked(Rules, p.Heat, dt);
                 if (p.Over <= 0) { p.Over = 0; Emit(HlEv.Cooled, p.Idx); }
             }
-            else p.Heat = Heat.Drained(Rules, p.Heat, p.Stats.Drain, HeatWaveOn, dt);
+            else if (!p.RunOn) p.Heat = Heat.Drained(Rules, p.Heat, p.Stats.Drain, HeatWaveOn, dt);   // GDD-D283: no drain while running
             updateItems(p, dt, (pressed & PilotInput.Ability) != 0);
             p.Cool -= dt;
             p.Firing = inp.Has(PilotInput.Fire) && p.Over <= 0;
@@ -379,6 +380,8 @@ namespace Hardlight.Sim
             float ix = inp.MoveXf, iz = inp.MoveZf, il = (float)Math.Sqrt(ix * ix + iz * iz);
             if (il > 1) { ix /= il; iz /= il; il = 1; }
             float top = MechSpeed * p.Stats.TopSpeedMul * Rules.OverclockMove(p.Overclock, Rules.OverclockTime);   // kr0 2026-12-02: Overclock move bonus
+            if (!inp.Has(PilotInput.Dash) || p.Over > 0 || p.ShoveT > 0 || p.Stats.NoDash) p.Running = false;   // GDD-D283: let go, overheat or a shove ends the run
+            p.RunOn = p.Running && p.Grounded && p.DashT <= 0 && il > 0.01f;
             bool shoving = p.ShoveT > 0;   // GDD-D142: a spear shove that meets a wall this tick slams (spearWallSlam)
             if (p.ShoveT > 0) { p.ShoveT -= dt; p.Vx = p.ShoveX; p.Vz = p.ShoveZ; }
             else if (p.DashT > 0)
@@ -388,6 +391,7 @@ namespace Hardlight.Sim
             }
             else
             {
+                if (p.RunOn) top = RunSpeed(p);   // GDD-D283: fast at low heat, slower as it climbs
                 float sp0 = p.Speed;   // out of a dash or a shove: back to top speed at once (sim.js moveMech)
                 if (sp0 > top && p.Grounded) { p.Vx *= top / sp0; p.Vz *= top / sp0; }
                 float acc = top / Move.MechAccelTime * (il > 0.01f ? 1f : 1.6f) * (p.Grounded ? 1f : 0.35f);
@@ -402,6 +406,7 @@ namespace Hardlight.Sim
                 if (airDash) p.AirDashReady = false;
                 float dx = il > 0.01f ? ix / il : DetMath.Sin(p.Leg), dz = il > 0.01f ? iz / il : DetMath.Cos(p.Leg);
                 p.Vx = dx * Move.DashSpeed; p.Vz = dz * Move.DashSpeed; p.DashT = Move.DashTime; p.DashCd = p.Stats.DashCooldown;
+                p.Running = true; p.RunOn = false;   // GDD-D283: keep holding to run once the burst ends (on the ground; an air dash runs on landing)
                 addHeat(p, Move.DashHeat * p.Stats.DashHeatMul);
                 Emit(HlEv.Dash, p.Idx, airDash ? 1 : 0, p.X, p.Y, p.Z);
                 shakeTicks(p, 0, Grade.None);   // a dash flings the ticks off
@@ -413,6 +418,7 @@ namespace Hardlight.Sim
             }
             else if ((pressed & PilotInput.Dash) != 0 && p.Stats.NoDash && p.DashCue <= 0) { p.DashCue = 0.5f; Emit(HlEv.DashDenied, p.Idx, 4, p.X, p.Y, p.Z); }   // siege treads: no dash at all (says so)
             p.DashCue -= dt;
+            if (p.RunOn) addHeat(p, Move.RunHeat * p.Stats.DashHeatMul * dt);   // GDD-D283: the run's cost (an overheat ends it next tick)
             p.JetCd = Math.Max(0, p.JetCd - dt);
             if (p.Grounded) p.JetReady = true;
             if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCd <= 0 && p.Over <= 0 && p.JetReady)
@@ -442,6 +448,14 @@ namespace Hardlight.Sim
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
             if (sp > 0.3f) p.Leg = AngTo(p.Leg, DetMath.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
+        }
+
+        // GDD-D283: the run's top speed, RunTop at heat 0 falling to RunFloor at 100, times the legs' speed and the Overclock move bonus.
+        // Front-loaded (game-feel 2026-12-07): the first heat costs the most speed, so the slowdown reads early. c = (1 - heat/100)^1.5.
+        internal float RunSpeed(Mech p)
+        {
+            float c = 1f - Math.Min(1f, Math.Max(0f, p.Heat / 100f)); c *= (float)Math.Sqrt(c);
+            return (Move.RunFloor + (Move.RunTop - Move.RunFloor) * c) * p.Stats.TopSpeedMul * Rules.OverclockMove(p.Overclock, Rules.OverclockTime);
         }
 
         void addHeat(Mech p, float h)
@@ -1237,7 +1251,7 @@ namespace Hardlight.Sim
             {
                 h.F(p.X); h.F(p.Y); h.F(p.Z); h.F(p.Vx); h.F(p.Vz); h.F(p.Vy); h.B(p.Grounded); h.B(p.Dead); h.F(p.Leg); h.F(p.Aim);
                 h.F(p.AimX); h.F(p.AimY); h.F(p.AimZ); h.F(p.Armor); h.F(p.MaxArmor); h.F(p.Heat); h.F(p.Over); h.F(p.Cool);
-                h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
+                h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); if (p.Running || p.RunOn) { h.U(0x2A79); h.B(p.Running); h.B(p.RunOn); }   /* GDD-D283: hashed only while set */ h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
                 h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.InVision); h.B(p.NetOut); h.F(p.BwWait); h.U(p.PrevPower);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);

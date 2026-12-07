@@ -229,7 +229,7 @@ namespace Hardlight.Gen.Tests
             }
         }
 
-        // The point is the Route's end, has the Extract mark, and its zone is 55 m (GDD-D122, kr0 2026-11-16; 45 from 2026-11-14, 30, 16 and 12 before).
+        // The point is the Route's end, has the Extract mark, and its zone is 70 m (GDD-D282, kr0 2026-12-07; 55 from 2026-11-16, 45, 30, 16 and 12 before).
         [Test]
         public void TheExtractionPointIsTheRoutesEnd()
         {
@@ -238,19 +238,20 @@ namespace Hardlight.Gen.Tests
                 var lv = RaidGen.Generate(seed); var end = lv.Route[lv.Route.Length - 1];
                 CollectionAssert.AreEqual(end, lv.Extract, $"seed {seed}");
                 Assert.AreEqual(RaidGen.ExtractR, lv.ExtractR);
-                Assert.AreEqual(55, lv.ExtractR, "GDD-D122: the zone is 55 m");
+                Assert.AreEqual(70, lv.ExtractR, "GDD-D282: the zone is 70 m");
                 Assert.IsTrue(lv.Marks.Exists(m => m.Kind == MarkKind.Extract && m.X == end[0] && m.Z == end[2]), $"seed {seed}");
             }
         }
 
-        // The full zone's floor is clear: nothing stands on the podium floor inside the 55 m ring (10 m of air above it), and only the terminal's
+        // The fight floor is clear: nothing stands on the podium floor within 55 m of the terminal (10 m of air above it; the clear disc is 63 m, and since
+        // GDD-D282 the 70 m zone's rim reaches into the edge band's breakables on purpose), and only the terminal's
         // small pad is painted (GDD-D103: the zone grows out of the terminal, no fixed ring).
         [Test]
         public void TheExtractionZoneHasAClearFloorAndAPaintedTerminalPad()
         {
             foreach (int seed in Seeds)
             {
-                var lv = RaidGen.Generate(seed); var g = lv.Grid; int cx = lv.Extract[0], cy = lv.Extract[1], cz = lv.Extract[2], r = lv.ExtractR, painted = 0;
+                var lv = RaidGen.Generate(seed); var g = lv.Grid; int cx = lv.Extract[0], cy = lv.Extract[1], cz = lv.Extract[2], r = RaidGen.ClearR - 8, painted = 0;
                 for (int z = cz - r; z < cz + r; z++)
                     for (int x = cx - r; x < cx + r; x++)
                     {
@@ -296,12 +297,12 @@ namespace Hardlight.Gen.Tests
         static bool InProp(RaidLevel lv, int x, int z) { foreach (var p in lv.Props) if (InBox(x, z, p.X, p.Z, p.W, p.D)) return true; return false; }
         static float Deg(int[] a, int[] b) => (float)(System.Math.Acos(System.Math.Max(-1, System.Math.Min(1, ((double)a[0] * b[0] + (double)a[1] * b[1]) / System.Math.Sqrt(((double)a[0] * a[0] + (double)a[1] * a[1]) * ((double)b[0] * b[0] + (double)b[1] * b[1]))))) * 180 / System.Math.PI);
 
-        // (1) The zone is 55 m on every seed, and the terminal stands at L - 96, centred in z (plus or minus 8), 80% of L or more from the insertion.
+        // (1) The zone is 70 m on every seed (GDD-D282), and the terminal stands at L - 96, centred in z (plus or minus 8), 80% of L or more from the insertion.
         [Test]
-        public void Uplink_TheZoneIs55mAndTheTerminalIsFarAndCentred() { for (int s = 1; s <= UplinkSeeds; s++) CheckTerminal(RaidGen.Generate(s), s); }
+        public void Uplink_TheZoneIs70mAndTheTerminalIsFarAndCentred() { for (int s = 1; s <= UplinkSeeds; s++) CheckTerminal(RaidGen.Generate(s), s); }
         static void CheckTerminal(RaidLevel lv, int seed)
         {
-            Assert.AreEqual(55, lv.ExtractR, $"seed {seed}: no fallback fires at L 480");
+            Assert.AreEqual(70, lv.ExtractR, $"seed {seed}: no fallback fires on the Undercity");
             Assert.AreEqual(RaidGen.L - 96, lv.Extract[0], $"seed {seed}");
             Assert.That(lv.Extract[2], Is.InRange(RaidGen.D / 2 - 8, RaidGen.D / 2 + 8), $"seed {seed}");
             Assert.GreaterOrEqual(DistT(lv, lv.Route[0][0], lv.Route[0][2]), 0.8f * RaidGen.L, $"seed {seed}");
