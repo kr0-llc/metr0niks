@@ -14,7 +14,7 @@ Working rules (kr0): ship first (small commits to main after the slice's one rev
 
 - **On itch:** `20261203-0019-537efb528` (windows, linux, mac universal unsigned), pushed 2026-12-03 on kr0's go; notes [release/hardlight-2026-12-03-notes.md](release/hardlight-2026-12-03-notes.md). **On the web:** the same commit as `2026-12-02.537efb528` on https://metr0niks.web.app, deployed 2026-12-03 00:52Z on kr0's "deploy web" (121 MB first load; smoke test as guest up to the First Light raid; browser co-op untested). Web deploys by hand on kr0's go only (`npm run web:deploy`).
 - **On main since that build (not released, protocols 137 to 144, about 375 commits):** Netsight redesign (map M, vision Tab, time Bandwidth, Trace 80 m, GDD-D267), HUD layout A (GDD-D272), Juggernaut Robot V5 (GDD-D268), the quiet Uplink ending (GDD-D265), Good heavy stun (D264), ricochet spread (D263), hazards 3 hits in 3 s, SailOut pods in Hardlight (D270), Undercity ads takeover, neon frames and wayfinding (D269), stop-screen card row, city map dossier cards, look profiles, Chase default, QA and feedback fixes. Player notes and the checklist: [release/hardlight-next-draft.md](release/hardlight-next-draft.md) (thread "Prepare the next release", kr0 2026-12-07: prep only, no upload until "cut release").
-- **Before the next cut:** see the checklist in the draft. Blocks: HardlightTipCardTests red on the gate; the Neon Ad Kit bake in the main checkout (kr0 said it may ship, 2026-12-07); the in-flight threads (Flat Bold default, field repair robots, level critique fixes, Bell-E coming soon). At cut: preflight and hash pin re-record (pin at 537efb528, protocol 136), co-op smoke.
+- **Before the next cut:** see the checklist in the draft. Blocks: the Neon Ad Kit bake in the main checkout (kr0 said it may ship, 2026-12-07); the in-flight threads (Flat Bold default, field repair robots, level critique fixes, Bell-E coming soon). At cut: preflight and hash pin re-record (pin at 537efb528, protocol 136), co-op smoke.
 
 ## Next for the crew
 
@@ -108,7 +108,7 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 ## Known issues
 
 - **Protocol pins drift** (2026-12-07): 8 tests pin `AreEqual(N, HlBuild.Protocol)` and each bump updated only its own, which made 6 of the gate's reds (fixed to 143 in `be9982aba`). On any bump, `grep -rn "HlBuild.Protocol" unity/Assets/Hardlight/Tests` and move every pin.
-- **Main-tip gate:** HardlightTipCardTests red since `cf09d186b` (the Krew once-per-device comms lines share the tips' seen store; the release thread's test fix counts tip ids only). The `095569b83` reds are gone from later gate runs.
+- **Main-tip gate:** HardlightTipCardTests and HardlightDaoGreetingTests fixed 2026-12-07 (tip ids only; Dao's First Light line under 100 characters), both green in Unity.
 - `HardlightCoopTests.FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget` about 4.5x over budget (moved to Nightly): a sim cost regression in the co-op catch-up path; profile which system grew.
 - Co-op rejoin after a guest crash: fix on main (91e0e1131, ghost allowance and Retry on RoomFull), not yet confirmed by the `smoke.sh --lan --chaos` run.
 - Drop-in freeze about 5 s on the preflight (kr0 accepted it for the Dec 3 release; [notes](release/hardlight-2026-12-03-notes.md)); re-measure on the next cut.
