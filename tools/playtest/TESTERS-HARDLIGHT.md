@@ -61,6 +61,7 @@ screen while the district builds. It has not crashed. Just wait.
   Q ............... shoulder part, if fitted
   E (hold) ........ at the Uplink after the boss falls: extract
   T ............... switch camera view (Chase is the default)
+  Y ............... change the look (Bold comic is the default)
   F2 .............. send kr0 a bug report or a note
   Esc ............. pause / settings      H ..... hide tips
 Change any key in SETTINGS.
