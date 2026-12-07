@@ -74,6 +74,7 @@ namespace Hardlight.Tests
             // ads takeover slice 2, 7a (2026-12-06): the hand-placed sites (ext.ads) and the wayfinding plates under the deck
             ("a10-street-301", Lens.Shoulder, new Vector3(150f, 1f, 311f), 90f, default, 0f, 0f),   // the z 301 street, west of the avenue: walls, masts and a corner down its length
             ("a11-x-junction-corner", Lens.Shoulder, new Vector3(450f, 1f, 150f), 0f, default, 0f, 0f),   // x 440 coming into the z 195 crossing: its corner wraps and the plaza wall
+            ("a12-x440-relay-east", Lens.Free, new Vector3(452f, 1f, 326f), 144f, new Vector3(452f, 6f, 326f), 12f, 70f),   // slice 3a: the megablocks relay looking north-east, the UPLINK plate on the block's south face and the cue's chevrons east along the z 301 street
             ("c9-under-deck-signs", Lens.Eye, new Vector3(337f, 1f, 130f), 14f, new Vector3(337f, 4.55f, 138f), 2f, 60f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };
 
@@ -294,7 +295,7 @@ namespace Hardlight.Tests
 
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
-        {
+        { AudioListener.volume = 0f;   // kr0: every run silent
             var outDir = System.Environment.GetEnvironmentVariable("UCCR_OUT");
             if (string.IsNullOrEmpty(outDir)) outDir = FirstLine(TempFile("uccr-out.txt"));
             Assert.IsNotEmpty(outDir);

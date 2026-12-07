@@ -27,7 +27,7 @@ namespace Hardlight.Runtime.Dressing
         /// The plate's body, top down: the Chinese line takes 40 percent, the English line 26, the arrow 34 (slice 3a: every plate carries an arrow).
         public const float ZhShare = 0.40f, EnShare = 0.26f, ArrowShare = 0.34f;
         /// The route cue's chevrons: one every CueStep metres, CueDepth long, CueHalf wide each side, CueThick thick, a hair over the floor.
-        public const float CueStep = 6f, CueDepth = 1.5f, CueHalf = 1.7f, CueThick = 0.7f, CueLift = 0.05f;
+        public const float CueStep = 7f, CueDepth = 2.6f, CueHalf = 2.6f, CueThick = 0.9f, CueLift = 0.05f;
 
         public District Built { get; private set; }
         public int Draws { get; private set; }

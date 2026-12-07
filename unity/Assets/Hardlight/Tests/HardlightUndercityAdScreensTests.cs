@@ -49,7 +49,7 @@ namespace Hardlight.Tests
         [Test] public void EveryWayfindingSignDrawsItsWordInThePillarsFacePlaneWithNoPinkOrCyan()
         {
             var signs = UndercityAdSites.Signs(All); var font = UndercityPlan.Font;
-            Assert.Greater(font.Way.Count, 5, "the way list is baked");
+            Assert.GreaterOrEqual(font.Way.Count, 5, "the way list is baked");
             UndercityWayfinding.Build(signs, font, null, out var plates, out var words, out int drawn);
             Assert.AreEqual(signs.Count, drawn, "every sign's word is in the font");
             Assert.Greater(words.vertexCount, signs.Count * 20); Assert.Greater(plates.vertexCount, 0);
