@@ -249,7 +249,7 @@ namespace Hardlight.Tests
         {
             var r = At(TutStep.Heavy); Land(r);
             int was = r.TutWalkerId;
-            r.DevTeleport(r.Mechs[0], r.TutWalkerX - TutTune.WalkerLeash - 10f, r.TutWalkerZ); Step(r, default);
+            var w = Walker(r); var m = r.Mechs[0]; w.X = m.X + TutTune.WalkerLeash + 10f; w.Z = m.Z; Step(r, default);   // QA F2: the walker may drop near the pilot, so move it out instead
             Assert.AreNotEqual(was, r.TutWalkerId);
         }
 
@@ -440,6 +440,33 @@ namespace Hardlight.Tests
             r.SkipTutorial();
             r.hitMech(m, m.MaxArmor * 5f, 0, m.X, m.Y, m.Z);
             Assert.IsTrue(m.Dead, "past the beats a hit counts in full");
+        }
+
+        [Test] public void Heavy_AFarPilot_GetsTheWalkerNearby()
+        {
+            // QA 2026-12-06 (F2): a pilot who kited the drones 78 m off waited ~35 s for the walker; past WalkerNear it drops WalkerDrop from the pilot
+            var r = At(TutStep.Shoot);
+            r.DevTeleport(r.Mechs[0], r.TutWalkerX - 70f, r.TutWalkerZ); Step(r, default);
+            r.DevTutorialBeat((int)TutStep.Heavy); r.Events.Clear();
+            var w = Walker(r); var m = r.Mechs[0];
+            Assert.IsNotNull(w);
+            float d = (float)Math.Sqrt((w.X - m.X) * (w.X - m.X) + (w.Z - m.Z) * (w.Z - m.Z));
+            Assert.Less(d, TutTune.WalkerNear, "the walker drops near a far pilot, not at its far mark");
+        }
+
+        [Test] public void Heavy_TheCalmWalker_StandsInTheRing_NotOnTheMech()
+        {
+            // QA 2026-12-06 (F2): the training walker ended 4 m from the mech and hid it; it stops at TutTune.WalkerStand
+            var r = At(TutStep.Heavy); Land(r);
+            float min = float.MaxValue;
+            for (int i = 0; i < 25 * Hz; i++)
+            {
+                Step(r, default);
+                var w = Walker(r); var m = r.Mechs[0]; if (w == null) continue;
+                min = Math.Min(min, (float)Math.Sqrt((w.X - m.X) * (w.X - m.X) + (w.Z - m.Z) * (w.Z - m.Z)));
+            }
+            Assert.Greater(min, TutTune.WalkerStand - 1f);
+            Assert.Less(min, TutTune.RingR, "close enough that a heavy from where the pilot stands reaches it");
         }
 
         [Test] public void TrainingUnits_AreNoWaveUnits_AndNeverContest()
