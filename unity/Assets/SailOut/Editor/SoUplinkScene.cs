@@ -75,14 +75,14 @@ namespace SailOut.EditorTools
         }
 
         // U-1: the Juggernaut prefab (Hardlight's r12 body baked by SoJuggernautModel.Build), built on first use.
-        static GameObject BossPrefab()
+        public static GameObject BossPrefab()
         {
             var p = AssetDatabase.LoadAssetAtPath<GameObject>(SoJuggernautModel.PrefabPath);
             if (!p) { Debug.Log(SoJuggernautModel.Build()); p = AssetDatabase.LoadAssetAtPath<GameObject>(SoJuggernautModel.PrefabPath); }
             return p;
         }
 
-        static void NoDummies()
+        public static void NoDummies()
         {
             foreach (var b in Object.FindObjectsByType<SoBellE>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { b.Dummies = false; EditorUtility.SetDirty(b); }
             foreach (var t in Object.FindObjectsByType<SoTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (t.name == "Target") Object.DestroyImmediate(t.gameObject);

@@ -392,6 +392,36 @@ namespace Hardlight.Tests
             finally { Hardlight.Runtime.Diag.DiagSettings.Overlay = overlay; Hardlight.Runtime.Diag.DiagSettings.Log = log; }
         }
 
+        // kr0 2026-12-06: a Shader dropdown on the DISPLAY page with every look (the Flat Kit look once per style); FLAT stays the default.
+        [Test]
+        public void TheShaderDropdown_DefaultsToFlat_ListsEveryLook_AndSavesThePick()
+        {
+            var L = Hardlight.Runtime.Dressing.LookProfile.ShaderKey; var was = Hardlight.Runtime.Dressing.LookProfile.Shader;
+            var K = Hardlight.Runtime.Dressing.LookProfile.StyleKey; var style = Hardlight.Runtime.Dressing.LookProfile.Style;
+            bool had = PlayerPrefs.HasKey(L); int old = PlayerPrefs.GetInt(L, -1); bool hadK = PlayerPrefs.HasKey(K); int oldK = PlayerPrefs.GetInt(K, -1);
+            try
+            {
+                PlayerPrefs.DeleteKey(L);
+                var s = SettingsScreen.Create(g); s.Open(false); s.ShowPage(SettingsScreen.Page.Display);
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.LookProfile.Saved); s.Refresh();
+                Assert.AreEqual(10, s.Shaders.Length, "every look, Flat Kit once per style");
+                Assert.IsFalse(s.ShaderList.activeSelf, "the dropdown starts shut");
+                Assert.AreEqual("FLAT", s.ShaderPick.GetComponentInChildren<Text>().text.ToUpperInvariant(), "the button names FLAT, the default");
+                s.ShaderPick.onClick.Invoke(); Assert.IsTrue(s.ShaderList.activeSelf && s.Shaders[2].gameObject.activeInHierarchy, "the button opens the list");
+                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[0].GetComponent<Image>().color, "FLAT is lit");
+                s.Shaders[2].onClick.Invoke();   // Flat Kit: Bold
+                Assert.IsFalse(s.ShaderList.activeSelf, "a pick shuts the list");
+                Assert.AreEqual((int)Hardlight.Runtime.Dressing.ShaderLook.FlatKit, PlayerPrefs.GetInt(L, -1));
+                Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.FlatKit, Hardlight.Runtime.Dressing.LookProfile.Shader, "applies at once");
+                Assert.AreEqual(Hardlight.Runtime.Dressing.FlatKitStyle.Bold, Hardlight.Runtime.Dressing.LookProfile.Style);
+                Assert.AreEqual(2, Hardlight.Runtime.Dressing.LookProfile.MenuIndex);
+                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[2].GetComponent<Image>().color);
+                s.SetShader(6); Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.Ink, Hardlight.Runtime.Dressing.LookProfile.Shader);
+                s.SetShader(0); Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.Flat, Hardlight.Runtime.Dressing.LookProfile.Shader);
+            }
+            finally { if (had) PlayerPrefs.SetInt(L, old); else PlayerPrefs.DeleteKey(L); if (hadK) PlayerPrefs.SetInt(K, oldK); else PlayerPrefs.DeleteKey(K); Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); Hardlight.Runtime.Dressing.LookProfile.LoadStyle((int)style); }
+        }
+
         [Test]
         public void TheRenderScaleChips_LightTheCurrentScale()
         {

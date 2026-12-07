@@ -57,6 +57,7 @@ namespace SailOut.Foundry
             var go = new GameObject("sign " + text); go.transform.SetParent(parent); go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
             var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.font = font; tm.fontSize = 64; tm.characterSize = charSize; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = col;
             var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = SignMat(font, col); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.AddComponent<SoSignText>().Sh = Shader.Find("SailOut/SignText");   // the font's own shader ignores depth: the arsenal sign showed through every wall
         }
         static Material SignMat(Font font, Color col)
         {
@@ -115,7 +116,9 @@ namespace SailOut.Foundry
                 var txt = s.station.ToUpperInvariant();
                 Sign(txt, new Vector3(s.x, 24f, s.z - 22f), 0f, amber, 0.55f, parent);   // one sign, facing the south gantry and the lane (a TextMesh reads mirrored from behind)
             }
-            Sign("STATE ARSENAL NO. 1", new Vector3(720f, 52f, hall.yMax + 2f), 0f, redInk, 2.2f, parent);
+            // on the proving hall's faces: above the line hall's roof to the south, over the north gate (it floated 14 m over the line hall's roof at x 617)
+            Sign("STATE ARSENAL NO. 1", new Vector3(860f, 58f, hall.yMax + 0.4f), 0f, redInk, 2.2f, parent);
+            Sign("STATE ARSENAL NO. 1", new Vector3(750f, 50f, 621.2f), 180f, redInk, 2.2f, parent);
             notes.Add(stations.Length + " bays with signs");
 
             // (3) station 1: the frame on its jig (AssaultMech is one skinned mesh with its weapons, so it cannot be stripped: the jig is a gantry round it)
@@ -152,10 +155,10 @@ namespace SailOut.Foundry
             // (7) station 6: finished machines in rows out of the north doors, onto the Warden's floor (the floor's own ring is in the layout)
             int rolled = 0; string[] roll = { "QuadrapedMechAllWeapons_Army", "QuadrapedMech_Army", "QuadrapedMechAllWeapons_Army" };
             float rscale = PfScale.TryGetValue("QuadrapedMech_DesertDamo", out var rs2) ? rs2 : wscale;
-            for (int d = 0; d < HallDoors.Length; d += 2)
+            for (int d = 1; d < HallDoors.Length; d++)   // the two doors that open into the proving hall; each row stands in the door's east half so the west half is the way through
                 for (int row = 0; row < 2; row++)
                 {
-                    float x = (HallDoors[d].x + HallDoors[d].y) * 0.5f; float z = hall.yMax + 22f + row * 22f;
+                    float x = (HallDoors[d].x + HallDoors[d].y) * 0.5f + 11f; float z = hall.yMax + 22f + row * 22f;
                     if (Put(PfQuad + roll[(d + row) % roll.Length] + ".prefab", "rollout " + d + "." + row, new Vector3(x, 0f, z), 0f, rscale, parent)) rolled++;
                 }
             notes.Add(rolled + " machines rolling out");
@@ -170,10 +173,10 @@ namespace SailOut.Foundry
                 var ad = Put(warm[i], "neon ad " + (i + 1), new Vector3((HallDoors[i].x + HallDoors[i].y) * 0.5f, 26f, 408f), 90f, 0f, parent);   // wide side along x, hung 10 m over the 16 m north gantry's outer edge so the walkway stays clear
                 if (!ad) continue;
                 var rs = ad.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
-                float k = 20f / Mathf.Max(bb.size.x, bb.size.z, 0.01f); ad.transform.localScale = Vector3.one * k; ads++;
+                float k = 20f / Mathf.Max(bb.size.x, bb.size.z, 0.01f); ad.transform.localScale = Vector3.one * k; StateFace(ad, i); ads++;
                 foreach (var px in new[] { -9f, 9f }) Box("ad post", new Vector3(ad.transform.position.x + px, 21f, 408f), new Vector3(0.6f, 10f, 0.6f), "Rail", parent);
             }
-            notes.Add(ads + " warm Neon ad screens");
+            notes.Add(ads + " State screens (ASSET-107 faces in Neon frames)");
             return "war works: " + string.Join(", ", notes);
         }
     }

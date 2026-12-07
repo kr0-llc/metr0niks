@@ -68,6 +68,7 @@ namespace Hardlight.Runtime.Feel
             CameraFx = gameObject.AddComponent<HlCameraFx>(); CameraFx.Init(runner.Cam); CameraFx.MenuCamera = () => runner.CameraFree;
             Hud = HlFeelHud.Create(transform);
             Look = gameObject.AddComponent<HlLook>(); Look.Init(runner);
+            gameObject.AddComponent<HlFlatKitSwap>();   // the Flat Kit look: swaps world and actor materials as they appear (falls back silently without the pack)
             Power = gameObject.AddComponent<HlPowerFx>(); Power.Init(runner, this);
             Pods = gameObject.AddComponent<HlPodFx>(); Pods.Init(runner, this);
             Overclock = gameObject.AddComponent<HlOverclockFx>(); Overclock.Init(runner, this);
