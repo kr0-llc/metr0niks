@@ -19,9 +19,9 @@
       "event": "InReach",
       "speaker": "dz33",
       "variants": [
-        "In reach. Hold E and patch me in.",
-        "Security says do not touch. Hold E.",
-        "Their censor tower. Hold E, make it ours."
+        "In reach. Patch me in.",
+        "Security says do not touch. Touch it.",
+        "Their censor tower. Make it ours."
       ],
       "lore": [
         "char.dz33",
@@ -71,9 +71,9 @@
       "event": "NetsightReady",
       "speaker": "dz33",
       "variants": [
-        "You have enough bandwidth. Press TAB for Netsight.",
+        "Netsight's up. Look before you walk.",
         "Netsight is live. Spend it, pilot.",
-        "I installed those powers. TAB. Use them."
+        "I installed those powers. Use them."
       ],
       "lore": [
         "char.dz33",
@@ -84,9 +84,9 @@
     {
       "event": "BossFocus",
       "speaker": "spooky-j",
-      "note": "kr0 2026-12-02: the one boss-fight line, a few seconds after the boss name banner; exact words",
+      "note": "kr0 2026-12-07: reworded: player text never names the boss as such, GDD-D272 (was kr0 2026-12-02's exact words: the one fight line after the name banner)",
       "variants": [
-        "Focus on the boss only! Target his weak point and all the rest will die with him!"
+        "Focus the Juggernaut! Crack its weak point and the rest drop with it."
       ],
       "lore": [
         "char.spooky-j",
@@ -202,9 +202,9 @@
       "event": "TicksInbound",
       "speaker": "spooky-j",
       "variants": [
-        "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.",
+        "Ticks inbound. Charge the heavy, let go on the ring. A heavy smashes them.",
         "Tick pack. Charge the heavy, let go on the ring, flatten them.",
-        "Little crawlers inbound. Hold right click, release on the ring. One heavy, no ticks."
+        "Little crawlers inbound. Charge it, release on the ring. One heavy, no ticks."
       ],
       "lore": [
         "char.spooky-j",
@@ -230,7 +230,7 @@
       "proposed": true,
       "id": "dialogue.vault-nearby.4",
       "variants": [
-        "Amber door, State scrap. TAB shows it. Squad follows."
+        "Amber door, State scrap. Netsight shows it. Squad follows."
       ],
       "lore": [
         "char.dz33",
@@ -415,7 +415,7 @@
       "variants": [
         "Three State cameras watch this block. Look up, find them on the map, shoot them out.",
         "They are filming us. Three lenses round the block. Break every one.",
-        "Cameras on the rooftops. TAB shows them. No block is liberated while they watch."
+        "Cameras on the rooftops. Netsight shows them. No block is liberated while they watch."
       ],
       "lore": [
         "char.dz33",
@@ -696,7 +696,7 @@
       "note": "kr0 2026-12-01 (4cb4305d): hurt, or a long time without a vault; first variant is kr0's own words",
       "variants": [
         "Find a vault with Netsight. They have repair pods.",
-        "You're running hot and thin. TAB, find a vault, take its pod.",
+        "You're running hot and thin. Netsight, find a vault, take its pod.",
         "State vaults still shut out there. Netsight shows them. Repairs inside."
       ],
       "lore": [

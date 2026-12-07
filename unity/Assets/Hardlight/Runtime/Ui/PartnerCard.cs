@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Ui
         public static Color Guest => ColorVision.Map(PInk.Cyan);   // team colours follow the colourblind setting
         public static Color Host => ColorVision.Map(PInk.Orange);
         public static Color SlotColour(int slot) => slot == 0 ? Host : Guest;      // P1 orange, P2 cyan
-        /// GDD-D253: the card heads the top-left column (canvas units from the top-left corner), the effects and comms under it; the bars moved bottom left.
+        /// The card's old place (GDD-D253). GDD-D272: the card never shows now (the scrap plate and comms hold the top left).
         public static readonly Vector2 At = new Vector2(HlHud.VitalsX, -30f), Size = new Vector2(300f, 150f);
 
         // set by the game from the feed
@@ -99,7 +99,7 @@ namespace Hardlight.Runtime.Ui
         {
             int p = -1;
             for (int i = 0; i < r.Mechs.Count; i++) if (i != local) { p = i; break; }
-            if (cardRoot.gameObject.activeSelf != p >= 0) cardRoot.gameObject.SetActive(p >= 0);   // by reference: the panel is renamed PartnerCardPanel, so Find("Card") never found it
+            if (cardRoot.gameObject.activeSelf) cardRoot.gameObject.SetActive(false);   // GDD-D272 (HUD layout A): no card; the OBJECTIVES box's REVIVE row and the arrow, tag and banner say it (its words still tick for the tests)
             if (p < 0) { arrow.gameObject.SetActive(false); tag.gameObject.SetActive(false); banner.gameObject.SetActive(false); return; }
             var m = r.Mechs[p]; var col = SlotColour(p);
             frame.color = col;
