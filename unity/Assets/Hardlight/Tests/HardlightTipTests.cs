@@ -119,7 +119,7 @@ namespace Hardlight.Tests
                 var p = g.NextRaidPlan() ?? LevelPlan.For(next.Value.seed, next.Value.level);   // GDD-D185: the splash shows the op step's own roll
                 Assert.AreEqual(LevelPlan.Name(p.Condition), b.Condition.text);
                 Assert.IsTrue(b.GetComponentsInChildren<Text>(true).Any(t => t.text == SplashWords.FirstLight), "GDD-D255: op 1 starts with First Light, so the splash carries its job line");
-                Assert.AreEqual("Splice the relays, hack the Uplink, drop the Juggernaut, hold the zone.", TipText.BriefingLine, "kr0: never \"boss\" on screen");
+                Assert.AreEqual("Splice the relays, hack the Uplink, drop the Juggernaut, extract at the Uplink.", TipText.BriefingLine, "kr0: never \"boss\" on screen");
             }
             finally { Object.DestroyImmediate(g.gameObject); }
         }

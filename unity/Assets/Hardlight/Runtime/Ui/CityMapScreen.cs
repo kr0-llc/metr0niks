@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Ui
         static readonly string[][] Gives =
         {
             null,
-            new[] { "The garage and the city map", "Breaker with its starter kit; the Foundry Belt opens." },
+            new[] { "The Krew's first Uplink", "The Undercity turns KREW-HELD and the Foundry Belt opens." },   // QA 2026-12-07 Q6: the garage and the map are already the pilot's here
             new[] { "Longshot · COMING SOON", "A new frame and its Scope cannon, once frames are built. The tree and mods open." },   // kr0, Review Desk 2026-11-20 (q-longshot-promise)
             new[] { "Tree tiers 2 and 3", "The second and third picks on every frame's tree." },
             new[] { "Alternate signature moves", "One more choice of move per frame. Then the State hits back: hold the Uplinks." },
@@ -554,10 +554,10 @@ namespace Hardlight.Runtime.Ui
             else
             {
                 var op = Ops.Get(id);
-                bool next = state.State(id) == DistrictState.Open && !NodeSoon(p, id);
+                bool inOp = p != null && p.InOp && p.Op == id, locked = Opening || state.State(id) == DistrictState.Locked;
+                bool next = !inOp && state.State(id) == DistrictState.Open && !NodeSoon(p, id);   // QA 2026-12-07 Q6: an op in progress is not NEXT (the sub line says IN PROGRESS)
                 Head.text = $"{(next ? "NEXT" : "OP " + id)} · {op.Route.Length} STEPS";   // the name is the title under it
                 Title.text = OpFlow.OpName(id).ToUpperInvariant();
-                bool inOp = p != null && p.InOp && p.Op == id, locked = Opening || state.State(id) == DistrictState.Locked;
                 Sub.text = inOp ? $"{SubLine(p, id).Split('\n')[1]} · {UplinkWord(p, id)}"   // resuming: IN PROGRESS · STEP n OF m
                     : $"{(Opening ? "LOCKED" : NodeWord(p, id))} · {UplinkWord(p, id)}";   // kr0 report 99907a29: no district tag line
                 Sub.color = StateBar.color = inOp ? Amber : SubColour(MarkerColour(id, p));
