@@ -1,0 +1,110 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Hardlight.Runtime;
+using Hardlight.Runtime.Dressing;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Hardlight.Tests
+{
+    // First Light under Flat Kit profiles (kr0 2026-12-02: "what would it take to use the Flat Kit look, show screenshots with several profiles").
+    // A look study on a side branch, never on main: needs Assets/FlatKit (gitignored) and FLK_OUT. Shoots First Light under the shipping look,
+    // then swaps every opaque InkLit / URP Lit material for a NEW Flat Kit Stylized Surface copy per profile (assets untouched; copies die with
+    // play mode). Emissive and transparent materials (neon, halos, Netsight, fields, particles, UI) and the ink outline feature stay.
+    [Explicit("capture harness: needs a GPU, the Flat Kit import and FLK_OUT")]
+    public class FirstLightFlatKitCapture
+    {
+        static readonly string[] Profiles = { "current", "soft", "fk-a", "fk-b", "fk-c", "fk-d" };   // current = the Flat look, flatkit = LookProfile FlatKit (HlFlatKitSwap does the swap at run time)
+        [UnityTest, Timeout(1800000)]
+        public IEnumerator Capture()
+        {
+            var toon = Shader.Find("FlatKit/Stylized Surface");
+            if (toon == null) Assert.Ignore("Flat Kit is not imported in this checkout");
+            var outDir = System.Environment.GetEnvironmentVariable("FLK_OUT"); Assert.IsNotEmpty(outDir); Directory.CreateDirectory(outDir);
+            HlGame.SaveDirOverride = Path.Combine(Path.GetTempPath(), "hardlight-play-" + System.Guid.NewGuid().ToString("N"));
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/Metr0niks - Latest Game.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            yield return null; yield return null;
+            var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
+            game.NewCampaign(); game.ShowGarage(); game.DropIn(); yield return null;   // a new campaign drops into First Light
+            Debug.Log("FLK district " + run.Raid.District.Level.Profile);
+            run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true; Time.timeScale = 0f;
+            LookProfile.SetShader(ShaderLook.Flat);
+            for (int i = 0; i < 20; i++) yield return null;
+            var cam = run.Cam; var rt = new RenderTexture(1600, 900, 24) { antiAliasing = 4 };
+            var log = new List<string>();
+            var m0 = run.Raid.Mechs[0]; var s = new Vector3(m0.X, m0.Y, m0.Z); Debug.Log("FLK insertion " + s);
+            float y = s.y;
+            var views = new (string Name, Vector3 Mech, Vector3 Look, bool Night)[]
+            {
+                ("drop", s, s + Vector3.up * 2f, false),
+                ("main-street", new Vector3(150, y, 118), new Vector3(165, y + 2, 118), false),
+                ("north-lane", new Vector3(120, y, 224), new Vector3(135, y + 2, 224), false),
+                ("enemies", new Vector3(110, y, 118), new Vector3(122, y + 2, 118), false),
+                ("drop-night", s, s + Vector3.up * 2f, true),
+                ("enemies-night", new Vector3(110, y, 118), new Vector3(122, y + 2, 118), true),
+            };
+            // a line-up of enemy kinds in front of the enemies view (sim stays paused; the views draw them)
+            var lineup = new (Hardlight.Sim.EnemyKind K, bool Elite, float X, float Z)[]
+            { (Hardlight.Sim.EnemyKind.Drone, false, 120, 112), (Hardlight.Sim.EnemyKind.Walker, false, 122, 122), (Hardlight.Sim.EnemyKind.Sniper, false, 128, 114),
+              (Hardlight.Sim.EnemyKind.Bulwark, false, 130, 124), (Hardlight.Sim.EnemyKind.Walker, true, 136, 117), (Hardlight.Sim.EnemyKind.Tick, false, 117, 118) };
+            run.Raid.Dev.Freeze = true; foreach (var e in lineup) { var en = run.Raid.SpawnAt(e.K, e.Elite, e.X, e.Z); en.Dropping = false; if (e.K != Hardlight.Sim.EnemyKind.Drone) en.Y = y; }
+            run.StepTicks(30);
+            for (int i = 0; i < 10; i++) yield return null;
+            foreach (var en in run.Raid.Enemies) Debug.Log($"FLK enemy {en.Kind} {en.X:0},{en.Y:0},{en.Z:0} alive {en.Alive}");
+
+            IEnumerator Shot(string name, Vector3 m, Vector3 look)
+            {
+                var mm = run.Raid.Mechs[0]; mm.X = m.x; mm.Y = m.y; mm.Z = m.z; mm.Grounded = true; run.Actors.Stand(0, m);
+                var pos = m - Vector3.right * 21f + Vector3.up * 17f;
+                cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos)); cam.fieldOfView = 52f;
+                { float t0 = Time.realtimeSinceStartup; int f = 0; while (f++ < 8 || Time.realtimeSinceStartup - t0 < 1.0f) yield return null; }
+                var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render();
+                int dc = UnityEditor.UnityStats.drawCalls, tr = UnityEditor.UnityStats.triangles;
+                var old = RenderTexture.active; RenderTexture.active = rt;
+                var tex = new Texture2D(1600, 900, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0); tex.Apply(); RenderTexture.active = old;
+                cam.targetTexture = prev;
+                File.WriteAllBytes(Path.Combine(outDir, name + ".jpg"), tex.EncodeToJPG(82)); Object.Destroy(tex);
+                log.Add($"{name}: draws {dc} tris {tr}"); Debug.Log($"FLK shot {name} draws {dc} tris {tr}");
+            }
+
+            void Bench(string p)
+            {
+                // rough frame cost at the last view: 60 renders, then a readback so the GPU has finished; median of 3
+                var prev = cam.targetTexture; cam.targetTexture = rt; var ms = new List<double>();
+                var tex = new Texture2D(4, 4, TextureFormat.RGB24, false);
+                for (int k = 0; k < 4; k++)
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    for (int i = 0; i < 60; i++) cam.Render();
+                    var old = RenderTexture.active; RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 4, 4), 0, 0); tex.Apply(); RenderTexture.active = old;
+                    if (k > 0) ms.Add(sw.Elapsed.TotalMilliseconds / 60.0);
+                }
+                cam.targetTexture = prev; Object.Destroy(tex); ms.Sort();
+                log.Add($"perf {p}: {ms[1]:F2} ms/frame (1600x900, 4xMSAA, enemies view)"); Debug.Log($"FLK perf {p} {ms[1]:F2}");
+            }
+
+            foreach (bool night in new[] { false, true })
+            {
+                LookProfile.SetNight(night ? NightMode.On : NightMode.Off); LookProfile.Rain = false; LookProfile.RainSet = true;
+                for (int i = 0; i < 30; i++) yield return null;
+                foreach (var p in Profiles)
+                {
+                    if (p == "current") LookProfile.SetShader(ShaderLook.Flat);
+                    else if (p == "soft") LookProfile.SetShader(ShaderLook.SoftCel);
+                    else { LookProfile.SetShader(ShaderLook.FlatKit); LookProfile.SetStyle((FlatKitStyle)(p[3] - 'a')); }
+                    for (int i = 0; i < 12; i++) yield return null;
+                    Debug.Log($"FLK outline {p} active {HlFlatKitOutline.Active} style {LookProfile.Style}");
+                    foreach (var v in views)
+                        if (v.Night == night) yield return Shot(v.Name + "--" + p, v.Mech, v.Look);
+                    if (!night) Bench(p);
+                }
+            }
+            File.WriteAllLines(Path.Combine(outDir, "draws.txt"), log);
+            rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null;
+        }
+    }
+}
+#endif

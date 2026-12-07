@@ -30,6 +30,8 @@ webapp/*.log
 unity/Assets/_DLNK
 unity/Assets/_DLNK.meta
 unity/Assets/FlatKit
+unity/Assets/_HlFlatKitTemp
+unity/Assets/_HlFlatKitTemp.meta
 unity/Assets/FlatKit.meta
 # SailOut level scenes: copies of the Neon packs' demo scenes and generated galleries, rebuilt by Metr0niks/SailOut/Build Scene (83+ MB, pack content).
 unity/Assets/SailOut/Levels

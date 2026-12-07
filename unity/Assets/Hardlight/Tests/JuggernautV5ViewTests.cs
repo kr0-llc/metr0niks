@@ -6,7 +6,7 @@ using Clip = Hardlight.Runtime.JuggernautV5View.Clip;
 
 namespace Hardlight.Tests
 {
-    // GDD-D268 (kr0 2026-12-05): the Juggernaut Robot V5 in BossView. A view test (Unity tier, never the sim tier): the model loads with its 20 clips,
+    // GDD-D268 (kr0 2026-12-05): the Juggernaut Robot V5 in BossView. A view test (Unity tier, never the sim tier): the model loads with its 21 clips (the modeler's 20 and our Gallop),
     // stands at the sim's height, carries the weak point on its back skull, and plays the clip the move table picks. One rule per test.
     public class JuggernautV5ViewTests
     {
@@ -35,7 +35,7 @@ namespace Hardlight.Tests
         static void Run(BossView b, int frames, float t0 = 0f) { for (int i = 0; i < frames; i++) b.Animate(1f / 60f, t0 + i / 60f); }
 
         [Test]
-        public void TheModel_LoadsWithAll20Clips_AndShowsByDefault()
+        public void TheModel_LoadsWithAll21Clips_AndShowsByDefault()
         {
             var b = MakeBoss(Boss());
             Assert.IsTrue(b.V5Showing, "v5 is the default body");
@@ -129,6 +129,90 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void Galloping_TheGallopTakesTheMixer()
+        {
+            var e = Boss(); e.Vz = JuggernautV5View.RunRef; var b = MakeBoss(e);
+            b.GetComponent<EnemyView>().Capture(e); Run(b, 30);
+            Assert.AreEqual(Clip.Gallop, b.V5View.Current.Clip);
+            Assert.AreEqual(1f, b.V5View.Weight(Clip.Gallop), 1e-3f, "our Gallop is in the build and has the mixer");
+            Assert.AreEqual(0f, b.V5View.Weight(Clip.Run), 1e-3f);
+        }
+
+        // The Gallop clip on a bare instance of the model (model units, soles at 0): the skin baked at every frame of the loop.
+        static (GameObject go, SkinnedMeshRenderer smr, AnimationClip clip) GallopModel()
+        {
+            Assert.IsTrue(JuggernautV5View.Load(out var prefab, out var clips));
+            var clip = clips[(int)Clip.Gallop]; Assert.IsNotNull(clip, "the build has the Gallop");
+            var go = Object.Instantiate(prefab); go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity; go.transform.localScale = Vector3.one;
+            return (go, go.GetComponentInChildren<SkinnedMeshRenderer>(true), clip);
+        }
+
+        [Test]
+        public void TheGallop_PlantsKnucklesAndSoles_OnTheFloor_NeverThrough()
+        {
+            var (go, smr, clip) = GallopModel();
+            try
+            {
+                // each limb's vertices by the bone that carries them: a claw (its wrist and finger bones), a foot (its foot parts)
+                var bones = smr.bones; var mesh = smr.sharedMesh; var bw = mesh.boneWeights;
+                int Limb(string n)
+                {
+                    n = n.Substring(n.LastIndexOf(':') + 1);
+                    if (n.StartsWith("JUG_V3_L_") && !n.StartsWith("JUG_V3_L_Leg")) return 0;
+                    if (n.StartsWith("JUG_V3_R_") && !n.StartsWith("JUG_V3_R_Leg")) return 1;
+                    if (n.StartsWith("PART_JUG_L_Foot") || n.StartsWith("PART_JUG_L_Ankle") || n.StartsWith("PART_JUG_L_HeelDetail")) return 2;
+                    if (n.StartsWith("PART_JUG_R_Foot") || n.StartsWith("PART_JUG_R_Ankle") || n.StartsWith("PART_JUG_R_HeelDetail")) return 3;
+                    return -1;
+                }
+                var limbOf = new int[bones.Length]; for (int i = 0; i < bones.Length; i++) limbOf[i] = bones[i] != null ? Limb(bones[i].name) : -1;
+                var baked = new Mesh(); var lowest = new float[] { 9f, 9f, 9f, 9f }; float floor = 9f;
+                int frames = Mathf.RoundToInt(clip.length * 24f);   // authored at 24 fps (the importer resamples the curves)
+                Assert.That(frames, Is.InRange(16, 20), "16 to 20 frames a loop");
+                for (int f = 0; f < frames; f++)
+                {
+                    clip.SampleAnimation(go, f / 24f);
+                    smr.BakeMesh(baked, true);   // the renderer's scale baked in: place with its position and rotation only
+                    var v = baked.vertices; var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                    var low = new float[] { 9f, 9f, 9f, 9f };
+                    for (int i = 0; i < v.Length; i++)
+                    {
+                        float y = m.MultiplyPoint3x4(v[i]).y;
+                        floor = Mathf.Min(floor, y);
+                        int l = bw[i].weight0 > 0.3f ? limbOf[bw[i].boneIndex0] : -1;
+                        if (l >= 0) low[l] = Mathf.Min(low[l], y);
+                    }
+                    for (int l = 0; l < 4; l++) lowest[l] = Mathf.Min(lowest[l], low[l]);
+                }
+                Object.DestroyImmediate(baked);
+                const float Touch = 0.004f;   // model units (the model is 1.423 tall): 5 cm on the 16 m boss
+                Assert.GreaterOrEqual(floor, -Touch, "nothing sinks through the floor at any frame");
+                string[] names = { "left knuckles", "right knuckles", "left sole", "right sole" };
+                for (int l = 0; l < 4; l++) Assert.LessOrEqual(lowest[l], Touch, names[l] + " plant on the floor");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void TheGallop_LoopCloses()
+        {
+            var (go, smr, clip) = GallopModel();
+            try
+            {
+                var ts = go.GetComponentsInChildren<Transform>(true);
+                clip.SampleAnimation(go, 0f);
+                var p0 = new Vector3[ts.Length]; var r0 = new Quaternion[ts.Length];
+                for (int i = 0; i < ts.Length; i++) { p0[i] = ts[i].localPosition; r0[i] = ts[i].localRotation; }
+                clip.SampleAnimation(go, clip.length);
+                for (int i = 0; i < ts.Length; i++)
+                {
+                    Assert.Less(Vector3.Distance(p0[i], ts[i].localPosition), 1e-3f, ts[i].name + " moves across the seam");
+                    Assert.Less(Quaternion.Angle(r0[i], ts[i].localRotation), 0.1f, ts[i].name + " turns across the seam");
+                }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void Standing_PlaysTheIdleClip_WithNoBob()
         {
             var b = MakeBoss(Boss()); Run(b, 30);
@@ -167,7 +251,20 @@ namespace Hardlight.Tests
 
         [Test] public void Standing_LoopsTheIdle_AtItsOwnPace() { var p = Pick(Boss()); Assert.AreEqual(Clip.Idle, p.Clip); Assert.IsTrue(p.Idle); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
         [Test] public void Walking_LoopsTheWalk_AtTheSimsPace() { var e = Boss(); e.Vz = JuggernautV5View.WalkRef; var p = Pick(e); Assert.AreEqual(Clip.Walk, p.Clip); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
-        [Test] public void Galloping_LoopsTheRun() { var e = Boss(); e.Vz = 8.1f; Assert.AreEqual(Clip.Run, Pick(e).Clip); }
+        // kr0 report e726febb ("the juggernaut is not running like a gorilla"): the gallop and the charge play our knuckle Gallop
+        [Test] public void Galloping_LoopsTheGallop_AtTheSimsPace() { var e = Boss(); e.Vz = JuggernautV5View.RunRef; var p = Pick(e); Assert.AreEqual(Clip.Gallop, p.Clip); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
+        [Test] public void TheCharge_LoopsTheGallop() { var e = Boss(); e.State = EState.Charge; e.Vz = 13.8f; e.T = 1f; var p = Pick(e); Assert.AreEqual(Clip.Gallop, p.Clip); Assert.IsTrue(p.Loop); Assert.Greater(p.Rate, 1.5f); }
+        [Test]
+        public void WithTheGallopSwitchOff_TheGallopAndChargeRunUpright()
+        {
+            bool was = JuggernautV5View.GallopOn; JuggernautV5View.GallopOn = false;
+            try
+            {
+                var e = Boss(); e.Vz = 8.1f; Assert.AreEqual(Clip.Run, Pick(e).Clip);
+                e.State = EState.Charge; e.T = 1f; Assert.AreEqual(Clip.Run, Pick(e).Clip);
+            }
+            finally { JuggernautV5View.GallopOn = was; }
+        }
         [Test] public void TheChargesTell_PlaysTheChargeClip() { var e = Boss(); e.State = EState.Tell; e.T = HlRoster.BossTell; Assert.AreEqual(Clip.Charge, Pick(e).Clip); }
         [Test] public void TheBlock_PlaysTheBlockClip() { var e = Boss(); e.State = EState.Block; e.Guard = true; e.T = 1f; Assert.AreEqual(Clip.Block, Pick(e).Clip); }
         [Test] public void TheGrab_PlaysGrabThrow() { var e = Boss(); e.State = EState.Grab; e.T = HlRoster.GrabTime; Assert.AreEqual(Clip.GrabThrow, Pick(e).Clip); }

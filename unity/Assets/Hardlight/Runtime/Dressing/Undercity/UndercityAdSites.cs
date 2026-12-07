@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Dressing
     /// Mast: (X, Z) the footing cell, Y the floor it stands on, Dir the way the face looks. Roof: (X, Z) the board's footprint centre, Y the roof surface.</summary>
     public struct AdSite
     {
-        public string Id; public AdMount Mount; public int X, Y, Z, Dir; public string Street, Fac, Word;
+        public string Id; public AdMount Mount; public int X, Y, Z, Dir; public string Street, Fac, Word, Bld, Place, Arrow;
         public override string ToString() => Id + " " + Mount + " (" + X + "," + Y + "," + Z + ") dir " + Dir + " " + Street;
     }
 
@@ -50,7 +50,7 @@ namespace Hardlight.Runtime.Dressing
             }
         }
         /// A wayfinding plate on a 2 m pillar shaft: 1.8 by 2.6 m (English over Chinese).
-        public const float SignW = 1.8f, SignH = 2.6f;
+        public const float SignW = 1.8f, SignH = 3.2f;
         /// A large site is one of the big wall and roof boards (the 60 m rule counts these): the quad is 24 square metres or more. Masts, corner wraps and signs are small.
         public static bool IsLarge(AdMount m) => m <= AdMount.RoofU && W(m) * H(m) >= 24f;
         public static bool IsWall(AdMount m) => m <= AdMount.WallS;
@@ -76,6 +76,7 @@ namespace Hardlight.Runtime.Dressing
         public const float MastOutLo = 5f, MastOutHi = 5.5f;   // a mast's footing stands on the 13 m line: 5 m outside the 8 m lane half width, 3 m past the kerb (a cell's middle is 13.5)
         public const float MastGap = 24f;              // at most one mast per kerb run per 24 m
         public const float LargeSpan = 60f;            // at most one large site per 60 m of street
+        public const float FaceFactionGap = 40f;   // two different factions on one wall face stand 40 m or more apart (slice 3a)
         public const float FaceGap = 40f;              // no two sites with opposite normals within 40 m across a street
         public const float ServedGap = 120f;           // every arterial has a site at least every 120 m
         public const float SignGap = 48f;              // a wayfinding sign at least every 48 m under the deck
@@ -112,11 +113,12 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it in items)
             {
                 string ms = it.Str("mount"); if (!TryMount(ms, out var m)) throw new FormatException("ext.ads: unknown mount '" + ms + "'");
-                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null) };
+                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null), Bld = it.Str("bld", null), Place = it.Str("place", null), Arrow = it.Str("arrow", null) };
                 if (!ids.Add(s.Id)) throw new FormatException("ext.ads: duplicate id " + s.Id);
                 if (s.Fac != "state" && s.Fac != "corp") throw new FormatException("ext.ads " + s.Id + ": fac is state or corp");
                 if (IsCorner(m) ? (s.Dir < 4 || s.Dir > 7) : (s.Dir < 0 || s.Dir > 3)) throw new FormatException("ext.ads " + s.Id + ": dir " + s.Dir + " does not fit the mount");
                 if (m == AdMount.Sign && string.IsNullOrEmpty(s.Word)) throw new FormatException("ext.ads " + s.Id + ": a sign names its word");
+                if (m == AdMount.Sign && (string.IsNullOrEmpty(s.Place) || s.Arrow != "L" && s.Arrow != "R" && s.Arrow != "U")) throw new FormatException("ext.ads " + s.Id + ": a sign names its place and an arrow L, R or U");
                 list.Add(s);
             }
             return list;

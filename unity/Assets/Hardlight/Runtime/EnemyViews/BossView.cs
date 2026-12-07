@@ -61,7 +61,7 @@ namespace Hardlight.Runtime
         }
         public bool TripoShowing => tripoOn;
         public float CoreGlow => open;       // 0 shut, 1 blazing (CoreOpen)
-        public static float V5ArmShield = 0.8f;   // kr0 report a418c332: the arm shield's size against the chest plates' middle one (r 0.7 by h 0.42)
+        public static float V5ArmShield = 1.1f;   // kr0 report a418c332: the arm shield's size against the chest plates' middle one (r 0.7 by h 0.42)
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
         public float SlamRaise => raise;     // 0 down, 1 the fist up (the slam's tell)
         public JuggernautPose.Pose LastPose => pose;

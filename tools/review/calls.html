@@ -60,9 +60,12 @@ main { display: grid; gap: 14px; padding-block: 4px 48px }
 .id { font: 500 12px var(--mono); color: var(--muted) }
 .title { font: 600 18px/1.3 var(--display); margin: 0; text-wrap: balance }
 .quote { font-size: 16px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
-.text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch }
-.why { margin: 0; color: var(--muted); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch }
+.text { margin: 0; overflow-wrap: anywhere; max-width: 68ch }
+.why { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; max-width: 68ch }
 .meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px }
+.md p { margin: 0 0 .5em } .md p:last-child { margin-bottom: 0 } .md ul { margin: 0 0 .5em; padding-left: 1.2em }
+.md code { font: 13px var(--mono); background: var(--bg); padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere }
+.md a { color: var(--pink-ink) }
 .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px }
 .choices { display: flex; flex-wrap: wrap; gap: 6px }
 .choice { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 500 14px var(--body); padding: 7px 12px; border-radius: 6px; cursor: pointer; text-align: left }
@@ -139,17 +142,41 @@ function card(it) {
     main = [];
   } else {
     head = [el('div', { class: 'top' }, el('span', { class: 'kind' }, it.kind === 'decision' ? 'Decision' : 'Question'), el('span', { class: 'id' }, it.id)),
-      el('h2', { class: 'title' }, it.title),
-      el('p', { class: 'text' }, it.ask),
-      it.detail ? el('p', { class: 'why' }, 'Why: ' + it.detail) : null,
-      it.considered ? el('p', { class: 'why' }, 'Options considered: ' + it.considered) : null,
-      it.note ? el('p', { class: 'why' }, it.note) : null,
+      md('h2', 'title', it.title),
+      md('div', 'text', it.ask),
+      it.detail ? md('div', 'why', '**Why:** ' + it.detail) : null,
+      it.considered ? md('div', 'why', '**Options considered:** ' + it.considered) : null,
+      it.note ? md('div', 'why', it.note) : null,
       it.images && it.images.length ? el('div', { class: 'imgs' }, it.images.map(src => zoomImg(src))) : null,
       el('div', { class: 'meta' }, [it.from ? 'From ' + it.from : '', it.source].filter(Boolean).map(s => el('span', {}, s)))];
     main = [];
   }
   const shot = it.kind === 'feedback' && it.shot ? zoomImg(it.shot, 'Screenshot of report ' + it.report.slice(-8)) : null;
   return el('article', { class: 'card ' + st + (shot ? '' : ' noimg') }, shot, el('div', { class: 'body' }, head, main, pick, ta, state));
+}
+// Small Markdown for decision and question text: paragraphs, - lists, **bold**, *italic*, `code`, [links](https://...), <br>.
+// Escaped first, so nothing in the text becomes markup; links only to https.
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+function inline(t) {
+  const codes = [];
+  t = esc(t).replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+  t = t.replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1 <code>$2</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>');
+  return t.replace(/\u0000(\d+)\u0000/g, (m, i) => '<code>' + codes[+i] + '</code>');
+}
+function md(tag, cls, text) {
+  const e = document.createElement(tag); e.className = cls + ' md';
+  const blocks = String(text || '').replace(/\r/g, '').split(/\n{2,}/), out = [];
+  for (const b of blocks) {
+    const lines = b.split('\n');
+    if (lines.every(l => /^\s*[-*] /.test(l))) out.push('<ul>' + lines.map(l => '<li>' + inline(l.replace(/^\s*[-*] /, '')) + '</li>').join('') + '</ul>');
+    else out.push((tag === 'h2' ? '' : '<p>') + lines.map(inline).join('<br>') + (tag === 'h2' ? '' : '</p>'));
+  }
+  e.innerHTML = out.join('');
+  return e;
 }
 function zoomImg(src, alt = '') { const i = el('img', { class: 'shot', src, alt, loading: 'lazy' }); i.onclick = () => i.classList.toggle('big'); return i; }
 

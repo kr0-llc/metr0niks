@@ -12,6 +12,7 @@ float4 _HlFocus2;  // the occlusion fade's second cone: xyz the chest of the ene
 float4 _HlRoofCut;   // the Convoy's furnace bay roof fade (ConvoyLevelDressing, deep playtest 2026-11-23): x0, z0, x1, z1 of the roof in world metres
 float4 _HlRoofCutY;  // its world y span (x bottom, y top) and z the share faded (0 off: every scene but a Convoy with the truck or a pilot under the roof)
 float4 _HlFlat;        // flat look (HlLook.FlatGlobal, Settings Display FLAT, `look shader flat`): x on, y light steps 1..4, z shadow share, w share of the palette grade kept
+float _HlSoftCel;    // soft cel look (LookProfile SoftCel, the default): with _HlFlat on, the Flat Kit style cel replaces the flat steps
 float4 _HlFlatShadow;  // flat look: the shadow step's tint on the surface's own colour (HlLook.FlatShadowTint)
 float _HlInkV2;    // ink look v2 (HlLook.InkV2, 2026-11-05 build): 1 = the new line, ramp, hatch and paper; 0 = the old look exactly
 

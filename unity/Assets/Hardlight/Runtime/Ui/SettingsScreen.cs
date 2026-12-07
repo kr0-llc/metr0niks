@@ -30,6 +30,11 @@ namespace Hardlight.Runtime.Ui
         public Button Radar { get; private set; }
         /// kr0 2026-12-03: the Colour vision chips on the DISPLAY page (OFF, PROTANOPIA, DEUTERANOPIA, TRITANOPIA), in ColorVision.Mode order.
         public readonly Button[] ColourModes = new Button[4];
+        /// kr0 2026-12-06: the Shader dropdown on the DISPLAY page: the button names the look on; it opens a list of every look (LookProfile.Menu).
+        public Button ShaderPick { get; private set; }
+        /// The dropdown's entries, in LookProfile.Menu order, and the panel that holds them (shut until ShaderPick is clicked).
+        public readonly Button[] Shaders = new Button[LookProfile.Menu.Length];
+        public GameObject ShaderList { get; private set; }
         public Button Back { get; private set; }
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
         /// GDD-D192: the two language chips (ENGLISH, ESPAÑOL), in Lang order.
@@ -97,23 +102,47 @@ namespace Hardlight.Runtime.Ui
 
         void BuildDisplay(Transform card)
         {
+            // Rows step 60 (not 70) since the Shader row came in (kr0 2026-12-06), so the log buttons stay clear of the GAME tab.
             float y = 305;
             Row(card, "set.vsync", y); VSync = Chip(card, y, () => SetVSync(!Diag.DisplaySettings.VSync));
-            y -= 70; Row(card, "set.scale", y);
-            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetScale(k), 28); }
-            y -= 70; Row(card, "set.distance", y);
-            for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetDistance(k), 28); }
-            y -= 70; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
-            y -= 70; Row(card, "set.colourvision", y);   // kr0 2026-12-03: the colourblind palette (ColorVision), four chips
-            for (int i = 0; i < ColourModes.Length; i++) { int k = i; ColourModes[i] = HlUi.Button(card, ColorVision.ChipNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 58), HlUi.Dark, () => SetColourMode(k), 24); }
+            y -= 60; Row(card, "set.scale", y);
+            for (int i = 0; i < Scales.Length; i++) { int k = i; Scales[i] = HlUi.Button(card, Diag.DisplaySettings.ScaleNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 54), HlUi.Dark, () => SetScale(k), 28); }
+            y -= 60; Row(card, "set.distance", y);
+            for (int i = 0; i < RenderDistances.Length; i++) { int k = i; RenderDistances[i] = HlUi.Button(card, Diag.DisplaySettings.DistanceNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 54), HlUi.Dark, () => SetDistance(k), 28); }
+            y -= 60; Row(card, "set.radar", y); Radar = Chip(card, y, () => SetRadar(!RadarSettings.On));   // GDD-D253: the minimap radar on or off (the Game page is full to the tabs)
+            y -= 60; Row(card, "set.colourvision", y);   // kr0 2026-12-03: the colourblind palette (ColorVision), four chips
+            for (int i = 0; i < ColourModes.Length; i++) { int k = i; ColourModes[i] = HlUi.Button(card, ColorVision.ChipNames[i], new Vector2(CtrlX + 95 + i * 204, y), new Vector2(190, 54), HlUi.Dark, () => SetColourMode(k), 24); }
+            y -= 60; Row(card, "set.shader", y);   // kr0 2026-12-06: FLAT (default) or FLAT KIT (the Flat Kit asset, soft cel without the pack), live
+            ShaderPick = HlUi.Button(card, Loc.T("set.look0"), new Vector2(CtrlX + 197, y), new Vector2(394, 54), HlUi.Dark, ToggleShaderList, 28);
             LocBind.Bind(HlUi.Label(card, Loc.T("set.diag"), 40, HlUi.Ink0, new Vector2(0, y - 62), new Vector2(1200, 56), TextAnchor.MiddleCenter, true), "set.diag");
             y -= 122; Row(card, "set.fps", y); FpsMonitor = Chip(card, y, () => SetOverlay(!Diag.DiagSettings.Overlay));
-            y -= 68; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
+            y -= 64; Row(card, "set.perflog", y); PerfLog = Chip(card, y, () => SetLog(!Diag.DiagSettings.Log));
             HlUi.Label(card, Diag.DiagSettings.LogConsent, 26, HlUi.Ink0, new Vector2(0, y - 60), new Vector2(1100, 66), TextAnchor.MiddleLeft);
             y -= 128;   // verifier F4: the saved path box sat on the GAME and BACK buttons
             ReportBug = HlUi.Button(card, Loc.T("set.reportbug"), new Vector2(-230, y), new Vector2(420, 72), HlUi.Dark, Metr0niks.Feedback.FeedbackModal.Begin, 34);
             OpenLogs = HlUi.Button(card, Loc.T("set.openlogs"), new Vector2(230, y), new Vector2(420, 72), HlUi.Dark, Diag.BugReport.OpenLogsFolder, 30);
+            BuildShaderList(card);   // last, so the open list draws over every row
         }
+
+        // The dropdown's list: a paper sheet with an ink edge over the page (it eats clicks around it), the looks in two columns.
+        void BuildShaderList(Transform card)
+        {
+            var shade = HlUi.Img(card, "Shader list", HlUi.Panel, new Color(0.04f, 0.04f, 0.06f, 0.55f), Vector2.zero, new Vector2(1300, 940), Mid);
+            shade.raycastTarget = true; ShaderList = shade.gameObject;
+            var close = shade.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseShaderList);
+            int rows = (Shaders.Length + 1) / 2;
+            var sheet = HlUi.Img(shade.rectTransform, "Sheet", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(900, 150 + rows * 70), Mid);
+            sheet.raycastTarget = true;
+            LocBind.Bind(HlUi.Label(sheet.rectTransform, Loc.T("set.shader"), 40, HlUi.Ink0, new Vector2(0, (rows * 70) / 2f + 30), new Vector2(860, 56), TextAnchor.MiddleCenter, true), "set.shader");
+            for (int i = 0; i < Shaders.Length; i++)
+            {
+                int k = i; float x = i % 2 == 0 ? -215 : 215, yy = (rows - 1) * 35f - (i / 2) * 70f - 20f;
+                Shaders[i] = LocBind.Bind(HlUi.Button(sheet.rectTransform, Loc.T("set.look" + i), new Vector2(x, yy), new Vector2(410, 58), HlUi.Dark, () => { SetShader(k); CloseShaderList(); }, 26), "set.look" + i);
+            }
+            ShaderList.SetActive(false);
+        }
+        public void ToggleShaderList() { if (ShaderList != null) { ShaderList.SetActive(!ShaderList.activeSelf); Refresh(); } }
+        public void CloseShaderList() { if (ShaderList != null) ShaderList.SetActive(false); }
 
         /// The paper card every page sits on.
         public RectTransform Card { get; private set; }
@@ -121,6 +150,7 @@ namespace Hardlight.Runtime.Ui
         /// Shows one page: GAME (the play rows) or DISPLAY (display and diagnostics).
         public void ShowPage(Page p)
         {
+            CloseShaderList();
             Shown = p;
             gamePage.gameObject.SetActive(p == Page.Game); displayPage.gameObject.SetActive(p == Page.Display);
             DisplayTab.gameObject.SetActive(p == Page.Game); GameTab.gameObject.SetActive(p == Page.Display);
@@ -154,6 +184,7 @@ namespace Hardlight.Runtime.Ui
 
         public void Close()
         {
+            CloseShaderList();
             if (game != null) game.SaveSettings();
             bool was = gameObject.activeSelf;
             gameObject.SetActive(false);
@@ -178,6 +209,9 @@ namespace Hardlight.Runtime.Ui
             Toggle(Invert, game.InvertY); Toggle(Tips, TipSettings.Show); Toggle(Reduced, FeelSettings.Reduced);
             Toggle(Radar, RadarSettings.On);
             for (int i = 0; i < ColourModes.Length; i++) ColourModes[i].GetComponent<Image>().color = i == (int)ColorVision.Mode ? PInk.Pink : HlUi.Dark;
+            int sh = LookProfile.MenuIndex;
+            if (ShaderPick != null) HlUi.SetText(ShaderPick, Loc.T("set.look" + sh));
+            for (int i = 0; i < Shaders.Length; i++) Shaders[i].GetComponent<Image>().color = i == sh ? PInk.Pink : HlUi.Dark;
             Toggle(VSync, Diag.DisplaySettings.VSync); Toggle(FpsMonitor, Diag.DiagSettings.Overlay); Toggle(PerfLog, Diag.DiagSettings.Log);
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
@@ -213,6 +247,7 @@ namespace Hardlight.Runtime.Ui
         // DISPLAY: each switch is main's own setting (it writes its key and applies at once)
         public void SetRadar(bool on) { RadarSettings.On = on; Refresh(); }   // GDD-D253
         public void SetColourMode(int i) { ColorVision.Mode = (ColorVision.Kind)Mathf.Clamp(i, 0, ColourModes.Length - 1); Refresh(); }   // kept on this device; views read it as they build
+        public void SetShader(int i) { LookProfile.PickMenu(Mathf.Clamp(i, 0, Shaders.Length - 1)); Refresh(); }   // saved on this device, applies at once (LookProfile.Changed)
         public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
         public void SetDistance(int i) { Diag.DisplaySettings.RenderDistance = Diag.DisplaySettings.Distances[Mathf.Clamp(i, 0, RenderDistances.Length - 1)]; Refresh(); }
