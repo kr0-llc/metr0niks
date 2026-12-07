@@ -1,7 +1,7 @@
 # ASSET-075 previews: the assembled Elite from six views (python preview.py assembled.glb out.jpg [canon.jpg])
-import sys, numpy as np
+import sys, os, numpy as np
 from PIL import Image, ImageDraw
-sys.path.insert(0, '/home/kr0/Developer/Metr0niks/.claude/worktrees/festive-sinoussi-8f93d0/art/hardlight/meshes/warden/fit'); import scene_render as sr
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'warden', 'fit')); import scene_render as sr
 Mx = sr.load_scene(sys.argv[1]); allv = np.vstack([m[0] for m in Mx]); c = (allv.min(0) + allv.max(0)) / 2; half = (allv.max(0) - allv.min(0)).max() * 0.56
 views = [(0, 8, 'front'), (-90, 8, 'side'), (180, 8, 'back'), (-35, 12, '3/4 front'), (145, 12, '3/4 back'), (30, 35, 'above')]
 tiles = []

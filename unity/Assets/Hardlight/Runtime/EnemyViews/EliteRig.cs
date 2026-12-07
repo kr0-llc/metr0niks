@@ -100,7 +100,7 @@ namespace Hardlight.Runtime
 
         // The elbows read as joints: a gunmetal drum across each forearm's pivot (its hinge axis, the body's right) with a piston up the back of
         // the upper arm, so a bent arm shows where it bends. Shoulders get a smaller drum.
-        public const float ElbowDia = 0.15f, ElbowLen = 0.17f, ShoulderDia = 0.12f;
+        public const float ElbowDia = 0.19f, ElbowLen = 0.17f, ShoulderDia = 0.15f;   // kr0 2026-12-07 (report a7cfcb5d): thicker arms (fit/thicken.py, elbow end x1.25), bigger drums; were 0.15, 0.12
         public static readonly Color Gunmetal = PInk.Hex("3d424c"), GunmetalLight = PInk.Hex("8a909c"), Sodium = PInk.Hex("ff9a2e");
         static Material jointMat, lampMat;
         static void BuildJoints(EliteRig rig)

@@ -9,18 +9,19 @@ SRC, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2].rstrip('/') + '/'
 tw = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
 def kk(p, d): return tw.get(p, {}).get('k', d)
 def sink(p, d): return tw.get(p, {}).get('sink', d)
-# measured on the decimated parts (fit.py with warden/fit/wj.py; balls after ballscale.py), mesh units
+# measured on the decimated parts (fit.py with warden/fit/wj.py; balls after ballscale.py), mesh units.
+# 2026-12-07 arm pass (thicken.py): the forearm and gun-forearm balls, the elbow cup, FIST and MUZZLE are the values `thicken.py points` prints.
 BALL = {'torso': ([-0.00041, -0.41986, 0.01614], 0.16662, [0, -1, 0]), 'upper-arm': ([-0.21359, 0.3407, 0.0], 0.12687, [-1, 0.15, 0]),
-        'forearm': ([-0.00037, 0.4062, 0.00951], 0.12457, [0, 1, 0]), 'thigh': ([0.24734, 0.41998, -0.17222], 0.1768, [1, 0.2, 0]),
+        'forearm': ([-0.00037, 0.4062, 0.00951], 0.13204, [0, 1, 0]), 'thigh': ([0.24734, 0.41998, -0.17222], 0.1768, [1, 0.2, 0]),
         'shin': ([-9e-05, 0.42449, -0.05331], 0.10641, [0, 1, 0]),
-        'gun-forearm': ([-0.0056, 0.38567, -0.00763], 0.11517, [0, 1, 0]),   # ASSET-076: the right forearm's riot gun
+        'gun-forearm': ([-0.0056, 0.38567, -0.00763], 0.13129, [0, 1, 0]),   # ASSET-076: the right forearm's riot gun
         'spear': ([-0.005, -0.25, -0.0037], 0.0, [0, 1, 0])}                  # no ball: its pivot is the grip, held in the left fist
-FIST = [0.0, -0.359, -0.017]        # the left fist's centre in the forearm mesh: where the spear's grip sits
-MUZZLE = [-0.002, -0.501, -0.004]   # the gun's barrel mouths in the gun-forearm mesh
+FIST = [0.0001, -0.359, -0.0271]        # the left fist's centre in the forearm mesh: where the spear's grip sits
+MUZZLE = [-0.0007, -0.501, -0.0027]   # the gun's barrel mouths in the gun-forearm mesh
 CUP = {'base.waist': ([0.00633, 0.20139, 0.09906], 0.16617, [0, 1, 0]),
        'base.hip_f': ([0.208, 0.068, 0.152], 0.0897, [1, 0, 0]), 'base.hip_r': ([0.19152, 0.04429, -0.24], 0.0897, [1, 0, 0]),
        'torso.shoulder': ([0.258, 0.078, 0.02], 0.106, [1, 0, 0]),
-       'upper-arm.elbow': ([0.06809, -0.35629, 0.00714], 0.11864, [0, -1, 0]), 'thigh.knee': ([0.00483, -0.39371, 0.01322], 0.15509, [0, -1, 0])}
+       'upper-arm.elbow': ([0.06809, -0.35629, 0.00714], 0.1483, [0, -1, 0]), 'thigh.knee': ([0.00483, -0.39371, 0.01322], 0.15509, [0, -1, 0])}
 K = {'base': 1.0, 'torso': kk('torso', 0.8), 'upper-arm': kk('upper-arm', 0.55), 'forearm': kk('forearm', 0.45), 'thigh': kk('thigh', 0.38), 'shin': kk('shin', 0.5),
      'gun-forearm': kk('forearm', 0.45), 'spear': kk('spear', 1.45)}
 R_ = lambda e: Rot.from_euler('xyz', e, degrees=True).as_matrix()
