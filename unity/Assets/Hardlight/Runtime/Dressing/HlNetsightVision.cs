@@ -13,6 +13,7 @@ namespace Hardlight.Runtime.Dressing
     ///  - Colours: `HlNetsightVision.Palette` (NsPalette). Assign `NsPalette.Default` or `NsPalette.ColourBlind` (or your own) at any time, also while on; the
     ///    materials repaint at the next scan. Categories also differ by pattern (mechs solid, mobs dashed and flickering, cameras dashed with a hatched scan fan, hazards hatched, pods and vaults pulsing),
     ///    so the colour is never the only cue.
+    ///  - State mobs and cameras keep their own red State look, and the Netsight marks (NetMark) are never swapped (kr0 reports 3450d579, 9dabf98f).
     ///  - Categories are found from the views that make them (names of the view roots, the actor render layers, the PodBeacon shader), see HlNetsightVisionDriver.Classify.
     ///  - Cost: one extra full-screen pass (a blit plus 4 depth taps and 4 normal taps) and one cheap shader per surface (no textures, no lights, derivatives only); the rest is
     ///    a renderer scan every 0.5 s (about what HlFlatKitSwap does). Off: nothing runs, the driver object is gone. It never touches input, the sim or HlRunner.

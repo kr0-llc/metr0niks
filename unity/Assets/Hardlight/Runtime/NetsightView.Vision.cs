@@ -40,8 +40,8 @@ namespace Hardlight.Runtime
             ApplyVisionLook(on);
         }
 
-        // The Wire look is the Flat Kit thread's HlNetsightVision (the whole world as navy wire; mechs, mobs, cameras with their scan beam, vaults, hazards and pods
-        // in their own colours). This view adds what it cannot know: the vision cursor, the hand's footprints, hazard areas and the camera scan fans, the last
+        // The Wire look is the Flat Kit thread's HlNetsightVision (the whole world as navy wire; mechs, vaults, hazards and pods in their own colours; State mobs
+        // and cameras keep their red State look, kr0 report 3450d579). This view adds what it cannot know: the vision cursor, the hand's footprints, hazard areas and the camera scan fans, the last
         // two shown only for what Trace has revealed.
         void ApplyVisionLook(bool on)
         {

@@ -127,18 +127,24 @@ namespace Hardlight.Runtime.Dressing
             foreach (var d in dead) entries.Remove(d);
         }
 
-        /// Which category a (renderer, material) belongs to, found from the view that made it: the actor render layers (mech 0x100 / layer 8, mob 0x200),
+        /// Which category a (renderer, material) belongs to, found from the view that made it: the actor render layers (mech 0x100 / layer 8; a mob, 0x200, keeps its look),
         /// the PodBeacon shader (pods), and the names of the view roots up the hierarchy: "vault camera N" and "liberation camera N" (VaultFx; the renderer called "cone"
-        /// is the scan beam), "vault N" doors and crate or cache views (vaults), "slag pool", "chimney", "hazard" (HazardFx, CrewHazardView, ConvoyHazardTells).
+        /// is the scan beam; the rest of a camera keeps its look), "vault N" doors and crate or cache views (vaults), "slag pool", "chimney", "hazard" (HazardFx, CrewHazardView, ConvoyHazardTells).
         /// Everything opaque else is the world. Transparent materials are left alone except a camera cone and a hazard glow, which get an overlay.
         static bool Classify(Renderer r, Material src, out int cat, out bool isMark)
         {
             cat = 0; isMark = false;
             bool opaque = src.renderQueue < 2450;
-            if (src.shader.name == "Hardlight/NeonHalo") { cat = MarkHide; isMark = true; return true; }   // every warm ground-light halo (night pools, neon spill, crew pool) off, whoever owns it
-            if (src.shader.name == "Hardlight/PodBeacon") { cat = (int)NsCat.Pod; if (!opaque) isMark = true; return true; }
+            string sh = src.shader.name;
+            // kr0 report 9dabf98f: the Netsight marks (NetsightView's dashes, Trace rings and beacons) are opaque NetMark drawn over walls; the scan turned
+            // the ones made after vision opened (a Trace's camera marks) into wire, hidden behind buildings until vision was toggled. Never touch them.
+            if (sh == "Hardlight/NetMark") return false;
+            if (sh == "Hardlight/NeonHalo") { cat = MarkHide; isMark = true; return true; }   // every warm ground-light halo (night pools, neon spill, crew pool) off, whoever owns it
+            if (sh == "Hardlight/PodBeacon") { cat = (int)NsCat.Pod; if (!opaque) isMark = true; return true; }
             uint mask = r.renderingLayerMask;
-            if ((mask & 0x200u) != 0) { cat = (int)NsCat.Mob; return opaque; }
+            // kr0 report 3450d579: State mobs and cameras keep their own red State look in vision (the dashed wire was hard to see); the Trace rings and
+            // beacons and the camera's scan path still draw over them
+            if ((mask & 0x200u) != 0) return false;
             if (r.gameObject.layer == 8 || (mask & 0x100u) != 0) { cat = (int)NsCat.Mech; return opaque; }
             string own = r.name;
             for (var t = r.transform; t != null; t = t.parent)
@@ -147,7 +153,7 @@ namespace Hardlight.Runtime.Dressing
                 if (n.StartsWith("vault camera") || n.StartsWith("liberation camera"))
                 {
                     if (own == "cone") { cat = MarkCamera; isMark = true; return true; }
-                    cat = (int)NsCat.CameraBody; return opaque;
+                    return false;   // the camera's housing, lens and mast: its State look (kr0 report 3450d579)
                 }
                 if (n.StartsWith("vault ") || n.Contains("crate") || n.Contains("cache")) { cat = (int)NsCat.Vault; return opaque; }
                 if (n.Contains("slag") || n.Contains("chimney") || n.Contains("hazard"))
