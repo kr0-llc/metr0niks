@@ -16,7 +16,7 @@ namespace Hardlight.Runtime.Ui
     public sealed class CreditsScreen : MonoBehaviour
     {
         /// The roll's length, and the order of its canvas: over the city map (30), under Settings and its feedback form (45) and transmissions (90).
-        public const float RollTime = 20f; public const int Order = 40;
+        public const float RollTime = 40f;   // kr0 2026-12-07: the roll grew to the website's list; 40 s keeps the old scroll speed public const int Order = 40;
         public const string TakenHead = "UNDERCITY TAKEN";
         public const string StillBuilding = "The Krew's network is live in the Undercity. The next districts are still being built: the Foundry Belt is open now, more is coming.";
         public const string FeedbackAsk = "Press ? to tell us what you think";
@@ -25,9 +25,9 @@ namespace Hardlight.Runtime.Ui
         /// The ground behind the roll and the card: solid dark, so the map never shows through (kr0 report 7f3a5738).
         public static readonly Color Ground = new Color(0.03f, 0.03f, 0.05f, 1f);
 
-        /// The credit lines, top to bottom (kr0 2026-11-30: "kr0 / mushislove / my love mhz / dz33 / JJ", then Spooky Johnson and Y-Hat; kr0 2026-12-06: Stumoya for the Juggernaut model). A line starting with "#" is a head.
-        /// kr0 and Metr0niks carry the pink 0 (Brand). No asset-pack line: no licence in the repo asks for one (fonts are OFL with their
-        /// licence files shipped beside them; the Downtown kit is CC0).
+        /// The credit lines, top to bottom. kr0 2026-12-07: "make in game credits match the website": the same people, roles, packs, fonts and
+        /// notes as the landing credits page (`landing/build_about.py`, section 09 credits); change both together. A line starting with "#" is a head.
+        /// kr0 and Metr0niks carry the pink 0 (Brand).
         public static readonly string[] Lines =
         {
             "#" + Brand.WordmarkCaps,
@@ -36,16 +36,38 @@ namespace Hardlight.Runtime.Ui
             "#CONCEPT AND PRODUCTION",
             "kr" + Brand.PinkZero,
             "",
-            "#WITH",
+            "#PLAY TESTING, SPANISH LANGUAGE REGIONALIZATION",
             "mushislove",
-            "my love mhz",
-            "dz33",
-            "JJ",
-            "Spooky Johnson",   // q-d1-polish-calls (kr0 2026-11-30): "add "Spooky Johnson" and "Y-Hat" to credits"; the shout font sets them in caps
-            "Y-Hat",
+            "",
+            "#MUSIC AND SFX, INCLUDING FINDER KEEPS",
+            "My Love Mhz",
             "",
             "#3D MODELING AND ANIMATION",
-            "Stumoya",          // kr0 2026-12-06: the Juggernaut (Robot V5) model's maker must be on the credits; spelled as the landing credits and artstation.com/stumoya
+            "Stumoya",          // the Juggernaut (Robot V5) model; kr0 2026-12-06: its licence asks for this credit
+            "",
+            "#LENT THEIR LIKENESS OR PSEUDONYM",
+            "Dz33",
+            "Y-hat",
+            "Spooky Johnson",
+            "",
+            "#UNITY ASSETS",
+            "FRAME Project, LPSF",
+            "Neon City Bundle and Neon Ads, Daelonik Artworks",
+            "Flat Kit: Toon Shading and Water, Dustyroom",
+            "CircuitForms Mech_00, jimmys7777",
+            "ProtoFactor mechs, ProtoFactor",
+            "",
+            "#FONTS",
+            "Bangers, Vernon Adams",
+            "Patrick Hand SC",
+            "",
+            "#ART",
+            "Made with AI image tools",
+            "Picked and approved by kr" + Brand.PinkZero,
+            "Made with Unity",
+            "",
+            "#AI ASSISTANCE",
+            "Music, sound effects and Unity development",
             "",
             "#THANK YOU FOR PLAYING",
         };
