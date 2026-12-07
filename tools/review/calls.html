@@ -108,7 +108,9 @@ try { filter = localStorage.getItem('calls-filter') || 'open'; } catch (e) {}
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k)); return e; };
 const day = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 const items = () => tab === 'feedback' ? D.feedback : D.decisions;
-const stateOf = id => { const c = calls[id]; return !c || (!c.choice && !c.note) ? 'open' : c.status === 'done' ? 'done' : c.status === 'new' ? 'waiting' : 'draft'; };
+const REV = {}; for (const i of [...D.feedback, ...D.decisions]) REV[i.id] = i.rev || '';
+const changed = id => { const c = calls[id]; return !!(c && c.status === 'done' && c.rev && REV[id] && c.rev !== REV[id]); };
+const stateOf = id => { const c = calls[id]; if (changed(id)) return 'open'; return !c || (!c.choice && !c.note) ? 'open' : c.status === 'done' ? 'done' : c.status === 'new' ? 'waiting' : 'draft'; };
 
 // One write at a time per document; a note is saved after a short pause.
 const queue = {}, timers = {};
@@ -125,14 +127,14 @@ function save(it, patch) {
 }
 
 function card(it) {
-  const st = stateOf(it.id), c = calls[it.id] || {};
+  const st = stateOf(it.id), c = changed(it.id) ? {} : (calls[it.id] || {});
   const choices = it.kind === 'feedback' ? FB : it.kind === 'question' ? [...it.options, 'Answer in note'] : it.options;
   const pick = el('div', { class: 'choices' }, choices.map(o => el('button', { class: 'choice', type: 'button', 'aria-pressed': c.choice === o ? 'true' : 'false', onclick: () => save(it, { choice: c.choice === o ? '' : o }) }, o)));
   const ta = el('textarea', { id: 'note-' + it.id, rows: 1, placeholder: it.kind === 'feedback' ? 'Note for the crew (optional)' : 'Your answer or what to change (optional)' });
   ta.value = c.note || '';
   ta.addEventListener('input', () => { clearTimeout(timers[it.id]); timers[it.id] = setTimeout(() => { if ((calls[it.id] || {}).note !== ta.value) save(it, { note: ta.value }); }, 900); });
   ta.addEventListener('blur', () => { clearTimeout(timers[it.id]); if (((calls[it.id] || {}).note || '') !== ta.value) save(it, { note: ta.value }); });
-  const state = el('div', { class: 'state' }, el('span', { class: 'pill' }, st === 'open' ? 'Not called' : st === 'draft' ? 'Not submitted' : st === 'waiting' ? 'Submitted, waiting for Claude' : 'Done'),
+  const state = el('div', { class: 'state' }, el('span', { class: 'pill' }, st === 'open' ? (changed(it.id) ? 'Changed since your call: call it again' : 'Not called') : st === 'draft' ? 'Not submitted' : st === 'waiting' ? 'Submitted, waiting for Claude' : 'With the crew'),
     st === 'done' && c.result ? el('span', {}, c.result) : null);
   let head, main;
   if (it.kind === 'feedback') {
@@ -197,7 +199,7 @@ function render(full = true) {
   }
   const bar = document.getElementById('bar'); bar.replaceChildren();
   const counts = { open: 0, draft: 0, waiting: 0, done: 0 }; for (const i of items()) counts[stateOf(i.id)]++;
-  for (const [k, label] of [['open', 'To call'], ['draft', 'Not submitted'], ['waiting', 'Submitted'], ['done', 'Done'], ['all', 'All']]) bar.append(el('button', { class: 'filter', type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; try { localStorage.setItem('calls-filter', k); } catch (e) {} render(); } }, label + (k === 'all' ? '' : ' ' + counts[k])));
+  for (const [k, label] of [['open', 'To call'], ['draft', 'Not submitted'], ['waiting', 'Submitted'], ['done', 'With the crew'], ['all', 'All']]) bar.append(el('button', { class: 'filter', type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; try { localStorage.setItem('calls-filter', k); } catch (e) {} render(); } }, label + (k === 'all' ? '' : ' ' + counts[k])));
   bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built));
   if (!full) { // keep focus and typing: only refresh the cards' chips and states
     for (const a of document.querySelectorAll('article[data-id]')) { const it = items().find(i => i.id === a.dataset.id); if (!it) continue; const n = card(it); n.dataset.id = it.id; const ta = a.querySelector('textarea'), nta = n.querySelector('textarea'); if (document.activeElement === ta) { a.className = n.className; a.querySelector('.choices').replaceWith(n.querySelector('.choices')); a.querySelector('.state').replaceWith(n.querySelector('.state')); } else { nta.value = (calls[it.id] || {}).note || ''; a.replaceWith(n); } }
@@ -205,7 +207,7 @@ function render(full = true) {
   }
   const list = document.getElementById('list'); list.replaceChildren();
   const shown = items().filter(i => filter === 'all' || stateOf(i.id) === filter);
-  if (!shown.length) list.append(el('p', { class: 'empty' }, filter === 'open' ? (tab === 'feedback' ? 'Every open report has a call. New reports show up after the desk is rebuilt from main.' : 'Every decision and question has a call.') : 'Nothing here.'));
+  if (!shown.length) list.append(el('p', { class: 'empty' }, filter === 'open' ? (counts.done ? 'Nothing new to call. ' + counts.done + (counts.done === 1 ? ' item you already called is' : ' items you already called are') + ' with the crew (see With the crew); they leave the desk when the crew finishes them. New reports and questions show up after Refresh.' : 'Nothing to call. New reports and questions show up after Refresh.') : 'Nothing here.'));
   for (const it of shown) { const a = card(it); a.dataset.id = it.id; list.append(a); }
 }
 // Submit: every draft call becomes submitted, then the desk routine runs (process the calls, rebuild, republish). Refresh: the routine
