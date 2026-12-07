@@ -99,7 +99,7 @@ namespace Hardlight.Sim
         public const float WalkerHp = 160f, WalkerSpeed = 1.3f * SpeedK /* GDD-D138: tried 1.6, backed off (the remeasure: level-1 ace died before wave 3 to walker rams) */, WalkerRadius = 2.6f, WalkerHeight = 7f;
         public const float WalkerEngage = 2.2f * LenK, WalkerTell = 0.5f, WalkerCharge = 1.8f, WalkerChargeSpeed = 5f * SpeedK;
         public const float WalkerDmg = 22f, WalkerShove = 1.5f * LenK, WalkerRecover = 0.8f, WalkerCooldown = 1.1f /* GDD-D138: was 1.5 */, WalkerMinigun = 0.5f;
-        public const float EliteHp = 2f, EliteDmg = 1.4f /* GDD-D138: was 1.25 */, EliteScrap = 1.5f, EliteSize = 1.3f;
+        public const float EliteHp = 2f, EliteDmg = 1.4f /* GDD-D138: was 1.25 */, EliteScrap = 1.5f, EliteSize = 1.4f /* kr0 2026-12-07 (report a7cfcb5d, "slightly bigger"): was 1.3; the Elite rig scales to H, so art and sim stay one height */;
         public const float EliteCooldownMul = 0.5f;   // GDD-D138: an Elite walker's post-ram cooldown is halved (it tells and rams again as soon as it recovers)
         public const float DropHeight = 45f, DropGravity = 40f;
         public const int DroneScrapMin = 3, DroneScrapMax = 5, WalkerScrapMin = 8, WalkerScrapMax = 10;
