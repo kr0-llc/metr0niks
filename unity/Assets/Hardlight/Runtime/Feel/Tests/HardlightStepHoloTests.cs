@@ -87,7 +87,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheFirstLightLoop_BreaksSixCameras_ThenHoldsThreeWaves_ThenLiberated()
+        public void TheFirstLightLoop_BreaksFourCameras_ThenHoldsThreeWaves_ThenLiberated()
         {
             var l = HoloLoops.For(StepKind.FirstLight);
             Assert.AreEqual("BREAK THE CAMERAS · 0/4", l.BeatAt(0.1f));
@@ -100,14 +100,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheFirstLightLoop_ReducedEffects_ShowsThreeSegmentsAndSixCameras()
+        public void TheFirstLightLoop_ReducedEffects_ShowsThreeSegmentsAndFourCameras()
         {
             WithHolo(h =>
             {
                 h.Show(StepKind.FirstLight);
                 int segs = 0, cams = 0;
                 foreach (var img in h.Loop.Parts) { if (img.name == "Segment") segs++; if (img.name == "Camera") cams++; }
-                Assert.AreEqual(3, segs); Assert.AreEqual(6, cams);
+                Assert.AreEqual(3, segs); Assert.AreEqual(FirstLightLoop.Cameras, cams); Assert.AreEqual(4, cams);
                 h.Loop.Pose(h.Loop.Length - 0.5f, true);
                 foreach (var img in h.Loop.Parts) if (img.name == "Ring") Assert.AreEqual(NetsightMesh.Pink, img.color, "the ring ends pink");
             });
