@@ -104,6 +104,23 @@ namespace Hardlight.Tests
             for (int k = 0; k < 9; k++) { int i = UndercityLandmark.WordOf(f, k); Assert.GreaterOrEqual(i, 0); Assert.IsFalse(f.Words[i].Flagged, "no pun or colloquial word on a big screen"); Assert.IsFalse(f.Words[i].Kr0); }
         }
 
+        // kr0 2026-12-07 (slice 3a): the BEER board showed a shop's name under an ad face. A screen's word band carries ad copy, never the name of a shop or business.
+        static readonly string[] ShopNames = { "NOODLES", "NOODLE BAR", "RICE", "CONGEE", "SOUP", "TEA", "SNACKS", "TAKEAWAY", "RATIONS", "HOT FOOD", "REPAIR", "MECH FIX", "PARTS", "SCRAP", "SALVAGE", "WELDING", "CABLES", "TOOLS", "ELECTRICAL",
+            "BAR", "BEER", "LIQUOR", "KARAOKE", "MAHJONG", "NET CAFE", "NIGHTCLUB", "CLINIC", "PHARMACY", "DOCTOR", "DENTIST", "EYES", "HERBS", "BONESETTER", "X-RAY", "PAWN", "PAWNSHOP", "GOLD", "WE BUY", "SECONDHAND", "PHONES",
+            "HOTEL", "HOSTEL", "GUESTHOUSE", "ROOMS", "BEDSPACE", "CAPSULES", "HOURLY", "SHOWERS", "MARKET", "NIGHT MKT", "STALL", "WHOLESALE", "GROCERY", "UMBRELLAS", "BATTERIES" };
+
+        [Test] public void Screens_WordBandsCarryAdCopy_NeverAShopName()
+        {
+            var f = UndercityPlan.Font;
+            foreach (string ad in UndercityLandmark.AdWords) CollectionAssert.DoesNotContain(ShopNames, ad, ad + " is a shop's name");
+            for (int k = 0; k < 120; k++)
+            {
+                int i = UndercityLandmark.WordOf(f, k); Assert.GreaterOrEqual(i, 0);
+                CollectionAssert.Contains(UndercityLandmark.AdWords, f.Words[i].En, "screen " + k);
+                CollectionAssert.DoesNotContain(ShopNames, f.Words[i].En, "screen " + k);
+            }
+        }
+
         [Test] public void Mount_AddsNoCollider_TwoDraws_AndNothingOffTheUndercity()
         {
             var parent = new GameObject("parent");

@@ -1,17 +1,69 @@
 {
   "request_id": "2026-12-06-undercity-wayfinding-words",
   "status": "proposed",
-  "source": "implementer draft for the lore-writer, 2026-12-06 (Undercity ads takeover slice 2, sub-slice 7a); the lore-writer and narrative-consistency review it before kr0 accepts",
-  "notes": "Wayfinding signs on the pillars under the transit deck (State white on gunmetal, one plate a pillar bay every 48 m): generic place words, no proper noun, no brand, no slogan. en is at most 10 characters; zh is at most 4, traditional script. Six new words (kind way, baked by art/hardlight/kit/kitbash/blender/sign_font.py into sign-words.json as kind way, a list the shop signs never draw from); the signs also use two words of the shop list as they are: MARKET 市場 (market) and CLINIC 診所 (clinic). Every new Chinese line is zh_check: native-reader-needed (Hong Kong usage: 平台 is a podium or platform deck, 地鐵 the metro). Food, ads and shop words are not touched.",
-  "reuses": ["MARKET 市場 (market kind of 2026-11-22-undercity-sign-words.json)", "CLINIC 診所 (clinic kind of 2026-11-22-undercity-sign-words.json)"],
+  "source": "implementer draft for the lore-writer, 2026-12-06 (Undercity ads takeover slice 2, sub-slice 7a), reworked 2026-12-07 (slice 3a, kr0: wayfinding plates yes, name only real places on the map); the lore-writer and narrative-consistency review it before kr0 accepts",
+  "notes": "Wayfinding plates (State white on gunmetal) under the transit deck and on the megablocks relay's wall, each with an arrow: generic place words for marks the Undercity map really has (the market plaza, the podium, the Uplink terminal, the overpass relay, the slum roofs relay, the megablocks relay), no proper noun, no brand, no slogan. en is at most 10 characters; zh is at most 4, traditional script. Five words (kind way, baked by art/hardlight/kit/kitbash/blender/sign_font.py into sign-words.json as kind way, a list the shop signs never draw from): PODIUM, UPLINK, OVERPASS, ROOFS, BLOCKS; the plates also use MARKET 市場 of the shop list as it is. METRO, STATION, HOSPITAL, CLINIC, AVENUE and EXIT are dropped: the map has no such place within 250 m of a plate. Every new Chinese line is zh_check: native-reader-needed (Hong Kong usage: 平台 a podium deck, 上線 going online, 天橋 a footbridge, 天台 a rooftop, 大廈 a tower block).",
+  "reuses": [
+    "MARKET 市場 (market kind of 2026-11-22-undercity-sign-words.json)",
+    "CLINIC 診所 (clinic kind of 2026-11-22-undercity-sign-words.json)"
+  ],
   "kinds": {
     "way": [
-      { "en": "EXIT", "zh": "出口", "zh_script": "traditional", "zh_check": "native-reader-needed", "meaning": "exit, the way out", "grounded_in": ["place.the-city", "faction.government"] },
-      { "en": "METRO", "zh": "地鐵", "zh_script": "traditional", "zh_check": "native-reader-needed", "meaning": "the metro, the underground railway (Hong Kong: 地鐵)", "grounded_in": ["place.the-city", "faction.government"] },
-      { "en": "PODIUM", "zh": "平台", "zh_script": "traditional", "zh_check": "native-reader-needed", "meaning": "the podium deck, the raised platform of a building complex", "grounded_in": ["place.the-city", "faction.government"] },
-      { "en": "STATION", "zh": "車站", "zh_script": "traditional", "zh_check": "native-reader-needed", "meaning": "a train or metro station", "grounded_in": ["place.the-city", "faction.government"] },
-      { "en": "HOSPITAL", "zh": "醫院", "zh_script": "traditional", "zh_check": "native-reader-needed", "meaning": "hospital", "grounded_in": ["place.the-city", "faction.government"] },
-      { "en": "AVENUE", "zh": "大道", "zh_script": "traditional", "zh_check": "native-reader-needed", "meaning": "the avenue, a main road", "grounded_in": ["place.the-city", "faction.government"] }
+      {
+        "en": "PODIUM",
+        "zh": "平台",
+        "zh_script": "traditional",
+        "zh_check": "native-reader-needed",
+        "meaning": "the podium deck, the raised platform of a building complex",
+        "grounded_in": [
+          "place.the-city",
+          "faction.government"
+        ]
+      },
+      {
+        "en": "UPLINK",
+        "zh": "上線",
+        "zh_script": "traditional",
+        "zh_check": "native-reader-needed",
+        "meaning": "the Uplink terminal: going online",
+        "grounded_in": [
+          "place.the-city",
+          "faction.government"
+        ]
+      },
+      {
+        "en": "OVERPASS",
+        "zh": "天橋",
+        "zh_script": "traditional",
+        "zh_check": "native-reader-needed",
+        "meaning": "the overpass, a footbridge or flyover (Hong Kong: 天橋)",
+        "grounded_in": [
+          "place.the-city",
+          "faction.government"
+        ]
+      },
+      {
+        "en": "ROOFS",
+        "zh": "天台",
+        "zh_script": "traditional",
+        "zh_check": "native-reader-needed",
+        "meaning": "the slum roofs, a rooftop (Hong Kong: 天台)",
+        "grounded_in": [
+          "place.the-city",
+          "faction.government"
+        ]
+      },
+      {
+        "en": "BLOCKS",
+        "zh": "大廈",
+        "zh_script": "traditional",
+        "zh_check": "native-reader-needed",
+        "meaning": "the megablocks, tower blocks (Hong Kong: 大廈)",
+        "grounded_in": [
+          "place.the-city",
+          "faction.government"
+        ]
+      }
     ]
   }
 }

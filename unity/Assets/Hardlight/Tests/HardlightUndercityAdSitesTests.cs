@@ -211,7 +211,7 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(signs.Count, 10);
             foreach (var s in signs)
             {
-                Assert.That(s.X, Is.InRange(lv.DeckX, lv.DeckX + lv.DeckW), s.Id + " is under the deck");
+                if (s.Street == "avenue") Assert.That(s.X, Is.InRange(lv.DeckX, lv.DeckX + lv.DeckW), s.Id + " is under the deck");   // the street plates (slice 3a) hang on a wall at a decision point
                 Assert.AreEqual("state", s.Fac, s.Id);
                 UndercityAdSites.Centre(s, out _, out float zz); z.Add(zz);
             }
@@ -230,7 +230,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(font.Contains("\"en\":\"" + s.Word + "\""), s.Id + ": " + s.Word + " is not in sign-words.json");
                 StringAssert.DoesNotContain("wave", s.Word.ToLowerInvariant());
             }
-            foreach (var cjk in new[] { "出口", "地鐵", "平台" }) StringAssert.Contains(cjk, font);
+            foreach (var cjk in new[] { "平台", "上線", "天橋", "天台", "大廈", "市場" }) StringAssert.Contains(cjk, font);
         }
 
         // ---- First Light carries the Undercity's own sites (tools/maps/firstlight_crop.py, 2026-12-06): the crop's, shifted, and each stands on the crop's own walls

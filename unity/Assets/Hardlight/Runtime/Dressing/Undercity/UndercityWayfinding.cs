@@ -18,18 +18,23 @@ namespace Hardlight.Runtime.Dressing
         public static UndercityWayfinding Instance { get; private set; }
 
         // the plate: State gunmetal with a State red edge, the words State white (art/bible.md State family; the palette of UndercityState)
+        /// The route cue's chevrons: the Uplink's cyan, lit.
+        public static readonly Color Cue = HlPalette.Hex("38e1ff");
         public static readonly Color Plate = HlPalette.Hex(UndercityState.GunmetalLift), Deep = HlPalette.Hex(UndercityState.GunmetalDeep), Edge = HlPalette.Hex(UndercityState.State), Words = HlPalette.Hex(UndercityState.Lens);
         /// How far the plate stands off the pillar (m; under 8 m up a wall piece stays at 0.3 m or less proud, visual plan section 3), the red edge's width, the inner margin.
-        public const float PierOut = 1f;
+        public const float PierOut = 1f, WallOut = 0.05f;
         public const float Off = 0.02f, EdgeW = 0.1f, Pad = 0.12f;
-        /// The Chinese line takes the upper 58 percent of the plate, the English line the lower.
-        public const float ZhShare = 0.58f;
+        /// The plate's body, top down: the Chinese line takes 40 percent, the English line 26, the arrow 34 (slice 3a: every plate carries an arrow).
+        public const float ZhShare = 0.40f, EnShare = 0.26f, ArrowShare = 0.34f;
+        /// The route cue's chevrons: one every CueStep metres, CueDepth long, CueHalf wide each side, CueThick thick, a hair over the floor.
+        public const float CueStep = 6f, CueDepth = 1.5f, CueHalf = 1.7f, CueThick = 0.7f, CueLift = 0.05f;
 
         public District Built { get; private set; }
         public int Draws { get; private set; }
         public int Triangles { get; private set; }
         public int SignCount => signs.Count;
         readonly List<AdSite> signs = new List<AdSite>();
+        readonly List<WayCue> cues = new List<WayCue>();
         readonly List<int> chunks = new List<int>();
         readonly List<Mesh> meshes = new List<Mesh>();
         readonly List<Material> mats = new List<Material>();
@@ -56,11 +61,14 @@ namespace Hardlight.Runtime.Dressing
         public static void Frame(in AdSite s, out Vector3 centre, out Vector3 right, out Vector3 up, out Vector3 n)
         {
             n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]); right = SignGlyphs.RightOf(n); up = Vector3.up;
-            centre = new Vector3(s.X, s.Y + UndercityAdSites.SignH * 0.5f, s.Z) + n * PierOut;   // on the drawn pier's face: the kit pier is 4 m deep, the voxel pillar 2 (UndercityKitView, a straddle pier per pillar pair)
+            centre = new Vector3(s.X, s.Y + UndercityAdSites.SignH * 0.5f, s.Z) + n * (s.Street == "avenue" ? PierOut : WallOut);   // a street plate hangs flush on its wall   // on the drawn pier's face: the kit pier is 4 m deep, the voxel pillar 2 (UndercityKitView, a straddle pier per pillar pair)
         }
 
         /// The meshes of a list of signs: the plates (lit) and the words (glow). A sign whose word the font lacks is left out; shown (null: all) hides plates by index.
-        public static void Build(IList<AdSite> signs, UcSignFont f, System.Func<int, bool> shown, out Mesh plates, out Mesh words, out int drawn)
+        public static void Build(IList<AdSite> signs, UcSignFont f, System.Func<int, bool> shown, out Mesh plates, out Mesh words, out int drawn) => Build(signs, null, f, shown, out plates, out words, out drawn);
+
+        /// As above, with the route cues' chevrons on the floor in the words' mesh (the lit draw).
+        public static void Build(IList<AdSite> signs, IList<WayCue> cues, UcSignFont f, System.Func<int, bool> shown, out Mesh plates, out Mesh words, out int drawn)
         {
             var p = new Acc(); var w = new Acc(); drawn = 0;
             for (int k = 0; k < signs.Count; k++)
@@ -75,12 +83,50 @@ namespace Hardlight.Runtime.Dressing
                 p.Quad(P(-hw + EdgeW, -hh + EdgeW, Off + 0.03f), P(-hw + EdgeW, hh - EdgeW, Off + 0.03f), P(hw - EdgeW, hh - EdgeW, Off + 0.03f), P(hw - EdgeW, -hh + EdgeW, Off + 0.03f), n, Lin(Plate));   // the plate
                 p.Quad(P(-hw, hh - EdgeW, Off + 0.04f), P(-hw, hh, Off + 0.04f), P(hw, hh, Off + 0.04f), P(hw, hh - EdgeW, Off + 0.04f), n, Lin(Edge));               // the State red edge, along the top
                 float inner = UndercityAdSites.SignW - 2f * (EdgeW + Pad), body = UndercityAdSites.SignH - 2f * (EdgeW + Pad);
-                float zh = body * ZhShare, en = body - zh - Pad;
-                Glyphs(w, f, word.Zh, c + u * (hh - EdgeW - Pad - zh * 0.5f) + n * (Off + 0.07f), r, u, n, inner, zh, Lin(Words));
-                Glyphs(w, f, word.En, c + u * (-hh + EdgeW + Pad + en * 0.5f) + n * (Off + 0.07f), r, u, n, inner, en, Lin(Words));
+                float avail = body - 2f * Pad, zh = avail * ZhShare, en = avail * EnShare, ar = avail * ArrowShare;
+                float top = hh - EdgeW - Pad;   // the body's top edge, in plate metres up from the centre
+                Glyphs(w, f, word.Zh, c + u * (top - zh * 0.5f) + n * (Off + 0.07f), r, u, n, inner, zh, Lin(Words));
+                Glyphs(w, f, word.En, c + u * (top - zh - Pad - en * 0.5f) + n * (Off + 0.07f), r, u, n, inner, en, Lin(Words));
+                ArrowGlyph(w, s.Arrow, c + u * (top - zh - Pad - en - Pad - ar * 0.5f) + n * (Off + 0.07f), r, u, n, inner, ar, Lin(Words));
                 drawn++;
             }
+            if (cues != null) foreach (var cue in cues) Chevrons(w, cue, Lin(Cue));
             plates = p.ToMesh("uc wayfinding plates"); words = w.ToMesh("uc wayfinding words");
+        }
+
+        /// The arrow of a plate (L, R or U as the viewer reads it) in a w by h field centred at centre: a shaft and a head, flat, as lit as the words.
+        static void ArrowGlyph(Acc b, string arrow, Vector3 centre, Vector3 right, Vector3 up, Vector3 n, float w, float h, Color col)
+        {
+            // drawn as an arrow to the right in a box of 2 by 1 units (shaft x -1..0.1, head to x 1), mirrored for L, turned a quarter for U
+            bool vert = arrow == "U"; float k = vert ? Mathf.Min(h * 0.5f, w) : Mathf.Min(w * 0.5f, h);
+            float sx = arrow == "L" ? -1f : 1f;
+            Vector3 P(float x, float y) { if (vert) { float t = x; x = -y; y = t; } else x *= sx; return centre + right * (x * k) + up * (y * k); }   // (x, y) -> (-y, x) turns right to up
+            const float sh = 0.17f;
+            Tri2(b, P(-1f, -sh), P(0.1f, -sh), P(0.1f, sh), n, col); Tri2(b, P(-1f, -sh), P(0.1f, sh), P(-1f, sh), n, col);   // the shaft
+            Tri2(b, P(0.1f, -0.5f), P(1f, 0f), P(0.1f, 0.5f), n, col);                                                        // the head
+        }
+
+        // One flat triangle in both windings (the lit shader culls back faces, and the face frame decides the winding).
+        static void Tri2(Acc b, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 n, Color c)
+        {
+            int i = b.V.Count; b.V.Add(p0); b.V.Add(p1); b.V.Add(p2);
+            for (int k = 0; k < 3; k++) { b.N.Add(n); b.C.Add(c); }
+            b.T.Add(i); b.T.Add(i + 1); b.T.Add(i + 2); b.T.Add(i); b.T.Add(i + 2); b.T.Add(i + 1);
+        }
+
+        /// A route cue: chevrons on the floor from its start along its direction, each a V of two thick strips pointing the way (view only, no rule).
+        static void Chevrons(Acc b, WayCue c, Color col)
+        {
+            Vector3 d = new Vector3(UndercityAdSites.DX[c.Dir], 0f, UndercityAdSites.DZ[c.Dir]), p = new Vector3(-d.z, 0f, d.x), up = Vector3.up;
+            for (float t = CueDepth; t <= c.Len + 1e-3f; t += CueStep)
+            {
+                var tip = new Vector3(c.X + 0.5f, c.Y + CueLift, c.Z + 0.5f) + d * t;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var back = tip - d * CueDepth + p * (CueHalf * side); var off = d * (CueThick * 0.5f);
+                    Tri2(b, tip - off, tip + off, back + off, up, col); Tri2(b, tip - off, back + off, back - off, up, col);
+                }
+            }
         }
 
         /// The word with this English in the font: the wayfinding list first, then the shop list (the signs reuse MARKET and CLINIC).
@@ -131,7 +177,7 @@ namespace Hardlight.Runtime.Dressing
             if (signs.Count == 0) return null;
             var go = new GameObject(RootName);
             if (parent != null) go.transform.SetParent(parent, false);
-            var v = go.AddComponent<UndercityWayfinding>(); v.Make(d, signs, UndercityPlan.Font);
+            var v = go.AddComponent<UndercityWayfinding>(); v.cues.AddRange(UndercityWayPlan.Cues(spec)); v.Make(d, signs, UndercityPlan.Font);
             return v;
         }
 
@@ -158,7 +204,7 @@ namespace Hardlight.Runtime.Dressing
 
         void Rebuild(Material plateMat, Material wordMat)
         {
-            ulong m = shown; Build(signs, font, k => (m & (1UL << k)) != 0, out var plates, out var words, out int drawn);
+            ulong m = shown; Build(signs, cues, font, k => (m & (1UL << k)) != 0, out var plates, out var words, out int drawn);
             meshes.Add(plates); meshes.Add(words);
             plateFilter = Part("plates", plates, plateMat, true); wordFilter = Part("words", words, wordMat, false);
             Draws = 2; Triangles = (plates.triangles.Length + words.triangles.Length) / 3;
@@ -193,7 +239,7 @@ namespace Hardlight.Runtime.Dressing
             if (Time.time < next) return; next = Time.time + 0.5f;
             var m = Mask(); if (m == shown) return;
             shown = m;
-            Build(signs, font, k => (m & (1UL << k)) != 0, out var plates, out var words, out _);
+            Build(signs, cues, font, k => (m & (1UL << k)) != 0, out var plates, out var words, out _);
             Swap(plateFilter, plates); Swap(wordFilter, words); Triangles = (plates.triangles.Length + words.triangles.Length) / 3;
         }
 

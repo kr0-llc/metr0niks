@@ -53,8 +53,9 @@ namespace Hardlight.Tests
             UndercityWayfinding.Build(signs, font, null, out var plates, out var words, out int drawn);
             Assert.AreEqual(signs.Count, drawn, "every sign's word is in the font");
             Assert.Greater(words.vertexCount, signs.Count * 20); Assert.Greater(plates.vertexCount, 0);
-            var lv = D.Level;
-            foreach (var v in plates.vertices) Assert.That(v.x, Is.InRange(lv.DeckX - 1f, lv.DeckX + lv.DeckW + 1f), "a plate stays under the deck");
+            var lv = D.Level; var deck = signs.FindAll(x => x.Street == "avenue");
+            UndercityWayfinding.Build(deck, font, null, out var deckPlates, out _, out _);
+            foreach (var v in deckPlates.vertices) Assert.That(v.x, Is.InRange(lv.DeckX - 1f, lv.DeckX + lv.DeckW + 1f), "a deck plate stays under the deck");
             foreach (var m in new[] { plates, words })
                 foreach (var c in m.colors)
                 {

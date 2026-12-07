@@ -87,19 +87,21 @@ namespace Hardlight.Runtime.Dressing
             centre = s.Pos - Vector3.up * (s.H * 0.5f) + up * (s.H * 0.5f);
         }
 
-        /// The megacorp ad words, by the sign font's kinds (placeholder: the font's own words; picked by screen index).
-        public static readonly UcWordKind[] ScreenKinds = { UcWordKind.Market, UcWordKind.Clinic, UcWordKind.Hotel, UcWordKind.Bar, UcWordKind.Food, UcWordKind.Repair };
+        /// The ad copy a screen's word band may carry (kr0 2026-12-07: a screen is an ad, not a shop's name; BEER on a megacorp face was wrong): offers and pitches of the sign font, never
+        /// the name of a shop or a business (BEER, MECH FIX, GUESTHOUSE, NOODLE BAR and the rest stay on shop signs). CHEAP is flagged and used only when no other word is left.
+        public static readonly string[] AdWords = { "BIG SALE", "EVERYTHING", "ALL NIGHT", "CHEERS", "CASH", "LOANS", "CHEAP" };
 
-        /// The word index (into the font) a screen shows: the k-th screen takes the (k / kinds)-th word of kind k % kinds, skipping flagged words.
+        /// The word index (into the font) a screen shows: the k-th screen takes the (k mod n)-th word of AdWords the font has, skipping flagged words.
         public static int WordOf(UcSignFont f, int k)
         {
             if (f == null || f.Count == 0) return -1;
             for (int pass = 0; pass < 2; pass++)
             {
-                var list = f.Of(ScreenKinds[k % ScreenKinds.Length]);
                 var ok = new List<int>();
-                foreach (int i in list) if (pass == 1 || !f.Words[i].Flagged) ok.Add(i);
-                if (ok.Count > 0) return ok[(k / ScreenKinds.Length) % ok.Count];
+                foreach (string en in AdWords)
+                    for (int i = 0; i < f.Words.Count; i++)
+                        if (f.Words[i].En == en && (pass == 1 || !f.Words[i].Flagged)) { ok.Add(i); break; }
+                if (ok.Count > 0) return ok[k % ok.Count];
             }
             return -1;
         }
