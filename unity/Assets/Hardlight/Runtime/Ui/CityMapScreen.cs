@@ -593,11 +593,16 @@ namespace Hardlight.Runtime.Ui
             crackPlate.color = CrackdownStrip.Hard(Hardlight.Sim.HlTune.CrackTierOf(p.Crack)) ? CrackdownStrip.HardPlate : CrackdownStrip.Plate;
         }
 
+        /// A Krew transmission is up over the map (kr0 report 85692b23: the orbit card and the step card hide under it).
+        public bool Talking => game != null && game.Transmission.Busy;
+        bool talkShown;
+
         // Which cards and world parts show: the orbit card in orbit, the district's header and step card in the district, nothing over a camera move.
         void ShowParts()
         {
             bool busy = Busy, orbit = state.Phase == MapPhase.Orbit, dist = state.Phase != MapPhase.Orbit;
-            Set(orbitUi, orbit && !busy && !Cinematic); Set(districtUi, state.Phase == MapPhase.District && !busy);
+            bool talk = talkShown = Talking;   // kr0 report 85692b23: a Krew transmission shows alone; the cards come back when it is gone
+            Set(orbitUi, orbit && !busy && !Cinematic && !talk); Set(districtUi, state.Phase == MapPhase.District && !busy && !talk);
             world.ShowPart(orbit || busy, dist);
             string strip = Shared ? StripLine(state, CoopConnected, Who) : "";   // slice D2: who is in the room, where, and who voted
             if (PilotStrip.text != strip) PilotStrip.text = strip;
@@ -930,6 +935,7 @@ namespace Hardlight.Runtime.Ui
             }
             if (cinema.Running) CinemaTick(dt);
             if (wasBusy != Busy) Refresh();
+            if (talkShown != Talking) ShowParts();
             PlaceTags();
         }
 

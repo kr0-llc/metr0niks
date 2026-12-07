@@ -6557,7 +6557,8 @@
       "submission": "sub-20261202233340-874",
       "rev": "7ad5e470",
       "at": "2026-12-02T23:23:59.767Z",
-      "done": false
+      "done": true,
+      "done_note": "All eight r1 plates canon in art/ui/canon/intro-*-v1.png, spec status canon (2026-12-07)"
     },
     "aud-music-intro": {
       "mark": "keep",
@@ -6566,7 +6567,8 @@
       "submission": "sub-20261202233340-874",
       "rev": "17a78ef0",
       "at": "2026-12-02T23:26:04.675Z",
-      "done": false
+      "done": true,
+      "done_note": "Kept as is; the game already plays it, nothing to move (2026-12-07)"
     },
     "q-qa-2026-12-02-undercity-playtest": {
       "mark": "see-note",
@@ -6575,7 +6577,8 @@
       "submission": "sub-20261202233340-874",
       "rev": "a238a856",
       "at": "2026-12-02T23:33:36.933Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-12-07: synced to main 93ce566b from the 2026-12-06 QA runs and put back on the desk for review (same id, new text)"
     }
   }
 }

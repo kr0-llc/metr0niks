@@ -1,0 +1,4 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-06 19:43:02 · up 337 s
+# this run's log
+[19:37:32] [Hardlight.Net] build dev protocol 139 math 8836efa01e90e6a8
+[19:38:49] HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 44 ms

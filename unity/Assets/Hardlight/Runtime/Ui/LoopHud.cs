@@ -44,6 +44,14 @@ namespace Hardlight.Runtime.Ui
         /// How many pods get an on-screen tag: the nearest one (kr0 2026-11-23, 1fd59c3a: "a lot of noise").
         public const int TaggedPods = 1;
 
+        /// kr0 report 3a767c25: a pod's tag hides while a building stands between the lens and the pod (EnemyCover's centre, top and side rays on the
+        /// drum, 2.4 m tall), unless Netsight vision is on: only vision sees through walls.
+        public static bool PodBehindWall(Raid r, Vector3 lens, Pod o)
+        {
+            if (Dressing.HlNetsightVision.On || r == null || r.District == null) return false;
+            return EnemyCover.Hidden(r.District.Grid, lens, o.X, o.Y + 1.2f, o.Z, 1f, 1.2f, false);
+        }
+
         /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the WAVE n CLEARED toast is down (any other toast leaves it up): N7 (verifier pass 2: "WAVE 2 IN 1"
         /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
         public static bool BreatherShows(int wave, int waves, float breather, bool toastUp) => breather > 0 && wave > 0 && wave < waves && !toastUp;
@@ -92,6 +100,7 @@ namespace Hardlight.Runtime.Ui
                 var o = r.Pods[pi];
                 var sp = cam.WorldToScreenPoint(new Vector3(o.X, o.Y + 3, o.Z));
                 if (!Feel.PodWatch.OnScreen(sp, Screen.width, Screen.height)) continue;
+                if (PodBehindWall(r, cam.transform.position, o)) continue;   // kr0 report 3a767c25: only Netsight vision sees a pod through a building
                 tagAt.Add(new Vector2(sp.x, sp.y)); tagPod[tn++] = pi;
             }
             Feel.PodWatch.Group(tagAt, Screen.height, tagGroup);
@@ -105,7 +114,7 @@ namespace Hardlight.Runtime.Ui
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
-                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(260, 40), TextAnchor.MiddleCenter, true, 2f);   // release pass: the shout font, readable at 720
+                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(420, 40), TextAnchor.MiddleCenter, true, 2f);   // GDD-D270: wide enough for FIELD REPAIR +40%; release pass: the shout font, readable at 720
                     pods.Add((img, t)); podKeys.Add(-1);
                 }
                 int slot = k++;
@@ -120,13 +129,13 @@ namespace Hardlight.Runtime.Ui
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
                 if (pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
                 var ic = im.color; ic.a = Mathf.Lerp(0.15f, 1f, fade); im.color = ic;
-                var tc = tx.color; tc.a = fade; tx.color = tc;
+                var tc = count > 1 ? (Color)HlUi.Paper : Feel.HlPodFx.Tint(o.Type); tc.a = fade; tx.color = tc;   // GDD-D270: the label in its pod's colour (SailOut)
                 long pk = count > 1 ? -10 - count : ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
                 if (pk != podKeys[slot])
                 {
                     podKeys[slot] = pk;
                     string kind = Feel.PodWatch.Kind(o.Type);
-                    tx.text = count > 1 ? count + " PODS" : o.Landed ? kind : $"{kind} {o.T:0.0}";
+                    tx.text = count > 1 ? count + " PODS" : o.Landed ? Feel.PodWatch.Landed(o.Type, r.Rules.PodHeal, r.Rules.OverclockTime) : $"{kind} {o.T:0.0}";
                 }
             }
             for (int i = k; i < pods.Count; i++) pods[i].img.gameObject.SetActive(false);

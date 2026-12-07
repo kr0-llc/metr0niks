@@ -45,6 +45,8 @@ namespace Hardlight.Runtime.Ui
         public static Color Red => Feel.HlPalette.GovRed;
         public static readonly Color Paper = PInk.Hex("f3ead6"), FaceTint = new Color(10f / 255f, 13f / 255f, 20f / 255f, 0.94f);
         public static Color TraceCyan => ColorVision.Map(PInk.Hex("38e1ff"));
+        /// Trace's wave: the street wave's amber (HlPowerFx's sweep), so it never reads as the scope's own cyan pulse (kr0 report f12b97b1).
+        public static Color TraceWave => ColorVision.Map(new Color(1f, 0.76f, 0.28f));
 
         public RectTransform Root { get; private set; }
         public bool Shown => Root.gameObject.activeSelf;
@@ -62,7 +64,7 @@ namespace Hardlight.Runtime.Ui
         readonly float[] chevT = new float[MaxChevrons], chevX = new float[MaxChevrons], chevZ = new float[MaxChevrons];
         readonly NoiseLog noise = new NoiseLog();
         RectTransform face, mapHolder, over, ticks;
-        RawImage map; Image pulse, glow, ripple, ping, zone, zonePip, boss, meArrow, term, rimRed, faceRed;
+        RawImage map; Image pulse, glow, ripple, ping, pingGlow, zone, zonePip, boss, meArrow, term, rimRed, faceRed;
         Texture2D outline; VoxelGrid outlineGrid; float mapHalf;
         Raid raid; float prevT, lastNow, rippleT = -99f, pingT = -99f, pingX, pingZ, pingR; bool[] camSeen = new bool[0];
         int shownRelays = -1;
@@ -96,7 +98,8 @@ namespace Hardlight.Runtime.Ui
             glow = Img(face, "PulseGlow", RadarArt.GlowRing, TraceCyan, 1f);
             pulse = Img(face, "Pulse", RadarArt.ThinRing, TraceCyan, 1f);
             ripple = Img(face, "Ripple", RadarArt.RippleRing, PInk.Pink, 1f); ripple.gameObject.SetActive(false);
-            ping = Img(face, "PulseRing", RadarArt.ThinRing, TraceCyan, 1f); ping.gameObject.SetActive(false);
+            pingGlow = Img(face, "TraceWaveGlow", RadarArt.GlowRing, TraceWave, 1f); pingGlow.gameObject.SetActive(false);
+            ping = Img(face, "TraceWave", RadarArt.RippleRing, TraceWave, 1f); ping.gameObject.SetActive(false);
             for (int i = 0; i < RadarRules.MaxBlips; i++)
             {
                 body[i] = Img(face, "Blip", RadarArt.Disc, Red, 11f); body[i].gameObject.SetActive(false);
@@ -181,15 +184,18 @@ namespace Hardlight.Runtime.Ui
                 ripple.rectTransform.sizeDelta = new Vector2(d, d); ripple.color = A(red ? Red : PInk.Pink, ra);
             }
 
-            // a Trace cast: a ring at the cast point growing to its reach over one period
+            // a Trace cast (kr0 report f12b97b1): the wave runs out from the cast point with the street's, to the wave's reach (past the rim: the face clips it)
             float pa = Feel.RadarFeel.PingAlphaAt(now - pingT);
-            SetOn(ping, pa > 0f);
+            SetOn(ping, pa > 0f); SetOn(pingGlow, pa > 0f && !reduced);
             if (pa > 0f)
             {
-                bool pinned = RadarRules.ToScope(pingX - me.X, pingZ - me.Z, yaw, ScopeR, out float u, out float v);
-                float grow = Mathf.Clamp01((now - pingT) / RadarRules.Period), rad = Mathf.Min(pingR, RadarRules.Range * 2f) * ScopeR / RadarRules.Range * grow;
-                ping.rectTransform.anchoredPosition = new Vector2(u, v); ping.rectTransform.sizeDelta = new Vector2(rad * 2f, rad * 2f); ping.color = A(TraceCyan, pa);
-                if (pinned) ping.color = A(TraceCyan, pa * 0.5f);
+                // the cast point's true spot (RadarRules.ToScope's turn without its rim pin): a partner's far cast sweeps in over the rim
+                float pc = Mathf.Cos(yaw), ps = Mathf.Sin(yaw), pdx = pingX - me.X, pdz = pingZ - me.Z, pk = ScopeR / RadarRules.Range;
+                float u = (pdx * pc - pdz * ps) * pk, v = (pdx * ps + pdz * pc) * pk;
+                float reach = Mathf.Min(pingR, HlTune.PingWaveRadius) * ScopeR / RadarRules.Range;
+                float d = 2f * reach * Feel.RadarFeel.PingGrow(now - pingT, reduced);
+                ping.rectTransform.anchoredPosition = new Vector2(u, v); ping.rectTransform.sizeDelta = new Vector2(d, d); ping.color = A(TraceWave, pa);
+                pingGlow.rectTransform.anchoredPosition = new Vector2(u, v); pingGlow.rectTransform.sizeDelta = new Vector2(d, d); pingGlow.color = A(TraceWave, pa * Feel.RadarFeel.PingGlowAlpha / Feel.RadarFeel.PingAlpha);
             }
 
             DrawBlips(me, now, yaw, reduced);

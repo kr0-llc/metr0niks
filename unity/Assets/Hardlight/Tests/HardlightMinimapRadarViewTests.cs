@@ -159,5 +159,17 @@ namespace Hardlight.Tests
                             Assert.AreEqual(!hidden, RadarRules.Sees(g, eye.x, eye.y, eye.z, x, 2f, z, r, 1.5f), $"eye {eye} body ({x}, {z}) r {r}");
                         }
         }
+
+        // kr0 report f12b97b1: Trace's wave shows on the scope, running out with the street wave, then fades
+        [Test]
+        public void TraceWaveRunsOutWithTheStreetWaveThenFades()
+        {
+            float run = HlTune.PingWaveTime;
+            Assert.Greater(Hardlight.Runtime.Feel.RadarFeel.PingAlphaAt(0f), 0.5f, "bright at the cast");
+            Assert.Greater(Hardlight.Runtime.Feel.RadarFeel.PingAlphaAt(run), 0.3f, "still clear when the wave reaches its reach");
+            Assert.AreEqual(0f, Hardlight.Runtime.Feel.RadarFeel.PingAlphaAt(Hardlight.Runtime.Feel.RadarFeel.PingLife), "gone after its life");
+            Assert.AreEqual(0.5f, Hardlight.Runtime.Feel.RadarFeel.PingGrow(run * 0.5f, false), 1e-4f, "halfway out at half the run");
+            Assert.AreEqual(1f, Hardlight.Runtime.Feel.RadarFeel.PingGrow(0f, true), "reduced effects: no growth");
+        }
     }
 }

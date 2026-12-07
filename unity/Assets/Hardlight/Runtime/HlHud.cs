@@ -123,6 +123,7 @@ namespace Hardlight.Runtime
         // P2: the low-armour edge and heartbeat (DP-2), the strip's plate (DP-13), the sniper's paint off screen (DP-4), the combo's fade (DP-17)
         Image lowEdge, stripPlate; CanvasGroup stripPlateGroup, comboGroup; AudioSource heartVoice; AudioClip heartClip;
         readonly Image[] paintBeam = new Image[2], paintArrow = new Image[2];
+        readonly Image[] shooterArrow = new Image[3]; readonly int[] shooterIds = new int[3];   // QA F9 (2026-12-06): drones shooting me from off screen or under the bottom HUD
         float lowT, heartT, comboAge; int comboSeen = -1; bool tabTaught; Raid tabRaid; Vector4 stripBoxSet = new Vector4(-1, -1, -1, -1);
         /// Tests: the low-armour edge's alpha now (0 hidden), the armour bar in its low colour, the heartbeats played this raid.
         public float LowEdgeAlpha => lowEdge != null && lowEdge.gameObject.activeSelf ? lowEdge.color.a : 0f;
@@ -138,7 +139,7 @@ namespace Hardlight.Runtime
         public const float LockMarkTime = 0.6f;
         public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
         // the boss banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT): a cream band across the screen as the boss lands, BossBanner.Seconds
-        RectTransform bannerRoot; Text bannerText; CanvasGroup bannerGroup; float bannerT = -1f; int bannerFor; Raid bannerRaid;
+        RectTransform bannerRoot; Text bannerText; CanvasGroup bannerGroup; float bannerT = -1f, bannerHush; int bannerFor; Raid bannerRaid;
         public bool BannerShown => bannerRoot.gameObject.activeSelf;
         public string BannerText => bannerText.text;
         public float BannerAlpha => bannerGroup.alpha;
@@ -153,7 +154,11 @@ namespace Hardlight.Runtime
         bool Street(Mech m) => MapView.HasValue ? !MapView.Value : StreetVisible(m);
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
-        float bwPulse, prevBw = -1, chipShake, refuseFlash;
+        float bwPulse, bwDrain, prevBw = -1, chipShake, refuseFlash;
+        /// Bandwidth under this throbs pink and faster while a Netsight view drains it (kr0 report 9dabf98f).
+        public const float BwDrainLow = 20f;
+        /// Tests: how far the draining throb is in, 0 to 1.
+        public float BwDraining => bwDrain;
         RectTransform commsRt; int shownEffects = -1, shownArmour = -1, shownHeat = -1;
         int shownCombo = -1, shownScrap = -1, shownBw = -1; bool? shownCoop; string shownAbil;
         public Action OnRestart, OnStart;
@@ -265,6 +270,12 @@ namespace Hardlight.Runtime
                 paintArrow[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
                 paintBeam[i].gameObject.SetActive(false); paintArrow[i].gameObject.SetActive(false);
             }
+            for (int i = 0; i < shooterArrow.Length; i++)
+            {   // QA F9: a drone winding up on me, or whose orb flies at me, that I cannot see: a small red arrow at the edge toward it
+                shooterArrow[i] = Img(arrowsRoot, "ShooterArrow", Ui.HlUi.Down, Feel.HlPalette.GovRed, Vector2.zero, new Vector2(34, 26), new Vector2(0.5f, 0.5f));
+                shooterArrow[i].gameObject.AddComponent<Outline>().effectColor = PInk.Ink0;
+                shooterArrow[i].gameObject.SetActive(false);
+            }
             lockMark = Img(arrowsRoot, "SniperLock", ringPlain, Hardlight.Runtime.Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(86, 86), new Vector2(0.5f, 0.5f)); lockMark.gameObject.SetActive(false);
             extractArrow = Img(arrowsRoot, "ExtractArrow", Hardlight.Runtime.Ui.NetsightArt.Beacon(), PInk.Cyan, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.5f)); extractArrow.gameObject.SetActive(false);
             extractDist = Ui.HlUi.Label(extractArrow.rectTransform, "", 24, PInk.Cyan, new Vector2(0, -50f), new Vector2(160, 30), TextAnchor.MiddleCenter, true, 3f);   // QA 2026-12-02: the Uplink pointer says how far
@@ -330,6 +341,8 @@ namespace Hardlight.Runtime
             tabCard = Cap("NetHint", KeyMap.KeyLabel(KeyMap.Current.Get(Act.Vision)).ToUpperInvariant(), RowBw, 64f, out var tabFill, out tabKey);   // GDD-D267: the vision key (Tab), where powers cast
             hintRoot = tabCard.rectTransform; tabAt = hintRoot.anchoredPosition;
             tabFill.transform.parent.gameObject.SetActive(false); hintImg = tabCard; paperTint = CardIdle;
+            visChip = Label(hintRoot, Ui.PlayerWords.VisionOnChip, shout, 26, PInk.Cyan, Vector2.zero, 2f);   // QA U8 (2026-12-06): Netsight vision left on drains Bandwidth, so it says so beside the key
+            { var t = visChip.rectTransform; t.anchorMin = t.anchorMax = new Vector2(1f, 0.5f); t.pivot = new Vector2(0f, 0.5f); t.anchoredPosition = new Vector2(10f, 0f); t.sizeDelta = new Vector2(220f, BarH + 6f); visChip.alignment = TextAnchor.MiddleLeft; visChip.gameObject.SetActive(false); }
             Gate(0, heat.rectTransform.parent); Gate(0, heatLabel); Gate(0, heatNum);                     // GDD-D250: HEAT from JET AND DASH
             Gate(2, atb.rectTransform.parent);                                                              // the heavy's line from HEAVY
             Gate(3, bw.rectTransform.parent); Gate(3, bwLabel); Gate(3, bwNum); Gate(3, hintRoot); Gate(3, castWrap);   // Bandwidth, the cast list and TAB when the beats end
@@ -520,6 +533,7 @@ namespace Hardlight.Runtime
             bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
             var caps = camHint ? Ui.ControlHint.Camera : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
+            if (!Lane.Free) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); return; }   // QA F7 (2026-12-06): the key pill waits while the centre lane holds a toast or a card (no stack over the reticle)
             int sig = camHint ? 99999 : (int)id.Value * 100 + (tips.Jetted ? 1 : 0) + (tips.Dashed ? 2 : 0);
             if (sig != hintSig)
             {
@@ -617,8 +631,10 @@ namespace Hardlight.Runtime
             lockPulse = (lockPulse + udt) % 1f;   // the 2 Hz pulse repeats each half second: wrap so it never grows
             for (int i = 0; i < 5; i++)
             {
-                SetShown(segTrack[i].rectTransform, seg);
-                if (!seg) continue;
+                bool segOn = seg && i < o.Count;   // QA F10: First Light shows its three segments, not five with the third lit
+                SetShown(segTrack[i].rectTransform, segOn);
+                if (!segOn) continue;
+                segTrack[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.SegX(i, o.Count) + Ui.ObjectiveStrip.SegW * 0.5f, 0f);
                 bool full = i < o.Lit, filling = i == o.Lit;
                 segFill[i].fillAmount = full ? 1f : filling ? o.Part : 0f;
                 segFill[i].color = full ? PInk.Pink : PInk.Cyan;
@@ -635,6 +651,7 @@ namespace Hardlight.Runtime
                 if (i >= 3) continue;
                 bool cam = seg && o.Cams >= 0;
                 SetShown(camPip[i].rectTransform, cam);
+                if (cam) camPip[i].rectTransform.anchoredPosition = new Vector2(Ui.ObjectiveStrip.CamX(i, o.Count), 0f);
                 if (cam) camPip[i].color = i < o.Cams ? Feel.HlPalette.GovRed : ReadoutDim;   // a standing camera red, a broken one dim
             }
             SetShown(barRoot, bar);
@@ -748,6 +765,7 @@ namespace Hardlight.Runtime
                 case HlEv.TickBoom: if (!Hardlight.Runtime.Feel.FeelSettings.Reduced) refuseFlash = 1f; break;       // the blast flashes the heat bar
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
                 case HlEv.Extracted: if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;
+                case HlEv.PodMarker: if (Time.unscaledTime - podSaidAt > 2f) { podSaidAt = Time.unscaledTime; Toast(Feel.PodWatch.InboundLine); } break;   // GDD-D270: SailOut's POD INBOUND (one toast for a pair)
                 case HlEv.Activated: holdFlash = 1f; break;                       // the ring flashes white as the boss comes
                 case HlEv.ChargeStart: stripPop = 1f; break;
                 case HlEv.ExtractOpen: stripPop = 1f; break;
@@ -760,7 +778,11 @@ namespace Hardlight.Runtime
                 case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }
                 case HlEv.SpliceResponse: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }   // GDD-D228 (5): RESPONSE INBOUND through the lane   // GDD-D211 (4): the call, 3 s ahead, with its Elite
                 case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
-                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); } break;   // a Liberation's call named it (one toast)
+                case HlEv.EnemySpawn:   // a Liberation's call named it (one toast)
+                    if (e.V <= 0) break;
+                    if (raid != eliteRaid) { eliteSaid.Clear(); eliteRaid = raid; }   // enemy ids start again in each raid
+                    if (HudText.EliteInboundDue(raid != null && raid.BossFightUp, eliteSaid.Add(e.A)) && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); }
+                    break;
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
@@ -996,11 +1018,11 @@ namespace Hardlight.Runtime
                 var vp = cam.WorldToViewportPoint(new Vector3(r.ExtractX, r.ExtractY + 6f, r.ExtractZ));
                 bool inView = vp.z > 0 && vp.x > 0.05f && vp.x < 0.95f && vp.y > 0.05f && vp.y < 0.95f;
                 var d = new Vector2(vp.x - 0.5f, vp.y - 0.5f); if (vp.z < 0) d = -d;
-                if (inView) extractArrow.rectTransform.anchoredPosition = new Vector2(d.x * size.x, d.y * size.y);
+                if (inView) extractArrow.rectTransform.anchoredPosition = new Vector2(d.x * size.x, Mathf.Min(d.y * size.y, ExtractHud.ArrowTop * size.y));   // QA 2026-12-06 (U1): never under the objective strip
                 else
                 {
                     if (d.sqrMagnitude < 1e-4f) d = Vector2.up;
-                    d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), 0.40f * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
+                    d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), (d.y > 0f ? ExtractHud.ArrowTop : 0.40f) * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
                     extractArrow.rectTransform.anchoredPosition = d * k;
                 }
                 { int dm = ExtractHud.WholeMetres(r, m); if (dm != extractDistShown) { extractDistShown = dm; extractDist.text = dm + " M"; } }
@@ -1146,6 +1168,10 @@ namespace Hardlight.Runtime
 
         // Co-op dev console: what the host's dev input just did, on every machine ("Host: god on, 5 walkers"). View only.
         public void HostDev(string s) => Toast(s);
+        /// GDD-D270: the line when the local mech stands on a repair pod at full armour (HlPodFx, PodWatch.WaitLine).
+        public void PodToast(string s) => Toast(s);
+        float podSaidAt = -10f;
+        readonly HashSet<int> eliteSaid = new HashSet<int>(); Raid eliteRaid;   // kr0 report a418c332: the Elites already announced this raid (HudText.EliteInboundDue)
 
         static readonly (byte bit, string name)[] DevNames = { (DevOps.God, "god"), (DevOps.Freeze, "freeze"), (DevOps.InfHeat, "infinite heat"), (DevOps.InfBandwidth, "infinite bandwidth"), (DevOps.InfAmmo, "infinite ammo"), (DevOps.TruckGod, "TRUCK GOD") };
 
@@ -1178,6 +1204,10 @@ namespace Hardlight.Runtime
         /// GDD-D267: a power is armed in Netsight vision (the runner sets these each frame): the crosshair gives way to the placement cursor at VisionScreen,
         /// and each new DeniedShots count (a fire or heavy press in a Netsight view) plays the refusal: the cursor flashes red and shakes, a buzz, a toast.
         public bool VisionOn; public Vector2 VisionScreen; public int DeniedShots;
+        /// QA U8 (2026-12-06): Netsight vision is on (placing or not; the runner sets it each frame): the VISION ON chip shows beside the Tab key.
+        public bool VisionShown;
+        Text visChip;
+        public bool VisionChipShown => visChip != null && visChip.gameObject.activeInHierarchy;
         int deniedSeen; float denyT;
         Image visCursor, visDot;
         public const float DenyTime = 0.35f;
@@ -1204,6 +1234,7 @@ namespace Hardlight.Runtime
             float glow = Feel.OverclockFeel.HeatGlow(oc, Time.unscaledTime, Feel.FeelSettings.Reduced);
             heatGlow.enabled = glow > 0f; if (oc) heatGlow.color = new Color(PInk.Pink.r, PInk.Pink.g, PInk.Pink.b, glow);
             if (oc && m.Over <= 0) heat.color = Color.Lerp(heat.color, Color.white, glow * 0.35f);   // the bar burns brighter: heat builds x1.5
+            if (m.Over > 0 && !m.Dead) heat.color = Color.Lerp(heat.color, Color.white, Feel.OverheatFeel.BarPulse(m.Over, Time.unscaledTime, Feel.FeelSettings.Reduced));   // kr0 report 8adc17c1: the locked bar throbs white-hot
             { var hl = HudText.HeatLabel(m.Over, oc); if (!ReferenceEquals(heatLabel.text, hl)) heatLabel.text = hl; }   // cached strings: none built per frame
             { int a = Mathf.CeilToInt(m.Armor), h = Mathf.RoundToInt(m.Heat); if (a != shownArmour) { shownArmour = a; armorNum.text = HudText.Num(a); } if (h != shownHeat) { shownHeat = h; heatNum.text = HudText.Num(h); } }
             effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced);
@@ -1268,15 +1299,32 @@ namespace Hardlight.Runtime
                 crosshair.anchoredPosition = centre;
             Arrows(r, m, cam);
             TickSniperPaint(r, m, cam);
+            TickShooterArrows(r, m, cam);
             TickCover(r, cam, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);
             DrawLockMark(cam, dt, m.InMap);
             // the Bandwidth bar in the vitals (the local pilot's own meter, GDD-D79): a gain pulses it (a white flash that settles to cyan)
             float bwv = m.Bw.Value;
             bw.fillAmount = bwv / HlTune.BandwidthMax;
             if (prevBw >= 0 && Hardlight.Runtime.Feel.PowerFx.Gained(prevBw, bwv)) bwPulse = 1f;
+            bool draining = m.InNet && prevBw >= 0 && bwv < prevBw - 1e-5f;
             prevBw = bwv;
             bwPulse = Mathf.MoveTowards(bwPulse, 0, 4f * dt);
-            bw.color = Color.Lerp(PInk.Cyan, Color.white, bwPulse);
+            // kr0 report 9dabf98f: a Netsight view draining the meter shows it: the bar throbs between a dim and a bright cyan and the track swells with it,
+            // faster and in pink under BwDrainLow; reduced effects (F8): a steady colour, no swell
+            bwDrain = Mathf.MoveTowards(bwDrain, draining ? 1f : 0f, (draining ? 8f : 3f) * dt);
+            var bwCol = Color.Lerp(PInk.Cyan, Color.white, bwPulse); var numCol = (Color)PInk.Cyan; float swell = 1f;
+            if (bwDrain > 0f)
+            {
+                bool low = bwv < BwDrainLow, calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+                float wave = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * (low ? 16f : 9f));
+                var hot = low ? (Color)PInk.Pink : new Color(0.8f, 1f, 1f);
+                var dim = new Color(PInk.Cyan.r * 0.45f, PInk.Cyan.g * 0.45f, PInk.Cyan.b * 0.45f, 1f);
+                bwCol = Color.Lerp(bwCol, Color.Lerp(dim, hot, wave), bwDrain);
+                numCol = Color.Lerp(numCol, Color.Lerp(PInk.Cyan, hot, wave), bwDrain);
+                if (!calm) swell = 1f + bwDrain * (low ? 0.3f : 0.18f) * wave;
+            }
+            bw.color = bwCol; bwNum.color = numCol;
+            bw.rectTransform.parent.localScale = new Vector3(1f, swell, 1f);
             if ((int)bwv != shownBw) { shownBw = (int)bwv; bwNum.text = HudText.Num(shownBw); }
             // a tick at each open slot's cost with its cast key under it; it lights when the meter covers it, so a cast can be planned without the map
             var hand = m.Loadout.Hand; if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
@@ -1363,6 +1411,7 @@ namespace Hardlight.Runtime
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
             TickPlate(r);
             crosshair.gameObject.SetActive(!mapOpen && !VisionOn);
+            { bool chip = VisionShown && !mapOpen; if (visChip.gameObject.activeSelf != chip) visChip.gameObject.SetActive(chip); }
             TickVisionCursor(mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
         }
@@ -1492,6 +1541,62 @@ namespace Hardlight.Runtime
             for (int i = n; i < paintArrow.Length; i++) if (paintArrow[i].gameObject.activeSelf) { paintArrow[i].gameObject.SetActive(false); paintBeam[i].gameObject.SetActive(false); }
         }
 
+        /// QA F9 (2026-12-06): how many shooter arrows are up (tests).
+        public int ShooterArrowsShown { get { int n = 0; foreach (var a in shooterArrow) if (a != null && a.gameObject.activeSelf) n++; return n; } }
+        /// The metres round the mech within which an orb flying at it, or a drone winding up, gets an arrow when its drone is not in view.
+        public const float ShooterReach = 45f;
+
+        /// The drones shooting at m (an orb of theirs flies at it within ShooterReach, or they wind up within it), at most into.Length; returns the count.
+        public static int Shooters(Raid r, Mech m, int[] into)
+        {
+            int n = 0;
+            float reach2 = ShooterReach * ShooterReach;
+            for (int i = 0; i < r.Orbs.Count && n < into.Length; i++)
+            {
+                var o = r.Orbs[i]; if (o.Red) continue;
+                float dx = m.X - o.X, dz = m.Z - o.Z;
+                if (dx * dx + dz * dz > reach2 || dx * o.Vx + dz * o.Vz <= 0f) continue;   // far, or flying away
+                if (System.Array.IndexOf(into, o.From, 0, n) < 0) into[n++] = o.From;
+            }
+            foreach (var e in r.Enemies)
+            {
+                if (n >= into.Length) break;
+                if (!e.Alive || e.Kind != EnemyKind.Drone || e.Wind <= 0f) continue;
+                float dx = m.X - e.X, dz = m.Z - e.Z;
+                if (dx * dx + dz * dz > reach2) continue;
+                if (System.Array.IndexOf(into, e.Id, 0, n) < 0) into[n++] = e.Id;
+            }
+            return n;
+        }
+
+        void TickShooterArrows(Raid r, Mech m, Camera cam)
+        {
+            int shown = 0;
+            if (cam != null && !m.Dead && Street(m) && r.State == RaidState.Playing)
+            {
+                int n = Shooters(r, m, shooterIds);
+                var size = ((RectTransform)transform).rect.size;
+                float sw = Mathf.Max(1, cam.pixelWidth), sh = Mathf.Max(1, cam.pixelHeight), kx = size.x / sw, ky = size.y / sh, k = sh / 1080f;
+                float band = Feel.PodWatch.HudBottom * k;
+                for (int j = 0; j < n && shown < shooterArrow.Length; j++)
+                {
+                    Enemy e = null; foreach (var x in r.Enemies) if (x.Id == shooterIds[j]) { e = x; break; }
+                    if (e == null || !e.Alive) continue;
+                    var sp = cam.WorldToScreenPoint(new Vector3(e.X, e.Y, e.Z));
+                    bool seen = Feel.PodWatch.OnScreen(sp, sw, sh);
+                    if (seen && sp.y > band) continue;   // in view, over the bottom HUD: the drone itself reads
+                    Vector2 pos; float ang;
+                    if (!Feel.PodWatch.EdgeArrow(sp, sw, sh, Feel.SniperLaser.EdgeMargin * k, out pos, out ang)) { pos = new Vector2(sp.x, band + 40f * k); ang = -90f; }   // under the vitals or the radar: point down at it
+                    var a = shooterArrow[shown++];
+                    if (!a.gameObject.activeSelf) a.gameObject.SetActive(true);
+                    a.rectTransform.anchoredPosition = new Vector2((pos.x - sw * 0.5f) * kx, (pos.y - sh * 0.5f) * ky);
+                    a.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ang + 90f);
+                    a.rectTransform.localScale = Vector3.one * (e.Wind > 0f && !Feel.FeelSettings.Reduced ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 16f) : 1f);
+                }
+            }
+            for (int i = shown; i < shooterArrow.Length; i++) if (shooterArrow[i].gameObject.activeSelf) shooterArrow[i].gameObject.SetActive(false);
+        }
+
         // The cast strip's rows left to right with no gap for a hidden one: 1, 2, 3, R, Q (UI S4; one row since GDD-D253). Placed only when a row
         // comes or goes or its words change (each row as wide as its words).
         void LayoutCast(bool street)
@@ -1511,9 +1616,11 @@ namespace Hardlight.Runtime
         // unseen. Reduced effects: it fades in and out (BossBanner.Alpha), never scales; the slam is the juicer's.
         void TickBanner(Raid r, bool street, float udt)
         {
-            if (!ReferenceEquals(r, bannerRaid)) { bannerRaid = r; bannerFor = 0; bannerT = -1f; }
+            if (!ReferenceEquals(r, bannerRaid)) { bannerRaid = r; bannerFor = 0; bannerT = -1f; bannerHush = 0f; }
             if (BossBanner.Due(r, bannerFor, out int id)) { bannerFor = id; bannerT = 0f; BannerCount++; bannerText.text = BossBanner.WordFor(r, id); }
-            else if (bannerT >= 0f) { bannerT += udt; if (bannerT >= BossBanner.Seconds) bannerT = -1f; }
+            else if (bannerT >= 0f) { bannerT += udt; if (bannerT >= BossBanner.Seconds) { bannerT = -1f; bannerHush = BossBanner.CommsQuietAfter; } }
+            else if (bannerHush > 0f) bannerHush -= udt;
+            comms.Hush = bannerT >= 0f || bannerHush > 0f;   // kr0 report 315d3307: no Krew line over the boss's name banner
             bool on = bannerT >= 0f && street;
             SetShown(bannerRoot, on);
             if (!on) return;
@@ -1734,7 +1841,7 @@ namespace Hardlight.Runtime
                 }
             }
             extractGroup.alpha = HudCover.Step(extractGroup.alpha, card, udt);
-            waveGroup.alpha = HudCover.Step(waveGroup.alpha, top, udt);
+            waveGroup.alpha = HudCover.Step(waveGroup.alpha, top, udt, HudCover.StripFaded);
         }
 
         // Release pass 2026-11-18 (playtester run 2, finding 8): an edge mark slides in along its own direction until it is clear of the
@@ -1865,6 +1972,8 @@ namespace Hardlight.Runtime
     // OPENS; the boss up KILL THE JUGGERNAUT / THEN HOLD THE ZONE; the charge HOLD THE ZONE · n% / k/m IN ZONE; at 100% UPLINK READY / EXTRACT ▸ ENTER.
     public static class ExtractHud
     {
+        /// QA 2026-12-06 (U1): the Uplink arrow's highest point, a share of the canvas height above the centre, so it stays under the objective strip (top 110 px of 1080).
+        public const float ArrowTop = 0.33f;
         public const string HoldText = "HACK THE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "KILL THE " + Ui.PlayerWords.Juggernaut, DropWarden = "KILL THE " + Ui.PlayerWords.Warden,   // S4 review M3: one word for the boss action, KILL (D211)
             DropElite = "KILL THE ELITE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
@@ -2024,6 +2133,11 @@ namespace Hardlight.Runtime
         public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward orange near the lock (armour is the pink)
 
         /// Enemies still to beat in this wave: alive plus queued.
+        /// <summary>kr0 report a418c332: "Elite walker inbound" says a new Elite is landing. Never during an Uplink boss fight (GDD-D255, D261: nothing
+        /// joins it, the fight shows only the boss), and never for an Elite already on the field that is only dropped in again (the unstuck
+        /// redeploy re-sends its EnemySpawn). firstLanding: the first EnemySpawn this raid for that enemy id.</summary>
+        public static bool EliteInboundDue(bool bossFight, bool firstLanding) => !bossFight && firstLanding;
+
         public static int Left(Raid r)
         {
             if (r.KillWave) return r.KillsLeft;   // GDD-D171: kills still needed, any mob
@@ -2122,6 +2236,9 @@ namespace Hardlight.Runtime
         public static bool Covers(Rect card, Vector2 pt) => pt.x >= card.xMin - Margin && pt.x <= card.xMax + Margin && pt.y >= card.yMin - Margin && pt.y <= card.yMax + Margin;
         /// The card's alpha one frame on: toward Faded while it covers a threat, back to 1 when clear.
         public static float Step(float alpha, bool covering, float dt) => Mathf.MoveTowards(alpha, covering ? Faded : 1f, Rate * Mathf.Max(0f, dt));
+        /// QA F9 (2026-12-06): the objective strip only dims to StripFaded over a threat; at Faded it read as a ghost (a bug), and the line is the one thing to read.
+        public const float StripFaded = 0.7f;
+        public static float Step(float alpha, bool covering, float dt, float faded) => Mathf.MoveTowards(alpha, covering ? faded : 1f, Rate * Mathf.Max(0f, dt));
     }
 
     // The boss banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT, kr0 2026-11-16): once per boss as it lands, Seconds long; then the bar.
@@ -2135,6 +2252,8 @@ namespace Hardlight.Runtime
             return Word;
         }
         public const float Seconds = 1.5f, FadeIn = 0.15f, FadeOut = 0.3f;
+        /// kr0 report 315d3307: the Krew card stays quiet while the banner is up and this long after it (the boss's landing is its own moment).
+        public const float CommsQuietAfter = 1.5f;
         public static Color Colour => Hardlight.Runtime.Feel.HlPalette.GovRed;
 
         /// A boss is down on the street (alive, no longer dropping) that the banner has not shown yet: id is its enemy id.

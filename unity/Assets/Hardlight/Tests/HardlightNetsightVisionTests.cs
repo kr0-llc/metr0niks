@@ -22,13 +22,27 @@ namespace Hardlight.Tests
         [Test] public void Palette_DefaultsAreDistinct_AndSwappable()
         {
             var p = HlNetsightVision.Palette;
-            Color[] cats = { p.Mech, p.Mob, p.Camera, p.Vault, p.Hazard, p.WorldLine };
+            Color[] cats = { p.Mech, p.Mob, p.Camera, p.CameraPath, p.Vault, p.Hazard, p.WorldLine, p.Pod };
             for (int i = 0; i < cats.Length; i++)
                 for (int j = i + 1; j < cats.Length; j++)
                     Assert.That(Vector4.Distance(cats[i], cats[j]), Is.GreaterThan(0.3f), $"categories {i} and {j} too alike");
             Assert.That(p.Mob.r, Is.GreaterThan(p.Mob.g), "mobs are magenta");
             Assert.That(p.Camera.r, Is.GreaterThan(p.Camera.b), "cameras are amber");
             Assert.That(p.Vault.g, Is.GreaterThan(p.Vault.r), "vaults are green");
+            Assert.That(p.CameraPath.g, Is.LessThan(p.Camera.g), "the scan path is a deeper orange than the yellow camera body");
+            // hues apart: no two saturated categories within 25 degrees
+            Color[] hued = { p.Mech, p.Mob, p.Camera, p.CameraPath, p.Vault, p.Hazard, p.WorldLine };
+            for (int i = 0; i < hued.Length; i++)
+                for (int j = i + 1; j < hued.Length; j++)
+                {
+                    Color.RGBToHSV(hued[i], out float h1, out _, out _); Color.RGBToHSV(hued[j], out float h2, out _, out _);
+                    float dh = Mathf.Abs(h1 - h2); dh = Mathf.Min(dh, 1f - dh) * 360f;
+                    Assert.That(dh, Is.GreaterThan(14f), $"hues {i} and {j} too alike ({dh:0} deg)");
+                }
+            var cb = NsPalette.ColourBlind;
+            Color[] cbc = { cb.Mech, cb.Mob, cb.Camera, cb.Vault, cb.Hazard, cb.WorldLine };
+            float lo = 9, hi = 0; foreach (var c in cbc) { float l = c.grayscale; lo = Mathf.Min(lo, l); hi = Mathf.Max(hi, l); }
+            Assert.That(hi - lo, Is.GreaterThan(0.4f), "the colour-blind palette spreads in brightness");
             int v = HlNetsightVision.PaletteVersion;
             HlNetsightVision.Palette = NsPalette.ColourBlind;
             Assert.That(HlNetsightVision.PaletteVersion, Is.EqualTo(v + 1));

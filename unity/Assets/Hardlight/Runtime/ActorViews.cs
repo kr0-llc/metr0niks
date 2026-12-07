@@ -55,7 +55,7 @@ namespace Hardlight.Runtime
         public const int BuildsPerCapture = 6;   // views built from scratch per sim tick: 200 landing at once spread over ~0.5 s instead of one hitch
         public static int CaptureScansForTests;     // views checked against the live-id set by Capture (a test reads it: one per view, never one per enemy)
         readonly List<Transform> orbs = new List<Transform>(), scraps = new List<Transform>(), podCrates = new List<Transform>(), podBeams = new List<Transform>();
-        Material podRepairMat, podClockMat, podBeamMat; Mesh cyl;
+        Material podRepairMat, podClockMat, podBeamMat, podBeamClockMat; Mesh cyl;
         readonly List<(LineRenderer lr, float t)> tracers = new List<(LineRenderer, float)>();
         Material orbMat, scrapMat, tracerMat, markMat, eliteTracerMat;
         readonly HashSet<int> eliteIds = new HashSet<int>();   // kr0 2026-11-22: the Elites' ids this frame, so their bolts draw as minigun tracers
@@ -77,8 +77,9 @@ namespace Hardlight.Runtime
                 TripoKit.Prewarm();
                 orbMat = OrbMaterial(orbRedNow = Dressing.LookProfile.OrbRed);   // government shots are red, never pink
                 scrapMat = PInk.Glow(PInk.Hex("7ff0ff"), 1.6f, PInk.Cyan);
-                podRepairMat = PInk.Glow(PInk.Cyan, 1.4f, PInk.Cyan); podClockMat = PInk.Glow(PInk.Pink, 1.4f, PInk.Pink);
-                podBeamMat = InkVolumeFactory.Blob(PInk.Cyan * 2f, 0f, 0f);
+                var pr = Feel.HlPodFx.Tint(PodType.Repair); var pc = Feel.HlPodFx.Tint(PodType.Overclock);   // GDD-D270: SailOut's pod colours
+                podRepairMat = PInk.Glow(pr, 1.4f, pr); podClockMat = PInk.Glow(pc, 1.4f, pc);
+                podBeamMat = InkVolumeFactory.Blob(pr * 2f, 0f, 0f); podBeamClockMat = InkVolumeFactory.Blob(pc * 2f, 0f, 0f);
                 var tc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); cyl = tc.GetComponent<MeshFilter>().sharedMesh; Kill(tc);
                 tracerMat = InkVolumeFactory.Blob(PInk.Hex("ffd9a8") * 2f, 1f, 0f);
                 eliteTracerMat = InkVolumeFactory.Blob(EliteTracerColor * 2f, 1f, 0f);   // the player's tracer, in sodium orange
@@ -283,17 +284,21 @@ namespace Hardlight.Runtime
                 else if (o.Red) { tr.rotation = Quaternion.LookRotation(new Vector3(o.Vx, o.Vy, o.Vz)); tr.localScale = BoltScale; }   // GDD-D105: a ricochet bolt is a streak
                 else { tr.rotation = Quaternion.identity; tr.localScale = Vector3.one * (1.1f * (1f - 0.8f * Raid.OrbFade(o))); }   // kr0 2026-12-01 (543ed50c): a drone orb shrinks away over the end of its range
             }
-            // drop pods (M2): a beam marks where one lands, then the crate falls in over the 3 s marker
-            Sync(podCrates, raid.Pods.Count, podRepairMat, cube, 2.6f);
+            // drop pods (M2): a beam marks where one lands; GDD-D270 (ported from SailOut): the pod is a drum with a dome cap that drops from
+            // 30 m over the marker's last 0.8 s (PodDrop) and spins on the floor
+            SyncPods(raid.Pods.Count);
             Sync(podBeams, raid.Pods.Count, podBeamMat, cyl, 1f);
             for (int i = 0; i < raid.Pods.Count; i++)
             {
                 var o = raid.Pods[i];
-                float fall = o.Landed ? 0f : o.T * o.T * 6f;
-                podCrates[i].position = new Vector3(o.X, o.Y + 1.3f + fall, o.Z);
+                float fall = o.Landed ? 0f : Feel.PodWatch.DropHeight(o.T);
+                podCrates[i].gameObject.SetActive(!float.IsInfinity(fall));
+                if (!float.IsInfinity(fall)) podCrates[i].position = new Vector3(o.X, o.Y + fall, o.Z);
                 podCrates[i].rotation = Quaternion.Euler(0, Time.time * 40f, 0);
-                podCrates[i].GetComponent<MeshRenderer>().sharedMaterial = o.Type == PodType.Repair ? podRepairMat : podClockMat;
+                var pm = o.Type == PodType.Repair ? podRepairMat : podClockMat;
+                for (int c = 0; c < podCrates[i].childCount; c++) podCrates[i].GetChild(c).GetComponent<MeshRenderer>().sharedMaterial = pm;
                 podBeams[i].gameObject.SetActive(!o.Landed);
+                podBeams[i].GetComponent<MeshRenderer>().sharedMaterial = o.Type == PodType.Repair ? podBeamMat : podBeamClockMat;
                 podBeams[i].position = new Vector3(o.X, o.Y + 20f, o.Z); podBeams[i].localScale = new Vector3(0.4f, 20f, 0.4f);
             }
             Sync(scraps, raid.Scraps.Count, scrapMat, cube, 0.7f);
@@ -309,6 +314,28 @@ namespace Hardlight.Runtime
                 if (t <= 0) { lr.gameObject.SetActive(false); tracers.RemoveAt(i); free.Push(lr); continue; }
                 lr.widthMultiplier = 0.35f * t / 0.07f; tracers[i] = (lr, t);
             }
+        }
+
+        // GDD-D270: SailOut's pod, a 1.6 m drum 1.8 m tall with a 1.1 m dome on top (SoVault.DropPod's proportions)
+        void SyncPods(int n)
+        {
+            while (podCrates.Count < n)
+            {
+                var root = new GameObject("pod");
+                root.transform.SetParent(transform, false);
+                Bit(root.transform, cyl, new Vector3(0f, 0.9f, 0f), new Vector3(1.6f, 0.9f, 1.6f));
+                Bit(root.transform, sphere, new Vector3(0f, 1.9f, 0f), Vector3.one * 1.1f);
+                podCrates.Add(root.transform);
+            }
+            for (int i = 0; i < podCrates.Count; i++) if (i >= n) podCrates[i].gameObject.SetActive(false);
+        }
+
+        void Bit(Transform parent, Mesh mesh, Vector3 at, Vector3 scale)
+        {
+            var go = new GameObject("bit");
+            go.transform.SetParent(parent, false); go.transform.localPosition = at; go.transform.localScale = scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = podRepairMat; mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         void Sync(List<Transform> pool, int n, Material m, Mesh mesh, float size)

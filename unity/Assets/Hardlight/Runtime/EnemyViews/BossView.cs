@@ -61,6 +61,7 @@ namespace Hardlight.Runtime
         }
         public bool TripoShowing => tripoOn;
         public float CoreGlow => open;       // 0 shut, 1 blazing (CoreOpen)
+        public static float V5ArmShield = 0.8f;   // kr0 report a418c332: the arm shield's size against the chest plates' middle one (r 0.7 by h 0.42)
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
         public float SlamRaise => raise;     // 0 down, 1 the fist up (the slam's tell)
         public JuggernautPose.Pose LastPose => pose;
@@ -255,7 +256,7 @@ namespace Hardlight.Runtime
             if (v5 == null) return false;
             v5.Root.gameObject.SetActive(false);
             v5.SetPhase(lastPhase > 0 ? lastPhase : 1);
-            host.KeepDrawn(v5.Skull);
+            host.KeepDrawn(v5.Skull); host.KeepDrawn(v5.FrontLens);
             if (v5.Skin != null) host.KeepDrawn(v5.Skin.transform);   // review must-fix 1: one skin is the whole body; a lens inside its box must not blank the boss (AddParts keeps the lens out of the limbs)
             host.RenderersChanged();   // a body built after the first Render: the flash, lights-out and lens lists take it in
             reachRends = null;
@@ -278,6 +279,8 @@ namespace Hardlight.Runtime
                 float r = lastE != null ? lastE.R : HlRoster.BossRadius, h = lastE != null ? lastE.H : HlRoster.BossHeight;
                 shield.localPosition = tripoOn ? Vector3.zero : new Vector3(r * 0.35f, h * 0.58f, r * 1.3f);
                 shield.localRotation = Quaternion.identity;
+                bool arm = v5On && v5.ShieldArm != null;   // kr0 report a418c332: on the v5 the shield is one plate on the guard forearm, not a wall across the chest
+                for (int k = 0; k < 3; k += 2) { platesPlain.transform.GetChild(k).gameObject.SetActive(!arm); platesHot.transform.GetChild(k).gameObject.SetActive(!arm); }
             }
         }
 
@@ -523,7 +526,7 @@ namespace Hardlight.Runtime
             if (!show) return;
             if (platesBeat.gameObject.activeSelf != beats) platesBeat.gameObject.SetActive(beats);
             platesPlain.SetActive(!beats && !e.Ricochet); platesHot.SetActive(!beats && e.Ricochet);
-            if (!beats) { shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f); return; }
+            if (!beats) { shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f) * (v5On && v5.ShieldArm != null ? V5ArmShield : 1f); return; }
             shield.localScale = Vector3.one;
             var fore = shield.InverseTransformPoint(jug[JuggernautBody.Part.SuperForearm].position);   // where each plate folds from
             for (int i = 0; i < 3; i++)

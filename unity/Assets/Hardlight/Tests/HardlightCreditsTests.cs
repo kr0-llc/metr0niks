@@ -66,27 +66,31 @@ namespace Hardlight.Tests
             Assert.IsFalse(CreditsScreen.TakeDue(game));
         }
 
-        [Test] public void TheRoll_ListsKr0sNamesInOrder_WithThePinkZero()
+        // kr0 2026-12-07: the roll matches the website's credits page (landing/build_about.py): each person under their role, in the page's order
+        [Test] public void TheRoll_MatchesTheWebsiteCredits_PeopleUnderTheirRoles()
         {
-            var names = new System.Collections.Generic.List<string>();
-            foreach (var l in CreditsScreen.Lines) if (l.Length > 0 && l[0] != '#') names.Add(l);
-            CollectionAssert.IsSubsetOf(new[] { "kr" + Brand.PinkZero, "mushislove", "my love mhz", "dz33", "JJ" }, names);
-            int at = names.IndexOf("kr" + Brand.PinkZero);
-            CollectionAssert.AreEqual(new[] { "kr" + Brand.PinkZero, "mushislove", "my love mhz", "dz33", "JJ" }, names.GetRange(at, 5), "kr0's order");
+            var lines = new System.Collections.Generic.List<string>(CreditsScreen.Lines);
+            void Under(string head, params string[] names)
+            {
+                int at = lines.IndexOf("#" + head); Assert.Greater(at, 0, head);
+                CollectionAssert.AreEqual(names, lines.GetRange(at + 1, names.Length), head);
+            }
+            Under("CONCEPT AND PRODUCTION", "kr" + Brand.PinkZero);
+            Under("PLAY TESTING, SPANISH LANGUAGE REGIONALIZATION", "mushislove");
+            Under("MUSIC AND SFX, INCLUDING FINDER KEEPS", "My Love Mhz");
+            Under("3D MODELING AND ANIMATION", "Stumoya");
+            Under("LENT THEIR LIKENESS OR PSEUDONYM", "Dz33", "Y-hat", "Spooky Johnson");
+            Assert.Less(lines.IndexOf("#CONCEPT AND PRODUCTION"), lines.IndexOf("#PLAY TESTING, SPANISH LANGUAGE REGIONALIZATION"));
+            Assert.Less(lines.IndexOf("#3D MODELING AND ANIMATION"), lines.IndexOf("#LENT THEIR LIKENESS OR PSEUDONYM"));
+            Assert.Less(lines.IndexOf("#LENT THEIR LIKENESS OR PSEUDONYM"), lines.IndexOf("#UNITY ASSETS"));
+            Assert.Less(lines.IndexOf("#UNITY ASSETS"), lines.IndexOf("#FONTS"));
+            Assert.AreEqual("#THANK YOU FOR PLAYING", lines[lines.Count - 1]);
         }
 
-        // q-d1-polish-calls (kr0 2026-11-30): Spooky Johnson and Y-Hat join the roll after JJ
-        [Test] public void TheRoll_CreditsSpookyJohnsonAndYHat_AfterJJ()
+        [Test] public void TheRoll_TakesAbout40Seconds_AndRisesThroughTheScreen()
         {
-            var names = new System.Collections.Generic.List<string>();
-            foreach (var l in CreditsScreen.Lines) if (l.Length > 0 && l[0] != '#') names.Add(l);
-            int at = names.IndexOf("JJ");
-            CollectionAssert.AreEqual(new[] { "Spooky Johnson", "Y-Hat" }, names.GetRange(at + 1, 2));
-        }
-
-        [Test] public void TheRoll_TakesAbout20Seconds_AndRisesThroughTheScreen()
-        {
-            Assert.AreEqual(20f, CreditsScreen.RollTime, 2f);
+            Assert.AreEqual(40f, CreditsScreen.RollTime, 2f);
+            Assert.Less((1080f + CreditsScreen.RollHeight) / CreditsScreen.RollTime, 140f, "about the old scroll speed");
             Assert.Less(CreditsScreen.RollY(0f) + CreditsScreen.RollHeight / 2f, -539f, "starts under the foot");
             Assert.Greater(CreditsScreen.RollY(CreditsScreen.RollTime) - CreditsScreen.RollHeight / 2f, 539f, "ends above the top");
         }

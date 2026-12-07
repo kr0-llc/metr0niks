@@ -32,10 +32,10 @@ namespace Hardlight.Runtime
             return p;
         }
 
-        /// kr0 2026-12-01 (feedback 8b22bd88): the default view is Shoulder, not Top-down. hl.camera.v moves every saved choice to Shoulder
-        /// once (players start there); after that the player's own pick (Settings or T in a raid) sticks.
-        public const int Default = (int)CameraView.Shoulder;
-        public const string VersionKey = "hl.camera.v"; const int Version = 2;
+        /// kr0 2026-12-06 (feedback 8192f501, "make chase the default camera"; was Shoulder from 8b22bd88): the default view is Chase, as
+        /// the GDD says. hl.camera.v 3 moves every saved choice to Chase once; after that the player's own pick (Settings or T) sticks.
+        public const int Default = (int)CameraView.Chase;
+        public const string VersionKey = "hl.camera.v"; const int Version = 3;
         public static int Load()
         {
             if (PlayerPrefs.GetInt(VersionKey, 0) < Version) { PlayerPrefs.SetInt(VersionKey, Version); PlayerPrefs.SetInt(Key, Default); }
@@ -75,6 +75,19 @@ namespace Hardlight.Runtime
         /// The overview lens position at `settle` (1 once the open blend ends): over the mech's feet plus the pan, back along the view axis.
         public static Vector3 OverviewPosition(Vector3 mechFeet, Vector2 pan, float zoom, float settle)
             => mechFeet + new Vector3(pan.x, 6, pan.y) - OverviewRotation * Vector3.forward * (ChaseCamera.NetBase * zoom * settle);
+
+        /// QA U8 (2026-12-06): the zoom the map opens at: 1 (230 m) unless the Uplink is on the map and outside that frame, then out far enough
+        /// to hold the mech and the Uplink with a margin (to NetZoomMax). Pure: the ground half extents at zoom 1 from the lens (NetFov, OverviewPitch).
+        public static float OpenZoom(Raid raid, int localIdx, float aspect)
+        {
+            if (raid == null || raid.Mechs.Count == 0 || raid.Spec == null || raid.Spec.Kind != RaidKind.Uplink || raid.FlFirstLook) return 1f;
+            var m = raid.Mechs[Mathf.Clamp(localIdx, 0, raid.Mechs.Count - 1)];
+            float t = Mathf.Tan(ChaseCamera.NetFov * 0.5f * Mathf.Deg2Rad);
+            float halfZ = ChaseCamera.NetBase * t / Mathf.Sin(OverviewPitch * Mathf.Deg2Rad), halfX = ChaseCamera.NetBase * t * Mathf.Max(1f, aspect);
+            const float margin = 1.3f;
+            float need = Mathf.Max(Mathf.Abs(raid.ExtractZ - m.Z) * margin / halfZ, Mathf.Abs(raid.ExtractX - m.X) * margin / halfX);
+            return Mathf.Clamp(need, 1f, ChaseCamera.NetZoomMax);
+        }
 
         /// The map point under a screen pixel (origin bottom-left, as Input and Screen): the ray of the settled overview lens against the
         /// plane y = planeY. Pure maths on the lens numbers, so the selector is the raw pointer mapped to the ground with no smoothing and

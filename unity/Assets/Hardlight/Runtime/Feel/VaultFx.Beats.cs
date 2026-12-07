@@ -35,6 +35,12 @@ namespace Hardlight.Runtime.Feel
         public static void ResetSession() => tabSession = false;
 
         bool nearbySaid, nearbyForced, sealedSeen;
+
+        /// kr0 report fa251ad2 (2026-12-07): Dz33's vault-camera line is onboarding, "don't have to tell the player every time": said the first
+        /// time on this device only (the tips' seen set, so "Reset tips" brings it back). Tests swap in their own memory.
+        public const string CamerasSeenId = "krew-vaultcameras";
+        public System.Func<string, bool> SeenOnDevice = Hardlight.Runtime.TipSettings.Seen;
+        public System.Action<string> MarkOnDevice = Hardlight.Runtime.TipSettings.MarkSeen;
         bool[] camSaid = new bool[0];
         int crackedAt = -1, sealedAt = -1;
 
@@ -102,7 +108,12 @@ namespace Hardlight.Runtime.Feel
             if (sealedSeen || WaitForNudge) return CommsBeat.None;
             if (!nearbySaid && (nearbyForced || NearShut(raid, m))) { nearbySaid = true; nearbyForced = false; CallOut(); return CommsBeat.VaultNearby; }
             int w = nearbySaid ? Watched(raid, m) : -1;                              // the vault is named before its cameras
-            if (w >= 0) { camSaid[w] = true; CallOut(); return CommsBeat.VaultCameras; }
+            if (w >= 0)
+            {
+                camSaid[w] = true;
+                if (SeenOnDevice(CamerasSeenId)) return CommsBeat.None;            // kr0 report fa251ad2: onboarding, said once on this device
+                MarkOnDevice(CamerasSeenId); CallOut(); return CommsBeat.VaultCameras;
+            }
             return CommsBeat.None;
         }
 

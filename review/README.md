@@ -1,6 +1,25 @@
 # Review Desk
 
-kr0's one page for everything that needs a mark or an answer. **It is the Review Desk service on kr0-linux** (`tools/desk/`): https://kr0-home.tail0245a1.ts.net:4317, over Tailscale, kr0's login only. Every thread uses the service. The old claude.ai artifact is retired: no thread publishes it, syncs it, links to it or reads its database.
+kr0's page for everything that needs a mark or an answer. **Feedback and decisions: the slim artifact desk (section Calls, kr0 2026-12-07).** Everything else: the Review Desk service on kr0-linux (`tools/desk/`): https://kr0-home.tail0245a1.ts.net:4317, over Tailscale, kr0's login only. Every thread uses the service. The old full artifact desk (art, models, audio, sync button) stays retired; the artifact URL now serves only the slim Calls page.
+
+## Calls: the slim desk (kr0 2026-12-07)
+
+kr0: "simplify it great and focus it on processing feedback and decisions only. the web service isn't working well." So the claude.ai artifact (`review/desk.json` `url`) is back, as a small page with two tabs:
+
+- **Player feedback**: every open report (`feedback/human/web/<id>/`, not fixed) with its screenshot. kr0 calls each one: Fix now, Later, Won't fix or Already fixed, plus an optional note.
+- **Decisions**: Proposed rows in `decisions/{gdd,tdd,lore}-decisions.md` (Accept, Change, Reject) and open questions (`review/questions.json`, proposals section 3), each with its options or "Answer in note".
+
+A call saves at once in the page's db collection `calls` (doc id = item id) as `status: "draft"`. **Submit** (kr0 2026-12-07) turns every draft into `status: "new"` (`submitted_at`) and fires the routine in `review/desk.json` `routine`; **Refresh** fires the routine alone, to rebuild the page from main. With no routine set, or when the connector refuses, the page copies the ask ("Process the Review Desk calls" or "Refresh the Review Desk") for kr0 to paste in the project chat. Threads never fire the routine.
+
+**The routine** ("Metr0niks Review Desk - KEEP", no schedule, repo kr0-llc/metr0niks; kr0 creates it in claude.ai routines and its id goes in `review/desk.json` `routine.trigger_id`). Its prompt: "kr0 pressed Submit or Refresh on the Metr0niks Review Desk. From the latest origin/main, follow review/README.md section Calls: if the page's calls collection has docs with status new, do steps 1 to 3; then always do step 4 (rebuild and republish the desk at the URL in review/desk.json). Never fire this routine yourself. Finish with one line: what was processed and the commit the desk was built from."
+
+
+**Processing (any thread, when kr0 asks):**
+
+1. `git pull`; read the page's `calls` with ArtifactData (list, out_dir) and run `npm run desk:calls -- apply <that dir>`. It takes only `status: "new"` docs: decisions and questions go word for word through the marks pipeline (`review/marks.json`, `feedback/human/<date>-review-desk-marks.md`); feedback calls go to `feedback/human/web/<date>-calls-<hhmm>.json` and `.md` by owner thread (status `new` until routed), and Already fixed to `fixed.json`.
+2. `npm test`, commit "Review Desk: process N calls", push to main; pass each owner its rows (or ask the coordinator to).
+3. Set each processed doc `status: "done"`, `done_at`, `result` (the text `apply` prints) with one ArtifactData batch.
+4. `npm run desk:calls -- build` and publish `.cache/review/calls.html` to the desk URL (omit `capabilities`; the page declares only `db`). Answered decisions and fixed reports drop off; new reports and questions appear.
 
 ## The desk service (how it works now)
 

@@ -2,7 +2,7 @@
 // and takes what the game sends back, written under a data folder outside the repo:
 //   POST /api/event     one usage event (JSON, 4 KB)          -> events/<yyyy-mm-dd>.ndjson
 //   POST /api/raid      one raid's telemetry (JSON, 1 MB)     -> raids/<build>/<id>.json
-//   POST /api/feedback  text, box, context, logs, PNG as base64 (6 MB) -> feedback/<id>/{report.json,shot.png,logs.txt}
+//   POST /api/feedback  text, box, context, logs, JPEG (or PNG from older builds) as base64 -> feedback/<id>/{report.json,shot.jpg|shot.png,logs.txt}
 //   node tools/web/serve.mjs [dir] [port]     default unity/Builds/Hardlight-WebGL on 8377; data in HL_WEB_DATA or ~/.local/share/metr0niks-web
 // Nothing a client sends chooses a path: ids are made here, the build id is reduced to [A-Za-z0-9.-].
 // Hardened for a public tunnel: see tools/web/README.md (Exposure model).
@@ -76,14 +76,15 @@ export function store(data, route, j, now = new Date(), quota = null) {
       if (j.shot.length > Math.ceil(MAX_SHOT * 4 / 3) + 4) throw fail(413, 'screenshot too large');
       const b = Buffer.from(j.shot, 'base64');
       if (b.length > MAX_SHOT) throw fail(413, 'screenshot too large');
-      if (b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a) png = b;
+      if (b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a) png = { bytes: b, name: 'shot.png' };
+      else if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) png = { bytes: b, name: 'shot.jpg' };   // the game sends JPEG since 2026-12-07
     }
     if (typeof j.logs === 'string' && j.logs.trim()) logs = fitLogs(scrubLogs(j.logs));
     delete j.shot; delete j.logs; j.text = String(j.text ?? '').slice(0, 500); j.status = 'new';
     if (logs) j.logs = { file: 'logs.txt', bytes: Buffer.byteLength(logs) };
   }
   const text = route === '/api/feedback' ? JSON.stringify(j, null, 2) : JSON.stringify(j);
-  const size = Buffer.byteLength(text) + (png ? png.length : 0) + (logs ? Buffer.byteLength(logs) : 0) + 1;
+  const size = Buffer.byteLength(text) + (png ? png.bytes.length : 0) + (logs ? Buffer.byteLength(logs) : 0) + 1;
   if (Buffer.byteLength(text) > recordCaps[route]) throw fail(413, 'record too large');
   if (quota && quota.used + size > quota.max) throw fail(507, 'storage full');
   if (route === '/api/event') {
@@ -94,7 +95,7 @@ export function store(data, route, j, now = new Date(), quota = null) {
     fs.writeFileSync(path.join(dir, id + '.json'), text);
   } else {
     const dir = path.join(data, 'feedback', id); fs.mkdirSync(dir, { recursive: true });
-    if (png) fs.writeFileSync(path.join(dir, 'shot.png'), png);
+    if (png) fs.writeFileSync(path.join(dir, png.name), png.bytes);
     if (logs) fs.writeFileSync(path.join(dir, 'logs.txt'), logs);
     fs.writeFileSync(path.join(dir, 'report.json'), text);
   }

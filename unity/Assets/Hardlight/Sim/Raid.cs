@@ -464,6 +464,9 @@ namespace Hardlight.Sim
             if (q.Dead || dmg <= 0 || Dev.God) return;
             if (q.RelinkT > 0 || q.RelinkGuardT > 0) return;   // GDD-D240: rebooting, then the stand-up's no-damage window
             q.UnhitT = 0;
+            if (TutOn && TutStage > TutStep.Off && TutStage < TutStep.Done)   // QA 2026-12-06: training never takes a pilot down (TutTune.ArmorFloor)
+                dmg = Math.Min(dmg, Math.Max(0f, q.Armor - q.MaxArmor * TutTune.ArmorFloor));
+            if (dmg <= 0) return;
             float took = Math.Min(dmg, q.Armor);
             q.Armor -= dmg; q.Taken += took; Stats.At(q.Idx, Row).Taken += took;
             Emit(HlEv.MechHit, q.Idx, how, x, y, z, dmg);

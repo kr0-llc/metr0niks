@@ -16,7 +16,8 @@ namespace Hardlight.Sim
     // 1.5 to 6 s into the wave after a 3 s marker, 25 to 55 m along the path from a mech in the wave's band (in sight when
     // it can be), only where a mech on foot can walk. 70% Field repair (40% of max armour), 30% Overclock (GDD-D107: 15 s of attack speed x1.5, damage x1.25,
     // heat x1.5).
-    // A mech takes one within 4.4 m and wins a tie; a drone below half health, or nearer to it than any mech, goes for it.
+    // A mech takes one within 4.4 m and wins a tie, but a repair pod waits for a mech at full armour (GDD-D270); a drone below half health,
+    // or nearer to it than any mech, goes for it.
     // Also the collapse scrap.
     public sealed partial class Raid
     {
@@ -51,7 +52,7 @@ namespace Hardlight.Sim
                 Mech taker = null; float best = HlTune.PodTake * HlTune.PodTake;
                 foreach (var q in Mechs)
                 {
-                    if (q.Dead || Math.Abs(q.Y - o.Y) > 6) continue;
+                    if (q.Dead || Math.Abs(q.Y - o.Y) > 6 || RepairWaits(o, q)) continue;
                     float d = Dist2(q.X, q.Z, o.X, o.Z);
                     if (d <= best) { best = d; taker = q; }
                 }
@@ -67,6 +68,15 @@ namespace Hardlight.Sim
                     applyPodEnemy(o, e); Pods.RemoveAt(i); break;
                 }
             }
+        }
+
+        /// <summary>GDD-D270 (kr0 2026-12-07, ported from SailOut's vault pods): a Field repair pod waits on the floor for a mech whose armour is
+        /// full, so walking over it at full armour no longer wastes it; a Convoy pod that would still mend a hurt truck is taken as before.
+        /// An Overclock is always taken.</summary>
+        public bool RepairWaits(Pod o, Mech q)
+        {
+            if (o.Type != PodType.Repair || q.Armor < q.MaxArmor) return false;
+            return !(o.TruckShare > 0 && Truck != null && Truck.Alive && Truck.Armor < Truck.MaxArmor);
         }
 
         internal void dropPod()

@@ -121,8 +121,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.DashDenied: case HlEv.JetDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.35f, Pitch = e.Type == HlEv.JetDenied ? 1.2f : 0.9f, Gap = 0.2f };
                 case HlEv.HeavyDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 1f, Gap = 0.2f };
                 case HlEv.Combo: return new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f + 0.12f * (e.B - 2) };
-                case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.6f, Pitch = 1f, Burst = Burst.Steam, Count = 14 };
-                case HlEv.Cooled: return new Cue { Sound = Sfx.Cooled, Volume = 0.35f, Pitch = 1f };
+                case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.75f, Pitch = 0.9f, Burst = Burst.Steam, Count = 30, Trauma = 0.16f, Punch = 2.5f };   // kr0 report 8adc17c1: the lock kicks the lens and blows a big vent (OverheatFeel keeps it venting)
+                case HlEv.Cooled: return new Cue { Sound = Sfx.Cooled, Volume = 0.45f, Pitch = 1.1f, Burst = Burst.Steam, Count = 6 };   // kr0 report 8adc17c1: a last breath of steam as the guns unlock
                 // B = 1 is the air dash (kr0 2026-11-02): a higher, hissing jet flare instead of the ground dash thud, a bigger lens kick, a plume instead of dust
                 case HlEv.Dash:
                     return e.B == 1 ? new Cue { Sound = Sfx.AirDash, Volume = 0.6f, Pitch = 1.25f, Burst = Burst.Jet, Count = 18, Trauma = 0.06f, Punch = 4.5f }
@@ -165,6 +165,8 @@ namespace Hardlight.Runtime.Feel
                 // M2: a pod taken
                 // taken by a mech (V >= 0): a pop of sparks and a nudge so the pickup lands; by an enemy (V < 0): the lower, flatter sound only
                 case HlEv.PodTaken: return new Cue { Sound = Sfx.PodTake, Volume = 0.7f, Pitch = e.V >= 0 ? 1f : 0.7f, Burst = e.V >= 0 ? Burst.Sparks : Burst.None, Count = 16, Trauma = e.V >= 0 ? 0.05f : 0f, Punch = e.V >= 0 ? -1.5f : 0f };
+                // GDD-D270 (ported from SailOut): a pod hits the floor with a dust ring and a small thud, so a landing reads like SailOut's drop
+                case HlEv.PodLanded: return new Cue { Sound = Sfx.Land, Volume = 0.45f, Pitch = 1.25f, Burst = Burst.DustRing, Count = 14, Trauma = 0.08f, World = true, Gap = 0.1f };
                 case HlEv.PodGone: return new Cue { Sound = Sfx.PodLost, Volume = 0.4f, Pitch = 1f, Gap = 0.12f };
                 case HlEv.RaidLost: return new Cue { Sound = Sfx.Lost, Volume = 0.8f, Pitch = 1f };
                 // the extraction point (GDD-D101): proportional. The beacon lighting is a team call, not a hit (no shake); a hold tick is tiny and
