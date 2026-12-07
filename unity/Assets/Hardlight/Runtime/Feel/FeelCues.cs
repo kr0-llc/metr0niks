@@ -123,6 +123,14 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossBlockUp: return BlastCues.BlockUp(e);
                 case HlEv.ZoneGrown: return BlastCues.ZoneGrown;
                 case HlEv.TrickleStep: return BlastCues.TrickleStep;
+                // the Uplink ending (GDD-D265, juice run 2026-12-07): the secure payoff, the hold's climbing tick, the countdown's first beat (ExtractCues)
+                case HlEv.SurgeSlam: return AuditCues.SurgeSlam(e);       // audit pass 2: the Elite's slam and spear, the dropped block, the locked segment (AuditCues)
+                case HlEv.SpearThrow: return AuditCues.SpearThrow;
+                case HlEv.BossBlockDrop: return AuditCues.BlockDrop(e);
+                case HlEv.LibSegment: return AuditCues.LibSegment(e);
+                case HlEv.UplinkSecure: return ExtractCues.Secure;
+                case HlEv.ExtractHold: return ExtractCues.Hold(e);
+                case HlEv.ExtractCountdown: return ExtractCues.CountdownStart;
                 case HlEv.RingStart: return new Cue { Sound = Sfx.RingHum, Volume = 0.3f, Pitch = 1f };
                 case HlEv.DashDenied: case HlEv.JetDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.35f, Pitch = e.Type == HlEv.JetDenied ? 1.2f : 0.9f, Gap = 0.2f };
                 case HlEv.HeavyDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 1f, Gap = 0.2f };
@@ -216,7 +224,7 @@ namespace Hardlight.Runtime.Feel
             var c = For(e);
             // a boss charge emits WalkerTell next to its own BossTell; the boss has its own wind-up sound and shake, so the walker's stay for walkers
             if (e.Type == HlEv.WalkerTell && raid != null) foreach (var en in raid.Enemies) if (en.Id == e.A) { if (en.Kind != EnemyKind.Walker) { c.Sound = Sfx.None; c.Trauma = 0f; } break; }
-            if (e.Type == HlEv.ActivateHold && e.A != localIdx) c.Sound = Sfx.None;   // the hold ticks are the holder's own (PilotScope does not list ActivateHold)
+            if ((e.Type == HlEv.ActivateHold || e.Type == HlEv.ExtractHold) && e.A != localIdx) c.Sound = Sfx.None;   // the hold ticks are the holder's own (PilotScope does not list ActivateHold)
             if (e.Type == HlEv.Stagger)   // GDD-D159: a pile pilot's stun is big at any length (the Juggernaut keeps 1 s); the beat is only the stunning pilot's (B; PilotScope does not list Stagger)
             {
                 c = StunCues.For(e, StunCues.PileOf(raid, e.B));
