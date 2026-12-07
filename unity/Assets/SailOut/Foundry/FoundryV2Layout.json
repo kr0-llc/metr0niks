@@ -2573,6 +2573,10 @@
    "note": "a slag pour across the canyon lane east of the route's turn"
   }
  ],
+ "look": {
+  "kitCladding": true,
+  "_doc": "round 4 look trial: clad the halls with Hardlight's Foundry kit (FoundryKitClad.cs); false keeps the pack-textured walls"
+ },
  "pieces": [
   {
    "piece": "Evaporator_01",
