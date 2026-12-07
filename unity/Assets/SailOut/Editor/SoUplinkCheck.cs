@@ -425,7 +425,7 @@ namespace SailOut.EditorTools
                     yield return Until(() => hz.Spent, 3f, k + " hazard to fire after its tell");
                     if (finished) yield break;
                     yield return Wait(0.3f); if (finished) yield break;
-                    Log($"HAZARD {k} {hz.name} fired {Time.time - t0h:0.00} s after the trip, drone {(d && !d.Dead ? "alive " + d.Health.ToString("0") : "dead")}, dealt {hz.DamageDealt:0}");
+                    Log($"HAZARD {k} {hz.name} fired {Time.time - t0h:0.00} s after the trip, drone {(d && !d.Dead ? "alive " + d.Health.ToString("0") + " at " + Fmt(d.transform.position) : "dead")} (hazard at {Fmt(hz.transform.position)}), dealt {hz.DamageDealt:0}");
                     if (d && !d.Dead) { Finish(false, $"the {k} hazard did not kill the drone beside it (health {d.Health:0})"); yield break; }
                 }
                 foreach (var k in new[] { SoHazard.Kind.Slag, SoHazard.Kind.Pour })

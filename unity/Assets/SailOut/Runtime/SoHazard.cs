@@ -9,7 +9,7 @@ namespace SailOut
     ///   Slag  - a molten pool: burns what stands in it every second it stands there (ground enemies 25/s, the boss a quarter, a pilot 10/s); drones fly over it.
     ///   Burst - fuel barrels that take a few deliberate hits (4 within 2 s, a light gun's round counts 1, anything heavier 2), glow for 1.2 s, then blow once:
     ///           300 at the centre to 150 at the edge to drones and ground enemies, a quarter to the boss, at most 40 to a pilot.
-    ///   Drop  - a load hung on chains: the same hits drop it after the 1.2 s tell; 600 to what is under it (a low drone too), a quarter to the boss, 60 to a pilot.
+    ///   Drop  - a load hung on chains: the same hits drop it after the 1.2 s tell; 600 to what is under it (a drone below the load too), a quarter to the boss, 60 to a pilot.
     ///   Pour  - a slag pour across a side lane on a timer: 2 s of warning (lights and the strip flash), then 4 s of molten metal (50/s to ground enemies, a
     ///           quarter to the boss, 10/s to a pilot), then 18 s quiet.
     /// A hazard never hurts the maintenance droids, never damages the boss's weak point, and each Burst and Drop fires once per raid (Arm() resets it).
@@ -186,9 +186,9 @@ namespace SailOut
             foreach (var d in SoDrone.All.ToArray())
             {
                 if (!d || d.Dead || !hitDrones.Add(d)) continue;
-                float dist = Vector3.Distance(d.transform.position, c);
+                float dist = Type == Kind.Drop ? Flat(d.transform.position, c) : Vector3.Distance(d.transform.position, c);   // a drop: anything under the load, as low as 9 m
                 if (dist > r + (Type == Kind.Drop ? 0f : 2f)) continue;
-                if (Type == Kind.Drop && d.transform.position.y - c.y > 9f) continue;   // only a drone flying low under the load
+                if (Type == Kind.Drop && d.transform.position.y > (Load ? loadHome.y : c.y + 9f)) continue;   // a drone anywhere under the falling load, not above it
                 float dmg = Mathf.Lerp(centre, edge, Mathf.Clamp01(dist / r));
                 d.Hit(dmg, d.transform.position, (d.transform.position - c).normalized * 14f + Vector3.up * 6f); DamageDealt += dmg;
             }
