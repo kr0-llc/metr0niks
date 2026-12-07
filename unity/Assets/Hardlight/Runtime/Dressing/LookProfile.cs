@@ -7,7 +7,7 @@ namespace Hardlight.Runtime.Dressing
     /// Off is blend 0, Fixed holds LookProfile.FixedBlend (`look night 0.25`, for captures).
     public enum NightMode { Auto, On, Off, Fixed }
 
-    /// The four Flat Kit building and outline looks (Settings, Display, "Flat Kit style"; kr0 2026-12-02): screen-space outline, actor outline and world shading recipe. A Clean ink, B Bold (the default since GDD-D276), C Two band, D Comic.
+    /// The four Flat Kit building and outline looks (Settings, Display, "Flat Kit style"; kr0 2026-12-02): screen-space outline, actor outline and world shading recipe. A Clean ink, B Bold (the default since GDD-D278), C Two band, D Comic.
     public enum FlatKitStyle { CleanInk = 0, Bold = 1, TwoBand = 2, Comic = 3 }
 
     /// The shader look the player picks in Settings, Display (kr0 2026-11-20: "we should be able to set shader in the settings"). Plain: the old
@@ -181,8 +181,8 @@ namespace Hardlight.Runtime.Dressing
         public static float CelEnemyLine = DefaultCelEnemyLine;  // enemies and bosses, px at 1080p, never wider than a mech; `look celenemy 2.5`
 
         // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat|softcel|flatkit`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
-        public const string ShaderKey = "hl.shaderLook6";   // 6: Flat Kit Bold became the default (kr0 2026-12-07, GDD-D276); an older saved pick is dropped so everyone starts on it
-        public const ShaderLook DefaultShader = ShaderLook.FlatKit;   // kr0 2026-12-07 (GDD-D276): "flat bold" is the default look (HlFlatKitSwap, soft cel without the pack); the others stay in Settings and on Shift+T
+        public const string ShaderKey = "hl.shaderLook6";   // 6: Flat Kit Bold became the default (kr0 2026-12-07, GDD-D278); an older saved pick is dropped so everyone starts on it
+        public const ShaderLook DefaultShader = ShaderLook.FlatKit;   // kr0 2026-12-07 (GDD-D278): "flat bold" is the default look (HlFlatKitSwap, soft cel without the pack); the others stay in Settings and on Shift+T
         public static readonly string[] ShaderNames = { "PLAIN", "INK", "CEL", "CEL ALL", "FLAT", "SOFT CEL", "FLAT KIT" };
         public static ShaderLook Shader = DefaultShader;
         public const float DefaultFlatSteps = 2f, DefaultFlatShadow = 0.55f, DefaultFlatGrade = 0f;
@@ -211,7 +211,7 @@ namespace Hardlight.Runtime.Dressing
         {
             get { for (int i = 0; i < Menu.Length; i++) if (Menu[i].Look == Shader && (Shader != ShaderLook.FlatKit || Menu[i].Style == Style)) return i; return DefaultMenuIndex; }
         }
-        /// Shift+T in a raid (kr0 2026-12-07, GDD-D276): the next dropdown entry, round, saved like a Settings pick. Returns the new entry.
+        /// Shift+T in a raid (kr0 2026-12-07, GDD-D278): the next dropdown entry, round, saved like a Settings pick. Returns the new entry.
         public static int CycleMenu() { int i = (MenuIndex + 1) % Menu.Length; PickMenu(i); return i; }
         /// Picks dropdown entry i: saves the look (and the Flat Kit style) on this device and applies it at once.
         public static void PickMenu(int i)
@@ -229,7 +229,7 @@ namespace Hardlight.Runtime.Dressing
         /// The look after `look` in the menu order.
         public static ShaderLook NextMenuLook(ShaderLook look) { int i = System.Array.IndexOf(MenuLooks, look); return MenuLooks[(i + 1) % MenuLooks.Length]; }
         // The Flat Kit style (only read while the Shader is FlatKit and the pack is in the build): saved on this device, applies at once.
-        public const string StyleKey = "hl.flatKitStyle2";   // 2: Bold became the default (GDD-D276)
+        public const string StyleKey = "hl.flatKitStyle2";   // 2: Bold became the default (GDD-D278)
         public const FlatKitStyle DefaultStyle = FlatKitStyle.Bold;
         public static readonly string[] StyleNames = { "Clean ink", "Bold", "Two band", "Comic" };
         public static FlatKitStyle Style = DefaultStyle;

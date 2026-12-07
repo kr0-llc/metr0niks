@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D278.
+Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D279.
 
 ## Goal
 
@@ -30,6 +30,8 @@ One row per goal item, in kr0's order.
 | **6. New garage** | — | **Done.** kr0 signed off (`q-garage-signoff`, 2026-11-22); simplified 2026-11-30 ([GDD-D222, D223](decisions/gdd-decisions.md)) |
 | **7. First district (Undercity) plays well** | QA thread | Op 1 is First Light, ?, Uplink (protocol 130). Uplink director ([GDD-D228, D229](decisions/gdd-decisions.md)), vaults, relays, radar, unskippable onboarding ([GDD-D249, D250](decisions/gdd-decisions.md)) on main. Open: the step hologram still plays the Liberation loop under a First Light caption; Dao, Dz33 and First Light lines are drafts (lore-writer); built-not-done [GDD-D245](decisions/gdd-decisions.md) icon hints and D246 co-op on the host's clock (backlog) |
 | **8. Release** | verifier | See Release state. Next cut on kr0's "cut release" |
+
+- **Look (2026-12-07, [GDD-D278](decisions/gdd-decisions.md)):** Flat Kit: Bold is the default look (saved look keys bumped), Shift+T in a mission cycles the Settings look list, First Light's camera pill teaches SHIFT+T after T. Owed: build machines need `npm run packs:link` or a release ships soft cel (plan risk 1). Red on main before this, not from it: HardlightUndercityAdLogicTests, HardlightUndercityAdScreensTests, HardlightHoloAdsTests (ad screen counts 319 vs 388, board heights).
 
 ## Main-tip gate
 
