@@ -1500,7 +1500,9 @@
     "Accept",
     "Reject",
     "Leave open"
-   ]
+   ],
+   "status": "answered",
+   "answer": "Reject (kr0 2026-12-07 on the Review Desk: no mobile support). GDD-D58 was already Rejected on 2026-11-03 (archive/gdd-decisions-2026-11-03.md); this question was stale."
   },
   {
    "id": "q-index-test",
