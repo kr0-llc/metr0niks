@@ -1052,9 +1052,8 @@
       "note": "",
       "keep": [],
       "rev": "af52c2dc",
-      "at": "2026-11-03T21:19:08.769Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-12-07T03:17:56.981Z",
+      "done": false
     },
     "h-timo-exploded": {
       "mark": "Drop",
@@ -1070,9 +1069,8 @@
       "note": "",
       "keep": [],
       "rev": "5bb985e9",
-      "at": "2026-11-03T21:18:58.536Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-12-07T03:17:51.048Z",
+      "done": false
     },
     "h-orig-garage": {
       "mark": "Drop",
@@ -1124,9 +1122,8 @@
       "note": "",
       "keep": [],
       "rev": "4dd3e8ac",
-      "at": "2026-11-03T21:18:37.617Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-12-07T03:17:41.027Z",
+      "done": false
     },
     "004": {
       "mark": "fix",
@@ -1160,9 +1157,8 @@
       "note": "",
       "keep": [],
       "rev": "9728229c",
-      "at": "2026-11-03T21:18:30.643Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-12-07T03:17:37.080Z",
+      "done": false
     },
     "010": {
       "mark": "keep",
@@ -1260,9 +1256,8 @@
       "note": "",
       "keep": [],
       "rev": "4f31165b",
-      "at": "2026-11-03T21:20:41.806Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-12-07T03:18:14.940Z",
+      "done": false
     },
     "c019b": {
       "mark": "keep",
@@ -1501,11 +1496,11 @@
       "done": false
     },
     "q-lore-contradictions": {
-      "mark": "Answered in note",
-      "note": "1) she is the voice. the mech itself can speak to the player as well (who is presumably the pilot of the mech). the mech the player is piloting has an AI that can speak to the player in different circumstances. right now there is not voice samples or anything like that. the mech would say things like \"bandwidth depleted\" or \"broadcasting ping\" etc. dz33 says other stuff like about the mission at hand or telling the player about a new enemy.\n\n2) everyone knows about dz33's dad. her past is just mysterious for now.\n3) these are casting notes only.\n4) change megacorp's colors as you see fit.",
+      "mark": "Later",
+      "note": "",
       "keep": [],
       "rev": "2303dbf4",
-      "at": "2026-11-06T06:11:28.991Z",
+      "at": "2026-12-07T03:11:41.946Z",
       "done": false
     },
     "q-next-hardlight-2026-11-08": {
@@ -4688,9 +4683,8 @@
       "mark": "One at a time",
       "note": "",
       "keep": [],
-      "submission": "sub-20261120215752-890",
       "rev": "2bc68cf1",
-      "at": "2026-11-20T21:46:01.865Z",
+      "at": "2026-12-07T03:15:19.002Z",
       "done": false
     },
     "q-unknown-nodes": {
@@ -6303,21 +6297,19 @@
       "done": false
     },
     "dec-gdd-d238": {
-      "mark": "accept",
-      "note": "a new Foundry 2 drawn for the pack and the three missions",
+      "mark": "change",
+      "note": "sync with latest work",
       "keep": [],
-      "submission": "sub-20261201025902-453",
       "rev": "74f412fa",
-      "at": "2026-12-01T02:58:05.606Z",
+      "at": "2026-12-07T03:10:07.843Z",
       "done": false
     },
     "dec-tdd-d56": {
       "mark": "accept",
       "note": "",
       "keep": [],
-      "submission": "sub-20261201025902-453",
       "rev": "33c53335",
-      "at": "2026-12-01T02:58:58.764Z",
+      "at": "2026-12-07T03:10:19.032Z",
       "done": false
     },
     "text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1": {
@@ -6571,14 +6563,60 @@
       "done_note": "Kept as is; the game already plays it, nothing to move (2026-12-07)"
     },
     "q-qa-2026-12-02-undercity-playtest": {
-      "mark": "see-note",
-      "note": "many changes since this was given for review. sync to latest and submit this again for my review.",
+      "mark": "Fix 1 to 4 now, 5 and 6 with the Uplink look, small items as a quick fix",
+      "note": "keep the dead end alley.",
       "keep": [],
-      "submission": "sub-20261202233340-874",
-      "rev": "a238a856",
-      "at": "2026-12-02T23:33:36.933Z",
-      "done": true,
-      "done_note": "2026-12-07: synced to main 93ce566b from the 2026-12-06 QA runs and put back on the desk for review (same id, new text)"
+      "rev": "fc0646bb",
+      "at": "2026-12-07T03:17:00.562Z",
+      "done": false
+    },
+    "dec-gdd-d263": {
+      "mark": "accept",
+      "note": "also improve the spray pattern it's like two streams now.",
+      "keep": [],
+      "rev": "827211df",
+      "at": "2026-12-07T03:09:51.640Z",
+      "done": false
+    },
+    "dec-gdd-d264": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "9067f3ba",
+      "at": "2026-12-07T03:09:28.813Z",
+      "done": false
+    },
+    "dec-gdd-d265": {
+      "mark": "accept",
+      "note": "also improve the uplink area and visualization so it scloser to ror2. when user is close to it can we see the field. ",
+      "keep": [],
+      "rev": "44d1d94d",
+      "at": "2026-12-07T03:14:01.648Z",
+      "done": false
+    },
+    "dec-gdd-d266": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "634a0bfd",
+      "at": "2026-12-07T03:08:35.316Z",
+      "done": false
+    },
+    "dec-tdd-d59": {
+      "mark": "accept",
+      "note": "go ahead. i also what multiple profiles for looks. ",
+      "keep": [],
+      "rev": "8d73ca4f",
+      "at": "2026-12-07T03:15:13.297Z",
+      "done": false
+    },
+    "q-asset-107-r2-faces": {
+      "mark": "Keep both",
+      "note": "add more variety of these about eating real food. that's a thing the krew wants to do.",
+      "keep": [],
+      "rev": "dc044ec3",
+      "at": "2026-12-07T03:17:30.262Z",
+      "done": false
     }
   }
 }

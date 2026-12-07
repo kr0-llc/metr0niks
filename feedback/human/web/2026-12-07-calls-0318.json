@@ -1,0 +1,174 @@
+{
+  "at": "2026-12-07T03:18:41.338Z",
+  "status": "new",
+  "by_owner": [
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+      "title": "Playthrough QA and fix bugs for release",
+      "items": [
+        {
+          "report": "20261201055000-09508d2a",
+          "call": "Fix now",
+          "note": "",
+          "text": "hazards should be easier to blow up. they don't need a big zone drawn on the floor. the objects should be obviously destroyable."
+        },
+        {
+          "report": "20261201055000-5f156e16",
+          "call": "Fix now",
+          "note": "",
+          "text": "make sure hazards in this district have models and are easy to see as hazards."
+        },
+        {
+          "report": "20261201055000-bb87ab33",
+          "call": "Fix now",
+          "note": "",
+          "text": "improve juice for the hazards. keep it simple but improve game feel."
+        },
+        {
+          "report": "20261202042405-77e888aa",
+          "call": "Fix now",
+          "note": "",
+          "text": "the UI for this card is noisy and needs serious critique and improvement. keep it simple like slay the spire. use on hover. have less buttons. make it useable."
+        },
+        {
+          "report": "20261202042405-95f5fe01",
+          "call": "Fix now",
+          "note": "",
+          "text": "the hazards don't really read like hazards. they should be big obvious barrels and not inside some wireframe. highlight them a bit or make them glow."
+        },
+        {
+          "report": "20261202042405-d33b4700",
+          "call": "Fix now",
+          "note": "",
+          "text": "theres too many messages to the user. we dont want to repeat info so much. they should be nudges only when needed."
+        },
+        {
+          "report": "20261203073232-082e1a91",
+          "call": "Fix now",
+          "note": "",
+          "text": "theres a lot of overlap here. we don't have to tell people to use tab for netsight. remove that. dz33 prompt is enough. reduce the noise from tips and transmissions from krew."
+        },
+        {
+          "report": "20261203073232-daab881c",
+          "call": "Fix now",
+          "note": "",
+          "text": "remove Dao's message about the elites from all missions."
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "20261201055000-09508d2a",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "hazards should be easier to blow up. they don't need a big zone drawn on the floor. the objects should be obviously destroyable.",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261201055000-09508d2a/report.md"
+    },
+    {
+      "id": "20261201055000-5f156e16",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "make sure hazards in this district have models and are easy to see as hazards.",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261201055000-5f156e16/report.md"
+    },
+    {
+      "id": "20261201055000-bb87ab33",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "improve juice for the hazards. keep it simple but improve game feel.",
+      "game": "desktop",
+      "scene": "",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261201055000-bb87ab33/report.md"
+    },
+    {
+      "id": "20261202042405-77e888aa",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "the UI for this card is noisy and needs serious critique and improvement. keep it simple like slay the spire. use on hover. have less buttons. make it useable.",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261202042405-77e888aa/report.md"
+    },
+    {
+      "id": "20261202042405-95f5fe01",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "the hazards don't really read like hazards. they should be big obvious barrels and not inside some wireframe. highlight them a bit or make them glow.",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261202042405-95f5fe01/report.md"
+    },
+    {
+      "id": "20261202042405-d33b4700",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "theres too many messages to the user. we dont want to repeat info so much. they should be nudges only when needed.",
+      "game": "hardlight",
+      "scene": "HardlightRaid",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261202042405-d33b4700/report.md"
+    },
+    {
+      "id": "20261203073232-082e1a91",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "theres a lot of overlap here. we don't have to tell people to use tab for netsight. remove that. dz33 prompt is enough. reduce the noise from tips and transmissions from krew.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261203073232-082e1a91/report.md"
+    },
+    {
+      "id": "20261203073232-daab881c",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "remove Dao's message about the elites from all missions.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261203073232-daab881c/report.md"
+    }
+  ]
+}
