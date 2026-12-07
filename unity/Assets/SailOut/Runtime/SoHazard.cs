@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SailOut
@@ -6,10 +7,12 @@ namespace SailOut
     /// <summary>
     /// A Foundry hazard (kr0 2026-12-06: "include hazards"; kr0's standing wish: hazards players activate or shoot to help them beat enemies). SailOut view and
     /// simple rules only, nothing in Hardlight's Sim. Four kinds, placed by the Foundry builder from the layout's `hazards` block:
-    ///   Slag  - a molten pool: burns what stands in it every second it stands there (ground enemies 25/s, the boss a quarter, a pilot 10/s); drones fly over it.
+    ///   Slag  - a molten pool: burns what stands in it every second it stands there (ground enemies 25/s, the boss a quarter in 0.25 s steps, a pilot 10/s); drones fly over it.
+    ///           ("Ground enemies" today means the boss: the Uplink has no ground waves; drones are hit by Burst and Drop only.)
     ///   Burst - fuel barrels that take a few deliberate hits (4 within 2 s, a light gun's round counts 1, anything heavier 2), glow for 1.2 s, then blow once:
     ///           300 at the centre to 150 at the edge to drones and ground enemies, a quarter to the boss, at most 40 to a pilot.
-    ///   Drop  - a load hung on chains: the same hits drop it after the 1.2 s tell; 600 to what is under it (a drone below the load too), a quarter to the boss, 60 to a pilot.
+    ///   Drop  - a load hung on chains: the same hits drop it after the 1.2 s tell; where it lands, 600 to what is under the plate (a drone below the load too), a quarter
+    ///           to the boss, 60 to a pilot and a shove out (only onto floor at the same height). The plate stays as cover until the next raid.
     ///   Pour  - a slag pour across a side lane on a timer: 2 s of warning (lights and the strip flash), then 4 s of molten metal (50/s to ground enemies, a
     ///           quarter to the boss, 10/s to a pilot), then 18 s quiet.
     /// A hazard never hurts the maintenance droids, never damages the boss's weak point, and each Burst and Drop fires once per raid (Arm() resets it).
@@ -31,6 +34,7 @@ namespace SailOut
         public static int Fired;                  // how many hazards went off this run (the scripted check reads it)
 
         public bool Spent { get; private set; }
+        public bool Landed => landed;             // a Drop's load is on the floor (its blow dealt)
         public bool Warning => warnLeft > 0f;
         public bool Burning => Type == Kind.Slag || (Type == Kind.Pour && pourPhase == 2);
         public int Hits => hits.Count;
@@ -41,6 +45,10 @@ namespace SailOut
         float warnLeft, glowT, pourClock, dropVel;
         int pourPhase;                            // 0 quiet, 1 warning, 2 burning
         Vector3 loadHome;
+        bool landed;                              // a Drop: the load reached the floor and dealt its blow
+        float bossAcc, bossTick, lastTell = float.NaN;
+        Renderer[] own; bool[] ownOn; Collider[] cols;   // a Burst's look and every hazard's colliders, as built (Fire turns them off, Arm back on)
+        static Material flashMat;
         MaterialPropertyBlock mpb;
         Color baseEmission = new Color(1f, 0.35f, 0.08f);
         readonly HashSet<SoDrone> hitDrones = new HashSet<SoDrone>();
@@ -59,13 +67,18 @@ namespace SailOut
             }
             if (Load) loadHome = Load.position;
             pourClock = PourOffset;
+            own = GetComponentsInChildren<Renderer>(true).Where(x => !(x is ParticleSystemRenderer)).ToArray(); ownOn = own.Select(x => x.enabled).ToArray();
+            cols = GetComponentsInChildren<Collider>(true);
         }
+
+        /// <summary>True when every renderer a hazard was built with is showing again (the scripted check reads it after Arm).</summary>
+        public bool LookRestored { get { if (own == null) return true; for (int i = 0; i < own.Length; i++) if (own[i] && own[i].enabled != ownOn[i] && !own[i].name.StartsWith("pour stream")) return false; return true; } }
 
         void Struck(int weight)
         {
             float now = Time.time;
             for (int i = 0; i < weight; i++) hits.Add(now);
-            hits.RemoveAll(t => now - t > 2f);
+            for (int i = hits.Count - 1; i >= 0; i--) if (now - hits[i] > 2f) hits.RemoveAt(i);   // no closure per hit
             if (hits.Count >= 4) Trip();
         }
 
@@ -79,9 +92,11 @@ namespace SailOut
         /// <summary>A new raid: every Burst and Drop is back, the loads back on their chains.</summary>
         public void Arm()
         {
-            Spent = false; warnLeft = 0f; hits.Clear(); DamageDealt = 0f; dropVel = 0f;
+            Spent = false; warnLeft = 0f; hits.Clear(); DamageDealt = 0f; dropVel = 0f; landed = false; bossAcc = 0f; bossTick = 0f; pourPhase = 0; lastTell = float.NaN; Fired = 0;
             if (Load) { Load.position = loadHome; Load.gameObject.SetActive(true); }
             gameObject.SetActive(true);
+            if (own != null) for (int i = 0; i < own.Length; i++) if (own[i]) own[i].enabled = ownOn[i];   // a Burst's barrels, ring and stripes show again
+            if (cols != null) foreach (var c in cols) if (c) c.enabled = true;
         }
 
         void Update()
@@ -100,10 +115,10 @@ namespace SailOut
                 case Kind.Slag: Burn(transform.position, Radius, 25f, 10f, dt); Tell(1.6f + Mathf.Sin(glowT * 2.3f) * 0.4f); break;
                 case Kind.Pour: PourTick(dt); break;
                 case Kind.Drop:
-                    if (Spent && Load && Load.gameObject.activeSelf)
-                    {   // the load falls, hits the floor, lies there a moment, goes
+                    if (Spent && Load && Load.gameObject.activeSelf && !landed)
+                    {   // the load falls and deals its blow where it lands, then stays on the floor as cover until the next raid (kr0's call: stay or go)
                         dropVel += 30f * dt; Load.position += Vector3.down * dropVel * dt;
-                        if (Load.position.y <= transform.position.y + 0.5f) { Load.position = new Vector3(Load.position.x, transform.position.y + 0.5f, Load.position.z); dropVel = 0f; }
+                        if (Load.position.y <= transform.position.y + 0.5f) { Load.position = new Vector3(Load.position.x, transform.position.y + 0.5f, Load.position.z); dropVel = 0f; landed = true; Land(); }
                     }
                     else if (!Spent) Tell(1f + Mathf.Sin(glowT * 3f) * 0.3f);
                     break;
@@ -121,13 +136,20 @@ namespace SailOut
                 Flash(transform.position + Vector3.up * 2f, Radius * 2.5f, new Color(1f, 0.5f, 0.15f));
                 foreach (var r in GetComponentsInChildren<Renderer>()) if (!(r is ParticleSystemRenderer)) r.enabled = false;   // the barrels are gone
             }
-            else if (Type == Kind.Drop)
-            {
-                dropVel = 4f;
-                Blast(transform.position + Vector3.up * 1f, Radius, 600f, 600f, 60f, 18f);
-                Flash(transform.position + Vector3.up * 1f, Radius * 2f, new Color(1f, 0.8f, 0.5f));
-            }
+            else if (Type == Kind.Drop) dropVel = 4f;   // the blow lands with the load (Land)
+            if (Type == Kind.Burst && cols != null) foreach (var c in cols) if (c) c.enabled = false;   // a spent Burst no longer eats shots
             Tell(0f);
+        }
+
+        // a Drop's load on the floor: 600 to whatever is under the plate's own footprint (drones below the load too), a quarter to the boss, 60 and a shove to a pilot
+        void Land()
+        {
+            var box = Load.GetComponent<BoxCollider>();
+            Vector3 half = box ? Vector3.Scale(box.size, Load.lossyScale) * 0.5f : new Vector3(Radius, 2f, Radius);
+            var centre = new Vector3(Load.position.x, transform.position.y, Load.position.z);
+            Blast(centre, Mathf.Max(half.x, half.z), 600f, 600f, 60f, 18f, Load.rotation, new Vector2(half.x + 1f, half.z + 1f));
+            Flash(centre + Vector3.up * 1f, Radius * 2f, new Color(1f, 0.8f, 0.5f));
+            Cue?.Invoke(Type, centre, "land");
         }
 
         void PourTick(float dt)
@@ -138,6 +160,7 @@ namespace SailOut
             if (phase != pourPhase) { pourPhase = phase; Cue?.Invoke(Kind.Pour, transform.position, phase == 1 ? "warn" : phase == 2 ? "burn" : "spent"); if (phase == 2) Fired++; }
             if (phase == 1) Tell(Mathf.Repeat(glowT * 6f, 1f) < 0.5f ? 3f : 0.4f);
             else if (phase == 2) { Tell(3.5f); BurnStrip(dt); }
+            else if (phase == 0) { bossAcc = 0f; bossTick = 0f; }
             else Tell(0.15f);
             foreach (var r in Glow) if (r && r.name.StartsWith("pour stream")) r.enabled = phase == 2;
         }
@@ -147,6 +170,8 @@ namespace SailOut
 
         void Tell(float k)
         {
+            if (Mathf.Abs(k - lastTell) < 0.02f) return;   // an idle hazard writes nothing
+            lastTell = k;
             if (Glow != null)
                 foreach (var r in Glow)
                 {
@@ -169,7 +194,7 @@ namespace SailOut
             var h = SoHealth.Player;
             if (h && InStrip(h.transform.position)) { h.Damage(10f * dt, transform.position); DamageDealt += 10f * dt; }
             var j = SoJuggernaut.Instance;
-            if (j && j.Target && InStrip(j.transform.position)) { BossHit(j, 50f * dt); }
+            if (j && j.Target && InStrip(j.transform.position)) BossTick(j, 50f * dt, dt);
         }
 
         void Burn(Vector3 c, float r, float enemyPerSec, float pilotPerSec, float dt)
@@ -177,33 +202,61 @@ namespace SailOut
             var h = SoHealth.Player;
             if (h && Flat(h.transform.position, c) <= r && Mathf.Abs(h.transform.position.y - c.y) < 3f) { h.Damage(pilotPerSec * dt, c); DamageDealt += pilotPerSec * dt; }
             var j = SoJuggernaut.Instance;
-            if (j && j.Target && Flat(j.transform.position, c) <= r + j.Radius * 0.5f && Mathf.Abs(j.transform.position.y - c.y) < 3f) BossHit(j, enemyPerSec * dt);
+            if (j && j.Target && Flat(j.transform.position, c) <= r + j.Radius * 0.5f && Mathf.Abs(j.transform.position.y - c.y) < 3f) BossTick(j, enemyPerSec * dt, dt);
         }
 
-        void Blast(Vector3 c, float r, float centre, float edge, float pilotMax, float shove)
+        // the boss takes burn damage in 0.25 s steps, not every frame (its armour and hit logic run once a step)
+        void BossTick(SoJuggernaut j, float dmg, float dt)
         {
+            bossAcc += dmg; bossTick += dt;
+            if (bossTick < 0.25f) return;
+            BossHit(j, bossAcc); bossAcc = 0f; bossTick = 0f;
+        }
+
+        // footprint: a Drop's plate as a turned rect (half sizes), else a circle of radius r
+        bool Under(Vector3 p, Vector3 c, Quaternion rot, Vector2 half)
+        {
+            var l = Quaternion.Inverse(rot) * (p - c);
+            return Mathf.Abs(l.x) <= half.x && Mathf.Abs(l.z) <= half.y;
+        }
+
+        void Blast(Vector3 c, float r, float centre, float edge, float pilotMax, float shove, Quaternion rot = default, Vector2 half = default)
+        {
+            bool rect = half != Vector2.zero;
             hitDrones.Clear();
             foreach (var d in SoDrone.All.ToArray())
             {
                 if (!d || d.Dead || !hitDrones.Add(d)) continue;
-                float dist = Type == Kind.Drop ? Flat(d.transform.position, c) : Vector3.Distance(d.transform.position, c);   // a drop: anything under the load, as low as 9 m
-                if (dist > r + (Type == Kind.Drop ? 0f : 2f)) continue;
+                float dist = rect ? Flat(d.transform.position, c) : Vector3.Distance(d.transform.position, c);
+                if (rect ? !Under(d.transform.position, c, rot, half) : dist > r + 2f) continue;
                 if (Type == Kind.Drop && d.transform.position.y > (Load ? loadHome.y : c.y + 9f)) continue;   // a drone anywhere under the falling load, not above it
                 float dmg = Mathf.Lerp(centre, edge, Mathf.Clamp01(dist / r));
                 d.Hit(dmg, d.transform.position, (d.transform.position - c).normalized * 14f + Vector3.up * 6f); DamageDealt += dmg;
             }
             var j = SoJuggernaut.Instance;
-            if (j && j.Target && Flat(j.transform.position, c) <= r + j.Radius) BossHit(j, Mathf.Lerp(centre, edge, Mathf.Clamp01(Flat(j.transform.position, c) / (r + j.Radius))));
+            if (j && j.Target && (rect ? Under(j.transform.position, c, rot, half + Vector2.one * j.Radius) : Flat(j.transform.position, c) <= r + j.Radius)) BossHit(j, Mathf.Lerp(centre, edge, Mathf.Clamp01(Flat(j.transform.position, c) / (r + j.Radius))));
             var h = SoHealth.Player;
             if (h)
             {
                 float dist = Flat(h.transform.position, c);
-                if (dist <= r && Mathf.Abs(h.transform.position.y - c.y) < 6f)
+                if ((rect ? Under(h.transform.position, c, rot, half) : dist <= r) && Mathf.Abs(h.transform.position.y - c.y) < 6f)
                 {
                     float dmg = pilotMax * (1f - Mathf.Clamp01(dist / r) * 0.5f); h.Damage(dmg, c); DamageDealt += dmg;
-                    if (shove > 0f) { var m = h.GetComponentInParent<SoMech>(); if (m) { var away = h.transform.position - c; away.y = 0f; if (away.sqrMagnitude < 0.01f) away = Vector3.forward; m.Warp(h.transform.position + away.normalized * Mathf.Max(0f, r + 1f - dist), m.transform.eulerAngles.y, false); } }
+                    if (shove > 0f) Shove(h, c, r + 1f - dist);
                 }
             }
+        }
+
+        // out from under the load, only onto floor at the pilot's own height with room for the mech (no warp off a ledge or into a wall)
+        void Shove(SoHealth h, Vector3 c, float by)
+        {
+            var m = h.GetComponentInParent<SoMech>(); if (!m || by <= 0f) return;
+            var away = h.transform.position - c; away.y = 0f; if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
+            var to = h.transform.position + away.normalized * by;
+            if (!Physics.Raycast(to + Vector3.up * 3f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.point.y - h.transform.position.y) > 0.6f) return;
+            foreach (var col in Physics.OverlapCapsule(hit.point + Vector3.up * 1.6f, hit.point + Vector3.up * 3.4f, 1.4f, ~0, QueryTriggerInteraction.Ignore))
+                if (!col.transform.IsChildOf(m.transform) && !(Load && col.transform.IsChildOf(Load))) return;
+            m.Warp(hit.point + Vector3.up * 0.05f, m.transform.eulerAngles.y, false);
         }
 
         // a quarter to the boss, through its body (its armour rules apply), never the weak point
@@ -224,7 +277,8 @@ namespace SailOut
             m.startSize = new ParticleSystem.MinMaxCurve(0.4f, 1.6f); m.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.4f), new Color(1f, 0.35f, 0.08f)); m.gravityModifier = 1.2f; m.maxParticles = 260;
             var e = ps.emission; e.rateOverTime = 0f; e.SetBursts(new[] { new ParticleSystem.Burst(0f, 220) });
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 1.2f;
-            var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoBellE.SoftDot(), color = new Color(1f, 0.6f, 0.2f) };   // soft dots, not squares
+            if (!flashMat) flashMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoBellE.SoftDot(), color = new Color(1f, 0.6f, 0.2f), name = "hazard flash (shared)" };   // soft dots, one material for every blast
+            var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = flashMat;
             ps.Play();
             go.AddComponent<SoHazardFade>().Light = l;
             Destroy(go, 2.5f);

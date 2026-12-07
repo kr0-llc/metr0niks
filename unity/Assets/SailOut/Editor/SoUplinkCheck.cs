@@ -419,10 +419,11 @@ namespace SailOut.EditorTools
                 {
                     var hz = byKind[k]; var dr = Dr(); if (!dr) { Finish(false, "no SoDrones to test the hazards with"); yield break; }
                     var d = dr.SpawnAt(hz.transform.position + new Vector3(2f, 3f, 1f), true); if (!d) { Finish(false, "could not spawn a drone at " + k); yield break; }
-                    d.HoldFire = 999f; d.Speed = 0f; yield return null;   // it holds still under the hazard
+                    d.HoldFire = 999f; d.Speed = 0f; d.Hover = 3f; yield return null;   // it holds still, 3 m up, under the hazard (disabled it would leave SoDrone.All)
                     mech.Warp(hz.transform.position + Vector3.forward * 70f + Vector3.up * 0.05f, 180f, false);   // past the check's 50 m clean-up of awake drones
                     hz.Trip(); float t0h = Time.time;
-                    yield return Until(() => hz.Spent, 3f, k + " hazard to fire after its tell");
+                    var spot = hz.transform.position + new Vector3(2f, 3f, 1f);   // pinned there every frame (the drone's AI would climb out of the blast)
+                    yield return Until(() => { if (d && !d.Dead) d.transform.position = spot; return hz.Spent && (k != SoHazard.Kind.Drop || hz.Landed); }, 4f, k + " hazard to fire after its tell" + (k == SoHazard.Kind.Drop ? " and its load to land" : ""));
                     if (finished) yield break;
                     yield return Wait(0.3f); if (finished) yield break;
                     Log($"HAZARD {k} {hz.name} fired {Time.time - t0h:0.00} s after the trip, drone {(d && !d.Dead ? "alive " + d.Health.ToString("0") + " at " + Fmt(d.transform.position) : "dead")} (hazard at {Fmt(hz.transform.position)}), dealt {hz.DamageDealt:0}");
@@ -440,6 +441,8 @@ namespace SailOut.EditorTools
                     hp.Hp = hp.Max;
                 }
                 foreach (var hz in SoHazard.All) if (hz) hz.Arm();
+                yield return null;
+                foreach (var hz in SoHazard.All) if (hz && !hz.LookRestored) { Finish(false, $"{hz.name} is armed again but some of its renderers stay off"); yield break; }
                 mech.Warp(home, yaw0, false); yield return null;
                 Log("HAZARDS ok: burst and drop killed their drones, slag and pour burned the pilot; all armed again");
             }
