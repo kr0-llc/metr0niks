@@ -379,6 +379,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void EliteInbound_IsSaidOnceAnElite_AndNeverInTheBossFight()   // kr0 report a418c332
+        {
+            Assert.IsTrue(HudText.EliteInboundDue(false, true), "a new Elite landing");
+            Assert.IsFalse(HudText.EliteInboundDue(false, false), "an Elite already on the field, dropped in again (unstuck)");
+            Assert.IsFalse(HudText.EliteInboundDue(true, true), "nothing is announced in an Uplink boss fight");
+        }
+
+        [Test]
         public void TheWaveToasts_SayLastWaveOnTheFourth_AndNothingAtTheFifth()
         {
             Assert.AreEqual("Wave 2", HudText.WaveToast(2, 5)); Assert.AreEqual("Last wave", HudText.WaveToast(4, 5)); Assert.IsNull(HudText.WaveToast(5, 5));
