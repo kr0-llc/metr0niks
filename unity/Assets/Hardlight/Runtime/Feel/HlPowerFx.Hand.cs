@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 namespace Hardlight.Runtime.Feel
 {
     // The street-side cues of the hand's three new powers (Netsight redesign), views only, reading the raid every frame:
-    //   Ping:   a sonar ring sweeps out over the street; every enemy it caught carries an amber diamond that shows through walls
-    //           and shrinks as the 8 s run out.
+    //   Trace:  a sonar ring sweeps out over the street; every enemy it caught wears a lock-on (TraceMark: corner brackets and a diamond tag,
+    //           over walls, in the Trace colour) that snaps on as the ring reaches it and blinks out at the end (kr0 report e6da3e19).
     //   Decoy:  a pink hologram of a mech spins above a flickering ring; when it ends it bursts into pink sparks.
     //   Supply: a call-in column of light and a dust ring where the pod will land (the pod marker and landing are HlPodFx).
     public sealed partial class HlPowerFx
@@ -18,10 +18,12 @@ namespace Hardlight.Runtime.Feel
         readonly List<LineRenderer> decoyRings = new List<LineRenderer>(), supplyColumns = new List<LineRenderer>();
         readonly List<float> supplyT = new List<float>();
         Material pingMarkMat, decoyMarkMat, sweepMat, decoyRingMat, supplyMat;
-        Mesh diamond, holo;
+        Mesh holo;
+        readonly Dictionary<int, float> markSince = new Dictionary<int, float>();   // enemy id -> when its lock-on first showed (the snap)
         public int ActivePingMarks { get; private set; }
         public int ActiveDecoys { get; private set; }
-        static readonly Color Amber = new Color(1f, 0.76f, 0.28f), Mint = new Color(0.55f, 1f, 0.6f);
+        static Color TraceCol => ColorVision.ScanPath;   // was amber (kr0 report e6da3e19): the Trace signal colour, apart from State red in every mode
+        static readonly Color Mint = new Color(0.55f, 1f, 0.6f);
         const int HandSeg = 48;
 
         Material Mark(Color c)
@@ -37,9 +39,9 @@ namespace Hardlight.Runtime.Feel
         void HandInit()
         {
             if (pingMarkMat != null) return;
-            pingMarkMat = Mark(Amber); decoyMarkMat = Mark(Hot);
+            pingMarkMat = Mark(TraceCol); decoyMarkMat = Mark(Hot);
             sweepMat = NewNeon("hl ping sweep"); decoyRingMat = NewNeon("hl decoy ring"); supplyMat = NewNeon("hl supply column");
-            holo = PrimitiveMeshes.Get(PrimitiveType.Cube); diamond = PrimitiveMeshes.Get(PrimitiveType.Sphere);
+            holo = PrimitiveMeshes.Get(PrimitiveType.Cube);
         }
 
         void HandOnSim(in HlEvent e)
@@ -50,7 +52,7 @@ namespace Hardlight.Runtime.Feel
             {
                 case HlEv.PingStart:
                 {
-                    var lr = Line("ping sweep", sweepMat, 0.9f, true); lr.positionCount = HandSeg; lr.startColor = lr.endColor = Amber;
+                    var lr = Line("ping sweep", sweepMat, 0.9f, true); lr.positionCount = HandSeg; lr.startColor = lr.endColor = TraceCol;
                     sweeps.Add(new Sweep { Ring = lr, C = new Vector3(e.X, runner.Raid.FloorAt(e.X, e.Z, 1, 40) + 0.8f, e.Z), Radius = Mathf.Min(e.V, HlTune.PingWaveRadius) });   // the sim marks the whole district at once; the ring runs out to the wave radius and each mark shows as the front reaches it
                     break;
                 }
@@ -73,7 +75,7 @@ namespace Hardlight.Runtime.Feel
             foreach (var s in sweeps) if (s.Ring != null) Destroy(s.Ring.gameObject);
             sweeps.Clear();
             foreach (var t in pingMarks) if (t != null) Destroy(t.gameObject);
-            pingMarks.Clear();
+            pingMarks.Clear(); markSince.Clear();
             foreach (var t in decoyHolos) if (t != null) Destroy(t.gameObject);
             decoyHolos.Clear();
             foreach (var l in decoyRings) if (l != null) Destroy(l.gameObject);
@@ -109,18 +111,22 @@ namespace Hardlight.Runtime.Feel
                 sweepMat.SetFloat("_Intensity", 2.8f * (1f - u)); s.Ring.widthMultiplier = 1.2f * (1f - u * 0.6f);
             }
             int n = 0; foreach (var e in raid.Enemies) if (e.Alive && e.Ping > 0 && Revealed(e, waveC)) n++;
-            ActivePingMarks = n; Pool(pingMarks, n, pingMarkMat, diamond, "ping mark");
+            ActivePingMarks = n; Pool(pingMarks, n, pingMarkMat, TraceMark.Shape, "trace mark");
+            pingMarkMat.SetColor("_BaseColor", TraceCol);   // follows Settings > Display > Colour vision
+            var cam = runner.Cam; var face = cam != null ? cam.transform.rotation : Quaternion.identity;
+            bool reduced = FeelSettings.Reduced;
             int k2 = 0;
             foreach (var e in raid.Enemies)
             {
-                if (!e.Alive || e.Ping <= 0 || !Revealed(e, waveC)) continue;
-                float life = Mathf.Clamp01(e.Ping / HlTune.PingTime);
-                float pulse = FeelSettings.Reduced ? 1f : 0.85f + 0.15f * Mathf.Sin(t * 9f + e.Id);
+                if (!e.Alive || e.Ping <= 0 || !Revealed(e, waveC)) { markSince.Remove(e.Id); continue; }
+                if (!markSince.TryGetValue(e.Id, out float since)) { since = t; markSince[e.Id] = t; }
+                float left = e.Ping, life = Mathf.Clamp01(e.Ping / HlTune.PingTime);
                 var tr = pingMarks[k2++];
-                tr.position = new Vector3(e.X, e.CentreY + (e.Kind == EnemyKind.Walker ? 6f : 3f), e.Z);
-                tr.localScale = new Vector3(1.2f, 2.6f, 1.2f) * (1.5f + 2.5f * life) * pulse;   // an upright diamond that shrinks as it runs out
-                tr.rotation = Quaternion.Euler(0, t * 90f, 0);
+                tr.gameObject.SetActive(TraceMark.Shown(left, t, reduced));
+                tr.SetPositionAndRotation(new Vector3(e.X, e.CentreY, e.Z), face);
+                tr.localScale = Vector3.one * (TraceMark.Side(e.R, e.H) * TraceMark.Scale(t - since, life, reduced));
             }
+            if (markSince.Count > n * 2 + 16) markSince.Clear();   // dead or untraced ids pile up only if enemies vanish mid-mark; a clear just replays a snap
             // Decoy: a spinning pink hologram over a flickering ring
             int nd = raid.Decoys.Count; ActiveDecoys = nd;
             Pool(decoyHolos, nd, decoyMarkMat, holo, "decoy hologram");
