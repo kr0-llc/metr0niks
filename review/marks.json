@@ -1053,7 +1053,8 @@
       "keep": [],
       "rev": "af52c2dc",
       "at": "2026-12-07T03:17:56.981Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered; Warden stays the boss."
     },
     "h-timo-exploded": {
       "mark": "Drop",
@@ -1070,7 +1071,8 @@
       "keep": [],
       "rev": "5bb985e9",
       "at": "2026-12-07T03:17:51.048Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered; the four entries are already canon."
     },
     "h-orig-garage": {
       "mark": "Drop",
@@ -1123,7 +1125,8 @@
       "keep": [],
       "rev": "4dd3e8ac",
       "at": "2026-12-07T03:17:41.027Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered in reference.json."
     },
     "004": {
       "mark": "fix",
@@ -1158,7 +1161,8 @@
       "keep": [],
       "rev": "9728229c",
       "at": "2026-12-07T03:17:37.080Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered in reference.json."
     },
     "010": {
       "mark": "keep",
@@ -1257,7 +1261,8 @@
       "keep": [],
       "rev": "4f31165b",
       "at": "2026-12-07T03:18:14.940Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered; the index check is already in npm test."
     },
     "c019b": {
       "mark": "keep",
@@ -1501,7 +1506,8 @@
       "keep": [],
       "rev": "2303dbf4",
       "at": "2026-12-07T03:11:41.946Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered Later."
     },
     "q-next-hardlight-2026-11-08": {
       "mark": "1-2-3 polish first, then crate and revive",
@@ -4685,7 +4691,8 @@
       "keep": [],
       "rev": "2bc68cf1",
       "at": "2026-12-07T03:15:19.002Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered in questions.json."
     },
     "q-unknown-nodes": {
       "mark": "Change it (say what in the note)",
@@ -6302,7 +6309,8 @@
       "keep": [],
       "rev": "74f412fa",
       "at": "2026-12-07T03:10:07.843Z",
-      "done": false
+      "done": true,
+      "done_note": "Row changed to match the SailOut Foundry v2 Uplink work (Uplink only, walk-in war factory, Warden floor inside); still Proposed for kr0."
     },
     "dec-tdd-d56": {
       "mark": "accept",
@@ -6310,7 +6318,8 @@
       "keep": [],
       "rev": "33c53335",
       "at": "2026-12-07T03:10:19.032Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; already built and in hardlight-tdd.md."
     },
     "text-2026-11-23-convoy-radio--bark-convoy-radio-clockstart-1": {
       "mark": "",
@@ -6576,7 +6585,8 @@
       "keep": [],
       "rev": "827211df",
       "at": "2026-12-07T03:09:51.640Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; folded as Planned into the GDD (Juggernaut). Spray-pattern note routed as follow-up work."
     },
     "dec-gdd-d264": {
       "mark": "accept",
@@ -6584,7 +6594,8 @@
       "keep": [],
       "rev": "9067f3ba",
       "at": "2026-12-07T03:09:28.813Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; folded as Planned into the GDD (Combo, stagger and Tandem)."
     },
     "dec-gdd-d265": {
       "mark": "accept",
@@ -6592,7 +6603,8 @@
       "keep": [],
       "rev": "44d1d94d",
       "at": "2026-12-07T03:14:01.648Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; folded as Planned into the GDD (Uplink raid, Controls). Uplink area and field visualization note routed as follow-up work."
     },
     "dec-gdd-d266": {
       "mark": "accept",
@@ -6600,7 +6612,8 @@
       "keep": [],
       "rev": "634a0bfd",
       "at": "2026-12-07T03:08:35.316Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; folded as Planned into the GDD (Convoy)."
     },
     "dec-tdd-d59": {
       "mark": "accept",
@@ -6608,7 +6621,8 @@
       "keep": [],
       "rev": "8d73ca4f",
       "at": "2026-12-07T03:15:13.297Z",
-      "done": false
+      "done": true,
+      "done_note": "Accepted; landing work and the several look profiles ask routed as follow-up work."
     },
     "q-asset-107-r2-faces": {
       "mark": "Keep both",
@@ -6616,7 +6630,8 @@
       "keep": [],
       "rev": "dc044ec3",
       "at": "2026-12-07T03:17:30.262Z",
-      "done": false
+      "done": true,
+      "done_note": "Answered in questions.json; more EAT REAL FOOD variety routed to the art-director as follow-up."
     }
   }
 }
