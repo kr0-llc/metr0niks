@@ -78,7 +78,10 @@ namespace Hardlight.Tests
                 int wings = UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
                 for (int w = 0; w < wings; w++, k++)
                 {
+                    if (wings == 2 && w == 1) { Assert.IsTrue(plan[k].Shared && plan[k].Piece == null, s.Id + " wing B shares wing A's rigid corner frame"); Assert.AreEqual(0f, plan[k].Cant); continue; }
                     Assert.AreEqual(NeonAdKit.IdFor(s.Mount), plan[k].Piece, s.Id);
+                    if (plan[k].Mast) { Assert.Greater(f.Count(k), 300, s.Id + " a mast carries its kit beam"); continue; }
+                    if (plan[k].Corner >= 4) { Assert.Greater(f.Count(k), 40, s.Id + " carries the rigid corner"); continue; }
                     UndercityLandmark.Basis(plan[k], out _, out _, out var nf, out var ctr);
                     // the frame's bounds are centred on the screen's face and stand behind it: the lit plane (the picture) is in front of every frame vertex but the lip
                     var b = new Bounds(f.Current[f.First(k)], Vector3.zero); for (int i = 0; i < f.Count(k); i++) b.Encapsulate(f.Current[f.First(k) + i]);

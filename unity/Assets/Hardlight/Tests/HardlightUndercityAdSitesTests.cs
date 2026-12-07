@@ -40,7 +40,7 @@ namespace Hardlight.Tests
         {
             int n = 0;
             foreach (var s in Ads)
-                if (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount))
+                if (s.Gi == 0 && (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount)))   // a group's first board; the rest stand over it
                 { n++; Assert.That(UndercityAdSites.HeightOver(G, s), Is.InRange(UndercityAdSites.BottomLo, UndercityAdSites.BottomHi), s + " (floor " + UndercityAdSites.FloorOf(G, s) + ")"); }
             Assert.Greater(n, 30);
         }
@@ -55,7 +55,7 @@ namespace Hardlight.Tests
             foreach (var id in UndercityAdSites.Arterials)
             {
                 var along = new List<float>();
-                foreach (var s in Ads) if (s.Street == id && UndercityAdSites.IsLarge(s.Mount)) along.Add(AlongOf(s));
+                foreach (var s in Ads) if (s.Street == id && s.Gi == 0 && (UndercityAdSites.IsLarge(s.Mount) || s.Group != null)) along.Add(AlongOf(s));   // a group counts once, as a large site
                 along.Sort();
                 for (int i = 1; i < along.Count; i++) Assert.GreaterOrEqual(along[i] - along[i - 1], UndercityAdSites.LargeSpan - 1e-3f, id + ": two large boards " + along[i - 1] + " and " + along[i]);
             }
@@ -67,6 +67,7 @@ namespace Hardlight.Tests
             for (int i = 0; i < a.Count; i++)
                 for (int j = i + 1; j < a.Count; j++)
                 {
+                    if (a[i].Group != null && a[i].Group == a[j].Group) continue;
                     Normal(a[i], out float ax, out float az); Normal(a[j], out float bx, out float bz);
                     if (ax * bx + az * bz > -0.95f) continue;
                     UndercityAdSites.Centre(a[i], out float x0, out float z0); UndercityAdSites.Centre(a[j], out float x1, out float z1);
@@ -164,7 +165,7 @@ namespace Hardlight.Tests
                 if (!UndercityAdSites.IsMast(ads[i].Mount)) continue;
                 for (int j = 0; j < ads.Count; j++)
                 {
-                    if (i == j) continue;
+                    if (i == j || (ads[i].Group != null && ads[i].Group == ads[j].Group)) continue;
                     UndercityAdSites.Centre(ads[i], out float x0, out float z0); UndercityAdSites.Centre(ads[j], out float x1, out float z1);
                     double dist = Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1));
                     if (UndercityAdSites.IsCorner(ads[j].Mount)) Assert.GreaterOrEqual(dist, 12.0, ads[i].Id + " is within 12 m of the corner wrap " + ads[j].Id);
@@ -217,6 +218,103 @@ namespace Hardlight.Tests
             }
             z.Add(lv.Grid.D); z.Sort();
             for (int i = 1; i < z.Count; i++) Assert.LessOrEqual(z[i] - z[i - 1], UndercityAdSites.SignGap + 1e-3f, "no sign between z " + z[i - 1] + " and " + z[i]);
+        }
+
+        // ---- 3b-2: stacks, clusters and poles (groups of boxes sharing `group`)
+        static Dictionary<string, List<AdSite>> Groups => UndercityAdSites.Groups(All);
+        static bool IsPole(List<AdSite> g) => UndercityAdSites.IsMast(g[0].Mount);
+        static bool IsStack(List<AdSite> g) { if (IsPole(g)) return false; foreach (var b in g) if (b.Mount != g[0].Mount || b.X != g[0].X || b.Z != g[0].Z) return false; return true; }
+
+        [Test] public void TheMapCarriesTheGroups_EachWithAtLeastTwoBoardsAndItsBoxesInOrder()
+        {
+            var gs = Groups; Assert.GreaterOrEqual(gs.Count, 18, "stacks, clusters and poles");
+            foreach (var kv in gs)
+            {
+                Assert.GreaterOrEqual(kv.Value.Count, 2, kv.Key);
+                for (int i = 0; i < kv.Value.Count; i++) Assert.AreEqual(i, kv.Value[i].Gi, kv.Key + " box order");
+                foreach (var b in kv.Value) { Assert.AreEqual(kv.Value[0].Street, b.Street, kv.Key); Assert.AreEqual(kv.Value[0].Dir, b.Dir, kv.Key); }
+            }
+        }
+
+        [Test] public void AStackIsTwoToFourBoardsOnePitchApart_AndAPoleThreeBoardsUpOneShaft()
+        {
+            int stacks = 0, poles = 0, clusters = 0;
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value;
+                if (IsPole(g))
+                {
+                    poles++; Assert.That(g.Count, Is.InRange(2, 3), kv.Key);
+                    for (int i = 1; i < g.Count; i++) { Assert.AreEqual((g[0].X, g[0].Z, g[0].Y), (g[i].X, g[i].Z, g[i].Y), kv.Key + " one shaft"); Assert.Greater(g[i].Lift, g[i - 1].Lift + (int)UndercityAdSites.H(g[i - 1].Mount) - 1, kv.Key + " boards clear of each other"); }
+                }
+                else if (IsStack(g))
+                {
+                    stacks++; Assert.That(g.Count, Is.InRange(2, 4), kv.Key);
+                    int pitch = (int)Math.Ceiling(1.08f * UndercityAdSites.H(g[0].Mount) - 1e-3f);   // 1.08 x the board's height
+                    for (int i = 1; i < g.Count; i++) Assert.AreEqual(pitch, g[i].Y - g[i - 1].Y, kv.Key + " pitch");
+                    Assert.IsTrue(g[0].Mount == AdMount.WallV || g[0].Mount == AdMount.WallS, kv.Key);
+                }
+                else
+                {
+                    clusters++; Assert.That(g.Count, Is.InRange(4, 8), kv.Key);
+                    float lo = float.MaxValue, hi = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+                    foreach (var b in g)
+                    {
+                        bool alongZ = UndercityAdSites.DX[b.Dir] != 0; float c = alongZ ? b.Z : b.X, w = UndercityAdSites.W(b.Mount);
+                        lo = Math.Min(lo, c - w * 0.5f); hi = Math.Max(hi, c + w * 0.5f); y0 = Math.Min(y0, b.Y); y1 = Math.Max(y1, b.Y + UndercityAdSites.H(b.Mount));
+                        Assert.That(b.Dp, Is.InRange(0, 15), kv.Key + " depth 0 to 1.5 m");
+                    }
+                    Assert.LessOrEqual(hi - lo, 12.01f, kv.Key + " patch width"); Assert.LessOrEqual(y1 - y0, 20.01f, kv.Key + " patch height");
+                }
+            }
+            Assert.GreaterOrEqual(stacks, 8); Assert.GreaterOrEqual(clusters, 4); Assert.GreaterOrEqual(poles, 1);
+        }
+
+        [Test] public void AGroupsFirstBoardStands12To14MetresOverTheFloorInFront_TheRestStandOverIt()
+        {
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value; if (IsPole(g)) continue;
+                int over = UndercityAdSites.HeightOver(G, g[0]); Assert.That(over, Is.InRange(12, 14), kv.Key + " first board");
+                foreach (var b in g) Assert.GreaterOrEqual(b.Y, g[0].Y, kv.Key + " nothing under the first board");
+            }
+        }
+
+        [Test] public void AtMostOneGroupPerFacadePer60Metres_AndTheGroupLeavesAtLeast40PercentOfItsWallBare()
+        {
+            var reps = new List<AdSite>(); foreach (var kv in Groups) reps.Add(kv.Value[0]);
+            for (int i = 0; i < reps.Count; i++)
+                for (int j = i + 1; j < reps.Count; j++)
+                    if (reps[i].Street == reps[j].Street && reps[i].Dir == reps[j].Dir)
+                        Assert.GreaterOrEqual(Math.Abs(AlongOf(reps[i]) - AlongOf(reps[j])), UndercityAdSites.LargeSpan - 1e-3f, reps[i].Group + " and " + reps[j].Group + " on one facade");
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value; if (IsPole(g)) continue;
+                float lo = float.MaxValue, hi = float.MinValue;
+                foreach (var b in g) { bool az = UndercityAdSites.DX[b.Dir] != 0; float c = az ? b.Z : b.X, w = UndercityAdSites.W(b.Mount); lo = Math.Min(lo, c - w * 0.5f); hi = Math.Max(hi, c + w * 0.5f); }
+                int run = UndercityAdSites.WallRun(G, g[0]); Assert.Greater(run, 0, kv.Key);
+                Assert.LessOrEqual(hi - lo, 0.6f * run + 1e-3f, kv.Key + ": " + (hi - lo) + " m of a " + run + " m wall (less than 40 percent bare)");
+            }
+        }
+
+        [Test] public void EveryArterialHasAtLeastThreeGroupsOnItsTowerFaces()
+        {
+            foreach (var id in UndercityAdSites.Arterials)
+            {
+                int n = 0; foreach (var kv in Groups) if (kv.Value[0].Street == id) n++;
+                Assert.GreaterOrEqual(n, 3, id);
+            }
+        }
+
+        [Test] public void AGroupWearsOneFaction_AndNoGroupBoxSharesAFaceWithAnotherGroupsFaction()
+        {
+            foreach (var kv in Groups) foreach (var b in kv.Value) { Assert.AreEqual(kv.Value[0].Fac, b.Fac, kv.Key); Assert.AreEqual(kv.Value[0].Bld, b.Bld, kv.Key); }
+        }
+
+        [Test] public void TheSitesAndTheirCornerWingsStayUnderTheTakeoversScreenCap()
+        {
+            int n = 0; foreach (var s in Ads) n += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+            Assert.LessOrEqual(n, 256, "the screens the takeover carries (KrewTakeover.MaxScreens)"); Assert.Greater(n, 64, "past the old cap of 64: the takeover reaches them");
         }
 
         // ---- the words: real English with traditional Chinese, in the baked font, and never "wave" (kr0)

@@ -173,7 +173,7 @@ namespace Hardlight.Runtime.Dressing
                 var s = screens[k];
                 Basis(s, out var right, out var up, out var nf, out var ctr); b.Nrm = nf;
                 var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
-                bool kit = s.Piece != null;   // 3b-1: the steel frame is the NeonAdKit piece (NeonAdFrames); the strip takes the faction colour, no ink edge and no painted post
+                bool kit = s.Piece != null || s.Shared;   // 3b-1: the steel frame is the NeonAdKit piece (NeonAdFrames); the strip takes the faction colour, no ink edge and no painted post
                 if (kit) { col = StripColour(s); alt = col; }
                 float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f), mast = s.Mast ? 1f : 0f;
                 Vector3 C(float x, float y, float lift = 0f) => ctr + right * x + up * y + nf * lift;

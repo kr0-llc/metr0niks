@@ -15,6 +15,9 @@ namespace Hardlight.Runtime.Dressing
     public struct AdSite
     {
         public string Id; public AdMount Mount; public int X, Y, Z, Dir; public string Street, Fac, Word, Bld, Place, Arrow;
+        /// 3b-2: a group (a blade stack, a facade cluster or a mast pole) expands to ordinary boxes that share Group; Gi is the box's index in it (0 the first, the lowest),
+        /// Lift the metres a pole's board stands above a mast's usual 6 m, Dp how far a board stands proud of its wall in decimetres (a cluster's depth, 0 to 15).
+        public string Group; public int Gi, Lift, Dp;
         public override string ToString() => Id + " " + Mount + " (" + X + "," + Y + "," + Z + ") dir " + Dir + " " + Street;
     }
 
@@ -113,15 +116,23 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it in items)
             {
                 string ms = it.Str("mount"); if (!TryMount(ms, out var m)) throw new FormatException("ext.ads: unknown mount '" + ms + "'");
-                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null), Bld = it.Str("bld", null), Place = it.Str("place", null), Arrow = it.Str("arrow", null) };
+                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null), Bld = it.Str("bld", null), Place = it.Str("place", null), Arrow = it.Str("arrow", null), Group = it.Str("group", null), Gi = it.Int("gi", 0), Lift = it.Int("lift", 0), Dp = it.Int("dp", 0) };
                 if (!ids.Add(s.Id)) throw new FormatException("ext.ads: duplicate id " + s.Id);
                 if (s.Fac != "state" && s.Fac != "corp") throw new FormatException("ext.ads " + s.Id + ": fac is state or corp");
                 if (IsCorner(m) ? (s.Dir < 4 || s.Dir > 7) : (s.Dir < 0 || s.Dir > 3)) throw new FormatException("ext.ads " + s.Id + ": dir " + s.Dir + " does not fit the mount");
                 if (m == AdMount.Sign && string.IsNullOrEmpty(s.Word)) throw new FormatException("ext.ads " + s.Id + ": a sign names its word");
-                if (m == AdMount.Sign && (string.IsNullOrEmpty(s.Place) || s.Arrow != "L" && s.Arrow != "R" && s.Arrow != "U")) throw new FormatException("ext.ads " + s.Id + ": a sign names its place and an arrow L, R or U");
+                if (m == AdMount.Sign && (string.IsNullOrEmpty(s.Place) || s.Arrow != "L" && s.Arrow != "R" && s.Arrow != "U" && s.Arrow != "UL" && s.Arrow != "UR" && s.Arrow != "DL" && s.Arrow != "DR")) throw new FormatException("ext.ads " + s.Id + ": a sign names its place and an arrow L, R, U, UL, UR, DL or DR");
                 list.Add(s);
             }
             return list;
+        }
+
+        /// The sites of each group, in file order (the first, Gi 0, is the lowest). A site with no group is not in the table.
+        public static Dictionary<string, List<AdSite>> Groups(List<AdSite> all)
+        {
+            var r = new Dictionary<string, List<AdSite>>();
+            foreach (var s in all) if (!string.IsNullOrEmpty(s.Group)) { if (!r.TryGetValue(s.Group, out var l)) r[s.Group] = l = new List<AdSite>(); l.Add(s); }
+            return r;
         }
 
         public static List<AdSite> Signs(List<AdSite> all) { var r = new List<AdSite>(); foreach (var s in all) if (s.Mount == AdMount.Sign) r.Add(s); return r; }
@@ -193,6 +204,15 @@ namespace Hardlight.Runtime.Dressing
             return null;
         }
 
+        /// The unbroken wall run (m) a wall site stands on, at its own rows (0 for any other mount or a site not on a wall).
+        public static int WallRun(VoxelGrid g, in AdSite s)
+        {
+            if (!IsWall(s.Mount)) return 0;
+            bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
+            Cells(c, W(s.Mount), out int a0, out int a1);
+            return RunAt(g, s.Dir, plane, (a0 + a1) / 2, s.Y, s.Y + (int)Math.Ceiling(H(s.Mount) - 1e-3f));
+        }
+
         /// The floor top (m) in front of a board: the rows of solid from the grid's row 0 up in the column just out of the wall at the board's middle (a street is 1, the podium 21).
         /// A mast stands on its own footing (its Y). Board heights are counted from this, never from row 0.
         public static int FloorOf(VoxelGrid g, in AdSite s)
@@ -229,7 +249,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 bool sign = s.Mount == AdMount.Sign;
                 bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
-                if (!sign) { int over = s.Y - FloorOf(g, s); if (over < BottomLo || over > BottomHi) return "bottom " + over + " m over the floor in front is outside 8 to 14"; }
+                if (!sign && s.Gi == 0) { int over = s.Y - FloorOf(g, s); if (over < BottomLo || over > BottomHi) return "bottom " + over + " m over the floor in front is outside 8 to 14"; }
                 return WallBoard(g, s.Dir, plane, c, w, s.Y, h, sign, out _, out _);
             }
             if (IsCorner(s.Mount))
@@ -267,7 +287,7 @@ namespace Hardlight.Runtime.Dressing
                     {
                         int x = s.X + (nx != 0 ? dp * nx : al), z = s.Z + (nz != 0 ? dp * nz : al);
                         if (!Solid(g, x, s.Y - 1, z)) return "no floor under the mast's box";
-                        for (int y = s.Y; y < s.Y + MastBodyAir; y++) if (Solid(g, x, y, z)) return "the mast's box of air is blocked at " + x + "," + y + "," + z;
+                        for (int y = s.Y; y < s.Y + MastBodyAir + s.Lift; y++) if (Solid(g, x, y, z)) return "the mast's box of air is blocked at " + x + "," + y + "," + z;
                     }
                 return null;
             }
@@ -284,14 +304,14 @@ namespace Hardlight.Runtime.Dressing
             {
                 float w = W(s.Mount), h = H(s.Mount);
                 if (s.Mount == AdMount.Sign) continue;
-                if (IsWall(s.Mount)) list.Add(WallBox(s.Dir, s.X, s.Z, w, s.Y, h, Frame, Pad));
+                if (IsWall(s.Mount)) list.Add(WallBox(s.Dir, s.X, s.Z, w, s.Y, h, Frame + s.Dp * 0.1f, Pad));
                 else if (IsCorner(s.Mount))
                 {
                     int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
                     list.Add(WallBox(sz > 0 ? 2 : 3, s.X - sx * w * 0.5f, s.Z, w, s.Y, h, Frame, Pad));   // wing A: normal along z, running back along x
                     list.Add(WallBox(sx > 0 ? 0 : 1, s.X, s.Z - sz * w * 0.5f, w, s.Y, h, Frame, Pad));   // wing B: normal along x, running back along z
                 }
-                else if (IsMast(s.Mount)) list.Add(new[] { s.X + 0.5f - 2.5f, (float)s.Y, s.Z + 0.5f - 2.5f, s.X + 0.5f + 2.5f, s.Y + MastBodyAir, s.Z + 0.5f + 2.5f });
+                else if (IsMast(s.Mount)) list.Add(new[] { s.X + 0.5f - 2.5f, (float)s.Y, s.Z + 0.5f - 2.5f, s.X + 0.5f + 2.5f, s.Y + MastBodyAir + s.Lift, s.Z + 0.5f + 2.5f });
             }
             return list;
         }

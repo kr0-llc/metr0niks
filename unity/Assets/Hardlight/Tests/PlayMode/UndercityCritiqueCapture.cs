@@ -77,6 +77,8 @@ namespace Hardlight.Tests
             ("a12-x440-relay-east", Lens.Free, new Vector3(452f, 1f, 326f), 144f, new Vector3(452f, 6f, 326f), 12f, 70f),   // slice 3a: the megablocks relay looking north-east, the UPLINK plate on the block's south face and the cue's chevrons east along the z 301 street
             ("a13-x440-relay-topdown", Lens.Free, new Vector3(470f, 1f, 318f), 180f, new Vector3(470f, 42f, 346f), 56f, 55f),   // slice 3a review: the UPLINK plate and the cue from the top-down play camera's angle
             ("a14-ad-copy-x440", Lens.Free, new Vector3(452f, 1f, 76f), 270f, new Vector3(458f, 10f, 76f), 4f, 60f),   // slice 3a review: an ad board's word band carries ad copy (x4-1w)
+            ("b1-blade-stack-x440", Lens.Free, new Vector3(456f, 1f, 441f), 270f, new Vector3(463f, 8f, 441f), -22f, 80f),   // slice 3b-2: the 3-board blade stack on the megablock wall (g-x2), looking west across x 440
+            ("b2-facade-cluster-x440", Lens.Free, new Vector3(456f, 1f, 80f), 270f, new Vector3(463f, 8f, 80f), -22f, 80f),   // slice 3b-2: the 5-board mixed facade cluster (g-x1)
             ("c9-under-deck-signs", Lens.Eye, new Vector3(337f, 1f, 130f), 14f, new Vector3(337f, 4.55f, 138f), 2f, 60f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };
 

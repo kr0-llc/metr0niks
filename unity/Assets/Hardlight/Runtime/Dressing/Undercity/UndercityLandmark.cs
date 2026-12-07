@@ -72,6 +72,10 @@ namespace Hardlight.Runtime.Dressing
             public bool State;
             /// The Neon ad kit piece (NeonAdKit ids) this screen's steel frame is, or null for the plain painted frame (a test's hand-made screen).
             public string Piece;
+            /// A corner wrap in kit mode (3b-2): wing A carries the rigid kit corner piece and the wrap's Dir 4..7; wing B is Shared (its picture is drawn, its frame is wing A's).
+            public int Corner; public bool Shared;
+            /// 3b-2: the box's index in its group (0 for a single board or a group's first, whose 8 to 14 m bottom rule holds) and how far (m) it stands off the wall beyond the usual (a cluster's depth).
+            public int Gi; public float Depth;
         }
 
         /// Change 6: a wall screen's top juts at most MaxJut metres into the street (WallCant at most); masts lean back MastCant degrees.

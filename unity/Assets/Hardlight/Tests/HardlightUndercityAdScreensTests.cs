@@ -29,6 +29,26 @@ namespace Hardlight.Tests
             }
         }
 
+        [Test] public void TheScreensStayUnderTheTakeoversCapAndPassTheOldCapOf64()
+        {
+            var plan = UndercityAdScreens.Plan(D, All);
+            Assert.LessOrEqual(plan.Count, KrewTakeover.MaxScreens); Assert.Greater(plan.Count, 64, "the groups of 3b-2 put screens past index 64");
+            var looks = new HashSet<int>(); foreach (var s in plan) { Assert.IsTrue(looks.Add(s.Look), "unique look " + s.Look); Assert.Less(s.Look, KrewTakeover.MaxScreens); }
+        }
+
+        [Test] public void AGroupsBoardsStandAtTheirOwnDepthAndAPoleBoardRidesItsLift()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); int k = 0, deep = 0, lifted = 0;
+            foreach (var s in All)
+            {
+                if (s.Mount == AdMount.Sign || UndercityAdSites.IsRoof(s.Mount)) continue;
+                var sc = plan[k]; k += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+                if (s.Dp > 0) { deep++; Assert.IsTrue(UndercityAdSites.IsWall(s.Mount), s.Id); }
+                if (s.Lift > 0) { lifted++; Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom + s.Lift, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }
+            }
+            Assert.Greater(deep, 5, "a cluster's boards stand at different depths"); Assert.Greater(lifted, 3, "poles carry boards up the shaft");
+        }
+
         [Test] public void WallScreensHangAtTheirBottomEdgeOnTheWallPlaneAndMastsStandOnTheirFooting()
         {
             var plan = UndercityAdScreens.Plan(D, All); int k = 0;
@@ -39,7 +59,7 @@ namespace Hardlight.Tests
                 if (UndercityAdSites.IsWall(s.Mount)) { Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); Assert.IsFalse(sc.Mast, s.Id); }
                 else if (UndercityAdSites.IsMast(s.Mount))
                 {
-                    Assert.IsTrue(sc.Mast, s.Id); Assert.AreEqual(s.Y, sc.MastFoot, 1e-3f); Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id);
+                    Assert.IsTrue(sc.Mast, s.Id); Assert.AreEqual(s.Y, sc.MastFoot, 1e-3f); Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom + s.Lift, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id);
                     Assert.Less(sc.Cant, 0f, "a mast leans back toward the high camera");
                 }
                 else { k++; Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }   // a corner wrap's wing A (wing B follows it)

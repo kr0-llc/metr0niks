@@ -44,7 +44,7 @@ namespace Hardlight.Runtime.Dressing
                 {
                     var n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]);
                                         var at = new Vector3(s.X, 0f, s.Z);
-                    var pos = new Vector3(at.x, s.Y + h * 0.5f, at.z) + n * stand;
+                    var pos = new Vector3(at.x, s.Y + h * 0.5f, at.z) + n * (stand + s.Dp * 0.1f);
                     list.Add(Make(d, pos, n, w, h, look++, s, kit));
                 }
                 else if (UndercityAdSites.IsCorner(s.Mount))
@@ -54,13 +54,20 @@ namespace Hardlight.Runtime.Dressing
                     var nA = new Vector3(0f, 0f, sz); var nB = new Vector3(sx, 0f, 0f);
                     var posA = new Vector3(s.X - sx * w * 0.5f, s.Y + h * 0.5f, s.Z) + nA * stand;
                     var posB = new Vector3(s.X, s.Y + h * 0.5f, s.Z - sz * w * 0.5f) + nB * stand;
-                    list.Add(Make(d, posA, nA, w, h, look++, s, kit)); list.Add(Make(d, posB, nB, w, h, look++, s, kit));
+                    if (kit)
+                    {   // the baked corner piece is one rigid L (NeonAdFrames): both wings stand flat and meet at its vertex, one stand off each wall
+                        posA.x += sx * stand; posB.z += sz * stand;
+                        var a = Make(d, posA, nA, w, h, look++, s, kit); var bw = Make(d, posB, nB, w, h, look++, s, kit);
+                        a.Cant = 0f; bw.Cant = 0f; a.Corner = s.Dir; bw.Shared = true; bw.Piece = null;
+                        list.Add(a); list.Add(bw);
+                    }
+                    else { list.Add(Make(d, posA, nA, w, h, look++, s, kit)); list.Add(Make(d, posB, nB, w, h, look++, s, kit)); }
                 }
                 else if (UndercityAdSites.IsMast(s.Mount))
                 {
                     var n = new Vector3(UndercityAdSites.DX[s.Dir], 0f, UndercityAdSites.DZ[s.Dir]);
-                    var pos = new Vector3(s.X + 0.5f, s.Y + MastBottom + h * 0.5f, s.Z + 0.5f);
-                    var sc = new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = 0, Mast = true, MastFoot = s.Y, Look = look++, Cant = UndercityLandmark.MastCant, Market = s.Street == "market", State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
+                    var pos = new Vector3(s.X + 0.5f, s.Y + MastBottom + s.Lift + h * 0.5f, s.Z + 0.5f);
+                    var sc = new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = 0, Mast = true, MastFoot = s.Y, Gi = s.Gi, Look = look++, Cant = UndercityLandmark.MastCant, Market = s.Street == "market", State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
                     list.Add(sc);
                 }
             }
@@ -72,7 +79,7 @@ namespace Hardlight.Runtime.Dressing
             // the chunk the wall belongs to: the cell behind the face at the board's middle (a falling chunk hides the screen, as the existing ones)
             var g = d.Grid; int bx = Mathf.FloorToInt(pos.x - n.x * (Proud * 0.5f + 0.55f)), bz = Mathf.FloorToInt(pos.z - n.z * (Proud * 0.5f + 0.55f)), by = Mathf.Clamp(Mathf.FloorToInt(pos.y), 0, g.H - 1);
             int chunk = g.InBounds(bx, by, bz) && d.ChunkOf != null ? d.ChunkOf[g.Index(bx, by, bz)] : 0;
-            return new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = chunk, Look = look, Market = s.Street == "market", Cant = UndercityLandmark.WallCantFor(h), State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
+            return new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = chunk, Look = look, Gi = s.Gi, Depth = s.Dp * 0.1f, Market = s.Street == "market", Cant = UndercityLandmark.WallCantFor(h), State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
         }
     }
 }

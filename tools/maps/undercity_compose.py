@@ -1111,6 +1111,49 @@ ADS = [
     dict(id='cut-2w', mount='wall_s', x=108, y=11, z=294, dir=1, street='cut'),
 ]
 
+# ---- GROUPS (slice 3b-2, kr0 2026-12-07 "ads and billboards from the neon bundle placed so it looks good like in the demo scenes"): the Neon demo scenes read as crowded because of
+# blade STACKS (2 to 4 identical boards one above the next, pitch 1.08 x the board's height), mixed-size facade CLUSTERS (5 boards in a 12 x 20 m patch at different depths) and POLES (a mast with
+# 2 to 3 boards up it), not because of more boards. Each group is a row below that expands to ordinary ext.ads boxes sharing `group` (gi = the box's index, the lowest first; dp = the board's
+# depth off the wall in decimetres; lift = a pole board's metres above a mast's 6 m), so every per-box rule of HardlightUndercityAdSitesTests still holds for each box. The group's first
+# board stands 12 m over the floor in front (the 8 to 14 m rule applies to it; the rest stand over it); one group per facade per 60 m; its patch at most 60 percent of the facade's wall run;
+# a group wears one faction (its first box's building). Stacks and clusters need a wall that tall (solid over the whole group with 1.5 m over it): the scan of the real grid (the megablocks
+# and the avenue's east face) found them; a group replaces the single boards it would sit within 60 m of (REMOVED). Poles are cantilever-free (boards up one shaft, facing along the street)
+# until the cantilever beam has a mesh; roof trusses wait for a roof scan.
+REMOVED = {'x4-1w', 'x4-8w', 'z87-8w', 'z87-3w', 'z301-3w', 'z301-7w', 'z408-3w', 'z408-4w', 'av-9w', 'z195-4w', 'z195-6w', 'z87-1w', 'z87-7m', 'z195-1w', 'z87-4m', 'z87-5w', 'z301-2m', 'z301-1w', 'z408-1w', 'av-1w', 'av-2w', 'av-7w'}
+ADS = [a for a in ADS if a['id'] not in REMOVED]
+GROUPS = []
+def _box(gid, gi, mount, d, plane, c, y, street, dp=0):
+    o = dict(id=f'{gid}-{gi + 1}', mount=mount, x=(c if d >= 2 else plane), y=y, z=(plane if d >= 2 else c), dir=d, street=street, group=gid, gi=gi)
+    if dp: o['dp'] = dp
+    return o
+def stack(gid, street, d, plane, c, y0, n, mount='wall_v'):
+    pitch = {'wall_v': 9, 'wall_s': 6}[mount]
+    return [_box(gid, i, mount, d, plane, c, y0 + pitch * i, street) for i in range(n)]
+CLUSTER = [('wall_w', -2, 0, 0), ('wall_v', 4, 0, 10), ('wall_s', -3, 5, 5), ('wall_w', 0, 10, 0), ('wall_s', -2, 15, 15)]   # (mount, along offset m, height above the first bottom, dp)
+def cluster(gid, street, d, plane, c, y0):
+    return [_box(gid, i, m, d, plane, c + u, y0 + v, street, dp) for i, (m, u, v, dp) in enumerate(CLUSTER)]
+def pole(gid, street, x, y, z, d, boards):
+    return [dict(id=f'{gid}-{i + 1}', mount=m, x=x, y=y, z=z, dir=d, street=street, group=gid, gi=i, **({'lift': lf} if lf else {})) for i, (m, lf) in enumerate(boards)]
+GROUPS += stack('g-av1', 'avenue', 1, 389, 439, 13, 3)
+GROUPS += stack('g-av2', 'avenue', 1, 391, 73, 13, 3)
+GROUPS += pole('g-av3', 'avenue', 393, 1, 330, 2, [('mast_v', 0), ('mast_s', 7), ('mast_s', 12)])
+GROUPS += cluster('g-x1', 'x440', 0, 438, 76, 13)
+GROUPS += stack('g-x2', 'x440', 0, 436, 441, 13, 3)
+GROUPS += cluster('g-x3', 'x440', 1, 491, 332, 13)
+GROUPS += cluster('g-z87a', 'z87', 2, 87, 424, 13)
+GROUPS += stack('g-z87b', 'z87', 2, 75, 167, 13, 3)
+GROUPS += pole('g-z87c', 'z87', 238, 1, 83, 1, [('mast_v', 0), ('mast_s', 7), ('mast_s', 12)])
+GROUPS += stack('g-z195a', 'z195', 2, 184, 405, 13, 3)
+GROUPS += stack('g-z195b', 'z195', 3, 228, 19, 13, 3)
+GROUPS += pole('g-z195c', 'z195', 230, 1, 191, 1, [('mast_v', 0), ('mast_s', 7), ('mast_s', 12)])
+GROUPS += stack('g-z301a', 'z301', 2, 295, 411, 13, 2)
+GROUPS += stack('g-z301b', 'z301', 3, 322, 165, 13, 3)
+GROUPS += pole('g-z301c', 'z301', 102, 1, 297, 1, [('mast_v', 0), ('mast_s', 7), ('mast_s', 12)])
+GROUPS += cluster('g-z408a', 'z408', 3, 428, 401, 13)
+GROUPS += stack('g-z408b', 'z408', 2, 403, 281, 13, 3)
+GROUPS += stack('g-z408c', 'z408', 2, 400, 83, 13, 2)
+ADS += GROUPS
+
 # ---- FACTIONS (slice 3a, kr0 2026-12-07 "keep it mixed and logical"): every ad site takes the faction of the building it hangs on, never of its side of the avenue.
 # A building is civic (the State's: kerb lots, the annex, the podium, the census blocks) or commercial (the megacorps': shops, malls, tenements, ad masts). bld names the building; fac is
 # 'state' for a civic one and 'corp' for a commercial one, so one building (every wall face and corner of it) wears one faction; two different factions on one wall face (same dir and
@@ -1140,9 +1183,13 @@ def building_of(s):
     return 'slum'
 for s in ADS:
     s['bld'] = building_of(s); s['fac'] = 'state' if BKIND[s['bld']] == 'civic' else 'corp'
+for gid_ in dict.fromkeys(s['group'] for s in ADS if 'group' in s):   # a group wears one faction, its first box's building
+    first_ = next(s for s in ADS if s.get('group') == gid_ and s['gi'] == 0)
+    for s in ADS:
+        if s.get('group') == gid_: s['bld'] = first_['bld']; s['fac'] = first_['fac']
 
 # ---- WAYFINDING (slice 3a, kr0 2026-12-07 "wayfinding plates yes: name only real places on the map, with arrows"): every plate names a place that exists on this map and is
-# 250 m or less from the plate, and carries an arrow (L, R or U, as the viewer reads the plate: U is straight ahead, through the plate) that points within 45 degrees of it.
+# 250 m or less from the plate, and carries an arrow (L, R, U, or a diagonal UL, UR, DL, DR, as the viewer reads the plate: U is straight ahead, through the plate, a diagonal half way between two of them, D back toward him) that points within 30 degrees of it.
 # The places are marks the map already has (a landmark, a relay, the podium band): ext.places says which (src). Plates sit at the decision points: the avenue's crossings at z 87, 195, 301 and 408
 # (one plate a few metres before each crossing for each way of walking, so the arrow is the turn), and at the megablocks relay on the x440 street (UPLINK, east).
 # The Uplink is 250 m or less only from x 422 on, so its plates stand on the x440 street (the avenue's are 320 m away and say nothing of it). A plate under the deck hangs on a pillar's face, a
@@ -1156,12 +1203,17 @@ PLACES = [dict(id='market', word='MARKET', src='landmark:liberation', x=LM['libe
           dict(id='roofs', word='ROOFS', src='relay:slum-roof', x=RELAY['slum-roof']['x'], z=RELAY['slum-roof']['z']),
           dict(id='blocks', word='BLOCKS', src='relay:megablocks', x=RELAY['megablocks']['x'], z=RELAY['megablocks']['z'])]
 PL = {p['id']: p for p in PLACES}
-WAY_RANGE, WAY_ARC = 250, 45
+WAY_RANGE, WAY_ARC = 250, 30
 def arrow_to(s, p):
     nx, nz = (1, -1, 0, 0)[s['dir']], (0, 0, 1, -1)[s['dir']]   # the plate's outward normal; the viewer looks along -n, his right is (-nz, nx) (SignGlyphs.RightOf)
     vx, vz = p['x'] - s['x'], p['z'] - s['z']; d = math.hypot(vx, vz)
     assert d <= WAY_RANGE, (s['id'], p['id'], d)
-    best = min((math.degrees(math.acos((ax * vx + az * vz) / d)), k) for k, (ax, az) in dict(U=(-nx, -nz), R=(-nz, nx), L=(nz, -nx)).items())
+    h = math.sqrt(0.5)
+    def err(ax, az): return math.degrees(math.acos(max(-1.0, min(1.0, (ax * vx + az * vz) / d))))
+    ortho = min((err(ax, az), k) for k, (ax, az) in dict(U=(-nx, -nz), R=(-nz, nx), L=(nz, -nx)).items())
+    # an orthogonal arrow when it is within 25 degrees of the place, else the diagonal UR, UL, DR or DL (half way between two of them, 45 degrees): every arrow ends up within 22.5 degrees
+    diag = min((err((-nx - nz) * h, (-nz + nx) * h), 'UR'), (err((-nx + nz) * h, (-nz - nx) * h), 'UL'), (err((nx - nz) * h, (nz + nx) * h), 'DR'), (err((nx + nz) * h, (nz - nx) * h), 'DL'))
+    best = ortho if ortho[0] <= 25 else diag
     assert best[0] <= WAY_ARC, (s['id'], p['id'], best)
     return best[1]
 # (z, dir, pillar x, place): the deck's pillars stand every 16 m (a dir 2 face at z = 10 mod 16, a dir 3 face at z = 8 mod 16) on the two rows x 323 and x 351; dir 2 faces +z (read
@@ -1184,7 +1236,7 @@ CUES = [dict(id='uplink-east', kind='strip', x=464, y=1, z=311, dir=0, len=44, p
         dict(id='uplink-east-195', kind='strip', x=464, y=1, z=205, dir=0, len=44, place='uplink', bld='mega-e1'),
         dict(id='uplink-east-408', kind='strip', x=464, y=1, z=418, dir=0, len=44, place='uplink', bld='mega-e4')]
 for c in CUES:
-    p = PL[c['place']]; ang = math.degrees(math.acos(((1, -1, 0, 0)[c['dir']] * (p['x'] - c['x']) + (0, 0, 1, -1)[c['dir']] * (p['z'] - c['z'])) / math.hypot(p['x'] - c['x'], p['z'] - c['z']))); assert ang <= WAY_ARC
+    p = PL[c['place']]; ang = math.degrees(math.acos(((1, -1, 0, 0)[c['dir']] * (p['x'] - c['x']) + (0, 0, 1, -1)[c['dir']] * (p['z'] - c['z'])) / math.hypot(p['x'] - c['x'], p['z'] - c['z']))); assert ang <= 45   # a floor cue cannot turn: it keeps the 45 degree arc
 M['ext']['places'] = PLACES
 M['ext']['cues'] = CUES
 M['ext']['buildings'] = BUILDINGS

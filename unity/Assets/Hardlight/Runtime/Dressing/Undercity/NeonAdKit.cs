@@ -80,8 +80,8 @@ namespace Hardlight.Runtime.Dressing
                 case AdMount.WallW: return Wide;
                 case AdMount.WallU: return Ultra;
                 case AdMount.WallS: case AdMount.MastS: return Square;
-                case AdMount.CornerV: return Vertical;   // a corner wrap's wings are two canted screens (Basis), so each wing takes a flat frame of its shape; the three
-                case AdMount.CornerW: return Wide;       // rigid corner pieces are baked for the cluster rows of 3b-2 and checked by the kit tests
+                case AdMount.CornerV: return CornerV;   // a corner wrap is one rigid kit L (3b-2): the wings stand flat and meet at its vertex
+                case AdMount.CornerW: return CornerW;
                 default: return Square;
             }
         }

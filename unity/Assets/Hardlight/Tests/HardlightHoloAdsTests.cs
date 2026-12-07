@@ -262,8 +262,8 @@ namespace Hardlight.Tests
             {
                 UndercityLandmark.Basis(s, out _, out var up, out var n, out var ctr);
                 Assert.That(Vector3.Dot(up, n), Is.EqualTo(0f).Within(1e-4f));
-                if (!s.Mast) { Assert.Greater(s.Cant, 0f); Assert.LessOrEqual(s.H * Mathf.Sin(s.Cant * Mathf.Deg2Rad), UndercityLandmark.MaxJut + 1e-3f, "the top juts 4 m at most"); }
-                else Assert.Less(s.Cant, 0f, "a mast leans back to the high camera");
+                if (!s.Mast && s.Corner == 0 && !s.Shared) { Assert.Greater(s.Cant, 0f); Assert.LessOrEqual(s.H * Mathf.Sin(s.Cant * Mathf.Deg2Rad), UndercityLandmark.MaxJut + 1e-3f, "the top juts 4 m at most"); }
+                else if (s.Mast) Assert.Less(s.Cant, 0f, "a mast leans back to the high camera");   // a kit corner wrap's two wings stand flat (cant 0)
                 var at = new Vector2(s.Pos.x, s.Pos.z);
                 Assert.GreaterOrEqual(Vector2.Distance(at, lc), lr - 1e-3f, "out of the Liberation ring");
                 Assert.GreaterOrEqual(Vector2.Distance(at, tc), tr + UndercityLandmark.ZoneMargin, "off the podium fight floor");

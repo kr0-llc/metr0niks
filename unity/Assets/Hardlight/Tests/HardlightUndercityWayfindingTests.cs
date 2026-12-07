@@ -20,7 +20,7 @@ namespace Hardlight.Tests
         static List<WayPlace> Places => UndercityWayPlan.Places(Spec);
         static WayPlace PlaceOf(string id) { Assert.IsTrue(UndercityWayPlan.TryPlace(Places, id, out var p), "place " + id); return p; }
 
-        // ---- plates: a real place, 250 m or less, an arrow within 45 degrees
+        // ---- plates: a real place, 250 m or less, an arrow within 30 degrees
         [Test] public void EveryPlateNamesAPlaceOnTheMapWithin250MetresAndItsWordIsThePlacesWord()
         {
             Assert.GreaterOrEqual(Signs.Count, 12);
@@ -32,16 +32,18 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void EveryPlatesArrowPointsWithin45DegreesOfItsPlace()
+        [Test] public void EveryPlatesArrowPointsWithin30DegreesOfItsPlace()
         {
             foreach (var s in Signs)
                 Assert.LessOrEqual(UndercityWayPlan.ArrowError(s, PlaceOf(s.Place)), UndercityWayPlan.Arc, s.Id + " " + s.Word + " " + s.Arrow);
         }
 
-        [Test] public void ThePlatesUseAllThreeArrows()
+        [Test] public void ThePlatesUseTheThreeArrowsAndTheDiagonalsWhereTheOrthogonalIsOff()
         {
             var seen = new HashSet<string>(); foreach (var s in Signs) seen.Add(s.Arrow);
-            CollectionAssert.AreEquivalent(new[] { "L", "R", "U" }, seen);
+            foreach (var a in new[] { "L", "R", "U" }) CollectionAssert.Contains(seen, a);
+            foreach (var a in seen) CollectionAssert.Contains(new[] { "L", "R", "U", "UL", "UR", "DL", "DR" }, a);
+            foreach (var s in Signs) if (s.Arrow.Length == 1) Assert.LessOrEqual(UndercityWayPlan.ArrowError(s, PlaceOf(s.Place)), 25.5f, s.Id + ": an orthogonal arrow is within 25 degrees, else the plate takes a diagonal");
         }
 
         [Test] public void EveryPlaceIsAMarkTheMapAlreadyHas()
@@ -101,7 +103,7 @@ namespace Hardlight.Tests
             var c = cues.Find(q => q.Place == "uplink"); Assert.IsNotNull(c.Id, "an Uplink cue");
             Assert.AreEqual(0, c.Dir, "east, +x"); Assert.Greater(c.Len, 20);
             Assert.LessOrEqual(Math.Abs(c.X - relay.X), 30, "it starts at the relay"); Assert.LessOrEqual(Math.Abs(c.Z - relay.Z), 30);
-            Assert.LessOrEqual(UndercityWayPlan.CueError(c, uplink), UndercityWayPlan.Arc);
+            Assert.LessOrEqual(UndercityWayPlan.CueError(c, uplink), UndercityWayPlan.CueArc);
             int street = -1; foreach (int z in new[] { 87, 195, 301, 408 }) if (c.Z >= z && c.Z < z + 20) street = z;
             Assert.AreNotEqual(-1, street, "it lies in one of the east-west streets (z 87, 195, 301, 408)");
         }

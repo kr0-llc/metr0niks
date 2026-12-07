@@ -39,7 +39,7 @@ namespace Hardlight.Runtime.Dressing
                 UndercityLandmark.Basis(s, out var right, out var up, out var nf, out var ctr); o.pivot[k] = ctr;
                 if (s.Piece == null) continue;
                 var p = kit.Get(s.Piece); if (p == null || p.mesh == null) throw new InvalidOperationException(NeonAdKit.MissingMessage + " (piece " + s.Piece + ")");
-                var M = Fit(p, s.W, s.H, -right, up, nf, ctr + nf * Lift);
+                var M = s.Corner >= 4 ? Corner(p, s) : Fit(p, s.W, s.H, -right, up, nf, ctr + nf * Lift);
                 Append(V, N, C, T, Cut.Of(cache, p), M);
                 if (s.Mast)
                 {
@@ -56,6 +56,17 @@ namespace Hardlight.Runtime.Dressing
             m.SetVertices(o.live); m.SetNormals(N); m.SetColors(C); m.SetTriangles(T, 0);
             m.RecalculateBounds(); o.Mesh = m;
             return o;
+        }
+
+        /// The matrix that seats a rigid kit corner (canonical: vertex at the origin, wings toward -x and -z) on wing A of a corner wrap: its vertex is where the two flat wings meet,
+        /// turned a quarter for each way the building's corner points (Dir 4 +x+z, 5 +x-z, 7 -x-z, 6 -x+z).
+        public static Matrix4x4 Corner(NeonAdKit.Piece p, in UndercityLandmark.Screen a)
+        {
+            int dir = a.Corner; float sx = (dir == 4 || dir == 5) ? 1f : -1f, sz = (dir == 4 || dir == 6) ? 1f : -1f;
+            var vertex = new Vector3(a.Pos.x + sx * (a.W * 0.5f + Lift), a.Pos.y, a.Pos.z + sz * Lift);
+            float turn = dir == 4 ? 0f : dir == 5 ? 90f : dir == 7 ? 180f : 270f;
+            float sxz = a.W / Mathf.Max(p.quad.width, 0.01f), sy = a.H / Mathf.Max(p.quad.height, 0.01f);
+            return Matrix4x4.TRS(vertex, Quaternion.Euler(0f, turn, 0f), new Vector3(sxz, sy, sxz));
         }
 
         /// The matrix that seats a piece (origin on its quad's middle, z out of the face) on a screen: the quad scaled to the screen's W by H, the depth at Depth of the kit's own.
