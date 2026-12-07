@@ -82,7 +82,7 @@ Every new or retired document gets a row in `INDEX.md`.
 - RAG: `tools/rag/README.md`. Every agent prompt starts with `npm run rag:context`.
 - Reference art: start at `art/CANON.md`; lore: `lore/INDEX.md`. Both are generated (`npm run index:build`); rebuild when a spec or lore entry changes.
 - Follow `art/README.md`: spec in `art/specs/`, drafts in `art/drafts/`, kr0's marks on the Review Desk, then canon. `art/bible.md` is the style.
-- **Review Desk** (`review/README.md`): since kr0 2026-12-07 the desk kr0 uses is the slim artifact (`review/desk.json` `url`): open player feedback and decisions only, kr0 makes each call there and it saves in the page. When kr0 says "process the Review Desk calls", a thread runs `review/README.md`, Calls (export, `npm run desk:calls -- apply`, push, set the calls done), then rebuilds and republishes it. Never make a separate review or marks page. Ask kr0 something new in `review/questions.json`. The desk service (`tools/desk/`) still holds art, lore and text marks.
+- **Review Desk** (`review/README.md`): since kr0 2026-12-07 the desk kr0 uses is the slim artifact (`review/desk.json` `artifact`): open player feedback and decisions only, kr0 makes each call there and it saves in the page. When kr0 says "process the Review Desk calls", a thread runs `review/README.md`, Calls (export, `npm run desk:calls -- apply`, push, set the calls done), then rebuilds and republishes it. Never make a separate review or marks page. Ask kr0 something new in `review/questions.json`. The desk service (`tools/desk/`) still holds art, lore and text marks.
 - Art is open: try new workflows and different models. Scenario MCP and the Gemini MCP (`@rlabs-inc/gemini-mcp`, needs `GEMINI_API_KEY`) are in `.mcp.json`; also `npm run art:gemini`.
 - Check every asset into `art/`. Move to cloud storage only when the repo size becomes a problem.
 - A character's `reference.html` shows only canon images. Never add drafts to it.
@@ -91,8 +91,8 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Ask kr0 first
 
-- Anything outward-facing: messages outside the project, new repos. Deploy a release build only when kr0 asks (no auto deploy).
-- Deleting art. Changing a rule in the GDD. Making lore canon.
+- Anything outward-facing: messages outside the project, new repos. Deploy a release build only when kr0 asks (no auto deploy). Deleting art or kr0's files. Changing a GDD rule kr0 has not called. Making lore canon. sudo, kr0's own Editor, the Editor cap.
+- **Pre-authorised, no typed OK needed** (kr0 2026-12-07): starting or closing crew Editors and Remote Control sessions within the cap; pushing to main after tests; protocol bumps (`npm run reserve`), golden re-records and rebases; deleting runner-pool Library folders and worktrees the crew made; restarting crew services.
 
 ## Elsewhere
 

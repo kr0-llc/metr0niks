@@ -29,6 +29,8 @@ namespace Hardlight.Tests
                     if (verbAt < 0) verbAt = r.Tick;
                     int k = r.Tick - verbAt;
                     byte b = !r.TutJetDone && k % 30 == 0 ? PilotInput.Jet : r.TutJetDone && !r.TutDashDone && p.Grounded && k % 30 == 15 ? PilotInput.Dash : (byte)0;
+                    if (r.TutJetDone && r.TutDashDone && !r.TutAirDashDone)   // GDD-D280: then jets and a dash in the air
+                        b = p.Grounded && k % 60 == 30 ? PilotInput.Jet : !p.Grounded && k % 60 == 40 ? PilotInput.Dash : (byte)0;
                     return PilotInput.Make(0f, 0f, p.X + 40f, ex, p.Z, b);
                 }
                 case TutStep.Shoot:
@@ -170,7 +172,15 @@ namespace Hardlight.Tests
             Assert.AreEqual(1, Count(ev, HlEv.TutTick, (int)TutStep.JetDash, 1));
             Run(r, 3f);   // land
             r.Step(new[] { Press(r, PilotInput.Dash) }); r.Events.Clear();
-            Assert.IsTrue(r.TutDashDone); Assert.AreEqual(TutStep.Shoot, r.TutStage);
+            Assert.IsTrue(r.TutDashDone); Assert.IsFalse(r.TutAirDashDone, "a ground dash is not the air dash");
+            Assert.AreEqual(TutStep.JetDash, r.TutStage, "GDD-D280: the air dash is still owed");
+            Run(r, 3f);
+            r.Step(new[] { Press(r, PilotInput.Jet) }); r.Events.Clear();
+            Run(r, 0.15f);
+            Assume.That(r.Mechs[0].Grounded, Is.False, "self-test: airborne");
+            r.Step(new[] { Press(r, PilotInput.Dash) }); ev.AddRange(r.Events); r.Events.Clear();
+            Assert.IsTrue(r.TutAirDashDone); Assert.AreEqual(1, Count(ev, HlEv.TutTick, (int)TutStep.JetDash, 3));
+            Assert.AreEqual(TutStep.Shoot, r.TutStage);
         }
 
         [Test] public void AJetDuringMove_DoesNotCountForJetAndDash()

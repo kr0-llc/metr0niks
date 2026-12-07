@@ -121,6 +121,22 @@ namespace Hardlight.Tests
             Assert.AreEqual("PRESS ENTER TO CONTINUE", CreditsScreen.ContinuePrompt);
         }
 
+        // kr0 report e698ea92: a click or a hold speeds the roll up; it still ends on the card, never skips it
+        [Test] public void AClickOrHold_SpeedsTheRollUp_ButNeverSkipsIt()
+        {
+            Assert.AreEqual(1f, CreditsScreen.Rate(false, 99f));
+            Assert.AreEqual(CreditsScreen.SpeedUp, CreditsScreen.Rate(true, 99f), "held");
+            Assert.AreEqual(CreditsScreen.SpeedUp, CreditsScreen.Rate(false, 0.1f), "just clicked");
+            Assert.AreEqual(1f, CreditsScreen.Rate(false, CreditsScreen.FastHold + 0.01f), "the click's burst runs out");
+            Assert.Greater(CreditsScreen.SpeedUp, 1f);
+            var s = CreditsScreen.Roll(Game(new Campaign(CampaignSave.NewCampaign(11))));
+            s.Advance(CreditsScreen.RollTime * 0.5f);
+            Assert.IsFalse(s.OnCard, "half the roll is still the roll");
+            s.Advance(CreditsScreen.RollTime);
+            Assert.IsTrue(s.OnCard, "the end of the roll is the card");
+            Assert.IsTrue(s.gameObject.activeSelf, "the card waits for CONTINUE");
+        }
+
         [Test] public void Continue_ClosesTheCard_AndSelectsTheFoundryBelt()
         {
             var game = Game(new Campaign(CampaignSave.NewCampaign(11))); game.Campaign.Progress.Take(Ops.FirstLight);

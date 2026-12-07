@@ -567,6 +567,9 @@ export function videoUploads(items, assets) {
   return todo;
 }
 
+// Decisions and questions only: what the slim desk (tools/review/calls.mjs) needs; reads no art, so it runs in a sparse checkout.
+export function collectCalls() { return [...decisionItems(), ...questionItems(), ...referenceItems()].filter(i => i.kind === 'decision' || i.kind === 'question'); }
+
 export function collect({ caps = true } = {}) {
   const o = owners();
   const items = [...artItems(loadArt(), caps), ...loreItems(), ...textItems(), ...decisionItems(), ...questionItems(), ...referenceItems(), ...galleryItems(caps), ...meshItems(), ...audioItems(), ...backlogItems()];

@@ -1,0 +1,13 @@
+[Unit]
+Description=Metr0niks: compile-check new claude/* branch tips every 3 minutes
+X-Metr0niks-Status=on
+X-Metr0niks-Readme=tools/ucompile/README.md
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=3min
+AccuracySec=30s
+Unit=metr0niks-ucompile.service
+
+[Install]
+WantedBy=timers.target

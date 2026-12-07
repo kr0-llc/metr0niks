@@ -21,6 +21,8 @@ Editors for CPU. The tests now run in tiers (kr0, 2026-11-23). Run the lowest ti
     npm run simtest -- --list               # the classes in the tier
     npm run simtest -- --build-only         # compile check of Core, Gen, Sim and the sim tests
     npm run simtest -- --jobs 3             # parallel test processes (default: cores - 1, at most 6; env SIMTEST_JOBS)
+                                            # every checkout on the machine shares SIMTEST_SLOTS test processes (default
+                                            # cores / 3, 5 on kr0-linux); a shard waits for a free slot (2026-12-07)
     npm run simtest -- -- --blame-hang-timeout 10m   # anything after -- goes to dotnet test
 
 How it works: `tests/sim/` holds plain SDK projects that compile Unity's own sources in place (nothing is copied):

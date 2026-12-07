@@ -172,13 +172,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void FirstLight_JumpAndDash_AreTwoRows_EachStruckOnceDone()   // kr0 report db45382b
+        public void FirstLight_JumpDashAndAirDash_AreThreeRows_EachStruckOnceDone()   // kr0 report db45382b; GDD-D280 adds AIR DASH
         {
             var r = Training(TutStep.JetDash);
             var rows = Rows(r);
-            Assert.AreEqual(2, rows.Count, Show(rows));
-            Assert.AreEqual(ObjectiveStrip.TutJet, rows[0].Text); Assert.AreEqual(ObjectiveStrip.TutDash, rows[1].Text);
-            Assert.AreEqual(RowKind.Current, rows[0].Kind); Assert.AreEqual(RowKind.Current, rows[1].Kind);
+            Assert.AreEqual(3, rows.Count, Show(rows));
+            Assert.AreEqual(ObjectiveStrip.TutJet, rows[0].Text); Assert.AreEqual(ObjectiveStrip.TutDash, rows[1].Text); Assert.AreEqual(ObjectiveStrip.TutAirDash, rows[2].Text);
+            Assert.AreEqual(RowKind.Current, rows[0].Kind); Assert.AreEqual(RowKind.Current, rows[1].Kind); Assert.AreEqual(RowKind.Current, rows[2].Kind);
             var p = r.Mechs[0];
             r.Step(new[] { PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Jet) }); r.Events.Clear();
             Assume.That(r.TutJetDone, "self-test: the jump counted");
@@ -299,7 +299,7 @@ namespace Hardlight.Tests
             {
                 rig.Tick();
                 var box = rig.Hud.Objectives;
-                Assert.AreEqual(2, box.RowCount); Assert.AreEqual(ObjectiveStrip.TutJet + "|" + ObjectiveStrip.TutDash, box.RowsKey);
+                Assert.AreEqual(3, box.RowCount); Assert.AreEqual(ObjectiveStrip.TutJet + "|" + ObjectiveStrip.TutDash + "|" + ObjectiveStrip.TutAirDash, box.RowsKey);   // GDD-D280
                 int serial = box.DoneSerial;
                 var p = r.Mechs[0];
                 r.Step(new[] { PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Jet) }); r.Events.Clear();

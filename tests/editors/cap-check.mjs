@@ -18,6 +18,9 @@ const m = memFromMeminfo(mi); ok(Math.abs(m.availGB - 10) < 1e-9 && Math.abs(m.s
 const E = k => Array.from({ length: k }, (_, i) => ({ pid: i + 1, project: `/p${i}`, batch: false, tests: false, ageSec: 60 }));
 ok(CAP === 6, 'the cap is 6 Editors (kr0-linux, 2026-11-23)');
 ok(slot(E(5), 40).ok && !slot(E(6), 40).ok, 'five open: one more may start; six: wait');
+{ const k = (p) => p === '/k'; const mine = { pid: 9, project: '/k', batch: false }, crew = (n) => E(n).map((e) => ({ ...e, project: '/c' + e.pid, batch: true }));
+  ok(slot([mine, ...crew(4)], 40, { isKr0: k }).ok && !slot([mine, ...crew(5)], 40, { isKr0: k }).ok, "kr0's Editor holds its own seat: the crew starts up to 5 beside it");
+  ok(!slot(crew(5), 40, { isKr0: k }).ok, 'without kr0 open the crew still stops at 5'); }
 ok(!slot(E(2), 8).ok && /needs 12/.test(slot(E(2), 8).reason), 'too little free memory: wait');
 ok(slot(E(2), NaN).ok, 'unknown memory does not block');
 const runners = [...E(2), ...[1, 2, 3].map(i => ({ pid: 100 + i, project: `/run-${i}`, batch: true, tests: true, ageSec: 60 }))];

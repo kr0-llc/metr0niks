@@ -18,6 +18,12 @@ namespace Hardlight.Runtime.Ui
         /// The roll's length, and the order of its canvas: over the city map (30), under Settings and its feedback form (45) and transmissions (90).
         public const float RollTime = 40f;   // kr0 2026-12-07: the roll grew to the website's list; 40 s keeps the old scroll speed
         public const int Order = 40;
+        /// kr0 report e698ea92 (2026-12-07): a click speeds the roll up (still never skipped): a mouse button, Space or Enter held runs it
+        /// SpeedUp times as fast, and a click keeps it fast for FastHold seconds after the press, so tapping keeps it fast too.
+        public const float SpeedUp = 4f, FastHold = 0.6f;
+        public const string SpeedPrompt = "CLICK OR HOLD TO SPEED UP";
+        /// The roll's rate: SpeedUp while held or just clicked, else 1.
+        public static float Rate(bool held, float sinceClick) => held || sinceClick < FastHold ? SpeedUp : 1f;
         public const string TakenHead = "UNDERCITY TAKEN";
         public const string StillBuilding = "The Krew's network is live in the Undercity. The next districts are still being built: the Foundry Belt is open now, more is coming.";
         public const string FeedbackAsk = "Press ? to tell us what you think";
@@ -119,7 +125,8 @@ namespace Hardlight.Runtime.Ui
         // ---- the screen
 
         HlGame game;
-        RectTransform scroll, card; float t; bool onCard; int closedFrame = -1, focusAt = -1;
+        RectTransform scroll, card; float t, sinceClick = 99f; bool onCard; int closedFrame = -1, focusAt = -1;
+        GameObject speedHint;
         Button skipCatcher;
         public bool OnCard => onCard;
         public RectTransform Card => card;
@@ -146,7 +153,7 @@ namespace Hardlight.Runtime.Ui
             var root = HlUi.Node(transform, "Credits");
             var dim = HlUi.Img(root, "Dim", null, Ground, Vector2.zero, new Vector2(4000, 3000), new Vector2(0.5f, 0.5f));
             dim.raycastTarget = true;   // the map under it takes no clicks while the credits are up
-            // the dim holds the keyboard focus during the roll, so Enter or Space never submits the city map's START under it; a click does nothing (no skip)
+            // the dim holds the keyboard focus during the roll, so Enter or Space never submits the city map's START under it; a click speeds the roll up, never skips it (report e698ea92)
             skipCatcher = dim.gameObject.AddComponent<Button>(); skipCatcher.transition = Selectable.Transition.None;
             var nav = skipCatcher.navigation; nav.mode = Navigation.Mode.None; skipCatcher.navigation = nav;
             var view = HlUi.Img(root, "View", null, new Color(0, 0, 0, 0), Vector2.zero, new Vector2(1200, 1080), new Vector2(0.5f, 0.5f));
@@ -162,6 +169,8 @@ namespace Hardlight.Runtime.Ui
                 tx.supportRichText = true; tx.horizontalOverflow = HorizontalWrapMode.Overflow;
                 Brand.Style(tx, words);   // the slash on a pink 0 (none on a plain line)
             }
+            speedHint = HlUi.Label(root, SpeedPrompt, 22, CityMapScreen.Dim, new Vector2(0, -505), new Vector2(900, 34), TextAnchor.MiddleCenter, true, 1f).gameObject;
+            speedHint.name = "SpeedHint"; speedHint.GetComponent<Graphic>().raycastTarget = false;
 
             // the card: UNDERCITY TAKEN, the still-being-built line, CONTINUE and FEEDBACK, the ? ask
             card = HlUi.Img(root, "Card", HlUi.Panel, CityMapScreen.Teal, Vector2.zero, new Vector2(820, 520), new Vector2(0.5f, 0.5f)).rectTransform;
@@ -178,8 +187,8 @@ namespace Hardlight.Runtime.Ui
         /// Starts the roll from the top.
         public void Begin()
         {
-            t = 0f; onCard = false;
-            gameObject.SetActive(true);
+            t = 0f; sinceClick = 99f; onCard = false;
+            gameObject.SetActive(true); speedHint.SetActive(true);
             card.gameObject.SetActive(false); scroll.gameObject.SetActive(true);
             Place(0f);
             var es = UnityEngine.EventSystems.EventSystem.current; if (es != null) es.SetSelectedGameObject(skipCatcher.gameObject);
@@ -189,12 +198,20 @@ namespace Hardlight.Runtime.Ui
         public static float RollY(float time) => -540f - RollHeight / 2f + RollTravel * Mathf.Clamp01(time / RollTime);
         void Place(float time) => scroll.anchoredPosition = new Vector2(0, RollY(time));
 
+        /// Moves the roll on by dt seconds of roll time; the card shows at its end (Update, and a seam for tests).
+        public void Advance(float dt)
+        {
+            if (onCard) return;
+            t += dt; Place(t);
+            if (t >= RollTime) ShowCard();
+        }
+
         /// The roll has ended: the card with the continue prompt (nothing the pilot presses calls this; a seam for tests).
         public void Finish() { if (!onCard) ShowCard(); }
 
         void ShowCard()
         {
-            onCard = true; scroll.gameObject.SetActive(false); card.gameObject.SetActive(true);
+            onCard = true; scroll.gameObject.SetActive(false); card.gameObject.SetActive(true); speedHint.SetActive(false);
             focusAt = Time.frameCount + 1;   // CONTINUE takes the focus next frame, so the Enter that skipped the roll does not also press it
         }
 
@@ -218,8 +235,11 @@ namespace Hardlight.Runtime.Ui
             if ((game != null && game.SettingsOpen) || Metr0niks.Feedback.FeedbackModal.OwnsKeys) return;   // Settings or the feedback modal is up: the keys and their typing belong to it
             if (!onCard)
             {
-                t += Time.unscaledDeltaTime; Place(t);
-                if (t >= RollTime) ShowCard();
+                var m = Mouse.current; var kb = Keyboard.current;
+                bool pressed = m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame);
+                bool held = m != null && (m.leftButton.isPressed || m.rightButton.isPressed) || kb != null && (kb.spaceKey.isPressed || kb.enterKey.isPressed || kb.numpadEnterKey.isPressed);
+                sinceClick = pressed ? 0f : sinceClick + Time.unscaledDeltaTime;
+                Advance(Time.unscaledDeltaTime * Rate(held, sinceClick));
             }
             else
             {

@@ -190,11 +190,14 @@ namespace Hardlight.Runtime.Dressing
             ucMapped[src] = o; return o;
         }
 
-        static BoardRefs cached; static bool tried;
+        static BoardRefs cached;
         /// The refs asset (one Resources.Load, cached); null when it is missing (the boards then draw frames and slots only).
         public static BoardRefs Load()
         {
-            if (cached == null && !tried) { tried = true; cached = Resources.Load<BoardRefs>("HlBoardRefs"); }
+            // kr0 report 08484338 (2026-12-07): the Editor keeps statics across plays (no domain reload), and an unloaded asset is a destroyed
+            // object that is not C# null; a one-shot `tried` flag kept handing it back, so the report's NEW poster drew its title card. Unity's
+            // == null sees the destroyed object, so load again whenever the cache is gone.
+            if (cached == null) cached = Resources.Load<BoardRefs>("HlBoardRefs");
             return cached;
         }
     }

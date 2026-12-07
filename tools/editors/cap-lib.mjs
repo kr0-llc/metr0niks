@@ -49,9 +49,12 @@ export function memFromMeminfo(text) {
 }
 
 // May one more Editor start? editors: listAll(). opts: { cap, startFreeGB, utest (this start is a utest runner), utestMax, isPool(project) }.
-export function slot(editors, freeGB, { cap = CAP, startFreeGB = START_FREE_GB, utest = false, utestMax = UTEST_MAX, isPool = () => false, diskGB = NaN, diskMinGB = DISK_MIN_GB } = {}) {
+// kr0 2026-12-07 ("yes go with recommendations"): kr0's own interactive Editor (isKr0) keeps one of the cap's seats, so the crew
+// starts at most cap - 1 Editors and kr0's Editor never blocks a runner; the total stays at or under the cap.
+export function slot(editors, freeGB, { cap = CAP, startFreeGB = START_FREE_GB, utest = false, utestMax = UTEST_MAX, isPool = () => false, isKr0 = null, diskGB = NaN, diskMinGB = DISK_MIN_GB } = {}) {
   if (Number.isFinite(diskGB) && diskGB < diskMinGB) return { ok: false, reason: `${diskGB.toFixed(0)} GB free on disk (a new Editor needs ${diskMinGB})` };
-  if (editors.length >= cap) return { ok: false, reason: `${editors.length} Unity Editors open (cap ${cap})` };
+  if (isKr0) { const crew = editors.filter(e => !(isKr0(e.project) && !e.batch)).length; if (crew >= cap - 1) return { ok: false, reason: `${crew} crew Editors open (crew cap ${cap - 1}; one seat is kr0's)` }; }
+  else if (editors.length >= cap) return { ok: false, reason: `${editors.length} Unity Editors open (cap ${cap})` };
   if (utest) { const r = editors.filter(e => e.batch && (e.tests || isPool(e.project))).length; if (r >= utestMax) return { ok: false, reason: `${r} utest runners busy (max ${utestMax})` }; }
   if (Number.isFinite(freeGB) && freeGB < startFreeGB) return { ok: false, reason: `${freeGB.toFixed(1)} GB free (a new Editor needs ${startFreeGB})` };
   return { ok: true, reason: `${editors.length}/${cap} Editors, ${Number.isFinite(freeGB) ? freeGB.toFixed(1) + ' GB free' : 'memory unknown'}` };

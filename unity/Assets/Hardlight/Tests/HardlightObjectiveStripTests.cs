@@ -508,7 +508,7 @@ namespace Hardlight.Tests
             var r = Training(TutStep.JetDash); var p = r.Mechs[0];
             r.Step(new[] { PilotInput.Make(0, 0, p.X + 40, p.Y + 4, p.Z, PilotInput.Jet) }); r.Events.Clear();
             Assert.IsNull(ObjectiveStrip.Line(r), "kr0 2026-12-03: no quest card for the beat");
-            var o = ObjectiveStrip.Readout(r); Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(2, o.Count); Assert.AreEqual(1, o.Lit);
+            var o = ObjectiveStrip.Readout(r); Assert.AreEqual(ReadoutKind.Pips, o.Kind); Assert.AreEqual(3, o.Count, "GDD-D280: jump, dash, air dash"); Assert.AreEqual(1, o.Lit);
         }
 
         [Test] public void Training_At30Seconds_TheCardStaysTheSame()

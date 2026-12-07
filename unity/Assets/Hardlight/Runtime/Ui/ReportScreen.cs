@@ -387,7 +387,7 @@ namespace Hardlight.Runtime.Ui
         readonly int[] stripCut = new int[StripMax]; readonly Text[] stripNo = new Text[StripMax];   // 28f59145: the title card's number, shown when the picture cannot be drawn
         RectTransform newDetail, newDetailCard; RawImage newDetailPic; Text newDetailName, newDetailNo;
         /// The refs the strip draws from: the cached asset, else one fresh Resources.Load (a stale null must never leave a blank tile).
-        static Dressing.BoardRefs RefsNow() => Dressing.BoardRefs.Load() ?? Resources.Load<Dressing.BoardRefs>("HlBoardRefs");
+        static Dressing.BoardRefs RefsNow() { var r = Dressing.BoardRefs.Load(); return r != null ? r : Resources.Load<Dressing.BoardRefs>("HlBoardRefs"); }   // report 08484338: Unity's null check, never ?? (a destroyed asset is not C# null)
         /// True when poster i has a real picture to draw: the refs, its atlas texture and a UV rect that is not the empty one (28f59145: a blank tile has none of these).
         public static bool PictureDrawable(Dressing.BoardRefs refs, int i)
             => refs != null && CollectionScreen.AtlasOf(refs, i) != null && CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16)).width > 0.01f;
@@ -462,6 +462,7 @@ namespace Hardlight.Runtime.Ui
                 stripCut[stripN] = i;
                 var img = strip[stripN];
                 bool ok = PictureDrawable(refs, i);   // 28f59145: no picture, no blank tile: the poster's title card with its number
+                if (!ok) Debug.LogWarning($"Hardlight: NEW poster {Collection.PosterIds[i]} has no picture (refs {(refs != null ? "ok" : "missing")}, atlas {(refs != null && CollectionScreen.AtlasOf(refs, i) != null ? "ok" : "missing")}); its title card shows");   // report 08484338: say why in the F2 logs
                 img.enabled = ok; stripNo[stripN].text = PosterNo(i); stripNo[stripN].gameObject.SetActive(!ok);
                 img.texture = CollectionScreen.AtlasOf(refs, i); img.color = refs != null ? Color.white : CollectionScreen.Shadow;   // an ad's thumbnail from the Commerce atlas
                 img.uvRect = CollectionScreen.PictureUv(refs, i, (StripW - 16) / (StripH - 16));

@@ -16,7 +16,9 @@ npm run packs:status                    # what the master holds and what this ch
   touches the source. Seeded 2026-12-03 from the SailOut worktree (`dazzling-mclaren-c8f927`).
 - **A real copy is never replaced** by `packs:link`. `--replace` swaps it for a link (close that checkout's Editor first).
 - **Git** ignores the names with and without a trailing slash, so the links never show in `git status`.
-- **utest** leaves these folders out of its runner folders: tests need no pack art, and each runner would otherwise import gigabytes.
+- **utest** leaves these folders out of its runner folders: tests need no pack art, and each runner would otherwise import gigabytes. It also removes
+  pack links someone made in a runner (links only, never a real copy; `UTEST_KEEP_PACKS=1` keeps them): on 2026-12-07 runs 1, 5 and 6 held links,
+  had 16-17 GB Libraries against 5 GB, and imported 120-195 assets a run against 3-5. Never run `packs:link` in a `Metr0niks-run-N` folder.
 - **Every Editor on a linked checkout imports the packs into its own Library** (long the first time). Unity Accelerator (below) shares that work.
 - **Builders write through the link** (`Build Scene`, `Build Foundry v2` write `SailOut/Levels`), so a rebuilt level shows in every checkout at once.
   Keep to the SailOut Editor lock (`/tmp/claude-1000/so-editor.lock`) when building.
@@ -27,7 +29,8 @@ A player build cannot compile the Neon Ads pack: `_DLNK` ships editor scripts ou
 the baked kit (`Assets/Hardlight/Resources/NeonAds`, git-ignored; bake it once after `packs:link` with Hardlight > Build > Bake Neon Ad Kit, or
 `unity run . -- -executeMethod Hardlight.Runtime.NeonAdKitBake.Bake`). `tools/playtest/build.sh` and `tools/web/build.sh` source
 `build-packs.sh`: before the build each project gets the kit copied in from the main checkout when it lacks it (`HL_KIT_FROM` for the web build),
-and its `_DLNK` link taken out; on exit the link goes back (`packs:link --only _DLNK`). A real `_DLNK` copy stops the build and is never deleted.
+and its `_DLNK` link taken out; on exit the link goes back (`packs:link --only _DLNK`). A real `_DLNK` copy stops the build and is never deleted, and so does an Editor open on that project (taking the link out under it would drop the
+pack from its Library and import it again).
 The Editor reimports `_DLNK` on its next open (the Accelerator serves it).
 
 ## Unity Accelerator (installed 2026-12-03)
