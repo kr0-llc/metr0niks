@@ -43,7 +43,10 @@ namespace Hardlight.Runtime
 
         // ---- the Juggernaut Robot V5 (GDD-D268): built on first show, drawn instead of the Tripo body (which stays built for the r12 toggle)
         JuggernautV5View v5; bool v5On, v5Tried; Material v5Mat;
+        JuggernautV5Shield v5Shield;
         public JuggernautV5View V5View => v5;
+        /// The v5's arm shield (kr0 report a418c332; null when the build has no Block clip: the chest stand-in shows instead).
+        public JuggernautV5Shield V5Shield => v5Shield;
         public bool V5Showing => v5On;
         /// The look of the v5 body: the boss profile lifted (the modeler's base colour is very dark, baked shading; the FLAT pass is an art-thread item).
         public static TripoKit.LookProfile V5Look = new TripoKit.LookProfile
@@ -61,7 +64,6 @@ namespace Hardlight.Runtime
         }
         public bool TripoShowing => tripoOn;
         public float CoreGlow => open;       // 0 shut, 1 blazing (CoreOpen)
-        public static float V5ArmShield = 1.1f;   // kr0 report a418c332: the arm shield's size against the chest plates' middle one (r 0.7 by h 0.42)
         public float BlockSpread => spread;  // 0 down, 1 the super-arm folded across the chest (BlockTelling, Blocking)
         public float SlamRaise => raise;     // 0 down, 1 the fist up (the slam's tell)
         public JuggernautPose.Pose LastPose => pose;
@@ -90,6 +92,9 @@ namespace Hardlight.Runtime
         Material[] ventMatsBuilt;
         // Emission strengths (statics, so they can be tuned live). The ricochet plates glow in GlowRed, a saturated government red: emitting
         // the albedo red (#e0283c) washed out to salmon under the night look at 0.8 (round 3 captures, saturation 0.59).
+        /// The v5 arm shield's armour, inset and frame colours: the V5's red and graphite as they read under its look (V5Look), not the walkers' GovRed.
+        public static Color V5ShieldRed = PInk.Hex("d8243e"), V5ShieldInset = PInk.Hex("2e2a36"), V5ShieldGraphite = PInk.Hex("3a3d48");   // the plain inset graphite, so a ricochet block's glowing faces stand out at 40 m (critic 2026-12-07)
+        public static float V5RicochetFace = 0.7f, V5RicochetFacePulse = 1.0f;   // the arm shield's ricochet faces: brighter than the old plates (RicochetGlow), under the post stack's pink-white limit
         public static float RicochetGlow = 0.35f, RicochetPulseGlow = 0.8f, CoreGlowStrength = 0.6f, CorePulseGlow = 0.9f;
         public static Color GlowRed = new Color(1f, 0.02f, 0.06f);
         public const float LensShut = 0.06f, LensOpen = 0.24f, LensPulse = 0.05f;   // the lens in torso units (GF-3: 0.16 read as a dot at 40 m)   // emission strengths of the ricochet plates and the core lens: the plan said 1.2, but the post stack tonemaps any red past about 1.0 to pink-white (captures at 1.2 and 1.3 read pink and cream)
@@ -257,6 +262,11 @@ namespace Hardlight.Runtime
             v5.Root.gameObject.SetActive(false);
             v5.SetPhase(lastPhase > 0 ? lastPhase : 1);
             host.KeepDrawn(v5.Skull); host.KeepDrawn(v5.FrontLens);
+            // the arm shield (kr0 report a418c332): our riot shield on the guard forearm, in the body's colours, its glows the boss's State red
+            var edge = new Material(PInk.Glow(GlowRed, EdgeGlow, PInk.Orange)); host.Track(edge);
+            var hot = new Material(PInk.Glow(GlowRed, RicochetGlow, PInk.Orange)); host.Track(hot);
+            v5Shield = JuggernautV5Shield.Build(v5, host.RM(V5ShieldRed), host.RM(V5ShieldInset), host.RM(V5ShieldGraphite), host.RM(RosterLook.Hazard), host.RM(PInk.Ink0), host.RM(PInk.Slate), edge, hot);
+            if (v5Shield != null) host.KeepDrawn(v5Shield.Root);
             if (v5.Skin != null) host.KeepDrawn(v5.Skin.transform);   // review must-fix 1: one skin is the whole body; a lens inside its box must not blank the boss (AddParts keeps the lens out of the limbs)
             host.RenderersChanged();   // a body built after the first Render: the flash, lights-out and lens lists take it in
             reachRends = null;
@@ -279,8 +289,6 @@ namespace Hardlight.Runtime
                 float r = lastE != null ? lastE.R : HlRoster.BossRadius, h = lastE != null ? lastE.H : HlRoster.BossHeight;
                 shield.localPosition = tripoOn ? Vector3.zero : new Vector3(r * 0.35f, h * 0.58f, r * 1.3f);
                 shield.localRotation = Quaternion.identity;
-                bool arm = v5On && v5.ShieldArm != null;   // kr0 report a418c332: on the v5 the shield is one plate on the guard forearm, not a wall across the chest
-                for (int k = 0; k < 3; k += 2) { platesPlain.transform.GetChild(k).gameObject.SetActive(!arm); platesHot.transform.GetChild(k).gameObject.SetActive(!arm); }
             }
         }
 
@@ -413,7 +421,7 @@ namespace Hardlight.Runtime
             else PosePrim(e, pulse);
             if (tripoOn && host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false);   // item 8: no walker tell ball through the chest
             SlabLook(e);   // GDD-D147: the rubble hurl's slab, in the hand for the tell
-            ShieldLook(e);   // after the body is posed: the plates fold from where the forearm is this tick
+            ShieldLook(e, dt);   // after the body is posed: the plates fold from where the forearm is this tick
             // the slam: the fist goes up on the tell, a red line runs to the pillar and a ring marks its base
             if (slamLine.gameObject.activeSelf != slam) { slamLine.gameObject.SetActive(slam); slamRing.gameObject.SetActive(slam); }
             if (slam)
@@ -511,13 +519,14 @@ namespace Hardlight.Runtime
             spread = pose.Spread; open = pose.Core; raise = pose.Raise;
             Glows();
             if (jug != null) ApplyPose(e);
-            ShieldLook(e);
+            ShieldLook(e, 1f / JuggernautPose.Hz);
         }
 
         // The shield: today's single spread (off), or the gorilla deploy's three plates, each unfolding off the forearm on its beat: from edge-on and small at the forearm to open,
         // with the snap's overshoot at full spread. Pure of the pose (Plate0..2, Snap come from the sim's block timers).
-        void ShieldLook(Enemy e)
+        void ShieldLook(Enemy e, float dt)
         {
+            if (v5On && v5Shield != null) { if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); v5Shield.Animate(e, dt, pose.RicochetPulse); return; }   // the v5's arm shield
             if (RealShield && tripoOn && !v5On) { RealShieldLook(e); if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); return; }
             bool beats = JuggernautPose.Gorilla && tripoOn && !v5On && jug != null;   // v5 has no plates: the single spread of three plates on the chest mount (the stand-in)
             float most = beats ? Mathf.Max(pose.Plate0, Mathf.Max(pose.Plate1, pose.Plate2)) : spread;
@@ -526,7 +535,7 @@ namespace Hardlight.Runtime
             if (!show) return;
             if (platesBeat.gameObject.activeSelf != beats) platesBeat.gameObject.SetActive(beats);
             platesPlain.SetActive(!beats && !e.Ricochet); platesHot.SetActive(!beats && e.Ricochet);
-            if (!beats) { shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f) * (v5On && v5.ShieldArm != null ? V5ArmShield : 1f); return; }
+            if (!beats) { shield.localScale = new Vector3(spread, 0.3f + 0.7f * spread, 1f); return; }
             shield.localScale = Vector3.one;
             var fore = shield.InverseTransformPoint(jug[JuggernautBody.Part.SuperForearm].position);   // where each plate folds from
             for (int i = 0; i < 3; i++)
