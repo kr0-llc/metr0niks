@@ -1029,7 +1029,7 @@
    "zone": "wardens_floor",
    "rect": [
     791,
-    572,
+    566,
     805,
     586
    ],
@@ -1672,13 +1672,13 @@
    "kind": "stairs",
    "zone": "wardens_floor",
    "from": [
-    795,
-    581,
+    801,
+    573,
     8
    ],
    "to": [
-    795,
-    597,
+    801,
+    589,
     16
    ],
    "w": 4
@@ -2599,22 +2599,6 @@
    {
     "x": 735.5,
     "z": 686.0
-   },
-   {
-    "x": 750.0,
-    "z": 605.0
-   },
-   {
-    "x": 773.5,
-    "z": 538.5
-   },
-   {
-    "x": 764.0,
-    "z": 355.0
-   },
-   {
-    "x": 808.0,
-    "z": 402.5
    }
   ],
   "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"

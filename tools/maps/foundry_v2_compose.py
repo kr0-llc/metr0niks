@@ -144,11 +144,11 @@ piece("Crane", cx, cz + 92, 40, 12, "wardens_floor", rot=0, role="rim crane")
 piece("Crane", cx, cz - 88, 40, 12, "wardens_floor", rot=0, role="rim crane")
 for i, (dx, dz) in enumerate(((-62, -62), (62, -62), (-62, 62), (62, 62))):
     px, pz = cx + dx, cz + dz
-    deck("perch_%d" % i, px - 7, pz - 7, px + 7, pz + 7, 8, "wardens_floor")
+    deck("perch_%d" % i, px - 7, pz - (13 if i == 2 else 7), px + 7, pz + 7, 8, "wardens_floor")   # perch 2 is longer: the crane walk stair starts on it
     ox = -1 if dx < 0 else 1
     ramp("perch_stair_%d" % i, "stairs", (px + ox * 23, pz, 0), (px + ox * 7, pz, 8), 4, "wardens_floor")
 deck("crane_walk", cx - 70, cz + 72, cx + 70, cz + 80, 16, "wardens_floor")
-ramp("crane_walk_stair", "stairs", (cx - 65, cz + 64, 8), (cx - 65, cz + 80, 16), 4, "wardens_floor")
+ramp("crane_walk_stair", "stairs", (cx - 59, cz + 56, 8), (cx - 59, cz + 72, 16), 4, "wardens_floor")   # from perch 2 (east of its own stair's top) onto the walk's near edge
 # the cradles (kr0 2026-12-06: "a large area where the warden can play and climb on things. think epic scale"): a stepped stack of assembly decks against the
 # west and the east wall, 80 x 95 m at 8, 55 x 65 m at 16, 30 x 41 m at 24. Each step is 8 m, a third of the Warden's height, and every tier holds its 32 x 24 m
 # footprint; Bell-E takes the stairs or a jet-jump per tier. Outside the disc, so the floor itself stays clear.
@@ -427,7 +427,10 @@ def fill_uplink_band():
         for a, b in zip(line, line[1:]):
             L_ = math.hypot(b[0] - a[0], b[1] - a[1]); n = max(1, int(L_ // 70))
             for q in range(n):
-                t = (q + 0.5) / n; lamps.append({"x": round(a[0] + (b[0] - a[0]) * t, 1), "z": round(a[1] + (b[1] - a[1]) * t, 1)})
+                t = (q + 0.5) / n; lx, lz = round(a[0] + (b[0] - a[0]) * t, 1), round(a[1] + (b[1] - a[1]) * t, 1)
+                # no 30 m mast inside a hall: it would stand through the roof and block the gantries (the halls have their own lights)
+                if any(e["rect"][0] - 4 <= lx <= e["rect"][2] + 4 and e["rect"][1] - 4 <= lz <= e["rect"][3] + 4 for e in enclosures): continue
+                lamps.append({"x": lx, "z": lz})
     return added, nprops, lamps
 
 fill_added, fill_props, uplink_lamps = fill_uplink_band()
