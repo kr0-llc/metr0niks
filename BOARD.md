@@ -36,12 +36,12 @@ One row per goal item, in kr0's order.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-07 08:06 UTC `f2a11d344` (7 commits since `2bbea8fe4`): Unity NONE; sim PASS (0 min)
+- 2026-12-07 08:06 UTC `2bbea8fe4` (46 commits since `ee923f973`): Unity FAIL 81 classes, failed: HardlightTipCardTests, HardlightUndercityAdLogicTests, HardlightHoloAdsTests, HardlightUndercityAdScreensTests, HardlightNeonAdFramesTests, HardlightDaoGreetingTests; sim PASS (33 min)
 - 2026-12-07 07:33 UTC `ee923f973` (29 commits since `61020ceb4`): Unity FAIL 187 classes (1 cached), failed: HardlightTipCardTests, HardlightDaoGreetingTests; sim FAIL, failed: HardlightTutorialTests (113 min)
 - 2026-12-07 05:39 UTC `61020ceb4` (44 commits since `848219f68`): Unity FAIL 98 classes, failed: HardlightFlagTests, HardlightTuneDataTests, HardlightMobPerfTests, HardlightUnknownStopTests, NetMapSyncTests; sim PASS (86 min)
 - 2026-12-07 04:13 UTC `848219f68` (30 commits since `7dc985d49`): Unity FAIL 69 classes, failed: HardlightMinimapRadarViewTests, HardlightMobPerfTests; sim PASS (61 min)
 - 2026-12-07 03:13 UTC `7dc985d49` (29 commits since `7d01c7a31`): Unity FAIL 192 classes (9 cached), failed: HardlightSalvageTests, HardlightVaultFeelTests, HardlightMobPerfTests, NetCoreTests; sim PASS (76 min)
-- 2026-12-07 01:56 UTC `7d01c7a31` (8 commits since `6be58d663`): Unity FAIL 59 classes, failed: HardlightTuneDataTests, HardlightMobPerfTests; sim PASS (50 min)
-- 2026-12-07 01:06 UTC `6be58d663` (5 commits since `238139a64`): Unity FAIL 65 classes, failed: HardlightFlagTests, HardlightTuneDataTests, HardlightSalvageTests, NetCoreTests, HardlightUnknownStopTests, NetMapSyncTests; sim PASS (37 min)
 <!-- maintip:end -->
 
 ## In flight
