@@ -94,10 +94,12 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                TipSettings.Show = false; int before = TipSettings.SeenSet().Count;
+                // Tips only: the Krew's once-per-device comms lines ("krew-..." ids) share the seen store and mark themselves whatever the tips setting.
+                System.Func<int> tipsSeen = () => System.Linq.Enumerable.Count(TipSettings.SeenSet(), id => !id.StartsWith("krew-"));
+                TipSettings.Show = false; int before = tipsSeen();
                 rig.Settle(); rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(TipNudges.IdleMove + 1f); rig.Settle();
                 Assert.IsFalse(rig.Hud.TipDrawn);
-                Assert.AreEqual(before, TipSettings.SeenSet().Count);
+                Assert.AreEqual(before, tipsSeen());
             }
         }
 
