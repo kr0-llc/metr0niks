@@ -11,7 +11,7 @@ kr0: "simplify it great and focus it on processing feedback and decisions only. 
 
 A call saves at once in the page's db collection `calls` (doc id = item id) as `status: "draft"`. **Submit** (kr0 2026-12-07) turns every draft into `status: "new"` (`submitted_at`) and fires the routine in `review/desk.json` `routine`; **Refresh** fires the routine alone, to rebuild the page from main. With no routine set, or when the connector refuses, the page copies the ask ("Process the Review Desk calls" or "Refresh the Review Desk") for kr0 to paste in the project chat. Threads never fire the routine.
 
-**The routine** ("Metr0niks Review Desk - KEEP", no schedule, repo kr0-llc/metr0niks; kr0 creates it in claude.ai routines and its id goes in `review/desk.json` `routine.trigger_id`). Its prompt: "kr0 pressed Submit or Refresh on the Metr0niks Review Desk. From the latest origin/main, follow review/README.md section Calls: if the page's calls collection has docs with status new, do steps 1 to 3; then always do step 4 (rebuild and republish the desk at the URL in review/desk.json). Never fire this routine yourself. Finish with one line: what was processed and the commit the desk was built from."
+**The routine** ("Review Desk submit", `trig_01WQDYaXR2nwuLJ3x4m6ZfpJ`, no schedule, kr0 2026-12-07; also fired over HTTP by the desk service). Its prompt: (A) read the page's `calls`; if any are `new`, do steps 1 to 3; always do step 4. (B) route unrouted submissions, priorities files and calls files to their owner threads, setting each received only when delivered. Never fire itself; ends with what was processed and routed and the commit the desk was built from.
 
 
 **Processing (any thread, when kr0 asks):**
