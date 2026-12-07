@@ -16,6 +16,7 @@ Top left: partner card, effect chips, comms. Top centre: the objective strip (on
 | Objectives | One paper box under the panel, same width, every mission kind | Yellow note pinned under the form, letter font | Box at the rail's foot, under the radar |
 | Scrap | Top left plate (gear, number) | Top left receipt tab | Top left plate |
 | Minimap | Stays bottom right | Stays bottom right | Moves into the rail, 250 px |
+| Partner card | Dropped (kr0 2026-12-07, "we don't need this") | Dropped | Dropped |
 | Powers | Under the bars | Under the bars | Bottom right tiles, like RoR2's skills |
 | Calls, toasts | Lane moves up to the strip's old band | Paper slips top centre | As A |
 | Juggernaut bar | Top centre; the box folds done rows into "n DONE" | Torn red banner top centre | As A |
