@@ -444,7 +444,7 @@ namespace Hardlight.Tests.Dev
             { "tune", DevConsole.NetPolicy.HostLobby }, { "mtune", DevConsole.NetPolicy.HostLobby }, { "bosses", DevConsole.NetPolicy.HostLobby },
             { "seed", DevConsole.NetPolicy.Off }, { "restart", DevConsole.NetPolicy.Off }, { "rscrap", DevConsole.NetPolicy.Off }, { "bandwidth", DevConsole.NetPolicy.Off },
             { "heat", DevConsole.NetPolicy.Off }, { "armor", DevConsole.NetPolicy.Off }, { "atb", DevConsole.NetPolicy.Off }, { "cast", DevConsole.NetPolicy.Off },
-            { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "relays", DevConsole.NetPolicy.Any }, { "libcams", DevConsole.NetPolicy.Off }, { "tutorial", DevConsole.NetPolicy.Off },
+            { "noclip", DevConsole.NetPolicy.Off }, { "timescale", DevConsole.NetPolicy.Off }, { "tp", DevConsole.NetPolicy.Off }, { "relays", DevConsole.NetPolicy.Any }, { "droids", DevConsole.NetPolicy.Any }, { "libcams", DevConsole.NetPolicy.Off }, { "tutorial", DevConsole.NetPolicy.Off },
             { "hazard", DevConsole.NetPolicy.Off },   // slice 8: the Foundry hazards, solo only
             { "freshsave", DevConsole.NetPolicy.Off }, { "op", DevConsole.NetPolicy.Off }, { "next", DevConsole.NetPolicy.Off }, { "uplinkboss", DevConsole.NetPolicy.Off }, { "persist", DevConsole.NetPolicy.Off },   // Foundry slice 6a
             // QA plan 2026-11-18: scenario and setup are Any and refuse themselves in co-op only when the DevScenario.CoopEnabled switch is off (TDD-D42 accepted: on by default), so scenario dump works for anyone
@@ -474,7 +474,7 @@ namespace Hardlight.Tests.Dev
             { "screenshot", DevConsole.Taint.None }, { "log", DevConsole.Taint.None }, { "code", DevConsole.Taint.None }, { "seed", DevConsole.Taint.None },
             { "resume", DevConsole.Taint.None }, { "freshsave", DevConsole.Taint.None }, { "persist", DevConsole.Taint.None },
             { "convoy", DevConsole.Taint.None }, { "strike", DevConsole.Taint.None }, { "liberation", DevConsole.Taint.None }, { "scenario", DevConsole.Taint.None }, { "setup", DevConsole.Taint.None },
-            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None }, { "libcams", DevConsole.Taint.None }, { "tutorial", DevConsole.Taint.None },   // relays, libcams and tutorial: a list; a splice, tp, break, skip or beat marks the campaign (tutorial on is sandboxed) themselves (solo) or ride the host op (co-op)
+            { "scenarios", DevConsole.Taint.None }, { "check", DevConsole.Taint.None }, { "relays", DevConsole.Taint.None }, { "droids", DevConsole.Taint.None }, { "libcams", DevConsole.Taint.None }, { "tutorial", DevConsole.Taint.None },   // relays, libcams and tutorial: a list; a splice, tp, break, skip or beat marks the campaign (tutorial on is sandboxed) themselves (solo) or ride the host op (co-op)
         };
 
         // kr0 2026-12-02 (f9901c72): `next` and `uplinkboss` are in the public list, and `next` is `op next` (no op in progress: the same error)
