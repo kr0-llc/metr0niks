@@ -1,5 +1,5 @@
 {
-  "_how": "History only. The desk is the service on kr0-linux (tools/desk/, review/README.md): no sync, no routine to fire for marks. notify and sync name the retired artifact desk's routines (both deleted or unused); models_retired is unused.",
+  "_how": "url: the slim Review Desk artifact (kr0 2026-12-07): open player feedback and decisions, kr0's calls in its db collection `calls`; built by `npm run desk:calls -- build`, processed per review/README.md section Calls. notify and sync below are history (both tasks were deleted; the slim page fires nothing).",
   "url": "https://kr0-home.tail0245a1.ts.net:4317",
   "notify": {
     "server": "Claude Code Remote",
