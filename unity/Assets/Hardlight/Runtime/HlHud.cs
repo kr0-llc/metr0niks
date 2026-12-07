@@ -765,7 +765,11 @@ namespace Hardlight.Runtime
                 case HlEv.LibIncoming: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }
                 case HlEv.SpliceResponse: { var w = Ui.ObjectiveStrip.Toast(raid, e, out _); if (w != null) Toast(w, false, true); break; }   // GDD-D228 (5): RESPONSE INBOUND through the lane   // GDD-D211 (4): the call, 3 s ahead, with its Elite
                 case HlEv.Overheat: if (!krewQuiet) Toast("Overheated: guns locked"); break;
-                case HlEv.EnemySpawn: if (e.V > 0 && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); } break;   // a Liberation's call named it (one toast)
+                case HlEv.EnemySpawn:   // a Liberation's call named it (one toast)
+                    if (e.V <= 0) break;
+                    if (raid != eliteRaid) { eliteSaid.Clear(); eliteRaid = raid; }   // enemy ids start again in each raid
+                    if (HudText.EliteInboundDue(raid != null && raid.BossFightUp, eliteSaid.Add(e.A)) && !krewQuiet) { Ui.ObjectiveStrip.Toast(raid, e, out bool own); if (!own) Toast("Elite walker inbound", false, true); }
+                    break;
                 case HlEv.EnemyOff:
                     if (Hardlight.Runtime.Feel.OffLook.HintDue(PlayerPrefs.GetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 0) == 1, e.B))
                     { PlayerPrefs.SetInt(Hardlight.Runtime.Feel.OffLook.HintKey, 1); PlayerPrefs.Save(); Toast(Hardlight.Runtime.Feel.OffLook.HintText); }
@@ -1154,6 +1158,7 @@ namespace Hardlight.Runtime
         /// GDD-D270: the line when the local mech stands on a repair pod at full armour (HlPodFx, PodWatch.WaitLine).
         public void PodToast(string s) => Toast(s);
         float podSaidAt = -10f;
+        readonly HashSet<int> eliteSaid = new HashSet<int>(); Raid eliteRaid;   // kr0 report a418c332: the Elites already announced this raid (HudText.EliteInboundDue)
 
         static readonly (byte bit, string name)[] DevNames = { (DevOps.God, "god"), (DevOps.Freeze, "freeze"), (DevOps.InfHeat, "infinite heat"), (DevOps.InfBandwidth, "infinite bandwidth"), (DevOps.InfAmmo, "infinite ammo"), (DevOps.TruckGod, "TRUCK GOD") };
 
@@ -2050,6 +2055,11 @@ namespace Hardlight.Runtime
         public static readonly Color HeatCool = PInk.Hex("5b564e");       // heat is ink when cool and warms toward orange near the lock (armour is the pink)
 
         /// Enemies still to beat in this wave: alive plus queued.
+        /// <summary>kr0 report a418c332: "Elite walker inbound" says a new Elite is landing. Never during an Uplink boss fight (GDD-D255, D261: nothing
+        /// joins it, the fight shows only the boss), and never for an Elite already on the field that is only dropped in again (the unstuck
+        /// redeploy re-sends its EnemySpawn). firstLanding: the first EnemySpawn this raid for that enemy id.</summary>
+        public static bool EliteInboundDue(bool bossFight, bool firstLanding) => !bossFight && firstLanding;
+
         public static int Left(Raid r)
         {
             if (r.KillWave) return r.KillsLeft;   // GDD-D171: kills still needed, any mob
