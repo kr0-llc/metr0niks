@@ -401,24 +401,24 @@ namespace Hardlight.Tests
             bool had = PlayerPrefs.HasKey(L); int old = PlayerPrefs.GetInt(L, -1); bool hadK = PlayerPrefs.HasKey(K); int oldK = PlayerPrefs.GetInt(K, -1);
             try
             {
-                PlayerPrefs.DeleteKey(L);
+                PlayerPrefs.DeleteKey(L); PlayerPrefs.DeleteKey(K);
                 var s = SettingsScreen.Create(g); s.Open(false); s.ShowPage(SettingsScreen.Page.Display);
-                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.LookProfile.Saved); s.Refresh();
+                Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.LookProfile.Saved); Hardlight.Runtime.Dressing.LookProfile.LoadStyle((int)Hardlight.Runtime.Dressing.LookProfile.SavedStyle); s.Refresh();
                 Assert.AreEqual(10, s.Shaders.Length, "every look, Flat Kit once per style");
                 Assert.AreEqual(Hardlight.Runtime.Dressing.LookProfile.ProfileCount, s.Profiles.Length, "kr0 2026-12-07: the look profiles, built-ins then slots");
                 Assert.IsFalse(s.ShaderList.activeSelf, "the dropdown starts shut");
-                Assert.AreEqual("FLAT", s.ShaderPick.GetComponentInChildren<Text>().text.ToUpperInvariant(), "the button names FLAT, the default");
-                s.ShaderPick.onClick.Invoke(); Assert.IsTrue(s.ShaderList.activeSelf && s.Shaders[2].gameObject.activeInHierarchy, "the button opens the list");
-                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[0].GetComponent<Image>().color, "FLAT is lit");
-                s.Shaders[2].onClick.Invoke();   // Flat Kit: Bold
+                Assert.AreEqual("FLAT KIT: BOLD", s.ShaderPick.GetComponentInChildren<Text>().text.ToUpperInvariant(), "the button names Flat Kit: Bold, the default (GDD-D276)");
+                s.ShaderPick.onClick.Invoke(); Assert.IsTrue(s.ShaderList.activeSelf && s.Shaders[0].gameObject.activeInHierarchy, "the button opens the list");
+                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[2].GetComponent<Image>().color, "Flat Kit: Bold is lit");
+                s.Shaders[0].onClick.Invoke();   // Flat
                 Assert.IsFalse(s.ShaderList.activeSelf, "a pick shuts the list");
-                Assert.AreEqual((int)Hardlight.Runtime.Dressing.ShaderLook.FlatKit, PlayerPrefs.GetInt(L, -1));
-                Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.FlatKit, Hardlight.Runtime.Dressing.LookProfile.Shader, "applies at once");
-                Assert.AreEqual(Hardlight.Runtime.Dressing.FlatKitStyle.Bold, Hardlight.Runtime.Dressing.LookProfile.Style);
-                Assert.AreEqual(2, Hardlight.Runtime.Dressing.LookProfile.MenuIndex);
-                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[2].GetComponent<Image>().color);
+                Assert.AreEqual((int)Hardlight.Runtime.Dressing.ShaderLook.Flat, PlayerPrefs.GetInt(L, -1));
+                Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.Flat, Hardlight.Runtime.Dressing.LookProfile.Shader, "applies at once");
+                Assert.AreEqual(0, Hardlight.Runtime.Dressing.LookProfile.MenuIndex);
+                Assert.AreEqual(Hardlight.InkKit.Ink.Pink, s.Shaders[0].GetComponent<Image>().color);
+                s.SetShader(4); Assert.AreEqual(Hardlight.Runtime.Dressing.FlatKitStyle.Comic, Hardlight.Runtime.Dressing.LookProfile.Style);
                 s.SetShader(6); Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.Ink, Hardlight.Runtime.Dressing.LookProfile.Shader);
-                s.SetShader(0); Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.Flat, Hardlight.Runtime.Dressing.LookProfile.Shader);
+                s.SetShader(2); Assert.AreEqual(Hardlight.Runtime.Dressing.ShaderLook.FlatKit, Hardlight.Runtime.Dressing.LookProfile.Shader); Assert.AreEqual(Hardlight.Runtime.Dressing.FlatKitStyle.Bold, Hardlight.Runtime.Dressing.LookProfile.Style);
             }
             finally { if (had) PlayerPrefs.SetInt(L, old); else PlayerPrefs.DeleteKey(L); if (hadK) PlayerPrefs.SetInt(K, oldK); else PlayerPrefs.DeleteKey(K); Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)was); Hardlight.Runtime.Dressing.LookProfile.LoadStyle((int)style); }
         }
