@@ -121,7 +121,7 @@ namespace SailOut.Foundry
             Sign("STATE ARSENAL NO. 1", new Vector3(750f, 50f, 621.2f), 180f, redInk, 2.2f, parent);
             notes.Add(stations.Length + " bays with signs");
 
-            // (3) station 1: the frame on its jig (AssaultMech is one skinned mesh with its weapons, so it cannot be stripped: the jig is a gantry round it)
+            // (3) station 1: the Juggernaut frame on its jig (a gantry round it)
             var jig = FindPlaced("station 1");
             if (jig) { var p = jig.transform.position; Box("jig frame a", p + new Vector3(-8f, 3f, 0f), new Vector3(1f, 6f, 1f), "Rail", parent); Box("jig frame b", p + new Vector3(8f, 3f, 0f), new Vector3(1f, 6f, 1f), "Rail", parent); Box("jig beam", p + new Vector3(0f, 6.5f, 0f), new Vector3(17f, 1f, 1f), "Rail", parent); }
             notes.Add("jig gantry");
@@ -153,13 +153,14 @@ namespace SailOut.Foundry
             for (int i = -2; i <= 2; i++) Box("test pylon", tp + new Vector3(i * 4f, 1.5f, -14f), new Vector3(1f, 3f, 1f), i % 2 == 0 ? "Ochre" : "Slate", parent, true);
 
             // (7) station 6: finished machines in rows out of the north doors, onto the Warden's floor (the floor's own ring is in the layout)
-            int rolled = 0; string[] roll = { "QuadrapedMechAllWeapons_Army", "QuadrapedMech_Army", "QuadrapedMechAllWeapons_Army" };
-            float rscale = PfScale.TryGetValue("QuadrapedMech_DesertDamo", out var rs2) ? rs2 : wscale;
+            int rolled = 0; string[] roll = { "hl_walker", "hl_walker", "hl_walker" };   // the State's walkers (the ProtoFactor quadrupeds read comical, kr0 2026-12-06)
+            float rscale = PfScale.TryGetValue("StateWalker", out var rs2) ? rs2 : wscale;
             for (int d = 1; d < HallDoors.Length; d++)   // the two doors that open into the proving hall; each row stands in the door's east half so the west half is the way through
                 for (int row = 0; row < 2; row++)
                 {
                     float x = (HallDoors[d].x + HallDoors[d].y) * 0.5f + 11f; float z = hall.yMax + 22f + row * 22f;
-                    if (Put(PfQuad + roll[(d + row) % roll.Length] + ".prefab", "rollout " + d + "." + row, new Vector3(x, 0f, z), 0f, rscale, parent)) rolled++;
+                    var ro = Put("SailOut/Enemies/" + roll[(d + row) % roll.Length] + ".prefab", "rollout " + d + "." + row, new Vector3(x, 0f, z), 180f, rscale, parent);
+                    if (ro) { StripToStatue(ro.transform.GetChild(0).gameObject); rolled++; }
                 }
             notes.Add(rolled + " machines rolling out");
 

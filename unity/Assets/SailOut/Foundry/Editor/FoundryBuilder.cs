@@ -48,7 +48,7 @@ namespace SailOut.Foundry
         const float HallRange = 50f, HallIntensity = 110f, HallHeight = 12f;                                    // casting hall, apron, terminal, dock
         const float MoltenRange = 60f, MoltenIntensity = 300f, MoltenHeight = 5f;                               // stove columns, furnace base, cooling tower base (each a fire group)
         const float MoltenFlickerAmount = 0.3f, MoltenFlickerSpeed = 7f;
-        const float MoonIntensity = 1.1f, MoonShadowStrength = 0.7f;
+        const float MoonIntensity = 1.35f, MoonShadowStrength = 0.7f;
         static readonly Color AmbientSky = Hex("3a3f4a"), AmbientEquator = Hex("2a2c32"), AmbientGround = Hex("1a1a1c");
         static readonly Color FogColour = Hex("4a3524"), SkyHorizon = Hex("5a3820"), SkyZenith = Hex("050608");   // horizon glows warm, zenith near black
         const float FogDensity = 0.0035f;                 // far stacks silhouette against a hazy glow instead of vanishing
@@ -113,6 +113,7 @@ namespace SailOut.Foundry
             var lit = Lighting(root.transform, lay);
             var enclRoot = Sub("Enclosures"); var enclNote = BuildEnclosures(lay, enclRoot);
             var upRoot = Sub("Uplink"); var upNote = BuildUplink(lay, upRoot);
+            var hzRoot = Sub("Hazards"); var hzNote = BuildHazards(File.ReadAllText(Path.Combine(Application.dataPath, "..", LayoutFile)), hzRoot);   // not static: loads fall, barrels go
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
             foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
@@ -125,7 +126,7 @@ namespace SailOut.Foundry
             var occ = BakeOcclusion();   // round 2 (performance): the halls and the canyon walls hide most of the map from street level
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {upNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {upNote}; {hzNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
             var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
@@ -245,6 +246,15 @@ namespace SailOut.Foundry
             var t = System.Diagnostics.Stopwatch.StartNew(); bool ok = StaticOcclusionCulling.Compute();
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             return ok ? $"occlusion baked in {t.Elapsed.TotalSeconds:0} s" : "occlusion bake FAILED";
+        }
+
+        // a State unit placed as a machine under construction or parked: no scripts, no animator, no colliders of its own (the holder's box is its collider)
+        public static void StripToStatue(GameObject go)
+        {
+            if (PrefabUtility.IsPartOfPrefabInstance(go)) PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb);
+            foreach (var an in go.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(an);
+            foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
         }
 
         static readonly List<(Rect, float)> Tiers = new List<(Rect, float)>();   // the solid Warden tiers, for FoundryHalls to dress
@@ -370,11 +380,12 @@ namespace SailOut.Foundry
             solid = false; why = null;
             var fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/" + p.path);
             if (!fbx) { why = "not found: " + p.path; return null; }
-            bool pf = p.path.StartsWith("Protofactor/") || p.path.StartsWith("Protofactor ");
+            bool pf = p.path.StartsWith("Protofactor/") || p.path.StartsWith("Protofactor ") || p.path.StartsWith("SailOut/Enemies/");   // scaled to the footprint
             var holder = new GameObject("piece " + p.piece + (string.IsNullOrEmpty(p.role) ? "" : " - " + p.role)); holder.transform.SetParent(parent);
             holder.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.identity);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, holder.transform);
             inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.Euler(0f, pf ? 0f : PieceYaw, 0f); inst.transform.localScale = p.piece == "Ground_04_a" ? new Vector3(1f, PitReliefY, 1f) : Vector3.one;
+            if (p.path.StartsWith("SailOut/Enemies/")) StripToStatue(inst);
             var rs = inst.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
             if (rs.Length == 0) { why = "no renderers"; Object.DestroyImmediate(holder); return null; }
             Bounds B() { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); return bb; }
@@ -386,6 +397,13 @@ namespace SailOut.Foundry
             inst.transform.position += new Vector3(p.x - b0.center.x, p.y - b0.min.y, p.z - b0.center.z);
             var bb2 = B(); var pos = holder.transform.position;
             Tops.Add((p.piece, new Vector3(bb2.center.x, bb2.max.y, bb2.center.z)));
+            if (p.zone == "floors")
+            {   // the pack's paving: its own mesh is the walk surface (bays, kerbs and the buried rough end), it casts no shadow, and no bounds box
+                // in the proving hall the paving is look only: its 1 m posts and drain covers would snag a mech or the boss on the Warden's floor (the hall's own floor is the walk surface)
+                if (p.role == null || !p.role.Contains("proving hall")) foreach (var mf in inst.GetComponentsInChildren<MeshFilter>()) { var mc = mf.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = mf.sharedMesh; }
+                foreach (var r in rs) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Placed.Add((p, holder)); holder.transform.rotation = Quaternion.Euler(0f, -p.rot, 0f); solid = true; return holder;
+            }
             bool free = p.y <= 0.5f && !NoSolid.Contains(p.piece);
             if (free)
             {   // the box as turned on the map (rect from the axis-aligned bounds turned by rot): test against every deck and ramp
@@ -534,6 +552,9 @@ namespace SailOut.Foundry
             foreach (var x in new[] { 745f, 795f }) Lamp("hall red " + x, x, 14f, 372f, red, 50f, 450f);
             foreach (var d in new[] { new Vector2(800, 467), new Vector2(920, 467), new Vector2(800, 567), new Vector2(920, 567) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
             foreach (var d in new[] { new Vector2(120, 643), new Vector2(570, 565), new Vector2(1040, 780) }) Lamp("deck lamp " + d, d.x, 14f, d.y, SodiumColour, 60f, 350f);
+            // round 3 (outdoor night contrast): warm pools of sodium at the route's corners and the canyon, so the streets read in pools of light between dark walls
+            foreach (var d in new[] { new Vector2(140, 160), new Vector2(250, 170), new Vector2(250, 260), new Vector2(330, 150), new Vector2(470, 300), new Vector2(490, 360), new Vector2(430, 410), new Vector2(740, 650), new Vector2(750, 700), new Vector2(560, 150) })
+                Lamp("street pool " + d, d.x, 16f, d.y, SodiumColour, 42f, 520f);
             // molten fire groups: stove platform, furnace, both cooling towers, the slag pit
             var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f); _flameMat = flameMat; _discMat = discMat;
             Fire("stove", new Vector3(320f, 8f, 280f), 1f, flameMat, discMat); Fire("furnace", new Vector3(360f, 16f, 354f), 1.3f, flameMat, discMat);
