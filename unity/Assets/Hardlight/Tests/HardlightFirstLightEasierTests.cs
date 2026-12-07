@@ -134,10 +134,35 @@ namespace Hardlight.Tests
             var easy = Lib(true, 5); easy.DevLibJump(3); var hard = Lib(false, 5); hard.DevLibJump(3);
             var counts = new Dictionary<int, int>();
             foreach (var q in hard.Queue) counts[q & 0x3F] = counts.TryGetValue(q & 0x3F, out int c) ? c + 1 : 1;
-            int expect = 0; foreach (var kv in counts) expect += kv.Key == 2 ? kv.Value : HlTune.LibCount(kv.Value);   // the Elite (code 2) keeps its count
+            // the Elite (code 2) keeps its count; GDD-D280: the drones (code 0) are halved, the tick pack (code 4) lands FlTune.Wave3TickPacks times
+            int expect = 0; foreach (var kv in counts) expect += kv.Key == 2 ? kv.Value : kv.Key == 0 ? HlTune.LibCount(kv.Value) / 2 : kv.Key == 4 ? HlTune.LibCount(kv.Value) * FlTune.Wave3TickPacks : HlTune.LibCount(kv.Value);
             Assert.AreEqual(expect, easy.WaveQuota);
             Assert.AreEqual(4, easy.Queue[0], "wave 3 opens with its tick pack");
             Assert.AreEqual(3, HlTune.LibCount(4)); Assert.AreEqual(1, HlTune.LibCount(1));
+        }
+
+        // GDD-D280 (kr0 2026-12-07, report 026e424a): First Light's wave 3 lands its tick pack again, spaced FlTune.Wave3PackGap apart, with half the drones
+        [Test] public void FirstLight_Wave3_LandsSpacedTickPacks_AndHalfItsDrones()
+        {
+            var r = Lib(true); r.DevLibJump(3); r.Events.Clear();
+            int pack = 0, drones = 0; foreach (var q in r.Queue) { if ((q & 0x3F) == 4) pack++; if ((q & 0x3F) == 0) drones++; }
+            Assert.Greater(pack, 0, "the first pack opens the wave");
+            Assert.AreEqual(FlTune.Wave3TickPacks - 1, r.FlPacksLeft, "the rest wait");
+            var hard = Lib(false); hard.DevLibJump(3); int hardDrones = 0; foreach (var q in hard.Queue) if ((q & 0x3F) == 0) hardDrones++;
+            Assert.AreEqual(HlTune.LibCount(hardDrones) / 2, drones, "half the drones");
+            Assert.AreEqual(r.Queue.Count + (FlTune.Wave3TickPacks - 1) * pack, r.WaveQuota, "the kill count holds every pack");
+            var inp = new PilotInput[1]; var landedAt = new List<float>();
+            for (int t = 0; t < (int)((FlTune.Wave3PackGap * (FlTune.Wave3TickPacks - 1) + 4f) * 60); t++)
+            {
+                r.Step(inp);
+                foreach (var e in r.Events) if (e.Type == HlEv.EnemySpawn && e.B == (int)EnemyKind.Tick) landedAt.Add(r.WaveT);
+                r.Events.Clear();
+            }
+            Assert.AreEqual(pack * FlTune.Wave3TickPacks, landedAt.Count, "every pack landed");
+            Assert.AreEqual(0, r.FlPacksLeft);
+            Assert.GreaterOrEqual(landedAt[pack], FlTune.Wave3PackGap - 0.05f, "the second pack waits its gap");
+            Assert.GreaterOrEqual(landedAt[2 * pack], 2 * FlTune.Wave3PackGap - 0.05f, "and the third its own");
+            Assert.AreEqual(0, hard.FlPacksLeft, "a plain Liberation's wave 3 is as it was");
         }
     }
 }
