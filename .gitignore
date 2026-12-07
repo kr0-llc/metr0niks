@@ -48,3 +48,7 @@ unity/Assets/_IndustrialZone.meta
 # Neon ads frame kit baked from the Neon Ads pack (pack-derived: never in git); Hardlight > Build > Bake Neon Ad Kit after npm run packs:link
 unity/Assets/Hardlight/Resources/NeonAds
 unity/Assets/Hardlight/Resources/NeonAds.meta
+
+# Field repair droid kit (GDD-D278) baked from the licensed Protofactor Maintenance Orb (pack-derived: never in git); Hardlight > Build > Bake Droid Kit after npm run packs:link
+unity/Assets/Hardlight/Resources/Droids
+unity/Assets/Hardlight/Resources/Droids.meta

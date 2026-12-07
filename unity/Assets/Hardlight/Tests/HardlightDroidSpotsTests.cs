@@ -8,7 +8,7 @@ using NUnit.Framework;
 
 namespace Hardlight.Tests
 {
-    // GDD-D276 (2): the field repair droids' fixed spots (ext.droids, MapDroids). The Undercity holds 6 (4 repair, 2 Overclock; 3 broken) in
+    // GDD-D278 (2): the field repair droids' fixed spots (ext.droids, MapDroids). The Undercity holds 6 (4 repair, 2 Overclock; 3 broken) in
     // bands 2 to 4; the Foundry 4 (3 repair, 1 Overclock; 2 broken); First Light none. Every spot stands on a nav node (its floor), 12 m or more
     // from every relay, vault door and the terminal, outside the Uplink's clear disc, 40 m or more from the others.
     public class HardlightDroidSpotsTests

@@ -96,6 +96,7 @@ namespace Hardlight.Runtime
             var il2cppArgs = PlayerSettings.GetAdditionalIl2CppArgs();
             string webOptWas = null;
             RequireNeonAdKit();   // the Undercity's ad frames (slice 3b-1): a build without the baked kit fails here, not with missing frames
+            WarnDroidKit();       // GDD-D278: the field repair droids draw as plain orbs without the baked Maintenance Orb; a warning, never a stop
             var missingShaders = HlShaderRefs.Missing();
             if (missingShaders.Length > 0)
             {
@@ -160,6 +161,16 @@ namespace Hardlight.Runtime
         {
             var kit = AssetDatabase.LoadAssetAtPath<Hardlight.Runtime.Dressing.NeonAdKit>("Assets/Hardlight/Resources/NeonAds/NeonAdKit.asset");
             if (kit == null || kit.pieces == null || kit.pieces.Length < Hardlight.Runtime.Dressing.NeonAdKit.Expected) throw new BuildFailedException(Hardlight.Runtime.Dressing.NeonAdKit.MissingMessage);
+        }
+
+        /// GDD-D278: the git-ignored, pack-derived droid kit (Resources/Droids, Hardlight > Build > Bake Droid Kit after npm run packs:link). Missing, the
+        /// build still runs and the droids draw as plain orbs (DroidKit's fallback), so this only warns.
+        public static bool WarnDroidKit()
+        {
+            bool ok = AssetDatabase.LoadAssetAtPath<GameObject>(DroidKitBake.OutDir + "/" + Hardlight.Runtime.Droids.DroidKit.RepairName + ".prefab") != null
+                && AssetDatabase.LoadAssetAtPath<GameObject>(DroidKitBake.OutDir + "/" + Hardlight.Runtime.Droids.DroidKit.OverclockName + ".prefab") != null;
+            if (!ok) Debug.LogWarning("HLBUILD " + Hardlight.Runtime.Droids.DroidKit.MissingLine);
+            return ok;
         }
 
         // Where the bytes go: the size by asset type and the 25 biggest assets, so a size budget can be read from the log.

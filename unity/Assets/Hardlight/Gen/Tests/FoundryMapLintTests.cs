@@ -1134,7 +1134,7 @@ namespace Hardlight.Gen.Tests
             Assert.AreSame(f.Mission, lv.Mission);
             // every FoundryMark (layout, then mission) is on Level.Marks by name, in order, after the standard marks
             var all = new List<FoundryMark>(f.Marks); all.AddRange(f.Mission.Marks);
-            int spots = lv.Marks.FindAll(m => m.Kind == MarkKind.Relay || m.Kind == MarkKind.Vault || m.Kind == MarkKind.Camera || m.Kind == MarkKind.Droid).Count;   // M7b: the map's relays come last (SpotMarks), then its droids (GDD-D276)
+            int spots = lv.Marks.FindAll(m => m.Kind == MarkKind.Relay || m.Kind == MarkKind.Vault || m.Kind == MarkKind.Camera || m.Kind == MarkKind.Droid).Count;   // M7b: the map's relays come last (SpotMarks), then its droids (GDD-D278)
             int std = lv.Marks.Count - all.Count - spots;
             Assert.GreaterOrEqual(std, 3);
             for (int i = 0; i < all.Count; i++)
@@ -1156,7 +1156,7 @@ namespace Hardlight.Gen.Tests
             int n = old.Length;
             foreach (FoundryMarkKind k in Enum.GetValues(typeof(FoundryMarkKind)))
                 Assert.AreEqual(n + (int)k, (int)Enum.Parse(typeof(MarkKind), k.ToString()), k.ToString());
-            int after = 5;   // kinds appended after the Foundry ones: Relay (GDD-D167), Liberation (GDD-D208), LibCamera (GDD-D214), Tutorial (GDD-D213), Droid (GDD-D276)
+            int after = 5;   // kinds appended after the Foundry ones: Relay (GDD-D167), Liberation (GDD-D208), LibCamera (GDD-D214), Tutorial (GDD-D213), Droid (GDD-D278)
             Assert.AreEqual((int)MarkKind.Relay, n + Enum.GetValues(typeof(FoundryMarkKind)).Length, "Relay is appended right after the Foundry kinds");
             Assert.AreEqual(n + Enum.GetValues(typeof(FoundryMarkKind)).Length + after, Enum.GetValues(typeof(MarkKind)).Length, "MarkKind count (review L4)");
         }

@@ -36,7 +36,7 @@ namespace Hardlight.Sim
         public const byte Set = 0x80;                                                          // DevFlags: the host's dev state is in this input
         public const byte God = 1, Freeze = 2, InfHeat = 4, InfBandwidth = 8, InfAmmo = 16, TruckGod = 32;    // DevFlags bits 0-4 (no noclip in co-op)
         public const byte None = 0, Wave = 1, KillAll = 2, Clear = 3, Spawn = 4, Crackdown = 5, Splice = 6;   // DevOp (Crackdown, GDD-D137: DevArg = the meter's points; Splice, GDD-D167: DevArg = a relay's index, or SpliceAll)
-        public const byte Droids = 7;   // GDD-D276: DevArg DroidsFix fixes every broken droid; else a droid 10 m ahead of the host's aim (DevArg bit 0: Overclock, bit 1: broken)
+        public const byte Droids = 7;   // GDD-D278: DevArg DroidsFix fixes every broken droid; else a droid 10 m ahead of the host's aim (DevArg bit 0: Overclock, bit 1: broken)
         public const short DroidsFix = -1;
         public const float DroidAhead = 10f;
         public const short SpliceAll = -1;

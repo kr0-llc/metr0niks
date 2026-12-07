@@ -92,6 +92,7 @@ namespace Hardlight.Runtime.Feel
             gameObject.AddComponent<Mission.CrewHazardView>().Init(runner, this);   // GDD-D206: the crew hazards of an Uplink or a Sabotage (the Convoy's are ConvoyView's)
             gameObject.AddComponent<Mission.LiberationZoneView>().Init(runner, this);   // GDD-D208 (S1): the Liberation zone's ring, its incoming arc and its plain objective line
             gameObject.AddComponent<Mission.TutorialView>().Init(runner, this);   // GDD-D213 (S6): First Light's training marks, the junction box and Dz33's beat lines
+            gameObject.AddComponent<Droids.DroidView>().Init(runner, this);   // GDD-D278: the field repair droids (bodies, reach ring, tags), plain; the juicer's DroidFeel adds the feel
             gameObject.AddComponent<BossWipeFx>().Init(runner, this);   // GDD-D221: the boss's tethers and its wipe ripple
             Dressing = new GameObject("dressing").AddComponent<HlDressing>();
             Dressing.transform.SetParent(transform, false);

@@ -69,7 +69,7 @@ namespace Hardlight.Sim
             }
         }
 
-        /// <summary>The units that take pods (and steal working droids, GDD-D276): a living, landed unit that is not shut off (Blackout), not a
+        /// <summary>The units that take pods (and steal working droids, GDD-D278): a living, landed unit that is not shut off (Blackout), not a
         /// sniper (it holds its roof), not a tick (no hands) and not fixed (GDD-D133: the Warden never takes pods).</summary>
         internal static bool takesPods(Enemy e) =>
             e.Alive && !e.Dropping && e.Off <= 0 && e.Kind != EnemyKind.Sniper && e.Kind != EnemyKind.Tick && !e.Fixed;
@@ -130,7 +130,7 @@ namespace Hardlight.Sim
             Emit(HlEv.PodTaken, o.Id, (int)o.Type, o.X, o.Y, o.Z, q.Idx);
         }
 
-        /// <summary>A pod's (or a field repair droid's, GDD-D276) effect on a pilot: Field repair 40% of max armour, or Overclock 15 s (ending a
+        /// <summary>A pod's (or a field repair droid's, GDD-D278) effect on a pilot: Field repair 40% of max armour, or Overclock 15 s (ending a
         /// lockout at once, GDD-D189).</summary>
         void applyBoost(PodType t, Mech q)
         {

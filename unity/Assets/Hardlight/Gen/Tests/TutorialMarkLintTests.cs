@@ -27,7 +27,7 @@ namespace Hardlight.Gen.Tests
         {
             var s = Spots(); Assert.AreEqual(4, s.Count);
             for (int i = 0; i < 4; i++) Assert.AreEqual(i, s[i].Holds[0]);
-            int droids = 0; foreach (var m in Level.Marks) if (m.Kind == MarkKind.Droid) droids++;   // GDD-D276: the droids are appended after them
+            int droids = 0; foreach (var m in Level.Marks) if (m.Kind == MarkKind.Droid) droids++;   // GDD-D278: the droids are appended after them
             Assert.AreEqual(MarkKind.Tutorial, Level.Marks[Level.Marks.Count - 1 - droids].Kind);
             Assert.AreEqual(MarkKind.Tutorial, Level.Marks[Level.Marks.Count - 4 - droids].Kind, "appended last before the droids, so no older mark index moves");
         }

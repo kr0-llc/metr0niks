@@ -190,7 +190,7 @@ namespace Hardlight.Sim
         // ---- the hold's target (AH-9, EX-10, GDD-D207 (3)): one arbitration for vaults, relays and the terminal
 
         public const int HoldNone = 0, HoldVault = 1, HoldRelay = 2, HoldTerminal = 3, HoldBox = 4;   // HoldBox: GDD-D213, First Light's Krew junction box (RaidTutorial)
-        public const int HoldDroid = 5;   // GDD-D276: a field repair droid (RaidDroids): fix a broken one, use a ready one
+        public const int HoldDroid = 5;   // GDD-D278: a field repair droid (RaidDroids): fix a broken one, use a ready one
         /// <summary>GDD-D207 (3): with two in reach the hold goes to the one nearest the pilot's aim within this many degrees, else the nearest.</summary>
         public const float HoldAimDeg = 60f;
         const float HoldAimCos = 0.5f;   // cos(HoldAimDeg): a constant, so no System.Math trig in the sim (detmath-ban)
@@ -208,7 +208,7 @@ namespace Hardlight.Sim
         }
 
         /// <summary>GDD-D207 (3, 4): what pilot i's E hold would work on now, E held or not (the prompt names the same one): of the shut vaults, unspliced
-        /// relays, field repair droids (GDD-D276) and the lit terminal in reach, the one nearest the pilot's aim within HoldAimDeg, else the nearest in plan; HoldNone when none.</summary>
+        /// relays, field repair droids (GDD-D278) and the lit terminal in reach, the one nearest the pilot's aim within HoldAimDeg, else the nearest in plan; HoldNone when none.</summary>
         public int HoldPick(int i, out int idx)
         {
             idx = -1;
@@ -251,7 +251,7 @@ namespace Hardlight.Sim
                     if (d < best) { best = d; kind = HoldBox; idx = 0; }
                     if (aims && aimCos(ax, az, q, TutBoxX, TutBoxZ, out float c) && c > bestCos) { bestCos = c; aKind = HoldBox; aIdx = 0; }
                 }
-                foreach (var dr in Droids)   // GDD-D276: a broken droid, or a ready one (a repair droid not while the pilot's armour is full)
+                foreach (var dr in Droids)   // GDD-D278: a broken droid, or a ready one (a repair droid not while the pilot's armour is full)
                 {
                     if (!droidPickable(dr, q) || !droidReach(dr, q.X, q.Y, q.Z)) continue;
                     float d = Dist2(q.X, q.Z, dr.X, dr.Z);

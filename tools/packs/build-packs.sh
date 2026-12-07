@@ -5,6 +5,9 @@
 #   restore_packs               links _DLNK back into every project prep_packs took it from (packs:link --only _DLNK); call it on EXIT
 # Uses the caller's run() and $dry when set (build.sh's --dry-run). A real _DLNK copy (not a link) stops the build: it is never deleted.
 kitRel=Assets/Hardlight/Resources/NeonAds
+# GDD-D278: the field repair droids' baked Maintenance Orb (Resources/Droids, git-ignored) is copied the same way; without it the build
+# still runs and the droids draw as plain orbs, so a missing droid kit only warns.
+droidRel=Assets/Hardlight/Resources/Droids
 packsHere="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 unlinked=()
 type run >/dev/null 2>&1 || run() { "$@"; }
@@ -19,6 +22,16 @@ prep_packs() {
     else
       echo "Neon ad kit missing in $proj: npm run packs:link, then Hardlight > Build > Bake Neon Ad Kit (batch: unity run . -- -executeMethod Hardlight.Runtime.NeonAdKitBake.Bake)" >&2
       [ "$isdry" = 1 ] || exit 1
+    fi
+  fi
+  if [ ! -f "$proj/$droidRel/DroidRepair.prefab" ]; then
+    if [ -n "$from" ] && [ "$from" != "$proj" ] && [ -f "$from/$droidRel/DroidRepair.prefab" ]; then
+      echo "Copying the droid kit from $from into $proj"
+      run mkdir -p "$proj/Assets/Hardlight/Resources"
+      run cp -a "$from/$droidRel" "$proj/Assets/Hardlight/Resources/"
+      [ ! -f "$from/$droidRel.meta" ] || run cp -a "$from/$droidRel.meta" "$proj/Assets/Hardlight/Resources/"
+    else
+      echo "Warning: droid kit missing in $proj (the field repair droids draw as plain orbs): npm run packs:link, then Hardlight > Build > Bake Droid Kit (batch: unity run . -- -executeMethod Hardlight.Runtime.DroidKitBake.Bake)" >&2
     fi
   fi
   for rel in _DLNK _DLNK.meta; do

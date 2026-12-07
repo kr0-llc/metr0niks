@@ -249,7 +249,7 @@ namespace Hardlight.Sim
             var pod = roam ? null : podFor(b);            // a pod it wants beats the hunt (M2); a roaming patrol drone wants none
             b.PodId = pod != null ? pod.Id : -1;
             if (pod != null) { gx = pod.X; gz = pod.Z; want = Move.DroneSpeed; alt = pod.Y + HlTune.DroneHover; }
-            var droid = roam || pod != null ? null : droidFor(b); seekDroid(b, droid);   // GDD-D276: else a working field repair droid, by the pod rule
+            var droid = roam || pod != null ? null : droidFor(b); seekDroid(b, droid);   // GDD-D278: else a working field repair droid, by the pod rule
             if (droid != null) { gx = droid.X; gz = droid.Z; want = Move.DroneSpeed; alt = droid.Floor + HlTune.DroneHover; }
             float mx = gx - b.X, mz = gz - b.Z, ml = (float)Math.Sqrt(mx * mx + mz * mz);
             float vx = ml > .1f ? mx / ml * want : 0, vz = ml > .1f ? mz / ml * want : 0;

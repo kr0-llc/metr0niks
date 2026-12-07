@@ -1078,7 +1078,7 @@
   {"id": "D10", "pos": [443,0,230], "facing": 1, "mouth": [437,226,443,234], "hatchY": 14, "routeM": 1031},
   {"id": "D11", "pos": [455,0,210], "facing": 0, "mouth": [455,207,461,213], "hatchY": 22, "routeM": 1122}],
 "droids": [
-  {"x": 137, "y": 0, "z": 199, "kind": "repair", "broken": 0, "_at": "GDD-D276: the Uplink's x 130 leg and the Convoy's branch B"},
+  {"x": 137, "y": 0, "z": 199, "kind": "repair", "broken": 0, "_at": "GDD-D278: the Uplink's x 130 leg and the Convoy's branch B"},
   {"x": 249, "y": 0, "z": 299, "kind": "repair", "broken": 1, "_at": "the z 305 leg (both routes), 50 m from the plate gantry relay"},
   {"x": 383, "y": 0, "z": 329, "kind": "overclock", "broken": 0, "_at": "the Uplink approach's x 384 leg, before the terminal"},
   {"x": 419, "y": 0, "z": 249, "kind": "repair", "broken": 1, "_at": "the Convoy's x 416 leg by the valves"}]

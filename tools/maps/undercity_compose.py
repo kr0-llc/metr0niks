@@ -1403,7 +1403,7 @@ M['ext']['cues'] = CUES
 M['ext']['buildings'] = BUILDINGS
 M['ext']['ads'] = ADS
 
-# ---- FIELD REPAIR DROIDS (GDD-D276, kr0 2026-12-07; MapDroids): 6 fixed spots in bands 2 to 4, none in band 1 or in the Uplink's 63 m clear disc: 4 repair (green),
+# ---- FIELD REPAIR DROIDS (GDD-D278, kr0 2026-12-07; MapDroids): 6 fixed spots in bands 2 to 4, none in band 1 or in the Uplink's 63 m clear disc: 4 repair (green),
 # 2 Overclock (orange); 3 broken on the floor, 3 working. Each stands on a street nav node (y the floor cell, as a relay's), 12 m or more from every relay, vault door and
 # the terminal, and 40 m or more from the others (HardlightDroidSpotsTests). Three sit 20 to 40 m from a relay (slum roof 22 m, overpass 26 m, megablocks 30 m); the rest
 # are off the route: the band 2 slum street (x 229), the band 4 north rows (x 409, z 419) and the band 4 south street (x 479, z 149).

@@ -7,7 +7,7 @@ using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
-    // GDD-D276 (RaidDroids): field repair droids, one rule per test. A quiet Undercity raid (no waves); the droid under test is a dev droid 3 m in
+    // GDD-D278 (RaidDroids): field repair droids, one rule per test. A quiet Undercity raid (no waves); the droid under test is a dev droid 3 m in
     // front of the pilot, so the map's own droids (HardlightDroidSpotsTests) stay far away and untouched.
     public class HardlightDroidTests
     {

@@ -203,6 +203,7 @@ namespace Hardlight.Dev
             Add("boss", "", "drop the boss 40 m ahead", NetPolicy.HostRaid, a => Spawn(new[] { "spawn", "boss", "ahead", "40" }), true, a => NetSpawn(new[] { "spawn", "boss" }), taints: Taint.SoloRaid);
             Add("tp", "X Z | pod | enemy", "teleport the mech to a point, the nearest pod or the nearest enemy", NetPolicy.Off, a => Tp(a), taints: Taint.SoloRaid);
             Add("relays", "[splice N|all|tp N]", "the Uplink's relays (GDD-D167): list each with its place, state and distance from you; splice N (or all) splices it as the sim does (host only in co-op); tp N stands you at it (solo)", NetPolicy.Any, a => Relays(a), false);
+            Add("droids", "[list|fix|spawn repair|overclock [broken]]", "the field repair droids (GDD-D278): list each with its kind, state and distance from you; fix repairs every broken one at once; spawn puts a droid 10 m ahead of your aim (working, or broken); fix and spawn are host only in co-op", NetPolicy.Any, a => Droids(a), false);
             Add("libcams", "[break N|all]", "the Liberation's State cameras (GDD-D214): list each with its place, state and distance from you; break N (or all) breaks it as a hit does (solo)", NetPolicy.Off, a => LibCams(a));
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity uchousing heroes smoke smog; smog is the Foundry smog day (dark steel-teal sky over a sodium-brown horizon, no cumulus or sun, a dim key, distance haze, a dark fog; off by default, view only, off is the Foundry as before, other districts never change); uchousing is the Undercity housing kit over the voxel blocks (storefront bays, AC rows, crowns, the walled block's gate and the terrace's shacks; on by default, view only, off shows the voxel massing with the undercity dressing); undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); smoke is the Foundry's stack smoke, cooling-tower vapour and furnace fumes over the heroes (on by default, drawn with the heroes, view only; quality low halves it, reduced effects slow it; off under look old); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
@@ -945,6 +946,65 @@ namespace Hardlight.Dev
                 return "at relay " + i + " (" + F(m.X) + ", " + F(m.Y) + ", " + F(m.Z) + ")";
             }
             throw new Exception("relays [splice N|all|tp N]");
+        }
+
+        string Droids(string[] a)
+        {
+            var r = NeedRaid();
+            var sub = a.Length > 1 ? a[1].ToLowerInvariant() : "list";
+            var list = r.Droids;
+            if (sub == "list")
+            {
+                if (list.Count == 0) return "no field repair droids here (the Undercity and the Foundry have them)";
+                var m = Ctx.Mech; var sb = new StringBuilder("droids " + list.Count);
+                foreach (var d in list)
+                {
+                    sb.Append("\n  ").Append(d.Index).Append(": ").Append(d.Type == PodType.Repair ? "repair" : "overclock").Append(" (").Append(F(d.X)).Append(", ").Append(F(d.Floor)).Append(", ").Append(F(d.Z)).Append(") ").Append(DroidLine(r, d));
+                    if (m != null) sb.Append(", ").Append(F(Mathf.Sqrt((m.X - d.X) * (m.X - d.X) + (m.Z - d.Z) * (m.Z - d.Z)))).Append(" m");
+                }
+                return sb.ToString();
+            }
+            if (r.State != RaidState.Playing) throw new Exception("the mission is over");
+            if (sub == "fix")
+            {
+                if (Ctx.Net)
+                {
+                    if (Ctx.Guest) return "error: droids fix is host only in co-op";
+                    if (!Ctx.NetRaid) return "error: droids fix needs the co-op mission (drop in first)";
+                    return NetOp(DevOps.Droids, DevOps.DroidsFix, "droids fix");
+                }
+                int n = r.DevFixDroids(); MarkDevCampaign();
+                return "droids fix: " + n + " fixed";
+            }
+            if (sub == "spawn")
+            {
+                string kind = a.Length > 2 ? a[2].ToLowerInvariant() : "";
+                if (kind != "repair" && kind != "overclock") throw new Exception("droids spawn repair|overclock [broken]");
+                bool broken = a.Length > 3 && a[3].ToLowerInvariant() == "broken";
+                short arg = (short)((kind == "overclock" ? 1 : 0) | (broken ? 2 : 0));
+                string what = "droids spawn " + kind + (broken ? " broken" : "");
+                if (Ctx.Net)
+                {
+                    if (Ctx.Guest) return "error: droids spawn is host only in co-op";
+                    if (!Ctx.NetRaid) return "error: droids spawn needs the co-op mission (drop in first)";
+                    return NetOp(DevOps.Droids, arg, what);
+                }
+                var m = NeedMech(); Raid.Forward(m.Aim, out float fx, out float fz);
+                var d = r.DevSpawnDroid(kind == "overclock" ? PodType.Overclock : PodType.Repair, broken, m.X + fx * DevOps.DroidAhead, m.Z + fz * DevOps.DroidAhead, m.Y); MarkDevCampaign();
+                return what + ": droid " + d.Index + " at (" + F(d.X) + ", " + F(d.Floor) + ", " + F(d.Z) + ")";
+            }
+            throw new Exception("droids [list|fix|spawn repair|overclock [broken]]");
+        }
+
+        static string DroidLine(Raid r, Droid d)
+        {
+            switch (d.State)
+            {
+                case DroidState.Broken: return d.HoldTicks > 0 ? "broken " + (int)(d.Hold * 100) + "% fixed" : "broken";
+                case DroidState.Working: return r.DroidRising(d) ? "rising" : "working" + (d.HoldTicks > 0 ? " (use " + (int)(d.Hold * 100) + "%)" : "");
+                case DroidState.Bound: return "bound to pilot " + d.BoundTo;
+                default: return d.UsedBy >= 0 ? "spent (pilot " + d.UsedBy + ")" : d.StolenBy >= 0 ? "spent (stolen by enemy " + d.StolenBy + ")" : "spent";
+            }
         }
 
         static string RelayState(Relay g)

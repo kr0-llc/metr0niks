@@ -124,7 +124,7 @@ namespace Hardlight.Gen.Maps
                 var f = fs.Facts(spec, flv); f.Mission = FoundryMapMissions.Read(spec);
                 FoundryMapLevel.Finish(spec, flv, f);
                 FoundryMapMissions.SpotMarks(spec, flv);   // GDD-D197: the map's relays through RelaySites.PlaceAuthored
-                flv.Marks.AddRange(MapDroids.Read(spec));  // GDD-D276: the field repair droids, last (no older mark index moves)
+                flv.Marks.AddRange(MapDroids.Read(spec));  // GDD-D278: the field repair droids, last (no older mark index moves)
                 return flv;
             }
             var ulv = RaidGen.Generate(MapSeed, 1, null, null, spec, shapes ?? UcKitShapes.Provider);
@@ -132,7 +132,7 @@ namespace Hardlight.Gen.Maps
             var lib = LiberationMark(spec); if (lib.HasValue) ulv.Marks.Add(lib.Value);   // GDD-D208: appended last, so no older mark index moves
             ulv.Marks.AddRange(LibCameraMarks(spec));   // GDD-D214: the zone's State cameras, after the zone (no older mark index moves)
             ulv.Marks.AddRange(TutorialMarks(spec));    // GDD-D213: First Light's training spots (no older mark index moves)
-            ulv.Marks.AddRange(MapDroids.Read(spec));   // GDD-D276: the field repair droids, last (no older mark index moves)
+            ulv.Marks.AddRange(MapDroids.Read(spec));   // GDD-D278: the field repair droids, last (no older mark index moves)
             return ulv;
         }
 

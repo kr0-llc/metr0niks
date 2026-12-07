@@ -5,7 +5,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // GDD-D276 (kr0 2026-12-07, ported from SailOut's maintenance droids). The numbers live here; tune them here.
+    // GDD-D278 (kr0 2026-12-07, ported from SailOut's maintenance droids). The numbers live here; tune them here.
     public static class DroidTune
     {
         public const float FixTime = 2f;         // seconds of E that fix a broken droid (kept on a let-go, as a relay's splice)
@@ -22,7 +22,7 @@ namespace Hardlight.Sim
 
     public enum DroidState : byte { Broken, Working, Bound, Spent }
 
-    /// <summary>A field repair droid (GDD-D276). Views poll it; only the sim writes it.</summary>
+    /// <summary>A field repair droid (GDD-D278). Views poll it; only the sim writes it.</summary>
     public sealed class Droid
     {
         public int Index { get; internal set; }                 // its index in Raid.Droids (the map's ext.droids row; dev droids after)
@@ -51,11 +51,11 @@ namespace Hardlight.Sim
 
     public sealed partial class Enemy
     {
-        /// <summary>GDD-D276: the working droid a drone is going for (-1 none). Hashed (HashDroids) once any droid is touched.</summary>
+        /// <summary>GDD-D278: the working droid a drone is going for (-1 none). Hashed (HashDroids) once any droid is touched.</summary>
         public int DroidId = -1;
     }
 
-    // GDD-D276: field repair droids. A map's Droid marks (ext.droids, MapDroids) are its droids, in every mission on that map; none on a map
+    // GDD-D278: field repair droids. A map's Droid marks (ext.droids, MapDroids) are its droids, in every mission on that map; none on a map
     // without them (First Light). Broken: a living pilot in reach holds E 2 s (kept on a let-go, one holder, a downed pilot cannot; HoldPick's
     // HoldDroid under the nearest-to-aim rule with relays, vaults, the box and the terminal); it rises (RiseTime) and is working. Working: a
     // 0.25 s hold of E uses it (a repair droid is skipped by the pick while the pilot's armour is full: DroidRefused, once per approach); it is
@@ -81,7 +81,7 @@ namespace Hardlight.Sim
         public bool DroidRising(Droid d) => d.State == DroidState.Working && d.FixedTick >= 0 && Tick < d.FixedTick + DroidRiseTicks;
         /// <summary>A working droid a pilot may use and an enemy may steal: risen and not bound.</summary>
         public bool DroidReady(Droid d) => d.State == DroidState.Working && !DroidRising(d);
-        /// <summary>GDD-D276 (4): a repair droid waits for a pilot at full armour (as GDD-D270's pod).</summary>
+        /// <summary>GDD-D278 (4): a repair droid waits for a pilot at full armour (as GDD-D270's pod).</summary>
         public bool DroidWaits(Droid d, Mech q) => d.Type == PodType.Repair && q.Armor >= q.MaxArmor;
         /// <summary>0..1 of the work from the use to the apply (a bound droid), else 0.</summary>
         public float DroidWork(Droid d) => d.State == DroidState.Bound ? Math.Min(1f, (Tick - d.BoundTick) / (float)DroidWorkTicks) : 0f;
@@ -143,7 +143,7 @@ namespace Hardlight.Sim
                     case DroidState.Bound:
                     {
                         var q = d.BoundTo >= 0 && d.BoundTo < Mechs.Count ? Mechs[d.BoundTo] : null;
-                        if (q == null || q.Dead) { spendDroid(d, q); break; }   // GDD-D276 (4): downed before the apply: spent, no effect
+                        if (q == null || q.Dead) { spendDroid(d, q); break; }   // GDD-D278 (4): downed before the apply: spent, no effect
                         if (Tick >= d.BoundTick + DroidWorkTicks)
                         {
                             applyBoost(d.Type, q);
@@ -185,7 +185,7 @@ namespace Hardlight.Sim
             Emit(HlEv.DroidSpent, d.Index, q != null ? q.Idx : d.BoundTo, q != null ? q.X : d.X, q != null ? q.Y : d.Floor, q != null ? q.Z : d.Z);
         }
 
-        // GDD-D276 (4): a pilot at full armour holding E at a ready repair droid in reach is told once that it waits; told again only after it
+        // GDD-D278 (4): a pilot at full armour holding E at a ready repair droid in reach is told once that it waits; told again only after it
         // leaves the reach, lets its armour drop or the droid changes state. The gate is view only (an event), never a rule.
         void refuseDroids(PilotInput[] inputs)
         {
@@ -206,7 +206,7 @@ namespace Hardlight.Sim
             }
         }
 
-        // GDD-D276 (5): a ready droid is stolen as a pod is taken (the pod's reach, a drone only the droid it goes for).
+        // GDD-D278 (5): a ready droid is stolen as a pod is taken (the pod's reach, a drone only the droid it goes for).
         void stealDroids()
         {
             foreach (var d in droids)
@@ -228,7 +228,7 @@ namespace Hardlight.Sim
             }
         }
 
-        /// <summary>GDD-D276 (5): a drone's droid by the pod rule: below half health (or, when PodGrabNear is on, nearer to it than any mech), the
+        /// <summary>GDD-D278 (5): a drone's droid by the pod rule: below half health (or, when PodGrabNear is on, nearer to it than any mech), the
         /// nearest ready droid within SeekR. RaidEnemies asks only when the drone wants no pod.</summary>
         internal Droid droidFor(Enemy e)
         {
@@ -277,7 +277,7 @@ namespace Hardlight.Sim
 
         void HashDroids(ref StateHasher h)
         {
-            if (!droidsTouched) return;   // GDD-D276: a raid that never nears a droid hashes as before
+            if (!droidsTouched) return;   // GDD-D278: a raid that never nears a droid hashes as before
             h.U(0xD401DUL); h.U((ulong)droids.Count);
             foreach (var d in droids)
             {

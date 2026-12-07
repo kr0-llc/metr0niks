@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Hardlight.Gen.Maps
 {
-    // GDD-D276: reads ext "droids" into MarkKind.Droid marks. One item per field repair droid: x, y, z (its floor cell in whole metres, as a
+    // GDD-D278: reads ext "droids" into MarkKind.Droid marks. One item per field repair droid: x, y, z (its floor cell in whole metres, as a
     // relay's: y the top cell of the floor it stands on, 0 the street; the feet stand at y + 1), kind ("repair" or "overclock") and broken (0 working, 1 broken on the floor). Read in file order, so a
     // droid's index in Raid.Droids is its row. A map without the list has none. Throws FormatException on a bad record.
     public static class MapDroids
