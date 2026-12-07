@@ -258,7 +258,7 @@ namespace Hardlight.Tests
         public void ThePausedCharge_AndTheFirstAffordablePower_AreWatched()
         {
             var r = BossStage.AtApproach(); var m = r.Mechs[0];
-            var p = new CommsPicker();
+            var p = new CommsPicker().FreshDevice();
             Assert.AreEqual(CommsBeat.NetsightReady, p.Watch(r, m, canCast: true));
             Assert.AreEqual(CommsBeat.None, p.Watch(r, m, canCast: true), "once");
             r.Phase = ExtractPhase.Charge; r.Charge = 0.4f;

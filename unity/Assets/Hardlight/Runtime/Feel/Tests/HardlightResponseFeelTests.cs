@@ -64,7 +64,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheBark_ComesFromASplicesResponse_OncePerBeat()
         {
-            var p = new CommsPicker { LocalIdx = 0 };
+            var p = new CommsPicker { LocalIdx = 0 }.FreshDevice();
             Assert.AreEqual(CommsBeat.None, p.Note(Resp(1, -1, 0f)), "the drop's roster");
             Assert.AreEqual(CommsBeat.ResponseFirst, p.Note(Resp(2, 0)));
             Assert.AreEqual(CommsBeat.ResponseSecond, p.Note(Resp(3, 1)));

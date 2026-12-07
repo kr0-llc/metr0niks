@@ -183,7 +183,7 @@ namespace Hardlight.Runtime.Feel
                 else if (b == CommsBeat.VaultNearby) { Call(huntVault ? VaultFeel.HuntVaultText : VaultFeel.NudgeText(!UplinkStageFeel.WaveFree(raid)), Ui.Krew.Cyan, VaultFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
                 if (b == CommsBeat.VaultNearby) { NudgesShown++; nudge.Said(); }
             }
-            if (beats.TakeTab()) tabPending = true;
+            beats.TakeTab();   // kr0 report 082e1a91 (2026-12-07): no "TAB · NETSIGHT SHOWS THE VAULT" card; Dz33's line or the nudge card says Netsight
             if (tabPending && callAge < 0f)
             {
                 tabPending = false;

@@ -48,7 +48,12 @@ namespace Hardlight.Runtime.Ui
             return "";
         }
 
-        /// <summary>kr0 playtest 2026-12-02 ("users need a hint for checking netsight"): First Light's SCOUT shows the Netsight key at once and keeps it until the pilot opens
+        /// <summary>kr0 report d33b4700 (2026-12-07): nudges only when needed. The SCOUT strip and Dz33's line say "switch on Netsight" first; the TAB
+        /// pill shows only once the pilot has gone ScoutStall seconds of the SCOUT without opening it.</summary>
+        public const float ScoutStall = TrainingStall;
+        public static TipId? ScoutPill(TipId? scout, float secondsInScout) => scout.HasValue && secondsInScout >= ScoutStall ? scout : null;
+
+        /// <summary>kr0 playtest 2026-12-02 ("users need a hint for checking netsight"): First Light's SCOUT calls for the Netsight key (the pill waits for ScoutPill) until the pilot opens
         /// Netsight (the Label's TAB is the default; the HUD draws the pilot's own binding). Else null.</summary>
         public static TipId? ScoutTip(Raid r) => r != null && r.FlOn && r.State == RaidState.Playing && r.FlPhase == FlPhase.Scout && !r.FlNetsightSeen ? TipId.Netsight : (TipId?)null;
 

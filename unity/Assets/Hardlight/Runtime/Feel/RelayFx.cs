@@ -22,12 +22,12 @@ namespace Hardlight.Runtime.Feel
     //                lights one more tower segment; the last one needed in the approach: "UPLINK OPEN" and the beacon turns back to cyan
     //   the lock     from wave 4's clear while relays are needed the beacon column is grey-red with one tower segment per needed relay (lit per
     //                splice), the Uplink strip reads "SPLICE RELAYS n OF N" with "NEXT RELAY n M" (HlHud, ExtractHud.Locked: no terminal arrow, no hold ring), a cyan marker over
-    //                the next relay; "LOCKED · RELAYS n OF N" at the clear; E at the locked terminal: "LOCKED · RELAYS n OF N · NEXT n M" and a
+    //                the next relay; "LOCKED · RELAYS n OF N" at the clear only when the Krew has no line for it (kr0 report 082e1a91: one message per fact); E at the locked terminal: "LOCKED · RELAYS n OF N · NEXT n M" and a
     //                3 s pulse on every relay still needed (on screen or at the edge with metres)
     //   the re-seat  "RELAY MOVED", the mast stands at its new spot at once, a 2 s cyan ghost column fades at the old one
     //   the keys     GF-10: each relay's hold ticks and lock-in click have their own pitch (RelayFeel.Key by relay index)
-    //   First Light  alert 1 only (in an Uplink raid with splice responses: the lock at the drop owes the pulse and the tip): at wave 3's clear with relays needed, Dz33's line when the lines file has one, else a short toast and, once a
-    //                session, "TAB · NETSIGHT shows the relays"; the nearest relay's 8 s Netsight pulse runs the next time the map is open
+    //   First Light  alert 1 only (in an Uplink raid with splice responses: the lock at the drop owes the pulse): at wave 3's clear with relays needed, Dz33's line when the lines file has one, else a short toast
+    //                (kr0 report 082e1a91, 2026-12-07: no "TAB · NETSIGHT" tip: Dz33's line is enough); the nearest relay's 8 s Netsight pulse runs the next time the map is open
     //   2nd splice   GDD-D228, Uplink raid, alert 1: wave 3's nudge re-keyed: RelayNudge.SecondSpliceDelay (4 s) after the second splice with a
     //                relay still needed, Dz33's RelaysNearby line (else the toast) and the nearest relay's Netsight pulse at the next map open
     //   all early    every relay needed spliced before wave 4's clear: "UPLINK OPEN" at the clear (and the Krew's line when the file has one)
@@ -75,8 +75,10 @@ namespace Hardlight.Runtime.Feel
 
         /// First Light's fallback nudge at wave 3's clear (Dz33's comms line replaces it when the lines file has a RelaysNearby line).
         public static string NudgeText() => "UPLINK RELAYS LOCK THE TERMINAL · SPLICE THEM NOW";
-        /// The one-time tip under it, with the bound Netsight key.
-        public static string Tip(string netsightKey = "TAB") => netsightKey + " · NETSIGHT shows the relays";
+        // kr0 report 082e1a91 (2026-12-07): the "TAB · NETSIGHT shows the relays" tip is gone; Dz33's line carries it.
+
+        /// kr0 report 082e1a91: one message per fact. A beat's call-out card shows only when the Krew did not say the same thing (krewSaid false).
+        public static bool CallWithKrew(bool krewSaid) => !krewSaid;
 
         /// The locked beacon's tower segments: one per relay the lock asks for, lit one per splice.
         public static int Segments(int required) => Mathf.Max(0, required);
@@ -233,7 +235,7 @@ namespace Hardlight.Runtime.Feel
         }
 
         /// GDD-D209: an Uplink raid lights its terminal locked at the drop and has no wave 3 to clear, so at alert 1 the lock at the drop owes the
-        /// nearest relay's Netsight pulse and the one-time Netsight tip instead (true: show the tip); once a raid, and never after the wave-3 nudge.
+        /// nearest relay's Netsight pulse instead (true: owed); once a raid, and never after the wave-3 nudge.
         public bool OnDropLock(int alert, int needed)
         {
             if (nudged || alert != 1 || needed <= 0) return false;
@@ -309,7 +311,6 @@ namespace Hardlight.Runtime.Feel
 
         static readonly Color Gunmetal = HlPalette.Hex("3b4048"), Dark = HlPalette.Hex("24262c");
         static readonly Color Cyan = Hardlight.InkKit.Ink.Cyan;
-        static bool tipShown;                                   // the Netsight tip shows once a session
 
         HlRunner runner; HlFeel feel;
         Raid seen;
@@ -358,10 +359,8 @@ namespace Hardlight.Runtime.Feel
                 var beat = nudge.OnLit(raid.RelaysPlaced, raid.RelaysNeeded);
                 if (beat == RelayBeat.Locked)
                 {
-                    Call(RelayFeel.LockCall(raid.RelaysSpliced, raid.RelaysRequired), RelayFeel.LockedBeacon, RelayFeel.LockLife);
-                    Say(CommsBeat.RelaysLocked);
-                    if (UplinkStageFeel.WaveFree(raid) && nudge.OnDropLock(raid.Spec.Alert, raid.RelaysNeeded) && !tipShown)   // GDD-D209, D228: no wave 3 to nudge at
-                    { tipShown = true; Tip(RelayFeel.Tip(KeyMap.KeyLabel(KeyMap.Current.Get(Act.Netsight)).ToUpperInvariant())); }
+                    if (RelayFeel.CallWithKrew(Say(CommsBeat.RelaysLocked))) Call(RelayFeel.LockCall(raid.RelaysSpliced, raid.RelaysRequired), RelayFeel.LockedBeacon, RelayFeel.LockLife);   // kr0 report 082e1a91: Dz33's line, or the card
+                    if (UplinkStageFeel.WaveFree(raid)) nudge.OnDropLock(raid.Spec.Alert, raid.RelaysNeeded);   // GDD-D209, D228: no wave 3 to nudge at; owes the pulse
                 }
                 else if (beat == RelayBeat.Open) ShowOpen(raid);
             }
@@ -704,18 +703,17 @@ namespace Hardlight.Runtime.Feel
         void ShowOpen(Raid raid)
         {
             OpenCalls++;
-            Call(RelayFeel.Open, Cyan, RelayFeel.OpenLife);
             var comms = runner != null && runner.Hud != null ? runner.Hud.Comms : null;
-            if (!ResponseFeel.OpenSaid(comms != null ? comms.Queue.Current : CommsBeat.None, comms != null ? comms.Queue.Waiting : CommsBeat.None))
-                Say(CommsBeat.UplinkOpen);   // GF-10: the splice's own bark already said the Uplink is open (ResponseOpen); one line, not two
+            bool said = ResponseFeel.OpenSaid(comms != null ? comms.Queue.Current : CommsBeat.None, comms != null ? comms.Queue.Waiting : CommsBeat.None)   // GF-10: the splice's own bark already said it (ResponseOpen)
+                        || Say(CommsBeat.UplinkOpen);
+            if (RelayFeel.CallWithKrew(said)) Call(RelayFeel.Open, Cyan, RelayFeel.OpenLife);   // kr0 report 082e1a91: one message per fact
             if (feel != null) feel.Audio.Play(Sfx.BeaconUp, 0.55f, 1.1f, null);
         }
 
         void ShowNudge()
         {
             NudgesShown++;
-            if (!Say(CommsBeat.RelaysNearby)) { Call(RelayFeel.NudgeText(), Cyan, RelayFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }
-            if (!tipShown) { tipShown = true; Tip(RelayFeel.Tip(KeyMap.KeyLabel(KeyMap.Current.Get(Act.Netsight)).ToUpperInvariant())); }
+            if (!Say(CommsBeat.RelaysNearby)) { Call(RelayFeel.NudgeText(), Cyan, RelayFeel.NudgeLife); UiSfx.Play(Sfx.TipChime, 0.35f, 1f); }   // kr0 report 082e1a91: no TAB tip under it
         }
 
         // The Krew's line for a beat when the lines file has words for it (true: said).
@@ -723,8 +721,7 @@ namespace Hardlight.Runtime.Feel
         {
             var comms = runner != null && runner.Hud != null ? runner.Hud.Comms : null;
             if (comms == null || comms.Queue.Lines(b) == null) return false;
-            comms.Queue.Push(b, FeelSettings.Reduced);
-            return true;
+            return comms.Queue.Push(b, FeelSettings.Reduced);
         }
 
         // ---- helpers

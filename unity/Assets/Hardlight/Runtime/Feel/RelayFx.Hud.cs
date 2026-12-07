@@ -9,7 +9,7 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Feel
 {
     // RelayFx's HUD half (GDD-D167): the splice prompt over a notched ring round the crosshair; the call-out card (paper, ink words, a colour tab;
-    // y +180, clear of the Uplink strip, or y +112 under the vault's card when that one is up); the one-time Netsight tip under it; and the relay markers
+    // y +180, clear of the Uplink strip, or y +112 under the vault's card when that one is up); and the relay markers (kr0 report 082e1a91: the Netsight tip is gone)
     // (the lock's objective is HlHud's own Uplink strip, ExtractHud.Locked): the next relay always while
     // locked, every relay still needed for 3 s after E at the locked terminal (a slow ring), at the screen edge with an arrow and metres when
     // off screen. Strings are rebuilt only when what they say changes; the pools are fixed. Views only.
@@ -21,9 +21,9 @@ namespace Hardlight.Runtime.Feel
         public const float EdgeX = 110f, EdgeBottom = 200f, EdgeTop = 350f;
         public static readonly Vector2 CallAt = new Vector2(0f, 180f), CallUnder = new Vector2(0f, 112f);   // clear of the Uplink strip's bottom edge (y +214)
 
-        Canvas canvas; RectTransform canvasRt, prompt, call, tip; Image ring, track, callTab; Text promptText, callText, tipText; CanvasGroup callGroup, tipGroup;
+        Canvas canvas; RectTransform canvasRt, prompt, call; Image ring, track, callTab; Text promptText, callText; CanvasGroup callGroup;
         readonly Image[] notches = new Image[RelayFeel.NotchCount];
-        float callAge = -1f, callLife, tipAge = -1f, pulseStart = -99f;
+        float callAge = -1f, callLife, pulseStart = -99f;
         Key promptKey = Key.None; int promptPct = -1; bool promptHeld, promptDim; float promptPopAt; CanvasGroup promptGroup;
         readonly Marker[] markers = new Marker[RelayFeel.MaxMarkers];
         VaultFx vaultFx; bool vaultLooked;
@@ -34,7 +34,6 @@ namespace Hardlight.Runtime.Feel
         public float PromptAlpha => promptGroup != null && prompt.gameObject.activeSelf ? promptGroup.alpha : 0f;
         public float RingFill => ring != null && prompt.gameObject.activeSelf ? ring.fillAmount : -1f;
         public string CallShown => call != null && call.gameObject.activeSelf ? callText.text : null;
-        public string TipShown => tip != null && tip.gameObject.activeSelf ? tipText.text : null;
         public int MarkersShown { get { int n = 0; for (int i = 0; i < markers.Length; i++) if (markers[i] != null && markers[i].Rt.gameObject.activeSelf) n++; return n; } }
         public bool PulseLive(float now) => now - pulseStart >= 0f && now - pulseStart < RelayFeel.PressPulse;
 
@@ -68,22 +67,17 @@ namespace Hardlight.Runtime.Feel
             callText = HlUi.Label(call, "", 30, HlUi.Ink0, new Vector2(8, 0), new Vector2(VaultFeel.CallW - 40, 54), TextAnchor.MiddleCenter, true, 0f);
             callText.horizontalOverflow = HorizontalWrapMode.Overflow;
             call.gameObject.SetActive(false);
-            var tb = HlUi.Img(canvas.transform, "RelayTip", HlUi.Panel, HlUi.Paper, CallAt + new Vector2(0, -52), new Vector2(420, 40), new Vector2(0.5f, 0.5f));
-            tip = tb.rectTransform; tipGroup = tb.gameObject.AddComponent<CanvasGroup>(); tipGroup.blocksRaycasts = false;
-            tipText = HlUi.Label(tip, "", 24, HlUi.Ink0, Vector2.zero, new Vector2(400, 36), TextAnchor.MiddleCenter, false, 0f);
-            tipText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            tip.gameObject.SetActive(false);
         }
 
         void ClearHud()
         {
-            callAge = -1f; tipAge = -1f; pulseStart = -99f;
+            callAge = -1f; pulseStart = -99f;
             if (call != null) call.gameObject.SetActive(false);
-            if (tip != null) tip.gameObject.SetActive(false);
             for (int i = 0; i < markers.Length; i++) if (markers[i] != null) markers[i].Rt.gameObject.SetActive(false);
         }
 
-        // The prompt over the crosshair and the notched ring (Relay.Hold: the kept progress, live while anyone holds it).
+        // The prompt and the notched ring (Relay.Hold: the kept progress, live while anyone holds it) on the relay's splice box, projected to the
+        // screen and kept on it (QA U2, 2026-12-06: the HOLD E sat at the reticle, off the thing it works; ExtractHud.PromptAt, as the terminal's).
         // GDD-D207 (4): dim = outside the reach but within 2x it: the ring alone (the kept progress as a part ring), no words, at DimAlpha;
         // alpha = brighter in front of the camera (InteractFeel.PromptAlphaAt).
         void ShowPrompt(int ri, Relay r, bool dim, float alpha)
@@ -94,6 +88,8 @@ namespace Hardlight.Runtime.Feel
             if (!prompt.gameObject.activeSelf || (promptDim && !dim)) { prompt.gameObject.SetActive(true); promptPopAt = Time.unscaledTime; }
             promptDim = dim;
             promptGroup.alpha = dim ? InteractFeel.DimAlpha : alpha;
+            var cam = runner != null ? runner.Cam : null;
+            prompt.anchoredPosition = cam != null ? ExtractHud.PromptAt(cam.WorldToViewportPoint(new Vector3(r.X, r.BoxY, r.Z)), canvasRt.rect.size) : Vector2.zero;
             if (promptText.gameObject.activeSelf == dim) promptText.gameObject.SetActive(!dim);
             var key = KeyMap.Current.Get(Act.Use);
             bool held = r.HoldBy >= 0;
@@ -117,17 +113,9 @@ namespace Hardlight.Runtime.Feel
             call.gameObject.SetActive(true);
         }
 
-        void Tip(string text)
-        {
-            BuildHud();
-            tipText.text = text; tipAge = 0f; tipGroup.alpha = 0f;
-            tip.sizeDelta = new Vector2(Mathf.Max(420f, tipText.preferredWidth + 40f), tip.sizeDelta.y);
-            tip.gameObject.SetActive(true);
-        }
-
         void PulseMarkers(float now) { pulseStart = now; }
 
-        /// The splice prompt is on screen: the call-out card and the tip stay invisible meanwhile (their lives run on).
+        /// The splice prompt is on screen: the call-out card stays invisible meanwhile (its life runs on).
         public bool PromptUp => prompt != null && prompt.gameObject.activeSelf && !promptDim;
 
         void TickHud(float dt, Raid raid, Mech m, float now)
@@ -143,24 +131,10 @@ namespace Hardlight.Runtime.Feel
                 call.anchoredPosition = vaultUp ? under : CallAt;
                 if (callAge >= callLife) { callAge = -1f; call.gameObject.SetActive(false); }
             }
-            if (tipAge >= 0f && tip != null)
-            {
-                tipAge += dt;
-                tipGroup.alpha = RelayFeel.CallAlphaOver(PromptUp, tipAge, RelayFeel.NudgeLife + 1f);
-                tipHome = (vaultUp ? under : CallAt) + new Vector2(0, -52);
-                if (tipAge >= RelayFeel.NudgeLife + 1f) { tipAge = -1f; tip.gameObject.SetActive(false); }
-            }
             var hud = runner != null ? runner.Hud : null;
             bool street = hud != null && hud.StreetShown && (runner.Game == null || runner.Game.Phase == Phase.Raid);
             bool locked = raid != null && m != null && street && RelayFeel.BeaconLocked(raid);
             Markers(raid, m, locked, now);
-            if (tipAge >= 0f && tip != null)
-            {   // QA U1: the tip steps off any marker (icon and its chip) that stands where it would be
-                avoid.Clear();
-                var cs = canvasRt.rect.size;
-                for (int i = 0; i < markers.Length; i++) if (markers[i] != null && markers[i].Rt.gameObject.activeSelf) avoid.Add(MarkerRect(markers[i].Rt.anchoredPosition));
-                tip.anchoredPosition = ClearTip(tipHome, tip.sizeDelta, cs, avoid);
-            }
         }
 
         static readonly List<Rect> keepPanels = new List<Rect>(8);
@@ -175,10 +149,9 @@ namespace Hardlight.Runtime.Feel
             return at + (moved.position - box.position);
         }
 
-        Vector2 tipHome; readonly List<Rect> avoid = new List<Rect>(4);
         /// A marker's footprint in canvas units (bottom-left origin) at its anchor: the 46 px icon over its 150 x 34 chip, 42 px below.
         public static Rect MarkerRect(Vector2 at) => new Rect(at.x - 75f, at.y - 42f - 17f, 150f, 42f + 17f + 23f);
-        /// The tip's centre (from the canvas centre) moved down, then up, in steps of its own height until it overlaps no rect in `avoid`; home when it already clears them.
+        /// A card's centre (from the canvas centre) moved down, then up, in steps of its own height until it overlaps no rect in `avoid`; home when it already clears them.
         public static Vector2 ClearTip(Vector2 home, Vector2 size, Vector2 canvas, List<Rect> avoid)
         {
             float step = size.y + 8f;
