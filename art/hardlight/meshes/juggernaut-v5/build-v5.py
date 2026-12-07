@@ -82,15 +82,18 @@ parent = {b.name: (b.parent.name if b.parent else None) for b in arm.data.bones}
 mine_before = set(bpy.data.objects)
 def bake(clipfile, clip, foreign=False):
     b_obj = set(bpy.data.objects); b_act = set(bpy.data.actions); b_mesh = set(bpy.data.meshes); b_mat = set(bpy.data.materials); b_img = set(bpy.data.images)
-    bpy.ops.import_scene.gltf(filepath=clipfile)
+    fbx = clipfile.lower().endswith('.fbx')
+    if fbx: bpy.ops.import_scene.fbx(filepath=clipfile)
+    else: bpy.ops.import_scene.gltf(filepath=clipfile)
     new = [o for o in bpy.data.objects if o not in b_obj]
     carm = [o for o in new if o.type == 'ARMATURE'][0]
-    pname = (lambda n: short(ns_name(n))) if foreign else short
-    bname = ns_name if foreign else (lambda n: n)
-    parts = {pname(o.name): o for o in new if o.type == 'MESH' and pname(o.name) in rest_world}
+    pname = (lambda n: short(ns_name(n))) if (foreign and not fbx) else short
+    bname = ns_name if (foreign and not fbx) else (lambda n: n)
+    parts = {pname(o.name): o for o in new if o.type == 'MESH' and pname(o.name) in rest_world and not (fbx and pname(o.name) in FOLLOW)}
     act0 = [a for a in bpy.data.actions if a not in b_act][0]
     f0, f1 = int(round(act0.frame_range[0])), int(round(act0.frame_range[1]))
     frames = list(range(f0, f1 + 1))
+    if fbx and LOOP.get(clip): frames.append(f0)   # a loop: close it on its first frame (the FBX holds its last key past the end)
     data = {n: [] for n in rest}   # bone -> list of basis matrices
     sc = bpy.context.scene
     for f in frames:
@@ -99,11 +102,18 @@ def bake(clipfile, clip, foreign=False):
         for pb in carm.pose.bones:
             n = bname(pb.name)
             if n not in rest: continue
-            if foreign:   # its bind differs on 20 joints: keep the skin transform (pose @ bind^-1), put it on our bind
+            if fbx:   # an FBX (cm, its own bone orientations): the world skin transform (pose x bind^-1) on our bind
+                W = carm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ carm.matrix_world.inverted()
+                target[n] = AWi @ W @ AW @ rest[n]
+            elif foreign:   # its bind differs on 20 joints: keep the skin transform (pose @ bind^-1), put it on our bind
                 target[n] = AWi @ carm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ rest[n]
             else: target[n] = AWi @ carm.matrix_world @ pb.matrix
         for n, o in parts.items():
             bn = 'PART_' + n
+            if fbx:
+                M = o.matrix_world; Rw = rest_world[n]
+                M = Matrix.LocRotScale(M.to_translation(), M.to_quaternion(), None); Rw = Matrix.LocRotScale(Rw.to_translation(), Rw.to_quaternion(), None)
+                target[bn] = AWi @ M @ Rw.inverted() @ AW @ rest[bn]; continue
             target[bn] = AWi @ o.matrix_world @ rest_world[n].inverted() @ AW @ rest[bn]
         for n, f_ in FOLLOW.items():
             if n in rest_world and n not in parts and f_ in parts:
@@ -144,8 +154,12 @@ for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
 acts = []
 for f in sorted(glob.glob(os.path.join(src, 'clips', 'Juggernaut_V3_*_Maya.glb'))):
     acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')]))
+LOOP = {}
 for f in extra:
-    acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')], foreign=True))
+    if '=' in f:
+        name, f = f.split('=', 1); LOOP[name] = name.endswith('Loop') or name.startswith('Run')
+        acts.append(bake(f, name, foreign=True))
+    else: acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')], foreign=True))
 # Gallop: ours, generated (the modeler delivered none; kr0 report e726febb): measured on the modeler's own clips, not the Idle (its own bind)
 import importlib.util
 _spec = importlib.util.spec_from_file_location('gallop_v5', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gallop-v5.py'))

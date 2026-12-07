@@ -46,6 +46,10 @@ The block's shield is **ours, built in code** (`unity/Assets/Hardlight/Runtime/E
 
 Captures: `captures/shield-block.mp4` (13.4 s, 1280x720, 30 fps, H.264, no audio: idle, the tell at a third speed, the hold orbiting to the side, the drop with the weak point and WEAK POINT!, a ricochet block with three reflected sprays, its drop) and `captures/shield-block-contact.jpg`; stills `captures/shield-*.jpg`, `captures/weak-point-open-front.jpg`, `weak-point-open-back.jpg`. Made by the PlayMode harness `Tests/PlayMode/JuggernautShieldCapture.cs` (env `SHIELD_OUT`; `npm run utest -- --class JuggernautShieldCapture --playmode`), stitched with ffmpeg.
 
+## Run16 and SumoBlock (delivery 2026-12-07, assessed, not in the GLB yet)
+
+`Juggernaut_New_Run_And_SumoBlock_Shield_Delivery.zip` (kr0 2026-12-07): two Maya FBX clips on this rig (all 78 bones by name; the block adds `CoreShield_JNT`, `L/R_HandPlasma_JNT` and a plasma dome, rim, flash and palm balls as translucent cyan meshes). Review: https://claude.ai/artifact/PBUxWr7scXbwzkgaghqdbQ. `build-v5.py` now bakes an FBX clip given as `Name=path.fbx` after the out dir (world skin transform onto our bind, parts by world location and rotation, hip balls ride the thighs, a `Run*` name closes the loop on its first frame); checked against the FBX at four frames. Not built into `juggernaut-v5.glb` until kr0 calls the dome colour, the charge clip and the go to wire them behind `jug` flags. The dome is not baked (our shader and sim-driven timing per the review); the palm balls never scale up in the FBX.
+
 ## Gaps (still to ask the modeler)
 
 - ~~Idle~~: delivered 2026-12-04 (`Robot_V5_clips_GLB.zip`), in game since 2026-12-05.
