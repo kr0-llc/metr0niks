@@ -1,0 +1,7 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-07 14:20:58 · up 967 s
+# this run's log
+[14:04:52] [Hardlight.Net] build dev protocol 144 math 8836efa01e90e6a8
+[14:04:54] [Warning] Importer(NativeFormatImporter) generated inconsistent result for asset(guid:d26bac82c92c09672a4d006dc4dd60c0) "Assets/_HlFlatKitTemp/HlOutlineSettings.asset"
+[14:06:18] [Warning] Importer(NativeFormatImporter) generated inconsistent result for asset(guid:d26bac82c92c09672a4d006dc4dd60c0) "Assets/_HlFlatKitTemp/HlOutlineSettings.asset"
+[14:07:24] HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 46 ms
+[14:15:03] Hardlight: Extracted on wave 3 at 248 s; first contact 21.0 s, longest gap with no enemy in view 21.0 s
