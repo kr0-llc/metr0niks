@@ -54,11 +54,14 @@ screen while the district builds. It has not crashed. Just wait.
                     release as the ring closes. On the ring = Perfect, x2
   Shift ........... dash          Space ..... jump-jet
   E (hold) ........ splice a relay, breach a vault, hack the Uplink
-  Tab ............. Netsight map; 1-3 cast powers at the map cursor
-  R ............... Trace: shows enemies hidden behind cover
+  Tab ............. Netsight vision on/off: the mouse looks around,
+                    1-3 pick a power, click to cast it
+  M ............... Netsight map
+  R ............... Trace: shows enemies, cameras and vaults near you
   Q ............... shoulder part, if fitted
-  Enter ........... extract when the zone is charged
-  T ............... switch camera view (Shoulder is the default)
+  E (hold) ........ at the Uplink after the boss falls: extract
+  T ............... switch camera view (Chase is the default)
+  F2 .............. send kr0 a bug report or a note
   Esc ............. pause / settings      H ..... hide tips
 Change any key in SETTINGS.
 
@@ -79,9 +82,9 @@ Change any key in SETTINGS.
 ---------------------------
   Stutter: SETTINGS > DISPLAY: VSync on, Render scale 75% or 50%.
            FPS monitor shows frame times.
-  Bug: SETTINGS > DIAGNOSTICS > REPORT A BUG. Type what happened and
-       press Save. The game writes a zip and opens its folder.
-       Send that zip to kr0. Nothing is uploaded on its own.
+  Bug or idea: press F2 (or SETTINGS > DISPLAY > REPORT A BUG), type
+       what happened and send it. It reaches kr0 with a screenshot
+       and the game's log. Nothing is sent unless you press send.
   Logs (Player.log):
     Windows  %USERPROFILE%\AppData\LocalLow\kr0\Metr0niks\
     Linux    ~/.config/unity3d/kr0/Metr0niks/
