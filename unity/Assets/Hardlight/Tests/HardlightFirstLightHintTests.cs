@@ -54,7 +54,7 @@ namespace Hardlight.Tests
         [Test] public void SpookyJsTickLine_RidesTheFirstTicks_Wave3InALiberation()
         {
             var r = new Raid(RaidSpec.FirstLightTraining(), 77, 1); r.Dev.God = true; r.Dev.Freeze = true;
-            var p = new CommsPicker { Raid = r };
+            var p = new CommsPicker { Raid = r }.FreshDevice();
             var inp = new PilotInput[1];
             r.DevLibJump(2);
             var said = new List<CommsBeat>();

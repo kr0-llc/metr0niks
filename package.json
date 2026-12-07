@@ -50,6 +50,7 @@
     "desk:test": "node tools/desk/test.mjs",
     "feedback:pending": "node tools/desk/pending.mjs",
     "feedback:fixed": "node tools/desk/fixed.mjs",
-    "services:build": "node tools/services/build.mjs"
+    "services:build": "node tools/services/build.mjs",
+    "desk:calls": "node tools/review/calls.mjs"
   }
 }

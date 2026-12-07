@@ -121,8 +121,8 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.DashDenied: case HlEv.JetDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.35f, Pitch = e.Type == HlEv.JetDenied ? 1.2f : 0.9f, Gap = 0.2f };
                 case HlEv.HeavyDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 1f, Gap = 0.2f };
                 case HlEv.Combo: return new Cue { Sound = Sfx.Combo, Volume = 0.5f, Pitch = 1f + 0.12f * (e.B - 2) };
-                case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.6f, Pitch = 1f, Burst = Burst.Steam, Count = 14 };
-                case HlEv.Cooled: return new Cue { Sound = Sfx.Cooled, Volume = 0.35f, Pitch = 1f };
+                case HlEv.Overheat: return new Cue { Sound = Sfx.Overheat, Volume = 0.75f, Pitch = 0.9f, Burst = Burst.Steam, Count = 30, Trauma = 0.16f, Punch = 2.5f };   // kr0 report 8adc17c1: the lock kicks the lens and blows a big vent (OverheatFeel keeps it venting)
+                case HlEv.Cooled: return new Cue { Sound = Sfx.Cooled, Volume = 0.45f, Pitch = 1.1f, Burst = Burst.Steam, Count = 6 };   // kr0 report 8adc17c1: a last breath of steam as the guns unlock
                 // B = 1 is the air dash (kr0 2026-11-02): a higher, hissing jet flare instead of the ground dash thud, a bigger lens kick, a plume instead of dust
                 case HlEv.Dash:
                     return e.B == 1 ? new Cue { Sound = Sfx.AirDash, Volume = 0.6f, Pitch = 1.25f, Burst = Burst.Jet, Count = 18, Trauma = 0.06f, Punch = 4.5f }

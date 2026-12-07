@@ -109,6 +109,18 @@ namespace Hardlight.Tests
             Assert.IsFalse(map.PressEnter()); Assert.IsFalse(map.PressDigit(1)); Assert.AreEqual(MapPhase.Orbit, map.Phase); Assert.IsFalse(map.Busy);
         }
 
+        // kr0 report 85692b23 (2026-12-07): the transmission showed over the orbit card; the cards hide until it is gone
+        [Test] public void ATransmission_HidesTheMapCards_UntilItIsGone()
+        {
+            Open(Fresh()); map.Tick(0.016f);
+            Assert.IsTrue(map.OrbitCardRect.gameObject.activeInHierarchy, "the orbit card before");
+            g.Transmission.Say(KrewSpeaker.Dao, "yo"); map.Tick(0.016f);
+            Assert.IsTrue(map.Talking);
+            Assert.IsFalse(map.OrbitCardRect.gameObject.activeInHierarchy, "the transmission shows alone");
+            g.Transmission.Skip(); map.Tick(0.016f);
+            Assert.IsTrue(map.OrbitCardRect.gameObject.activeInHierarchy, "the card is back");
+        }
+
         [Test] public void Enter_WithTheCreditsUp_DoesNothingOnTheMap()
         {
             Open(WithDone(1)); CreditsScreen.Roll(g);

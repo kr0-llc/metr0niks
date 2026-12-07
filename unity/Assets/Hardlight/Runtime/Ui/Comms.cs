@@ -331,7 +331,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.Activated: return Once(CommsBeat.Activated);
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
-                case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Once(CommsBeat.Overheat) : CommsBeat.None;
+                case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Onboard(CommsBeat.Overheat) : CommsBeat.None;   // kr0 report 8adc17c1: first time on the device, then now and then
                 case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
                 case HlEv.Overclock:   // GDD-D189: once per device, kept with the seen tips (the tips reset plays it again)
                     if (!(LocalIdx < 0 || e.A == LocalIdx) || TipSettings.Seen(OverclockSeenId)) return CommsBeat.None;
@@ -346,12 +346,11 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.CrackdownTier: return e.A == 1 ? Once(CommsBeat.CrackdownRising) : e.A == 3 ? Once(CommsBeat.CrackdownHigh) : e.A == 5 ? Once(CommsBeat.CrackdownMax) : CommsBeat.None;   // GDD-D137
                 case HlEv.TickLatched:   // GDD-D171: the first is the dash call; kr0 2026-12-01 (44dfcb32): a pilot ticks keep catching hears it again
                     if (!(LocalIdx < 0 || e.B == LocalIdx)) return CommsBeat.None;
-                    if (!Said(CommsBeat.TickLatched)) return Once(CommsBeat.TickLatched);
-                    return CommsBeat.None;   // kr0 2026-12-02: Spooky's tick warning plays once only
+                    return Onboard(CommsBeat.TickLatched);   // kr0 2026-12-02: once a raid at most; kr0 report fa251ad2: first time on the device, then now and then
                 case HlEv.EnemyLanded:   // kr0 2026-12-02: an Uplink raid's boss fight (First Light and the other kinds have none) has this one line
                     return e.B == (int)EnemyKind.Boss && Raid != null && Raid.Spec != null && Raid.Spec.Kind == RaidKind.Uplink && Raid.Responses ? Once(CommsBeat.BossFocus) : CommsBeat.None;
                 case HlEv.EnemySpawn:
-                    if (e.B == (int)EnemyKind.Tick) return Once(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks
+                    if (e.B == (int)EnemyKind.Tick) return Onboard(CommsBeat.TicksInbound);   // GDD-D171: wave 2 opens with ticks; kr0 report fa251ad2: first time on the device, then now and then
                     return CommsBeat.None;   // kr0 2026-12-03: Dao's Elite line is gone from every mission (the Elite's toast and tip say it)
                 default: return CommsBeat.None;
             }
@@ -406,6 +405,27 @@ namespace Hardlight.Runtime.Ui
 
         const string OverclockSeenId = "overclock-first";
         CommsBeat Once(CommsBeat b) { if (Said(b)) return CommsBeat.None; said |= 1L << (int)b; return b; }
+
+        /// kr0 reports fa251ad2 and 8adc17c1 (2026-12-07): Spooky J's tick and overheat lines are onboarding. The first time on this device
+        /// (the tips' seen set: "Reset tips" brings it back) the line is said; after that only in about one raid in RareOdds (picked from the
+        /// raid seed, so a replay and the co-op partner agree), and never twice in a raid.
+        public const int RareOdds = 4;
+        /// The device's memory of the onboarding lines (the tips' seen set in PlayerPrefs); tests swap in their own.
+        public Func<string, bool> SeenOnDevice = TipSettings.Seen;
+        public Action<string> MarkOnDevice = TipSettings.MarkSeen;
+        /// A device that has learned nothing yet (tests, and a capture that must hear the onboarding lines): its own memory, not PlayerPrefs.
+        public CommsPicker FreshDevice() { var seen = new HashSet<string>(); SeenOnDevice = seen.Contains; MarkOnDevice = id => seen.Add(id); return this; }
+        public static string OnboardId(CommsBeat b) => "krew-" + b.ToString().ToLowerInvariant();
+        CommsBeat Onboard(CommsBeat b)
+        {
+            if (Said(b)) return CommsBeat.None;
+            said |= 1L << (int)b;   // one try a raid, said or not
+            var id = OnboardId(b);
+            if (!SeenOnDevice(id)) { MarkOnDevice(id); return b; }
+            return Rare(Raid != null ? Raid.Seed : 0, b) ? b : CommsBeat.None;
+        }
+        /// The raids in which a learned line comes back: about one in RareOdds, from the raid seed and the beat.
+        public static bool Rare(int seed, CommsBeat b) => KrewLines.Pick(seed, b, RareOdds) == 0;
         public void Clear() { said = 0; vaultReminds = 0; vaultRemindTick = -1; }
 
         /// kr0 2026-12-01 (4cb4305d): "remind users to get vaults if they haven't in a while or are hurt". Due while a vault can still be breached,
@@ -632,9 +652,15 @@ namespace Hardlight.Runtime.Ui
             return b;
         }
 
-        /// Seconds from the boss's touch-down to Spooky J's line: the name banner first (BossBanner.Seconds), then a beat of quiet.
-        public const float BossFocusDelay = 3f;
+        /// Seconds from the boss's touch-down to Spooky J's line: the name banner first (BossBanner.Seconds), then 20 s of the fight
+        /// (kr0 report 315d3307: "the boss header is an epic event ... like 20s after the boss banner goes away").
+        public const float BossFocusAfterBanner = 20f;
+        public const float BossFocusDelay = BossBanner.Seconds + BossFocusAfterBanner;
         float focusIn = -1f;
+
+        /// kr0 report 315d3307: no line while the boss's name banner is up (the HUD sets it for the banner and BossBanner.CommsQuietAfter
+        /// past it). The card hides and its lines wait; a line cut by the banner carries on where it was once the banner is gone.
+        public bool Hush;
         /// Tests: seconds left before the boss line is pushed (negative: none waiting).
         public float BossFocusIn => focusIn;
 
@@ -654,6 +680,12 @@ namespace Hardlight.Runtime.Ui
             Watched = w != CommsBeat.None && Queue.Lines(w) != null ? w : CommsBeat.None;
             Queue.Push(w, reduced);
             if (focusIn >= 0f && (focusIn -= dt) < 0f) { focusIn = -1f; Queue.Push(CommsBeat.BossFocus, reduced); }
+            if (Hush)
+            {
+                if (root.gameObject.activeSelf) root.gameObject.SetActive(false);
+                quietFor += dt;
+                return false;
+            }
             Queue.Step(dt, reduced);
             var now = Queue.Current;
             if (now != CommsBeat.None) extOn = false;                 // a beat cuts a race line short

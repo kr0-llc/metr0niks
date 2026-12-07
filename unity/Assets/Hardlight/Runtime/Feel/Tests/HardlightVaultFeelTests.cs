@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
@@ -270,7 +271,11 @@ namespace Hardlight.Tests
 
         static Raid Quiet() { var r = Undercity(); r.ClearEnemies(); r.Queue.Clear(); return r; }
         static void Put(Mech m, float x, float z) { m.X = x; m.Z = z; }
-        static VaultBeats Beats(Raid r) { var b = new VaultBeats(); b.Clear(r); return b; }
+        static VaultBeats Beats(Raid r, HashSet<string> device = null)
+        {
+            var seen = device ?? new HashSet<string>();   // a fresh device: the onboarding lines are owed (never the Editor's own PlayerPrefs)
+            var b = new VaultBeats { SeenOnDevice = seen.Contains, MarkOnDevice = id => seen.Add(id) }; b.Clear(r); return b;
+        }
 
         [Test]
         public void VaultNearby_IsSaidOnce_WhenAShutVaultComesWithin60m()
@@ -321,6 +326,23 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true), "the vault first");
             Assert.AreEqual(CommsBeat.VaultCameras, b.Step(r, m, true), "then its cameras");
             Assert.AreEqual(CommsBeat.None, b.Step(r, m, true), "once for this vault");
+        }
+
+        // kr0 report fa251ad2 (2026-12-07): "don't have to tell the player every time, it's an onboarding type of thing"
+        [Test]
+        public void VaultCameras_IsOnboarding_SaidOnceOnTheDevice()
+        {
+            var device = new HashSet<string>();
+            var r = Quiet(); var m = r.Mechs[0]; var v = r.Vaults[1];
+            var c = r.Cameras[v.Cams[0]];
+            Put(m, c.X + 1f, c.Z);
+            var b = Beats(r, device);
+            Assert.AreEqual(CommsBeat.VaultNearby, b.Step(r, m, true));
+            Assert.AreEqual(CommsBeat.VaultCameras, b.Step(r, m, true), "the first time on this device");
+            Assert.IsTrue(device.Contains(VaultBeats.CamerasSeenId), "kept with the seen tips");
+            var again = Beats(r, device);
+            Assert.AreEqual(CommsBeat.VaultNearby, again.Step(r, m, true), "the vault is still named");
+            for (int i = 0; i < 5; i++) Assert.AreEqual(CommsBeat.None, again.Step(r, m, true), "the camera line is not said again");
         }
 
         [Test]
