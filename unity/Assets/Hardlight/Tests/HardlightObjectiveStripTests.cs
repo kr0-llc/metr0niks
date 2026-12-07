@@ -275,6 +275,11 @@ namespace Hardlight.Tests
         [Test]
         public void UnderTheBossBar_TheBoxHoldsTheZoneBar()   // M3; GDD-D272: the zone bar moved into the OBJECTIVES box
         {
+            Raid.QuietUplinkEnd = false;   // review M1: the zone row lives only without GDD-D265's quiet ending
+            try { UnderTheBossBar_ZoneBar(); } finally { Raid.QuietUplinkEnd = true; }
+        }
+        void UnderTheBossBar_ZoneBar()
+        {
             var r = Uplink(); r.Phase = ExtractPhase.Boss; r.Charge = 0.4f;
             var m = r.Mechs[0];
             r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = m.X, Z = m.Z + 40, R = 4, H = 12 });

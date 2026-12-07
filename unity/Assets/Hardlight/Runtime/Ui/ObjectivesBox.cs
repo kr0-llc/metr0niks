@@ -33,18 +33,26 @@ namespace Hardlight.Runtime.Ui
             GetClear = "GET CLEAR";
         // the mini stamps (the juicer's ObjectivesBoxFeel shows StampWord on the row as it turns Done)
         public const string Spliced = "SPLICED", Hacked = "HACKED", Held = "HELD", Broken = "BROKEN", Cleared = "CLEARED", Secured = "SECURED", Delivered = "DELIVERED",
-            Planted = "PLANTED", DoneWord = "DONE";
+            Planted = "PLANTED", DoneWord = "DONE", Down = "DOWN", StopDisarm = "STOP THE DISARM";
         public const int TutCamsMax = 6;
 
         static readonly string[] folds = new string[16];
         /// <summary>"n DONE", cached (no string per frame).</summary>
         public static string FoldText(int n) { n = Mathf.Clamp(n, 0, folds.Length - 1); return folds[n] ??= n + " " + DoneWord; }
+        static readonly string[] extracting = new string[10];
+        /// <summary>GDD-D265's shared countdown, "EXTRACTING n" (1 to 9), cached (review M1: ExtractHud.ExtractingText builds a string per call).</summary>
+        public static string ExtractingLine(Raid r)
+        {
+            int n = Mathf.Clamp(Mathf.CeilToInt(r.ExtractLingerLeft - 1e-3f), 1, extracting.Length - 1);
+            return extracting[n] ??= ExtractHud.Extracting + n;
+        }
 
         static StripReadout None => new StripReadout { Cams = -1 };
 
         static void Add(List<ObjectiveRow> into, RowKind kind, string text, StripReadout readout, string stamp = null, string sub = null)
         {
             if (string.IsNullOrEmpty(text)) return;
+            if (kind == RowKind.Done || kind == RowKind.Next || kind == RowKind.Fold) readout = None;   // review M4: a short row has no room for a readout
             into.Add(new ObjectiveRow { Kind = kind, Text = text, Readout = readout, StampWord = stamp, Sub = sub });
         }
         static void Add(List<ObjectiveRow> into, RowKind kind, string text, string stamp = null) => Add(into, kind, text, None, stamp);
@@ -62,9 +70,8 @@ namespace Hardlight.Runtime.Ui
                 case RaidKind.Convoy: Convoy(r, into, convoyProg); break;
                 case RaidKind.Strike: Strike(r, local, into); break;
             }
-            int folded = Fold(into, r.Spec.Kind == RaidKind.Uplink && r.Phase == ExtractPhase.Boss && !r.Choosing);
-            ReviveRow(r, local, into, names);
-            return folded;
+            ReviveRow(r, local, into, names);   // review M6: before the fold, so the 3-row cap counts it
+            return Fold(into, r.Spec.Kind == RaidKind.Uplink && (r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Secure) && !r.Choosing);
         }
 
         // ---- per kind
@@ -81,7 +88,8 @@ namespace Hardlight.Runtime.Ui
                     else
                     {
                         if (relays) Add(into, RowKind.Done, ObjectiveStrip.Splice, Spliced);
-                        Add(into, RowKind.Current, ObjectiveStrip.Hack, None, Hacked); Add(into, RowKind.Next, ObjectiveStrip.HoldZone);
+                        Add(into, RowKind.Current, ObjectiveStrip.Hack, None, Hacked);
+                        Add(into, RowKind.Next, r.QuietEnd ? ExtractHud.DropBossFor(r) : ObjectiveStrip.HoldZone);   // review M1: GDD-D265 has no zone
                     }
                     break;
                 case ExtractPhase.Charge:
@@ -93,10 +101,14 @@ namespace Hardlight.Runtime.Ui
                     if (relays) Add(into, RowKind.Done, ObjectiveStrip.Splice, Spliced);
                     Add(into, RowKind.Done, ObjectiveStrip.Hack, Hacked);
                     Add(into, RowKind.State, ExtractHud.DropBossFor(r));   // KILL THE JUGGERNAUT / KILL THE WARDEN
+                    if (r.QuietEnd) break;   // review M1: GDD-D265, no zone to stand in
                     Add(into, RowKind.Current, r.InsideCount() == 0 && !r.ChargedHold ? ObjectiveStrip.GetIn : ObjectiveStrip.HoldZone, ro, Held);   // the zone bar moved out of the boss bar
                     break;
-                case ExtractPhase.Secure:   // GDD-D265: the boss is down; the box says where (EXTRACT AT THE UPLINK, then EXTRACTING n), HOLD E stays on the terminal prompt
-                    Add(into, RowKind.Extract, ObjectiveStrip.Line(r) ?? ExtractHud.ExtractAt);
+                case ExtractPhase.Secure:   // GDD-D265 (review M1): the boss is down; the done rows fold, then EXTRACT over the pink hold bar, EXTRACTING n through the shared countdown
+                    if (relays) Add(into, RowKind.Done, ObjectiveStrip.Splice, Spliced);
+                    Add(into, RowKind.Done, ObjectiveStrip.Hack, Hacked);
+                    Add(into, RowKind.Done, ExtractHud.DropBossFor(r), Down);
+                    Add(into, RowKind.Extract, r.ExtractLingerAt >= 0 ? ExtractingLine(r) : Extract, ro);
                     break;
                 default:
                     if (r.RelaysShown) { Add(into, RowKind.Current, ObjectiveStrip.Splice, ro, Spliced); Add(into, RowKind.Next, ObjectiveStrip.Hack); }
@@ -178,7 +190,7 @@ namespace Hardlight.Runtime.Ui
             var stops = r.Level.Mission.Stops;
             float p = r.Delivered ? 1f : r.CurStop >= 0 && stops[r.CurStop].Kind == StopKind.Dock ? r.DockFill : Mathf.Max(0f, prog);
             var bar = new StripReadout { Kind = r.CurStop >= 0 || r.Delivered ? ReadoutKind.Bar : ReadoutKind.None, Part = Mathf.Clamp01(p), Cams = -1, Paused = r.StopWhy == 3 && !r.Truck.Rolling };
-            string title = MissionHudText.Title(r);
+            string title = r.CurStop >= 0 && !r.Delivered && !r.LastLoadOn ? StopName(r, r.CurStop) : MissionHudText.Title(r);   // review M3: the cached stop name, not a new string a frame
             Add(into, r.Delivered ? RowKind.Extract : RowKind.Current, title, bar, Delivered, r.Delivered ? null : MissionHudText.Chip(r));
             if (r.Delivered) return;
             float share = r.Truck.MaxArmor > 0f ? Mathf.Clamp01(r.Truck.Armor / r.Truck.MaxArmor) : 0f;
@@ -209,6 +221,7 @@ namespace Hardlight.Runtime.Ui
                 Add(into, RowKind.Extract, StrikeLine(r, m), new StripReadout { Kind = m != null && r.PickupShare(m.Idx) > 0f ? ReadoutKind.Bar : ReadoutKind.None, Part = m != null ? r.PickupShare(m.Idx) : 0f, Pink = true, Cams = -1 });
                 return;
             }
+            foreach (var s in r.Strikes) if (s.State == StrikeSite.Planted && s.Disarm > 0f) { Add(into, RowKind.State, StopDisarm); break; }   // review S1: a site being disarmed
             Add(into, RowKind.Current, StrikeLine(r, m), pips, Planted);
             Add(into, RowKind.Next, GetToPickup);
         }

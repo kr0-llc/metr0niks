@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Hardlight.Gen;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
@@ -25,6 +26,13 @@ namespace Hardlight.Tests
             return r;
         }
         static Raid FirstLightWaves() { var r = new Raid(RaidSpec.FirstLightMission(1), 77, 1); r.Dev.God = true; r.Step(new PilotInput[1]); r.Events.Clear(); r.DevFlClearHunt(); r.Events.Clear(); return r; }
+        static Raid Convoy() { var r = new Raid(RaidSpec.Convoy(2), 4, 1, true, 4); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f; r.Step(null); r.Events.Clear(); return r; }
+        static Raid ConvoyAtStop() { var r = Convoy(); r.DevConvoyTo(2); r.Events.Clear(); return r; }
+        static Raid Strike()
+        {
+            var spec = RaidSpec.Uplink(2).With(x => { x.Kind = RaidKind.Strike; x.Profile = ProfileId.FoundryBelt; x.Rule = RaidRule.FurnaceDraft; });
+            var r = new Raid(spec, 77, 1, true, 4); foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f; r.Step(null); r.Events.Clear(); return r;
+        }
         static void Run(Raid r, float s) { var inp = new PilotInput[r.Mechs.Count]; for (int t = 0; t < (int)(s * 60); t++) { r.Step(inp); r.Events.Clear(); } }
 
         static List<ObjectiveRow> Rows(Raid r, string[] names = null) { var l = new List<ObjectiveRow>(); ObjectiveRows.Build(r, r.Mechs[0], l, -1f, names); return l; }
@@ -48,12 +56,17 @@ namespace Hardlight.Tests
         [Test]
         public void AnUplink_InTheCharge_StrikesTheHack_AndHoldsTheZoneWithItsBar()
         {
-            var r = Uplink(); r.Phase = ExtractPhase.Charge; r.Charge = 0.3f;
-            var rows = Rows(r);
-            Assert.IsTrue(rows.Exists(x => x.Kind == RowKind.Done && ReferenceEquals(x.Text, ObjectiveStrip.Hack)), Show(rows));
-            var cur = rows.Find(x => x.Kind == RowKind.Current);
-            Assert.IsTrue(cur.Text == ObjectiveStrip.HoldZone || cur.Text == ObjectiveStrip.GetIn, Show(rows));
-            Assert.AreEqual(ReadoutKind.Bar, cur.Readout.Kind, "the zone bar"); Assert.AreEqual(0.3f, cur.Readout.Part, 1e-4f);
+            Raid.QuietUplinkEnd = false;   // the A/B static: the charge rows live only without GDD-D265's quiet ending (review M1)
+            try
+            {
+                var r = Uplink(); r.Phase = ExtractPhase.Charge; r.Charge = 0.3f;
+                var rows = Rows(r);
+                Assert.IsTrue(rows.Exists(x => x.Kind == RowKind.Done && ReferenceEquals(x.Text, ObjectiveStrip.Hack)), Show(rows));
+                var cur = rows.Find(x => x.Kind == RowKind.Current);
+                Assert.IsTrue(cur.Text == ObjectiveStrip.HoldZone || cur.Text == ObjectiveStrip.GetIn, Show(rows));
+                Assert.AreEqual(ReadoutKind.Bar, cur.Readout.Kind, "the zone bar"); Assert.AreEqual(0.3f, cur.Readout.Part, 1e-4f);
+            }
+            finally { Raid.QuietUplinkEnd = true; }
         }
 
         [Test]
@@ -66,17 +79,74 @@ namespace Hardlight.Tests
             StringAssert.Contains("JUGGERNAUT", state.Text, "the State row says what to kill");
             Assert.AreEqual(HlPaletteRed(), ObjectivesBox.TextColour(RowKind.State), "State red");
             Assert.IsFalse(rows.Exists(x => x.Kind == RowKind.Done), "no loose done rows once folded");
+            Assert.IsTrue(r.QuietEnd, "the fixture plays GDD-D265's quiet ending");
+            Assert.IsFalse(rows.Exists(x => x.Text == ObjectiveStrip.HoldZone || x.Text == ObjectiveStrip.GetIn), "no zone to stand in (review M1): " + Show(rows));
         }
         static Color HlPaletteRed() => Hardlight.Runtime.Feel.HlPalette.GovRed;
 
         [Test]
-        public void AfterTheBossFalls_TheBoxSaysExtractAtTheUplink_AndNamesNoKey()   // GDD-D265: HOLD E stays on the terminal prompt, not in the box
+        public void AfterTheBossFalls_TheBoxSaysEXTRACT_OverThePinkHoldBar_ThenEXTRACTINGn()   // GDD-D265 (review M1): HOLD E stays on the terminal prompt
         {
             var r = Uplink(); r.Phase = ExtractPhase.Secure; r.ExtractLingerAt = -1;
-            Assert.AreEqual(ExtractHud.ExtractAt, ObjectiveStrip.Line(r));
+            Assert.AreEqual(ExtractHud.ExtractAt, ObjectiveStrip.Line(r), "the strip line (the Netsight title) names no key either");
             var rows = Rows(r);
-            Assert.AreEqual(1, rows.Count, Show(rows));
-            Assert.AreEqual(RowKind.Extract, rows[0].Kind); Assert.AreEqual("EXTRACT AT THE UPLINK", rows[0].Text);
+            Assert.AreEqual(RowKind.Fold, rows[0].Kind, "the done rows fold: " + Show(rows));
+            var ex = rows.Find(x => x.Kind == RowKind.Extract);
+            Assert.AreEqual("EXTRACT", ex.Text, Show(rows)); Assert.AreEqual(ReadoutKind.Bar, ex.Readout.Kind); Assert.IsTrue(ex.Readout.Pink, "the pink hold bar");
+            Assert.AreNotEqual(ObjectiveStrip.GetReady, ex.Text);
+            r.ExtractLingerAt = r.Tick + 4 * FixedClock.Hz;
+            var a = Rows(r).Find(x => x.Kind == RowKind.Extract).Text; var b = Rows(r).Find(x => x.Kind == RowKind.Extract).Text;
+            Assert.AreEqual("EXTRACTING 4", a); Assert.AreSame(a, b, "the countdown line is cached, not built a frame");
+        }
+
+        [Test]
+        public void TheConvoyRow_IsTheSameStringTwoFramesRunning_DuringAStop()   // review M3
+        {
+            var r = ConvoyAtStop();
+            Assert.GreaterOrEqual(r.CurStop, 0, "the fixture stands at a stop");
+            var a = Rows(r); var b = Rows(r);
+            Assert.AreSame(a[0].Text, b[0].Text, "no new string a frame: " + Show(a));
+        }
+
+        [Test]
+        public void ConvoyAndStrike_HaveTheirRows()   // review S6
+        {
+            var c = Convoy(); var rows = Rows(c);
+            Assert.IsTrue(rows.Exists(x => x.Text == ObjectiveRows.Truck), "a TRUCK row: " + Show(rows));
+            c.Truck.Armor = c.Truck.MaxArmor * 0.2f; rows = Rows(c);
+            Assert.AreEqual(RowKind.State, rows.Find(x => x.Text == ObjectiveRows.Truck).Kind, "under 30% the truck row is red");
+            c.Delivered = true; rows = Rows(c);
+            Assert.AreEqual(RowKind.Extract, rows[0].Kind, Show(rows));
+            var s = Strike(); rows = Rows(s);
+            Assert.AreEqual(RowKind.Current, rows[0].Kind, Show(rows)); Assert.AreEqual(ReadoutKind.Pips, rows[0].Readout.Kind, "the sites as pips");
+            s.Strikes[0].State = StrikeSite.Planted; s.Strikes[0].Disarm = 1f; rows = Rows(s);
+            Assert.AreEqual(ObjectiveRows.StopDisarm, rows[0].Text, "a disarm is a State row (review S1): " + Show(rows));
+            s.Strikes[0].Disarm = 0f; s.PickupOn = true; rows = Rows(s);
+            Assert.IsTrue(rows.Exists(x => x.Kind == RowKind.Extract), "the pickup row: " + Show(rows));
+        }
+
+        [Test]
+        public void ShortRows_CarryNoReadout()   // review M4: a Done, Next or Fold row is too short for pips or a bar
+        {
+            foreach (var (name, r) in States())
+                foreach (var row in Rows(r))
+                    if (row.Kind == RowKind.Done || row.Kind == RowKind.Next || row.Kind == RowKind.Fold)
+                        Assert.AreEqual(ReadoutKind.None, row.Readout.Kind, name + ": " + row.Kind + " " + row.Text);
+        }
+
+        [Test]
+        public void ADownPartner_KeepsTheBoxToThreeLiveRows()   // review M6
+        {
+            foreach (var r in new[] { new Raid(RaidSpec.Convoy(2), 4, 2, true, 4), new Raid(HlTune.Seed, 2, true, HlTune.Seed, null, null, 1) })
+            {
+                if (r.Spec.Kind == RaidKind.Convoy) { foreach (var m in r.Mechs) m.Armor = m.MaxArmor = 1e6f; r.Step(null); r.Events.Clear(); r.DevConvoyTo(2); }
+                r.Mechs[1].Dead = true;
+                var rows = new List<ObjectiveRow>(); ObjectiveRows.Build(r, r.Mechs[0], rows, -1f, new[] { "kr0", "Spooky" });
+                int live = 0; foreach (var x in rows) if (x.Kind != RowKind.Fold) live++;
+                Assert.LessOrEqual(live, ObjectiveRows.MaxRows, r.Spec.Kind + ": " + Show(rows));
+                int rv = rows.FindIndex(x => x.Text == "REVIVE SPOOKY");
+                Assert.IsTrue(rv == 0 || (rv == 1 && rows[0].Kind == RowKind.Fold), r.Spec.Kind + ": REVIVE heads the rows: " + Show(rows));
+            }
         }
 
         [Test]
@@ -142,6 +212,11 @@ namespace Hardlight.Tests
             { var r = Lib(); r.DevLibJump(2); r.DevTeleport(r.Mechs[0], r.LibX, r.LibZ, r.LibY); Run(r, 0.5f); yield return ("lib filling", r); }
             foreach (TutStep s in new[] { TutStep.Move, TutStep.JetDash, TutStep.Shoot, TutStep.Heavy, TutStep.Box }) yield return ("training " + s, Training(s));
             yield return ("first light waves", FirstLightWaves());
+            yield return ("convoy rolling", Convoy()); yield return ("convoy at a stop", ConvoyAtStop());
+            { var c = Convoy(); c.Truck.Armor = c.Truck.MaxArmor * 0.2f; yield return ("convoy truck low", c); }
+            { var c = Convoy(); c.Delivered = true; yield return ("convoy delivered", c); }
+            yield return ("strike plant", Strike());
+            { var s = Strike(); s.PickupOn = true; yield return ("strike pickup", s); }
         }
 
         [Test]
@@ -155,6 +230,7 @@ namespace Hardlight.Tests
                     if (KeyName.IsMatch(row.Text)) bad.Add(name + ": a key name: " + row.Text);
                     if (HardlightHudLayoutTests.IsBadBoss(row.Text)) bad.Add(name + ": BOSS: " + row.Text);
                     if (row.Sub != null && KeyName.IsMatch(row.Sub)) bad.Add(name + ": a key name in the sub line: " + row.Sub);
+                    if (name == "uplink " + ExtractPhase.Secure && ReferenceEquals(row.Text, ObjectiveStrip.GetReady)) bad.Add(name + ": GET READY in the quiet ending (review M1)");
                 }
             Assert.AreEqual(28, ObjectiveStrip.MaxChars);
             Assert.IsEmpty(bad, string.Join("\n", bad));
@@ -265,12 +341,11 @@ namespace Hardlight.Tests
             using (var rig = new Rig(r))
             {
                 rig.Tick();
-                rig.Hud.OnEvent(new HlEvent { Type = HlEv.SpliceResponse, A = 1 }, false, r);
-                if (rig.Hud.ToastUp && rig.Hud.ToastIsCall)
-                {
-                    Assert.AreEqual(HlHud.CallColour, rig.Hud.ToastColour, "a call in orange");
-                    Assert.AreEqual("Bangers", rig.Hud.ToastFont != null ? rig.Hud.ToastFont.name.Split('-')[0] : "Bangers", "in the shout font");
-                }
+                rig.Hud.ClearToast(); rig.Hud.Call_ForTest("WAVE INBOUND");   // review S6: a call through the lane, asserted unconditionally
+                Assert.IsTrue(rig.Hud.ToastIsCall, "the lane printed the call");
+                Assert.AreEqual(HlHud.CallColour, rig.Hud.ToastColour, "a call in orange");
+                Assert.IsNotNull(rig.Hud.ToastFont); StringAssert.StartsWith("Bangers", rig.Hud.ToastFont.name, "in the shout font");
+                Assert.AreEqual(HlHud.CallSize, rig.Hud.ToastFontSize);
             }
         }
     }

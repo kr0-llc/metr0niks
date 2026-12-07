@@ -351,10 +351,10 @@ namespace Hardlight.Tests
             foreach (var canvas in new[] { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f) })
             {
                 var busy = new List<Rect>();
-                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, Box = ObjectivesBox.MaxH, Coop = true }, busy);
-                float y = BossBarPlace.Choose(BossBarPlace.TopY(canvas, true), new Rect(), canvas, busy, true);
+                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, CommsScale = CommsCard.BossScale, Box = ObjectivesBox.MaxH, Coop = true }, busy);
+                float y = BossBarPlace.Home(canvas, busy, true);
+                Assert.AreEqual(BossBarPlace.TopY(canvas, true), y, 1e-3f, canvas + ": a comms line at boss scale leaves the bar on its dock (review M2)");
                 var bar = BossBarPlace.BarAt(y, canvas);
-                Assert.LessOrEqual(canvas.y - bar.yMax, 230f, canvas + ": the bar's top within 230 px of the top");
                 Assert.Greater(bar.yMin, canvas.y * 0.5f, canvas + ": never below the middle");
                 Assert.IsFalse(bar.Overlaps(HlHud.ScrapRect(canvas)), canvas + ": clear of the scrap plate");
                 Assert.IsFalse(bar.Overlaps(ObjectivesBox.RectIn(canvas, ObjectivesBox.MaxH)), canvas + ": clear of the box");

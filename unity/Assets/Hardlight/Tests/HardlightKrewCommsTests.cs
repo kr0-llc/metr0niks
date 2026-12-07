@@ -243,7 +243,7 @@ namespace Hardlight.Tests
             var landed = ev.Find(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss);
             Assert.AreEqual(CommsBeat.None, p.Note(landed), "never twice");
             var krew = KrewLines.Parse(Resources.Load<TextAsset>(KrewLines.ResourcePath).text);
-            Assert.AreEqual("Focus the Juggernaut! Crack its weak point and the rest drop with it.", krew.Variant(CommsBeat.BossFocus, 0));   // kr0 2026-12-07 (GDD-D272): reworded, no "boss" in player text
+            Assert.AreEqual("Focus the big one! Crack its weak point and the rest drop with it.", krew.Variant(CommsBeat.BossFocus, 0));   // kr0 2026-12-07 (GDD-D272): reworded, no "boss" in player text
             Assert.AreEqual(1, krew.VariantCount(CommsBeat.BossFocus), "the one line, no others");
             var said = krew.Variant(CommsBeat.BossFocus, 0);
             Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(said, @"(?i)\bboss\b"), "no boss word, any case: " + said);

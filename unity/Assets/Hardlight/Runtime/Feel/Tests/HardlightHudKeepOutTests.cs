@@ -78,9 +78,17 @@ namespace Hardlight.Tests
         [Test]
         public void PodsLostLine_SitsUnderTheComboColumn()   // QA 2026-11-30 (shots 25, 58): "1 POD LOST" printed over COMBO X4
         {
-            float comboFoot = HlHud.ComboY - 162f - 15f;   // the STILL line is the combo's lowest row (px from the canvas top, negative down)
-            Assert.Less(HlPodHud.LostY + 22f, comboFoot, "the 44 pt line's top is below the combo's foot (the combo under the box at its tallest)");
-            Assert.Greater(HlPodHud.LostY - 22f, -1080f + 240f, "and still above the pod chip at the bottom");
+            // review M5: the line rides the live combo (under the box's foot); with a usual box (three rows, foot about 380) it sits under the combo
+            float box = 380f, comboFoot = HlHud.ComboYFor(box) - 162f - 15f;   // the STILL line is the combo's lowest row (px from the canvas top, negative down)
+            Assert.Less(HlPodHud.LostYFor(box) + 22f, comboFoot, "the 44 pt line's top is below the combo's foot");
+            foreach (var canvas in new[] { new Vector2(1920f, 1080f), new Vector2(2520f, 1080f), new Vector2(1920f, 1200f) })
+                for (float b = ObjectivesBox.Top; b <= ObjectivesBox.MaxBottom; b += 10f)
+                {
+                    float y = HlPodHud.LostYFor(b);   // px from the top, negative down; right-aligned 44 px in, about 600 wide
+                    var line = new Rect(canvas.x - 44f - 600f, canvas.y + y - 22f, 600f, 44f);
+                    Assert.IsFalse(line.Overlaps(MinimapRadar.RectIn(canvas)), canvas + " box foot " + b + ": the line is clear of the radar");
+                    Assert.Greater(y - 22f, -1080f + 240f, "and still above the pod chip at the bottom");
+                }
         }
 
         [Test]

@@ -799,13 +799,19 @@ namespace Hardlight.Runtime
 
         /// Which HUD pieces are up, for BusyFor. GDD-D272: Scrap is the scrap plate top left with the Alert Level panel top right (one reveal);
         /// Box is the OBJECTIVES box's height (0: down).
-        public struct HudUp { public bool Vitals, Scrap, Tip, Comms, Coop, Radar; public int Effects; public float Box; public Vector2 TipAt; }
+        public struct HudUp { public bool Vitals, Scrap, Tip, Comms, Coop, Radar; public int Effects; public float Box; public Vector2 TipAt; public float CommsScale; }   // CommsScale: the card's size (0.7 while a boss is up; 0 reads as 1)
 
         /// The scrap plate (top left) and the Alert Level panel (top right) in canvas units, bottom-left origin.
         public static Rect ScrapRect(Vector2 canvas) => new Rect(ScrapX, canvas.y - ScrapTop - ScrapH, ScrapW, ScrapH);
         public static Rect AlertRect(Vector2 canvas) => new Rect(canvas.x - 40f - Ui.CrackdownStrip.W, canvas.y - Ui.CrackdownStrip.Top - Ui.CrackdownStrip.PlateH, Ui.CrackdownStrip.W, Ui.CrackdownStrip.PlateH);
-        /// The comms card at full size, canvas units, bottom-left origin.
-        public static Rect CommsRect(Vector2 canvas) => new Rect(Ui.CommsCard.At.x, canvas.y + Ui.CommsCard.TopFor(0) - Ui.CommsCard.Height, Ui.CommsCard.Width, Ui.CommsCard.Height);
+        /// The comms card at `scale` (its top-left pivot stays put), canvas units, bottom-left origin. Review M2: at boss scale (0.7) it clears
+        /// the docked Juggernaut bar, so a line in a fight never pushes the bar off its dock.
+        public static Rect CommsRect(Vector2 canvas, float scale = 1f)
+        {
+            if (scale <= 0f) scale = 1f;
+            float w = Ui.CommsCard.Width * scale, h = Ui.CommsCard.Height * scale;
+            return new Rect(Ui.CommsCard.At.x, canvas.y + Ui.CommsCard.TopFor(0) - h, w, h);
+        }
 
         /// The canvas rects (bottom-left origin) of the HUD pieces that are up, from the same numbers Build lays them out with. The toast and
         /// the Convoy clock's sub line are left out: they come and go in seconds and the bar must not dance round them.
@@ -820,7 +826,7 @@ namespace Hardlight.Runtime
             if (up.Box > 0f) into.Add(Ui.ObjectivesBox.RectIn(canvas, up.Box));              // the OBJECTIVES box under the Alert Level panel
             if (up.Tip) into.Add(new Rect(cx + up.TipAt.x - Ui.TipCard.Width * 0.5f, cy + up.TipAt.y - Ui.TipCard.Height * 0.5f, Ui.TipCard.Width, Ui.TipCard.Height));
             for (int i = 0; i < up.Effects && i < Ui.EffectChips.Capacity; i++) into.Add(Ui.EffectChips.RectOf(i));   // bottom left, over the vitals
-            if (up.Comms) into.Add(CommsRect(canvas));
+            if (up.Comms) into.Add(CommsRect(canvas, up.CommsScale));
         }
 
         /// The vitals panel in canvas pixels (bottom-left origin).
@@ -830,7 +836,7 @@ namespace Hardlight.Runtime
         {
             Vitals = p1Root.gameObject.activeInHierarchy, Scrap = scrapRoot.gameObject.activeInHierarchy,
             Tip = tipCard != null && tipCard.Visible, TipAt = tipCard != null ? tipCard.At : Vector2.zero,
-            Comms = comms != null && comms.Visible, Effects = effects != null ? effects.Shown : 0, Box = objectives != null ? objectives.HeightNow : 0f,
+            Comms = comms != null && comms.Visible, CommsScale = comms != null ? comms.Size : 1f, Effects = effects != null ? effects.Shown : 0, Box = objectives != null ? objectives.HeightNow : 0f,
             Coop = shownCoop == true, Radar = radar != null && radar.Root.gameObject.activeInHierarchy,
         };
 
@@ -980,6 +986,9 @@ namespace Hardlight.Runtime
         public bool ToastIsCall { get; private set; }
         public Font ToastFont => toast != null ? toast.font : null;
         public Color ToastColour => toast != null ? toast.color : default;
+        public int ToastFontSize => toast != null ? toast.fontSize : 0;
+        /// Tests: push a call (LaneKind.Call) through the lane as a wave call does.
+        public void Call_ForTest(string s) => Toast(s, false, true);
         /// GF-7: a raid's start clears the last raid's toast ("Left on the floor: n" must not greet the next drop).
         public void ClearToast() { Lane.Clear(); toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
         // P2 (DP-14): every toast line goes through the centre lane: shown at once when the lane is free, else queued (ToastLane.ToastWait at most)
@@ -1190,7 +1199,7 @@ namespace Hardlight.Runtime
             if (m.Over > 0 && !m.Dead) heat.color = Color.Lerp(heat.color, Color.white, Feel.OverheatFeel.BarPulse(m.Over, Time.unscaledTime, Feel.FeelSettings.Reduced));   // kr0 report 8adc17c1: the locked bar throbs white-hot
             { var hl = HudText.HeatLabel(m.Over, oc); if (!ReferenceEquals(heatLabel.text, hl)) heatLabel.text = hl; }   // cached strings: none built per frame
             { int a = Mathf.CeilToInt(m.Armor), h = Mathf.RoundToInt(m.Heat); if (a != shownArmour) { shownArmour = a; armorNum.text = HudText.Num(a); } if (h != shownHeat) { shownHeat = h; heatNum.text = HudText.Num(h); } }
-            effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced);
+            effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced, Street(m));   // review S3: the chips hide on the Netsight map
             bool beam = m.Stats.Heavy == HeavyKind.Plasma;   // the plasma cutter: the heavy line is its energy
             atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / r.Rules.AtbFill;
             atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;

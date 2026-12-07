@@ -97,9 +97,10 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// Reads the mech's effects and shows one chip each (hidden when empty). No garbage after the first sight of each tenth.
-        public void Tick(Raid raid, Mech m, float time, bool reduced)
+        /// shown false (the Netsight map is open, review S3): every chip hides, as the rest of the street HUD does.
+        public void Tick(Raid raid, Mech m, float time, bool reduced, bool shown = true)
         {
-            int n = raid.Effects(m, list);
+            int n = shown ? raid.Effects(m, list) : 0;
             if (raid.Rules != linesFor) { linesFor = raid.Rules; System.Array.Clear(lines, 0, lines.Length); }
             if (n > chips.Length) n = chips.Length;
             for (int i = 0; i < chips.Length; i++)

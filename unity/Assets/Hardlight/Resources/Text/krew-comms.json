@@ -84,9 +84,9 @@
     {
       "event": "BossFocus",
       "speaker": "spooky-j",
-      "note": "kr0 2026-12-07: reworded: player text never names the boss as such, GDD-D272 (was kr0 2026-12-02's exact words: the one fight line after the name banner)",
+      "note": "kr0 2026-12-07: reworded: player text never names the boss as such, and it names no unit so the Warden fight can use it too (review S4), GDD-D272 (was kr0 2026-12-02's exact words: the one fight line after the name banner)",
       "variants": [
-        "Focus the Juggernaut! Crack its weak point and the rest drop with it."
+        "Focus the big one! Crack its weak point and the rest drop with it."
       ],
       "lore": [
         "char.spooky-j",
