@@ -16,7 +16,8 @@ namespace Hardlight.Runtime.Dressing
     public static class UndercityWayPlan
     {
         public const float Range = 250f;   // a plate names a place 250 m or less away
-        public const float Arc = 45f;      // and its arrow points within 45 degrees of it
+        public const float CueArc = 45f;   // a floor cue runs one way and cannot turn into a diagonal
+        public const float Arc = 30f;      // and its arrow points within 30 degrees of it (kr0 2026-12-07 QA: two plates were 42 degrees off)
 
         public static List<WayPlace> Places(MapSpec spec)
         {
@@ -36,11 +37,18 @@ namespace Hardlight.Runtime.Dressing
 
         public static bool TryPlace(List<WayPlace> all, string id, out WayPlace p) { foreach (var a in all) if (a.Id == id) { p = a; return true; } p = default; return false; }
 
-        /// The world direction (x, z) an arrow of a plate with this outward dir (0 +x, 1 -x, 2 +z, 3 -z) points: U through the plate, R the viewer's right, L his left.
+        /// The world direction (x, z) an arrow of a plate with this outward dir (0 +x, 1 -x, 2 +z, 3 -z) points: U through the plate, R the viewer's right, L his left, UR, UL, DR and DL half way between two of them (D is back toward the viewer).
         public static void ArrowDir(int dir, string arrow, out float ax, out float az)
         {
             float nx = UndercityAdSites.DX[dir], nz = UndercityAdSites.DZ[dir];
-            switch (arrow) { case "U": ax = -nx; az = -nz; break; case "R": ax = -nz; az = nx; break; default: ax = nz; az = -nx; break; }
+            const float h = 0.70710678f;
+            switch (arrow)
+            {
+                case "U": ax = -nx; az = -nz; break; case "R": ax = -nz; az = nx; break;
+                case "UR": ax = (-nx - nz) * h; az = (-nz + nx) * h; break; case "UL": ax = (-nx + nz) * h; az = (-nz - nx) * h; break;
+                case "DR": ax = (nx - nz) * h; az = (nz + nx) * h; break; case "DL": ax = (nx + nz) * h; az = (nz - nx) * h; break;
+                default: ax = nz; az = -nx; break;
+            }
         }
 
         /// The angle (degrees) between a direction (ax, az) and the way from (x, z) to (px, pz).

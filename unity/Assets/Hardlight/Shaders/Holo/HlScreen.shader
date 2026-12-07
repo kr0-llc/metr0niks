@@ -102,13 +102,13 @@ Shader "Hardlight/Screen"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION; float4 color : COLOR; float2 uv0 : TEXCOORD0; float4 uv1 : TEXCOORD1;
-                float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float3 positionWS : TEXCOORD6; float bandX : TEXCOORD7; float4 clip : TEXCOORD8; nointerpolation float4 uv6 : TEXCOORD9; nointerpolation float4 uv7 : TEXCOORD10;
+                float4 uv2 : TEXCOORD2; float4 uv3 : TEXCOORD3; float4 uv4 : TEXCOORD4; float4 uv5 : TEXCOORD5; float3 positionWS : TEXCOORD6; float bandX : TEXCOORD7; float4 clip : TEXCOORD8; nointerpolation float4 uv6 : TEXCOORD9; nointerpolation float4 uv7 : TEXCOORD10; nointerpolation float3 nWS : TEXCOORD11;
             };
             Varyings vert (ScIn i)
             {
                 Varyings o; float shift;
                 o.positionWS = ScWorld(i, shift); o.positionCS = TransformWorldToHClip(o.positionWS); o.clip = o.positionCS;
-                o.color = i.color; o.uv0 = i.uv0; o.uv1 = i.uv1; o.uv2 = i.uv2; o.uv3 = i.uv3; o.uv4 = i.uv4; o.uv5 = i.uv5; o.uv6 = i.uv6; o.uv7 = i.uv7; o.bandX = i.uv0.x + shift;
+                o.color = i.color; o.uv0 = i.uv0; o.uv1 = i.uv1; o.uv2 = i.uv2; o.uv3 = i.uv3; o.uv4 = i.uv4; o.uv5 = i.uv5; o.uv6 = i.uv6; o.uv7 = i.uv7; o.bandX = i.uv0.x + shift; o.nWS = TransformObjectToWorldNormal(i.normalOS);
                 return o;
             }
             float4 Rect(float k, float4 a, float4 b, float4 c) { return k < 0.5 ? a : (k < 1.5 ? b : c); }
@@ -136,6 +136,8 @@ Shader "Hardlight/Screen"
             }
             half4 frag (Varyings i) : SV_Target
             {
+                // two-sided boards (blades, mast boards): each face shows only from its own side, whatever the quad winding (the mesh normal is the face's outward direction)
+                if (_Mode < 0.5) { float3 toCam = unity_OrthoParams.w > 0.5 ? -UNITY_MATRIX_V[2].xyz : _WorldSpaceCameraPos - i.positionWS; if (dot(i.nWS, toCam) < 0.0) discard; }
                 float night = saturate(_HlNightBlend);
                 float fl = 0.5 + 0.5 * cos(6.2831853 * i.positionWS.y * _ScanRate);
                 float scan = 1.0 - _Scan * smoothstep(0.55, 0.95, fl);
@@ -146,7 +148,12 @@ Shader "Hardlight/Screen"
                     return half4(alb * lit * lerp(1.0, scan, _Level), 1.0);
                 }
                 float light = lerp(_Day, _Glow, night), fade = ScMechFade(i.positionWS, i.uv5.w) * ScStrip(i.clip);
-                if (i.uv1.x < 0.5) return half4(i.color.rgb * light, i.color.a * fade);
+                if (i.uv1.x < 0.5)
+                {   // a kit screen's strip carries its screen's seed in uv6: it goes the pirate pink with the face (the front, the hold and taken; HlKrew.hlsl)
+                    half3 fc = i.color.rgb;
+                    if (i.uv6.z > 0.5) { KrewR ks = KrewEval(i.uv6.x, i.uv6.y, (uint)(i.uv6.z + 0.5)); float pk = (ks.face > 0.5 && ks.face < 1.5) ? ks.blend : 0.0; if (ks.mosh >= 0.0) pk = max(pk, 1.0 - ks.mosh * 0.5); fc = lerp(fc, _PirateCol.rgb * 1.3, pk); }
+                    return half4(fc * light, i.color.a * fade);
+                }
                 if (i.uv1.x > 1.5) { ScBandClip(i.uv1, i.bandX, i.uv5.z); return half4(i.color.rgb * light * 1.1, i.color.a * fade); }
                 // the picture
                 KrewR kr = KrewEval(i.uv6.x, i.uv6.y, (uint)(i.uv6.z + 0.5));   // the takeover: which face this screen shows now, how torn it is, how far its datamosh is

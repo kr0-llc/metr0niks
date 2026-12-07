@@ -1,5 +1,6 @@
 using Hardlight.Runtime;
 using NUnit.Framework;
+using Hardlight.Sim;
 
 namespace Hardlight.Tests
 {
@@ -40,6 +41,33 @@ namespace Hardlight.Tests
             inp.OpenVision(); inp.PressSlot(1); inp.CloseNetsight();
             Assert.AreEqual(0, inp.Armed, "closing vision drops the armed power");
             inp.OpenVision(); Assert.IsFalse(inp.Placing);
+        }
+
+        // kr0 report aad459ca: 1, 2 or R outside vision turn it on so the pilot can cast at once.
+        [Test] public void QuickSlot_OutsideVision_OpensVisionAndArms_SameKeyCasts()
+        {
+            var inp = new HlInput();
+            inp.QuickSlot(2);
+            Assert.IsTrue(inp.VisionOn, "a slot key turns vision on"); Assert.AreEqual(2, inp.Armed); Assert.AreEqual(0, inp.PendingSlot);
+            inp.QuickSlot(2);
+            Assert.AreEqual(2, inp.PendingSlot, "the same key again casts"); Assert.IsTrue(inp.VisionOn, "vision stays on after the cast");
+        }
+
+        [Test] public void QuickSlot_NotWithTheMap_NorWhilePowersHidden()
+        {
+            var inp = new HlInput(); inp.OpenNetsight();
+            inp.QuickSlot(1); Assert.IsFalse(inp.VisionOn, "the map stays the map"); Assert.AreEqual(0, inp.Armed);
+            var inp2 = new HlInput();
+            inp2.QuickSlot(1, powersHidden: true); Assert.IsFalse(inp2.VisionOn, "First Light's scout keeps the powers hidden"); Assert.AreEqual(0, inp2.Armed);
+        }
+
+        [Test] public void QuickTrace_CastsAndOpensVision_ButNotOverTheMap()
+        {
+            var inp = new HlInput();
+            inp.QuickTrace();
+            Assert.AreEqual(HlTune.PingSlot, inp.PendingSlot, "R casts Trace"); Assert.IsTrue(inp.VisionOn, "and turns vision on"); Assert.IsFalse(inp.Placing);
+            var map = new HlInput(); map.OpenNetsight(); map.QuickTrace();
+            Assert.AreEqual(HlTune.PingSlot, map.PendingSlot, "Trace casts from the map too"); Assert.IsFalse(map.VisionOn);
         }
     }
 }

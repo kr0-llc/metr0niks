@@ -22,11 +22,11 @@ namespace Hardlight.Tests
 
         [Test] public void PlanScreens_AreExactlyTheMapsSites_AWallOneACornerTwoAMastOne_NoRouteMastsLeft()
         {
-            int want = 0, masts = 0; foreach (var st in Sites) { want += UndercityAdSites.IsCorner(st.Mount) ? 2 : 1; if (UndercityAdSites.IsMast(st.Mount)) masts++; }
+            int want = 0, masts = 0; foreach (var st in Sites) { want += UndercityAdSites.Faces(st.Mount); if (UndercityAdSites.IsMast(st.Mount)) masts++; }
             var plan = UndercityLandmark.PlanScreens(D, true); var again = UndercityLandmark.PlanScreens(D, true);
             Assert.AreEqual(want, plan.Count); Assert.AreEqual(plan.Count, again.Count);
-            Assert.LessOrEqual(plan.Count, 64, "the screens' hide mask is 64 bits");
-            int m = 0; foreach (var s in plan) { Assert.IsFalse(s.Route, "no route mast is searched any more"); if (s.Mast) m++; }
+            Assert.LessOrEqual(plan.Count, KrewTakeover.MaxScreens, "the takeover's screen cap (3b-2: the hide mask is a bool a screen, not 64 bits)");
+            int m = 0; foreach (var s in plan) { Assert.IsFalse(s.Route, "no route mast is searched any more"); if (s.Mast && !s.Back) m++; }
             Assert.AreEqual(masts, m);
             Assert.AreEqual(0, UndercityLandmark.PlanScreens(D, false).FindAll(s => s.Cant != 0f).Count, "face off leaves every face flat");
         }
@@ -43,8 +43,9 @@ namespace Hardlight.Tests
         {
             foreach (var s in UndercityLandmark.PlanScreens(D, true))
             {
-                if (s.Mast) Assert.AreEqual(UndercityAdScreens.MastBottom, s.Pos.y - s.H * 0.5f - s.MastFoot, 1e-3f, "a mast's panel starts 6 m over its footing at " + s.Pos);
-                else Assert.That(s.Pos.y - s.H * 0.5f - FloorBefore(s), Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m over its floor at " + s.Pos);
+                if (s.Mast && s.Gi == 0) Assert.AreEqual(UndercityAdScreens.MastBottom, s.Pos.y - s.H * 0.5f - s.MastFoot, 1e-3f, "a mast's panel starts 6 m over its footing at " + s.Pos);
+                else if (s.Mast) Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f - s.MastFoot, UndercityAdScreens.MastBottom + 6f - 1e-3f, "a pole board rides above the first at " + s.Pos);
+                else if (s.Gi == 0 && !s.Neon) Assert.That(s.Pos.y - s.H * 0.5f - FloorBefore(s), Is.InRange(8f - 1e-3f, 14f + 1e-3f), "a wall screen starts 8 to 14 m over its floor at " + s.Pos);
             }
         }
 
@@ -59,6 +60,7 @@ namespace Hardlight.Tests
                 float across = 1e9f;
                 foreach (var ax in ew ? new[] { 97f, 205f, 311f, 418f } : new[] { 450f })
                     across = Mathf.Min(across, Mathf.Abs((ew ? s.Pos.z : s.Pos.x) - ax));
+                if (!ew && Mathf.Abs(s.Pos.x - 347f) < 60f) across = Mathf.Abs(s.Pos.x - 347f) - 33f;   // the avenue's lane is 41 m each side of its axis (x 347): its 13 m line is 46 m out
                 Assert.That(across, Is.InRange(13f, 13.6f), "the footing stands on the 13 m line (5 m outside the lane) at " + s.Pos);
             }
             Assert.Greater(n, 5);
@@ -80,13 +82,14 @@ namespace Hardlight.Tests
         [Test] public void WallScreens_OnSolidWalls_NoWiderThan70Percent_NoOverhang_AboveTheShopfronts()
         {
             var g = D.Grid; var walls = new List<UndercityLandmark.Screen>();
-            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Mast) walls.Add(s);
+            foreach (var s in UndercityLandmark.PlanScreens(D, true)) if (!s.Mast && !s.Blade) walls.Add(s);   // a blade faces along its street: no wall stands behind its face
             Assert.GreaterOrEqual(walls.Count, 30, "the streets have their wall screens");
             foreach (var s in walls)
             {
                 int nx = Mathf.RoundToInt(s.N.x), nz = Mathf.RoundToInt(s.N.z);
-                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f - 1e-3f, "above the shopfront band");
-                var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.05f + 0.5f); int yb = Mathf.FloorToInt(s.Pos.y - s.H * 0.5f) + 1;
+                if (s.Neon) continue;
+                if (s.Gi == 0 || s.Pos.y - s.H * 0.5f >= 8f) Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f - 1e-3f, "above the shopfront band");
+                var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.05f + 0.5f + s.Depth); int yb = Mathf.FloorToInt(s.Pos.y - s.H * 0.5f) + 1;
                 int ax = nx != 0 ? 0 : 1, az = nx != 0 ? 1 : 0, bx = Mathf.FloorToInt(behind.x), bz = Mathf.FloorToInt(behind.z);
                 bool Cell(int a, int y) { int cx = bx + ax * a, cz = bz + az * a; return g.Get(cx, y, cz) != 0 && g.Get(cx + nx, y, cz + nz) == 0; }
                 int lo = 0, hi = 0; Assert.IsTrue(Cell(0, yb), "a solid wall behind " + s.Pos);

@@ -89,6 +89,10 @@ namespace Hardlight.Runtime.Dressing
             c *= SpillGain * pulse; c.a = 1f; return c;
         }
 
+        /// The glow strip of a kit frame (3b-1): State screens carry State red, a corp screen amber, warm white or violet (#8f4bff, hue 263: 68 degrees off the Krew pink) by its look (no cyan, never the Krew's pink).
+        public static readonly Color StripAmber = HlPalette.Hex("ffb347"), StripViolet = HlPalette.Hex("8f4bff");
+        public static Color StripColour(in Screen s) => s.State ? StateRed : (s.Look % 3) == 0 ? StripAmber : (s.Look % 3) == 1 ? AdWhite : StripViolet;
+
         /// The screens' render queue: inside the prepass range (at most 2500) and after the opaque queue.
         public const int ScreenQueue = 2450;
 
@@ -169,10 +173,23 @@ namespace Hardlight.Runtime.Dressing
                 var s = screens[k];
                 Basis(s, out var right, out var up, out var nf, out var ctr); b.Nrm = nf;
                 var first = (s.Look & 1) == 0; var col = first ? AdAmber : AdOrange; var alt = first ? AdOrange : AdAmber;
-                float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, s.W * 0.05f), mast = s.Mast ? 1f : 0f;
+                bool kit = s.Piece != null || s.Shared;   // 3b-1: the steel frame is the NeonAdKit piece (NeonAdFrames); the strip takes the faction colour, no ink edge and no painted post
+                if (kit) { col = StripColour(s); alt = col; }
+                float hw = s.W * 0.5f, hh = s.H * 0.5f, fw = Mathf.Max(0.18f, Mathf.Min(s.W, s.H) * 0.06f), mast = s.Mast ? 1f : 0f;
+                if (s.Neon)
+                {   // the shopfront band: four lit bars and a dim lit fill, flat on the wall, in the faction colour (no picture, no word, no frame mesh)
+                    var nc = StripColour(s); float t = 0.22f;
+                    b.K = Vector4.zero; b.X = Vector4.zero; b.R0 = b.R1 = b.R2 = Vector4.zero; b.S7 = Vector4.zero; b.S6 = new Vector4(ctr.x, ctr.z, KrewTakeover.Seed(s.Look), 0f);   // the band goes the Krew pink with the takeover (the flat mode reads uv6)
+                    b.Quad(C(-hw, -hh, 0.02f), C(hw, -hh, 0.02f), C(hw, hh, 0.02f), C(-hw, hh, 0.02f), nc * 0.35f, 0.55f);
+                    b.Quad(C(-hw, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, -hh + t, 0.04f), C(-hw, -hh + t, 0.04f), nc, 0.95f);
+                    b.Quad(C(-hw, hh - t, 0.04f), C(hw, hh - t, 0.04f), C(hw, hh, 0.04f), C(-hw, hh, 0.04f), nc, 0.95f);
+                    b.Quad(C(-hw, -hh, 0.04f), C(-hw + t, -hh, 0.04f), C(-hw + t, hh, 0.04f), C(-hw, hh, 0.04f), nc, 0.95f);
+                    b.Quad(C(hw - t, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, hh, 0.04f), C(hw - t, hh, 0.04f), nc, 0.95f);
+                    b.S6 = Vector4.zero; continue;
+                }
                 Vector3 C(float x, float y, float lift = 0f) => ctr + right * x + up * y + nf * lift;
                 b.K = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast); b.R0 = b.R1 = b.R2 = Vector4.zero; b.S6 = b.S7 = Vector4.zero;
-                if (s.Mast)   // the mast: a thin dark post behind the panel, ground to its middle
+                if (s.Mast && !kit)   // the mast: a thin dark post behind the panel, ground to its middle
                 {
                     var mc = new Color(0.16f, 0.12f, 0.1f); float x = 0.22f;
                     var back = ctr - nf * 0.35f; var foot = new Vector3(back.x, s.MastFoot, back.z);
@@ -181,18 +198,21 @@ namespace Hardlight.Runtime.Dressing
                     b.Nrm = nf;
                 }
                 float ink = LookProfile.AdRead ? ScreenInkRead : 0.14f;   // P3: a heavier ink frame round the screen
-                b.Quad(C(-hw - ink, -hh - ink, -0.03f), C(hw + ink, -hh - ink, -0.03f), C(hw + ink, hh + ink, -0.03f), C(-hw - ink, hh + ink, -0.03f), new Color(0.05f, 0.04f, 0.035f), 0.95f);   // the ink edge
+                if (!kit) b.Quad(C(-hw - ink, -hh - ink, -0.03f), C(hw + ink, -hh - ink, -0.03f), C(hw + ink, hh + ink, -0.03f), C(-hw - ink, hh + ink, -0.03f), new Color(0.05f, 0.04f, 0.035f), 0.95f);   // the ink edge
                 b.Quad(C(-hw, -hh), C(hw, -hh), C(hw, hh), C(-hw, hh), new Color(0.09f, 0.06f, 0.04f), 0.92f);                                                                                  // the glass
+                if (kit) b.S6 = new Vector4(ctr.x, ctr.z, KrewTakeover.Seed(s.Look), 0f);   // 3b-2: the strip takes the takeover's pink with its face (the shader's flat mode reads uv6)
                 b.Quad(C(-hw, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, -hh + fw, 0.04f), C(-hw, -hh + fw, 0.04f), col, 0.95f);                                                                    // the frame
                 b.Quad(C(-hw, hh - fw, 0.04f), C(hw, hh - fw, 0.04f), C(hw, hh, 0.04f), C(-hw, hh, 0.04f), col, 0.95f);
                 b.Quad(C(-hw, -hh, 0.04f), C(-hw + fw, -hh, 0.04f), C(-hw + fw, hh, 0.04f), C(-hw, hh, 0.04f), col, 0.95f);
                 b.Quad(C(hw - fw, -hh, 0.04f), C(hw, -hh, 0.04f), C(hw, hh, 0.04f), C(hw - fw, hh, 0.04f), col, 0.95f);
+                b.S6 = Vector4.zero;
                 // the layout, bottom up (the TopDown lens sees a tall screen's lower metres only): the word band, the picture over it, the vertical word in
                 // what is left when that is 1.5 m or more (else the picture takes it)
-                float iw = s.W - fw * 3f, top = hh - fw * 1.5f, bottom = -hh + fw * 1.5f, bandH = Mathf.Clamp(s.H * 0.12f, 1.2f, 2.4f);
-                float room = top - bottom - bandH - fw, picH = Mathf.Min(room, iw / MinPicAspect);
+                int wi = (s.State && kit) || (kit && s.Gi > 0) || s.W < 3.5f || s.H < 4f || s.Back || font == null ? -1 : WordOf(font, s.Look);   // decided before the layout: a board with no word keeps no band
+                float iw = s.W - fw * 3f, top = hh - fw * 1.5f, bottom = -hh + fw * 1.5f, bandH = wi < 0 ? 0f : Mathf.Clamp(s.H * 0.12f, 1.2f, 2.4f), gap = bandH > 0f ? fw : 0f;   // a short board (under 4 m) or a back face carries the picture alone
+                float room = top - bottom - bandH - gap, picH = Mathf.Min(room, iw / MinPicAspect);
                 if (room - picH < 1.5f + fw) picH = room;
-                float picY = bottom + bandH + fw, aspect = iw / Mathf.Max(picH, 0.1f);
+                float picY = bottom + bandH + gap, aspect = iw / Mathf.Max(picH, 0.1f);
                 var fs = PlanFaces(faces, s.Look, aspect, FamilyOf(s));
                 if (s.Look >= 0 && s.Look < faceSets.Length) faceSets[s.Look] = fs;
                 int np = fs != null ? fs.Pics.Length : 1;
@@ -205,8 +225,7 @@ namespace Hardlight.Runtime.Dressing
                 b.X = new Vector4(0f, 0f, aspect, mast);
                 b.Quad(C(-iw * 0.5f, picY, 0.03f), C(iw * 0.5f, picY, 0.03f), C(iw * 0.5f, picY + picH, 0.03f), C(-iw * 0.5f, picY + picH, 0.03f), Color.white, 1f, true);
                 b.K = Vector4.zero; b.R0 = b.R1 = b.R2 = Vector4.zero; b.S6 = b.S7 = Vector4.zero; b.X = new Vector4(0f, 0f, 0f, mast);
-                b.Quad(C(-iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom + bandH, 0.02f), C(-iw * 0.5f, bottom + bandH, 0.02f), alt, 0.55f);   // the band's field
-                int wi = WordOf(font, s.Look);
+                if (bandH > 0f) b.Quad(C(-iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom, 0.02f), C(iw * 0.5f, bottom + bandH, 0.02f), C(-iw * 0.5f, bottom + bandH, 0.02f), alt, 0.55f);   // the band's field
                 if (wi >= 0 && font != null)
                 {
                     var w = font.Words[wi];
@@ -238,12 +257,13 @@ namespace Hardlight.Runtime.Dressing
             var g = d.Grid;
             foreach (var s in screens)
             {
+                if (s.Neon || s.Back) continue;   // a shopfront neon and a back face throw no wet-street source (the band is many and low)
                 var p = (s.Mast ? new Vector3(s.Pos.x, s.MastFoot, s.Pos.z) : s.Pos) + s.N * 2.5f;
                 int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), y = Mathf.Clamp(Mathf.FloorToInt(s.Pos.y - s.H * 0.5f), 1, g.H - 1);
                 if (!g.InBounds(x, 0, z)) continue;
                 while (y > 0 && g.Get(x, y - 1, z) == 0) y--;
                 float bottom = s.Pos.y - s.H * 0.5f;
-                WetSources.Add(new HlNightPools.Src { Foot = new Vector3(p.x, y + 0.05f, p.z), H = Mathf.Clamp(bottom - y + s.H * 0.3f, 3f, 9f), W = Mathf.Clamp(s.W * 0.12f, 0.4f, 0.8f), C = AdSpill(s.Look, 0f, false, false), Wt = s.W * s.H * 0.6f, Ad = s.Look + 1 });
+                WetSources.Add(new HlNightPools.Src { Foot = new Vector3(p.x, y + 0.05f, p.z), H = Mathf.Clamp(bottom - y + s.H * 0.3f, 3f, 9f), W = Mathf.Clamp(s.W * 0.12f, 0.4f, 0.8f), C = Color.Lerp(AdSpill(s.Look, 0f, false, false), StripColour(s), s.Gi > 0 || s.Piece != null ? 0.45f : 0f), Wt = s.W * s.H * 0.6f * (s.Gi > 0 ? 1.2f : 1f), Ad = s.Look + 1 });   // 3b: a kit board throws its faction strip's colour into the wet street too (the same pools, no light)
             }
             WetVersion++;
         }

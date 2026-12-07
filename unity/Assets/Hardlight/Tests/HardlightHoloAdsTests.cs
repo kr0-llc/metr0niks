@@ -105,12 +105,12 @@ namespace Hardlight.Tests
         static ScreenFaces Faces() { var f = ScreenFaces.Load(); Assume.That(f != null, "the screen atlas (Resources/Screens)"); return f; }
 
         [Test]
-        public void Faces_AreTheAtlasByShapeAndFamily_NineOfThemDrafts()
+        public void Faces_AreTheAtlasByShapeAndFamily_ThreeOfThemDrafts()
         {
             var f = Faces();
             Assert.AreEqual(33, f.All.Length, "22 canon faces, the five r2 faces and the six r3 Krew faces");
             int drafts = 0; foreach (var x in f.All) { if (x.Draft) drafts++; Assert.That(x.Rect.x >= 0f && x.Rect.y >= 0f && x.Rect.x + x.Rect.z <= 1f && x.Rect.y + x.Rect.w <= 1f, x.Id + ": inside the atlas"); }
-            Assert.AreEqual(9, drafts, "v-s-SIGNAL RESTORED cards, v-krew-uplink (r2) and the six r3 faces are drafts; kr0 kept v-krew-food and w-state-restored (2026-12-07)");
+            Assert.AreEqual(3, drafts, "v-s-SIGNAL RESTORED cards and v-krew-uplink (r2) are drafts; kr0 kept v-krew-food, w-state-restored and all six r3 real-food faces (2026-12-07)");
             Assert.GreaterOrEqual(f.RestoredIndexV, 0); Assert.GreaterOrEqual(f.RestoredIndexS, 0); Assert.AreEqual(FaceShape.Vertical, f.All[f.RestoredIndexV].Shape); Assert.AreEqual(FaceShape.Square, f.All[f.RestoredIndexS].Shape);
             Assert.GreaterOrEqual(f.RestoredIndex, 0); Assert.IsFalse(f.All[f.RestoredIndex].Draft, "w-state-restored is canon since 2026-12-07");
             for (int sh = 0; sh < 4; sh++)
@@ -203,7 +203,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ScreenPicsMesh_SamplesTheAtlas_AndKeepsTheFramesWarm()
+        public void ScreenPicsMesh_SamplesTheAtlas_AndKeepsTheFramesOffCyan()
         {
             var faces = Faces();
             var plan = UndercityLandmark.PlanScreens(D);
@@ -221,9 +221,10 @@ namespace Hardlight.Tests
                 }
                 else if (k[i].x > 1.5f) band++;
             }
-            Assert.AreEqual(plan.Count * 4, pics, "one picture quad a screen");
+            int pictured = 0; foreach (var sc in plan) if (!sc.Neon) pictured++;
+            Assert.AreEqual(pictured * 4, pics, "one picture quad a screen (a shopfront neon has none)");
             Assert.Greater(band, 0, "the scrolling word bands");
-            for (int i = 0; i < k.Count; i++) if (k[i].x < 0.5f) { var c = m.colors[i].gamma; Assert.GreaterOrEqual(c.r + 1e-3f, c.b, "warm frames: " + c); }   // change 5 waits: no new colour
+            for (int i = 0; i < k.Count; i++) if (k[i].x < 0.5f) { var c = m.colors[i].gamma; Assert.IsFalse(c.b > c.r + 0.05f && c.g > c.r + 0.05f, "no cyan: " + c); }   // 3b-1: the strip takes the faction colour (State red, amber, warm white or violet #c84bff), so the old warm-only frame is gone; never cyan
         }
 
         [Test]
@@ -262,8 +263,8 @@ namespace Hardlight.Tests
             {
                 UndercityLandmark.Basis(s, out _, out var up, out var n, out var ctr);
                 Assert.That(Vector3.Dot(up, n), Is.EqualTo(0f).Within(1e-4f));
-                if (!s.Mast) { Assert.Greater(s.Cant, 0f); Assert.LessOrEqual(s.H * Mathf.Sin(s.Cant * Mathf.Deg2Rad), UndercityLandmark.MaxJut + 1e-3f, "the top juts 4 m at most"); }
-                else Assert.Less(s.Cant, 0f, "a mast leans back to the high camera");
+                if (!s.Mast && s.Corner == 0 && !s.Shared && !s.Neon && !s.Blade) { Assert.Greater(s.Cant, 0f); Assert.LessOrEqual(s.H * Mathf.Sin(s.Cant * Mathf.Deg2Rad), UndercityLandmark.MaxJut + 1e-3f, "the top juts 4 m at most"); }
+                else if (s.Mast && !s.Back) Assert.Less(s.Cant, 0f, "a mast leans back to the high camera");   // a kit corner wrap's two wings stand flat (cant 0)
                 var at = new Vector2(s.Pos.x, s.Pos.z);
                 Assert.GreaterOrEqual(Vector2.Distance(at, lc), lr - 1e-3f, "out of the Liberation ring");
                 Assert.GreaterOrEqual(Vector2.Distance(at, tc), tr + UndercityLandmark.ZoneMargin, "off the podium fight floor");

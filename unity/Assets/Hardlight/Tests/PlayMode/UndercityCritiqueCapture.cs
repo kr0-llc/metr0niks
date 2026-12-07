@@ -77,6 +77,11 @@ namespace Hardlight.Tests
             ("a12-x440-relay-east", Lens.Free, new Vector3(452f, 1f, 326f), 144f, new Vector3(452f, 6f, 326f), 12f, 70f),   // slice 3a: the megablocks relay looking north-east, the UPLINK plate on the block's south face and the cue's chevrons east along the z 301 street
             ("a13-x440-relay-topdown", Lens.Free, new Vector3(470f, 1f, 318f), 180f, new Vector3(470f, 42f, 346f), 56f, 55f),   // slice 3a review: the UPLINK plate and the cue from the top-down play camera's angle
             ("a14-ad-copy-x440", Lens.Free, new Vector3(452f, 1f, 76f), 270f, new Vector3(458f, 10f, 76f), 4f, 60f),   // slice 3a review: an ad board's word band carries ad copy (x4-1w)
+            ("b1-blade-stack-x440-north", Lens.Shoulder, new Vector3(452f, 1f, 140f), 0f, default, 0f, 0f),   // slice 3c: the blade stack g-x440-0-175 (x 439, z 175) seen at street level from the north end, the chase lens
+            ("b1b-blade-stack-x440-south", Lens.Shoulder, new Vector3(452f, 1f, 215f), 180f, default, 0f, 0f),   // the same stack from the south end: its other face
+            ("b2-blade-stack-z195-west", Lens.Shoulder, new Vector3(365f, 1f, 205f), 90f, default, 0f, 0f),   // the blade stack g-z195-2-402 (x 402, z 184) from the west end of the z 195 street
+            ("b2b-blade-stack-z195-east", Lens.Shoulder, new Vector3(440f, 1f, 205f), 270f, default, 0f, 0f),   // and from the east end
+            ("b3-pole-x440", Lens.Free, new Vector3(463f, 1f, 165f), 180f, new Vector3(463f, 8f, 172f), -18f, 80f),   // the five-board pole at the x 440 kerb (g-pole-x440-2-138)
             ("c9-under-deck-signs", Lens.Eye, new Vector3(337f, 1f, 130f), 14f, new Vector3(337f, 4.55f, 138f), 2f, 60f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };
 
@@ -99,6 +104,34 @@ namespace Hardlight.Tests
         }
 
         static string FirstLine(string f) { if (f == null) return ""; foreach (var l in File.ReadAllLines(f)) if (l.Trim().Length > 0) return l.Trim(); return ""; }
+
+        /// 3b-2 visibility pass: a board is READABLE from the lens when it faces the camera, is at least 12 px wide and 600 px2 on the 1920 x 1080 frame, lies within 150 m, and at least one of nine sample
+        /// points on its face is in line of sight (the voxel grid, stepped every 0.4 m: a solid cell on the way blocks it). inFrame is the old centre-in-frustum count.
+        static void ReadableCount(Hardlight.Sim.District d, Camera cam, out int ready, out int readyNeon, out int inFrame, out int inFrameNeon)
+        {
+            ready = readyNeon = inFrame = inFrameNeon = 0; var g = d.Grid; var cp = cam.transform.position;
+            foreach (var sc in UndercityLandmark.PlanScreens(d))
+            {
+                var cv = cam.WorldToViewportPoint(sc.Pos);
+                if (!(cv.z > 0f && cv.z < 150f && cv.x > 0f && cv.x < 1f && cv.y > 0f && cv.y < 1f)) continue;
+                if (sc.Neon) inFrameNeon++; else inFrame++;
+                UndercityLandmark.Basis(sc, out var right, out var up, out var nf, out var ctr);
+                if (Vector3.Dot(nf, cp - ctr) <= 0.05f) continue;   // back-facing
+                Vector2 P(float x, float y) { var v = cam.WorldToViewportPoint(ctr + right * x + up * y + nf * 0.05f); return new Vector2(v.x * 1920f, v.y * 1080f); }
+                float hw = sc.W * 0.5f, hh = sc.H * 0.5f; Vector2 a = P(-hw, -hh), b = P(hw, -hh), c = P(hw, hh), e = P(-hw, hh);
+                float area = Mathf.Abs((a.x * b.y - b.x * a.y) + (b.x * c.y - c.x * b.y) + (c.x * e.y - e.x * c.y) + (e.x * a.y - a.x * e.y)) * 0.5f;
+                float wpx = Mathf.Max(Mathf.Abs(Mathf.Max(a.x, b.x, c.x, e.x) - Mathf.Min(a.x, b.x, c.x, e.x)), 0f);
+                if (wpx < 12f || area < 600f) continue;
+                bool seen = false;
+                for (int i = 0; i < 9 && !seen; i++)
+                {
+                    var pt = ctr + right * ((i % 3 - 1) * hw * 0.8f) + up * ((i / 3 - 1) * hh * 0.8f) + nf * 0.4f; var dv = pt - cp; float len = dv.magnitude, step = 0.4f; bool blocked = false;
+                    for (float t = 1f; t < len - 0.5f; t += step) { var q = cp + dv * (t / len); if (g.Get(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), Mathf.FloorToInt(q.z)) != 0) { blocked = true; break; } }
+                    if (!blocked) seen = true;
+                }
+                if (seen) { if (sc.Neon) readyNeon++; else ready++; }
+            }
+        }
 
         static List<string> only = new List<string>(); static bool noDay;
         static void ReadFilter()
@@ -297,7 +330,7 @@ namespace Hardlight.Tests
 
         [UnityTest, Timeout(1800000)]
         public IEnumerator Capture()
-        { AudioListener.volume = 0f;   // kr0: every run silent
+        {
             var outDir = System.Environment.GetEnvironmentVariable("UCCR_OUT");
             if (string.IsNullOrEmpty(outDir)) outDir = FirstLine(TempFile("uccr-out.txt"));
             Assert.IsNotEmpty(outDir);
@@ -328,7 +361,8 @@ namespace Hardlight.Tests
                 cam.targetTexture = prev;
                 File.WriteAllBytes(Path.Combine(outDir, file + ".jpg"), tex.EncodeToJPG(85)); Object.Destroy(tex);
                 if (viewPieces.Count > 0 && file.StartsWith("night")) LogView(file, cam);
-                Log($"UCCR shot {file} cam {cam.transform.position} rot {cam.transform.eulerAngles} fov {cam.fieldOfView} draws {dc} tris {tr}");
+                int vis = 0, visNeon = 0, ready = 0, readyNeon = 0; ReadableCount(d, cam, out ready, out readyNeon, out vis, out visNeon);   // the screens in frustum, and the READABLE ones
+                Log($"UCCR shot {file} cam {cam.transform.position} rot {cam.transform.eulerAngles} fov {cam.fieldOfView} draws {dc} tris {tr} screens {vis} neon {visNeon} readable {ready} readableNeon {readyNeon}");
             }
 
             IEnumerator Shot(string prefix, (string Name, Lens Lens, Vector3 Mech, float Yaw, Vector3 Cam, float Pitch, float Fov) v)

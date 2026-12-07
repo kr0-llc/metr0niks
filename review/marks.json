@@ -959,13 +959,12 @@
       "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
     },
     "q-phones": {
-      "mark": "Reject",
-      "note": "",
+      "mark": "reject",
+      "note": "we don't need to support mobile no. is that what this is about",
       "keep": [],
       "rev": "49524f78",
-      "at": "2026-11-03T21:20:19.479Z",
-      "done": true,
-      "done_note": "Transcribed in feedback/human/2026-11-03-handoff-art-marks.md (old Reference Sheets page)"
+      "at": "2026-12-07T05:14:32.055Z",
+      "done": false
     },
     "008": {
       "mark": "fix",
@@ -6632,6 +6631,30 @@
       "at": "2026-12-07T03:17:30.262Z",
       "done": true,
       "done_note": "Answered in questions.json; more EAT REAL FOOD variety routed to the art-director as follow-up."
+    },
+    "dec-gdd-d273": {
+      "mark": "accept",
+      "note": "",
+      "keep": [],
+      "rev": "e6e52f27",
+      "at": "2026-12-07T05:13:36.448Z",
+      "done": false
+    },
+    "q-asset-107-r3-real-food": {
+      "mark": "Keep all six",
+      "note": "",
+      "keep": [],
+      "rev": "37a4c1d1",
+      "at": "2026-12-07T05:13:49.351Z",
+      "done": false
+    },
+    "q-hud-layout": {
+      "mark": "A Dispatch column",
+      "note": "",
+      "keep": [],
+      "rev": "41b57cb1",
+      "at": "2026-12-07T05:14:10.088Z",
+      "done": false
     }
   }
 }

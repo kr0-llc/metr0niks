@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hardlight.Runtime;
 using Hardlight.Runtime.Feel;
 using Hardlight.Runtime.Ui;
 using Hardlight.Sim;
@@ -13,7 +14,10 @@ namespace Hardlight.Tests
     {
         GameObject g;
         [SetUp] public void Up() { g = new GameObject("vault feel test"); }
-        [TearDown] public void Down() { Object.DestroyImmediate(g); }
+        [TearDown] public void Down() { Object.DestroyImmediate(g); TraceIntel.Reset(); TraceIntel.Clock = () => Time.time; }
+
+        // GDD-D267: cameras, their lines and the vaults show on the map only once a Trace has revealed them; this traces the whole district at a fixed clock.
+        static void TraceAll(Raid r) { TraceIntel.Clock = () => 0f; TraceIntel.Reveal(r, 0f, 0f, 1e5f, 0f); }
 
         static Raid Undercity() => new Raid(HlTune.Seed, 1, true, HlTune.Seed, null, null, 1);
 
@@ -56,7 +60,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheNetsightMap_DrawsAWatchLineForEveryCamera()
         {
-            var r = Undercity();
+            var r = Undercity(); TraceAll(r);
             var map = Map(out _);
             map.DrawMarkers(r, 0);
             Assert.AreEqual(r.Cameras.Count, map.Vaults.LinesShown, "each camera's thin line to its door (the whole district is in the lens)");
@@ -224,7 +228,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheMap_PointsAtAVaultOffTheFrame()
         {
-            var r = Undercity();
+            var r = Undercity(); TraceAll(r);
             var map = Map(out var cam);
             cam.transform.position = new Vector3(-400, 120, -400); cam.transform.rotation = Quaternion.Euler(30, 180, 0);   // facing away from the district
             map.DrawMarkers(r, 0);

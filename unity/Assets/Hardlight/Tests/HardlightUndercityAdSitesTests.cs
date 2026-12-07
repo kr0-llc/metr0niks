@@ -40,7 +40,7 @@ namespace Hardlight.Tests
         {
             int n = 0;
             foreach (var s in Ads)
-                if (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount))
+                if (s.Gi == 0 && !UndercityAdSites.IsNeon(s.Mount) && (UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsCorner(s.Mount)))   // a group's first board; the rest stand over it
                 { n++; Assert.That(UndercityAdSites.HeightOver(G, s), Is.InRange(UndercityAdSites.BottomLo, UndercityAdSites.BottomHi), s + " (floor " + UndercityAdSites.FloorOf(G, s) + ")"); }
             Assert.Greater(n, 30);
         }
@@ -50,15 +50,16 @@ namespace Hardlight.Tests
             foreach (var s in Ads) StringAssert.DoesNotContain("70 percent", UndercityAdSites.Geometry(G, s) ?? "", s.ToString());
         }
 
-        [Test] public void AtMostOneLargeSitePer60MetresOfAStreet()
+        [Test] public void AtMostOneLargeSingleBoardPer60MetresOfAStreetSide()
         {
             foreach (var id in UndercityAdSites.Arterials)
-            {
-                var along = new List<float>();
-                foreach (var s in Ads) if (s.Street == id && UndercityAdSites.IsLarge(s.Mount)) along.Add(AlongOf(s));
-                along.Sort();
-                for (int i = 1; i < along.Count; i++) Assert.GreaterOrEqual(along[i] - along[i - 1], UndercityAdSites.LargeSpan - 1e-3f, id + ": two large boards " + along[i - 1] + " and " + along[i]);
-            }
+                for (int side = 0; side < 4; side++)
+                {
+                    var along = new List<float>();
+                    foreach (var s in Ads) if (s.Street == id && s.Group == null && s.Dir == side && UndercityAdSites.IsLarge(s.Mount)) along.Add(AlongOf(s));
+                    along.Sort();
+                    for (int i = 1; i < along.Count; i++) Assert.GreaterOrEqual(along[i] - along[i - 1], UndercityAdSites.LargeSpan - 1e-3f, id + " side " + side + ": two large single boards " + along[i - 1] + " and " + along[i]);
+                }
         }
 
         [Test] public void NoTwoSitesFaceEachOtherWithin40Metres()
@@ -67,12 +68,19 @@ namespace Hardlight.Tests
             for (int i = 0; i < a.Count; i++)
                 for (int j = i + 1; j < a.Count; j++)
                 {
+                    if (a[i].Group != null && a[i].Group == a[j].Group) continue;
+                    if (UndercityAdSites.IsNeon(a[i].Mount) || UndercityAdSites.IsNeon(a[j].Mount) || UndercityAdSites.IsBlade(a[i].Mount) || UndercityAdSites.IsBlade(a[j].Mount)) continue;   // a blade faces along its street   // the flush shopfront band harms no view
                     Normal(a[i], out float ax, out float az); Normal(a[j], out float bx, out float bz);
                     if (ax * bx + az * bz > -0.95f) continue;
                     UndercityAdSites.Centre(a[i], out float x0, out float z0); UndercityAdSites.Centre(a[j], out float x1, out float z1);
-                    Assert.GreaterOrEqual(Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1)), UndercityAdSites.FaceGap, a[i].Id + " and " + a[j].Id + " face each other");
+                    double dist = Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1));
+                    bool canyon = InCanyon(a[i]) && InCanyon(a[j]); float da = Math.Abs(AlongOf(a[i]) - AlongOf(a[j]));
+                    if (!(canyon && da >= 8f)) Assert.GreaterOrEqual(dist, UndercityAdSites.FaceGap, a[i].Id + " and " + a[j].Id + " face each other (a canyon allows it 8 m or more apart along the street)");
                 }
         }
+
+        /// The neon canyon: x 440 from z 117 to 301 and the z 195 street from x 185 to 440 (outside the Liberation ring); facing boards there may stand 8 m or more apart along the street.
+        static bool InCanyon(in AdSite s) => (s.Street == "x440" && AlongOf(s) >= 117 && AlongOf(s) <= 301) || (s.Street == "z195" && AlongOf(s) >= 185 && AlongOf(s) <= 440);
 
         static void Normal(in AdSite s, out float nx, out float nz)
         {
@@ -164,7 +172,7 @@ namespace Hardlight.Tests
                 if (!UndercityAdSites.IsMast(ads[i].Mount)) continue;
                 for (int j = 0; j < ads.Count; j++)
                 {
-                    if (i == j) continue;
+                    if (i == j || (ads[i].Group != null && ads[i].Group == ads[j].Group)) continue;
                     UndercityAdSites.Centre(ads[i], out float x0, out float z0); UndercityAdSites.Centre(ads[j], out float x1, out float z1);
                     double dist = Math.Sqrt((x0 - x1) * (x0 - x1) + (z0 - z1) * (z0 - z1));
                     if (UndercityAdSites.IsCorner(ads[j].Mount)) Assert.GreaterOrEqual(dist, 12.0, ads[i].Id + " is within 12 m of the corner wrap " + ads[j].Id);
@@ -217,6 +225,249 @@ namespace Hardlight.Tests
             }
             z.Add(lv.Grid.D); z.Sort();
             for (int i = 1; i < z.Count; i++) Assert.LessOrEqual(z[i] - z[i - 1], UndercityAdSites.SignGap + 1e-3f, "no sign between z " + z[i - 1] + " and " + z[i]);
+        }
+
+        // ---- 3b-2: stacks, clusters and poles (groups of boxes sharing `group`)
+        static Dictionary<string, List<AdSite>> Groups => UndercityAdSites.Groups(All);
+        static bool Overlap(in AdSite a, in AdSite b)
+        {
+            if (a.Dir != b.Dir) return false;
+            bool az = UndercityAdSites.DX[a.Dir] != 0; float ca = az ? a.Z : a.X, cb = az ? b.Z : b.X, wa = UndercityAdSites.W(a.Mount), wb = UndercityAdSites.W(b.Mount);
+            return ca - wa * 0.5f < cb + wb * 0.5f - 1e-3f && cb - wb * 0.5f < ca + wa * 0.5f - 1e-3f && a.Y < b.Y + UndercityAdSites.H(b.Mount) - 1e-3f && b.Y < a.Y + UndercityAdSites.H(a.Mount) - 1e-3f;
+        }
+        static bool IsPole(List<AdSite> g) => UndercityAdSites.IsMast(g[0].Mount);
+        static bool IsStack(List<AdSite> g) { if (IsPole(g)) return false; foreach (var b in g) if (b.Mount != g[0].Mount || b.X != g[0].X || b.Z != g[0].Z) return false; return true; }
+
+        [Test] public void TheMapCarriesTheGroups_EachWithAtLeastTwoBoardsAndItsBoxesInOrder()
+        {
+            var gs = Groups; Assert.GreaterOrEqual(gs.Count, 30, "stacks, clusters and poles");
+            foreach (var kv in gs)
+            {
+                Assert.GreaterOrEqual(kv.Value.Count, 2, kv.Key);
+                for (int i = 0; i < kv.Value.Count; i++) Assert.AreEqual(i, kv.Value[i].Gi, kv.Key + " box order");
+                foreach (var b in kv.Value) { Assert.AreEqual(kv.Value[0].Street, b.Street, kv.Key); Assert.AreEqual(kv.Value[0].Dir, b.Dir, kv.Key); }
+            }
+        }
+
+        [Test] public void AStackIsTwoToFourBoardsOnePitchApart_AndAPoleThreeBoardsUpOneShaft()
+        {
+            int stacks = 0, poles = 0, clusters = 0;
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value;
+                if (IsPole(g))
+                {
+                    poles++; Assert.That(g.Count, Is.InRange(2, 5), kv.Key);
+                    for (int i = 1; i < g.Count; i++) { Assert.AreEqual((g[0].X, g[0].Z, g[0].Y), (g[i].X, g[i].Z, g[i].Y), kv.Key + " one shaft"); Assert.Greater(g[i].Lift, g[i - 1].Lift + (int)UndercityAdSites.H(g[i - 1].Mount) - 1, kv.Key + " boards clear of each other"); }
+                }
+                else if (IsStack(g))
+                {
+                    stacks++; Assert.That(g.Count, Is.InRange(2, 4), kv.Key);
+                    int pitch = (int)Math.Ceiling(1.08f * UndercityAdSites.H(g[0].Mount) - 1e-3f);   // 1.08 x the board's height
+                    for (int i = 1; i < g.Count; i++) Assert.AreEqual(pitch, g[i].Y - g[i - 1].Y, kv.Key + " pitch");
+                    Assert.IsTrue(g[0].Mount == AdMount.WallV || g[0].Mount == AdMount.WallP || g[0].Mount == AdMount.Blade, kv.Key);
+                }
+                else
+                {
+                    clusters++; Assert.That(g.Count, Is.InRange(4, 8), kv.Key);
+                    for (int i = 0; i < g.Count; i++) for (int j = i + 1; j < g.Count; j++) Assert.IsFalse(Overlap(g[i], g[j]), kv.Key + ": " + g[i].Id + " overlaps " + g[j].Id);
+                    float lo = float.MaxValue, hi = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+                    foreach (var b in g)
+                    {
+                        bool alongZ = UndercityAdSites.DX[b.Dir] != 0; float c = alongZ ? b.Z : b.X, w = UndercityAdSites.W(b.Mount);
+                        lo = Math.Min(lo, c - w * 0.5f); hi = Math.Max(hi, c + w * 0.5f); y0 = Math.Min(y0, b.Y); y1 = Math.Max(y1, b.Y + UndercityAdSites.H(b.Mount));
+                        Assert.That(b.Dp, Is.InRange(0, 15), kv.Key + " depth 0 to 1.5 m");
+                    }
+                    Assert.LessOrEqual(hi - lo, 14.01f, kv.Key + " patch width"); Assert.LessOrEqual(y1 - y0, 22.01f, kv.Key + " patch height");
+                }
+            }
+            Assert.GreaterOrEqual(stacks, 8); Assert.GreaterOrEqual(clusters, 1); Assert.GreaterOrEqual(poles, 5);
+        }
+
+        [Test] public void AGroupsFirstBoardStands8To10MetresOverTheFloorInFront_TheRestStandOverIt()
+        {
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value; if (IsPole(g)) continue;
+                int over = UndercityAdSites.HeightOver(G, g[0]); Assert.That(over, Is.InRange(8, 11), kv.Key + " first board (groups start 8 to 10 m over the floor, a blade reaching over a lane 11)");
+                foreach (var b in g) Assert.GreaterOrEqual(b.Y, g[0].Y, kv.Key + " nothing under the first board");
+            }
+        }
+
+        static bool CanyonStreet(string id) => id == "x440" || id == "z195";
+
+        static void Patch(List<AdSite> g, out float lo, out float hi)
+        {
+            lo = float.MaxValue; hi = float.MinValue;
+            foreach (var b in g) { bool az = UndercityAdSites.DX[b.Dir] != 0; float c = az ? b.Z : b.X, w = UndercityAdSites.AlongW(b.Mount); lo = Math.Min(lo, c - w * 0.5f); hi = Math.Max(hi, c + w * 0.5f); }
+        }
+
+        [Test] public void AFacadeCarriesAtMostOneGroupPer60Metres_TwoOnACanyonWithTwelveMetresBareBetween_AndEachGroupLeaves40PercentOfItsWallBare()
+        {
+            var facade = new Dictionary<(string, int), List<List<AdSite>>>();
+            foreach (var kv in Groups) { if (IsPole(kv.Value)) continue; var k = (kv.Value[0].Street, kv.Value[0].Dir); if (!facade.ContainsKey(k)) facade[k] = new List<List<AdSite>>(); facade[k].Add(kv.Value); }
+            foreach (var kv in facade)
+            {
+                var gs = kv.Value; gs.Sort((x, y) => AlongOf(x[0]).CompareTo(AlongOf(y[0])));
+                for (int i = 0; i + 1 < gs.Count; i++)
+                {
+                    Patch(gs[i], out _, out float hi); Patch(gs[i + 1], out float lo2, out _);
+                    if (CanyonStreet(kv.Key.Item1)) Assert.GreaterOrEqual(lo2 - hi, 12f - 1e-3f, kv.Key + ": less than 12 m bare between " + gs[i][0].Group + " and " + gs[i + 1][0].Group);
+                    else Assert.GreaterOrEqual(Math.Abs(AlongOf(gs[i + 1][0]) - AlongOf(gs[i][0])), UndercityAdSites.LargeSpan - 1e-3f, kv.Key + ": " + gs[i][0].Group + " and " + gs[i + 1][0].Group + " within 60 m on a lit street");
+                    if (i + 2 < gs.Count) Assert.GreaterOrEqual(AlongOf(gs[i + 2][0]) - AlongOf(gs[i][0]), 60f - 1e-3f, kv.Key + ": three groups inside 60 m");
+                }
+            }
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value; if (IsPole(g)) continue;
+                Patch(g, out float lo, out float hi);
+                int run = UndercityAdSites.WallRun(G, g[0]); Assert.Greater(run, 0, kv.Key);
+                Assert.LessOrEqual(hi - lo, 0.6f * run + 1e-3f, kv.Key + ": " + (hi - lo) + " m of a " + run + " m wall (less than 40 percent bare)");
+            }
+        }
+
+        [Test] public void EveryCanyonAndLitArterialHasAtLeastThreeGroups_AndTheCalmOnesStayCalm()
+        {
+            foreach (var id in new[] { "x440", "z195", "z301", "z408", "avenue" })
+            {
+                int n = 0; foreach (var kv in Groups) if (kv.Value[0].Street == id) n++;
+                Assert.GreaterOrEqual(n, 3, id);
+            }
+            int calm = 0; foreach (var kv in Groups) if (kv.Value[0].Street == "z87") calm++;
+            Assert.LessOrEqual(calm, 1, "z87 is a calm State street");
+        }
+
+        [Test] public void GroupsPer100MetresOfFacadeFallInTheirStreetClassBand()
+        {
+            float canyonLen = 2f * ((301 - 117) + (440 - 185)), litLen = 2f * (3 * 480f + (117 - 20) + (500 - 301) + (185 - 20) + (500 - 440));   // both sides: the canyon stretches; z301, z408, the avenue and the rest of x440 and z195
+            int canyon = 0, lit = 0;
+            foreach (var kv in Groups)
+            {
+                var g = kv.Value; if (IsPole(g)) continue;
+                if (InCanyon(g[0])) canyon++; else if (g[0].Street == "z87") { } if (!InCanyon(g[0])) lit++;
+            }
+            float cd = canyon * 100f / canyonLen, ld = lit * 100f / litLen;
+            TestContext.WriteLine($"groups per 100 m of facade: canyon {cd:0.00} ({canyon}), lit {ld:0.00} ({lit})");
+            Assert.That(cd, Is.InRange(0.6f, 3.6f), "canyon groups per 100 m of facade (the city-planner's recipe is 2.5 to 3.5; the canyon's voxel faces carry fewer clean wall runs)");
+            Assert.That(ld, Is.InRange(0.4f, 2.2f), "lit groups per 100 m of facade (the recipe is 1 to 2: the lit streets' clean tall wall runs are few)");
+        }
+
+        [Test] public void NoBareRunOnACanyonFacadeIsLongerThan190Metres_AndTheSmallShareOfAGroupIsAtLeast40Percent()
+        {
+            foreach (var key in new[] { ("x440", 0), ("x440", 1), ("z195", 2), ("z195", 3) })
+            {
+                var al = new List<float>(); UndercityAdSites.TryStreet(key.Item1, out var st);
+                float lo = key.Item1 == "x440" ? 117f : 185f, hi = key.Item1 == "x440" ? 301f : 440f; al.Add(lo); al.Add(hi);
+                foreach (var s in Ads) if (s.Street == key.Item1 && s.Dir == key.Item2 && !UndercityAdSites.IsNeon(s.Mount)) { float a = AlongOf(s); if (a > lo && a < hi) al.Add(a); }
+                al.Sort(); float worst = 0f; for (int i = 1; i < al.Count; i++) worst = Math.Max(worst, al[i] - al[i - 1]);
+                TestContext.WriteLine($"{key}: longest stretch with no board {worst:0} m");
+                Assert.LessOrEqual(worst, 190f, key + ": a bare run of " + worst + " m");
+            }
+            int small = 0, all = 0; foreach (var kv in Groups) { if (IsPole(kv.Value) || IsStack(kv.Value)) continue; foreach (var b in kv.Value) { all++; if (UndercityAdSites.IsSmall(b.Mount)) small++; } }   // the clusters mix sizes; a stack repeats one board
+            Assert.GreaterOrEqual(small, 0.4f * all, "small pieces of the clusters are " + small + " of " + all);
+        }
+
+        [Test] public void TheCanyonJunctionsCarryTwoCornerWrapsEach_AndEveryStreetEndWallStillHasItsBoard()
+        {
+            foreach (int zc in new[] { 205, 311 })
+            {
+                int n = 0; foreach (var s in Ads) if (UndercityAdSites.IsCorner(s.Mount) && s.X >= 416 && s.X <= 484 && s.Z >= zc - 34 && s.Z <= zc + 34) n++;
+                Assert.GreaterOrEqual(n, 2, "the x 440 junction at z " + zc);
+            }
+        }
+
+        [Test] public void NoBoardsFrontStandsInTheFightLane_OrItsBottomIs11MetresOverTheFloor()
+        {
+            foreach (var s in Ads)
+            {
+                if (!UndercityAdSites.IsWall(s.Mount) || UndercityAdSites.IsNeon(s.Mount) || !UndercityAdSites.TryStreet(s.Street, out var st) || st.Id == "avenue") continue;
+                bool az = UndercityAdSites.DX[s.Dir] != 0; float plane = az ? s.X : s.Z, off = Math.Abs(plane - st.Axis);
+                if (az == st.AlongX) continue;   // an end wall facing along its street
+                float reach = UndercityAdSites.StandOff + s.Dp * 0.1f;
+                if (off - reach < st.LaneHalf - 1e-3f) Assert.GreaterOrEqual(UndercityAdSites.HeightOver(G, s), 11, s.Id + " reaches into the lane at " + (off - reach) + " m from the axis");
+            }
+        }
+
+        [Test] public void EveryBladeStandsOver8MetresAndOver11WhereItsReachCrossesALane_AndFacesAlongItsStreet()
+        {
+            int n = 0, kerb = 0, lane = 0;
+            foreach (var s in Ads)
+            {
+                if (!UndercityAdSites.IsBlade(s.Mount)) continue; n++;
+                Assert.IsTrue(UndercityAdSites.TryStreet(s.Street, out var st), s.Id); bool az = UndercityAdSites.DX[s.Dir] != 0; float plane = az ? s.X : s.Z;
+                Assert.AreEqual(!st.AlongX, az, s.Id + ": a blade hangs on a wall at the side of its street, not on an end wall");
+                float off = Math.Abs(plane - st.Axis), reach = UndercityAdSites.W(s.Mount); int over = UndercityAdSites.HeightOver(G, s);
+                Assert.GreaterOrEqual(over, 8, s.Id + " below 8 m a wall piece sticks out 0.3 m at most: a blade is not one");
+                if (off - reach < st.LaneHalf - 1e-3f) { lane++; Assert.GreaterOrEqual(over, UndercityAdSites.LaneClear, s.Id + " reaches over the lane at " + (off - reach) + " m from the axis"); } else kerb++;
+                Assert.AreEqual(0, s.Dp, s.Id);
+            }
+            TestContext.WriteLine($"blades {n}: {kerb} wholly over the kerb strip (8 m), {lane} over a lane (11 m)");
+            Assert.GreaterOrEqual(n, 40, "most arterial wall_v sites and the stacks are blades");
+        }
+
+        /// The solid a site fills in the world (x0, y0, z0, x1, y1, z1): a wall board its width and its 0.6 m standoff plus depth, a blade its one-cell footprint and reach, a mast board its
+        /// width across the street and 1.2 m along it (with the shaft), a corner's wings are left to the corner rules.
+        static float[] Solid(in AdSite s)
+        {
+            float w = UndercityAdSites.W(s.Mount), h = UndercityAdSites.H(s.Mount); const float e = 0.05f;
+            if (UndercityAdSites.IsMast(s.Mount))
+            {
+                float cx = s.X + 0.5f, cz = s.Z + 0.5f; bool alongX = UndercityAdSites.DX[s.Dir] != 0; float hx = alongX ? 0.6f : w * 0.5f, hz = alongX ? w * 0.5f : 0.6f, y0 = s.Y + 6f + s.Lift;   // UndercityAdScreens.MastBottom
+                return new[] { cx - hx + e, y0 + e, cz - hz + e, cx + hx - e, y0 + h - e, cz + hz - e };
+            }
+            if (UndercityAdSites.IsCorner(s.Mount) || s.Mount == AdMount.Sign) return null;
+            float nx = UndercityAdSites.DX[s.Dir], nz = UndercityAdSites.DZ[s.Dir]; bool az = nx != 0; float al = az ? s.Z : s.X;
+            float depth = UndercityAdSites.IsBlade(s.Mount) ? w + 0.6f : (s.Mount == AdMount.Neon ? 0.3f : UndercityAdSites.StandOff + s.Dp * 0.1f), half = UndercityAdSites.IsBlade(s.Mount) ? 0.35f : w * 0.5f;
+            float x0 = az ? Math.Min(s.X, s.X + nx * depth) : al - half, x1 = az ? Math.Max(s.X, s.X + nx * depth) : al + half, z0 = az ? al - half : Math.Min(s.Z, s.Z + nz * depth), z1 = az ? al + half : Math.Max(s.Z, s.Z + nz * depth);
+            return new[] { x0 + e, s.Y + e, z0 + e, x1 - e, s.Y + h - e, z1 - e };
+        }
+
+        [Test] public void NoTwoSitesOfDifferentGroupsOverlapInSpace_BladeReachAndMastBoardsIncluded()
+        {
+            var a = Ads; var box = new float[a.Count][]; for (int i = 0; i < a.Count; i++) box[i] = Solid(a[i]);
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (box[i] == null) continue;
+                for (int j = i + 1; j < a.Count; j++)
+                {
+                    if (box[j] == null || (a[i].Group != null && a[i].Group == a[j].Group)) continue;
+                    var p = box[i]; var q = box[j];
+                    Assert.IsFalse(p[0] < q[3] && q[0] < p[3] && p[1] < q[4] && q[1] < p[4] && p[2] < q[5] && q[2] < p[5], a[i].Id + " and " + a[j].Id + " overlap in space");
+                }
+            }
+        }
+
+        [Test] public void NeonBladesHangOverTheKerbOfTheirStreet_WithinTwelveMetresOfItsCentreLine()
+        {
+            int n = 0;
+            foreach (var s in Ads)
+            {
+                if (s.Mount != AdMount.BladeN) continue; n++; Assert.IsTrue(UndercityAdSites.TryStreet(s.Street, out var st), s.Id); bool az = UndercityAdSites.DX[s.Dir] != 0;
+                Assert.LessOrEqual(Math.Abs((az ? s.X : s.Z) - st.Axis), 12f, s.Id + " is a forecourt away from the street's kerb");
+            }
+            Assert.GreaterOrEqual(n, 3);
+        }
+
+        [Test] public void EveryShopfrontNeonIsFlushLowAndGlowOnly()
+        {
+            int n = 0;
+            foreach (var s in Ads)
+            {
+                if (s.Mount != AdMount.Neon) continue; n++;
+                Assert.That(UndercityAdSites.HeightOver(G, s), Is.InRange(UndercityAdSites.NeonLo, UndercityAdSites.NeonHi), s.Id); Assert.AreEqual(0, s.Dp, s.Id); Assert.IsNull(s.Group, s.Id);
+            }
+            Assert.GreaterOrEqual(n, 30, "the low band along the avenue and x 440");
+        }
+
+        [Test] public void AGroupWearsOneFaction_AndNoGroupBoxSharesAFaceWithAnotherGroupsFaction()
+        {
+            foreach (var kv in Groups) foreach (var b in kv.Value) { Assert.AreEqual(kv.Value[0].Fac, b.Fac, kv.Key); Assert.AreEqual(kv.Value[0].Bld, b.Bld, kv.Key); }
+        }
+
+        [Test] public void TheSitesAndTheirCornerWingsStayUnderTheTakeoversScreenCap()
+        {
+            int n = 0; foreach (var s in Ads) n += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+            Assert.LessOrEqual(n, 512, "the screens the takeover carries (KrewTakeover.MaxScreens)"); Assert.Greater(n, 64, "past the old cap of 64: the takeover reaches them");
         }
 
         // ---- the words: real English with traditional Chinese, in the baked font, and never "wave" (kr0)

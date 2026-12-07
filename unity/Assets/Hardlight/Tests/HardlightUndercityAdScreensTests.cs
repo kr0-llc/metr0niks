@@ -19,14 +19,34 @@ namespace Hardlight.Tests
 
         [Test] public void EachWallAndMastSiteIsOneScreenAndACornerWrapIsTwo()
         {
-            int want = 0; foreach (var s in All) { if (s.Mount == AdMount.Sign) continue; want += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1; }
+            int want = 0; foreach (var s in All) { if (s.Mount == AdMount.Sign) continue; want += UndercityAdSites.Faces(s.Mount); }
             var plan = UndercityAdScreens.Plan(D, All);
             Assert.AreEqual(want, plan.Count);
             foreach (var sc in plan)
             {
                 Assert.AreEqual(1f, sc.N.magnitude, 1e-3f); Assert.AreEqual(0f, sc.N.y, 1e-3f);
-                Assert.Greater(sc.W, 2.9f); Assert.Greater(sc.H, 2.9f);
+                if (!sc.Neon) { Assert.Greater(sc.W, 2.9f); Assert.Greater(sc.H, 2.9f); }
             }
+        }
+
+        [Test] public void TheScreensStayUnderTheTakeoversCapAndPassTheOldCapOf64()
+        {
+            var plan = UndercityAdScreens.Plan(D, All);
+            Assert.LessOrEqual(plan.Count, KrewTakeover.MaxScreens); Assert.Greater(plan.Count, 64, "the groups of 3b-2 put screens past index 64");
+            var looks = new HashSet<int>(); foreach (var s in plan) { if (!s.Back) Assert.IsTrue(looks.Add(s.Look), "unique look " + s.Look); Assert.Less(s.Look, KrewTakeover.MaxScreens); }
+        }
+
+        [Test] public void AGroupsBoardsStandAtTheirOwnDepthAndAPoleBoardRidesItsLift()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); int k = 0, deep = 0, lifted = 0;
+            foreach (var s in All)
+            {
+                if (s.Mount == AdMount.Sign || UndercityAdSites.IsRoof(s.Mount)) continue;
+                var sc = plan[k]; k += UndercityAdSites.Faces(s.Mount);
+                if (s.Dp > 0) { deep++; Assert.IsTrue(UndercityAdSites.IsWall(s.Mount), s.Id); }
+                if (s.Lift > 0) { lifted++; Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom + s.Lift, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }
+            }
+            Assert.Greater(deep, 0, "a cluster's boards stand at different depths"); Assert.Greater(lifted, 3, "poles carry boards up the shaft");
         }
 
         [Test] public void WallScreensHangAtTheirBottomEdgeOnTheWallPlaneAndMastsStandOnTheirFooting()
@@ -35,14 +55,14 @@ namespace Hardlight.Tests
             foreach (var s in All)
             {
                 if (s.Mount == AdMount.Sign) continue;
-                var sc = plan[k++];
+                var sc = plan[k]; k += UndercityAdSites.Faces(s.Mount);
                 if (UndercityAdSites.IsWall(s.Mount)) { Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); Assert.IsFalse(sc.Mast, s.Id); }
                 else if (UndercityAdSites.IsMast(s.Mount))
                 {
-                    Assert.IsTrue(sc.Mast, s.Id); Assert.AreEqual(s.Y, sc.MastFoot, 1e-3f); Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id);
+                    Assert.IsTrue(sc.Mast, s.Id); Assert.AreEqual(s.Y, sc.MastFoot, 1e-3f); Assert.AreEqual(s.Y + UndercityAdScreens.MastBottom + s.Lift, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id);
                     Assert.Less(sc.Cant, 0f, "a mast leans back toward the high camera");
                 }
-                else { k++; Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }   // a corner wrap's wing A (wing B follows it)
+                else { Assert.AreEqual(s.Y, sc.Pos.y - sc.H * 0.5f, 1e-3f, s.Id); }   // a corner wrap's wing A or a blade's first face (the second follows it)
             }
         }
 
@@ -114,15 +134,16 @@ namespace Hardlight.Tests
             var plan = UndercityAdScreens.Plan(D, All); int state = 0, corp = 0;
             foreach (var sc in plan)
             {
+                if (sc.Neon) { if (sc.State) state++; else corp++; continue; }   // a shopfront neon has no face
                 var fs = UndercityLandmark.PlanFaces(f, sc.Look, sc.W / sc.H, UndercityLandmark.FamilyOf(sc)); Assert.NotNull(fs, "look " + sc.Look);
                 foreach (int i in fs.Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family, "screen " + sc.Look + " at " + sc.Pos);
                 if (sc.State) state++; else corp++;
             }
-            int wantState = 0; foreach (var s in All) if (s.Fac == "state" && s.Mount != AdMount.Sign) wantState += UndercityAdSites.IsCorner(s.Mount) ? 2 : 1;
+            int wantState = 0; foreach (var s in All) if (s.Fac == "state" && s.Mount != AdMount.Sign) wantState += UndercityAdSites.Faces(s.Mount);
             Assert.AreEqual(wantState, state, "the State sites are the State screens"); Assert.Greater(corp, state);
             // the built mesh gives each screen its own family's pool (FacesOf is set by it)
             UndercityLandmark.ScreenPicsMesh(plan, UndercityPlan.Font, f, null, null);
-            foreach (var sc in plan) foreach (int i in UndercityLandmark.FacesOf(sc.Look).Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family);
+            foreach (var sc in plan) if (!sc.Neon) foreach (int i in UndercityLandmark.FacesOf(sc.Look).Pics) Assert.AreEqual(sc.State ? FaceFamily.State : FaceFamily.Megacorp, f.All[i].Family);
         }
 
         [Test] public void AnUltraWideScreenFallsBackToTheWideFaces_AndTheWideRestoredCard()

@@ -335,7 +335,7 @@ namespace Hardlight.Tests
                 Assert.AreEqual(r.sharedMaterials.Length, r.GetComponent<MeshFilter>().sharedMesh.subMeshCount, "a submesh per material on " + r.transform.parent.name);
             }
             int lines = 0; foreach (var r in v.GetComponentsInChildren<LineRenderer>(true)) if (r.name != "mark") lines++;
-            Assert.AreEqual(2, lines, "the beam and the ring");
+            Assert.AreEqual(3, lines, "the beam, the dot and the perch ping column (kr0 report d5f062a6)");
         }
 
         [Test]

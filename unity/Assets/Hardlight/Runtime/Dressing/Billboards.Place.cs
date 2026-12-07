@@ -330,6 +330,8 @@ namespace Hardlight.Runtime.Dressing
                     Pos = pos, W = iw, H = ph, Dir = it.Dir, Chunk = it.Chunk, StreetY = it.Cy, Bkey = it.Bkey, Band = BuildingKinds.BandOf(c.Lv, it.Cx), Bld = it.Bld,
                     PodiumPlate = BuildingKinds.BandOf(c.Lv, it.Cx) == Band.Podium };
                 Bound(ref b);
+                bool inRoom = false; foreach (var s in c.Sites) if (b.Lo.x < s[3] && b.Hi.x > s[0] && b.Lo.y < s[4] && b.Hi.y > s[1] && b.Lo.z < s[5] && b.Hi.z > s[2]) { inRoom = true; break; }
+                if (inRoom) continue;   // 3b-2: the groups' rooms are many: a State plate never stands in one
                 if (ConflictsAny(c, FaceOf(b))) continue;   // a plate that shares the podium face with a megacorp ad stays a plain plate
                 Commit(c, b, it.Bkey != 0);
             }
