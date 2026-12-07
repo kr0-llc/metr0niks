@@ -980,6 +980,27 @@ HAZARD_PROPS = [
     dict(kind='box', ink='Slate', x=461, y=0, z=225, w=3, h=3, d=3),   # U6 kerbside transformer kiosk
 ]
 M['prims'] = M['prims'] + HAZARD_PROPS
+# ---- Level critique fixes 2026-12-07 (design/plans/2026-12-07-level-critique-fixes.md, slice 1a): the hologram plaza's apron. Four 9 x 9 x 9 blocks
+# stand on the podium floor (file y 20) round the plinth mark (548,205) at 29 to 35 m, so the approach to the fight has cover a pilot can break line
+# of sight behind. The z 195..215 link and the avenue mouth stay open (each lane at least 16 m); nothing is inside the terminal's 63 m clear disc
+# (the terminal is at 672,262, 125 m away). The plan's two east blocks (x 576) are dropped: the State figure's plane stands at x 572 over z 190..334
+# (UndercityLandmark.HoloSiteOk keeps it clear to the sky), and no east block fits the plaza west of it with a 16 m lane to its neighbours. Centres
+# below; the min corner is the centre less 4.
+PLINTH = (548, 205)
+APRON = [((527, 233), 'Stone'), ((555, 233), 'Podium'), ((527, 177), 'Podium'), ((555, 177), 'Stone')]
+M['prims'] = M['prims'] + [dict(kind='box', ink=ink, x=cx - 4, y=20, z=cz - 4, w=9, h=9, d=9) for (cx, cz), ink in APRON]
+# Slice 2 (long legs): the transit deck's leg (deck x 320..353, top file y 16, z 475 to 205) had 270 m with nothing on it. Three stalled tram cars
+# (12 w x 14 d x 8 h, ink Tram) alternate sides with 17 m or more of open deck beside each, and one gantry: two 2 x 2 posts and a 27 m crossbar whose
+# underside is 14 m over the deck, a NeonCyan strip on its top. The deck's pillars stand every 16 m (z = 8 + 16 k, their marks at z + 1): each car sits
+# between two pillar marks (z start = 10 mod 16), so none stands over one. The deck's own parked tram (RaidGen, x 323..327, z 338..391) takes the west
+# edge beside the west ramp's landing, and an Elite or the boss reaches the deck only round its north end (z 392 on): so no car stands west of x 335 at
+# z 392 to 410 (the plan's west car at z 393 sealed the deck from the west ramp for a 9 m body, HardlightEliteFitTests). Plan z 393, 330 and 260
+# became 394 (east), 314 (west) and 250 (east).
+DECK_COVER = [(339, 394), (323, 314), (339, 250)]
+DECK_PRIMS = [dict(kind='box', ink='Tram', x=x, y=16, z=z, w=12, h=8, d=14) for x, z in DECK_COVER]
+DECK_PRIMS += [dict(kind='box', ink='Slate', x=324, y=16, z=300, w=2, h=14, d=2), dict(kind='box', ink='Slate', x=349, y=16, z=300, w=2, h=14, d=2),
+               dict(kind='box', ink='Slate', x=324, y=30, z=300, w=27, h=2, d=2), dict(kind='box', ink='NeonCyan', x=324, y=32, z=300, w=27, h=1, d=2)]
+M['prims'] = M['prims'] + DECK_PRIMS
 M['ext'] = dict(hazards=HAZARDS)
 # ---- the recolour index (S6 request D): each building gets its own int 1..255 (unique while there are under 255 buildings; neighbours differ), read
 # as MapLot.Tint -> UcLot.Tint by the kit view and the shader (a hue and value offset per building).
