@@ -36,9 +36,20 @@ namespace Hardlight.Runtime.Feel
             return a;
         }
 
-        // the faint building outlines (map data, never a blip) and the Ping ring (one period, fading)
-        public const float MapAlpha = 0.17f, PingAlpha = 0.8f;
-        public static float PingAlphaAt(float age) => age < 0f || age >= Ui.RadarRules.Period ? 0f : PingAlpha * (1f - age / Ui.RadarRules.Period);
+        // the faint building outlines (map data, never a blip)
+        public const float MapAlpha = 0.17f;
+
+        // kr0 report f12b97b1: Trace's wave on the scope. It runs out from the cast point with the street's wave (HlTune.PingWaveTime, in the wave's
+        // amber, not the pulse's cyan), a bright ring with a soft glow, then lingers PingLinger at its reach and fades; reduced effects: no growth
+        public const float PingAlpha = 0.95f, PingGlowAlpha = 0.3f, PingLinger = 0.6f, PingWidth = 5f;
+        public static float PingLife => Sim.HlTune.PingWaveTime + PingLinger;
+        public static float PingAlphaAt(float age)
+        {
+            float run = Sim.HlTune.PingWaveTime;
+            if (age < 0f || age >= run + PingLinger) return 0f;
+            return age <= run ? PingAlpha * (1f - 0.35f * age / run) : PingAlpha * 0.65f * (1f - (age - run) / PingLinger);
+        }
+        public static float PingGrow(float age, bool reduced) => reduced ? 1f : Clamp01(age / Sim.HlTune.PingWaveTime);
 
         static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }
