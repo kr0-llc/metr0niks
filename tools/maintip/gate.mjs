@@ -55,6 +55,14 @@ export function readUtest(out, code) {
   const waited = /no runner folder free in/.test(out);
   return { verdict: code === 0 ? 'PASS' : voided ? 'VOID' : waited && !failed.length ? 'WAIT' : 'FAIL', classes: picks || null, cached: total ? +total[1] : 0, failed, note: code !== 0 && !failed.length && !voided && !waited ? `exit ${code}, see the gate log` : '' };
 }
+// Pure: read ucompile's output. COMPILE FAIL names the assemblies that failed; anything else (PASS, no warm Library) lets utest run.
+export function readCompile(out, code) {
+  const m = out.match(/^ucompile FAIL: .*$/m);
+  if (code !== 1 || !m) return { verdict: 'PASS', failed: [] };
+  const failed = [...out.matchAll(/^(\S+):\n  unity\//gm)].map((x) => x[1]);
+  const first = (out.match(/^  (unity\/\S+: error CS\d+)/m) || [])[1];
+  return { verdict: 'COMPILE FAIL', classes: null, cached: 0, failed, note: first ? `first: ${first}` : '' };
+}
 export function readSim(out, code) {
   if (/nothing to run/.test(out)) return { verdict: 'none', failed: [] };
   if (/^pre-push: no dotnet|dotnet not found/m.test(out)) return { verdict: 'skipped (no dotnet)', failed: [] };
@@ -116,8 +124,11 @@ export function main(argv = []) {
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
     const t0 = Date.now();
     const s = run('node', ['tools/simtest/simtest.mjs', '--changed', '--since', since], logFile);
-    const u = run('nice', ['-n', '5', 'node', 'tools/utest/utest.mjs', '--changed', '--since', since, '--no-here', '--jobs', '1'], logFile);
-    const unity = readUtest(u.out, u.code), sim = readSim(s.out, s.code);
+    // A compile check outside Unity first (tools/ucompile, about 20 s): a tip that does not compile never takes a Unity runner.
+    const c = run('node', ['tools/ucompile/ucompile.mjs'], logFile);
+    const compile = readCompile(c.out, c.code);
+    const u = compile.verdict === 'COMPILE FAIL' ? null : run('nice', ['-n', '5', 'node', 'tools/utest/utest.mjs', '--changed', '--since', since, '--no-here', '--jobs', '1'], logFile);
+    const unity = u ? readUtest(u.out, u.code) : compile, sim = readSim(s.out, s.code);
     const line = gateLine({ when: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', tip, since, commits, sim, unity }) + ` (${Math.round((Date.now() - t0) / 60000)} min)`;
     log(line);
     if (unity.verdict === 'WAIT' || unity.verdict === 'VOID') { log('not recorded: the run will be tried again next tick'); return; }

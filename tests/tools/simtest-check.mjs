@@ -1,6 +1,6 @@
 // npm test: the sim tier's pure functions (tools/simtest/lib.mjs) and utest's tier flags. No dotnet, no Unity.
 import assert from 'node:assert/strict';
-import { hardEngine, parseExclude, failingFiles, nightlyClasses, propsXml } from '../../tools/simtest/lib.mjs';
+import { hardEngine, parseExclude, failingFiles, nightlyClasses, propsXml, slotCount, slotFree } from '../../tools/simtest/lib.mjs';
 import { parseArgs as simArgs, filterFor, parseTrx } from '../../tools/simtest/simtest.mjs';
 import { parseArgs as utestArgs } from '../../tools/utest/utest.mjs';
 
@@ -30,6 +30,12 @@ ok('nightly classes are class-level only', () => {
   assert.deepEqual(nightlyClasses('[Category("Nightly")]\n[Explicit]\ninternal sealed class Two {}'), ['Two']);
 });
 ok('props', () => assert.match(propsXml(['unity/Assets/A.cs']), /Include="\$\(MSBuildThisFileDirectory\)\.\.\/\.\.\/unity\/Assets\/A\.cs"/));
+ok('machine-wide slots', () => {
+  const env = process.env.SIMTEST_SLOTS; delete process.env.SIMTEST_SLOTS;
+  assert.equal(slotCount(16), 5); assert.equal(slotCount(4), 2);
+  process.env.SIMTEST_SLOTS = '3'; assert.equal(slotCount(16), 3); if (env === undefined) delete process.env.SIMTEST_SLOTS; else process.env.SIMTEST_SLOTS = env;
+  assert.equal(slotFree('', () => true), true); assert.equal(slotFree('123', () => false), true); assert.equal(slotFree('123', () => true), false);
+});
 ok('simtest filters', () => {
   assert.equal(filterFor(simArgs([])), 'TestCategory!=Nightly');
   assert.equal(filterFor(simArgs(['--nightly'])), 'TestCategory=Nightly');

@@ -1,0 +1,13 @@
+[Unit]
+Description=Metr0niks compile check for pushed claude/* branches (cloud threads): ucompile each new tip, results on the branch ci/ucompile
+X-Metr0niks-Status=off
+X-Metr0niks-Readme=tools/ucompile/README.md
+X-Metr0niks-Note=no Editor; waits on kr0's OK to push results to ci/ucompile
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.dotnet:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Runs from the main-tip gate's worktree, which follows main.
+ExecStart=/usr/bin/env node %h/Developer/Metr0niks-tip/tools/ucompile/watch.mjs --publish
+TimeoutStartSec=30min
+Nice=5

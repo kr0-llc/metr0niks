@@ -3,10 +3,10 @@
 // (tests/sim) and runs them with `dotnet test`: no Unity Editor, no Editor slot, seconds to minutes. tests/sim/README.md.
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import { writeFileSync, readFileSync, existsSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { writeFileSync, readFileSync, existsSync, appendFileSync, mkdirSync, rmSync, readdirSync, openSync, closeSync, unlinkSync } from 'node:fs';
+import { cpus, homedir } from 'node:os';
 import { spawnSync, spawn } from 'node:child_process';
-import { simTierFiles, propsXml, failingFiles, EXCLUDE_FILE, NIGHTLY, nightlyClasses as nightlyClassesOf } from './lib.mjs';
+import { simTierFiles, propsXml, failingFiles, EXCLUDE_FILE, NIGHTLY, nightlyClasses as nightlyClassesOf, slotCount, slotFree } from './lib.mjs';
 import { testClasses, parseNamespace, lpt, pickChanged } from '../utest/lib/core.mjs';
 import { changedFiles, discoverAll } from '../utest/lib/io.mjs';
 
@@ -103,14 +103,15 @@ export function main(argv) {
   const res = join(SIM, '.build/results'); rmSync(res, { recursive: true, force: true }); mkdirSync(res, { recursive: true });
   const shards = jobs > 1 ? lpt(pick.map((n) => ({ name: n, secs: dur[n] ?? 5 })), jobs).map((s) => s.items.map((x) => x.name)) : [null];
   console.log(`running ${pick.length} classes in ${shards.length} process(es)  (filter: ${filter || 'all'})`);
-  const run = (shard, i) => new Promise((done) => {
+  const SLOTS = slotCount(cpus().length); let waited = false;
+  const run = (shard, i) => takeSlot(SLOTS, () => { if (!waited) { waited = true; console.log(`waiting for a free sim slot (${SLOTS} on this machine, env SIMTEST_SLOTS)`); } }).then((slot) => new Promise((done) => {
     const f = filterFor(o, shard);
     const args = ['test', PROJ, '--no-build', '-nologo', ...(f ? ['--filter', f] : []), '--results-directory', join(res, `shard${i + 1}`),
       '--logger', 'trx;LogFileName=r.trx', '--logger', 'console;verbosity=minimal', ...o.extra];
     const p = spawn('dotnet', args, { cwd: SIM, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
-    p.on('exit', (code) => done({ code, out, i }));
-  });
+    p.on('exit', (code) => { slot.release(); done({ code, out, i }); });
+  }));
   Promise.all(shards.map(run)).then((rs) => {
     let ok = true, pass = 0, fail = 0, skip = 0; const took = {};
     for (const r of rs) {
@@ -125,6 +126,22 @@ export function main(argv) {
     console.log(`\nsim tier ${ok ? 'PASS' : 'FAIL'}: ${pass} passed, ${fail} failed, ${skip} skipped or explicit; ${((Date.now() - t0) / 1000).toFixed(1)}s wall, ${shards.length} process(es). trx: tests/sim/.build/results/`);
     process.exit(ok ? 0 : 1);
   });
+}
+
+// One machine-wide slot (tools/simtest/lib.mjs, slotCount): the first free slot file in ~/.cache/metr0niks-simtest/slots, taken by an
+// exclusive create; a slot whose owner pid is dead is cleared and tried again.
+function takeSlot(n, onWait) {
+  const dir = join(process.env.SIMTEST_SLOT_DIR || join(homedir(), '.cache/metr0niks-simtest/slots')); mkdirSync(dir, { recursive: true });
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const tryAll = () => {
+    for (let k = 0; k < n; k++) {
+      const p = join(dir, `slot-${k}`);
+      try { const fd = openSync(p, 'wx'); writeFileSync(fd, String(process.pid)); closeSync(fd); return { release: () => { try { unlinkSync(p); } catch {} } }; }
+      catch { let t = ''; try { t = readFileSync(p, 'utf8'); } catch {} if (t && slotFree(t, alive)) { try { unlinkSync(p); } catch {} } }
+    }
+    return null;
+  };
+  return new Promise((res) => { const go = () => { const s = tryAll(); if (s) return res(s); onWait(); setTimeout(go, 2000); }; go(); });
 }
 
 function nightlyOf(tests, full) { const t = tests.find((x) => x.full === full); return !!t && nightlyClassesOf(t.text).includes(t.short); }
