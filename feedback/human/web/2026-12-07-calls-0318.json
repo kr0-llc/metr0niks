@@ -1,6 +1,6 @@
 {
   "at": "2026-12-07T03:18:41.338Z",
-  "status": "new",
+  "status": "received",
   "by_owner": [
     {
       "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
@@ -170,5 +170,9 @@
       },
       "report": "feedback/human/web/20261203073232-daab881c/report.md"
     }
+  ],
+  "received_at": "2026-12-07T04:30:00Z",
+  "routed": [
+    "thread \"Fix hazards, card UI and message noise\": all 8 fixed on main abd0fa0a (protocol 141, GDD-D273 Proposed); not compiled in an Editor, the main-tip gate checks it"
   ]
 }
