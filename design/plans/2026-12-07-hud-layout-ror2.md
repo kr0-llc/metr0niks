@@ -18,6 +18,7 @@ Top left: partner card, effect chips, comms. Top centre: the objective strip (on
 | Minimap | Stays bottom right | Stays bottom right | Moves into the rail, 250 px |
 | Partner card | Dropped (kr0 2026-12-07, "we don't need this") | Dropped | Dropped |
 | Powers | Four tiles under the bars, bottom left (C's tiles, kr0 comment 2026-12-07) | Under the bars | Bottom right tiles, like RoR2's skills |
+| Krew transmission | Top left under scrap, slides in, line types on (kr0 comment 2026-12-07) | Taped paper slip under the receipt | As A |
 | Calls, toasts | Lane moves up to the strip's old band | Paper slips top centre | As A |
 | Juggernaut bar | Top centre; the box folds done rows into "n DONE" | Torn red banner top centre | As A |
 
@@ -29,6 +30,7 @@ The box: an OBJECTIVES head on ink, the current rows in shout type with their re
 - A step done: tick, a mini stamp (SPLICED, HACKED, HELD) on the row, the row greys and lifts, the next writes in. The big stamp still lands at the reticle.
 - Alert Level up: the tier bar scrolls, the panel flashes, a red edge runs down the box and the radar's ripple plays.
 - Juggernaut lands: the bar drops in top centre; the box folds done rows.
+- Krew transmission: the comms card slides in from the left (0.28 s), the portrait glitches once, the line types on, holds, slides out; one at a time, never over the centre.
 - Netsight map: Alert Level and the box stay, the rest fades.
 - Extract ready: the last row turns pink, EXTRACT, with the run-out ring; the key pill shows the key.
 - Mission end: the deal-in plays back out (0.2 s), then the receipt.
@@ -38,6 +40,8 @@ The box: an OBJECTIVES head on ink, the current rows in shout type with their re
 A. It is the smallest move that does the ask: one column top right for "how bad and what next", scrap top left, the minimap and bars where kr0 accepted them in GDD-D253. It frees the top centre for the world, calls and the Juggernaut bar, and one box replaces Convoy's wide strip. B is the most SailOut but tilted paper reads slower in a fight and needs the most art. C copies RoR2 most closely but moves the radar kr0 just accepted and makes a 620 px rail on the edge where the edge arrows live.
 
 ## Notes for the build (after the pick)
+
+- Spooky J's BossFocus line in `Resources/Text/krew-comms.json` says "boss" ("Focus on the boss only!"); player text bans BOSS, so it needs a reword (lore-writer).
 
 - Overlap with fixes on main (2026-12-07 QA small fixes): First Light's three-segment SECURE THE AREA bar moves into the box as is; the key pill still waits for toasts and cards; the strip's dim over a threat (F9) goes when the strip leaves the centre; `HudKeepOut` rects move with the panels (relay markers, U1).
 - The hazards and card UI thread is cutting noisy cards; no option adds a card, so the two land in either order.

@@ -3330,10 +3330,12 @@
         "art/hardlight/ui/hud-layout/a-run.jpg",
         "art/hardlight/ui/hud-layout/a-boss.jpg",
         "art/hardlight/ui/hud-layout/a-lib.jpg",
+        "art/hardlight/ui/hud-layout/a-comms.jpg",
         "art/hardlight/ui/hud-layout/b-run.jpg",
         "art/hardlight/ui/hud-layout/b-boss.jpg",
         "art/hardlight/ui/hud-layout/c-run.jpg",
-        "art/hardlight/ui/hud-layout/c-boss.jpg"
+        "art/hardlight/ui/hud-layout/c-boss.jpg",
+        "art/hardlight/ui/hud-layout/b-comms.jpg"
       ],
       "from": "architect",
       "added": "2026-12-07",
