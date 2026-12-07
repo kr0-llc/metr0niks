@@ -250,7 +250,7 @@ namespace Hardlight.Sim
 
         void startBlock(Enemy b, bool rage)
         {
-            b.State = EState.Block; b.T = HlRoster.BlockTell; b.Guard = false; b.Blocks++;
+            b.State = EState.Block; b.T = HlRoster.BlockTell; b.Guard = false; b.Blocks++; b.BoltKills = 0;   // GDD-D263: the mob-kill cap is per block
             b.Ricochet = b.Blocks % HlRoster.RicochetEvery == 0;
             b.BlockCd = rage ? HlRoster.BlockEveryEnraged : HlRoster.BlockEvery;
             b.Vx = 0; b.Vz = 0;
@@ -313,8 +313,8 @@ namespace Hardlight.Sim
         }
 
         // A stopped shot flies back from the shield at the shooter's chest as a red bolt (an Orb with Red): it deals the shot's damage minus
-        // RicochetCut, rounded once, to the first living mech it reaches (the shooter, or a partner in its way), and dies on a wall. Enemies
-        // are never hit by it. It flies RicochetSpeed in a straight line, so a dash or a strafe dodges it.
+        // RicochetCut, rounded once, to the first living mech it reaches (the shooter, or a partner in its way), and dies on a wall. GDD-D263: it
+        // also hits the first mob in its line (RaidEnemies.boltHitsMob). It flies RicochetSpeed in a straight line, so a dash or a strafe dodges it.
         void ricochet(Enemy e, Mech to, float shot)
         {
             float dmg = (float)Math.Round(shot * (1f - HlRoster.RicochetCut), MidpointRounding.AwayFromZero);   // rounded once, half up (as the TDD's other money and damage halves)
@@ -324,30 +324,40 @@ namespace Hardlight.Sim
             float tx = to.X - ox, ty = to.Y + Move.ChestY - oy, tz = to.Z - oz, td = (float)Math.Sqrt(tx * tx + ty * ty + tz * tz);
             if (td < 1e-3f) return;
             float s = HlRoster.RicochetSpeed, ux = tx / td, uy = ty / td, uz = tz / td;
-            // GDD-D128: the spray. n bolts at fixed yaw offsets (k - (n - 1) / 2) x RicochetSpreadDeg, the rounded damage split into whole numbers (the first R mod n get one
-            // more; a 0 bolt is not spawned), no more than RicochetMax red bolts of this boss alive (the bolts that do not fit are absorbed).
+            // GDD-D128, reworked for GDD-D263 (kr0 2026-12-07: "it's like two streams now"): one spread, not fixed lines. The rounded damage is split in whole numbers
+            // over m = min(n, damage) bolts (the first R mod m get one more), so a light shot never leaves a lopsided pair. The m bolts share a cone of RicochetConeDeg
+            // round the line to the shooter, one even slot each, and each volley shifts every bolt inside its slot by a hashed jitter (the boss's volley count), so
+            // a stream of stopped shots fills the cone instead of drawing the same lines. No more than RicochetMax red bolts of this boss alive (the rest is absorbed).
             int n = Math.Max(1, HlRoster.RicochetSpray), total = (int)dmg, alive = 0;
+            int m = Math.Min(n, total);
             foreach (var o in Orbs) if (o.Red && o.From == e.Id) alive++;
-            for (int k = 0; k < n; k++)
+            e.Sprays++;
+            float slot = n == 1 ? 0f : HlRoster.RicochetConeDeg / m;
+            for (int k = 0; k < m; k++)
             {
-                int part = total / n + (k < total % n ? 1 : 0);
+                int part = total / m + (k < total % m ? 1 : 0);
                 if (part <= 0 || alive >= HlRoster.RicochetMax) continue;
-                int step = 2 * k - (n - 1);                           // in half spread steps: -2, 0, 2 for three bolts
+                float yawDeg = 0f;
+                if (n > 1) yawDeg = -HlRoster.RicochetConeDeg * 0.5f + slot * (k + 0.5f) + (SprayJitter(e.Id, e.Sprays, k) - 0.5f) * slot * HlRoster.RicochetJitter;
                 float bx = ux, bz = uz;
-                if (step != 0)
-                {   // rotate the horizontal part by step half-spreads: whole spreads by repeated RicochetSpreadCos/Sin, a leftover half (an even n) by HalfCos/HalfSin
-                    float c = 1f, sn = 0f; int half = step < 0 ? -step : step;
-                    for (int h = 0; h < half / 2; h++) { float c2 = c * HlRoster.RicochetSpreadCos - sn * HlRoster.RicochetSpreadSin; sn = sn * HlRoster.RicochetSpreadCos + c * HlRoster.RicochetSpreadSin; c = c2; }
-                    if (half % 2 == 1) { float hc = HalfCos, hs = HalfSin, c2 = c * hc - sn * hs; sn = sn * hc + c * hs; c = c2; }
-                    if (step < 0) sn = -sn;
+                if (yawDeg != 0f)
+                {
+                    float rad = yawDeg * (float)(Math.PI / 180.0), c = DetMath.Cos(rad), sn = DetMath.Sin(rad);
                     bx = ux * c + uz * sn; bz = -ux * sn + uz * c;
                 }
-                Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = bx * s, Vy = uy * s, Vz = bz * s, Life = HlRoster.RicochetLife, Dmg = part, From = e.Id, Red = true });
+                Orbs.Add(new Orb { X = ox, Y = oy, Z = oz, Vx = bx * s, Vy = uy * s, Vz = bz * s, Life = HlRoster.RicochetLife, Dmg = part, From = e.Id, Red = true, Shooter = to.Idx + 1 });
                 alive++;
                 Emit(HlEv.Ricochet, e.Id, to.Idx, ox, oy, oz, part, Grade.None, ox + bx * td, oy + uy * td, oz + bz * td);
             }
         }
-        const float HalfCos = 0.994055131f, HalfSin = 0.108866875f;   // cos and sin of 6.25 degrees (an even spray's half step)
+
+        /// GDD-D263 spray jitter in [0, 1): an integer hash of the boss, its volley count and the bolt, so every co-op machine draws the same spread.
+        internal static float SprayJitter(int boss, int volley, int bolt)
+        {
+            uint h = (uint)boss * 0x9E3779B1u ^ (uint)volley * 0x85EBCA77u ^ (uint)bolt * 0xC2B2AE3Du;
+            h ^= h >> 15; h *= 0x2C1B3C6Du; h ^= h >> 12; h *= 0x297A2D39u; h ^= h >> 15;
+            return (h & 0xFFFF) / 65536f;
+        }
 
         // ---- GDD-D111: the drone grab and throw. The Juggernaut snatches a hovering drone with its super arm (Grab, GrabTime), holds it overhead with a red ring on the
         // ground where it will land (Throw, ThrowTell; the aim tracks the target until the last LobLock seconds, then locks), and releases it: the drone leaves the wave

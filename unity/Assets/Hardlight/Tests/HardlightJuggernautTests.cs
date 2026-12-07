@@ -241,7 +241,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ARicochetBolt_NeverHitsAnEnemy()
+        public void ARicochetBolt_HitsTheWalkerInItsPath_AndStops()   // GDD-D263 (kr0 2026-12-07): was ARicochetBolt_NeverHitsAnEnemy
         {
             HlRoster.RicochetSpray = 1;
             var r = Quiet(); var b = Blocking(r, out var m, true); Around(b, m, 0f, 24f); Face(b, m);
@@ -249,7 +249,8 @@ namespace Hardlight.Tests
             w.Dropping = false; w.Y = r.FloorAt(w.X, w.Z, w.R, m.Y + 1.5f); w.Cd = 999; float hp = w.Hp;
             r.hitEnemy(b, 20f, 0, HitKind.Light, Grade.None);
             for (int i = 0; i < 2 * Hz && r.Orbs.Count > 0; i++) Step(r);
-            Assert.AreEqual(hp, w.Hp, "the walker in its path is not hurt");
+            Assert.Less(w.Hp, hp, "the walker in its path takes the bolt");
+            Assert.AreEqual(0, r.Orbs.Count, "and the bolt stops there");
         }
 
         // ---- the chest core window
