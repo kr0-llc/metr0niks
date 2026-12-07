@@ -69,6 +69,12 @@ namespace Hardlight.Runtime.Feel
         /// When the last piece of the deal-out is gone (tests: at most DealOutTotal).
         public static float DealOutEnd => Mathf.Max(Mathf.Max(OutAlertAt + OutAlertTime, OutBoxAt + OutBoxTime), Mathf.Max(Mathf.Max(OutScrapAt + OutScrapTime, OutVitalsAt + OutVitalsTime), TileOutAt(0, DealTileMax) + OutTileTime));
 
+        /// UiNudge: did someone else write the value? Half a pixel (0.001 of scale or alpha) of slack: reading anchoredPosition back off a RectTransform
+        /// near x 1500 drifts by float rounding, past Vector2's 1e-5 equality, and one such frame used to adopt the dealt offset as the base for
+        /// good (capture 2026-12-07: the Alert Level panel stuck 63 px right, the vitals 60 px low, after an Uplink deal-in).
+        public static bool NudgeMoved(Vector2 now, Vector2 wrote) => (now - wrote).sqrMagnitude > 0.25f;
+        public static bool NudgeScaled(Vector3 now, Vector3 wrote) => (now - wrote).sqrMagnitude > 1e-6f;
+        public static bool NudgeFaded(float now, float wrote) => Mathf.Abs(now - wrote) > 1e-3f;
         // the deal's two sounds: a soft paper whoosh in, a softer one out (no click per piece: the drop is already loud)
         public static Cue DealInCue => new Cue { Sound = Sfx.Whoosh, Volume = 0.25f, Pitch = 1.4f, Gap = 0.5f };
         public static Cue DealOutCue => new Cue { Sound = Sfx.Whoosh, Volume = 0.2f, Pitch = 1.6f, Gap = 0.5f };
@@ -105,9 +111,9 @@ namespace Hardlight.Runtime.Feel
             if (!on) { basePos = rt.anchoredPosition; baseScale = rt.localScale; baseA = g != null ? g.alpha : 1f; on = true; }
             else
             {
-                if (rt.anchoredPosition != wrotePos) basePos = rt.anchoredPosition;   // the HUD laid it out again
-                if (rt.localScale != wroteScale) baseScale = rt.localScale;
-                if (g != null && g.alpha != wroteA) baseA = g.alpha;
+                if (HudMotion.NudgeMoved(rt.anchoredPosition, wrotePos)) basePos = rt.anchoredPosition;   // the HUD laid it out again
+                if (HudMotion.NudgeScaled(rt.localScale, wroteScale)) baseScale = rt.localScale;
+                if (g != null && HudMotion.NudgeFaded(g.alpha, wroteA)) baseA = g.alpha;
             }
             wrotePos = basePos + off; rt.anchoredPosition = wrotePos;
             wroteScale = new Vector3(baseScale.x * scale.x, baseScale.y * scale.y, baseScale.z); rt.localScale = wroteScale;
@@ -118,9 +124,9 @@ namespace Hardlight.Runtime.Feel
         {
             if (on && rt != null)
             {
-                if (rt.anchoredPosition == wrotePos) rt.anchoredPosition = basePos;
-                if (rt.localScale == wroteScale) rt.localScale = baseScale;
-                if (g != null && g.alpha == wroteA) g.alpha = baseA;
+                if (!HudMotion.NudgeMoved(rt.anchoredPosition, wrotePos)) rt.anchoredPosition = basePos;
+                if (!HudMotion.NudgeScaled(rt.localScale, wroteScale)) rt.localScale = baseScale;
+                if (g != null && !HudMotion.NudgeFaded(g.alpha, wroteA)) g.alpha = baseA;
             }
             on = false;
         }

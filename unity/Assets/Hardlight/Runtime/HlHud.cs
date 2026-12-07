@@ -614,7 +614,7 @@ namespace Hardlight.Runtime
             castFill[i] = Img(tr.rectTransform, "Fill", fill, new Color(TileReady.r, TileReady.g, TileReady.b, 0.45f), Vector2.zero, Vector2.zero, Vector2.zero); Stretch(castFill[i], 0f);
             castFill[i].fillMethod = Image.FillMethod.Vertical; castFill[i].fillOrigin = (int)Image.OriginVertical.Bottom; castFill[i].fillAmount = 0f;
             castWord[i] = Label(tile.rectTransform, "", shout, 17, PInk.Ink0, Vector2.zero, 0f); castWord[i].rectTransform.sizeDelta = new Vector2(TileD - 6f, TileD - 6f);
-            castWord[i].horizontalOverflow = HorizontalWrapMode.Wrap; castWord[i].resizeTextForBestFit = true; castWord[i].resizeTextMinSize = 11; castWord[i].resizeTextMaxSize = 17;
+            castWord[i].horizontalOverflow = HorizontalWrapMode.Overflow;   // one word, sized by its length (TileWordSize): Wrap split BLACKOUT and best fit never shrank it (capture 2026-12-07)
             castNum[i] = Label(tile.rectTransform, "", shout, 28, Color.white, Vector2.zero, 2f); castNum[i].rectTransform.sizeDelta = new Vector2(TileD, TileD);
             castNum[i].gameObject.SetActive(false);
             bool mouse = i == 5;
@@ -627,9 +627,11 @@ namespace Hardlight.Runtime
 
         /// GDD-D272: a tile's look. state 0 ready (cyan, the name), 1 short of Bandwidth (dark, num = the cost), 2 cooling (dark, num = the seconds
         /// left, the fill rising), 3 charging (dark, the name in white, the fill rising). Strings change only when the state or the number does.
+        /// A tile's name in Bangers fits the 58 px inside of the 64 px tile: 17 for six letters or fewer, then smaller (BLACKOUT 13, OVERCLOCK 12).
+        public static int TileWordSize(string name) { int n = name != null ? name.Length : 0; return n <= 6 ? 17 : n == 7 ? 15 : n == 8 ? 13 : 12; }
         void SetTile(int i, byte state, string name, int num, float fillUp)
         {
-            if (!ReferenceEquals(castName[i], name)) { castName[i] = name; castWord[i].text = name; castLayout = -1; }
+            if (!ReferenceEquals(castName[i], name)) { castName[i] = name; castWord[i].text = name; castWord[i].fontSize = TileWordSize(name); castLayout = -1; }
             bool numOn = state == 1 || state == 2;
             if (state != castState[i])
             {
@@ -650,6 +652,7 @@ namespace Hardlight.Runtime
         /// Tests: tile i's (CastRow index) number shown (null when it shows its name) and its name.
         public string TileNumber(int i) => castNum[i].gameObject.activeSelf ? castNum[i].text : null;
         public string TileName(int i) => castWord[i].gameObject.activeSelf ? castWord[i].text : null;
+        public float TileWordWidth(int i) => castWord[i].preferredWidth;   // tests: the name's laid-out width
         public Color TileColour(int i) => castTile[i].color;
 
         // A vitals bar (UI S4): its word on the left (outlined, the shout font), a white ink track with the fill, its number on the right.

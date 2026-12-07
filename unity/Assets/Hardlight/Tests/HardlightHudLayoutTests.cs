@@ -244,6 +244,9 @@ namespace Hardlight.Tests
                     Assert.AreEqual(HlHud.CastBottom, t.anchoredPosition.y, 0.01f, "one row");
                     Assert.Greater(t.anchoredPosition.x, x, "left to right"); x = t.anchoredPosition.x;
                 }
+                for (int k = 0; k < n; k++)   // capture 2026-12-07: BLACKOUT was clipped to LACKOU; every name fits the tile
+                    if (rig.Hud.TileName(k) != null) Assert.LessOrEqual(rig.Hud.TileWordWidth(k), HlHud.TileD - 6f, rig.Hud.TileName(k) + " fits its tile");
+                foreach (var w in new[] { "BLACKOUT", "OVERCLOCK", "SUPPLY" }) Assert.LessOrEqual(HlHud.TileWordSize(w), w.Length > 6 ? 15 : 17, w);
                 Assert.AreEqual(HlHud.TileBottom, HlHud.CastBottom + HlHud.CastH - HlHud.TileD, 0.01f, "the tiles' foot at 56");
                 Assert.Less(HlHud.CastBottom + HlHud.CastH, HlHud.VitalsBottom, "under the vitals' foot (138)");
                 // [R] TRACE cooling: a dark tile with the seconds, no name

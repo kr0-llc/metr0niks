@@ -208,5 +208,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(0f, HudMotion.GlitchOffset(HudMotion.GlitchAt + HudMotion.GlitchTime + 0.01f, false));
             Assert.AreEqual(0f, HudMotion.GlitchOffset(HudMotion.GlitchAt, true));
         }
+
+        [Test]
+        public void TheNudge_ReadsFloatDriftAsItsOwnWrite_AndARealMoveAsTheHud()   // capture 2026-12-07: a panel stuck mid-deal
+        {
+            Assert.IsFalse(HudMotion.NudgeMoved(new Vector2(-40.0001f, -30.0002f), new Vector2(-40f, -30f)), "float rounding is our own write");
+            Assert.IsTrue(HudMotion.NudgeMoved(new Vector2(-40f, -31f), new Vector2(-40f, -30f)), "a pixel is the HUD's relayout");
+            Assert.IsFalse(HudMotion.NudgeScaled(new Vector3(1.00001f, 1f, 1f), Vector3.one)); Assert.IsTrue(HudMotion.NudgeScaled(new Vector3(1.1f, 1f, 1f), Vector3.one));
+            Assert.IsFalse(HudMotion.NudgeFaded(0.50001f, 0.5f)); Assert.IsTrue(HudMotion.NudgeFaded(0.6f, 0.5f));
+        }
     }
 }
