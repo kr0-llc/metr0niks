@@ -37,6 +37,10 @@ namespace Hardlight.Sim
         public const float VaultCamLo = 10f, VaultCamHi = 28f;   // kr0 2026-12-02: camera 0 stands this far (in plan) from a band-2 vault's door, so the hunt shows the pilot a vault
         public const float TracedHold = 12f;         // GDD-D267 (review): once traced, the hunt waits at most this long for vision to close (a co-op partner cannot hold it)
         public const float ScoutMax = 60f;           // SCOUT ends after this long if the pilot never traces the cameras (GDD-D267) (kr0 2026-12-02: the big key hint stays up that long; the hunt then begins as before)
+        // GDD-D281 (kr0 2026-12-07, report 026e424a): First Light's wave 3 lands its tick pack this many times, Wave3PackGap seconds apart from the
+        // wave's start (the first opens the wave), and fields half its drones (rounded down, after the 75%)
+        public const int Wave3TickPacks = 3;
+        public const float Wave3PackGap = 12f;
     }
 
     /// <summary>The First Light mission's phases (RaidFirstLight). Training: the beats (RaidTutorial; absent without a tutorial). Scout: "check Netsight". Hunt: break the

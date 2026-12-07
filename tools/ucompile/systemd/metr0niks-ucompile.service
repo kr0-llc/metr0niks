@@ -1,8 +1,8 @@
 [Unit]
 Description=Metr0niks compile check for pushed claude/* branches (cloud threads): ucompile each new tip, results on the branch ci/ucompile
-X-Metr0niks-Status=off
+X-Metr0niks-Status=on
 X-Metr0niks-Readme=tools/ucompile/README.md
-X-Metr0niks-Note=no Editor; waits on kr0's OK to push results to ci/ucompile
+X-Metr0niks-Note=no Editor; kr0 OK 2026-12-07
 
 [Service]
 Type=oneshot

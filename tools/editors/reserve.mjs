@@ -6,6 +6,9 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { slot } from './cap-lib.mjs';
 import { editors, mem, limits, sleep, disk } from './probe.mjs';
+import { mainCheckout } from './probe.mjs';
+import { resolve as resolvePath } from 'node:path';
+const isKr0 = (p) => !!p && resolvePath(p) === resolvePath(process.env.HL_KR0_PROJECT || mainCheckout());
 
 export const RESERVE_MIN = 3;       // an Editor that has not appeared in ps 3 minutes after its reservation never started
 export const EDITOR_GB = 8;         // memory one starting Editor will take
@@ -46,7 +49,7 @@ export function tryReserve(project, { utest = false, holder = 0, isPool } = {}) 
     const L = limits();
     const ghosts = live.map(r => ({ pid: 0, project: r.project, batch: !!r.utest, tests: !!r.utest, ageSec: 0 }));
     const free = mem().availGB - live.length * EDITOR_GB;
-    const r = slot([...eds, ...ghosts], free, { ...L, utest, isPool: isPool || (() => false), diskGB: disk() });
+    const r = slot([...eds, ...ghosts], free, { ...L, utest, isKr0, isPool: isPool || (() => false), diskGB: disk() });
     if (!r.ok) return { ok: false, reason: r.reason + (live.length ? ` (${live.length} starting)` : '') };
     const name = `${now}-${process.pid}-${Math.random().toString(36).slice(2, 8)}.json`;
     fs.writeFileSync(path.join(DIR, name), JSON.stringify({ project: path.resolve(project || '.'), holder, utest, at: now }));

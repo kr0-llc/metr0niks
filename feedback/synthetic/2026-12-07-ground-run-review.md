@@ -1,4 +1,4 @@
-# Review: GDD-D280 ground run (one round)
+# Review: GDD-D283 ground run (one round)
 
 Read cold from the diff; Unity tests not re-run. Rule logic matches the GDD text (15 -> 10 m/s, 8 heat/s, x DashHeatMul, x HeatMul via addHeat, no drain, overheat ends, standing still or air pauses). RunOn is computed in moveMech before the dash press and the drain skip sits after moveMech in the same tick, so the order is sound. Hash includes Running, RunOn and the three tune floats.
 

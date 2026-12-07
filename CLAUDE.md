@@ -91,8 +91,8 @@ Every new or retired document gets a row in `INDEX.md`.
 
 ## Ask kr0 first
 
-- Anything outward-facing: messages outside the project, new repos. Deploy a release build only when kr0 asks (no auto deploy).
-- Deleting art. Changing a rule in the GDD. Making lore canon.
+- Anything outward-facing: messages outside the project, new repos. Deploy a release build only when kr0 asks (no auto deploy). Deleting art or kr0's files. Changing a GDD rule kr0 has not called. Making lore canon. sudo, kr0's own Editor, the Editor cap.
+- **Pre-authorised, no typed OK needed** (kr0 2026-12-07): starting or closing crew Editors and Remote Control sessions within the cap; pushing to main after tests; protocol bumps (`npm run reserve`), golden re-records and rebases; deleting runner-pool Library folders and worktrees the crew made; restarting crew services.
 
 ## Elsewhere
 

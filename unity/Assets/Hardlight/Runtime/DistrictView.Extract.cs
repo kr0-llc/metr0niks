@@ -120,12 +120,15 @@ namespace Hardlight.Runtime
         // ghost (from PreviewMargin metres outside the zone's edge, PreviewStrength of the outside wall at its fullest from the edge in), so the area reads like Risk of Rain 2's teleporter
         // radius before the hold. The fill arc stays off (nothing charges). View only; the activation's grow-out plays as before.
         public const float PreviewMargin = 30f, PreviewStrength = 0.4f, PreviewEdge = 0.6f;
+        /// kr0 report fc0d8f42 (2026-12-07, "uplink bubble was visible before i activated the uplink"): the preview is off, so no bubble shows
+        /// before the activation (GDD-D103). Set true to bring the ghost back.
+        public const bool PreviewOn = false;
 
         /// 0..1: how much of the field preview shows for a local pilot this many metres (on the floor plan) from the Uplink; 0 once the zone is
         /// up, before the point lights, or with no living local pilot (pass a negative distance).
         public static float FieldPreview(Raid r, float metres)
         {
-            if (r == null || r.Phase != ExtractPhase.Approach || r.ZoneR > 0f || metres < 0f) return 0f;
+            if (!PreviewOn || r == null || r.Phase != ExtractPhase.Approach || r.ZoneR > 0f || metres < 0f) return 0f;
             float far = r.ZoneFull + PreviewMargin, near = r.ZoneFull;   // the level's own radius (a shrunk pad is smaller than ZoneRadius)
             float u = Mathf.Clamp01((far - metres) / Mathf.Max(1f, far - near));
             return u * u * (3f - 2f * u);

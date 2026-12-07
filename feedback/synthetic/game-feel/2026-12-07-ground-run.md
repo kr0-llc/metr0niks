@@ -1,4 +1,4 @@
-# Game-feel: ground run (GDD-D280), concerns
+# Game-feel: ground run (GDD-D283), concerns
 
 Concerns, no block. On paper the run is worth using (15 m/s is 1.9x a walk, 8 heat/s with no drain is a real tax on shooting) but the 15 to 10 slope is too shallow to read as fast-then-slower and 10 m/s is only 25% over a walk, so the late run feels like a tired walk. Overheat during a run is the cliff and needs a warning. All on paper: no capture or play log.
 

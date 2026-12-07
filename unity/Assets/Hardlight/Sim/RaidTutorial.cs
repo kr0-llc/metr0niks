@@ -62,6 +62,10 @@ namespace Hardlight.Sim
         public int TutHint { get; private set; }
         public bool TutJetDone { get; private set; }
         public bool TutDashDone { get; private set; }
+        /// <summary>GDD-D280 (kr0 2026-12-07, report c503f6eb): JET AND DASH also wants one air dash, a dash while airborne (a ground dash never counts).</summary>
+        public bool TutAirDashDone { get; private set; }
+        /// <summary>GDD-D280: this raid's JET AND DASH asks for the air dash (the rules have it).</summary>
+        public bool TutWantsAirDash => Rules.Has(Features.AirDash);
         /// <summary>SHOOT: tutorial drones down so far (0 to TutTune.Drones).</summary>
         public int TutDronesDown { get; private set; }
         /// <summary>HEAVY: a Good or Perfect heavy hit has landed on the tutorial walker (the beat's pass; the light guns do full damage from then).</summary>
@@ -167,9 +171,13 @@ namespace Hardlight.Sim
                         var e = Events[i];
                         if (e.A != p.Idx) continue;
                         if (e.Type == HlEv.Jet && !TutJetDone) { TutJetDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 1, p.X, p.Y, p.Z); }
-                        else if (e.Type == HlEv.Dash && !TutDashDone) { TutDashDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 2, p.X, p.Y, p.Z); }
+                        else if (e.Type == HlEv.Dash)
+                        {
+                            if (!TutDashDone) { TutDashDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 2, p.X, p.Y, p.Z); }
+                            if (e.B == 1 && TutWantsAirDash && !TutAirDashDone) { TutAirDashDone = true; Emit(HlEv.TutTick, (int)TutStep.JetDash, 3, p.X, p.Y, p.Z); }   // GDD-D280: only a dash while airborne
+                        }
                     }
-                    if (p.Stats.NoDash || TutJetDone && TutDashDone) tutBegin(TutStep.Shoot);   // legs that cannot dash cannot jet in the sim either: nothing to teach
+                    if (p.Stats.NoDash || TutJetDone && TutDashDone && (TutAirDashDone || !TutWantsAirDash)) tutBegin(TutStep.Shoot);   // legs that cannot dash cannot jet in the sim either: nothing to teach
                     break;
                 case TutStep.Shoot:
                 {
@@ -342,7 +350,7 @@ namespace Hardlight.Sim
             if (!TutOn) return;
             n = Math.Max((int)TutStep.Move, Math.Min((int)TutStep.Box, n));
             foreach (var e in Enemies) if (e.Alive && e.Tut != 0) { e.Alive = false; e.Hp = 0; Emit(HlEv.TrickleRecalled, e.Id, (int)e.Kind, e.X, e.Y, e.Z); }
-            TutJetDone = TutDashDone = n > (int)TutStep.JetDash;
+            TutJetDone = TutDashDone = TutAirDashDone = n > (int)TutStep.JetDash;
             TutDronesDown = n > (int)TutStep.Shoot ? TutTune.Drones : 0;
             TutHeavyLanded = n > (int)TutStep.Heavy; TutBoxTicks = 0; TutBoxSpliced = false; TutDoneTick = -1; TutSkipped = false;
             tutBegin((TutStep)n);
@@ -354,6 +362,7 @@ namespace Hardlight.Sim
             h.U(0x7E7B); h.U((ulong)TutStage); h.F(TutT); h.U((ulong)TutHint); h.B(TutJetDone); h.B(TutDashDone); h.U((ulong)TutDronesDown);
             h.B(TutHeavyLanded); h.U((ulong)TutMisses); h.U((ulong)TutWalkerId); h.U((ulong)TutBoxTicks); h.B(TutBoxSpliced); h.B(TutSkipped); h.U((ulong)(TutDoneTick + 1));
             h.F(TutMoveX); h.F(TutMoveZ); h.F(TutBoxX); h.F(TutBoxY); h.F(TutBoxZ);
+            if (TutAirDashDone) h.U(0x7E7C);   // GDD-D280
         }
     }
 }

@@ -12,3 +12,7 @@ Threads land on main all day; these are the files they collided on (2026-12-01 t
 | Two threads bump `Protocol` in `HlBuild.cs` | The `hlprotocol` driver (`merge-protocol.mjs`) keeps the higher number when that line is the only conflict; anything else conflicts as usual. Without `git:setup` git merges as usual |
 | Conflict markers committed | `tests/tools/conflict-check.mjs` in npm test (so the pre-push hook) fails on any `<<<<<<<`/`>>>>>>>` line in a tracked file |
 | Golden hashes re-recorded on two branches | Take main's values in the conflict, run `npm run simtest -- --class HardlightGoldenHashTests` (or the class named), and paste the actual values it prints; never merge two sets of numbers |
+
+**inotify** (kr0-linux, needs sudo; 10 utest runs failed on it on 2026-12-07 at the default 128 instances):
+
+    printf 'fs.inotify.max_user_instances=1024\nfs.inotify.max_user_watches=524288\n' | sudo tee /etc/sysctl.d/60-metr0niks-inotify.conf && sudo sysctl --system

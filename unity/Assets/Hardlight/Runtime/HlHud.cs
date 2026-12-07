@@ -2124,7 +2124,7 @@ namespace Hardlight.Runtime
         public static string HeatLabel(float over, bool overclock, bool running = false)
         {
             if (over > 0f) { int t = Mathf.Clamp(Mathf.CeilToInt(over * 10f), 0, locked.Length - 1); return locked[t] ??= "LOCKED " + (t / 10) + "." + (t % 10) + " s"; }
-            if (running) return "HEAT: RUNNING";   // GDD-D280: the held-Shift run adds heat and stops the drain
+            if (running) return "HEAT: RUNNING";   // GDD-D283: the held-Shift run adds heat and stops the drain
             return overclock ? "HEAT x1.5" : "HEAT";
         }
 
