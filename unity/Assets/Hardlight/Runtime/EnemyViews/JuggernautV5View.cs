@@ -7,7 +7,7 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime
 {
     // The Juggernaut Robot V5 (GDD-D268, kr0 2026-12-05: "change juggernaut to not have a bigger arm. We want the skull ... put the weak point there"):
-    // the modeler's skinned robot (art/hardlight/meshes/juggernaut-v5, 78 bones, 20 clips at 24 fps, in place, T-pose bind) at the sim's height, played by a
+    // the modeler's skinned robot (art/hardlight/meshes/juggernaut-v5, 78 bones, 20 clips at 24 fps plus our generated Gallop, in place, T-pose bind) at the sim's height, played by a
     // PlayableGraph (no AnimatorController asset, no root motion: the sim owns the position) from the boss's sim state. View only: it reads Enemy and
     // never writes a rule. BossView owns it (BossView.V5, dev `jug v5|r12`) and hangs the weak point, the phase vents and the shield stand-in on the chest plate's part bone (PART_JUG_CoreMoun_9031467).
     //
@@ -18,10 +18,11 @@ namespace Hardlight.Runtime
     //   just landed (JuggernautPose Clocks.Land) Land 0..1          over LandHold + LandSettle ticks (0.75 s)
     //   Hunt, standing (< IdleBelow m/s)        Idle loop           the modeler's Idle (4 s, delivered 2026-12-04); a build without it holds Walk frame 0 with a slow bob (IdleBob)
     //   Hunt, walking                           Walk loop           playback x speed / WalkRef (6.0 m/s = the clip's own pace), 0.5 to 1.8
-    //   Hunt, galloping (>= RunFrom m/s)        Run loop            playback x speed / RunRef (8.4 m/s), 0.5 to 1.8
+    //   Hunt, galloping (>= RunFrom m/s)        Gallop loop         playback x speed / RunRef (8.4 m/s, the clip's own ground speed), 0.5 to 1.8: the two-arm knuckle gallop
+    //                                                               (ours, gallop-v5.py; kr0 report e726febb); Run loop when GallopOn is off or the build has no Gallop
     //   Hunt + ShoulderT (the bash's tell)      ShoulderBash 0..0.6 over HlRoster.ShoulderTell (the bash lands at its end)
     //   Tell (the charge's tell)                Charge 0..0.45      over HlRoster.BossTell
-    //   Charge                                  Run loop            playback x the charge speed (13.8 m/s: 1.64, capped 1.8)
+    //   Charge                                  Gallop loop         playback x the charge speed (13.8 m/s: 1.64, capped 1.8); Run as above when there is no Gallop
     //   Recover after a charge                  Charge 0.8..1       over HlRoster.BossRecover
     //   Slam (the pillar slam's tell)           PillarSlam 0..0.6   over HlRoster.BossSlamTell
     //   Recover after a slam                    PillarSlam 0.6..1   over 2 x BossRecover (the impact)
@@ -47,8 +48,11 @@ namespace Hardlight.Runtime
     // HeavyPunch and LightPunch (no sim move: the boss has no punch). Gaps: the knuckle plant's dust, shield plates, opening vents.
     public sealed class JuggernautV5View
     {
-        public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk, Idle }
-        public const int ClipCount = 20;
+        public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk, Idle, Gallop }
+        public const int ClipCount = 21;
+        /// The knuckle gallop for the gallop and the charge (kr0 report e726febb, "the juggernaut is not running like a gorilla"); off: the modeler's upright Run (an A/B, dev eval).
+        public static bool GallopOn = true;
+        static Clip Fast => GallopOn ? Clip.Gallop : Clip.Run;
         public const float ModelHeight = 1.423f;                                  // the model's height in its own units (soles at 0)
         public static readonly Vector3 SkullModel = new Vector3(0f, 1.125f, -0.276f);   // the back skull, the weak point: the centre of the white skull painted on the back plate (model space, rest pose; its surface faces -Z)
         public static readonly Vector3 ChestFrontModel = new Vector3(0f, 1.00f, 0.42f); // in front of the chest: the block's stand-in plates hung here before kr0 report a418c332 (a build with no Block clip still does)
@@ -59,7 +63,7 @@ namespace Hardlight.Runtime
         public static float IdleBobM = 0.12f, IdleBobHz = 0.45f, IdleU = 0f;
         public static float SkullShutM = 1.1f, SkullOpenM = 3.4f, SkullPulseM = 0.6f;   // the skull lens across, in metres (the Tripo core's LensShut/LensOpen at 20 m)
         public static float GuardU = 0.45f;          // the Block clip's guard (its hold is 0.35..0.5): the shield is fitted to the forearm in this pose
-        public static float ShieldOutM = 0.6f;       // the shield's face, in metres in front of the guard forearm's middle
+        public static float ShieldOutM = 1.9f;       // the shield's face, in metres in front of the guard forearm's middle (the gauntlet is about 3 m across on the 16 m boss: at 0.6 the plate hid inside it, 2026-12-07 capture)
 
         public struct Pick
         {
@@ -90,9 +94,9 @@ namespace Hardlight.Runtime
                     if (c.Land != JuggernautPose.Never && c.Land < JuggernautPose.LandHold + JuggernautPose.LandSettle && speed < IdleBelow)
                         return Seg(Clip.Land, 0f, 1f, (JuggernautPose.LandHold + JuggernautPose.LandSettle - c.Land) / (float)JuggernautPose.Hz, (JuggernautPose.LandHold + JuggernautPose.LandSettle) / (float)JuggernautPose.Hz);
                     if (speed < IdleBelow) return IdleLoop();
-                    return speed >= RunFrom ? LoopOf(Clip.Run, speed, RunRef) : LoopOf(Clip.Walk, speed, WalkRef);
+                    return speed >= RunFrom ? LoopOf(Fast, speed, RunRef) : LoopOf(Clip.Walk, speed, WalkRef);
                 case EState.Tell: return Seg(Clip.Charge, 0f, 0.45f, e.T, HlRoster.BossTell);
-                case EState.Charge: return LoopOf(Clip.Run, Mathf.Max(speed, JuggernautPose.ChargeRef), RunRef);
+                case EState.Charge: return LoopOf(Fast, Mathf.Max(speed, JuggernautPose.ChargeRef), RunRef);
                 case EState.Slam: return Seg(Clip.PillarSlam, 0f, 0.6f, e.T, HlRoster.BossSlamTell);
                 case EState.Smash: return Seg(Clip.GroundSmash, 0f, 0.55f, e.T, e.DeckStep == Raid.DeckTell ? HlRoster.DeckSmashTell : HlRoster.SmashTell);   // the deck rear-up is a longer Smash
                 case EState.Block: return e.Guard ? Seg(Clip.Block, 0.35f, 0.5f, e.T, HlRoster.BlockHold) : Seg(Clip.Block, 0f, 0.35f, e.T, HlRoster.BlockTell);
@@ -382,11 +386,12 @@ namespace Hardlight.Runtime
         public void SetPhase(int phase) { for (int i = 0; i < 3; i++) if (Vents[i] != null) Vents[i].SetActive(i == Mathf.Clamp(phase, 1, 3) - 1); }
 
         // Weights toward the picked clip over Fade seconds (snap: at once), its time from the pick, then one manual evaluation. Returns what it showed
-        // (a missing clip shows the held Walk frame).
+        // (a missing Gallop shows the Run, any other missing clip the held Walk frame).
         Pick Show(Pick pick, bool snap, float dt = 0f)
         {
             if (!graph.IsValid()) return pick;
             int cur = (int)pick.Clip;
+            if (clips[cur] == null && pick.Clip == Clip.Gallop) { cur = (int)Clip.Run; pick.Clip = Clip.Run; }   // a build without our Gallop runs upright
             if (clips[cur] == null) { cur = (int)Clip.Walk; pick = Hold(Clip.Walk, IdleU, true); if (clips[cur] == null) return pick; }
             float len = clips[cur].length;
             if (pick.Loop)
