@@ -152,9 +152,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void BannerIsOffTheCrosshairByOneSecond()
+        public void BannerIsOffTheCrosshairByTwoSeconds()   // kr0 report 96e99329: the name holds about a second longer (was off by 1 s)
         {
-            Assert.LessOrEqual(HudMotion.BannerGone, 1f);
+            Assert.LessOrEqual(HudMotion.BannerGone, 2f);
+            Assert.GreaterOrEqual(HudMotion.BannerGone, 1.9f, "about a second longer than the old 1 s");
+            Assert.Less(HudMotion.BannerGone, BossBanner.Seconds, "the slide is done inside HlHud's own clock");
             float slide = HudMotion.BannerSlide(HudMotion.BannerGone, false);
             Assert.GreaterOrEqual(slide - 2700f * 0.5f, 0f, "the 2700 px band's left edge is right of the screen centre");
         }

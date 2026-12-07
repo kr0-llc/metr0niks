@@ -9,8 +9,9 @@ namespace Hardlight.Runtime.Feel
     public static class HudMotion
     {
         // the JUGGERNAUT banner: slams down in BannerSlam, holds (the three-frame hold is the first frames at 1) to BannerHold, then slides
-        // out right over BannerOut, so the crosshair is clear by BannerGone (1 s, inside HlHud's 1.5 s; review round 1 fun risk)
-        public const float BannerFrom = 1.5f, BannerSlam = 0.1f, BannerHold = 0.75f, BannerOut = 0.25f, BannerSlideX = 2400f;
+        // out right over BannerOut, so the crosshair is clear by BannerGone (2 s, inside HlHud's 2.5 s; kr0 report 96e99329, 2026-12-07: "make
+        // the boss banner last a little bit longer", +1 s on the hold; was 0.75 s, gone by 1 s)
+        public const float BannerFrom = 1.5f, BannerSlam = 0.1f, BannerHold = 1.75f, BannerOut = 0.25f, BannerSlideX = 2400f;
         public const float BannerGone = BannerHold + BannerOut;
         // an Uplink beat change pops its strip; a Bandwidth tick lighting pulses
         public const float StripFrom = 1.08f, StripPop = 0.1f;

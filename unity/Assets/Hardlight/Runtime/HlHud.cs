@@ -1977,7 +1977,7 @@ namespace Hardlight.Runtime
         public const string HoldText = "HACK THE UPLINK", HoldPrompt = "HOLD E", LockedPrompt = "LOCKED IN", PausedText = "PAUSED · NOBODY IN THE ZONE", StillText = "STILL · DRAINS x2";
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "KILL THE " + Ui.PlayerWords.Juggernaut, DropWarden = "KILL THE " + Ui.PlayerWords.Warden,   // S4 review M3: one word for the boss action, KILL (D211)
             DropElite = "KILL THE ELITE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
-            ExtractEnter = "EXTRACT ▸ ENTER", Ahead = "▲ ";
+            ExtractEnter = "EXTRACT", Ahead = "▲ ";
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
         /// NC-1 (narrative check, UI S4): the charged beat names what to drop ("IT" read as the Uplink). The GDD Charge line still says
         /// CHARGED · KILL THE BOSS; its text waits on kr0.
@@ -2251,7 +2251,7 @@ namespace Hardlight.Runtime
             foreach (var e in r.Enemies) if (e.Id == id && e.Kind == EnemyKind.Boss) return Ui.PlayerWords.BossName(e.Boss);
             return Word;
         }
-        public const float Seconds = 1.5f, FadeIn = 0.15f, FadeOut = 0.3f;
+        public const float Seconds = 2.5f, FadeIn = 0.15f, FadeOut = 0.3f;   // kr0 report 96e99329 (2026-12-07): +1 s, the name stays a little longer (was 1.5)
         /// kr0 report 315d3307: the Krew card stays quiet while the banner is up and this long after it (the boss's landing is its own moment).
         public const float CommsQuietAfter = 1.5f;
         public static Color Colour => Hardlight.Runtime.Feel.HlPalette.GovRed;

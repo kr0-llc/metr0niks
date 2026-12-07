@@ -612,7 +612,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBossBanner_ShowsOncePerBoss_AsItLands_ForOneAndAHalfSeconds()
+        public void TheBossBanner_ShowsOncePerBoss_AsItLands_ForItsSeconds()
         {
             using (var rig = new BossRig())
             {
@@ -622,7 +622,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(rig.Hud.BannerShown); Assert.AreEqual("JUGGERNAUT", rig.Hud.BannerText); Assert.AreEqual(1, rig.Hud.BannerCount);
                 Assert.IsTrue(HlPalette.IsGovernmentRed(BossBanner.Colour), "lettered in State red");
                 int frames = 0; while (rig.Hud.BannerShown && frames < 40) { rig.Tick(); frames++; }
-                Assert.AreEqual(BossBanner.Seconds, frames * rig.Hud.TipDt, rig.Hud.TipDt + 1e-4f, "up for 1.5 s");
+                Assert.AreEqual(BossBanner.Seconds, frames * rig.Hud.TipDt, rig.Hud.TipDt + 1e-4f, "up for BossBanner.Seconds (2.5 s since kr0 report 96e99329)");
                 for (int i = 0; i < 12; i++) rig.Tick();
                 Assert.IsFalse(rig.Hud.BannerShown); Assert.AreEqual(1, rig.Hud.BannerCount, "once per boss");
                 b.Alive = false; rig.Boss(901); rig.Tick();
@@ -635,7 +635,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0f, BossBanner.Alpha(0f, true)); Assert.AreEqual(1f, BossBanner.Alpha(0.75f, true)); Assert.Less(BossBanner.Alpha(1.45f, true), 1f);
             Assert.AreEqual(1f, BossBanner.Alpha(0f, false), "full at once: the slam is the juicer's");
-            Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, true)); Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, false), "gone at 1.5 s");
+            Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, true)); Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, false), "gone at BossBanner.Seconds");
             using (var rig = new BossRig())
             {
                 try
