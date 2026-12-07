@@ -232,7 +232,9 @@ namespace Hardlight.Runtime.Droids
             if (on)
             {
                 var at = (d.State == DroidState.Broken ? new Vector3(d.X, d.Floor, d.Z) : e.Pos) + Vector3.up * TagLift;
-                metres = Vector3.Distance(cam.transform.position, at);
+                // from the pilot's mech, not the lens: the top-down camera sits 40 m up, so a lens distance never showed the state line or the hold ring
+                var from = me != null && !me.Dead ? new Vector3(me.X, me.Y, me.Z) + Vector3.up * TagLift : cam.transform.position;
+                metres = Vector3.Distance(from, at);
                 sp = cam.WorldToScreenPoint(at);
                 on = metres <= DroidTag.ShowWithin && sp.z > 0f;
             }

@@ -14,7 +14,7 @@ namespace Hardlight.Runtime.Droids
         public const string FixPrompt = "HOLD E · FIX DROID", UsePrompt = "E · USE DROID";
         /// <summary>GDD-D278 (4), as GDD-D270's pod line: the toast when a repair droid refuses a pilot at full armour (DroidRefused).</summary>
         public const string WaitLine = "Armour is full: the repair droid waits for you.";
-        /// <summary>The tag shows within ShowWithin metres of the camera (it reads from 60 m), its state line within StateWithin (20 m), fully.</summary>
+        /// <summary>The tag shows within ShowWithin metres of the pilot's mech (the camera with no mech; it reads from 60 m), its state line within StateWithin (20 m), fully.</summary>
         public const float ShowWithin = 60f, StateWithin = 20f, FadeFrom = 52f;
 
         /// <summary>The kind line: the pod's own words and the rules' numbers.</summary>
@@ -58,7 +58,7 @@ namespace Hardlight.Runtime.Droids
         /// anyone holds it; its fill is the kept fix progress (Droid.Hold).</summary>
         public static bool RingShown(Droid d, bool prompted) => d != null && d.State == DroidState.Broken && (prompted || d.HoldBy >= 0);
 
-        /// <summary>The tag's alpha at a camera distance: full to FadeFrom, gone at ShowWithin.</summary>
+        /// <summary>The tag's alpha at a distance from the pilot: full to FadeFrom, gone at ShowWithin.</summary>
         public static float Fade(float metres) => 1f - Mathf.InverseLerp(FadeFrom, ShowWithin, metres);
 
         /// <summary>The state line shows within StateWithin metres (closer reads the state, farther only the kind).</summary>
