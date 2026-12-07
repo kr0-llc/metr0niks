@@ -1,7 +1,7 @@
 {
   "id": "sub-20261202233340-874",
   "at": "2026-12-02T23:33:40.874Z",
-  "status": "new",
+  "status": "received",
   "via": "desk",
   "count": 3,
   "note": "Written by the Project Desk. A thread that has passed each item to its owner thread sets \"status\": \"received\" (and received_at, routed) here and pushes.",
@@ -36,5 +36,11 @@
       "owner": "Project coordinator (routes it)",
       "next": "architect or the asking agent: kr0 answered in the note (no option picked); record that answer where it belongs; set the question answered in review/questions.json"
     }
-  ]
+  ],
+  "received_at": "2026-12-07T00:10:00Z",
+  "routed": {
+    "art-asset-116": "cmsg_017NvcCSaUMDz5BccNGz4RjqQKss3iHHTYPm4yJVeTKRw4",
+    "aud-music-intro": "cmsg_017NvcCSaUMDz5BccNGz4RjqQKss3iHHTYPm4yJVeTKRw4",
+    "q-qa-2026-12-02-undercity-playtest": "cmsg_017NvcCSaUMDz5BccNGz4RjqQd8rfd4N9AfYeW4kJKpNAn"
+  }
 }

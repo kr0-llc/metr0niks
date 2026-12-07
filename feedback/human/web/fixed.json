@@ -343,5 +343,25 @@
     "at": "2026-12-03T00:55:13.709Z",
     "commit": "924008f12",
     "note": "First Light tutorial fixes in release 537efb528: 6e663933d, ebd3405bf, c64b7e591, dc7fb7de0, 472aa19bf, 924008f12"
+  },
+  "7f3a5738": {
+    "at": "2026-12-07T00:05:33.783Z",
+    "commit": "",
+    "note": "Acted on 2026-12-03 (CreditsScreen no skip + dim; CollectionScreen blur + details; SniperView ping column); code cites the report id"
+  },
+  "82cb9409": {
+    "at": "2026-12-07T00:05:33.783Z",
+    "commit": "",
+    "note": "Acted on 2026-12-03 (CreditsScreen no skip + dim; CollectionScreen blur + details; SniperView ping column); code cites the report id"
+  },
+  "d5f062a6": {
+    "at": "2026-12-07T00:05:33.783Z",
+    "commit": "",
+    "note": "Acted on 2026-12-03 (CreditsScreen no skip + dim; CollectionScreen blur + details; SniperView ping column); code cites the report id"
+  },
+  "fd5f176e": {
+    "at": "2026-12-07T00:05:33.629Z",
+    "commit": "e40586c1",
+    "note": "Netsight vision: the mouse looks around (thread Fix Netsight vision mouse look)"
   }
 }
