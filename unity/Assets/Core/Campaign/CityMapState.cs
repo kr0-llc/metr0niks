@@ -169,7 +169,8 @@ namespace Metr0niks.Core
             {
                 case MapIntent.Pick:
                     if (Phase != MapPhase.Orbit || arg == District) return false;
-                    if (arg != Garage && State(arg) == DistrictState.Locked) return false;
+                    if (arg != Garage && Opening && !UseRoom) return false;   // GDD-D181: only the garage until the opening is done
+                    // kr0 report 29ed79b3: a locked district can be picked to read its card; Dive (CanDive) still refuses it
                     if (arg != Garage && Ops.Get(arg) == null) return false;
                     District = arg; Viewed = arg == Garage ? 0 : DeployStep(arg); Ready = 0; break;
                 case MapIntent.Dive:
