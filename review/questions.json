@@ -3309,7 +3309,9 @@
       ],
       "from": "art-director",
       "added": "2026-12-07",
-      "status": "open"
+      "status": "answered",
+      "answered": "2026-12-07",
+      "answer": "kr0 (Review Desk 2026-12-07): Keep all six. All six are in art/sailout/canon/ads/ and the ASSET-107 spec canon list; LORE-D16 makes their English lines canon. The Chinese lines still need a native reader."
     },
     {
       "id": "q-hud-layout",
