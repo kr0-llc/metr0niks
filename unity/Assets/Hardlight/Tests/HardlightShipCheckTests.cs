@@ -637,7 +637,7 @@ namespace Hardlight.Tests
         [Test]
         public void ReducedEffects_TheBannerFadesInAndOut_AndNeverScales()
         {
-            Assert.AreEqual(0f, BossBanner.Alpha(0f, true)); Assert.AreEqual(1f, BossBanner.Alpha(0.75f, true)); Assert.Less(BossBanner.Alpha(1.45f, true), 1f);
+            Assert.AreEqual(0f, BossBanner.Alpha(0f, true)); Assert.AreEqual(1f, BossBanner.Alpha(0.75f, true)); Assert.Less(BossBanner.Alpha(BossBanner.Seconds - 0.05f, true), 1f, "it fades out at the end (Seconds 2.5 since kr0 report 96e99329)");
             Assert.AreEqual(1f, BossBanner.Alpha(0f, false), "full at once: the slam is the juicer's");
             Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, true)); Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, false), "gone at BossBanner.Seconds");
             using (var rig = new BossRig())
