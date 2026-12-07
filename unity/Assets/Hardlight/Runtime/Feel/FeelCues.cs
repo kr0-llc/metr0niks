@@ -117,6 +117,12 @@ namespace Hardlight.Runtime.Feel
                         case Grade.Good: return new Cue { Sound = Sfx.Good, Volume = 0.8f, Pitch = 1f, Burst = Burst.Shards, Count = 14, Trauma = 0.3f, HitStop = 0.04f, Punch = -3f, World = true };
                         default: return new Cue { Sound = Sfx.Miss, Volume = 0.55f, Pitch = 1f, Burst = Burst.Dust, Count = 5, Trauma = 0.08f, World = true };
                     }
+                // event-coverage audit 2026-12-07: the buster's blast (it emits no Heavy), the Juggernaut's block, the grown zone, the extraction trickle (BlastCues)
+                case HlEv.BusterBlast: return BlastCues.Buster(e);
+                case HlEv.BossBlockTell: return BlastCues.BlockTell(e);
+                case HlEv.BossBlockUp: return BlastCues.BlockUp(e);
+                case HlEv.ZoneGrown: return BlastCues.ZoneGrown;
+                case HlEv.TrickleStep: return BlastCues.TrickleStep;
                 case HlEv.RingStart: return new Cue { Sound = Sfx.RingHum, Volume = 0.3f, Pitch = 1f };
                 case HlEv.DashDenied: case HlEv.JetDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.35f, Pitch = e.Type == HlEv.JetDenied ? 1.2f : 0.9f, Gap = 0.2f };
                 case HlEv.HeavyDenied: return new Cue { Sound = Sfx.Denied, Volume = 0.4f, Pitch = 1f, Gap = 0.2f };
