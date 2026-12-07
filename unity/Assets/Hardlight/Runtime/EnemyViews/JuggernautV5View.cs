@@ -51,12 +51,15 @@ namespace Hardlight.Runtime
         public const int ClipCount = 20;
         public const float ModelHeight = 1.423f;                                  // the model's height in its own units (soles at 0)
         public static readonly Vector3 SkullModel = new Vector3(0f, 1.125f, -0.276f);   // the back skull, the weak point: the centre of the white skull painted on the back plate (model space, rest pose; its surface faces -Z)
-        public static readonly Vector3 ChestFrontModel = new Vector3(0f, 1.00f, 0.42f); // in front of the chest: the block's stand-in plates hang here
+        public static readonly Vector3 ChestFrontModel = new Vector3(0f, 1.00f, 0.42f); // in front of the chest: the block's stand-in plates hung here before kr0 report a418c332 (a build with no Block clip still does)
+        public static readonly Vector3 ChestLensModel = new Vector3(0f, 1.00f, 0.298f);  // kr0 report a418c332 ("the weakpoint should be visible from all sides"): a second lens on the chest's front face, the skull's twin (measured on the GLB: the plate's front at y 1.0)
 
         // Tuning (statics, so they can be set live by eval in Play).
         public static float Fade = 0.15f, IdleBelow = 0.4f, RunFrom = 7.0f, WalkRef = 3.3f * HlTune.SpeedK, RunRef = 8.4f, RateLo = 0.5f, RateHi = 1.8f;
         public static float IdleBobM = 0.12f, IdleBobHz = 0.45f, IdleU = 0f;
         public static float SkullShutM = 1.1f, SkullOpenM = 3.4f, SkullPulseM = 0.6f;   // the skull lens across, in metres (the Tripo core's LensShut/LensOpen at 20 m)
+        public static float GuardU = 0.45f;          // the Block clip's guard (its hold is 0.35..0.5): the shield is fitted to the forearm in this pose
+        public static float ShieldOutM = 0.6f;       // the shield's face, in metres in front of the guard forearm's middle
 
         public struct Pick
         {
@@ -162,7 +165,10 @@ namespace Hardlight.Runtime
         /// The hand that grabs (the higher one at the grab's lift, found at build): the drone rides it, the slam line starts at it.
         public Transform Grip { get; private set; }
         public Transform Skull { get; private set; }         // the weak point marker on the back skull (a child of Plate, PART_JUG_CoreMoun_9031467)
-        public Transform ShieldMount { get; private set; }   // a Plate child in metres (scale 1 in the world): the block's stand-in plates
+        public Transform ShieldMount { get; private set; }   // metres (scale 1 in the world): the block's stand-in plate, on the guard forearm (kr0 report a418c332), else the chest
+        public Transform FrontLens { get; private set; }     // the weak point's twin on the chest front (kr0 report a418c332): the skull and this show it from every side
+        /// The forearm part the shield rides (null: no Block clip or no arm bones, so it stays on the chest).
+        public Transform ShieldArm { get; private set; }
         public Transform VentRoot { get; private set; }
         public readonly GameObject[] Vents = new GameObject[3];
         readonly Transform[] ventBars = new Transform[18]; readonly Vector3[] ventRest = new Vector3[18];
@@ -204,6 +210,7 @@ namespace Hardlight.Runtime
             // the marks are placed in the rest pose (the bind), before the graph first poses the body
             v.PlaceMarks(core, ventMats);
             v.BuildGraph(loaded);
+            v.MountShieldOnArm();
             v.PickGrip();
             return v;
         }
@@ -273,6 +280,8 @@ namespace Hardlight.Runtime
             var at = Root.TransformPoint(SkullModel + new Vector3(0f, 0f, -0.012f));
             Skull = PInk.Ball(Plate, Vector3.zero, Vector3.one * SkullShutM * s, core).transform;
             Skull.name = "skull weak point"; Skull.position = at;
+            FrontLens = PInk.Ball(Plate, Vector3.zero, Vector3.one * SkullShutM * s, core).transform;
+            FrontLens.name = "chest weak point"; FrontLens.position = Root.TransformPoint(ChestLensModel + new Vector3(0f, 0f, 0.012f));
             // the phase vents: two columns of three bars either side of the skull, only the phase's set lit
             VentRoot = new GameObject("skull vents").transform; VentRoot.SetParent(Plate, false);
             VentRoot.position = Root.TransformPoint(SkullModel + new Vector3(0f, 0f, -0.006f)); VentRoot.rotation = Root.rotation;
@@ -316,6 +325,24 @@ namespace Hardlight.Runtime
             graph.Play();
         }
 
+        // kr0 report a418c332 ("put the shield on the bosses arm"): the shield moves from the chest onto the guard forearm, the one whose claw is further
+        // forward at the Block clip's guard (GuardU). It is placed in that pose, facing the boss's front, ShieldOutM in front of the forearm's middle, and
+        // then rides the forearm's part bone through every clip.
+        void MountShieldOnArm()
+        {
+            if (clips[(int)Clip.Block] == null || HandL == null || HandR == null || ElbowL == null || ElbowR == null) return;
+            Show(Hold(Clip.Block, GuardU), true);
+            bool left = Root.InverseTransformPoint(HandL.position).z >= Root.InverseTransformPoint(HandR.position).z;
+            Transform hand = left ? HandL : HandR, elbow = left ? ElbowL : ElbowR, fore = left ? ForearmL : ForearmR;
+            if (fore == null) fore = elbow;
+            var mid = Vector3.Lerp(elbow.position, hand.position, 0.5f);
+            ShieldMount.SetParent(fore, true);
+            ShieldMount.SetPositionAndRotation(mid + Root.forward * ShieldOutM, Root.rotation);
+            var ls = fore.lossyScale; ShieldMount.localScale = new Vector3(1f / Mathf.Max(1e-6f, ls.x), 1f / Mathf.Max(1e-6f, ls.y), 1f / Mathf.Max(1e-6f, ls.z));
+            ShieldArm = fore;
+            Show(IdleLoop(), true);
+        }
+
         // The grab hand: the one higher at the grab's lift (GrabThrow 0.45); the right claw when the clip is missing.
         void PickGrip()
         {
@@ -343,6 +370,7 @@ namespace Hardlight.Runtime
             float bob = shown.Idle && !shown.Loop ? IdleBobM * Mathf.Sin(bobT * IdleBobHz * 2f * Mathf.PI) : 0f;
             Model.transform.localPosition = new Vector3(0f, bob / Mathf.Max(1e-6f, MetresPerUnit), 0f);
             Skull.localScale = Vector3.one * (Mathf.Lerp(SkullShutM, SkullOpenM + SkullPulseM * pulse, open) / chestScale);
+            FrontLens.localScale = Skull.localScale;
             for (int i = 0; i < ventBars.Length; i++)
             {
                 if (ventBars[i] == null) break;
