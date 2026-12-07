@@ -32,10 +32,10 @@ namespace Hardlight.Runtime
             return p;
         }
 
-        /// kr0 2026-12-01 (feedback 8b22bd88): the default view is Shoulder, not Top-down. hl.camera.v moves every saved choice to Shoulder
-        /// once (players start there); after that the player's own pick (Settings or T in a raid) sticks.
-        public const int Default = (int)CameraView.Shoulder;
-        public const string VersionKey = "hl.camera.v"; const int Version = 2;
+        /// kr0 2026-12-06 (feedback 8192f501, "make chase the default camera"; was Shoulder from 8b22bd88): the default view is Chase, as
+        /// the GDD says. hl.camera.v 3 moves every saved choice to Chase once; after that the player's own pick (Settings or T) sticks.
+        public const int Default = (int)CameraView.Chase;
+        public const string VersionKey = "hl.camera.v"; const int Version = 3;
         public static int Load()
         {
             if (PlayerPrefs.GetInt(VersionKey, 0) < Version) { PlayerPrefs.SetInt(VersionKey, Version); PlayerPrefs.SetInt(Key, Default); }
