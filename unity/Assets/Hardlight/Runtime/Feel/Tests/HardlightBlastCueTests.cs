@@ -61,5 +61,17 @@ namespace Hardlight.Tests
             var c = FeelCues.For(new HlEvent { Type = HlEv.TrickleStep, A = 1, B = 1 });
             Assert.AreNotEqual(Sfx.None, c.Sound); Assert.Less(c.Volume, 0.2f); Assert.Greater(c.Gap, 0f); Assert.AreEqual(0f, c.Trauma);
         }
-    }
+    
+        // the effects play at the event's own point, not at the pilot's feet (Where's default for a pilot's event)
+        [Test] public void TheBlastBlockAndZone_PlayAtTheirOwnPoint()
+        {
+            foreach (var t in new[] { HlEv.BusterBlast, HlEv.BossBlockTell, HlEv.BossBlockUp, HlEv.ZoneGrown })
+                Assert.AreEqual(new UnityEngine.Vector3(40f, 2f, 70f), HlFeel.Where(new HlEvent { Type = t, A = 0, X = 40f, Y = 2f, Z = 70f, X2 = 1f, Z2 = 1f }, null), t.ToString());
+        }
+
+        [Test] public void TheBusterMuzzle_IsAHeavyWorldReport()
+        {
+            var c = BlastCues.Muzzle; Assert.AreNotEqual(Sfx.None, c.Sound); Assert.IsTrue(c.World); Assert.Less(c.Pitch, 1f);
+        }
+}
 }

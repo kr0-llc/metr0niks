@@ -176,6 +176,16 @@ namespace Hardlight.Runtime.Feel
                         if (cue.Burst != Burst.None && gate.Pass(41, Time.unscaledTime, 0.05f)) { Bursts.Floor(MechY(raid, e.A)); Bursts.Emit(cue.Burst, end, cue.Count, dir); }
                         break;
                     }
+                case HlEv.BusterBlast:
+                    {
+                        var muzzle = new Vector3(e.X2, e.Y2, e.Z2);                       // the shell leaves the cannon: a flash and its own report at the muzzle, the boom is at the blast
+                        Bursts.Emit(Burst.Muzzle, muzzle, 1, Vector3.zero);
+                        var report = BlastCues.Muzzle;
+                        Audio.Play(report.Sound, report.Volume * (partner ? 0.6f : 1f), report.Pitch, muzzle);
+                        if (cue.Burst != Burst.None) { Bursts.Floor(MechY(raid, e.A)); Bursts.Emit(cue.Burst, at, cue.Count, Vector3.zero, 2.5f); }
+                        if (!partner && cue.HitStop > 0) HitStop(cue.HitStop, Nearest(raid, at, 9f));
+                        break;
+                    }
                 case HlEv.Heavy:
                     Bursts.Floor(MechY(raid, e.A));
                     Bursts.Emit(cue.Burst, at, cue.Count, Aim(raid, e.A), 1.2f);
@@ -316,6 +326,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.BossLeap: case HlEv.BossLeapLand: case HlEv.Wreck: return new Vector3(e.X, e.Y, e.Z);   // kr0 2026-11-18: the take-off, the landing, the fire
                 case HlEv.BossGrab: case HlEv.BossThrowTell: case HlEv.BossThrow: case HlEv.LobImpact: case HlEv.BossGripBreak: return new Vector3(e.X, e.Y, e.Z);   // GDD-D111: the drone, the aim ring, the release, the burst
                 case HlEv.Tandem: case HlEv.Revived: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.BusterBlast: case HlEv.BossBlockTell: case HlEv.BossBlockUp: case HlEv.ZoneGrown: return new Vector3(e.X, e.Y, e.Z);   // juice run 2026-12-07: the blast point, the Juggernaut, the zone's centre (not the pilot's feet)
                 case HlEv.WardenBarrage:                                            // the stacks fire: the sound is at the Warden, not at the line it aims at
                     foreach (var en in raid.Enemies) if (en.Id == e.A) return new Vector3(en.X, en.Y + Hardlight.Sim.HlWarden.Height, en.Z);
                     return new Vector3(e.X, e.Y, e.Z);

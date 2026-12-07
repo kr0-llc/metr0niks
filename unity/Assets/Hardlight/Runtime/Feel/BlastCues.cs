@@ -22,6 +22,9 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
+        // The buster's own report at the muzzle (X2..Z2), played by HlFeel beside the blast's boom: a short heavy shot.
+        public static Cue Muzzle => new Cue { Sound = Sfx.RailShot, Volume = 0.8f, Pitch = 0.55f, World = true };
+
         // The Juggernaut folds its super-arm into a shield: a servo whine, lower and louder when the plates are red (a ricochet block); the lock is a hard clang.
         public static Cue BlockTell(in HlEvent e) =>
             e.B == 1 ? new Cue { Sound = Sfx.GrabServo, Volume = BlockTellRicochetVolume, Pitch = 0.75f, Trauma = 0.05f, World = true, Gap = 0.2f }
