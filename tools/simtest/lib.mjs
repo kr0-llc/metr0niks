@@ -83,3 +83,9 @@ export function nightlyClasses(text) {
   while ((m = re.exec(t))) if (/\bCategory\s*\(\s*"Nightly"\s*\)/.test(m[1])) out.push(m[2]);
   return out;
 }
+
+// Machine-wide shard slots (2026-12-07, load 112 on 16 cores: four checkouts each ran 6 test processes next to 3 Unity runners).
+// Every simtest process on this machine shares SIMTEST_SLOTS slots (default: a third of the cores, at least 2), one per running
+// `dotnet test` shard; a shard waits for a free slot. A slot is a file holding its owner's pid; a dead owner's slot is free.
+export const slotCount = (cores) => Math.max(2, +process.env.SIMTEST_SLOTS || Math.floor(cores / 3));
+export function slotFree(text, alive) { const pid = +String(text || '').trim(); return !pid || !alive(pid); }
