@@ -75,7 +75,9 @@ namespace Hardlight.Runtime.Ui
                 s0 = Mathf.Max(0, s0); s1 = Mathf.Min(total, s1);
                 Vector3 a = At(s0, segs, n), b = At(s1, segs, n);
                 var dir = b - a; if (dir.sqrMagnitude < 1e-6f) continue; dir.Normalize();
-                var side = new Vector3(-dir.z, 0, dir.x) * (width * 0.5f);
+                var side = new Vector3(-dir.z, 0, dir.x);
+                if (side.sqrMagnitude < 0.01f) side = Upright();   // a vertical dash (a Trace beacon): face the camera, or it has no width
+                side *= width * 0.5f;
                 int v = verts.Count;
                 verts.Add(a - side); verts.Add(a + side); verts.Add(b + side); verts.Add(b - side);
                 tris.Add(v); tris.Add(v + 1); tris.Add(v + 2); tris.Add(v); tris.Add(v + 2); tris.Add(v + 3);
@@ -84,6 +86,15 @@ namespace Hardlight.Runtime.Ui
             mesh.SetVertices(verts); mesh.SetTriangles(tris, 0, false);
             mesh.bounds = new Bounds(centre, new Vector3(400, 200, 400));
             if (!Go.activeSelf) Go.SetActive(true);
+        }
+
+        /// The sideways axis for a vertical dash: the game camera's right, flat (Vector3.right with no camera).
+        static Vector3 Upright()
+        {
+            var cam = Camera.main;
+            if (cam == null) return Vector3.right;
+            var r = cam.transform.right; r.y = 0f;
+            return r.sqrMagnitude > 1e-4f ? r.normalized : Vector3.right;
         }
 
         static Vector3 At(float s, int segs, int n)
