@@ -5,7 +5,7 @@
     "windows": "10747992848330023559",
     "linuxPinNote": "2026-12-03: moved to 5871766169054358932 at 537efb528 (protocol 136, recorded on the 73b0ec253 and 537efb528 Linux builds). Before: 2026-12-02: moved to 10637518751182516888 at 02cc42ded (protocol 123 to 129: repair pods 30 to 55 m from the zone and the other rules kr0 accepted 2026-12-01 and 2026-12-02; the Linux preflight was GO on this build). Before: 2026-12-02: moved to 15338282927567644144 at f31c0f928 (rules kr0 accepted 2026-12-01 since 487332a95: the Swarm vow D244, hazard trips D247, drone orb falloff D248, easier Liberation and three waves D251, First Light Alert Level, Undercity deck raise; protocol 122 to 127; the Linux preflight run was GO on this build). Before: 2026-12-01: moved to 16254677189812358247 at 487332a95 (Undercity op 1 as First Light Liberation, Uplink without waves, Alert Level, interactables, protocol 109 to 122 since e183c8b37); one 100 s run",
     "windowsStatus": "UNVERIFIED 2026-11-14: the Juggernaut slice left the Linux tick-3600 hash unchanged, so this pin should still match, but it can only be checked by preflight.ps1 on kr0's PC (-RecordHash there if it differs)",
-    "linux": "5871766169054358932",
+    "linux": "8116949744747994807",
     "why": "Per platform (Mono Linux may differ from the Windows build; preflight.ps1 reads windows, preflight.sh reads linux; --record-hash writes only its own platform, an empty pin is a FAIL until recorded). StateHash at tick 3600 of the seed-4242 solo autopilot raid in the BUILD (e20683a, matched 3 of 3 runs). A change means the build plays differently: fine when sim rules changed on purpose, then re-record with -RecordHash / --record-hash"
   },
   "buildMB": {

@@ -30,11 +30,17 @@ Prep only. Nothing goes to itch or the web until kr0 says "cut release". Base: m
 
 **Co-op:** this build does not connect with older builds. Both players need the latest download.
 
-_To add when it lands (the cut waits for it, kr0 2026-12-07 21:33Z):_ **Field repair robots** (wording to check against the build): broken droids lie around the district; hold E for 2 s to fix one, then tap E to send it to your mech. A repair droid restores 40% armour, a hack droid gives Overclock. Watch out: badly damaged State drones steal working droids. _Left out on purpose:_ the Undercity cover fixes (on a branch until kr0 plays them).
+**Field repair robots.** Broken droids lie around the district. Hold E for 2 seconds to fix one, then tap E to send it to your mech: a repair droid restores 40% armour, and a hack droid gives you Overclock. Badly damaged State drones will try to steal working droids.
+
+**Hold Shift to run.** A tap is still a dash. Hold Shift after it to keep running: you start fast and slow down as your heat climbs.
+
+**A bigger Uplink.** The Undercity Uplink zone is now 70 m across (was 55), so there's cover inside the hold. The ending has its own sounds: a boom when the area is secure, a climbing tick while you hold E, and beats on the countdown.
+
+_Left out on purpose:_ the Undercity cover fixes (on a branch until kr0 plays them).
 
 ## Release checklist
 
-Status 2026-12-07 21:45Z. ✓ done, ✗ blocks, ○ at cut time.
+Status 2026-12-07 23:35Z. Release candidate: build `2026-12-07.c6223e89a` (protocol 150) in `~/Developer/Metr0niks-build-win` and `-build-linux`. ✓ done, ✗ blocks, ○ at cut time.
 
 | # | Item | State |
 | --- | --- | --- |
@@ -45,8 +51,8 @@ Status 2026-12-07 21:45Z. ✓ done, ✗ blocks, ○ at cut time.
 | 5 | Juggernaut V5 licence | ✓ kr0 holds it (2026-12-06); Stumoya in the credits |
 | 6 | In-flight work | ○ field repair robots (the cut waits for them, kr0 21:33Z). Landed: Flat Kit Bold default with Y (GDD-D276, D279), Bell-E coming soon (GDD-D277), Elite rework, First Light wave 3 and air dash (protocol 146). Out on purpose: Undercity cover fixes (branch, kr0 to play) |
 | 6b | Flat Kit linked in the build worktree (Bold is the default look) | ○ check at build: `npm run packs:link` covers FlatKit |
-| 7 | Preflight on the release commit, tick-3600 hash pin re-recorded (last pin `537efb528`, protocol 136; main is at 144+) | ○ at cut |
-| 8 | Load time: drop-in freeze about 5 s (kr0 accepted on Dec 3); READ ME still warns of 20 s | ○ measure on the preflight, keep or trim the warning |
+| 7 | Preflight on the release commit, hash pin | ✗ NO-GO on size only: build folder 1098 MB vs 750 (Dec 3: 639 MB; +360 MB Bell-E pack textures, +57 MB glb, +21 MB droid textures; Windows zip 563 MB). Everything else passes: boot 9.1 s, drop-in 5.35 s, raid build 694 ms, worst frame 12.3 ms, 0 hitches, 0 errors. Linux tick-3600 pin re-recorded: 8116949744747994807. kr0 to pick: ship, cap Bell-E textures, or portrait only |
+| 8 | Load time | ✓ the Dec 3 drop-in freeze is gone (worst frame 12 ms). The READ ME still says about 20 s: now about 5 s |
 | 9 | Co-op smoke `smoke.sh --lan --chaos` on the release commit | ○ at cut |
 | 10 | READ ME FIRST controls (Tab vision, M map, Chase default, F2, hold E to extract) | ✓ updated in `tools/playtest/TESTERS-HARDLIGHT.md` |
 | 11 | Landing page text | ✓ no change needed (no controls or version text); deploy only if the devlog links from it |

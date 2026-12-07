@@ -6,7 +6,7 @@
 #   bash tools/playtest/smoke.sh                    # through Relay (needs internet and a signed-in Unity project)
 #   [--exe PATH] [--out DIR] [--seconds N] [--record]
 # --record: TODO (smoke.ps1 only records for the legacy NetPoc game, which is not ported). The legacy NetPoc smoke path is not ported.
-# Both copies keep their save in a temp folder, never kr0's file. Captures go to art/net-hl/. Muted via an unreachable PulseAudio;
+# Both copies keep their save in a temp folder, never kr0's file. Captures go to art/net-hl/. Audio is left on (kr0 2026-12-07);
 # a display from xvfb-run when DISPLAY is unset (each copy gets its own xvfb screen).
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
@@ -31,7 +31,7 @@ saveH="$out/$tag-save-host"; saveG="$out/$tag-save-guest"
 rm -rf "$hostLog" "$guestLog" "$guestLog2" "$codeFile" "$saveH" "$saveG"
 common=(-screen-fullscreen 0 -screen-width 960 -screen-height 540 -autopilot -hlplayers 2)
 runner=(); if [ -z "${DISPLAY:-}" ]; then command -v xvfb-run >/dev/null && runner=(xvfb-run -a -s "-screen 0 960x540x24") || echo 'warning: no DISPLAY and no xvfb-run'; fi
-launch() { env -u METR0NIKS_AUDIO PULSE_SERVER=unix:/nonexistent/none "${runner[@]}" "$exe" "$@" >/dev/null 2>&1 & }
+launch() { env -u METR0NIKS_AUDIO "${runner[@]}" "$exe" "$@" >/dev/null 2>&1 & }
 pids=()
 kill_tree() { pkill -P "$1" 2>/dev/null; kill "$1" 2>/dev/null; }   # the xvfb-run wrapper and its player child
 trap 'for p in "${pids[@]:-}"; do [ -n "$p" ] && kill_tree "$p"; done' EXIT

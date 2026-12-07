@@ -41,8 +41,8 @@ It downloads only what changed.
   - An op is a few missions in a row. Lose one and the op ends.
   - CONTINUE on the title picks up where you left off.
 
-Heads-up: dropping into a mission takes about 20 seconds with a frozen
-screen while the district builds. It has not crashed. Just wait.
+Heads-up: dropping into a mission takes a few seconds (longer on slower
+PCs) while the district builds. It has not crashed. Just wait.
 
 
 3. CONTROLS (mouse and keyboard)
@@ -52,8 +52,10 @@ screen while the district builds. It has not crashed. Just wait.
   Left mouse ...... light gun (hold)
   Right mouse ..... heavy weapon: when its bar is full, hold, then
                     release as the ring closes. On the ring = Perfect, x2
-  Shift ........... dash          Space ..... jump-jet
-  E (hold) ........ splice a relay, breach a vault, hack the Uplink
+  Shift ........... dash; hold it to keep running (costs heat)
+  Space ........... jump-jet
+  E (hold) ........ splice a relay, breach a vault, hack the Uplink,
+                    fix a broken droid (tap E sends it to your mech)
   Tab ............. Netsight vision on/off: the mouse looks around,
                     1-3 pick a power, click to cast it
   M ............... Netsight map
