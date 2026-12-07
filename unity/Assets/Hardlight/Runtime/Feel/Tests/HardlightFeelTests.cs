@@ -711,6 +711,16 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void PodTag_Landed_SaysWhatItGives()   // GDD-D270, ported from SailOut
+        {
+            Assert.AreEqual("REPAIR +40%", PodWatch.Landed(PodType.Repair, 0.4f, 15f));
+            Assert.AreEqual("OVERCLOCK 15 S", PodWatch.Landed(PodType.Overclock, 0.4f, 15f));
+            var c = FeelCues.For(new HlEvent { Type = HlEv.PodLanded });
+            Assert.AreEqual(Burst.DustRing, c.Burst, "a landing kicks up a dust ring");
+            Assert.Greater(c.Trauma, 0f);
+        }
+
+        [Test]
         public void PodColumn_Is24mTall_AndAtMost2mWide()
         {
             Assert.AreEqual(24f, PodWatch.BeaconHeight);

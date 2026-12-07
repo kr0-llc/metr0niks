@@ -8,7 +8,7 @@ namespace Hardlight.Runtime
     // Positions are canvas-centre coordinates in canvas pixels.
     public static class PodTagLayout
     {
-        public const float HalfW = 100f, Above = 27f, Below = 62f, Gap = 8f;   // the label box: 200 wide, from 27 above the ring centre to 62 below
+        public const float HalfW = 150f, Above = 27f, Below = 62f, Gap = 8f;   // the label box: 300 wide (GDD-D270: OVERCLOCK 15 S; was 200), from 27 above the ring centre to 62 below
         public static readonly Vector2 CardPos = new Vector2(40, 448), CardSize = new Vector2(470, 104);   // the top-left card slot: top-left offset (x right, y down)
 
         public static Rect Card(Vector2 canvas) => new Rect(CardPos.x - canvas.x * 0.5f, canvas.y * 0.5f - CardPos.y - CardSize.y, CardSize.x, CardSize.y);

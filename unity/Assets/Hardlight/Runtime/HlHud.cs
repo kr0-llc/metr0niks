@@ -1146,6 +1146,8 @@ namespace Hardlight.Runtime
 
         // Co-op dev console: what the host's dev input just did, on every machine ("Host: god on, 5 walkers"). View only.
         public void HostDev(string s) => Toast(s);
+        /// GDD-D270: the line when the local mech stands on a repair pod at full armour (HlPodFx, PodWatch.WaitLine).
+        public void PodToast(string s) => Toast(s);
 
         static readonly (byte bit, string name)[] DevNames = { (DevOps.God, "god"), (DevOps.Freeze, "freeze"), (DevOps.InfHeat, "infinite heat"), (DevOps.InfBandwidth, "infinite bandwidth"), (DevOps.InfAmmo, "infinite ammo"), (DevOps.TruckGod, "TRUCK GOD") };
 

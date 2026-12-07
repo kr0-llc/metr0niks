@@ -105,7 +105,7 @@ namespace Hardlight.Runtime.Ui
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
-                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(260, 40), TextAnchor.MiddleCenter, true, 2f);   // release pass: the shout font, readable at 720
+                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(340, 40), TextAnchor.MiddleCenter, true, 2f);   // GDD-D270: wide enough for OVERCLOCK 15 S; release pass: the shout font, readable at 720
                     pods.Add((img, t)); podKeys.Add(-1);
                 }
                 int slot = k++;
@@ -126,7 +126,7 @@ namespace Hardlight.Runtime.Ui
                 {
                     podKeys[slot] = pk;
                     string kind = Feel.PodWatch.Kind(o.Type);
-                    tx.text = count > 1 ? count + " PODS" : o.Landed ? kind : $"{kind} {o.T:0.0}";
+                    tx.text = count > 1 ? count + " PODS" : o.Landed ? Feel.PodWatch.Landed(o.Type, r.Rules.PodHeal, r.Rules.OverclockTime) : $"{kind} {o.T:0.0}";
                 }
             }
             for (int i = k; i < pods.Count; i++) pods[i].img.gameObject.SetActive(false);

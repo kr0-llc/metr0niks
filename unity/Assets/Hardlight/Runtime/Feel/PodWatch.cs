@@ -109,6 +109,26 @@ namespace Hardlight.Runtime.Feel
 
         public static string Kind(PodType t) => t == PodType.Repair ? "REPAIR" : "OVERCLOCK";
 
+        /// GDD-D270 (ported from SailOut): a landed pod's tag says what it gives: REPAIR +40%, OVERCLOCK 15 S (the rules' numbers).
+        public static string Landed(PodType t, float heal, float overclockSeconds) =>
+            t == PodType.Repair ? "REPAIR +" + Mathf.RoundToInt(heal * 100f) + "%" : "OVERCLOCK " + Mathf.RoundToInt(overclockSeconds) + " S";
+
+        /// GDD-D270: the toast when a repair pod waits for a mech at full armour (SailOut's line).
+        public const string WaitLine = "Armour is full: the repair pod waits for you.";
+
+        /// The id of a landed pod within reach that waits for this mech (a repair at full armour, Raid.RepairWaits), or -1.
+        public static int Waiting(Raid raid, Mech m)
+        {
+            if (raid == null || m == null || m.Dead) return -1;
+            foreach (var o in raid.Pods)
+            {
+                if (!o.Landed || !raid.RepairWaits(o, m) || System.Math.Abs(m.Y - o.Y) > 6) continue;
+                float dx = o.X - m.X, dz = o.Z - m.Z;
+                if (dx * dx + dz * dz <= HlTune.PodTake * HlTune.PodTake) return o.Id;
+            }
+            return -1;
+        }
+
         /// The off-screen arrow's words: REPAIR 70 M, or 2 PODS · 70 M for a merged pair (the nearer pod's metres); the kind only past 999 m.
         public static string ArrowText(PodType kind, int count, float metres)
         {

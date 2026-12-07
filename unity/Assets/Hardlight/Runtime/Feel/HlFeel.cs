@@ -296,7 +296,7 @@ namespace Hardlight.Runtime.Feel
                 case HlEv.Shot: return new Vector3(e.X2, e.Y2, e.Z2);
                 case HlEv.EnemyShot: case HlEv.EnemySpawn: case HlEv.Heavy: case HlEv.ScrapDropped: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.TickBeep: case HlEv.TickBoom: case HlEv.SniperHop: case HlEv.SniperCrouch: case HlEv.SniperLand:
-                case HlEv.MortarLaunch: case HlEv.MortarImpact: case HlEv.WinchHook: case HlEv.CrateDropped: case HlEv.CratePicked: case HlEv.CrateOpened: case HlEv.CrateLost: case HlEv.PodTaken: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.MortarLaunch: case HlEv.MortarImpact: case HlEv.WinchHook: case HlEv.CrateDropped: case HlEv.CratePicked: case HlEv.CrateOpened: case HlEv.CrateLost: case HlEv.PodTaken: case HlEv.PodLanded: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.EnemyKilled: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.EnemyHit: case HlEv.EnemyLanded: case HlEv.WalkerTell: case HlEv.WalkerCharge:
                 case HlEv.Knock: case HlEv.KnockImpact: case HlEv.Stagger: case HlEv.Marked:
