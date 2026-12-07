@@ -6,7 +6,7 @@ using static Hardlight.Tests.RaidFixtures;
 
 namespace Hardlight.Tests
 {
-    // GDD-D279 (kr0 2026-12-07): hold Shift after a ground dash to run. The run is fast at low heat and slows as heat climbs,
+    // GDD-D280 (kr0 2026-12-07): hold Shift after a ground dash to run. The run is fast at low heat and slows as heat climbs,
     // adds HlTune.RunHeat a second with no drain, and ends on release, an overheat or the air. One rule per test.
     public class HardlightGroundRunTests
     {

@@ -16,7 +16,7 @@ namespace Hardlight.Sim
         public float MechSpeed = HlTune.MechSpeed, MechAccelTime = HlTune.MechAccelTime, Gravity = HlTune.Gravity;
         public float LegTurn = HlTune.LegTurn, TorsoTurn = HlTune.TorsoTurn;
         public float DashSpeed = HlTune.DashSpeed, DashTime = HlTune.DashTime, DashHeat = HlTune.DashHeat;
-        public float RunTop = HlTune.RunTop, RunFloor = HlTune.RunFloor, RunHeat = HlTune.RunHeat;   // GDD-D279: the held-Shift run
+        public float RunTop = HlTune.RunTop, RunFloor = HlTune.RunFloor, RunHeat = HlTune.RunHeat;   // GDD-D280: the held-Shift run
         public float JetVy = HlTune.JetVy, JetTime = HlTune.JetTime, JetGravity = HlTune.JetGravity, JetCooldown = HlTune.JetCooldown, JetHeat = HlTune.JetHeat, JetPush = HlTune.JetPush;
         public float GunRate = HlTune.GunRate, GunDmg = HlTune.GunDmg, GunSpread = HlTune.GunSpread, GunHeat = HlTune.GunHeat;
         public float PileDmg = HlTune.PileDmg, PileReach = HlTune.PileReach;

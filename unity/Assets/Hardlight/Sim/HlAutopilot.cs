@@ -56,7 +56,7 @@ namespace Hardlight.Sim
                 if (beam) { if (!wall && d < r.Move.PlasmaRange * 0.95f && !p.BeamLock) b |= PilotInput.Heavy; }   // hold the beam on whatever is close
                 else if (heavyOk && p.Atb >= r.Rules.AtbFill && p.Over <= 0 && p.Ring < 0) b |= PilotInput.Heavy;
                 if (!beam && p.Ring >= 0 && p.Ring < RulesProfile.Default.RingTarget - dt * 0.5f) b |= PilotInput.Heavy;   // hold to the target, release on it
-                if (tgt.Armored && (tgt.State == EState.Tell || tgt.State == EState.Charge) && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D279: a press, never a hold (a hold runs) */ }
+                if (tgt.Armored && (tgt.State == EState.Tell || tgt.State == EState.Charge) && d < 22) { mx = -uz * strafeSign; mz = ux * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D280: a press, never a hold (a hold runs) */ }
                 else if (weakOpen)
                 {   // close to heavy range and hold it there: the window is short
                     float want = r.Move.PileReach + tgt.R - 1.5f, k = d > want + 1f ? 1f : d < want - 2f ? -0.6f : 0f;
@@ -146,7 +146,7 @@ namespace Hardlight.Sim
             {
                 if (!e.Alive || e.Kind != EnemyKind.Sniper || e.Wind <= 0 || e.Wind > HlRoster.SniperLockAt + 0.1f || p.DashCd > 0 || p.Over > 0) continue;
                 float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
-                mx = -dz / l * strafeSign; mz = dx / l * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D279: a press, never a hold (a hold runs) */
+                mx = -dz / l * strafeSign; mz = dx / l * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D280: a press, never a hold (a hold runs) */
                 break;
             }
             // any walker, Bulwark or boss winding up a ram or a bash close by: dash across its line, whoever is being shot at
@@ -156,7 +156,7 @@ namespace Hardlight.Sim
                 if (!e.Alive || !e.Armored || (e.State != EState.Tell && e.State != EState.Charge && !run) || p.DashCd > 0 || p.Over > 0) continue;
                 float dx = p.X - e.X, dz = p.Z - e.Z, l = Math.Max(0.1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 if (l > (run ? 25f : 24f)) continue;
-                mx = -dz / l * strafeSign; mz = dx / l * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D279: a press, never a hold (a hold runs) */
+                mx = -dz / l * strafeSign; mz = dx / l * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D280: a press, never a hold (a hold runs) */
                 break;
             }
             // the boss tearing out a pillar: get clear of its stomp and of the pillar and the span that comes down with it
@@ -203,7 +203,7 @@ namespace Hardlight.Sim
                 float dx = p.X - o.X, dz = p.Z - o.Z, d2 = dx * dx + dz * dz;
                 if (d2 > 14 * 14 || dx * o.Vx + dz * o.Vz <= 0 || p.DashCd > 0) continue;
                 float vl = (float)Math.Sqrt(o.Vx * o.Vx + o.Vz * o.Vz) + 1e-3f;
-                mx = -o.Vz / vl * strafeSign; mz = o.Vx / vl * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D279: a press, never a hold (a hold runs) */
+                mx = -o.Vz / vl * strafeSign; mz = o.Vx / vl * strafeSign; if ((p.Prev & PilotInput.Dash) == 0) b |= PilotInput.Dash;   /* GDD-D280: a press, never a hold (a hold runs) */
                 break;
             }
             // GDD-D111: a thrown drone about to burst within 9 m: step away from the impact point and dash if ready

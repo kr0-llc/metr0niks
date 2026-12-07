@@ -2,7 +2,7 @@
 
 Read first, update last. One page. Every plan, build note and verifier note up to 2026-12-02 is verbatim in [archive/board-2026-12-02.md](archive/board-2026-12-02.md) (older: [11-29](archive/board-2026-11-29.md), [11-21](archive/board-2026-11-21.md), [11-19](archive/board-2026-11-19.md), [11-08](archive/board-2026-11-08.md), [11-03](archive/board-2026-11-03.md)). A new plan goes under **Plans** and moves to the archive when its slice is Done.
 
-Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D279.
+Refreshed 2026-12-02 (protocol 136; board cleanup cut 844 lines to one page). Next new decision row: GDD-D280.
 
 ## Goal
 
@@ -31,19 +31,20 @@ One row per goal item, in kr0's order.
 | **7. First district (Undercity) plays well** | QA thread | Op 1 is First Light, ?, Uplink (protocol 130). Uplink director ([GDD-D228, D229](decisions/gdd-decisions.md)), vaults, relays, radar, unskippable onboarding ([GDD-D249, D250](decisions/gdd-decisions.md)) on main. Open: the step hologram still plays the Liberation loop under a First Light caption; Dao, Dz33 and First Light lines are drafts (lore-writer); built-not-done [GDD-D245](decisions/gdd-decisions.md) icon hints and D246 co-op on the host's clock (backlog) |
 | **8. Release** | verifier | See Release state. Next cut on kr0's "cut release" |
 
-- **Look (2026-12-07, [GDD-D276](decisions/gdd-decisions.md)):** Flat Kit: Bold is the default look (saved look keys bumped), Shift+T in a mission cycles the Settings look list, First Light's camera pill teaches SHIFT+T after T. Owed: build machines need `npm run packs:link` or a release ships soft cel (plan risk 1). Red on main before this, not from it: HardlightUndercityAdLogicTests, HardlightUndercityAdScreensTests, HardlightHoloAdsTests (ad screen counts 319 vs 388, board heights).
+- **Look (2026-12-07, [GDD-D276](decisions/gdd-decisions.md); look key Y, [GDD-D279](decisions/gdd-decisions.md)):** Flat Kit: Bold is the default look (saved look keys bumped), Y in a mission cycles the Settings look list, First Light's camera pill teaches Y after T. Owed: build machines need `npm run packs:link` or a release ships soft cel (plan risk 1). Red on main before this, not from it: HardlightUndercityAdLogicTests, HardlightUndercityAdScreensTests, HardlightHoloAdsTests (ad screen counts 319 vs 388, board heights).
+- **Unity asset audit (2026-12-07):** packs are links everywhere except dazzling-mclaren-c8f927 (20 GB real copies) and two `SailOut/Levels` copies; Accelerator up (96k hits, 8.9 GB stored); 0 duplicate GUIDs. Fixed on main: utest drops stray pack links in runners (runs 1, 5, 6 imported 120-195 assets a run), player builds refuse to unlink `_DLNK` under an open Editor. Waiting on kr0: reseed run-1/5/6 Libraries (~35 GB), retire stale worktree Libraries (300 GB across 33 checkouts), `sudo ufw deny 10080/tcp`.
 
 ## Main-tip gate
 
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-07 20:16 UTC `29b4add37` (3 commits since `c7e5ea4ea`): Unity FAIL 83 classes, failed: HardlightHoloAdsTests, HardlightUndercityAdScreensTests, InkLookTests; sim PASS (52 min)
 - 2026-12-07 19:21 UTC `c7e5ea4ea` (4 commits since `0dc0f1301`): Unity PASS 1 classes; sim PASS (3 min)
 - 2026-12-07 19:18 UTC `0dc0f1301` (1 commit since `a48410a0e`): Unity FAIL 14 classes (1 cached), failed: HardlightGarageViewTests; sim PASS (9 min)
 - 2026-12-07 18:46 UTC `9ccd6f39c` (6 commits since `e0fe4f994`): Unity PASS 1 classes; sim PASS (2 min)
 - 2026-12-07 18:27 UTC `fcf81a29f` (1 commit since `6b9732bd2`): Unity PASS 6 classes (2 cached); sim PASS (3 min)
 - 2026-12-07 16:23 UTC `58020f2e6` (1 commit since `3f216969e`): Unity FAIL 39 classes, failed: HardlightTipCardTests; sim PASS (10 min)
-- 2026-12-07 13:46 UTC `cf09d186b` (6 commits since `3e38a79a3`): Unity FAIL 38 classes, failed: HardlightTipCardTests, HardlightDaoGreetingTests; sim PASS (14 min)
 <!-- maintip:end -->
 
 ## In flight
@@ -273,7 +274,7 @@ Plan [design/plans/2026-12-01-foundry-overhaul.md](design/plans/2026-12-01-found
 
 ## Done since the 2026-11-29 trim
 
-Ops Orbit city map A to D; Uplink director and juice; Alert Level panel; whole-op timer; ? stop powers and vow cards (D233, D240); contracts removed (D236); a lost mission loses the op; kr0 tuning answers D241 to D244 (Bazaar 75%, Swarm vow); District 1 polish and garage simplify (D220 to D224); Liberation and Uplink split with the objective HUD (D207 to D214); hazard trips and drone orb falloff (D247, D248, protocol 123); easier Liberation (protocol 124); unskippable onboarding and HUD reveal (D249, D250); Dao's map-to-garage cinematic (D252); shared F2 feedback modal with session logs; Undercity visual waves 0 to 2, S1 deck and round 4; main-tip gate and test flow; release `20261202-0322-f31c0f928`; First Light (D255, protocol 130); minimap radar (D253); State cameras (D254); shader pass.; Netsight vision mouse looks, 1 to 3 arm a power and a click places it (kr0 2026-12-05); Krew comms timing and onboarding lines (2026-12-07). Flat Kit look landed as a Settings > Display "Shader" dropdown: Flat (default); Flat Kit Clean ink, Bold, Two band, Comic; Soft cel, Ink, Cel, Cel all, Plain (kr0 2026-12-07). Elite look pass (kr0 report a7cfcb5d, 2026-12-07): 1.4x a walker (protocol 145), thicker arms (fit/thicken.py), no arm flail; Review Desk q-elite-look-2026-12-07. Ground run (GDD-D279, kr0 2026-12-07, protocol 146): hold Shift after a dash to run, 16 to 10 m/s by heat (front-loaded), 8 heat a second, no drain while running, overheat ends it; HUD HEAT: RUNNING; autopilot presses Dash instead of holding it. Feel cues (speed trail, footfall tempo, heat-80 warning) fold into the next juice pass (game-feel 2026-12-07-ground-run.json).
+Ops Orbit city map A to D; Uplink director and juice; Alert Level panel; whole-op timer; ? stop powers and vow cards (D233, D240); contracts removed (D236); a lost mission loses the op; kr0 tuning answers D241 to D244 (Bazaar 75%, Swarm vow); District 1 polish and garage simplify (D220 to D224); Liberation and Uplink split with the objective HUD (D207 to D214); hazard trips and drone orb falloff (D247, D248, protocol 123); easier Liberation (protocol 124); unskippable onboarding and HUD reveal (D249, D250); Dao's map-to-garage cinematic (D252); shared F2 feedback modal with session logs; Undercity visual waves 0 to 2, S1 deck and round 4; main-tip gate and test flow; release `20261202-0322-f31c0f928`; First Light (D255, protocol 130); minimap radar (D253); State cameras (D254); shader pass.; Netsight vision mouse looks, 1 to 3 arm a power and a click places it (kr0 2026-12-05); Krew comms timing and onboarding lines (2026-12-07). Flat Kit look landed as a Settings > Display "Shader" dropdown: Flat (default); Flat Kit Clean ink, Bold, Two band, Comic; Soft cel, Ink, Cel, Cel all, Plain (kr0 2026-12-07). Elite look pass (kr0 report a7cfcb5d, 2026-12-07): 1.4x a walker (protocol 145), thicker arms (fit/thicken.py), no arm flail; Review Desk q-elite-look-2026-12-07. Ground run (GDD-D280, kr0 2026-12-07, protocol 146): hold Shift after a dash to run, 16 to 10 m/s by heat (front-loaded), 8 heat a second, no drain while running, overheat ends it; HUD HEAT: RUNNING; autopilot presses Dash instead of holding it. Feel cues (speed trail, footfall tempo, heat-80 warning) fold into the next juice pass (game-feel 2026-12-07-ground-run.json).
 
 ## Last 5 decisions
 

@@ -4,14 +4,16 @@ kr0's page for everything that needs a mark or an answer. **Feedback and decisio
 
 ## Calls: the slim desk (kr0 2026-12-07)
 
-kr0: "simplify it great and focus it on processing feedback and decisions only. the web service isn't working well." So the claude.ai artifact (`review/desk.json` `url`) is back, as a small page with two tabs:
+kr0: "simplify it great and focus it on processing feedback and decisions only. the web service isn't working well." So the claude.ai artifact (`review/desk.json` `artifact`; `url` is the service) is back, as a small page with two tabs:
 
 - **Player feedback**: every open report (`feedback/human/web/<id>/`, not fixed) with its screenshot. kr0 calls each one: Fix now, Later, Won't fix or Already fixed, plus an optional note.
 - **Decisions**: Proposed rows in `decisions/{gdd,tdd,lore}-decisions.md` (Accept, Change, Reject) and open questions (`review/questions.json`, proposals section 3), each with its options or "Answer in note".
 
 A call saves at once in the page's db collection `calls` (doc id = item id) as `status: "draft"`. **Submit** (kr0 2026-12-07) turns every draft into `status: "new"` (`submitted_at`) and fires the routine in `review/desk.json` `routine`; **Refresh** fires the routine alone, to rebuild the page from main. With no routine set, or when the connector refuses, the page copies the ask ("Process the Review Desk calls" or "Refresh the Review Desk") for kr0 to paste in the project chat. Threads never fire the routine.
 
-**The routine** ("Review Desk submit", `trig_01WQDYaXR2nwuLJ3x4m6ZfpJ`, no schedule, kr0 2026-12-07; also fired over HTTP by the desk service). Its prompt: (A) read the page's `calls`; if any are `new`, do steps 1 to 3; always do step 4. (B) route unrouted submissions, priorities files and calls files to their owner threads, setting each received only when delivered. Never fire itself; ends with what was processed and routed and the commit the desk was built from.
+**The routine** ("Metr0niks Review Desk - KEEP", `trig_01KhGPqR3y4KFMz4BBccdt2n`, no schedule, made by kr0 in claude.ai routines 2026-12-07). The connector's fire_trigger only fires routines made there or by an agent; it refuses ones made via the web API ("Review Desk submit", which the desk service still fires over HTTP). Its run is in the cloud: it has a shell but none on kr0-linux, and a full clone times out, so it works in a small checkout (the prompt below; `tools/review/calls-checkout.sh` does the same), then steps 1 to 4 there with two differences: no `npm test` (the sparse checkout lacks art and Unity; its commits touch only `review/marks.json`, `review/` and `feedback/human/` files, and the next push's `npm test` and the main-tip gate check them), and if `git push` is refused it says so and stops before step 3.
+
+Its prompt: "kr0 pressed Submit or Refresh on the Metr0niks Review Desk. In a shell (about 20 s; the same steps as tools/review/calls-checkout.sh): `export GIT_TERMINAL_PROMPT=0; gh auth setup-git; git clone -q --filter=blob:none --no-checkout --shallow-since="45 days ago" https://github.com/kr0-llc/metr0niks.git desk && cd desk && git sparse-checkout set review decisions design tools feedback/human lore content/text rag && git checkout -q main && git sparse-checkout add --skip-checks $(node tools/review/calls.mjs paths)`. Then follow review/README.md section Calls, The routine: read the calls with ArtifactData on review/desk.json `artifact`; if any have status new, `node tools/review/calls.mjs apply <dir>`, commit "Review Desk: process N calls" and push to main, then set them done in one ArtifactData batch. Always: `node tools/review/calls.mjs build` and publish .cache/review/calls.html to that artifact, omitting capabilities. Never fire this routine yourself. Finish with one line: what was processed and the commit the desk was built from."
 
 
 **Processing (any thread, when kr0 asks):**
@@ -19,7 +21,7 @@ A call saves at once in the page's db collection `calls` (doc id = item id) as `
 1. `git pull`; read the page's `calls` with ArtifactData (list, out_dir) and run `npm run desk:calls -- apply <that dir>`. It takes only `status: "new"` docs: decisions and questions go word for word through the marks pipeline (`review/marks.json`, `feedback/human/<date>-review-desk-marks.md`); feedback calls go to `feedback/human/web/<date>-calls-<hhmm>.json` and `.md` by owner thread (status `new` until routed), and Already fixed to `fixed.json`.
 2. `npm test`, commit "Review Desk: process N calls", push to main; pass each owner its rows (or ask the coordinator to).
 3. Set each processed doc `status: "done"`, `done_at`, `result` (the text `apply` prints) with one ArtifactData batch.
-4. `npm run desk:calls -- build` and publish `.cache/review/calls.html` to the desk URL (omit `capabilities`; the page declares only `db`). Answered decisions and fixed reports drop off; new reports and questions appear.
+4. `npm run desk:calls -- build` and publish `.cache/review/calls.html` to `review/desk.json` `artifact` (omit `capabilities`; the page declares `db` and the connector). Answered decisions and fixed reports drop off; new reports and questions appear.
 
 ## The desk service (how it works now)
 
