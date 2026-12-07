@@ -1,0 +1,14 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-07 13:34:32 · up 819 s
+# this run's log
+[13:20:53] [Hardlight.Net] build dev protocol 144 math 8836efa01e90e6a8
+[13:21:47] HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 39 ms
+[13:21:49] [Error] Neon ad kit missing: run npm run packs:link, then Hardlight > Build > Bake Neon Ad Kit
+    UnityEngine.Debug:LogError (object)
+    Hardlight.Runtime.Dressing.NeonAdKit:get_Available () (at Assets/Hardlight/Runtime/Dressing/Undercity/NeonAdKit.cs:55)
+    Hardlight.Runtime.Dressing.UndercityAdScreens:get_UseKit () (at Assets/Hardlight/Runtime/Dressing/Undercity/UndercityAdScreens.cs:29)
+    Hardlight.Runtime.Dressing.UndercityAdScreens:Plan (Hardlight.Sim.District,System.Collections.Generic.List`1<Hardlight.Runtime.Dressing.AdSite>) (at Assets/Hardlight/Runtime/Dressing/Undercity/UndercityAdScreens.cs:38)
+    Hardlight.Runtime.Dressing.UndercityLandmark:PlanScreens (Hardlight.Sim.District,System.Nullable`1<bool>) (at Assets/Hardlight/Runtime/Dressing/Undercity/UndercityLandmark.cs:132)
+    Hardlight.Runtime.Dressing.UndercityLandmark:Mount (UnityEngine.Transform,Hardlight.Sim.District) (at Assets/Hardlight/Runtime/Dressing/Undercity/UndercityLandmark.cs:445)
+    Hardlight.Runtime.Feel.HlFeel:Update () (at Assets/Hardlight/Runtime/Feel/HlFeel.cs:383)
+[13:23:34] [Warning] Importer(NativeFormatImporter) generated inconsistent result for asset(guid:d26bac82c92c09672a4d006dc4dd60c0) "Assets/_HlFlatKitTemp/HlOutlineSettings.asset"
+[13:31:12] Hardlight: Extracted on wave 3 at 297 s; first contact 7.9 s, longest gap with no enemy in view 33.8 s
