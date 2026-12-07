@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metr0niks HUD layout</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&family=Patrick+Hand+SC&display=swap">
+<style>
+/* VOICE work: a design review kr0 reads on a phone and picks from
+   IDEA the SailOut Game UI sheet: cream paper, ink edges, hard drop shadows, stamps
+   PICTURE a live 1920x1080 mock of the mission HUD per option, with states and a played transition
+   COLOUR paper #f2ead8 ground, ink #15121e, Krew pink and cyan, State red only on State things
+   TYPE Bangers (shout) + Patrick Hand (letter)
+   LAYOUT tabs A B C, the mock full width, zoom buttons for phones, then where-it-goes table, transitions, verdict */
+:root{color-scheme:light dark;--bg:light-dark(#f2ead8,#15121e);--ink:light-dark(#15121e,#f2ead8);--card:light-dark(#fbf6ea,#221e30);--muted:light-dark(#4c4766,#b9b3d3);--line:light-dark(#15121e,#f2ead8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Patrick Hand",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.4vw,48px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1,h2,h3,.sh,.tab,.btn{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.03em}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 6px}
+h2{font-size:32px;line-height:1.1;margin:0 0 12px}
+h3{font-size:24px;margin:0 0 6px}
+.z{color:#ff4f9a}
+.lede{max-width:70ch;margin:0;color:var(--muted)}
+.pick{display:inline-block;margin-top:12px;padding:6px 14px;border:3px solid var(--line);box-shadow:3px 4px 0 var(--line);background:#ff4f9a;color:#15121e;font-family:Bangers,sans-serif;font-size:22px;letter-spacing:.04em}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+.tab{min-height:48px;padding:6px 16px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;box-shadow:3px 4px 0 var(--line)}
+.tab[aria-pressed=true]{background:#38e1ff;color:#15121e}
+.tab small{font-family:"Patrick Hand",sans-serif;font-size:16px;letter-spacing:0;margin-left:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.btn{min-height:44px;padding:4px 12px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.btn[aria-pressed=true]{background:#15121e;color:#fbf6ea}
+:root[data-theme=dark] .btn[aria-pressed=true]{background:#fbf6ea;color:#15121e}
+.btn.play{background:#ff4f9a;color:#15121e}
+.btn:focus-visible,.tab:focus-visible{outline:3px solid #38e1ff;outline-offset:2px}
+.lbl{font-size:16px;color:var(--muted);margin-right:4px}
+.frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;background:#0c0b14}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#11101a url(bg.jpg) center/cover no-repeat;font-family:Bangers,sans-serif;color:#fff;overflow:hidden}
+.note{font-size:15px;color:var(--muted);margin:8px 0 0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:3px solid var(--line);box-shadow:4px 5px 0 var(--line);padding:16px 18px}
+.card.rec{outline:4px solid #ff4f9a;outline-offset:3px}
+.card ul{margin:6px 0 0;padding-left:20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:720px;background:var(--card)}
+th,td{border:2px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;font-size:17px}
+th{font-family:Bangers,sans-serif;font-weight:400;font-size:20px;letter-spacing:.03em}
+td:first-child{font-family:Bangers,sans-serif;font-size:19px;letter-spacing:.03em;white-space:nowrap}
+@media(max-width:820px){.grid3{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- in-game pieces (1920x1080 canvas units) ---------- */
+.ink{color:#15121e}
+.o{text-shadow:-3px -3px 0 #15121e,3px -3px 0 #15121e,-3px 3px 0 #15121e,3px 3px 0 #15121e,0 5px 0 #15121e}
+.abs{position:absolute}
+.plate{background:#2c2a3e;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e}
+.paper{background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;color:#15121e}
+.bar{position:relative;height:30px;border:4px solid #15121e;border-radius:16px;background:#fff;overflow:hidden;box-shadow:3px 4px 0 #15121e}
+.bar i{position:absolute;left:0;top:0;bottom:0}
+.cap{text-shadow:none;display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:46px;padding:0 10px;background:#fff;border:4px solid #15121e;border-radius:8px;box-shadow:3px 4px 0 #15121e;color:#15121e;font-size:28px}
+.stamp{position:absolute;border:6px solid;padding:2px 14px;font-size:44px;letter-spacing:.05em;background:rgba(251,246,234,.12)}
+.pip{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:4px solid #15121e;background:#fff;color:#15121e;transform:rotate(45deg);margin-right:14px}
+.pip span{transform:rotate(-45deg);font-size:20px}
+.pip.on{background:#ff4f9a}
+.seg{display:inline-block;width:58px;height:22px;border:4px solid #15121e;background:#fff;margin-right:6px;border-radius:4px}
+.seg.on{background:#38e1ff}
+.cam{display:inline-block;width:20px;height:20px;border-radius:50%;border:4px solid #15121e;background:#e8323c;margin-left:6px}
+.cam.off{background:#6a6488}
+/* objectives card */
+.obj .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 18px;font-size:30px}
+.obj .rw{display:flex;gap:14px;align-items:flex-start;padding:10px 18px;position:relative;transition:opacity .25s,transform .25s}
+.obj .bx{flex:none;width:34px;height:34px;border:4px solid #15121e;background:#fff;margin-top:4px;position:relative}
+.obj .rw.done .bx::after{content:"";position:absolute;left:7px;top:-2px;width:12px;height:24px;border:solid #15121e;border-width:0 6px 6px 0;transform:rotate(40deg)}
+.obj .tx{font-size:34px;line-height:1.05;letter-spacing:.03em}
+.obj .rd{margin-top:10px}
+.obj .rw.next{opacity:.5}
+.obj .rw.next .tx{font-size:26px}
+.obj .rw.done{opacity:.55}
+.obj .rw.done .tx{font-size:24px;text-decoration:line-through 3px}
+.obj .rw.state .bx{border-color:#e8323c;background:#e8323c}
+.obj .rw.state .tx{color:#e8323c}
+.mini{position:absolute;right:16px;top:8px;border:4px solid #38e1ff;color:#38e1ff;font-size:26px;padding:0 8px;transform:rotate(-7deg) scale(0);opacity:0}
+/* the Alert Level panel */
+.al{width:440px;padding:12px 16px 14px}
+.al .top{display:flex;justify-content:space-between;align-items:flex-start}
+.al .lv{font-size:20px;color:#e8323c;line-height:1}
+.al .n{font-size:64px;line-height:.95}
+.al .x2{font-size:30px;color:#ff8a8f;margin-left:12px}
+.al .t{background:#15121e;padding:4px 14px;font-size:58px;line-height:1}
+.al .t sup{font-size:26px}
+.al .tier{margin-top:10px;height:16px;background:repeating-linear-gradient(-45deg,#e8323c 0 10px,#b3222b 10px 20px);border:3px solid #15121e;position:relative}
+.al .tier::after{content:"";position:absolute;left:var(--p,40%);top:-14px;border:10px solid transparent;border-top-color:#fff}
+.al .nm{display:flex;margin-top:8px;font-size:24px;gap:6px;white-space:nowrap;overflow:hidden}
+.al .nm b{font-weight:400;padding:2px 10px;background:#15121e}
+.al .nm b.nx{background:#b3222b}
+/* reticle */
+.ret{left:960px;top:540px;width:0;height:0}
+.ret i{position:absolute;border-radius:50%}
+/* animation: a step done */
+.anim .r0 .pip.p3{animation:fill .2s .1s forwards}
+.anim .r0{animation:off .35s 1.2s forwards}
+.anim .r0 .mini{animation:stampIn .18s .45s forwards}
+.anim .r1{animation:up .35s 1.25s forwards}
+.anim .bigstamp{animation:big 1.4s .3s forwards}
+@keyframes slideIn{0%{transform:translateX(-700px)}100%{transform:translateX(0)}}
+.comms{animation:slideIn .28s ease-out}
+@keyframes fill{to{background:#ff4f9a}}
+@keyframes stampIn{0%{transform:rotate(-7deg) scale(2.2);opacity:0}100%{transform:rotate(-7deg) scale(1);opacity:1}}
+@keyframes off{to{opacity:.4;transform:translateY(-6px)}}
+@keyframes up{to{opacity:1;transform:translateY(-4px)}}
+@keyframes big{0%{opacity:0;transform:translate(-50%,0) rotate(-6deg) scale(2)}12%{opacity:1;transform:translate(-50%,0) rotate(-6deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,0) rotate(-6deg) scale(1)}}
+.bigstamp{opacity:0}
+@media(prefers-reduced-motion:reduce){.anim *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Metr<span class="z">0</span>niks mission HUD: three layouts</h1>
+<p class="lede">All the objectives move into one box under the Alert Level panel, as Risk of Rain 2 does it, and scrap moves to the top left. Each option also places the minimap and says how the HUD comes in, changes and leaves. All three are drawn in SailOut's look: cream paper, ink edges, hard drop shadows and stamps.</p>
+<span class="pick">Recommended: A, Dispatch column</span>
+</header>
+
+<main>
+<section class="band" style="padding-top:0">
+<div class="tabs" role="group" aria-label="Layout option">
+<button class="tab" id="tA" data-d="A" aria-pressed="true">A · Dispatch column</button>
+<button class="tab" id="tB" data-d="B" aria-pressed="false">B · Case file</button>
+<button class="tab" id="tC" data-d="C" aria-pressed="false">C · Netsight rail</button>
+</div>
+<div class="row" role="group" aria-label="Moment">
+<span class="lbl">Moment</span>
+<button class="btn" id="sRun" data-s="run" aria-pressed="true">Uplink: splicing</button>
+<button class="btn" id="sBoss" data-s="boss" aria-pressed="false">Juggernaut lands</button>
+<button class="btn" id="sLib" data-s="lib" aria-pressed="false">Liberation</button>
+<button class="btn" id="sCom" data-s="comms" aria-pressed="false">Krew transmission</button>
+<button class="btn play" id="play">Play: relay spliced</button>
+</div>
+<div class="row" role="group" aria-label="Zoom">
+<span class="lbl">Zoom</span>
+<button class="btn" id="zAll" data-z="all" aria-pressed="true">Whole screen</button>
+<button class="btn" id="zTR" data-z="tr" aria-pressed="false">Top right</button>
+<button class="btn" id="zTL" data-z="tl" aria-pressed="false">Top left</button>
+<button class="btn" id="zBR" data-z="br" aria-pressed="false">Bottom right</button>
+</div>
+<div class="frame" id="frame"><div id="stage" role="img" aria-label="Mock of the mission HUD"></div></div>
+<p class="note" id="sum"></p>
+<p class="note">Mock-up at 1920 × 1080 over a real Undercity capture; not in game. Words are the game's own lines (no key names in objective lines).</p>
+</section>
+
+<section class="band">
+<h2>Where everything goes</h2>
+<div class="scroll"><table>
+<thead><tr><th>Piece</th><th>Today on main</th><th>A · Dispatch column</th><th>B · Case file</th><th>C · Netsight rail</th></tr></thead>
+<tbody>
+<tr><td>Alert Level</td><td>Top right, gunmetal panel, timer, scrolling tier bar</td><td>Stays, unchanged</td><td>Top right, restyled as a State form on paper, red stamp for the tier</td><td>Top right, 400 wide, head of the rail</td></tr>
+<tr><td>Objectives</td><td>One line on a paper plate, top centre; Convoy and Sabotage have their own wide strip</td><td>One paper box under Alert Level, same width; every mission kind uses it</td><td>A yellow note pinned under the form, handwritten letter font, stamps land on it</td><td>Box at the foot of the rail, under the minimap</td></tr>
+<tr><td>Scrap</td><td>Under Alert Level</td><td>Top left plate, gear and number</td><td>Top left receipt tab with a torn edge</td><td>Top left plate, smaller</td></tr>
+<tr><td>Minimap</td><td>Bottom right, 285 px</td><td>Stays bottom right</td><td>Stays bottom right, a paper label under it</td><td>Moves up into the rail, 250 px</td></tr>
+<tr><td>Bars</td><td>Bottom left, powers strip under them</td><td>Stay</td><td>Stay, on a paper strip</td><td>Stay bottom left</td></tr>
+<tr><td>Powers</td><td>Under the bars</td><td>Four tiles under the bars, bottom left (C's tiles, kr0's comment)</td><td>Stay</td><td>Move bottom right as four tiles, like RoR2's skills</td></tr>
+<tr><td>Partner card</td><td>Top left</td><td>Dropped (kr0)</td><td>Dropped (kr0)</td><td>Dropped (kr0)</td></tr>
+<tr><td>Krew transmission</td><td>Top left, under the partner card</td><td>Top left, under scrap; slides in, the line types on</td><td>A taped paper slip under the receipt</td><td>Top left, under scrap</td></tr>
+<tr><td>Calls and toasts</td><td>Centre lane under the strip</td><td>Lane moves up into the strip's old place, top centre</td><td>Paper slips top centre</td><td>Top centre, as A</td></tr>
+<tr><td>Juggernaut bar</td><td>Top centre, strip hides</td><td>Top centre; the box shortens to the live rows</td><td>Top centre, a torn red banner</td><td>Top centre</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="band">
+<h2>Transitions</h2>
+<div class="scroll"><table>
+<thead><tr><th>Moment</th><th>A · Dispatch column</th><th>B · Case file</th><th>C · Netsight rail</th></tr></thead>
+<tbody>
+<tr><td>Drop in</td><td>After DROP IN the panels deal in from their edges: Alert Level slides in from the right (0.25 s), the box unrolls under it and writes its rows one by one (0.08 s each), scrap pops top left, bars rise from the bottom, the radar starts its pulse. First Light keeps its own reveal order</td><td>The clipboard slides down from the top right, the note is slapped on with a small bounce, the receipt tears in</td><td>The rail draws down from the top right in one sweep; the powers deal in bottom right</td></tr>
+<tr><td>A step done</td><td>The box ticks, a mini stamp (SPLICED, HACKED, HELD) lands on the row, the row greys and lifts, the next row writes in. The big stamp still lands at the reticle</td><td>A pen stroke strikes the line, the big stamp lands on the note itself</td><td>As A</td></tr>
+<tr><td>Alert Level up</td><td>The tier bar scrolls, the panel flashes red, and a red edge runs down the box and the radar (the radar ripple is already built)</td><td>The form is restamped with the new tier</td><td>The ripple runs down the whole rail</td></tr>
+<tr><td>Juggernaut lands</td><td>The bar drops in top centre with the name and phase pips; the box folds done rows into "2 DONE" so it never grows</td><td>A red banner tears across the top centre</td><td>As A</td></tr>
+<tr><td>Krew transmission</td><td>The card slides in from the left (0.28 s), the portrait glitches once, the line types on in the letter font, holds, then slides back out. One at a time; it never covers the centre</td><td>The slip is slapped on with tape, then peeled away</td><td>As A</td></tr>
+<tr><td>Netsight map</td><td>The map opens; Alert Level and the box stay on top, everything else fades (the radar already hides)</td><td>Same</td><td>The rail stays, minus the radar</td></tr>
+<tr><td>Extract ready</td><td>The last row turns pink, EXTRACT, with the run-out ring; the key pill shows the key</td><td>The note gets a pink EXTRACT stamp</td><td>As A</td></tr>
+<tr><td>Mission end</td><td>The deal-in plays back out (0.2 s), then the receipt card slides in</td><td>The clipboard drops away, the receipt prints</td><td>The rail retracts up</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="band">
+<h2>The three, side by side</h2>
+<div class="grid3">
+<div class="card rec"><h3>A · Dispatch column (recommended)</h3>
+<p style="margin:0">The smallest move that does what you asked: Alert Level and the box are one column top right, scrap top left, and the minimap and bars stay where you accepted them in <a href="https://github.com/kr0-llc/metr0niks/blob/main/decisions/gdd-decisions.md">GDD-D253</a>.</p>
+<ul><li>Frees the top centre for the world, calls and the Juggernaut bar</li><li>One box for every mission kind, so Convoy's wide strip goes away</li><li>Reuses built parts: the panel, the radar, the plate style</li><li>Risk: a long Convoy stop line needs two lines in the box</li></ul></div>
+<div class="card"><h3>B · Case file</h3>
+<p style="margin:0">The most SailOut: everything is paper, a State form and a pinned note, with handwriting and stamps.</p>
+<ul><li>Strongest character, matches the receipt and comms cards</li><li>Tilted paper reads slower in a fight; more cream on screen at night</li><li>Most new art and the most motion to tune</li></ul></div>
+<div class="card"><h3>C · Netsight rail</h3>
+<p style="margin:0">The fullest RoR2 copy: one right rail of Alert Level, minimap and objectives; powers move bottom right like RoR2's skills.</p>
+<ul><li>One glance spot for where, what and how bad</li><li>Moves the radar you just accepted; the rail is about 620 px tall at 1080p</li><li>Crowds the right edge, where the edge arrows also live</li></ul></div>
+</div>
+</section>
+
+<section class="band">
+<h2>Notes for the build</h2>
+<ul style="max-width:80ch;margin:0;padding-left:22px">
+<li>Overlap with the small fixes already on main: First Light's three-segment SECURE THE AREA bar is kept, now inside the box; the key pill still waits while a toast or card holds the centre; the strip's dim over a threat is no longer needed once the box leaves the centre; the relay markers' keep-out rects move with the panels.</li>
+<li>The hazards and card UI thread is cutting noisy cards. None of these options adds a card; the box only rehouses lines the HUD already shows, so the two can land in either order.</li>
+<li>Two lines in the game today name keys: EXTRACT ▸ ENTER and Convoy's HOLD E AT THE CONSOLE / CAB. In the box they would read EXTRACT and WORK THE CONSOLE, with the key on the key pill.</li>
+<li>Design only. No game code changes until you pick.</li>
+</ul>
+<p class="note">Pick on the Review Desk under Questions: "Mission HUD layout: A, B or C". A Keep, Fix or Drop and a note on each are welcome.</p>
+</section>
+</main>
+
+<script>
+{
+const S=document.getElementById('stage'),F=document.getElementById('frame');
+let D=(location.hash.match(/^#([abc])$/i)||[])[1];D=D?D.toUpperCase():'A';
+let ST='run',Z='all';
+const tiers=["SMILE, YOU'RE SAFE","STAMP PENDING","FILE FLAGGED","UNITS DISPATCHED","CURFEW IN FORCE","NO APPEALS","NAMES STRUCK","KEEP SMILING"];
+const al={comms:{n:1,t:'07:44',h:'02',p:'64%'},run:{n:1,t:'07:42',h:'18',p:'62%'},boss:{n:3,t:'14:05',h:'71',p:'30%'},lib:{n:2,t:'09:16',h:'40',p:'78%',x2:1}};
+const pips=(n,on)=>Array.from({length:n},(_, i)=>`<span class="pip ${i<on?'on':''} p${i+1}"><span>${i+1}</span></span>`).join('');
+const segs=(n,on)=>Array.from({length:n},(_, i)=>`<span class="seg ${i<on?'on':''}"></span>`).join('');
+const bar=(f,c)=>`<div class="bar" style="width:330px"><i style="width:${f}%;background:${c}"></i></div>`;
+function rows(){
+ if(ST==='run'||ST==='comms')return [
+  {c:'cur r0',t:'SPLICE THE RELAYS',rd:pips(3,2),m:'SPLICED'},
+  {c:'next r1',t:'HACK THE UPLINK'}];
+ if(ST==='boss')return [
+  {c:'done',t:'2 DONE'},
+  {c:'state cur',t:'TAKE DOWN THE JUGGERNAUT'},
+  {c:'cur',t:'HOLD THE ZONE',rd:bar(64,'#38e1ff')}];
+ return [
+  {c:'cur',t:'SECURE THE AREA',rd:segs(5,3)},
+  {c:'cur',t:'BREAK THE CAMERAS',rd:'<span class="cam"></span><span class="cam"></span><span class="cam off"></span>'}];
+}
+function objBox(style,hdStyle,txFont){
+ return `<div class="abs obj ${style.cls||''}" style="${style.css}">
+ <div class="hd" style="${hdStyle}"><span>OBJECTIVES</span></div>
+ ${rows().map(r=>`<div class="rw ${r.c}"><div class="bx"></div><div><div class="tx" style="${txFont||''}">${r.t}</div>${r.rd?`<div class="rd">${r.rd}</div>`:''}</div>${r.m?`<span class="mini">${r.m}</span>`:''}</div>`).join('')}
+ </div>`;
+}
+function alertPanel(css,paper){
+ const a=al[ST];
+ if(paper){
+  return `<div class="abs paper" style="${css};width:440px;padding:12px 18px 14px;transform:rotate(1deg)">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div><div style="font-family:'Patrick Hand SC',sans-serif;font-size:22px">FORM 7 · CITIZEN ALERT</div><div class="ink" style="font-size:60px;line-height:1">LEVEL ${a.n}${a.x2?' <span style="color:#e8323c;font-size:30px">x2</span>':''}</div></div>
+  <div class="ink" style="font-size:54px;line-height:1;border-bottom:4px solid #15121e">${a.t}<sup style="font-size:24px">.${a.h}</sup></div></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span class="stamp" style="position:static;border-color:#e8323c;color:#e8323c;font-size:28px;white-space:nowrap;transform:rotate(-4deg)">${tiers[a.n]}</span><span style="font-family:'Patrick Hand SC';font-size:20px;color:#6a6488">next: ${tiers[a.n+1]}</span></div></div>`;
+ }
+ return `<div class="abs plate al" style="${css};--p:${a.p}">
+ <div class="top"><div><div class="lv o">ALERT LEVEL</div><div class="n o">${a.n}${a.x2?'<span class="x2">x2</span>':''}</div></div>
+ <div class="t o">${a.t}<sup>.${a.h}</sup></div></div>
+ <div class="tier"></div>
+ <div class="nm o"><b>${tiers[a.n]}</b><b class="nx">${tiers[a.n+1]}</b></div></div>`;
+}
+function scrap(css,receipt){
+ if(receipt)return `<div class="abs paper" style="${css};width:230px;padding:10px 16px 18px;box-shadow:none;border-bottom:0;clip-path:polygon(0 0,100% 0,100% 88%,92% 100%,84% 88%,76% 100%,68% 88%,60% 100%,52% 88%,44% 100%,36% 88%,28% 100%,20% 88%,12% 100%,4% 88%,0 100%)">
+ <div style="font-family:'Patrick Hand SC';font-size:20px">SCRAP</div><div class="ink" style="font-size:52px;line-height:1;text-align:right">418</div></div>`;
+ return `<div class="abs plate" style="${css};width:230px;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 20px">
+ <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="#15121e" stroke-width="1.3" d="M12 1.5l1.6 2.6 3-.7.6 3 2.9 1-1 2.9 2.1 2.2-2.4 1.9.4 3-3 .3-1 2.9-2.9-1L12 22.5l-1.6-2.6-3 .7-.6-3-2.9-1 1-2.9L2.8 11.6l2.4-1.9-.4-3 3-.3 1-2.9 2.9 1z"/><circle cx="12" cy="12" r="3.6" fill="#2c2a3e" stroke="#15121e" stroke-width="1.2"/></svg>
+ <span class="o" style="font-size:46px">418</span></div>`;
+}
+function partner(css){return `<div class="abs plate" style="${css};width:300px;padding:8px 14px"><div class="o" style="font-size:24px;color:#38e1ff">PILOT 2</div><div class="bar" style="height:20px;margin-top:4px"><i style="width:72%;background:#38e1ff"></i></div></div>`}
+function bars(paper,lift){
+ const b=(n,f,c,v,nc)=>`<div style="display:flex;align-items:center;gap:14px;margin:8px 0"><span class="o" style="font-size:34px;width:170px;color:${nc||'#fff'}">${n}</span>${`<div class="bar" style="width:300px"><i style="width:${f}%;background:${c}"></i></div>`}<span class="o" style="font-size:32px">${v}</span></div>`;
+ return `<div class="abs" style="left:40px;bottom:${lift?130:120}px;${paper?'background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;padding:6px 16px;':''}">${b('ARMOUR',74,'#ff4f9a',74)}${b('HEAT',38,'#ffad33',38)}${b('BANDWIDTH',55,'#38e1ff',55,'#38e1ff')}</div>`;
+}
+function powersStrip(){return `<div class="abs o" style="left:40px;bottom:44px;display:flex;gap:26px;font-size:30px;align-items:center"><span><span class="cap">1</span> BLACKOUT</span><span><span class="cap">2</span> DECOY</span><span><span class="cap">R</span> TRACE</span></div>`}
+function powersTiles(left){
+ const z=left?64:96,f=left?17:26,fc=left?28:40,cs=left?'min-width:34px;height:34px;font-size:20px;border-width:3px;margin-top:-10px':'margin-top:-14px';
+ const t=(k,n,cd)=>`<div style="text-align:center"><div style="width:${z}px;height:${z}px;border:4px solid #15121e;box-shadow:3px 4px 0 #15121e;background:${cd?'#2c2a3e':'#38e1ff'};display:flex;align-items:center;justify-content:center;line-height:1;font-size:${cd?fc:f}px;color:${cd?'#fff':'#15121e'}" class="${cd?'o':''}">${cd||n}</div><span class="cap" style="${cs};position:relative">${k}</span></div>`;
+ return `<div class="abs" style="${left?'left:40px':'right:40px'};bottom:30px;display:flex;gap:${left?12:16}px">${t('1','BLACK<br>OUT','')}${t('2','DECOY','6')}${t('R','TRACE','')}${t('RMB','HEAVY','')}</div>`;
+}
+function radar(css,size,paperLabel){
+ return `<div class="abs" style="${css};width:${size}px;height:${size}px">
+ <svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
+ <circle cx="50" cy="50" r="48" fill="#fbf6ea" stroke="#15121e" stroke-width="2"/>
+ <circle cx="50" cy="50" r="42" fill="#1b1a2a" stroke="#15121e" stroke-width="1.5"/>
+ <g stroke="#38e1ff" stroke-opacity=".18" fill="none" stroke-width=".8"><path d="M22 30h20v14H22zM58 22h18v22H58zM30 58h16v18H30zM60 56h14v14H60z"/></g>
+ <circle cx="50" cy="50" r="26" fill="none" stroke="#38e1ff" stroke-opacity=".35"/>
+ <path d="M50 44l5 10h-10z" fill="#ff4f9a" stroke="#15121e" stroke-width=".8"/>
+ <rect x="66" y="30" width="5" height="5" transform="rotate(45 68.5 32.5)" fill="#ff4f9a" stroke="#15121e" stroke-width=".7"/>
+ <circle cx="36" cy="66" r="2.6" fill="#e8323c"/><circle cx="62" cy="70" r="3.4" fill="none" stroke="#e8323c" stroke-dasharray="2 1.4"/>
+ <circle cx="58" cy="38" r="2.4" fill="#38e1ff"/>
+ ${ST==='boss'?'<circle cx="50" cy="14" r="5" fill="#e8323c" stroke="#15121e"/>':''}
+ </svg>${paperLabel?`<div class="paper" style="position:absolute;left:50%;bottom:-24px;transform:translateX(-50%) rotate(-2deg);font-family:'Patrick Hand SC';font-size:20px;white-space:nowrap;padding:0 10px;box-shadow:2px 3px 0 #15121e">KREW EARS · 60 M</div>`:''}</div>`;
+}
+function world(){
+ let h=`<div class="abs ret"><i style="left:-46px;top:-46px;width:92px;height:92px;border:5px solid #38e1ff"></i><i style="left:-60px;top:-60px;width:120px;height:120px;border:8px solid transparent;border-left-color:#ffad33;transform:rotate(20deg)"></i><i style="left:-60px;top:-60px;width:120px;height:120px;border:8px solid transparent;border-right-color:#ff4f9a;transform:rotate(-20deg)"></i></div>`;
+ if(ST==='run'||ST==='comms')h+=`<div class="abs o" style="left:1230px;top:330px;font-size:30px;color:#ff4f9a;text-align:center"><div style="width:30px;height:30px;margin:0 auto 6px;background:#ff4f9a;border:4px solid #15121e;transform:rotate(45deg)"></div>RELAY 3</div>`;
+ h+=`<div class="abs bigstamp" style="left:960px;top:640px;border:7px solid #38e1ff;color:#38e1ff;font-size:72px;padding:0 22px;transform:translate(-50%,0) rotate(-6deg)">SPLICED</div>`;
+ return h;
+}
+function call(top,paper){
+ const txt=ST==='run'?'RESPONSE INBOUND':ST==='comms'?'':ST==='lib'?'WAVE 4 INCOMING':'';
+ if(!txt)return '';
+ if(paper)return `<div class="abs paper" style="left:960px;top:${top}px;transform:translateX(-50%) rotate(-1deg);font-size:34px;padding:4px 22px">${txt}</div>`;
+ return `<div class="abs o" style="left:960px;top:${top}px;transform:translateX(-50%);font-size:44px;color:#ffad33">${txt}</div>`;
+}
+function comms(css,paper){
+ if(ST!=='comms')return '';
+ return `<div class="abs ${paper?'':'paper'} comms" style="${css};width:640px;height:116px;display:flex;gap:16px;align-items:center;padding:10px 18px 10px 10px;${paper?'background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;color:#15121e;transform:rotate(-1.2deg);':''}">
+ <img src="dz33.jpg" alt="" style="width:92px;height:92px;border:4px solid #15121e;object-fit:cover;flex:none">
+ <div style="min-width:0"><span style="display:inline-block;background:#ff4f9a;color:#15121e;border:3px solid #15121e;padding:0 10px;font-size:24px">DZ33</span>
+ <div style="font-family:'Patrick Hand SC',sans-serif;font-size:30px;line-height:1.1;margin-top:4px">Splice logged. So are you. State is dropping.</div></div>
+ ${paper?'<span style="position:absolute;left:260px;top:-14px;width:110px;height:26px;background:rgba(255,241,168,.85);transform:rotate(3deg)"></span>':''}</div>`;
+}
+function bossBar(paper){
+ if(ST!=='boss')return '';
+ return `<div class="abs" style="left:960px;top:${paper?24:34}px;transform:translateX(-50%)${paper?' rotate(-.6deg)':''};width:780px;text-align:center">
+ <div class="o" style="font-size:44px;color:#fff">THE JUGGERNAUT</div>
+ <div class="bar" style="height:34px;${paper?'border-radius:0;':''}"><i style="width:58%;background:#e8323c"></i><i style="left:33.3%;width:4px;background:#15121e"></i><i style="left:66.6%;width:4px;background:#15121e"></i></div></div>`;
+}
+const designs={
+ A:()=>world()+alertPanel('right:40px;top:30px')+objBox({css:'right:40px;top:226px;width:440px',cls:'paper'},'background:#15121e;color:#fbf6ea')+scrap('left:40px;top:30px')+comms('left:40px;top:124px')+bars(0,1)+powersTiles(1)+radar('right:40px;bottom:40px',285)+call(ST==='boss'?150:46)+bossBar(),
+ B:()=>world()+alertPanel('right:44px;top:24px',1)+objBox({css:'right:60px;top:232px;width:420px;background:#fff1a8;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;color:#15121e;transform:rotate(-1.4deg)'},'font-family:Bangers;border-bottom:3px dashed #15121e',"font-family:'Patrick Hand SC',sans-serif;letter-spacing:0")+scrap('left:40px;top:0',1)+comms('left:44px;top:150px',1)+bars(1)+powersStrip()+radar('right:40px;bottom:56px',285,1)+call(ST==='boss'?150:40,1)+bossBar(1),
+ C:()=>world()+alertPanel('right:40px;top:30px')+radar('right:115px;top:222px',250)+objBox({css:'right:40px;top:500px;width:440px',cls:'paper'},'background:#15121e;color:#fbf6ea')+scrap('left:40px;top:30px')+comms('left:40px;top:124px')+bars()+powersTiles()+call(ST==='boss'?150:46)+bossBar()
+};
+const sums={A:'A: Alert Level and the objectives box make one column top right; scrap top left; minimap and bars stay where they are; the powers are four tiles under the bars, bottom left.',B:'B: the Alert Level is a State form, the objectives a pinned note in handwriting; scrap is a receipt tab; the most SailOut, the slowest to read.',C:'C: one right rail of Alert Level, minimap and objectives; powers move bottom right as RoR2-style tiles.'};
+const zooms={all:[1,0,0],tr:[2.2,1,0],tl:[2.2,0,0],br:[2.2,1,1]};
+function fit(){
+ const w=F.clientWidth,base=w/1920,[k,ax,ay]=zooms[Z],s=base*k;
+ const tx=ax?-(1920*s-w):0,ty=ay?-(1080*s-F.clientHeight):0;
+ S.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+}
+function render(){
+ S.className=D;S.innerHTML=designs[D]();
+ document.getElementById('sum').textContent=sums[D];
+ document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===D));
+ document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===ST));
+ document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===Z));
+ document.getElementById('play').disabled=ST!=='run';
+ fit();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{D=b.dataset.d;try{history.replaceState(null,'','#'+D.toLowerCase())}catch(e){}render()}));
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{ST=b.dataset.s;render()}));
+document.querySelectorAll('[data-z]').forEach(b=>b.addEventListener('click',()=>{Z=b.dataset.z;fit();render()}));
+document.getElementById('play').addEventListener('click',()=>{ST='run';render();void S.offsetWidth;S.classList.add('anim')});
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#([abc])$/i);if(m){D=m[1].toUpperCase();render()}});
+const ro=new ResizeObserver(fit);ro.observe(F);
+window.hudSet=(d,s,z)=>{D=d;ST=s;Z=z||'all';render()};
+render();
+}
+</script>
+</body>
+</html>

@@ -405,6 +405,7 @@ namespace Hardlight.Tests
                 var s = SettingsScreen.Create(g); s.Open(false); s.ShowPage(SettingsScreen.Page.Display);
                 Hardlight.Runtime.Dressing.LookProfile.LoadShader((int)Hardlight.Runtime.Dressing.LookProfile.Saved); s.Refresh();
                 Assert.AreEqual(10, s.Shaders.Length, "every look, Flat Kit once per style");
+                Assert.AreEqual(Hardlight.Runtime.Dressing.LookProfile.ProfileCount, s.Profiles.Length, "kr0 2026-12-07: the look profiles, built-ins then slots");
                 Assert.IsFalse(s.ShaderList.activeSelf, "the dropdown starts shut");
                 Assert.AreEqual("FLAT", s.ShaderPick.GetComponentInChildren<Text>().text.ToUpperInvariant(), "the button names FLAT, the default");
                 s.ShaderPick.onClick.Invoke(); Assert.IsTrue(s.ShaderList.activeSelf && s.Shaders[2].gameObject.activeInHierarchy, "the button opens the list");

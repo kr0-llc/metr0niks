@@ -3310,6 +3310,36 @@
       "from": "art-director",
       "added": "2026-12-07",
       "status": "open"
+    },
+    {
+      "id": "q-hud-layout",
+      "kind": "question",
+      "title": "Mission HUD layout: A, B or C",
+      "ask": "Three RoR2-style layouts in SailOut's look, all with the objectives in one box under the Alert Level panel and scrap top left. A Dispatch column (recommended): Alert Level and the box are one column top right; minimap and bars stay. B Case file: the Alert Level as a State form and the objectives on a pinned paper note. C Netsight rail: one right rail of Alert Level, minimap and objectives; powers bottom right. Transitions are in the page. Pick one, or Keep, Fix or Drop parts in the note. Live page: https://claude.ai/artifact/VHkd2peKEaTmYoqYgATa1d",
+      "options": [
+        "A Dispatch column",
+        "B Case file",
+        "C Netsight rail",
+        "Mix (note which parts)"
+      ],
+      "links": [
+        "design/plans/2026-12-07-hud-layout-ror2.md",
+        "https://claude.ai/artifact/VHkd2peKEaTmYoqYgATa1d"
+      ],
+      "images": [
+        "art/hardlight/ui/hud-layout/a-run.jpg",
+        "art/hardlight/ui/hud-layout/a-boss.jpg",
+        "art/hardlight/ui/hud-layout/a-lib.jpg",
+        "art/hardlight/ui/hud-layout/a-comms.jpg",
+        "art/hardlight/ui/hud-layout/b-run.jpg",
+        "art/hardlight/ui/hud-layout/b-boss.jpg",
+        "art/hardlight/ui/hud-layout/c-run.jpg",
+        "art/hardlight/ui/hud-layout/c-boss.jpg",
+        "art/hardlight/ui/hud-layout/b-comms.jpg"
+      ],
+      "from": "architect",
+      "added": "2026-12-07",
+      "status": "open"
     }
   ]
 }
