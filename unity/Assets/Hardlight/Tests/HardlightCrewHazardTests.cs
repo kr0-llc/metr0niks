@@ -148,11 +148,11 @@ namespace Hardlight.Tests
         }
 
         // A pilot's minigun round through the trigger, this tick (the event a shot emits), then the hazards read it.
-        static void Rounds(Raid r, int by, int n)
+        static void Rounds(Raid r, int by, int n, float weapon = 0)
         {
             var c = r.Hazards[0].Rec; var m = r.Mechs[by];
             r.Events.Clear(); r.Step(null); r.Events.Clear();   // a fresh tick: the hazards read this tick's events
-            for (int i = 0; i < n; i++) r.Emit(HlEv.Shot, by, 0, m.X, m.Y + 4f, m.Z, 0, Grade.None, c.CX + (c.CX - m.X), c.CY + (c.CY - m.Y - 4f), c.CZ + (c.CZ - m.Z));
+            for (int i = 0; i < n; i++) r.Emit(HlEv.Shot, by, 0, m.X, m.Y + 4f, m.Z, weapon, Grade.None, c.CX + (c.CX - m.X), c.CY + (c.CY - m.Y - 4f), c.CZ + (c.CZ - m.Z));
             r.updateConvoyHazards();
         }
 
@@ -160,27 +160,27 @@ namespace Hardlight.Tests
         public void TripHits_OlderThanTheWindow_FallOut()   // GF-5
         {
             var r = UplinkWith();
-            Rounds(r, 0, 3);   // 3 of 4
-            Idle(r, 120);      // 2 s
-            Rounds(r, 0, 3);
-            Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "3 then 3 a window apart never trips");
-            Assert.AreEqual(3f, r.Hazards[0].Hit);
+            Rounds(r, 0, 2);   // 2 of 3 (kr0 2026-12-07, 09508d2a)
+            Idle(r, 180);      // 3 s, the window
+            Rounds(r, 0, 2);
+            Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "2 then 2 a window apart never trips");
+            Assert.AreEqual(2f, r.Hazards[0].Hit);
         }
 
         [Test]
         public void TripHits_InsideTheWindow_AddUp()   // GF-5
         {
             var r = UplinkWith();
-            Rounds(r, 0, 3); Idle(r, 60); Rounds(r, 0, 1);
-            Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "3 then 1 a second apart trips");
+            Rounds(r, 0, 2); Idle(r, 120); Rounds(r, 0, 1);
+            Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "2 then 1 two seconds apart trips (the 3 s window, kr0 09508d2a)");
         }
 
         [Test]
         public void TheTripsCredit_IsThePilotWithTheMostTriggerDamage()   // EX-5
         {
             var r = UplinkWith(players: 2);
-            Rounds(r, 0, 3);   // 3 from pilot 0
-            Rounds(r, 1, 1);   // pilot 1 crosses 4 with 1
+            Rounds(r, 0, 2);   // 2 from pilot 0
+            Rounds(r, 1, 1);   // pilot 1 crosses 3 with 1
             Assert.AreEqual(HazardState.Tell, r.Hazards[0].State);
             Assert.AreEqual(0, r.Hazards[0].By, "the bigger share, not the last round");
         }
@@ -189,7 +189,7 @@ namespace Hardlight.Tests
         public void ATiedTrip_GoesToTheLowerPilot()   // EX-5
         {
             var r = UplinkWith(players: 2);
-            Rounds(r, 1, 2); Rounds(r, 0, 2);
+            Rounds(r, 1, 1, 1); Rounds(r, 0, 1, 1);   // a shotgun shot each (2 and 2: a tie over 3)
             Assert.AreEqual(0, r.Hazards[0].By);
         }
 

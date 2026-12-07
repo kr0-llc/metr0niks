@@ -69,13 +69,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void ThreeMinigunRounds_DoNotTrip_TheFourthDoes()   // kr0 2026-12-01 (09508d2a): a few hits, easy but deliberate
+        public void TwoMinigunRounds_DoNotTrip_TheThirdDoes()   // kr0 2026-12-01 (09508d2a): a few hits, easy but deliberate; 2026-12-07: 3, was 4
         {
             var r = With(HazardKind.Pour);
-            for (int i = 0; i < 3; i++) ShotThrough(r, 0);
-            r.updateConvoyHazards(); Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "3 of 4");
+            for (int i = 0; i < 2; i++) ShotThrough(r, 0);
+            r.updateConvoyHazards(); Assert.AreEqual(HazardState.Armed, r.Hazards[0].State, "2 of 3");
             r.Events.Clear();   // the hazards read this tick's events: the next round is a new one
-            ShotThrough(r, 0); r.updateConvoyHazards(); Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "4");
+            ShotThrough(r, 0); r.updateConvoyHazards(); Assert.AreEqual(HazardState.Tell, r.Hazards[0].State, "3");
         }
 
         [Test]
