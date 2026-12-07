@@ -32,18 +32,19 @@ One row per goal item, in kr0's order.
 | **8. Release** | verifier | See Release state. Next cut on kr0's "cut release" |
 
 - **Look (2026-12-07, [GDD-D276](decisions/gdd-decisions.md); look key Y, [GDD-D279](decisions/gdd-decisions.md)):** Flat Kit: Bold is the default look (saved look keys bumped), Y in a mission cycles the Settings look list, First Light's camera pill teaches Y after T. Owed: build machines need `npm run packs:link` or a release ships soft cel (plan risk 1). Red on main before this, not from it: HardlightUndercityAdLogicTests, HardlightUndercityAdScreensTests, HardlightHoloAdsTests (ad screen counts 319 vs 388, board heights).
+- **Unity asset audit (2026-12-07):** packs are links everywhere except dazzling-mclaren-c8f927 (20 GB real copies) and two `SailOut/Levels` copies; Accelerator up (96k hits, 8.9 GB stored); 0 duplicate GUIDs. Fixed on main: utest drops stray pack links in runners (runs 1, 5, 6 imported 120-195 assets a run), player builds refuse to unlink `_DLNK` under an open Editor. Waiting on kr0: reseed run-1/5/6 Libraries (~35 GB), retire stale worktree Libraries (300 GB across 33 checkouts), `sudo ufw deny 10080/tcp`.
 
 ## Main-tip gate
 
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-07 20:16 UTC `29b4add37` (3 commits since `c7e5ea4ea`): Unity FAIL 83 classes, failed: HardlightHoloAdsTests, HardlightUndercityAdScreensTests, InkLookTests; sim PASS (52 min)
 - 2026-12-07 19:21 UTC `c7e5ea4ea` (4 commits since `0dc0f1301`): Unity PASS 1 classes; sim PASS (3 min)
 - 2026-12-07 19:18 UTC `0dc0f1301` (1 commit since `a48410a0e`): Unity FAIL 14 classes (1 cached), failed: HardlightGarageViewTests; sim PASS (9 min)
 - 2026-12-07 18:46 UTC `9ccd6f39c` (6 commits since `e0fe4f994`): Unity PASS 1 classes; sim PASS (2 min)
 - 2026-12-07 18:27 UTC `fcf81a29f` (1 commit since `6b9732bd2`): Unity PASS 6 classes (2 cached); sim PASS (3 min)
 - 2026-12-07 16:23 UTC `58020f2e6` (1 commit since `3f216969e`): Unity FAIL 39 classes, failed: HardlightTipCardTests; sim PASS (10 min)
-- 2026-12-07 13:46 UTC `cf09d186b` (6 commits since `3e38a79a3`): Unity FAIL 38 classes, failed: HardlightTipCardTests, HardlightDaoGreetingTests; sim PASS (14 min)
 <!-- maintip:end -->
 
 ## In flight

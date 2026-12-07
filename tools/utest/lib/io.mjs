@@ -1,7 +1,7 @@
 // Disk, git and process side of utest. Everything here touches the machine; core.mjs does not.
 import { ENTRIES as PACK_ENTRIES } from '../../packs/lib.mjs';
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync, rmSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, openSync, closeSync, unlinkSync, readlinkSync, appendFileSync, realpathSync, rmSync, renameSync, lstatSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { homedir, hostname, tmpdir } from 'node:os';
 import { sha, median, cacheKey, parseResults, discover } from './core.mjs';
@@ -212,6 +212,13 @@ export function rsyncSources(from, to) {
   for (const d of ['Assets', 'Packages', 'ProjectSettings']) {
     mkdirSync(join(to, d), { recursive: true });
     execFileSync('rsync', ['-a', '--delete', ...packs(d), `${join(from, d)}/`, `${join(to, d)}/`], { stdio: 'pipe' });
+  }
+  // rsync never deletes excluded names, so a pack link someone made in a runner (packs:link --project) stayed and that runner imported the
+  // packs on every run (2026-12-07 audit: runs 1, 5, 6 at 16-17 GB Library and 120-195 imports a run vs 5 GB and 3-5). Links only, never a
+  // real copy; UTEST_KEEP_PACKS=1 keeps them for a run that wants pack art.
+  if (process.env.UTEST_KEEP_PACKS !== '1') for (const e of PACK_ENTRIES) for (const rel of [e, `${e}.meta`]) {
+    const p = join(to, 'Assets', rel);
+    try { if (lstatSync(p).isSymbolicLink()) unlinkSync(p); } catch { /* absent */ }
   }
   // The repo around unity/ too (art/, tools/, tuning-runs/, feedback/...): some tests read ../../<repo path> from Application.dataPath.
   // Git-ignored files, .git, node_modules and our lock stay out; incremental after the first copy (about 490 MB).
