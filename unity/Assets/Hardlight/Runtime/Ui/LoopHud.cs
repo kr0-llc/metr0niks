@@ -105,7 +105,7 @@ namespace Hardlight.Runtime.Ui
                 if (k >= pods.Count)
                 {
                     var img = HlUi.Img(markers, "Pod", HlUi.Ring, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));
-                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(340, 40), TextAnchor.MiddleCenter, true, 2f);   // GDD-D270: wide enough for OVERCLOCK 15 S; release pass: the shout font, readable at 720
+                    var t = HlUi.Label(img.rectTransform, "", PodLabelSize, HlUi.Paper, new Vector2(0, -46), new Vector2(420, 40), TextAnchor.MiddleCenter, true, 2f);   // GDD-D270: wide enough for FIELD REPAIR +40%; release pass: the shout font, readable at 720
                     pods.Add((img, t)); podKeys.Add(-1);
                 }
                 int slot = k++;
@@ -120,7 +120,7 @@ namespace Hardlight.Runtime.Ui
                 float fade = Mathf.InverseLerp(6f, 12f, Mathf.Sqrt((o.X - m.X) * (o.X - m.X) + (o.Z - m.Z) * (o.Z - m.Z)));
                 if (pos.magnitude < 120f) fade = Mathf.Min(fade, 0.2f);
                 var ic = im.color; ic.a = Mathf.Lerp(0.15f, 1f, fade); im.color = ic;
-                var tc = tx.color; tc.a = fade; tx.color = tc;
+                var tc = count > 1 ? (Color)HlUi.Paper : Feel.HlPodFx.Tint(o.Type); tc.a = fade; tx.color = tc;   // GDD-D270: the label in its pod's colour (SailOut)
                 long pk = count > 1 ? -10 - count : ((o.Type == PodType.Repair ? 1L : 0L) * 2 + (o.Landed ? 1L : 0L)) * 100000 + (o.Landed ? 0L : (long)System.Math.Round(o.T * 10.0, System.MidpointRounding.AwayFromZero));
                 if (pk != podKeys[slot])
                 {

@@ -489,11 +489,12 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void PodTintsAreTheCrewColours()
+        public void PodTintsAreSailOutsColours()
         {
-            var cyan = HlPodFx.Tint(PodType.Repair); var pink = HlPodFx.Tint(PodType.Overclock);
-            Assert.Greater(cyan.b, cyan.r, "Field repair is cyan");
-            Assert.Greater(pink.r, pink.g, "Overclock is pink");
+            // GDD-D270 (kr0 2026-12-07): SailOut's pod colours, green Field repair and orange Overclock
+            var green = HlPodFx.Tint(PodType.Repair); var orange = HlPodFx.Tint(PodType.Overclock);
+            Assert.Greater(green.g, green.r, "Field repair is green"); Assert.Greater(green.g, green.b);
+            Assert.Greater(orange.r, orange.g, "Overclock is orange"); Assert.Greater(orange.g, orange.b);
         }
 
         [Test]
@@ -713,7 +714,9 @@ namespace Hardlight.Tests
         [Test]
         public void PodTag_Landed_SaysWhatItGives()   // GDD-D270, ported from SailOut
         {
-            Assert.AreEqual("REPAIR +40%", PodWatch.Landed(PodType.Repair, 0.4f, 15f));
+            Assert.AreEqual("FIELD REPAIR +40%", PodWatch.Landed(PodType.Repair, 0.4f, 15f));
+            Assert.IsTrue(float.IsInfinity(PodWatch.DropHeight(2f)), "hidden until the last 0.8 s of the marker");
+            Assert.AreEqual(30f, PodWatch.DropHeight(0.8f), 1e-4f); Assert.AreEqual(0f, PodWatch.DropHeight(0f), 1e-4f);
             Assert.AreEqual("OVERCLOCK 15 S", PodWatch.Landed(PodType.Overclock, 0.4f, 15f));
             var c = FeelCues.For(new HlEvent { Type = HlEv.PodLanded });
             Assert.AreEqual(Burst.DustRing, c.Burst, "a landing kicks up a dust ring");

@@ -109,9 +109,22 @@ namespace Hardlight.Runtime.Feel
 
         public static string Kind(PodType t) => t == PodType.Repair ? "REPAIR" : "OVERCLOCK";
 
-        /// GDD-D270 (ported from SailOut): a landed pod's tag says what it gives: REPAIR +40%, OVERCLOCK 15 S (the rules' numbers).
+        /// GDD-D270 (ported from SailOut): a landed pod's tag says what it gives: FIELD REPAIR +40%, OVERCLOCK 15 S (the rules' numbers).
         public static string Landed(PodType t, float heal, float overclockSeconds) =>
-            t == PodType.Repair ? "REPAIR +" + Mathf.RoundToInt(heal * 100f) + "%" : "OVERCLOCK " + Mathf.RoundToInt(overclockSeconds) + " S";
+            t == PodType.Repair ? "FIELD REPAIR +" + Mathf.RoundToInt(heal * 100f) + "%" : "OVERCLOCK " + Mathf.RoundToInt(overclockSeconds) + " S";
+
+        /// GDD-D270 (SailOut's drop): the pod is out of sight until the marker's last DropTime seconds, then falls from DropFrom metres,
+        /// easing in (30 x (1 - k^2)). Infinity while hidden.
+        public const float DropTime = 0.8f, DropFrom = 30f;
+        public static float DropHeight(float secondsToLanding)
+        {
+            if (secondsToLanding > DropTime) return float.PositiveInfinity;
+            float k = Mathf.Clamp01(1f - Mathf.Max(0f, secondsToLanding) / DropTime);
+            return DropFrom * (1f - k * k);
+        }
+
+        /// GDD-D270: SailOut's toast when a pod is called in.
+        public const string InboundLine = "POD INBOUND";
 
         /// GDD-D270: the toast when a repair pod waits for a mech at full armour (SailOut's line).
         public const string WaitLine = "Armour is full: the repair pod waits for you.";

@@ -748,6 +748,7 @@ namespace Hardlight.Runtime
                 case HlEv.TickBoom: if (!Hardlight.Runtime.Feel.FeelSettings.Reduced) refuseFlash = 1f; break;       // the blast flashes the heat bar
                 case HlEv.BeamOff: if (e.B == 1) Toast("Beam dry: recharging"); break;
                 case HlEv.Extracted: if (e.B > 0) Toast(HlGame.CubesLostLine(e.B)); break;
+                case HlEv.PodMarker: if (Time.unscaledTime - podSaidAt > 2f) { podSaidAt = Time.unscaledTime; Toast(Feel.PodWatch.InboundLine); } break;   // GDD-D270: SailOut's POD INBOUND (one toast for a pair)
                 case HlEv.Activated: holdFlash = 1f; break;                       // the ring flashes white as the boss comes
                 case HlEv.ChargeStart: stripPop = 1f; break;
                 case HlEv.ExtractOpen: stripPop = 1f; break;
@@ -1148,6 +1149,7 @@ namespace Hardlight.Runtime
         public void HostDev(string s) => Toast(s);
         /// GDD-D270: the line when the local mech stands on a repair pod at full armour (HlPodFx, PodWatch.WaitLine).
         public void PodToast(string s) => Toast(s);
+        float podSaidAt = -10f;
 
         static readonly (byte bit, string name)[] DevNames = { (DevOps.God, "god"), (DevOps.Freeze, "freeze"), (DevOps.InfHeat, "infinite heat"), (DevOps.InfBandwidth, "infinite bandwidth"), (DevOps.InfAmmo, "infinite ammo"), (DevOps.TruckGod, "TRUCK GOD") };
 
