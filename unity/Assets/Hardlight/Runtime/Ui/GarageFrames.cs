@@ -9,8 +9,8 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Ui
 {
     /// One frame in the garage's frame list: its id, the name it prints, its art in Resources (the canon turnaround sheet), whether a pilot
-    /// can pick it, and the crop of the sheet the card shows (the front pose, the sheet's first figure). A Model card has no sheet: it shows
-    /// a turning 3D preview of the frame instead (GarageFramePreview; Bell-E, kr0 2026-12-07).
+    /// can pick it, and the crop of the sheet the card shows (the front pose, the sheet's first figure). A Model card's frame can be shown in
+    /// the bay as a 3D model, turned by dragging, though it cannot be equipped (GarageFramePreview; Bell-E, kr0 2026-12-07).
     public readonly struct FrameCard
     {
         public readonly string Id, Name, ArtPath; public readonly bool Available, Model; public readonly Rect Uv;
@@ -23,8 +23,9 @@ namespace Hardlight.Runtime.Ui
     // swaps the data column to a scroll of frame cards: the Breaker (YOUR FRAME, pink rim) and the Longshot, its canon art greyed under a
     // hatch with a COMING SOON stamp. Frames stay unbuilt (GDD Campaign, "Frames and a simple kit", Planned): the cards are not
     // Selectables, so Tab and the arrows never reach them, and a click on the Longshot is a soft deny (the UI click, quiet and low) that
-    // changes nothing. Bell-E (kr0 2026-12-07) is the second coming-soon frame: the same greyed card, hatch and stamp, over a turning 3D
-    // preview of its model instead of a sheet. Views only: it never reads or writes the campaign.
+    // changes nothing. Bell-E (kr0 2026-12-07) is the second coming-soon frame: the same greyed card, hatch and stamp over its concept
+    // sheet's front view; a click on it puts its model in the bay (OnShowFrame; drag turns it) and the list's EQUIP button stays disabled.
+    // A click on the Breaker brings the Breaker back. Views only: it never reads or writes the campaign.
     public sealed class GarageFrames : MonoBehaviour
     {
         public const string Folder = "Ui/Garage/Frames/", Breaker = "breaker", Longshot = "longshot", BellE = "bell-e";
@@ -37,7 +38,7 @@ namespace Hardlight.Runtime.Ui
         {
             new FrameCard(Breaker, PlayerWords.BreakerCaps, Folder + Breaker, true, new Rect(0.005f, 0.04f, 0.25f, 0.92f)),
             new FrameCard(Longshot, PlayerWords.LongshotCaps, Folder + Longshot, false, new Rect(0.025f, 0.04f, 0.245f, 0.92f)),
-            new FrameCard(BellE, PlayerWords.BellECaps, null, false, new Rect(0f, 0f, 1f, 1f), model: true),
+            new FrameCard(BellE, PlayerWords.BellECaps, Folder + BellE, false, new Rect(0.03f, 0.04f, 0.23f, 0.92f), model: true),   // ASSET-113 r1 four views (draft)
         };
 
         /// The frames the list shows, in order. Only the Breaker is available until frames are built.
@@ -48,7 +49,6 @@ namespace Hardlight.Runtime.Ui
         /// The frame's sheet (cached; null when the file is missing: the card shows the hatch).
         public static Texture2D Art(FrameCard c)
         {
-            if (c.Model) return null;
             if (art.TryGetValue(c.Id, out var t) && t != null) return t;
             t = Resources.Load<Texture2D>(c.ArtPath); art[c.Id] = t;
             return t;
@@ -131,7 +131,7 @@ namespace Hardlight.Runtime.Ui
             List = panel.rectTransform;
             HlUi.Img(List, "Rim", HlUi.Border, GarageScreen.TermCyan, Vector2.zero, new Vector2(colW, colH), mid).raycastTarget = false;
             HlUi.Label(List, PlayerWords.FrameHead, 44, HlUi.Paper, new Vector2(0, colH / 2 - 44), new Vector2(colW - 40, 56), TextAnchor.MiddleLeft, true, 2f).name = "Head";
-            float vh = colH - 100f - 16f;
+            float vh = colH - 100f - 16f - EquipRow;
             var vp = HlUi.Img(List, "List", null, new Color(1, 1, 1, 0), new Vector2(0, colH / 2 - 88f - vh / 2f), new Vector2(ListCardW + 4f, vh), mid).rectTransform;
             vp.gameObject.AddComponent<RectMask2D>(); vp.GetComponent<Image>().raycastTarget = true;
             ListContent = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -143,6 +143,10 @@ namespace Hardlight.Runtime.Ui
             float y = -ListCardH / 2f;
             foreach (var c in cards) { MakeCard(c, y); y -= ListCardH + ListGap; }
             Scroll.verticalNormalizedPosition = 1f;
+            // the EQUIP button under the list: never live while frames are unbuilt (EQUIPPED on the Breaker, EQUIP greyed on a coming-soon frame)
+            Equip = HlUi.Button(List, PlayerWords.Equip, new Vector2(0f, -colH / 2f + EquipRow / 2f + 6f), new Vector2(ListCardW, EquipRow - 16f), GreyCard, () => { }, 28);
+            Equip.name = "Equip"; Equip.interactable = false; Equip.navigation = new Navigation { mode = Navigation.Mode.None };
+            SetShown(Breaker);
             List.gameObject.SetActive(false);
         }
 
@@ -156,9 +160,8 @@ namespace Hardlight.Runtime.Ui
             var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(ListCardW, ListCardH), mid);   // a muted grey frame on a locked card
             rim.name = "Rim"; rim.raycastTarget = false;
 
-            // the art: the sheet's front pose at its own aspect on the left, a 3D preview for a model card, or the hatch when the file is missing
-            Texture tex = Art(c);
-            if (c.Model) { var pv = new GarageFramePreview(c.Id, GreyCard); previews[c.Id] = pv; tex = pv.Texture; }
+            // the art: the sheet's front pose at its own aspect on the left, or the hatch when the file is missing
+            var tex = Art(c);
             float aspect = tex != null ? c.Uv.width * tex.width / Mathf.Max(1f, c.Uv.height * tex.height) : 0.64f;
             float artH = ListCardH - 36f; var size = new Vector2(artH * aspect, artH);
             float artX = -ListCardW / 2f + 24f + size.x / 2f;
@@ -178,6 +181,7 @@ namespace Hardlight.Runtime.Ui
             {
                 var sub = HlUi.Label(bg.rectTransform, PlayerWords.YourFrame, 28, PInk.Pink, new Vector2(cx, -22), new Vector2(tw, 34), TextAnchor.MiddleLeft, true);
                 sub.name = "Sub";
+                bg.gameObject.AddComponent<FrameDeny>().Init(this, c.Id);   // a click brings the Breaker back to the bay
                 return;
             }
             // not yet available: the art under ink hatch lines and a stamp across it; the click is a soft deny
@@ -200,16 +204,34 @@ namespace Hardlight.Runtime.Ui
 
         float BaseX(string id) => baseX.TryGetValue(id ?? "", out var x) ? x : 0f;
 
-        readonly Dictionary<string, GarageFramePreview> previews = new Dictionary<string, GarageFramePreview>();
-        /// A model card's 3D preview (null for a sheet card).
-        public GarageFramePreview Preview(string id) => previews.TryGetValue(id, out var p) ? p : null;
+        public const float EquipRow = 84f;
+        /// The list's EQUIP button: always disabled while frames are unbuilt.
+        public Button Equip { get; private set; }
+        /// The frame the bay shows (the Breaker, or a coming-soon frame's model).
+        public string Shown { get; private set; } = Breaker;
+        /// The bay should show this frame (the Breaker id puts the fitted Breaker back).
+        public event Action<string> OnShowFrame;
 
-        void OnDestroy() { foreach (var p in previews.Values) p.Dispose(); previews.Clear(); }
+        void SetShown(string id)
+        {
+            Shown = id;
+            var t = Equip.GetComponentInChildren<Text>();
+            t.text = id == Breaker ? PlayerWords.Equipped : PlayerWords.Equip;
+            t.color = id == Breaker ? PInk.Pink : HlUi.Dark;
+            foreach (var kv in card) { var rim = kv.Value.Find("Rim")?.GetComponent<Image>(); if (rim != null) rim.color = kv.Key == id ? PInk.Pink : LockedRim; }   // the shown frame's card has the pink rim
+        }
+
+        /// Shows the frame in the bay (a model card or the Breaker). False for a frame with no model.
+        public bool ShowFrame(string id)
+        {
+            bool model = id == Breaker; foreach (var c in cards) if (c.Id == id && c.Model) model = true;
+            if (!model) return false;
+            if (Shown != id) { SetShown(id); OnShowFrame?.Invoke(id); }
+            return true;
+        }
 
         void Update()
         {
-            bool open = List != null && List.gameObject.activeInHierarchy;
-            foreach (var p in previews.Values) p.SetLive(open, Time.unscaledDeltaTime);
             if (denyT < 0f) return;
             denyT += Time.unscaledDeltaTime;
             var cr = Card(denyId); bool reduced = FeelSettings.Reduced;
@@ -221,6 +243,7 @@ namespace Hardlight.Runtime.Ui
         /// A click on a frame card: an unavailable frame plays the soft deny and changes nothing. True when it was refused.
         public bool Click(string id)
         {
+            if (ShowFrame(id)) { if (id != Breaker) UiSfx.Play(Sfx.UiClick); return false; }   // a model frame previews in the bay; equip stays off
             if (Available(id)) return false;
             Denies++;
             UiSfx.Play(Sfx.Denied, 0.35f, 0.75f);   // round 4 GF-6: a soft low deny tone, never the buy click
@@ -232,7 +255,7 @@ namespace Hardlight.Runtime.Ui
         }
     }
 
-    /// A coming-soon card's click catcher: not a Selectable (keys never reach it, and it never lights up like a button).
+    /// A frame card's click catcher: not a Selectable (keys never reach it, and it never lights up like a button).
     public sealed class FrameDeny : MonoBehaviour, IPointerClickHandler
     {
         GarageFrames owner; string id;
