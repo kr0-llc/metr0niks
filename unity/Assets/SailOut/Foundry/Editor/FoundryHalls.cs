@@ -265,8 +265,8 @@ namespace SailOut.Foundry
                     var sr = sh.GetComponent<Renderer>(); sr.sharedMaterial = shaft; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
             // armour plates waiting by the colossi on stands, red light under them
-            foreach (float x in new[] { 830f, 930f })
-                for (int i = 0; i < 3; i++) Box("armour plate on a stand", new Vector3(x - 18f + i * 18f, 7f, 577f), new Vector3(10f, 12f, 0.8f), "Rust", root, true);
+            foreach (float x in new[] { 830f, 930f })   // beside each scaffold, edge on to the floor, so the hull itself stays in view
+                foreach (float side in new[] { -1f, 1f }) for (int i = 0; i < 2; i++) Box("armour plate on a stand", new Vector3(x + side * 44f, 7f, 590f + i * 12f), new Vector3(0.8f, 12f, 10f), "Rust", root, true);
 
             // the Warden's tiers: pack pipe runs along their disc-facing feet, railings round the tops, the pack's boilers, vents and crates at the back of each top
             foreach (var t in Tiers)

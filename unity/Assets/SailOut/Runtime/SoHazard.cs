@@ -224,7 +224,7 @@ namespace SailOut
             m.startSize = new ParticleSystem.MinMaxCurve(0.4f, 1.6f); m.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.4f), new Color(1f, 0.35f, 0.08f)); m.gravityModifier = 1.2f; m.maxParticles = 260;
             var e = ps.emission; e.rateOverTime = 0f; e.SetBursts(new[] { new ParticleSystem.Burst(0f, 220) });
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 1.2f;
-            var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = new Color(1f, 0.6f, 0.2f) };
+            var pr = go.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = SoBellE.SoftDot(), color = new Color(1f, 0.6f, 0.2f) };   // soft dots, not squares
             ps.Play();
             go.AddComponent<SoHazardFade>().Light = l;
             Destroy(go, 2.5f);

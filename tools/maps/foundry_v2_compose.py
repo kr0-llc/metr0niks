@@ -198,7 +198,7 @@ deck("south_gallery16", cx - 145, 437, cx + 145, 449, 16, "wardens_floor")
 for x in (cx - 80, cx + 10, cx + 40, cx + 70):
     piece("StateWalker", x, 442, 10, 10, "wardens_floor", rot=90, role="finished walker parked under the gallery")
     pieces[-1]["h"] = 9   # scaled to a 10 m footprint the walker stands about 8 m: under the gallery's 14.8 m underside
-for hx, (name, fp, rr) in zip((cx - 30, cx + 70), (("StateJuggernaut", 22, 180), ("StateWalker", 46, 180))):
+for hx, (name, fp, rr) in zip((cx - 30, cx + 70), (("StateJuggernaut", 30, 180), ("StateWalker", 46, 180))):
     piece(name, hx, 598, fp, fp * 0.7, "wardens_floor", rot=rr, role="colossus hull under construction")
     piece("Grain_terminal_01", hx, 598, 0, 0, "wardens_floor", role="jig scaffold round the colossus")
     piece("Crane_set", hx, 598, 0, 0, "wardens_floor", y=44, role="crane over the colossus")
