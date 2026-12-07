@@ -34,8 +34,8 @@
     "note": "tailnet only; kr0's Tailscale login"
   },
   "routine": {
-    "trigger_id": "trig_01WQDYaXR2nwuLJ3x4m6ZfpJ",
-    "name": "Review Desk submit",
-    "_how": "The desk's Submit and Refresh buttons fire this routine through the Claude Code Remote connector (fire_trigger). kr0 2026-12-07: the existing 'Review Desk submit' routine (also fired over HTTP by the desk service) now processes the calls, routes submissions, priorities and calls files, and rebuilds the desk. Its prompt: review/README.md, section Calls, The routine."
+    "trigger_id": "trig_01KhGPqR3y4KFMz4BBccdt2n",
+    "name": "Metr0niks Review Desk - KEEP",
+    "_how": "The desk's Submit and Refresh buttons fire this routine through the Claude Code Remote connector (fire_trigger), which only fires routines made in claude.ai routines or by an agent, not via the web API (kr0 made this one 2026-12-07; it runs on kr0-linux). Its prompt: review/README.md, section Calls, The routine."
   }
 }
