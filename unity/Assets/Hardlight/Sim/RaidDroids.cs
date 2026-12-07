@@ -138,7 +138,7 @@ namespace Hardlight.Sim
                     case DroidState.Working:
                         if (DroidRising(d)) break;
                         holdDroid(d, inputs);
-                        if (d.HoldTicks >= DroidUseTicks) bindDroid(d, d.HoldBy);
+                        if (d.HoldTicks >= DroidUseTicks && !DroidWaits(d, Mechs[d.HoldBy])) bindDroid(d, d.HoldBy);   // armour re-checked at completion: filled mid-hold, it refuses as the pick does
                         break;
                     case DroidState.Bound:
                     {

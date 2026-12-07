@@ -113,6 +113,19 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void ArmourFilledOnTheUseHoldCompletes_TheRepairDroidStaysUnused()
+        {
+            var r = New(); var m = r.Mechs[0]; m.Armor = m.MaxArmor - 30f; var d = Ready(r, PodType.Repair);
+            Run(r, Use - 1, 0);
+            Assert.AreEqual(DroidState.Working, d.State);
+            m.Armor = m.MaxArmor;
+            Run(r, 3, 0);
+            Assert.AreEqual(DroidState.Working, d.State, "refused at completion");
+            Assert.AreEqual(m.MaxArmor, m.Armor);
+            Assert.AreEqual(1, Count(r, HlEv.DroidRefused, d.Index));
+        }
+
+        [Test]
         public void AtFullArmour_ARepairDroidRefusesOnce_AndStays()
         {
             var r = New(); var m = r.Mechs[0]; var d = Ready(r, PodType.Repair);
