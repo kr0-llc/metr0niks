@@ -64,6 +64,19 @@ namespace Hardlight.Tests
             Assert.IsTrue(v.Tells.DiscShown(0), "a burst's area is its disc, drawn through the tell");
         }
 
+        // kr0 2026-12-07 (bb87ab33, 95f5fe01): an Undercity prop's charge goes up on the fire (debris, flash, punch), once a fire; no zone while armed
+        [Test] public void AProp_BlastsOnItsFire_AndShowsNoZoneWhileArmed()
+        {
+            var r = Uplink(); var rec = Rec(r, HazardKind.Drop); rec.Name = "U2"; r.SetConvoyMap(new ConvoyMap { Hazards = new[] { rec } });
+            var v = View(r); v.Tick(1f / 60f, r, 0);
+            Assert.IsFalse(v.Tells.FootShown(0), "no floor zone while armed");
+            v.OnSim(Ev(HlEv.HazardFire, rec.Id, (int)HazardKind.Drop), r);
+            Assert.AreEqual(1, v.Tells.PropBlasts);
+            var bare = With(Uplink(), HazardKind.Drop); var w = View(bare);
+            w.OnSim(Ev(HlEv.HazardFire, 7, (int)HazardKind.Drop), bare);
+            Assert.AreEqual(0, w.Tells.PropBlasts, "a record with no prop has no charge to blow");
+        }
+
         [Test] public void Tells_AreBuilt_InASabotage()
         {
             var r = With(Sabotage(), HazardKind.Drop); var v = View(r); v.Tick(1f / 60f, r, 0);
