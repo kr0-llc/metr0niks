@@ -332,13 +332,13 @@ namespace Hardlight.Sim
             int m = Math.Min(n, total);
             foreach (var o in Orbs) if (o.Red && o.From == e.Id) alive++;
             e.Sprays++;
-            float slot = n == 1 ? 0f : HlRoster.RicochetConeDeg / m;
+            float slot = HlRoster.RicochetConeDeg / m;   // a lone bolt (m 1) flies at the shooter
             for (int k = 0; k < m; k++)
             {
                 int part = total / m + (k < total % m ? 1 : 0);
                 if (part <= 0 || alive >= HlRoster.RicochetMax) continue;
                 float yawDeg = 0f;
-                if (n > 1) yawDeg = -HlRoster.RicochetConeDeg * 0.5f + slot * (k + 0.5f) + (SprayJitter(e.Id, e.Sprays, k) - 0.5f) * slot * HlRoster.RicochetJitter;
+                if (n > 1 && m > 1) yawDeg = -HlRoster.RicochetConeDeg * 0.5f + slot * (k + 0.5f) + (SprayJitter(e.Id, e.Sprays, k) - 0.5f) * slot * HlRoster.RicochetJitter;
                 float bx = ux, bz = uz;
                 if (yawDeg != 0f)
                 {

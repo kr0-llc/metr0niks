@@ -2065,7 +2065,7 @@ namespace Hardlight.Runtime
             k = k * 2 + (locked ? 1 : 0);
             k = k * 8 + (r.Phase == ExtractPhase.Secure ? Mathf.Min(7, Mathf.CeilToInt(r.ExtractLingerLeft - 1e-3f)) : 0);   // GDD-D265: the countdown's second
             k = k * 4 + (locked ? Mathf.Min(3, r.RelaysSpliced) : 0);
-            k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
+            k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach || r.ExtractArmed ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);   // GDD-D265: the metres to the terminal in Secure too
             return k;
         }
 

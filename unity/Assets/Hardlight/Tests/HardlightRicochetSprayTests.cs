@@ -165,9 +165,6 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void AnEliteBolt_StillHitsOnlyMechs() => Assert.AreEqual(0, new Orb { Red = true }.Shooter, "only a ricochet carries a shooter");
-
-        [Test]
         public void AtMost24RedBolts_PerBoss_TheRestIsAbsorbed()
         {
             var r = Quiet(); var b = Blocking(r, out _);

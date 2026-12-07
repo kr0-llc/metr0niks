@@ -64,6 +64,7 @@ namespace Hardlight.Sim
         public const float KnockPullDeg = 9f;      // the knock bends up to this many degrees toward a pillar in its cone
         public const float KnockPullRange = 22f, KnockPullCone = 30f;
         public const float StaggerTime = 1f, StaggerTaken = 0.5f;
+        public const float GoodStun = 0.5f, GoodPileStun = 0.75f;   // GDD-D264 (kr0 accepted 2026-12-07): a Good heavy that connects staggers this long (a pile-bunker Good 0.75 s); never a boss
         public const float PileStun = 1.5f;   // GDD-D159: a pile-bunker Perfect that connects stuns (staggers) 1.5 s; the Juggernaut keeps StaggerTime
 
         // ---- enemies (GDD bot / loader roles)

@@ -56,14 +56,24 @@ namespace Hardlight.Tests
             Assert.IsFalse(r.Events.Exists(e => e.Type == HlEv.ChargeStart));
         }
 
+        // Review must-fix 1: with a queued unit and a held group pending and the Alert Level climbing, nothing new spawns once the boss is down.
         [Test]
         public void TheBossDown_NothingLandsFromThen_TheZoneStaysAsAMarker()
         {
-            var r = Secured();
-            Assert.IsTrue(r.Events.Count == 0 || !r.Events.Exists(e => e.Type == HlEv.EnemySpawn));
-            int spawns = 0;
-            for (int t = 0; t < 90 * Hz; t++) { Run(r, 1); foreach (var e in r.Events) if (e.Type == HlEv.EnemySpawn) spawns++; r.Events.Clear(); }
-            Assert.AreEqual(0, spawns, "no stream, trickle, response, pod or patrol");
+            var r = HardlightExtractTests.Activated();
+            Run(r, HardlightExtractTests.Staged + 10);
+            Enemy boss = null; foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) boss = e;
+            Assert.IsNotNull(boss);
+            r.Queue.Add(r.Queue.Count > 0 ? r.Queue[0] : (byte)1); r.Held.Add(1); r.Held.Add(1);   // pending work that would land in the old ending
+            r.DevKill(boss);
+            Assert.AreEqual(ExtractPhase.Secure, r.Phase);
+            Assert.AreEqual(0, r.Queue.Count, "the queue is dropped"); Assert.AreEqual(0, r.Held.Count, "and the held groups");
+            r.ClearEnemies(); r.Events.Clear();
+            int spawned = r.Spawned, crack = 0, pts = r.CrackdownPts;
+            for (int t = 0; t < 120 * Hz; t++) { Run(r, 1); foreach (var e in r.Events) if (e.Type == HlEv.CrackdownDrop) crack++; r.Events.Clear(); }
+            Assert.AreEqual(spawned, r.Spawned, "no stream, trickle, response, pod or patrol");
+            Assert.AreEqual(0, crack, "no Alert Level patrol");
+            Assert.Greater(r.CrackdownPts, pts, "while the Alert Level climbed");
             Assert.AreEqual(0, r.Queue.Count); Assert.AreEqual(0, r.PodsDue);
             Assert.AreEqual(r.ZoneFull, r.ZoneR, 1e-4f, "the ring stays");
             Assert.AreEqual(ExtractPhase.Secure, r.Phase, "nothing extracts on its own");
@@ -138,6 +148,19 @@ namespace Hardlight.Tests
             Run(r, (int)(HlTune.ExtractLinger * Hz) + 5);
             Assert.AreEqual(RaidState.Extracted, r.State);
             Assert.AreEqual(r.Mechs[0].Scrap, r.Banked, "the down pilot banks nothing (GDD-D136)"); Assert.Greater(r.Mechs[1].Scrap, 0);
+        }
+
+        // Review must-fix 2: nothing auto-extracts now, so the autopilot must finish the ending on its own (sweeps and goldens would hang at their cap).
+        [Test]
+        public void TheAutopilot_WalksBack_AndHoldsEToExtract()
+        {
+            var r = Secured();
+            r.ClearEnemies();
+            var w = r.Level.Route[r.Level.Route.Length - 3]; r.DevTeleport(r.Mechs[0], w[0], w[2]);
+            Assert.IsFalse(r.InReach(r.Mechs[0]), "it starts away from the terminal");
+            var bot = new HlAutopilot(0);
+            for (int t = 0; t < 90 * Hz && r.State == RaidState.Playing; t++) r.Step(new[] { bot.Next(r) });
+            Assert.AreEqual(RaidState.Extracted, r.State);
         }
 
         [Test]
