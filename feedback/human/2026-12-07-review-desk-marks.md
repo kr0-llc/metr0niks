@@ -24,3 +24,5 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-asset-107-r3-real-food | ASSET-107 r3: six more EAT REAL FOOD Krew faces — keep which? | Keep all six |  |  | 2026-12-07T05:13:49.351Z |
 | q-hud-layout | Mission HUD layout: A, B or C | A Dispatch column |  |  | 2026-12-07T05:14:10.088Z |
 | q-phones | Phones (GDD-D58) is still Proposed | reject |  | we don't need to support mobile no. is that what this is about | 2026-12-07T05:14:32.055Z |
+| dec-gdd-d238 | GDD-D238 (2026-12-01, changed 2026-12-07) | accept |  |  | 2026-12-07T06:21:01.143Z |
+| q-asset-107-r3-real-food | ASSET-107 r3: six more EAT REAL FOOD Krew faces — keep which? | Keep all six |  |  | 2026-12-07T06:21:09.342Z |
