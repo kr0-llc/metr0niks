@@ -540,6 +540,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void EveryPosterCut_HasAPictureForTheNewStrip()   // kr0 report 08484338: No. 6 NEW drew its title card on the Extracted report
+        {
+            var refs = Hardlight.Runtime.Dressing.BoardRefs.Load();
+            Assert.IsNotNull(refs, "the HlBoardRefs asset loads");
+            for (int i = 0; i < Collection.PosterCuts; i++) Assert.IsTrue(ReportScreen.PictureDrawable(refs, i), Collection.PosterIds[i] + " draws a picture");
+        }
+
+        [Test]
         public void TheCoopSnapshot_UsesTheGuestSlot_AndShowsThePartnerLine()
         {
             var r = MakeRaid(2);
