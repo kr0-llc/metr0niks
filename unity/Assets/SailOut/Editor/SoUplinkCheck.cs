@@ -102,7 +102,6 @@ namespace SailOut.EditorTools
             public Run(SoUplinkMission mission)
             {
                 m = mission; t0 = Time.time;
-                AudioListener.volume = 0f;
                 Application.logMessageReceived += OnLog;
                 var h = SoHealth.Player;
                 if (h) { h.Max = 3000f; h.Hp = 3000f; }   // test-only armour boost (damage still lands)
@@ -140,7 +139,7 @@ namespace SailOut.EditorTools
                 Log((ok ? "PASS" : "FAIL") + ": " + why);
                 try { File.AppendAllText(LogPath, (ok ? "RESULT PASS\n" : "RESULT FAIL: " + why + "\n")); } catch { }
                 SessionState.SetBool(On, false);
-                Time.timeScale = 1f; AudioListener.volume = 1f;
+                Time.timeScale = 1f;   // the run's sound plays (kr0 2026-12-07: just allow music)
                 if (EditorApplication.isPlaying) EditorApplication.ExitPlaymode();
             }
 
