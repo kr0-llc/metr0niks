@@ -381,3 +381,4 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | `art/specs/ASSET-113-bell-e-concept.md` | Bell-E (SailOut's FRAME mech) concept art in the ink look: hero, four-view sheet, weapons callout; drafts in `art/drafts/ASSET-113/r1/`; review |
 | `art/making-of/` | Before-and-after panels for the Making of page (Bell-E mesh to ink, Breaker evolution, ink shader); README has captions |
 | `landing/README.md` | The play.kr0.space landing site on Firebase Hosting (`metr0niks-landing`): home, Read me and The Making of Metr0niks pages under `/metr0niks/`; deploy by hand |
+- [design/plans/2026-12-07-level-critique-fixes.md](design/plans/2026-12-07-level-critique-fixes.md): level critique fixes plan, three slices (2026-12-07)
