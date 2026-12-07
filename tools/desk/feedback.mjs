@@ -1,5 +1,5 @@
 // The desk's Feedback view: every kind of feedback in the repo, indexed read-only.
-//   reports  feedback/human/web/<id>/report.md + shot.png + logs.txt (the session log, kr0 2026-12-01): what players (and kr0) send from the game's feedback button, web
+//   reports  feedback/human/web/<id>/report.md + shot.jpg (shot.png before 2026-12-07) + logs.txt (the session log, kr0 2026-12-01): what players (and kr0) send from the game's feedback button, web
 //            and desktop. kr0-linux pushes them from Firebase and the local server every 15 minutes (tools/web/feedback-push.sh),
 //            so a new report is on the desk within about 16 minutes. `routed` comes from feedback/human/web/routed.json.
 //   triage   feedback/human/web/*-triage.md (the crew's grouping of the reports) and feedback/triage.json (the summary)
@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+const shotOf = dir => ['shot.jpg', 'shot.png'].find(f => fs.existsSync(path.join(dir, f))) || null;   // JPEG since 2026-12-07, PNG before
 
 const field = (md, name) => (md.match(new RegExp(`^- ${name}: (.*)$`, 'm')) || [])[1] ?? '';
 const textOf = md => ((md.split('## Text')[1] || '').match(/```\n([\s\S]*?)\n```/) || [])[1] ?? '';
@@ -72,7 +73,7 @@ export function feedbackIndex(root) {
     const md = fs.readFileSync(f, 'utf8');
     const surface = field(md, 'Surface'), game = field(md, 'Game') || surface, scene = field(md, 'Scene'), kind = field(md, 'Kind'), marked = field(md, 'Marked'), platform = field(md, 'Platform') || (md.match(/^Platform: (.*)$/m) || [])[1] || '';
     reports.push({ id, received: field(md, 'Received') || '', build: field(md, 'Build'), surface, game, scene, kind, marked, platform, level: field(md, 'Level'), box: field(md, 'Box'),
-      text: textOf(md).trim(), owner: null, logs: fs.existsSync(path.join(web, id, 'logs.txt')) ? `feedback/human/web/${id}/logs.txt` : null, logErrors: logsOf(md).errors, logExcerpt: logsOf(md).excerpt, shot: fs.existsSync(path.join(web, id, 'shot.png')) ? `feedback/human/web/${id}/shot.png` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
+      text: textOf(md).trim(), owner: null, logs: fs.existsSync(path.join(web, id, 'logs.txt')) ? `feedback/human/web/${id}/logs.txt` : null, logErrors: logsOf(md).errors, logExcerpt: logsOf(md).excerpt, shot: shotOf(path.join(web, id)) ? `feedback/human/web/${id}/${shotOf(path.join(web, id))}` : null, report: `feedback/human/web/${id}/report.md`, routed: routed[id] || null });
   }
   reports.sort((a, b) => (b.received || b.id).localeCompare(a.received || a.id));
   const fixed = fixedMap(root, reports, web);

@@ -1,10 +1,11 @@
 // npm run feedback:pull  [--dry-run]  [--out <dir>]
 // Copies every feedback item with status "new" from the web data folder (HL_WEB_DATA or ~/.local/share/metr0niks-web)
-// to feedback/human/web/<id>/ (report.md + shot.png + logs.txt), then sets the source status to "pulled".
+// to feedback/human/web/<id>/ (report.md + shot.jpg or shot.png + logs.txt), then sets the source status to "pulled".
 // Never overwrites an existing folder: if one exists the item is skipped and stays "new".
 import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { defaultData } from './dashboard.mjs';
+const shotOf = dir => ['shot.jpg', 'shot.png'].find(f => fs.existsSync(path.join(dir, f))) || null;   // JPEG since 2026-12-07, PNG before
 
 const fence = s => '```\n' + String(s ?? '').replace(/```/g, "'''").trimEnd() + '\n```';
 // The log lines worth reading first: exceptions, errors and asserts, with the line after each (the top of its stack).
@@ -16,7 +17,7 @@ export function logErrors(text, max = 12) {
   }
   return { count: n, excerpt: out.join('\n') };
 }
-export function render(r, logs = null) {
+export function render(r, logs = null, shot = 'shot.png') {
   // the modal's reports keep the raid fields (tick, seeds, mech, a box if a scene sends one) in context: read them from there when the top has none
   const c = r.context && typeof r.context === 'object' ? r.context : {};
   r = { ...r, tick: r.tick ?? c.tick, raidSeed: r.raidSeed ?? c.raidSeed, districtSeed: r.districtSeed ?? c.districtSeed, mech: r.mech ?? c.mech, box: r.box ?? c.box, inRaid: r.inRaid ?? c.inRaid };
@@ -29,7 +30,7 @@ export function render(r, logs = null) {
   return `# Feedback ${r.id}\n\n- Game: ${src.game || r.surface || 'unknown'}\n- Scene: ${src.scene || 'n/a'}\n- Kind: ${r.kind || 'n/a'}\n- Marked: ${r.marked ? 'yes' : 'no'}\n`
     + `- Surface: ${r.surface ?? 'unknown'}\n- Build: ${r.build ?? src.build ?? 'unknown'}\n- Level: ${level ?? 'n/a'}${r.inRaid === false ? ' (not in a raid)' : ''}\n- Tick: ${r.tick ?? 'n/a'}\n`
     + `- Seeds: raid ${r.raidSeed ?? 'n/a'}, district ${r.districtSeed ?? 'n/a'}\n- Mech: ${r.mech ? `${r.mech.x}, ${r.mech.z}` : 'n/a'}\n- Box: ${b}\n- Received: ${r.received ?? 'n/a'}\n- Guest: ${r.uid ?? 'n/a'}\n\n`
-    + `## Text\n\n${fence(r.text || '(no text)')}\n\n## Screenshot\n\n![screenshot](shot.png)\n\n${ctx}## System\n\n${fence(r.system || 'n/a')}\n`
+    + `## Text\n\n${fence(r.text || '(no text)')}\n\n## Screenshot\n\n![screenshot](${shot})\n\n${ctx}## System\n\n${fence(r.system || 'n/a')}\n`
     + (logs != null ? logsSection(logs) : '');
 }
 // "## Logs": the file, its size, how many error lines, and those lines (the desk and the triage read them; the whole log is logs.txt).
@@ -51,8 +52,9 @@ export function pull(data, outDir, dry = false) {
     if (!dry) {
       fs.mkdirSync(dest, { recursive: true }); r.id = id;
       const lf = path.join(src, 'logs.txt'), logs = fs.existsSync(lf) ? fs.readFileSync(lf, 'utf8') : null;
-      fs.writeFileSync(path.join(dest, 'report.md'), render(r, logs));
-      if (fs.existsSync(path.join(src, 'shot.png'))) fs.copyFileSync(path.join(src, 'shot.png'), path.join(dest, 'shot.png'));
+      const shot = shotOf(src);
+      fs.writeFileSync(path.join(dest, 'report.md'), render(r, logs, shot || 'shot.png'));
+      if (shot) fs.copyFileSync(path.join(src, shot), path.join(dest, shot));
       if (logs != null) fs.copyFileSync(lf, path.join(dest, 'logs.txt'));
       delete r.id; r.status = 'pulled'; fs.writeFileSync(rf, JSON.stringify(r, null, 2));
     }

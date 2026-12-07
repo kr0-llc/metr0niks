@@ -32,5 +32,10 @@
   "service": {
     "url": "https://kr0-home.tail0245a1.ts.net:4317",
     "note": "tailnet only; kr0's Tailscale login"
+  },
+  "routine": {
+    "trigger_id": "",
+    "name": "Metr0niks Review Desk - KEEP",
+    "_how": "The desk's Submit and Refresh buttons fire this routine through the Claude Code Remote connector (fire_trigger). Empty: the buttons ask kr0 to paste the ask in the project chat instead. Its prompt: review/README.md, section Calls, The routine."
   }
 }

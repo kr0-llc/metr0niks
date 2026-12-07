@@ -21,23 +21,26 @@ export const FEEDBACK_CHOICES = ['Fix now', 'Later', "Won't fix", 'Already fixed
 export const DECISION_CHOICES = ['Accept', 'Change', 'Reject'];
 const TIER = { 'Fix now': 'now', Later: 'later', "Won't fix": 'none' };
 
-function thumb(rel, w = 560) {
+function thumb(rel, w = 1280) {
   const src = path.join(ROOT, rel);
   if (!fs.existsSync(src)) return null;
   try {
     const b64 = execFileSync('python3', ['-I', '-c', `import sys,io,base64
 from PIL import Image
 im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((${w},${w}))
-b=io.BytesIO(); im.save(b,'JPEG',quality=72); sys.stdout.write(base64.b64encode(b.getvalue()).decode())`, src], { encoding: 'utf8', maxBuffer: 32e6 });
+b=io.BytesIO(); im.save(b,'JPEG',quality=85); sys.stdout.write(base64.b64encode(b.getvalue()).decode())`, src], { encoding: 'utf8', maxBuffer: 32e6 });
     return 'data:image/jpeg;base64,' + b64;
-  } catch (e) { return null; }
+  } catch (e) {   // no Pillow (a cloud run): the file as it is, when small enough
+    const b = fs.readFileSync(src); if (b.length > 1.5e6) return null;
+    return `data:image/${/\.jpe?g$/i.test(src) ? 'jpeg' : 'png'};base64,` + b.toString('base64');
+  }
 }
 
 export function buildData() {
   const fb = feedbackIndex(ROOT);
   const feedback = fb.reports.filter(r => !r.fixed).map(r => ({
     id: `fb-${r.id}`, report: r.id, kind: 'feedback', text: r.text, game: r.game, scene: r.scene, level: r.level, type: r.kind && r.kind !== 'n/a' ? r.kind : '',
-    received: r.received, owner: r.owner ? r.owner.title : '', shot: r.shot ? thumb(r.shot) : null, path: r.report,
+    received: r.received, owner: r.owner ? r.owner.title : '', shot: r.shot ? thumb(r.shot) : null,   // full size: the card shows it small, a click shows it whole path: r.report,
   }));
   const items = collect({ caps: false }).filter(i => i.kind === 'decision' || i.kind === 'question');
   const decisions = items.map(i => ({
@@ -46,7 +49,9 @@ export function buildData() {
     images: (i.images || []).slice(0, 4).map(p => thumb(p, 900)).filter(Boolean),
   }));
   const commit = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
-  return { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', commit, feedback, decisions };
+  const desk = JSON.parse(fs.readFileSync(path.join(ROOT, 'review/desk.json'), 'utf8'));
+  const routine = desk.routine && /^trig_/.test(desk.routine.trigger_id || '') ? { trigger_id: desk.routine.trigger_id } : null;
+  return { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', commit, routine, feedback, decisions };
 }
 
 function build() {

@@ -37,6 +37,11 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18
 .tab .n { font-family: var(--mono); font-size: 12px; margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: var(--bg) }
 .btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 13px var(--body); padding: 6px 11px; border-radius: 6px; cursor: pointer }
 .btn:hover { border-color: var(--ink) }
+.btn.primary { background: var(--pink); border-color: var(--pink); color: #fff }
+.btn:disabled { opacity: .5; cursor: default }
+.msg { color: var(--ink); max-width: 46ch }
+.card.draft { border-left: 4px solid var(--pink) }
+.draft .pill { background: var(--pink-soft); color: var(--pink-ink) }
 :focus-visible { outline: 2px solid var(--pink); outline-offset: 2px }
 .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-block: 16px 8px; font-size: 13px; color: var(--muted) }
 .filter { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 500 13px var(--body); padding: 4px 10px; border-radius: 14px; cursor: pointer }
@@ -100,13 +105,13 @@ try { filter = localStorage.getItem('calls-filter') || 'open'; } catch (e) {}
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k)); return e; };
 const day = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 const items = () => tab === 'feedback' ? D.feedback : D.decisions;
-const stateOf = id => { const c = calls[id]; return !c || (!c.choice && !c.note) ? 'open' : c.status === 'done' ? 'done' : 'waiting'; };
+const stateOf = id => { const c = calls[id]; return !c || (!c.choice && !c.note) ? 'open' : c.status === 'done' ? 'done' : c.status === 'new' ? 'waiting' : 'draft'; };
 
 // One write at a time per document; a note is saved after a short pause.
 const queue = {}, timers = {};
 function save(it, patch) {
   const cur = calls[it.id] || {};
-  const next = { ...cur, ...patch, kind: it.kind, title: it.title || (it.text || '').slice(0, 120), rev: it.rev || '', status: 'new', at: new Date().toISOString() };
+  const next = { ...cur, ...patch, kind: it.kind, title: it.title || (it.text || '').slice(0, 120), rev: it.rev || '', status: 'draft', at: new Date().toISOString() };
   delete next.done_at; delete next.result;
   const empty = !next.choice && !next.note;
   calls[it.id] = empty ? undefined : next;
@@ -124,7 +129,7 @@ function card(it) {
   ta.value = c.note || '';
   ta.addEventListener('input', () => { clearTimeout(timers[it.id]); timers[it.id] = setTimeout(() => { if ((calls[it.id] || {}).note !== ta.value) save(it, { note: ta.value }); }, 900); });
   ta.addEventListener('blur', () => { clearTimeout(timers[it.id]); if (((calls[it.id] || {}).note || '') !== ta.value) save(it, { note: ta.value }); });
-  const state = el('div', { class: 'state' }, el('span', { class: 'pill' }, st === 'open' ? 'Not called' : st === 'waiting' ? 'Waiting for Claude' : 'Done'),
+  const state = el('div', { class: 'state' }, el('span', { class: 'pill' }, st === 'open' ? 'Not called' : st === 'draft' ? 'Not submitted' : st === 'waiting' ? 'Submitted, waiting for Claude' : 'Done'),
     st === 'done' && c.result ? el('span', {}, c.result) : null);
   let head, main;
   if (it.kind === 'feedback') {
@@ -152,15 +157,20 @@ function render(full = true) {
   const all = { feedback: D.feedback, decisions: D.decisions };
   for (const k of ['feedback', 'decisions']) document.getElementById('n-' + k).textContent = all[k].filter(i => stateOf(i.id) === 'open').length;
   for (const k of ['feedback', 'decisions']) document.getElementById('tab-' + k).setAttribute('aria-selected', String(tab === k));
-  const waiting = [...D.feedback, ...D.decisions].filter(i => stateOf(i.id) === 'waiting').length;
+  const every = [...D.feedback, ...D.decisions];
+  const drafts = every.filter(i => stateOf(i.id) === 'draft').length, waiting = every.filter(i => stateOf(i.id) === 'waiting').length;
   const st = document.getElementById('status'); st.replaceChildren();
   if (!ready) st.append('Loading your calls…');
   else if (!db) st.append('Saving is off in this view');
-  else if (waiting) st.append(el('span', {}, el('b', {}, String(waiting)), waiting === 1 ? ' call waiting for Claude' : ' calls waiting for Claude'), el('button', { class: 'btn', type: 'button', onclick: copyAsk }, 'Copy ask for Claude'));
-  else st.append('Nothing waiting for Claude');
+  else {
+    if (msg) st.append(el('span', { class: 'msg' }, msg));
+    else if (waiting) st.append(el('span', {}, el('b', {}, String(waiting)), ' submitted, waiting for Claude'));
+    st.append(el('button', { class: 'btn', type: 'button', id: 'refresh', disabled: busy, onclick: refresh, title: 'Rebuild this page from main: new reports and decisions come in, answered ones leave' }, 'Refresh'));
+    st.append(el('button', { class: 'btn primary', type: 'button', id: 'submit', disabled: busy || !drafts, onclick: submit }, drafts ? 'Submit ' + drafts : 'Submit'));
+  }
   const bar = document.getElementById('bar'); bar.replaceChildren();
-  const counts = { open: 0, waiting: 0, done: 0 }; for (const i of items()) counts[stateOf(i.id)]++;
-  for (const [k, label] of [['open', 'To call'], ['waiting', 'Waiting'], ['done', 'Done'], ['all', 'All']]) bar.append(el('button', { class: 'filter', type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; try { localStorage.setItem('calls-filter', k); } catch (e) {} render(); } }, label + (k === 'all' ? '' : ' ' + counts[k])));
+  const counts = { open: 0, draft: 0, waiting: 0, done: 0 }; for (const i of items()) counts[stateOf(i.id)]++;
+  for (const [k, label] of [['open', 'To call'], ['draft', 'Not submitted'], ['waiting', 'Submitted'], ['done', 'Done'], ['all', 'All']]) bar.append(el('button', { class: 'filter', type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; try { localStorage.setItem('calls-filter', k); } catch (e) {} render(); } }, label + (k === 'all' ? '' : ' ' + counts[k])));
   bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built));
   if (!full) { // keep focus and typing: only refresh the cards' chips and states
     for (const a of document.querySelectorAll('article[data-id]')) { const it = items().find(i => i.id === a.dataset.id); if (!it) continue; const n = card(it); n.dataset.id = it.id; const ta = a.querySelector('textarea'), nta = n.querySelector('textarea'); if (document.activeElement === ta) { a.className = n.className; a.querySelector('.choices').replaceWith(n.querySelector('.choices')); a.querySelector('.state').replaceWith(n.querySelector('.state')); } else { nta.value = (calls[it.id] || {}).note || ''; a.replaceWith(n); } }
@@ -171,7 +181,38 @@ function render(full = true) {
   if (!shown.length) list.append(el('p', { class: 'empty' }, filter === 'open' ? (tab === 'feedback' ? 'Every open report has a call. New reports show up after the desk is rebuilt from main.' : 'Every decision and question has a call.') : 'Nothing here.'));
   for (const it of shown) { const a = card(it); a.dataset.id = it.id; list.append(a); }
 }
-async function copyAsk(e) { const b = e.currentTarget; try { await navigator.clipboard.writeText(ASK); b.textContent = 'Copied. Paste it in the project chat'; } catch (x) { b.textContent = 'Say: ' + ASK; } }
+// Submit: every draft call becomes submitted, then the desk routine runs (process the calls, rebuild, republish). Refresh: the routine
+// alone. Without a routine (or when the connector refuses), the page says what to paste in the project chat instead.
+let msg = '', busy = false;
+async function fire() {
+  if (!D.routine || !D.routine.trigger_id) return 'no routine is set up for this desk yet';
+  let mcp = null; try { mcp = await window.claude.use('mcp'); } catch (e) { mcp = null; }
+  if (!mcp) return 'the Claude Code Remote connector is not available here';
+  try { await mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: D.routine.trigger_id }); return 'sent'; }
+  catch (e) { const c = e && e.code || 'error'; return c === 'server_not_connected' ? 'add Claude Code Remote in claude.ai Settings, Connectors' : c === 'needs_reauth' ? 'reconnect Claude Code Remote in claude.ai Settings' : c === 'not_granted' || c === 'approval_required' ? 'the connector was not allowed for this page' : 'the routine did not start (' + c + ')'; }
+}
+async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; } }
+async function submit() {
+  if (busy || !db) return; busy = true; msg = 'Submitting…'; render(false);
+  const at = new Date().toISOString(); let n = 0;
+  for (const it of [...D.feedback, ...D.decisions]) {
+    if (stateOf(it.id) !== 'draft') continue;
+    const next = { ...calls[it.id], status: 'new', submitted_at: at }; calls[it.id] = next; n++;
+    const ref = db.collection('calls').doc(it.id);
+    queue[it.id] = (queue[it.id] || Promise.resolve()).then(() => ref.set(next));
+  }
+  try { await Promise.all(Object.values(queue)); } catch (e) { busy = false; msg = 'Some calls did not save. Press Submit again.'; render(false); return; }
+  const r = await fire();
+  if (r === 'sent') msg = n + (n === 1 ? ' call' : ' calls') + ' submitted. Claude is on it; this page updates when it is done.';
+  else msg = n + (n === 1 ? ' call' : ' calls') + ' submitted, but ' + r + '. ' + ((await copy(ASK)) ? 'The ask is copied: paste it in the project chat.' : 'Say "' + ASK + '" in the project chat.');
+  busy = false; render(false);
+}
+async function refresh() {
+  if (busy) return; busy = true; msg = 'Asking for a refresh…'; render(false);
+  const r = await fire(), ask = 'Refresh the Review Desk';
+  msg = r === 'sent' ? 'Refresh asked. The page reloads with the newest reports in a few minutes.' : 'Not refreshed: ' + r + '. ' + ((await copy(ask)) ? 'The ask is copied: paste it in the project chat.' : 'Say "' + ask + '" in the project chat.');
+  busy = false; render(false);
+}
 function showNotice(t) { const n = document.getElementById('notice'); n.textContent = t; n.hidden = false; }
 
 for (const k of ['feedback', 'decisions']) document.getElementById('tab-' + k).onclick = () => { tab = k; try { history.replaceState(null, '', '#' + k); } catch (e) {} render(); };

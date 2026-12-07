@@ -39,8 +39,8 @@ namespace Metr0niks.Feedback
             return sb.ToString();
         }
 
-        /// Shrinks a base64 PNG to fit; null when it cannot. Tests swap it.
-        public static Func<string, int, string> Shrink = FeedbackShot.ShrinkPng;
+        /// Shrinks a base64 shot to fit; null when it cannot. Tests swap it.
+        public static Func<string, int, string> Shrink = FeedbackShot.ShrinkShot;
 
         /// Fits a feedback body under its cap: a shot over ShotMaxBase64 is shrunk (or dropped), then the body is checked. Returns null when the
         /// body still does not fit or is not a JSON object for feedback. Other routes pass unchanged if within their cap. The body is
