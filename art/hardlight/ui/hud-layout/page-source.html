@@ -154,7 +154,7 @@ td:first-child{font-family:Bangers,sans-serif;font-size:19px;letter-spacing:.03e
 <tr><td>Scrap</td><td>Under Alert Level</td><td>Top left plate, gear and number</td><td>Top left receipt tab with a torn edge</td><td>Top left plate, smaller</td></tr>
 <tr><td>Minimap</td><td>Bottom right, 285 px</td><td>Stays bottom right</td><td>Stays bottom right, a paper label under it</td><td>Moves up into the rail, 250 px</td></tr>
 <tr><td>Bars</td><td>Bottom left, powers strip under them</td><td>Stay</td><td>Stay, on a paper strip</td><td>Stay bottom left</td></tr>
-<tr><td>Powers</td><td>Under the bars</td><td>Stay</td><td>Stay</td><td>Move bottom right as four tiles, like RoR2's skills</td></tr>
+<tr><td>Powers</td><td>Under the bars</td><td>Four tiles under the bars, bottom left (C's tiles, kr0's comment)</td><td>Stay</td><td>Move bottom right as four tiles, like RoR2's skills</td></tr>
 <tr><td>Partner card</td><td>Top left</td><td>Dropped (kr0)</td><td>Dropped (kr0)</td><td>Dropped (kr0)</td></tr>
 <tr><td>Calls and toasts</td><td>Centre lane under the strip</td><td>Lane moves up into the strip's old place, top centre</td><td>Paper slips top centre</td><td>Top centre, as A</td></tr>
 <tr><td>Juggernaut bar</td><td>Top centre, strip hides</td><td>Top centre; the box shortens to the live rows</td><td>Top centre, a torn red banner</td><td>Top centre</td></tr>
@@ -254,14 +254,14 @@ function scrap(css,receipt){
  <span class="o" style="font-size:46px">418</span></div>`;
 }
 function partner(css){return `<div class="abs plate" style="${css};width:300px;padding:8px 14px"><div class="o" style="font-size:24px;color:#38e1ff">PILOT 2</div><div class="bar" style="height:20px;margin-top:4px"><i style="width:72%;background:#38e1ff"></i></div></div>`}
-function bars(paper){
+function bars(paper,lift){
  const b=(n,f,c,v,nc)=>`<div style="display:flex;align-items:center;gap:14px;margin:8px 0"><span class="o" style="font-size:34px;width:170px;color:${nc||'#fff'}">${n}</span>${`<div class="bar" style="width:300px"><i style="width:${f}%;background:${c}"></i></div>`}<span class="o" style="font-size:32px">${v}</span></div>`;
- return `<div class="abs" style="left:40px;bottom:120px;${paper?'background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;padding:6px 16px;':''}">${b('ARMOUR',74,'#ff4f9a',74)}${b('HEAT',38,'#ffad33',38)}${b('BANDWIDTH',55,'#38e1ff',55,'#38e1ff')}</div>`;
+ return `<div class="abs" style="left:40px;bottom:${lift?172:120}px;${paper?'background:#fbf6ea;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;padding:6px 16px;':''}">${b('ARMOUR',74,'#ff4f9a',74)}${b('HEAT',38,'#ffad33',38)}${b('BANDWIDTH',55,'#38e1ff',55,'#38e1ff')}</div>`;
 }
 function powersStrip(){return `<div class="abs o" style="left:40px;bottom:44px;display:flex;gap:26px;font-size:30px;align-items:center"><span><span class="cap">1</span> BLACKOUT</span><span><span class="cap">2</span> DECOY</span><span><span class="cap">R</span> TRACE</span></div>`}
-function powersTiles(){
+function powersTiles(left){
  const t=(k,n,cd)=>`<div style="text-align:center"><div style="width:96px;height:96px;border:4px solid #15121e;box-shadow:4px 5px 0 #15121e;background:${cd?'#2c2a3e':'#38e1ff'};display:flex;align-items:center;justify-content:center;font-size:${cd?40:26}px;color:${cd?'#fff':'#15121e'}" class="${cd?'o':''}">${cd||n}</div><span class="cap" style="margin-top:-14px;position:relative">${k}</span></div>`;
- return `<div class="abs" style="right:40px;bottom:30px;display:flex;gap:16px">${t('1','BLACK<br>OUT','')}${t('2','DECOY','6')}${t('R','TRACE','')}${t('RMB','HEAVY','')}</div>`;
+ return `<div class="abs" style="${left?'left:40px':'right:40px'};bottom:30px;display:flex;gap:16px">${t('1','BLACK<br>OUT','')}${t('2','DECOY','6')}${t('R','TRACE','')}${t('RMB','HEAVY','')}</div>`;
 }
 function radar(css,size,paperLabel){
  return `<div class="abs" style="${css};width:${size}px;height:${size}px">
@@ -296,11 +296,11 @@ function bossBar(paper){
  <div class="bar" style="height:34px;${paper?'border-radius:0;':''}"><i style="width:58%;background:#e8323c"></i><i style="left:33.3%;width:4px;background:#15121e"></i><i style="left:66.6%;width:4px;background:#15121e"></i></div></div>`;
 }
 const designs={
- A:()=>world()+alertPanel('right:40px;top:30px')+objBox({css:'right:40px;top:226px;width:440px',cls:'paper'},'background:#15121e;color:#fbf6ea')+scrap('left:40px;top:30px')+bars()+powersStrip()+radar('right:40px;bottom:40px',285)+call(ST==='boss'?150:46)+bossBar(),
+ A:()=>world()+alertPanel('right:40px;top:30px')+objBox({css:'right:40px;top:226px;width:440px',cls:'paper'},'background:#15121e;color:#fbf6ea')+scrap('left:40px;top:30px')+bars(0,1)+powersTiles(1)+radar('right:40px;bottom:40px',285)+call(ST==='boss'?150:46)+bossBar(),
  B:()=>world()+alertPanel('right:44px;top:24px',1)+objBox({css:'right:60px;top:232px;width:420px;background:#fff1a8;border:4px solid #15121e;box-shadow:5px 6px 0 #15121e;color:#15121e;transform:rotate(-1.4deg)'},'font-family:Bangers;border-bottom:3px dashed #15121e',"font-family:'Patrick Hand SC',sans-serif;letter-spacing:0")+scrap('left:40px;top:0',1)+bars(1)+powersStrip()+radar('right:40px;bottom:56px',285,1)+call(ST==='boss'?150:40,1)+bossBar(1),
  C:()=>world()+alertPanel('right:40px;top:30px')+radar('right:115px;top:222px',250)+objBox({css:'right:40px;top:500px;width:440px',cls:'paper'},'background:#15121e;color:#fbf6ea')+scrap('left:40px;top:30px')+bars()+powersTiles()+call(ST==='boss'?150:46)+bossBar()
 };
-const sums={A:'A: Alert Level and the objectives box make one column top right; scrap top left; minimap and bars stay where they are.',B:'B: the Alert Level is a State form, the objectives a pinned note in handwriting; scrap is a receipt tab; the most SailOut, the slowest to read.',C:'C: one right rail of Alert Level, minimap and objectives; powers move bottom right as RoR2-style tiles.'};
+const sums={A:'A: Alert Level and the objectives box make one column top right; scrap top left; minimap and bars stay where they are; the powers are four tiles under the bars, bottom left.',B:'B: the Alert Level is a State form, the objectives a pinned note in handwriting; scrap is a receipt tab; the most SailOut, the slowest to read.',C:'C: one right rail of Alert Level, minimap and objectives; powers move bottom right as RoR2-style tiles.'};
 const zooms={all:[1,0,0],tr:[2.2,1,0],tl:[2.2,0,0],br:[2.2,1,1]};
 function fit(){
  const w=F.clientWidth,base=w/1920,[k,ax,ay]=zooms[Z],s=base*k;
