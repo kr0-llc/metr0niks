@@ -114,6 +114,24 @@ namespace Hardlight.Runtime
             return paused ? 0.5f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * PausedHz) : 0.8f + 0.05f * Mathf.Sin(t * 2f * Mathf.PI * BreathHz);
         }
 
+        // The field preview (kr0 2026-12-07 on GDD-D265: "improve the uplink area and visualization so it's closer to ror2. when user is close to
+        // it can we see the field"). Before the activation the zone has no radius (GDD-D103), so a pilot walking up to the lit Uplink could not
+        // see where the fight will be. Now the field's dome and edge line stand at the full zone radius as a faint
+        // ghost (from PreviewMargin metres outside the zone's edge, PreviewStrength of the outside wall at its fullest from the edge in), so the area reads like Risk of Rain 2's teleporter
+        // radius before the hold. The fill arc stays off (nothing charges). View only; the activation's grow-out plays as before.
+        public const float PreviewMargin = 30f, PreviewStrength = 0.4f, PreviewEdge = 0.6f;
+
+        /// 0..1: how much of the field preview shows for a local pilot this many metres (on the floor plan) from the Uplink; 0 once the zone is
+        /// up, before the point lights, or with no living local pilot (pass a negative distance).
+        public static float FieldPreview(Raid r, float metres)
+        {
+            if (r == null || r.Phase != ExtractPhase.Approach || r.ZoneR > 0f || metres < 0f) return 0f;
+            float far = r.ZoneFull + PreviewMargin, near = r.ZoneFull;   // the level's own radius (a shrunk pad is smaller than ZoneRadius)
+            float u = Mathf.Clamp01((far - metres) / Mathf.Max(1f, far - near));
+            return u * u * (3f - 2f * u);
+        }
+        public float PreviewShown { get; private set; }
+
         public void TickExtract(Raid r, Camera cam, float t)
         {
             ApplyPhotoPad();
@@ -133,7 +151,13 @@ namespace Hardlight.Runtime
             // the zone: none before the activation, then grown out of the terminal to the sim's radius now (GDD-D103)
             float zr = r.ZoneR, k = zr / HlTune.ZoneRadius;
             bool zoneOn = r.ZoneR > 0f;
+            var lm = LocalMech(r);
+            float preview = FieldPreview(r, lm != null && !lm.Dead ? Mathf.Sqrt((lm.X - r.ExtractX) * (lm.X - r.ExtractX) + (lm.Z - r.ExtractZ) * (lm.Z - r.ExtractZ)) : -1f);
+            PreviewShown = preview;
+            if (preview > 0.001f) { zr = r.ZoneFull; k = zr / HlTune.ZoneRadius; }   // the ghost stands at the full radius
             if (edgeLine.gameObject.activeSelf != (zr > 0.01f)) ShowZone(zr > 0.01f);
+            bool fillOn = zr > 0.01f && preview <= 0.001f;   // the preview shows no fill arc: nothing charges
+            if (fillArc.gameObject.activeSelf != fillOn) fillArc.gameObject.SetActive(fillOn);
             bool ready = r.Phase >= ExtractPhase.Choose;
             bool calm = Feel.FeelSettings.Reduced;
             // when the zone came up and the Uplink went ready, as this view saw it; a late co-op join (first seen with the zone up) starts at 40 m, no flare
@@ -172,10 +196,13 @@ namespace Hardlight.Runtime
             fillMat.SetColor("_EmissionColor", (paused ? Color.grey : col) * (paused ? 0.6f : 2.2f));
             // the edge and the wall: brighter while I am outside, the charge filling the wall from the floor up
             float strength = WallStrength(r, local);
+            float edgeGlow = Mathf.Lerp(1.2f, 3f, (strength - WallInside) / (WallOutside - WallInside));
+            if (preview > 0.001f) { strength = WallOutside * PreviewStrength * preview; edgeGlow = 3f * PreviewEdge * preview; }
             WallStrengthShown = strength;
             edgeMat.SetColor("_BaseColor", col);
-            edgeMat.SetColor("_EmissionColor", col * Mathf.Lerp(1.2f, 3f, (strength - WallInside) / (WallOutside - WallInside)));
+            edgeMat.SetColor("_EmissionColor", col * edgeGlow);
             TickField(r, col, strength, WallPulse(r, t, calm), calm);
+            if (preview > 0.001f) fieldMat.SetFloat(RadiusId, zr);
             int want = Mathf.RoundToInt(RingFill(r) * FillSegments);
             if (want != fillShown) { fillShown = want; BuildArc(fillMesh, want, FillInner, FillOuter); }
         }
