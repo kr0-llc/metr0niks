@@ -57,6 +57,16 @@ namespace Hardlight.Tests
             StringAssert.Contains("STATE UPLINK", map.Sub.text); Assert.AreEqual("AT THE UPLINK", map.GuardLine.text); StringAssert.Contains("Juggernaut", map.BossCaption.text); StringAssert.Contains(CityMapScreen.GivesTitle(1), map.GivesHead.text);
         }
 
+        [Test] public void TheOrbitCard_OfTheOpInProgress_SaysItsNumber_NotNext()
+        {
+            var c = Fresh(); Assert.IsNull(c.StartOp(Ops.FirstLight, 4321)); c.Progress.Step = 2; c.Progress.MarkPaid(1, 0);
+            Open(c);
+            Assert.AreEqual(Ops.FirstLight, map.Selected);
+            StringAssert.StartsWith("OP 1 ·", map.Head.text, "QA 2026-12-07 Q6: NEXT beside IN PROGRESS · STEP 3 OF 3 read as two states");
+            StringAssert.Contains("IN PROGRESS · STEP 3 OF 3", map.Sub.text);
+            StringAssert.DoesNotContain("city map", map.GivesHead.text, "the pilot already has the garage and the map");
+        }
+
         [Test] public void ReleaseGate_Op2IsComingSoon_WhileConvoyAndStrikeHaveNoViews()
         {
             Assert.IsTrue(Ops.Startable(2)); Assert.IsFalse(OpFlow.Playable(2));
@@ -401,6 +411,10 @@ namespace Hardlight.Tests
             Assert.IsNull(c.StartOp(2, 7)); Assert.IsTrue(c.CanRefit()); c.Progress.Step = 1; Assert.IsFalse(c.CanRefit());
             var gs = GarageScreen.Create(g); gs.Refresh();
             Assert.IsFalse(gs.ActionButton.interactable); Assert.AreEqual(Campaign.RefitRefused, gs.Message.text);
+            // QA 2026-12-07 Q5: the reason sits in the hidden button block, never over the rarity tag and the stats
+            Assert.IsFalse(gs.ActionButton.gameObject.activeSelf); Assert.AreEqual(GarageScreen.MsgLockedPos, gs.MsgPillAt);
+            Assert.Less(gs.MsgPillAt.y + gs.MsgPillH / 2f, GarageScreen.LineTop - GarageScreen.LineH, "under the part's line");
+            Assert.Greater(gs.MsgPillAt.y - gs.MsgPillH / 2f, -GarageScreen.ColH / 2f, "inside the shelf");
         }
 
         [Test] public void TheGarageStatusLine_SaysWhatIsNext_TheOpInProgress_OrTheNodesTaken()

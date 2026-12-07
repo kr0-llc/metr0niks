@@ -441,19 +441,28 @@ namespace Hardlight.Runtime.Ui
         /// The result pill: one line shrunk to fit (down to 14 pt); a line that still does not fit (the mid-op refusal) wraps at WrapSize inside the pill, which grows to hold it.
         public const float MsgW = 240f, MsgH = 24f, MsgPad = 6f; public const int WrapSize = 18;
         public static float MsgPillHeight(float textHeight) => Mathf.Max(MsgH + MsgPad, textHeight + 2f * MsgPad);
+        /// Where the result pill sits: on the name's row, right (a buy or fit result), or, mid-op, wide in the button block, which the
+        /// read-only garage hides (QA 2026-12-07 Q5: the wrapped refusal on the name's row covered the rarity tag and the ARMOUR value).
+        public static readonly Vector2 MsgPos = new Vector2(135, 296), MsgLockedPos = new Vector2(0, (ActionY + SubY) / 2f);
+        public const float MsgLockedW = ColW - 48f;
+        bool msgLocked;
         void FitMsg()
         {
-            msg.rectTransform.sizeDelta = new Vector2(MsgW, MsgH);
+            float w = msgLocked ? MsgLockedW : MsgW; var at = msgLocked ? MsgLockedPos : MsgPos;
+            msg.rectTransform.anchoredPosition = at; if (msgBack != null) msgBack.rectTransform.anchoredPosition = at;
+            msg.rectTransform.sizeDelta = new Vector2(w, MsgH);
             float h = MsgH;
             if (!FitOneLine(msg, msg.fontSize, 14))
             {
                 msg.fontSize = WrapSize; msg.horizontalOverflow = HorizontalWrapMode.Wrap;
-                var gs = msg.GetGenerationSettings(new Vector2(MsgW - 16f, 0f));
+                var gs = msg.GetGenerationSettings(new Vector2(w - 16f, 0f));
                 h = msg.cachedTextGeneratorForLayout.GetPreferredHeight(msg.text, gs) / msg.pixelsPerUnit;
-                msg.rectTransform.sizeDelta = new Vector2(MsgW, h);
+                msg.rectTransform.sizeDelta = new Vector2(w, h);
             }
-            if (msgBack != null) msgBack.rectTransform.sizeDelta = new Vector2(msgBack.rectTransform.sizeDelta.x, MsgPillHeight(h));
+            if (msgBack != null) msgBack.rectTransform.sizeDelta = new Vector2(w + 10f, MsgPillHeight(h));
         }
+        /// For tests: the result pill's centre in the shelf.
+        public Vector2 MsgPillAt => msgBack != null ? msgBack.rectTransform.anchoredPosition : Vector2.zero;
         /// For tests: the result pill's height and whether the line wraps.
         public float MsgPillH => msgBack != null ? msgBack.rectTransform.sizeDelta.y : 0f;
         public bool MsgWraps => msg.horizontalOverflow == HorizontalWrapMode.Wrap;
@@ -620,8 +629,8 @@ namespace Hardlight.Runtime.Ui
             repair = HlUi.Button(Panel, "REPAIR", new Vector2(DX + 101, SubY), new Vector2(196, SubH), HlUi.Paper, Repair, MinText, false);
             upgrade.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow; repair.GetComponentInChildren<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
             // r4 pass 2 (critic: the BOUGHT/FITTED line sat faint under the buttons): the result is a pill over the foot of the part's art
-            msgBack = HlUi.Img(Panel, "MsgBack", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.94f), new Vector2(135, 296), new Vector2(250, 30), Mid); msgBack.raycastTarget = false;   // r4: on the name's row, right
-            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, new Vector2(135, 296), new Vector2(240, 24), TextAnchor.MiddleCenter, false, 0f);
+            msgBack = HlUi.Img(Panel, "MsgBack", HlUi.Panel, new Color(TermPanel.r, TermPanel.g, TermPanel.b, 0.94f), MsgPos, new Vector2(250, 30), Mid); msgBack.raycastTarget = false;   // r4: on the name's row, right
+            msg = HlUi.Label(Panel, "", MinText, PInk.Pink, MsgPos, new Vector2(240, 24), TextAnchor.MiddleCenter, false, 0f);
             msg.horizontalOverflow = HorizontalWrapMode.Overflow;   // one line (QA B4)
             HlUi.Img(Panel, "Split", null, new Color(TermCyan.r, TermCyan.g, TermCyan.b, 0.5f), new Vector2(0, ListTop + 3), new Vector2(ColW - 24, 2), Mid).raycastTarget = false;
             // the part list
@@ -944,7 +953,11 @@ namespace Hardlight.Runtime.Ui
             int rep = c.RepairAllPrice();
             repair.gameObject.SetActive(rep > 0);
             repair.interactable = refit && rep > 0 && s.Bank > 0;
+            msgLocked = !refit;   // QA 2026-12-07 Q5: mid-op the dead FIT, UPGRADE and REPAIR give way to the reason, in their place
+            if (!refit) { action.gameObject.SetActive(false); upgrade.gameObject.SetActive(false); repair.gameObject.SetActive(false); }
+            else action.gameObject.SetActive(true);
             if (!refit) { msg.text = Campaign.RefitRefused; msg.color = PInk.Pink; msg.fontSize = MinText; FitMsg(); }   // QA U4: the long refusal wraps inside its pill
+            else if (msgBack != null && msgBack.rectTransform.anchoredPosition != MsgPos) FitMsg();   // the op ended: back on the name's row
             HlUi.SetText(repair, $"Repair · {rep}");
             ShowHand();
             bank.text = PlayerWords.ScrapChip(s.Bank);
