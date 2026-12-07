@@ -1,5 +1,6 @@
 // The slim Review Desk (kr0 2026-12-07): one artifact page for the two things kr0 decides, player feedback and decisions.
-//   npm run desk:calls -- build            -> .cache/review/calls.html (publish it to review/desk.json `url`, omit capabilities)
+//   npm run desk:calls -- build            -> .cache/review/calls.html
+//   npm run desk:calls -- paths            -> image files the page embeds that a sparse checkout lacks (the routine adds them) (publish it to review/desk.json `url`, omit capabilities)
 //   npm run desk:calls -- apply <export>    -> turns kr0's calls into repo records, prints what to set done in the page's db
 // The page keeps kr0's calls in its db collection `calls` (doc id = item id). `apply` reads an ArtifactData export of that
 // collection (a dir of <id>.json, or a JSON array/object), takes the docs with status `new`, and writes:
@@ -12,7 +13,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT } from '../rag/lib.mjs';
 import { feedbackIndex } from '../desk/feedback.mjs';
-import { collect } from './build.mjs';
+import { collectCalls } from './build.mjs';
 import { applyMarks } from './marks-lib.mjs';
 
 const OUT = path.join(ROOT, '.cache/review/calls.html');
@@ -42,7 +43,7 @@ export function buildData() {
     id: `fb-${r.id}`, report: r.id, kind: 'feedback', text: r.text, game: r.game, scene: r.scene, level: r.level, type: r.kind && r.kind !== 'n/a' ? r.kind : '',
     received: r.received, owner: r.owner ? r.owner.title : '', shot: r.shot ? thumb(r.shot) : null,   // full size: the card shows it small, a click shows it whole path: r.report,
   }));
-  const items = collect({ caps: false }).filter(i => i.kind === 'decision' || i.kind === 'question');
+  const items = collectCalls();
   const decisions = items.map(i => ({
     id: i.id, kind: i.kind, title: i.title, ask: i.ask || '', detail: i.detail || '', considered: i.options_considered || '', note: i.note_in_row || '',
     options: i.kind === 'decision' ? DECISION_CHOICES : (i.options || []), from: i.from || '', source: i.source || '', rev: i.rev || '',
@@ -83,7 +84,7 @@ export function applyCalls(docs, { day = new Date().toISOString().slice(0, 10), 
   const dq = docs.filter(d => !d.id.startsWith('fb-'));
   if (dq.length) {
     const incoming = Object.fromEntries(dq.map(d => [d.id, { mark: (d.data.choice || '').toLowerCase() === 'answer in note' ? 'see-note' : (DECISION_CHOICES.includes(d.data.choice) ? d.data.choice.toLowerCase() : d.data.choice || ''), note: d.data.note || '', rev: d.data.rev || '', at: d.data.at || new Date().toISOString(), title: d.data.title || '' }]));
-    const r = applyMarks({ incoming, day });
+    const r = applyMarks({ incoming, day, items: new Map(collectCalls().map(i => [i.id, i])) });
     out.files.push(...r.files); out.lines.push(...r.lines);
     for (const d of dq) out.done[d.id] = `Recorded in review/marks.json; next: ${r.next[d.id] || 'already recorded'}`;
   }
@@ -120,6 +121,10 @@ export function applyCalls(docs, { day = new Date().toISOString().slice(0, 10), 
 const [cmd, arg] = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (cmd === 'build') build();
+  else if (cmd === 'paths') {   // files the page embeds that a sparse checkout lacks: `git sparse-checkout add --skip-checks $(node tools/review/calls.mjs paths)`
+    const imgs = collectCalls().flatMap(i => (i.images || []).slice(0, 4));
+    console.log([...new Set(imgs)].filter(p => !fs.existsSync(path.join(ROOT, p))).join('\n'));
+  }
   else if (cmd === 'apply' && arg) {
     const docs = readExport(arg);
     if (!docs.length) { console.log('No new calls.'); process.exit(0); }
