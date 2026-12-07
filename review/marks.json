@@ -6577,7 +6577,8 @@
       "submission": "sub-20261202233340-874",
       "rev": "a238a856",
       "at": "2026-12-02T23:33:36.933Z",
-      "done": false
+      "done": true,
+      "done_note": "2026-12-07: synced to main 93ce566b from the 2026-12-06 QA runs and put back on the desk for review (same id, new text)"
     }
   }
 }
