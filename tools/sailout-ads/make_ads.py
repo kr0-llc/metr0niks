@@ -20,6 +20,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CUTS = os.path.join(ROOT, 'art/levels/megacity/canon/kit/cuts')
 OUT = os.path.join(ROOT, 'art/drafts/ASSET-107/r1')
 OUT_R2 = os.path.join(ROOT, 'art/drafts/ASSET-107/r2')
+OUT_R3 = os.path.join(ROOT, 'art/drafts/ASSET-107/r3')
 UNITY = os.path.join(ROOT, 'unity/Assets/SailOut/Ads')
 
 F_NARROW = '/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Bold.otf'   # State: condensed constructivist
@@ -1010,6 +1011,199 @@ ADS_R2 = [
 ]
 
 
+# ---------- r3 (2026-12-07): six more EAT REAL FOOD Krew faces; kr0 kept the r2 face and asked for more variety about eating real food ----------
+
+def _path(d, pts, width, color):
+    """A thick round-jointed line through pts."""
+    d.line(pts, fill=color, width=width, joint='curve')
+    r = width / 2
+    for x, y in (pts[0], pts[-1]):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=color)
+
+
+def w_krew_chew(size, rng):
+    """CHEW SOMETHING THAT GREW, Wide: one whole apple (not a bite inside a plate), a leaf on a stem."""
+    W, H = size
+    img = krew_bg(size, rng)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    cx, cy, r = W * 0.26, H * 0.56, 235
+    d.ellipse([cx - r * 1.02, cy - r * 0.78, cx + r * 0.1, cy + r * 0.82], fill=CYAN + (255,))
+    d.ellipse([cx - r * 0.1, cy - r * 0.78, cx + r * 1.02, cy + r * 0.82], fill=CYAN + (255,))
+    d.ellipse([cx - r * 0.7, cy - r * 0.1, cx + r * 0.7, cy + r * 0.98], fill=CYAN + (255,))
+    d.ellipse([cx - r * 0.2, cy - r * 0.85, cx + r * 0.2, cy - r * 0.5], fill=(6, 6, 10, 255))   # the top dip
+    _path(d, [(cx, cy - r * 0.62), (cx + 18, cy - r * 1.05), (cx + 40, cy - r * 1.22)], 24, PINK + (255,))
+    d.polygon([(cx + 36, cy - r * 1.14), (cx + 90, cy - r * 1.4), (cx + 190, cy - r * 1.4), (cx + 250, cy - r * 1.22), (cx + 190, cy - r * 1.02), (cx + 100, cy - r * 0.98)], fill=PINK + (255,))
+    d.arc([cx - r * 0.8, cy - r * 0.45, cx - r * 0.35, cy + r * 0.3], 110, 200, fill=(255, 255, 255, 255), width=18)   # gloss
+    img = glow(img, lay, 20, 1.0)
+    img = glow(img, spray(size, 'CHEW SOMETHING', F_KREW, (W * 0.5, H * 0.14, W - 50, H * 0.36), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'THAT GREW', F_KREW, (W * 0.5, H * 0.38, W - 50, H * 0.64), CYAN, rng), 16, 1.2)
+    img = glow(img, spray(size, '嚼點長出來的東西', F_CJK, (W * 0.5, H * 0.72, W - 70, H * 0.88), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)
+    img = glitch(img, rng, 4, 18)
+    return img, PINK
+
+
+def v_krew_place(size, rng):
+    """SET ONE MORE PLACE, Vertical: a steaming bowl and chopsticks at an empty chair."""
+    W, H = size
+    img = krew_bg(size, rng)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    ty = H * 0.5
+    d.rectangle([20, ty, W * 0.66, ty + 30], fill=CYAN + (255,))                      # the table edge
+    d.rectangle([W * 0.1, ty + 30, W * 0.1 + 28, ty + 230], fill=CYAN + (255,))      # table leg
+    # the empty chair, right
+    cx = W * 0.84
+    d.rectangle([cx - 60, ty - 330, cx - 32, ty + 230], fill=PINK + (255,))          # chair back post
+    d.rectangle([cx - 60, ty - 330, cx + 30, ty - 302], fill=PINK + (255,))
+    d.rectangle([cx - 60, ty - 130, cx + 30, ty - 102], fill=PINK + (255,))
+    d.rectangle([cx - 60, ty + 20, cx + 50, ty + 48], fill=PINK + (255,))            # seat
+    d.rectangle([cx + 22, ty + 48, cx + 50, ty + 230], fill=PINK + (255,))
+    # the bowl on the table
+    bx, by = W * 0.36, ty
+    d.pieslice([bx - 200, by - 200, bx + 200, by + 200], 0, 180, fill=PINK + (255,))
+    d.rectangle([bx - 200, by - 14, bx + 200, by], fill=PINK + (255,))
+    d.rectangle([bx - 80, by + 18, bx + 80, by + 30], fill=PINK + (255,))
+    for k in range(3):                                                                # steam
+        x0 = bx - 100 + k * 100
+        pts = [(x0 + 24 * math.sin(t / 26 + k), by - 50 - t) for t in range(0, 360, 6)]
+        _path(d, pts, 20, CYAN + (255,))
+    _path(d, [(bx + 30, by - 190), (bx + 190, by - 290)], 14, CYAN + (255,))          # chopsticks
+    _path(d, [(bx + 66, by - 198), (bx + 224, by - 284)], 14, CYAN + (255,))
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, spray(size, 'SET ONE', F_KREW, (40, H * 0.66, W - 40, H * 0.78), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'MORE PLACE', F_KREW, (40, H * 0.78, W - 40, H * 0.88), CYAN, rng), 16, 1.2)
+    img = glow(img, spray(size, '多擺一副碗筷', F_CJK, (60, H * 0.9, W - 60, H * 0.97), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)
+    img = glitch(img, rng, 4, 18)
+    return img, PINK
+
+
+def w_krew_slurp(size, rng):
+    """SLURP LOUD. STAY FREE., Wide: one long noodle across the whole screen, lifted by chopsticks."""
+    W, H = size
+    img = krew_bg(size, rng)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    pts = []
+    for i in range(0, 121):
+        t = i / 120.0
+        x = -20 + t * (W + 40)
+        y = H * 0.27 + math.sin(t * 9.0) * H * 0.1 * (0.55 + 0.45 * t) + (1 - t) * H * 0.04
+        pts.append((x, y))
+    _path(d, pts, 34, CYAN + (255,))
+    # pink chopsticks pinching it near the left
+    _path(d, [(W * 0.11, H * 0.02), (W * 0.2, H * 0.4)], 20, PINK + (255,))
+    _path(d, [(W * 0.15, H * 0.0), (W * 0.22, H * 0.4)], 20, PINK + (255,))
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, spray(size, 'SLURP LOUD.', F_KREW, (60, H * 0.48, W - 60, H * 0.68), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'STAY FREE.', F_KREW, (60, H * 0.68, W - 60, H * 0.86), CYAN, rng), 16, 1.2)
+    img = glow(img, spray(size, '大聲吸麵，保持自由', F_CJK, (W * 0.2, H * 0.88, W * 0.8, H * 0.98), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)
+    img = glitch(img, rng, 4, 20)
+    return img, PINK
+
+
+def w_krew_carrot(size, rng):
+    """CARROTS ARE NOT A RUMOUR, Wide: one fat carrot laid across the screen, cyan leaves."""
+    W, H = size
+    img = krew_bg(size, rng)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    y0, tip = H * 0.27, W * 0.94
+    top = W * 0.3
+    d.polygon([(top, y0 - 120), (tip, y0), (top, y0 + 120)], fill=PINK + (255,))
+    d.ellipse([top - 40, y0 - 120, top + 40, y0 + 120], fill=PINK + (255,))
+    for k, x in enumerate((0.4, 0.52, 0.64, 0.76)):
+        xx = W * x; hh = 100 * (1 - (xx - top) / (tip - top))
+        d.line([(xx, y0 - hh * 0.8), (xx + 26, y0 - hh * 0.8)], fill=(6, 6, 10, 255), width=9)
+        d.line([(xx + 24, y0 + hh * 0.6), (xx + 50, y0 + hh * 0.6)], fill=(6, 6, 10, 255), width=9)
+    for ang, ln in ((-28, 300), (0, 340), (28, 300), (-14, 280), (14, 280)):
+        a = math.radians(180 + ang)
+        ex, ey = top - 10 + math.cos(a) * ln, y0 + math.sin(a) * ln * 0.62
+        d.polygon([(top, y0 - 26), (ex, ey - 24), (ex - 30, ey + 30), (top, y0 + 26)], fill=CYAN + (255,))
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, spray(size, 'CARROTS ARE', F_KREW, (60, H * 0.5, W - 60, H * 0.68), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'NOT A RUMOUR', F_KREW, (60, H * 0.68, W - 60, H * 0.86), CYAN, rng), 16, 1.2)
+    img = glow(img, spray(size, '紅蘿蔔不是謠言', F_CJK, (W * 0.2, H * 0.88, W * 0.8, H * 0.98), PINK, rng, index=CJK_TC, drips=False), 10, 1.0)
+    img = glitch(img, rng, 4, 18)
+    return img, PINK
+
+
+def s_krew_water(size, rng):
+    """WATER IT. HIDE IT. EAT IT., Square: a watering can over one sprout."""
+    W, H = size
+    img = krew_bg(size, rng)
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    # the can, upper left, tilted spout to the right
+    bx, by = W * 0.14, H * 0.08
+    d.rounded_rectangle([bx, by + 60, bx + 300, by + 280], radius=36, fill=PINK + (255,))
+    _path(d, [(bx + 300, by + 230), (bx + 400, by + 200), (bx + 470, by + 150)], 30, PINK + (255,))
+    d.polygon([(bx + 450, by + 110), (bx + 520, by + 170), (bx + 480, by + 200), (bx + 430, by + 150)], fill=PINK + (255,))   # the rose
+    d.arc([bx - 40, by - 30, bx + 200, by + 160], 180, 360, fill=PINK + (255,), width=22)                                       # handle
+    for k in range(7):                                                                                                           # the drops
+        x = bx + 500 + k * 12 + (k % 3) * 8; y = by + 215 + k * 38
+        d.ellipse([x - 9, y - 14, x + 9, y + 14], fill=CYAN + (255,))
+    # the sprout in a small pot
+    px, py = W * 0.74, H * 0.52
+    d.polygon([(px - 100, py), (px + 100, py), (px + 70, py + 120), (px - 70, py + 120)], fill=CYAN + (255,))
+    _path(d, [(px, py), (px + 6, py - 70), (px, py - 130)], 14, CYAN + (255,))
+    d.ellipse([px - 90, py - 190, px - 4, py - 110], fill=PINK + (255,))
+    d.ellipse([px + 4, py - 160, px + 96, py - 90], fill=PINK + (255,))
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, spray(size, 'WATER IT. HIDE IT.', F_KREW, (50, H * 0.7, W - 50, H * 0.83), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'EAT IT.', F_KREW, (200, H * 0.82, W - 200, H * 0.92), CYAN, rng), 16, 1.2)
+    img = glow(img, spray(size, '澆水，藏好，吃掉', F_CJK, (W * 0.2, H * 0.925, W * 0.8, H * 0.98), PINK, rng, index=CJK_TC, drips=False), 8, 1.0)
+    img = glitch(img, rng, 3, 16)
+    return img, PINK
+
+
+def s_krew_smash(size, rng):
+    """SMASH THE RATION PACK, Square: a pink fist cracking the defaced pack (the one on the EAT REAL FOOD face)."""
+    W, H = size
+    img = krew_bg(size, rng)
+    pack = nutrient_pack(size, W / 2, H * 0.5, 400, 580, angle=8)
+    a = np.asarray(pack, np.float32).copy()
+    a[..., :3] = a[..., :3].mean(axis=2, keepdims=True) * 0.55
+    img = over(img, Image.fromarray(np.uint8(a), 'RGBA'))
+    lay = Image.new('RGBA', size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    # the fist, coming down from the top: a block with four knuckle bumps and a thumb
+    fx, fy = W * 0.5, H * 0.04
+    d.rounded_rectangle([fx - 170, fy, fx + 170, fy + 250], radius=50, fill=PINK + (255,))
+    for k in range(4):
+        x = fx - 130 + k * 87
+        d.ellipse([x - 44, fy + 190, x + 44, fy + 290], fill=PINK + (255,))
+    d.rounded_rectangle([fx - 210, fy + 60, fx - 120, fy + 200], radius=40, fill=PINK + (255,))
+    for k in range(3):
+        y = fy + 60 + k * 60
+        d.line([(fx - 100, y), (fx + 150, y)], fill=(6, 6, 10, 255), width=7)
+    # the cracks and shards
+    for ang in (-80, -55, -30, 5, 30, 60, 85):
+        a2 = math.radians(ang + 90)
+        pts = [(fx, H * 0.46)]
+        for j in range(1, 5):
+            pts.append((fx + math.cos(a2) * 85 * j + rng.uniform(-18, 18), H * 0.46 + math.sin(a2) * 85 * j * 0.8 + rng.uniform(-18, 18)))
+        d.line(pts, fill=CYAN + (255,), width=10)
+    for k in range(10):
+        x = fx + rng.uniform(-300, 300); y = H * 0.45 + rng.uniform(-120, 200); s = rng.uniform(14, 34)
+        d.polygon([(x, y - s), (x + s, y + s * 0.6), (x - s * 0.8, y + s)], fill=CYAN + (255,))
+    img = glow(img, lay, 18, 1.0)
+    img = glow(img, spray(size, 'SMASH THE', F_KREW, (50, H * 0.74, W - 50, H * 0.86), PINK, rng), 14, 1.1)
+    img = glow(img, spray(size, 'RATION PACK', F_KREW, (50, H * 0.86, W - 50, H * 0.96), CYAN, rng), 16, 1.2)
+    img = glitch(img, rng, 3, 16)
+    return img, PINK
+
+
+ADS_R3 = [
+    ('w-krew-chew', 'Wide', 'krew', w_krew_chew, 'CHEW SOMETHING THAT GREW', '嚼點長出來的東西'),
+    ('v-krew-place', 'Vertical', 'krew', v_krew_place, 'SET ONE MORE PLACE', '多擺一副碗筷'),
+    ('w-krew-slurp', 'Wide', 'krew', w_krew_slurp, 'SLURP LOUD. STAY FREE.', '大聲吸麵，保持自由'),
+    ('w-krew-carrot', 'Wide', 'krew', w_krew_carrot, 'CARROTS ARE NOT A RUMOUR', '紅蘿蔔不是謠言'),
+    ('s-krew-water', 'Square', 'krew', s_krew_water, 'WATER IT. HIDE IT. EAT IT.', '澆水，藏好，吃掉'),
+    ('s-krew-smash', 'Square', 'krew', s_krew_smash, 'SMASH THE RATION PACK', '砸爛口糧包'),
+]
+
+
 # ---------- the set ----------
 
 ADS = [
@@ -1123,7 +1317,18 @@ def main():
     ap.add_argument('--unity', action='store_true')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--r2', action='store_true', help='build only the two r2 takeover faces to art/drafts/ASSET-107/r2/ (drafts, not canon)')
+    ap.add_argument('--r3', action='store_true', help='build only the six r3 EAT REAL FOOD Krew faces to art/drafts/ASSET-107/r3/ (drafts, not canon), plus a contact sheet')
     a = ap.parse_args()
+    if a.r3:
+        made = build(None, ADS_R3, OUT_R3, 1270)
+        sheet = Image.new('RGB', (1500, 830), INK)
+        x = y = 12
+        for e in made:
+            t = Image.open(os.path.join(OUT_R3, e['file'])).convert('RGB'); t = t.resize((int(t.width * 0.3), int(t.height * 0.3)), Image.LANCZOS)
+            if x + t.width > 1500 - 12: x = 12; y += 480
+            sheet.paste(t, (x, y)); x += t.width + 12
+        sheet.save(os.path.join(OUT_R3, 'ASSET-107-r3-contact.jpg'), quality=88)
+        return
     if a.r2:
         build(None, ADS_R2, OUT_R2, 1170)
         return

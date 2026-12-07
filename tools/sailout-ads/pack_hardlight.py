@@ -3,7 +3,7 @@
 
   python3 tools/sailout-ads/pack_hardlight.py
 
-Reads the 22 non-logo canon faces (art/sailout/canon/ads/) and the five r2 drafts (art/drafts/ASSET-107/r2/, made by make_ads.py --r2), and writes
+Reads the 22 non-logo canon faces (art/sailout/canon/ads/) the r2 faces (kept ones are canon, the rest drafts in art/drafts/ASSET-107/r2/, make_ads.py --r2) and the six r3 EAT REAL FOOD Krew faces (art/drafts/ASSET-107/r3/, make_ads.py --r3), and writes
   unity/Assets/Hardlight/Resources/Screens/HlScreens.png   2048 x 2048 RGB, mips (WebGL override: 1024, DXT1/ETC2 compressed, about 0.67 MB)
   unity/Assets/Hardlight/Resources/Screens/HlScreens.json  id, family, shape, rect (uv, v up), glow, en, zh, draft
   unity/Assets/Hardlight/Resources/Screens/HlScreens.png.meta (only when missing)
@@ -23,11 +23,13 @@ import make_ads  # noqa: E402  (the face table: id, shape, family, English, Chin
 ROOT = make_ads.ROOT
 CANON = os.path.join(ROOT, 'art/sailout/canon/ads')
 R2 = os.path.join(ROOT, 'art/drafts/ASSET-107/r2')
+R3 = os.path.join(ROOT, 'art/drafts/ASSET-107/r3')
 OUT = os.path.join(ROOT, 'unity/Assets/Hardlight/Resources/Screens')
 ATLAS = 2048
 PAD = 4                      # replicated edge round every tile, so a compressed block or a mip never bleeds a neighbour in
 KREW_HUE = 332.0             # #ff4f9a
 GLOW_R2 = {'v-krew-food': '#ff4f9a', 'w-state-restored': '#e0283c', 'v-state-restored': '#e0283c', 's-state-restored': '#e0283c', 'v-krew-uplink': '#ff4f9a'}
+GLOW_R3 = '#ff4f9a'          # the six r3 EAT REAL FOOD Krew faces
 
 
 def rgb_to_hsv(a):
@@ -94,7 +96,17 @@ def faces():
             continue
         out.append((aid, shape, fam, en, zh, glow[aid], os.path.join(CANON, f'ASSET-107-{aid}.png'), False))
     for aid, shape, fam, _fn, en, zh in make_ads.ADS_R2:
-        out.append((aid, shape, fam, en, zh, GLOW_R2[aid], os.path.join(R2, f'ASSET-107-{aid}.png'), True))
+        kept = os.path.join(CANON, f'ASSET-107-{aid}.png')   # kr0 kept it on the Review Desk: canon, no longer a draft
+        if os.path.exists(kept):
+            out.append((aid, shape, fam, en, zh, GLOW_R2[aid], kept, False))
+        else:
+            out.append((aid, shape, fam, en, zh, GLOW_R2[aid], os.path.join(R2, f'ASSET-107-{aid}.png'), True))
+    for aid, shape, fam, _fn, en, zh in make_ads.ADS_R3:
+        kept = os.path.join(CANON, f'ASSET-107-{aid}.png')
+        if os.path.exists(kept):
+            out.append((aid, shape, fam, en, zh, GLOW_R3, kept, False))
+        else:
+            out.append((aid, shape, fam, en, zh, GLOW_R3, os.path.join(R3, f'ASSET-107-{aid}.png'), True))
     return out
 
 
@@ -120,7 +132,7 @@ def main():
     fl = faces()
     for f in fl:
         if not os.path.exists(f[6]):
-            sys.exit('missing ' + f[6] + (' (run make_ads.py --r2)' if f[7] else ''))
+            sys.exit('missing ' + f[6] + (' (run make_ads.py --r2 / --r3)' if f[7] else ''))
     scale, pos, sz = None, None, None
     for k in range(32, 8, -1):   # 32/64 = 0.5 down in 1/64 steps; every size a multiple of 4
         sc = k / 64.0
@@ -150,7 +162,7 @@ def main():
     Image.fromarray(atlas, 'RGB').save(os.path.join(OUT, 'HlScreens.png'), optimize=True)
     meta = dict(asset='ASSET-107', atlas=ATLAS, scale=scale,
                 note='Packed by tools/sailout-ads/pack_hardlight.py. rect = x, y, w, h in uv (v up). State and megacorp faces carry the commerce-safe remap; '
-                     'draft true = an ASSET-107 r2 draft (art/drafts/ASSET-107/r2/), not canon; Chinese lines wait for a native reader.', faces=entries)
+                     'draft true = an ASSET-107 r2 or r3 draft (art/drafts/ASSET-107/), not canon; Chinese lines wait for a native reader.', faces=entries)
     with open(os.path.join(OUT, 'HlScreens.json'), 'w', encoding='utf-8') as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1); fh.write('\n')
     mp = os.path.join(OUT, 'HlScreens.png.meta')
