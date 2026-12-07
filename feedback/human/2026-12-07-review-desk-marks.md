@@ -20,3 +20,7 @@ Transcribed verbatim by tools/review/apply.mjs. Item ids: review/README.md.
 | q-qa-2026-12-02-undercity-playtest | QA playtest New campaign to Undercity (synced to main 2026-12-07): which fixes go first? | Fix 1 to 4 now, 5 and 6 with the Uplink look, small items as a quick fix |  | keep the dead end alley. | 2026-12-07T03:17:00.562Z |
 | q-roster-lore | Lore ids for the roster: riot drone, police walker, rooftop sniper, tick drone | Yes, canon |  |  | 2026-12-07T03:17:51.048Z |
 | q-warden-clash | Warden: the boss vs the crew's support frame | Keep Warden for the boss |  |  | 2026-12-07T03:17:56.981Z |
+| dec-gdd-d273 | GDD-D273 (2026-12-07) | accept |  |  | 2026-12-07T05:13:36.448Z |
+| q-asset-107-r3-real-food | ASSET-107 r3: six more EAT REAL FOOD Krew faces — keep which? | Keep all six |  |  | 2026-12-07T05:13:49.351Z |
+| q-hud-layout | Mission HUD layout: A, B or C | A Dispatch column |  |  | 2026-12-07T05:14:10.088Z |
+| q-phones | Phones (GDD-D58) is still Proposed | reject |  | we don't need to support mobile no. is that what this is about | 2026-12-07T05:14:32.055Z |
