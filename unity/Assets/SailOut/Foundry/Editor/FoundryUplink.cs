@@ -74,7 +74,7 @@ namespace SailOut.Foundry
                 if (!go || (p.zone != "uplink_fill" && p.zone != "uplink_props")) continue;
                 var rs = go.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
                 if (rs.Length == 0) continue;
-                var g = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
+                if (!go.TryGetComponent<LODGroup>(out var g)) g = go.AddComponent<LODGroup>();   // not ??: Unity objects fake null
                 g.SetLODs(new[] { new LOD(p.zone == "uplink_props" ? CullProp : CullFill, rs) });
                 g.RecalculateBounds();
                 culled++;
