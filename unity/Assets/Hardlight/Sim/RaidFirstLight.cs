@@ -23,6 +23,8 @@ namespace Hardlight.Sim
         public const float WalkerLegLo = 14f, WalkerLegHi = 24f;   // the two points of a walker's beat are this far apart
         public const float WalkerApart = 40f;        // a patrol walker's post is this far from every camera and from the other walkers
         public const float WalkerAggroR = 30f;       // a patrol walker hunts the nearest pilot once one is this close (or once it is hit)
+        public const float WalkerPilotClear = 60f;   // QA 2026-12-07 Q8: a beat's post is this far (plan) from every pilot when the hunt begins, so both ends stay past WalkerAggroR
+                                                     // (a post 14 m from the drop rammed an idle pilot for 66 armour in 12 s); WalkerAggroR + WalkerLegHi + 6
         public const float WalkerSpeedMul = 0.5f;    // its pace is half a hunting walker's speed
         public const int OverdrivePods = 4;          // kr0 2026-12-02 (report 6a714ddf): Overclock pods laid round the map when the hunt begins, 50 m or more apart, to take on the run
         public const float OverdriveApart = 50f;
@@ -275,7 +277,7 @@ namespace Hardlight.Sim
                     if (!Nav.Alive[n] || Nav.NY[n] > lowY + 3) continue;
                     float dz = Dist2(Nav.NX[n], Nav.NZ[n], LibX, LibZ);
                     if (dz < FlTune.CamLo * FlTune.CamLo * 0.25f || dz > FlTune.CamHi * FlTune.CamHi * 1.4f) continue;   // off the zone itself, still over the slums
-                    if (Nav.PathMetres(Flow, n) == float.MaxValue || !flClearOfPosts(Nav.NX[n], Nav.NZ[n], w)) continue;
+                    if (Nav.PathMetres(Flow, n) == float.MaxValue || !flClearOfPosts(Nav.NX[n], Nav.NZ[n], w) || flNearPilot(Nav.NX[n], Nav.NZ[n])) continue;
                     cands.Add(n);
                 }
                 bool done = false;
@@ -306,6 +308,14 @@ namespace Hardlight.Sim
 
         /// <summary>Patrol walkers dropped at the hunt's start.</summary>
         public int FlWalkersTotal { get; private set; }
+
+        // QA 2026-12-07 Q8: a walker's post never within FlTune.WalkerPilotClear (plan) of a living pilot, so the hunt never opens with a ram at the drop.
+        bool flNearPilot(float x, float z)
+        {
+            float c2 = FlTune.WalkerPilotClear * FlTune.WalkerPilotClear;
+            foreach (var q in Mechs) if (!q.Dead && Dist2(x, z, q.X, q.Z) < c2) return true;
+            return false;
+        }
 
         // A walker's post is FlTune.WalkerApart from every camera and from the posts of the walkers placed before it.
         bool flClearOfPosts(float x, float z, int w)

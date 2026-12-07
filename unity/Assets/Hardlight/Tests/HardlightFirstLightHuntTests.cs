@@ -195,6 +195,20 @@ namespace Hardlight.Tests
             }
         }
 
+        [Test] public void NoPatrolWalkerPost_StandsNearThePilot_SoAnIdleDropIsNotRammed()   // QA 2026-12-07 Q8: seed 1234 posted a walker 14 m from the drop (66 armour in 12 s)
+        {
+            foreach (int seed in new[] { 77, 4, 463827115, 11, 1234, 99, 5, 2026 })
+            {
+                var r = new Raid(RaidSpec.FirstLightMission(1), seed, 1); var p = r.Mechs[0];
+                var ev = Run(r, 0.2f);
+                Assert.AreEqual(FlPhase.Hunt, r.FlPhase, "seed " + seed);
+                Assert.AreEqual(FlTune.PatrolWalkers, r.FlWalkersTotal, "seed " + seed + ": the rule still places every walker");
+                foreach (var w in Walkers(r)) Assert.GreaterOrEqual(Plan(w.X, w.Z, p.X, p.Z), FlTune.WalkerPilotClear - 1f, "seed " + seed + ": a post by the drop");
+                ev.AddRange(Run(r, 12f));
+                foreach (var e in ev) Assert.IsFalse(e.Type == HlEv.MechHit && e.B == 1, "seed " + seed + ": a walker rammed the idle pilot at the drop");
+            }
+        }
+
         [Test] public void APatrolWalker_PacesItsBeat_UntilAPilotComesNear()
         {
             var r = Hunt(); Run(r, 1f);
