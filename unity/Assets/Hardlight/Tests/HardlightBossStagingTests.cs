@@ -57,6 +57,10 @@ namespace Hardlight.Tests
     // GDD-D116 (Proposed): the boss's arrival is staged. One rule per test.
     public class HardlightBossStagingTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         // Re-recorded 2026-12-01 (Undercity S1, kr0 card 16:32Z): RaidGen.DeckY 14 to 16 (transit deck cap beams 13 m clear, hump 20 m, west ramp 44 m) moves every RaidGen grid with the transit deck from tick 0.
         const int Hz = BossStage.Hz;
         static int Delay => (int)Math.Round(HlTune.BossLandDelay * Hz);

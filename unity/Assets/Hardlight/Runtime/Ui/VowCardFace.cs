@@ -149,7 +149,7 @@ namespace Hardlight.Runtime.Ui
         public readonly Text[] Stats = new Text[MaxStats];
         /// The icon key each row shows now (tests).
         public readonly string[] IconKeys = new string[MaxStats];
-        readonly bool wide;
+        readonly bool wide, card;
         Image rule; int rows; bool collapsed;
         /// <summary>77e888aa (kr0 2026-12-02): collapsed, the Wide card shows only its name and kind, centred; the lore and the stat rows open on hover. Off by default (the Collection's card is always open).</summary>
         public bool Collapsed { get => collapsed; set { if (collapsed == value) return; collapsed = value; Apply(); } }
@@ -172,7 +172,22 @@ namespace Hardlight.Runtime.Ui
         /// The name line: "GLASS   MIX", the tag in its colour.
         public static string NameLine(VowDef v) => $"{v.Name.ToUpperInvariant()}   <size={NameSize - 8}><color=#{ColorUtility.ToHtmlStringRGB(TagColour(v.Kind))}>{Tag(v.Kind)}</color></size>";
 
-        VowCardFace(bool wide) { this.wide = wide; }
+        VowCardFace(bool wide, bool card = false) { this.wide = wide; this.card = card; }
+
+        /// <summary>kr0 report 77e888aa (2026-12-07, "keep it simple like slay the spire"): the Chapel's face on a tall stop card (CardW x CardH,
+        /// the emblem above it): the name and kind centred, the lore under it, then the stat rows. Always open (QA 2026-12-02).</summary>
+        public static VowCardFace Card(RectTransform card, float w, float h)
+        {
+            var f = new VowCardFace(false, true);
+            f.Root = HlUi.Node(card, "VowFace");
+            f.Name = HlUi.Label(f.Root, "", NameSize, HlUi.Ink0, new Vector2(0, CardNameY), new Vector2(w - 30, 44), TextAnchor.MiddleCenter, true);
+            f.Lore = HlUi.Label(f.Root, "", LoreSize, LoreInk, new Vector2(0, CardLoreY), new Vector2(w - 36, CardLoreH), TextAnchor.UpperCenter);
+            f.Lore.fontStyle = FontStyle.Italic; f.Lore.lineSpacing = 0.92f;
+            for (int i = 0; i < MaxStats; i++) f.Row(i, new Vector2(-w / 2 + 14, 0), w - 72f);
+            return f;
+        }
+        /// The tall card's rows, from its centre: the name under the emblem, the lore, then the stat rows (CardRowY0, CardRowStep apart).
+        public const float CardNameY = 50f, CardLoreY = -26f, CardLoreH = 96f, CardRowY0 = -100f, CardRowStep = 48f;
 
         /// The Chapel's face on a 700 x 100 card: name and lore in the left column, the stat rows in the right, a thin rule between.
         public static VowCardFace Wide(RectTransform card)
@@ -209,7 +224,7 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// The row's centre height for row i of n: Wide rows stack in the right column; Tall rows sit under the lore.
-        public float RowY(int i, int n) => wide ? (n <= 1 ? 0f : 22f - 44f * i) : -62f - 50f * i;
+        public float RowY(int i, int n) => card ? CardRowY0 - CardRowStep * i : wide ? (n <= 1 ? 0f : 22f - 44f * i) : -62f - 50f * i;
 
         public void SetActive(bool on) { if (Root.gameObject.activeSelf != on) Root.gameObject.SetActive(on); }
 

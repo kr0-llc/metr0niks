@@ -24,7 +24,6 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the districts' view data, by op id (story order; view data, not rules)
 
-        static readonly string[] Tags = { null, "under the viaducts", "furnaces and slag", "brutalist, the State's centre", "the megacorps' towers" };
         static readonly string[] Objectives =
         {
             null,
@@ -47,7 +46,6 @@ namespace Hardlight.Runtime.Ui
         };
 
         public static string Objective(int id) => Objectives[id];
-        public static string Tag(int id) => Tags[id];
         public static string GivesTitle(int id) => Gives[id][0];
         public static string GivesText(int id) => Gives[id][1];
         public static string RuleText(int id) => Rule[id];
@@ -72,12 +70,12 @@ namespace Hardlight.Runtime.Ui
         /// The step card's DEPLOY words for op id (CityMapState.DeployLabel with this build's views).
         public static string StartLabel(OpProgress p, int id) => p == null ? "LOCKED" : Words(p).DeployLabel(id);
 
-        /// The two-line sub head: the op and district, then its state with the step in progress, or its state and tag.
+        /// The two-line sub head: the op and district, then its state with the step in progress, or its state and Uplink (no tag line: kr0 report 99907a29).
         public static string SubLine(OpProgress p, int id)
         {
             var op = Ops.Get(id);
             bool current = p != null && p.InOp && p.Op == id;
-            string second = current ? $"{(NodeSoon(p, id) || Words(p).Viewless(id) ? "COMING SOON" : "IN PROGRESS")} · STEP {p.Step + 1} OF {op.Route.Length}" : $"{NodeWord(p, id)}  ·  {Tags[id]}";
+            string second = current ? $"{(NodeSoon(p, id) || Words(p).Viewless(id) ? "COMING SOON" : "IN PROGRESS")} · STEP {p.Step + 1} OF {op.Route.Length}" : $"{NodeWord(p, id)} · {UplinkWord(p, id)}";
             return $"OP {id} · {OpFlow.Name(op.District).ToUpperInvariant()}\n{second}";
         }
 
@@ -312,43 +310,84 @@ namespace Hardlight.Runtime.Ui
         Image[] stripChips = new Image[MaxStrip], stripIcons = new Image[MaxStrip]; Text[] stripMarks = new Text[MaxStrip], stripCaps = new Text[MaxStrip], stripArrows = new Text[MaxStrip];
         readonly StepKind[] stripKinds = new StepKind[MaxStrip]; int stripCount;
 
+        // kr0 reports 29ed79b3 and 99907a29 (2026-12-07): the orbit card is a dossier: an ink title band (kicker, name, state line) with a pink
+        // rule under it, then three columns on the cream: THE JOB (objective, small print), ROUTE and WHAT IT GIVES, and AT THE UPLINK (the
+        // guard's portrait and name) over the button. Every text box shrinks to fit, so no line runs into the next.
+        public const float BandH = 92f;
+        public static readonly float[] ColX = { -375f, 50f, 430f }, ColW = { 370f, 400f, 270f };
+        public Text JobHead { get; private set; }
+        public Text RouteHead { get; private set; }
+        public Image StateBar { get; private set; }
+
+        static Text Fit(Text t, int min) { t.resizeTextForBestFit = true; t.resizeTextMinSize = min; t.resizeTextMaxSize = t.fontSize; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate; return t; }
+        static Text SectionHead(Transform card, string text, Vector2 at, float w) { var t = HlUi.Label(card, text, 17, Blue, at, new Vector2(w, 22), TextAnchor.MiddleLeft, true); t.raycastTarget = false; return t; }
+        static void Band(RectTransform card, Vector2 size, float h)
+        {
+            HlUi.Img(card, "Band", HlUi.Panel, Ink, new Vector2(0, size.y / 2 - h / 2), new Vector2(size.x, h), new Vector2(0.5f, 0.5f));
+            HlUi.Img(card, "BandRule", null, Pink, new Vector2(0, size.y / 2 - h - 2), new Vector2(size.x, 4), new Vector2(0.5f, 0.5f));
+        }
+
         void BuildOrbitCard()
         {
             orbitUi = HlUi.Node(rootRt, "Orbit");
             var card = orbitCard = Card(orbitUi, OrbitCardAt, OrbitCardSize);
-            const float lx = -195f, lw = 690f;   // kr0 desk 18adab84: a bigger card with bigger type
-            Head = HlUi.Label(card, "", 22, Blue, new Vector2(lx, 163), new Vector2(lw, 30), TextAnchor.MiddleLeft);
-            Title = HlUi.Label(card, "", 52, Ink, new Vector2(lx, 118), new Vector2(lw, 62), TextAnchor.MiddleLeft, true);
-            Sub = HlUi.Label(card, "", 22, Magenta, new Vector2(lx, 74), new Vector2(lw, 30), TextAnchor.MiddleLeft, true);
-            StripRoot = HlUi.Node(card, "Route"); StripRoot.anchorMin = StripRoot.anchorMax = StripRoot.pivot = new Vector2(0.5f, 0.5f); StripRoot.sizeDelta = Vector2.zero; StripRoot.anchoredPosition = Vector2.zero;
-            for (int i = 0; i < MaxStrip; i++)   // the route, one icon per step: LIBERATE > ? > UPLINK (kr0 desk 3b8a25c6)
+            float top = OrbitCardSize.y / 2, left = -OrbitCardSize.x / 2 + 30;
+            Band(card, OrbitCardSize, BandH);
+            // the band: kicker and name on the left, the state line on the right with its colour bar
+            Head = HlUi.Label(card, "", 18, Cyan, new Vector2(left + 330, top - 22), new Vector2(660, 24), TextAnchor.MiddleLeft, true);
+            Title = HlUi.Label(card, "", 50, Cream, new Vector2(left + 330, top - 58), new Vector2(660, 56), TextAnchor.MiddleLeft, true);
+            Sub = Fit(HlUi.Label(card, "", 20, Amber, new Vector2(OrbitCardSize.x / 2 - 30 - 230, top - BandH / 2), new Vector2(460, 60), TextAnchor.MiddleRight, true), 14);
+            StateBar = HlUi.Img(card, "StateBar", null, Amber, new Vector2(OrbitCardSize.x / 2 - 16, top - BandH / 2), new Vector2(6, BandH - 28), new Vector2(0.5f, 0.5f));
+            float bodyTop = top - BandH - 4, headY = bodyTop - 24;
+            // the column rules
+            for (int i = 0; i < 2; i++)
+                HlUi.Img(card, "ColRule", null, new Color(Ink.r, Ink.g, Ink.b, 0.18f), new Vector2((ColX[i] + ColW[i] / 2 + ColX[i + 1] - ColW[i + 1] / 2) / 2, (bodyTop - OrbitCardSize.y / 2) / 2 - 2), new Vector2(2, bodyTop + OrbitCardSize.y / 2 - 36), new Vector2(0.5f, 0.5f));
+            // THE JOB
+            JobHead = SectionHead(card, "THE JOB", new Vector2(ColX[0], headY), ColW[0]);
+            ObjectiveText = Fit(HlUi.Label(card, "", 22, Ink, new Vector2(ColX[0], headY - 72), new Vector2(ColW[0], 112), TextAnchor.UpperLeft), 15);
+            Note = Fit(HlUi.Label(card, "", 17, Magenta, new Vector2(ColX[0], -OrbitCardSize.y / 2 + 60), new Vector2(ColW[0], 46), TextAnchor.LowerLeft), 13);
+            Msg = Fit(HlUi.Label(card, "", 17, Ink, new Vector2(ColX[0], -OrbitCardSize.y / 2 + 22), new Vector2(ColW[0], 26), TextAnchor.MiddleLeft), 13);
+            // ROUTE (one icon per step: LIBERATE > ? > UPLINK, kr0 desk 3b8a25c6) and WHAT IT GIVES
+            RouteHead = SectionHead(card, "ROUTE", new Vector2(ColX[1], headY), ColW[1]);
+            StripRoot = HlUi.Node(card, "Route"); StripRoot.anchorMin = StripRoot.anchorMax = StripRoot.pivot = new Vector2(0.5f, 0.5f); StripRoot.sizeDelta = Vector2.zero; StripRoot.anchoredPosition = new Vector2(0, headY - 52);
+            for (int i = 0; i < MaxStrip; i++)
             {
-                float x = lx - lw / 2 + 28 + i * 92;
-                stripChips[i] = HlUi.Img(StripRoot, "Chip", HlUi.Panel, ChipBack, new Vector2(x, 22), new Vector2(46, 46), new Vector2(0.5f, 0.5f));
+                stripChips[i] = HlUi.Img(StripRoot, "Chip", HlUi.Panel, ChipBack, Vector2.zero, new Vector2(46, 46), new Vector2(0.5f, 0.5f));
                 stripIcons[i] = HlUi.Img(stripChips[i].rectTransform, "Icon", null, Cream, Vector2.zero, new Vector2(32, 32), new Vector2(0.5f, 0.5f));
                 stripMarks[i] = HlUi.Label(stripChips[i].rectTransform, "?", 32, Cream, Vector2.zero, new Vector2(44, 44), TextAnchor.MiddleCenter, true); stripMarks[i].raycastTarget = false;
-                stripCaps[i] = HlUi.Label(StripRoot, "", 14, InkSoft, new Vector2(x, -8), new Vector2(86, 18), TextAnchor.MiddleCenter, true); stripCaps[i].raycastTarget = false;
-                stripArrows[i] = HlUi.Label(StripRoot, "›", 30, Ink, new Vector2(x + 46, 22), new Vector2(30, 40), TextAnchor.MiddleCenter, true); stripArrows[i].raycastTarget = false;
+                stripCaps[i] = Fit(HlUi.Label(StripRoot, "", 14, InkSoft, new Vector2(0, -36), new Vector2(86, 18), TextAnchor.MiddleCenter, true), 10); stripCaps[i].raycastTarget = false;
+                stripArrows[i] = HlUi.Label(StripRoot, "›", 30, Ink, Vector2.zero, new Vector2(30, 40), TextAnchor.MiddleCenter, true); stripArrows[i].raycastTarget = false;
             }
-            ObjectiveText = HlUi.Label(card, "", 22, Ink, new Vector2(lx, -50), new Vector2(lw, 60), TextAnchor.UpperLeft);
-            GuardLine = HlUi.Label(card, "", 22, Ink, new Vector2(lx, -92), new Vector2(lw, 30), TextAnchor.MiddleLeft);
-            GivesHead = HlUi.Label(card, "", 22, Blue, new Vector2(lx, -124), new Vector2(lw, 30), TextAnchor.MiddleLeft, true);
-            GivesBody = HlUi.Label(card, "", 20, InkSoft, new Vector2(lx, -148), new Vector2(lw, 28), TextAnchor.MiddleLeft);
-            Note = HlUi.Label(card, "", 18, Magenta, new Vector2(lx, -174), new Vector2(lw, 28), TextAnchor.MiddleLeft);
-            { // the guard at the Uplink: its canon portrait (the bestiary's), when this build has it
-                var frame = HlUi.Img(card, "Boss", HlUi.Panel, Ink, new Vector2(212, 70), new Vector2(124, 124), new Vector2(0.5f, 0.5f));
+            GivesHead = Fit(HlUi.Label(card, "", 17, Blue, new Vector2(ColX[1], headY - 124), new Vector2(ColW[1], 22), TextAnchor.MiddleLeft, true), 12);
+            GivesBody = Fit(HlUi.Label(card, "", 19, InkSoft, new Vector2(ColX[1], headY - 172), new Vector2(ColW[1], 70), TextAnchor.UpperLeft), 13);
+            // AT THE UPLINK: the guard's canon portrait (the bestiary's) and name, over the button
+            GuardLine = Fit(HlUi.Label(card, "", 17, Blue, new Vector2(ColX[2], headY), new Vector2(ColW[2], 22), TextAnchor.MiddleLeft, true), 12);
+            {
+                var frame = HlUi.Img(card, "Boss", HlUi.Panel, Ink, new Vector2(ColX[2] - ColW[2] / 2 + 44, headY - 56), new Vector2(88, 88), new Vector2(0.5f, 0.5f));
                 BossPortrait = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
                 BossPortrait.transform.SetParent(frame.rectTransform, false);
-                var pr = BossPortrait.rectTransform; pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(0.5f, 0.5f); pr.anchoredPosition = Vector2.zero; pr.sizeDelta = new Vector2(112, 112);
+                var pr = BossPortrait.rectTransform; pr.anchorMin = pr.anchorMax = pr.pivot = new Vector2(0.5f, 0.5f); pr.anchoredPosition = Vector2.zero; pr.sizeDelta = new Vector2(80, 80);
                 BossPortrait.raycastTarget = false;
-                BossCaption = HlUi.Label(card, "", 15, InkSoft, new Vector2(212, -2), new Vector2(150, 22), TextAnchor.MiddleCenter, true);
+                BossCaption = Fit(HlUi.Label(card, "", 22, Ink, new Vector2(ColX[2] + 48, headY - 56), new Vector2(ColW[2] - 100, 80), TextAnchor.MiddleLeft, true), 14);
             }
-            StartButton = HlUi.Button(card, "DIVE IN", new Vector2(425, 30), new Vector2(250, 96), Pink, () => PressStart(), 36);
+            StartButton = HlUi.Button(card, "DIVE IN", new Vector2(ColX[2], -OrbitCardSize.y / 2 + 66), new Vector2(ColW[2], 80), Pink, () => PressStart(), 36);
             startText = StartButton.GetComponentInChildren<Text>();
             { var cs = StartButton.colors; cs.disabledColor = new Color(0.9f, 0.9f, 0.9f, 1f); StartButton.colors = cs; }   // opaque when off: no pink focus through a locked button
-            startLock = Lock(StartButton.transform, new Vector2(-104, 0));
-            OrbitLeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(425, -52), new Vector2(250, 36), HlUi.Dark, () => PressLeave(), 15, false);   // the op in progress can be left from orbit too (it may not dive: the release gate)
-            Msg = HlUi.Label(card, "", 17, Ink, new Vector2(425, -108), new Vector2(250, 50), TextAnchor.UpperCenter);
+            startLock = Lock(StartButton.transform, new Vector2(-ColW[2] / 2 + 26, 0));
+            OrbitLeaveButton = HlUi.Button(card, "LEAVE OP", new Vector2(ColX[2], -OrbitCardSize.y / 2 + 132), new Vector2(ColW[2], 32), HlUi.Dark, () => PressLeave(), 15, false);   // the op in progress can be left from orbit too (it may not dive: the release gate)
+        }
+
+        /// Lays the route strip out for n steps across the ROUTE column (the chips close up when there are many).
+        void LayStrip(int n)
+        {
+            float span = ColW[1] - 50f, step = n > 1 ? Mathf.Min(96f, span / (n - 1)) : 0f, x0 = ColX[1] - ColW[1] / 2 + 25f;
+            for (int i = 0; i < MaxStrip; i++)
+            {
+                float x = x0 + i * step;
+                stripChips[i].rectTransform.anchoredPosition = new Vector2(x, 0);
+                stripCaps[i].rectTransform.anchoredPosition = new Vector2(x, -36); stripCaps[i].rectTransform.sizeDelta = new Vector2(Mathf.Max(56f, step - 4f), 18);
+                stripArrows[i].rectTransform.anchoredPosition = new Vector2(x + step / 2, 0);
+            }
         }
 
         static RectTransform Lock(Transform parent, Vector2 at, float scale = 1f)
@@ -360,23 +399,46 @@ namespace Hardlight.Runtime.Ui
             return body.rectTransform;
         }
 
+        // kr0 report 99907a29 (2026-12-07): the district's name is part of the viewer, not a card: a Netsight caption over the block (cream
+        // name between two cyan rules, the state line under it), and LEAVE OP moves onto the step card. The step card is a dossier like the
+        // orbit card: an ink band with the step and its name, then THE JOB, WHAT WAITS, the hologram, the small print and DEPLOY, each in
+        // its own box so no text runs into the hologram.
+        public Text StepJobHead { get; private set; }
+        public Text StepWaitsHead { get; private set; }
+        public const float StepBandH = 104f;
+
         void BuildDistrictUi()
         {
             districtUi = HlUi.Node(rootRt, "District");
-            var h = header = Card(districtUi, HeaderAt, HeaderSize);
-            DistrictTitle = HlUi.Label(h, "", 42, Ink, new Vector2(-165, 18), new Vector2(350, 52), TextAnchor.MiddleLeft, true);
-            DistrictTag = HlUi.Label(h, "", 22, Magenta, new Vector2(195, 18), new Vector2(340, 44), TextAnchor.MiddleLeft, true);
-            LeaveButton = HlUi.Button(h, "LEAVE OP", new Vector2(0, -28), new Vector2(700, 36), HlUi.Dark, () => PressLeave(), 16, false);   // kr0 desk 4815dd1a: no SAVE CODE here
+            var title = HlUi.Node(districtUi, "Title");   // the fx's pop and fade group sits on this wrapper (CityMapFx.Group takes the header's parent), so it scales about the caption
+            title.anchorMin = title.anchorMax = title.pivot = new Vector2(0.5f, 0.5f); title.anchoredPosition = HeaderAt; title.sizeDelta = HeaderSize;
+            var h = header = HlUi.Node(title, "Caption");
+            h.anchorMin = h.anchorMax = h.pivot = new Vector2(0.5f, 0.5f); h.anchoredPosition = Vector2.zero; h.sizeDelta = HeaderSize;
+            DistrictTitle = HlUi.Label(h, "", 58, Cream, new Vector2(0, 16), new Vector2(520, 64), TextAnchor.MiddleCenter, true, 2f);
+            DistrictTitle.raycastTarget = false;
+            foreach (float x in new[] { -315f, 315f })
+            {
+                HlUi.Img(h, "Rule", null, Cyan, new Vector2(x, 16), new Vector2(110, 3), new Vector2(0.5f, 0.5f));
+                HlUi.Img(h, "Tick", null, Cyan, new Vector2(x + Mathf.Sign(x) * 55, 16), new Vector2(3, 18), new Vector2(0.5f, 0.5f));
+            }
+            DistrictTag = HlUi.Label(h, "", 20, Amber, new Vector2(0, -34), new Vector2(740, 28), TextAnchor.MiddleCenter, true, 1.5f);
+            DistrictTag.raycastTarget = false;
 
             var c = stepCard = Card(districtUi, StepCardAt, StepCardSize);
-            StepHead = HlUi.Label(c, "", 21, Blue, new Vector2(4, 415), new Vector2(390, 30), TextAnchor.MiddleLeft);
-            StepName = HlUi.Label(c, "", 42, Ink, new Vector2(4, 372), new Vector2(390, 54), TextAnchor.MiddleLeft, true);
-            StepJob = HlUi.Label(c, "", 22, Ink, new Vector2(4, 292), new Vector2(390, 100), TextAnchor.UpperLeft);
-            StepWaits = HlUi.Label(c, "", 20, InkSoft, new Vector2(4, 214), new Vector2(390, 60), TextAnchor.UpperLeft);
-            Holo = StepHolo.Build(c, new Vector2(0, 54));
-            StepNote = HlUi.Label(c, "", 18, Magenta, new Vector2(4, -120), new Vector2(390, 80), TextAnchor.UpperLeft);
-            StepMsg = HlUi.Label(c, "", 17, Ink, new Vector2(0, -220), new Vector2(410, 60), TextAnchor.UpperCenter);
-            DeployButton = HlUi.Button(c, "DEPLOY", new Vector2(0, -372), new Vector2(410, 96), Pink, () => PressDeploy(), 38);
+            float top = StepCardSize.y / 2, w = StepCardSize.x - 50;
+            Band(c, StepCardSize, StepBandH);
+            StepHead = HlUi.Label(c, "", 18, Cyan, new Vector2(0, top - 26), new Vector2(w, 24), TextAnchor.MiddleLeft, true);
+            StepName = Fit(HlUi.Label(c, "", 42, Cream, new Vector2(0, top - 66), new Vector2(w, 52), TextAnchor.MiddleLeft, true), 26);
+            float y = top - StepBandH - 4;
+            StepJobHead = SectionHead(c, "THE JOB", new Vector2(0, y - 22), w);
+            StepJob = Fit(HlUi.Label(c, "", 21, Ink, new Vector2(0, y - 84), new Vector2(w, 100), TextAnchor.UpperLeft), 14);
+            StepWaitsHead = SectionHead(c, "WHAT WAITS", new Vector2(0, y - 150), w);
+            StepWaits = Fit(HlUi.Label(c, "", 19, InkSoft, new Vector2(0, y - 206), new Vector2(w, 88), TextAnchor.UpperLeft), 13);
+            Holo = StepHolo.Build(c, new Vector2(0, y - 380));
+            StepNote = Fit(HlUi.Label(c, "", 17, Magenta, new Vector2(0, -top + 222), new Vector2(w, 44), TextAnchor.UpperLeft), 13);
+            StepMsg = Fit(HlUi.Label(c, "", 17, Ink, new Vector2(0, -top + 180), new Vector2(w, 30), TextAnchor.MiddleCenter), 13);
+            LeaveButton = HlUi.Button(c, "LEAVE OP", new Vector2(0, -top + 140), new Vector2(410, 34), HlUi.Dark, () => PressLeave(), 15, false);   // kr0 desk 4815dd1a: no SAVE CODE here
+            DeployButton = HlUi.Button(c, "DEPLOY", new Vector2(0, -top + 68), new Vector2(410, 96), Pink, () => PressDeploy(), 38);
             deployText = DeployButton.GetComponentInChildren<Text>();
             { var cs = DeployButton.colors; cs.disabledColor = new Color(0.9f, 0.9f, 0.9f, 1f); DeployButton.colors = cs; }
             deployLock = Lock(DeployButton.transform, new Vector2(-178, 0));
@@ -446,7 +508,7 @@ namespace Hardlight.Runtime.Ui
         public void Refresh()
         {
             Sync();
-            if (!Following && state.District != Garage && (Ops.Get(state.District) == null || (state.State(state.District) == DistrictState.Locked && !(Progress != null && Progress.InOp && Progress.Op == state.District))))
+            if (!Following && state.District != Garage && (Ops.Get(state.District) == null || Opening || (state.Phase != MapPhase.Orbit && state.State(state.District) == DistrictState.Locked && !(Progress != null && Progress.InOp && Progress.Op == state.District))))
             { state.District = CityMapState.DefaultDistrict(Progress, Opening); state.Seq++; if (state.Phase != MapPhase.Orbit) { state.Phase = MapPhase.Orbit; world.ShowOrbit(true); } }   // a guest shows the host's pick (slice D)
             var p = Progress;
             BankText.text = game != null && game.Campaign != null ? $"BANK {game.Campaign.Save.Bank}" : "BANK 0";
@@ -483,8 +545,9 @@ namespace Hardlight.Runtime.Ui
             bool garage = id == Garage; ShowOpRows(!garage);
             if (garage)
             {
-                Head.text = "ALWAYS OPEN · THE UNDERCITY, UNDER THE VIADUCTS";
-                Title.text = GarageName; Sub.text = "SPOOKY J · DZ33 · DAO";
+                Head.text = "ALWAYS OPEN · THE KREW'S HOME BASE";   // kr0 report 99907a29: no "under the viaducts"
+                Title.text = GarageName; Sub.text = "SPOOKY J · DZ33 · DAO"; Sub.color = Pink; StateBar.color = Pink;
+                JobHead.text = "IN THE GARAGE";
                 ObjectiveText.text = Opening ? "Get in your mech. Spooky J has spare frames, and Dz33 will calibrate your Netsight." : "Refit with Spooky J, set your Netsight powers with Dz33, see Dao.";
                 Note.text = Opening ? "Every district opens once you have a mech and a calibrated Netsight." : "";
             }
@@ -492,17 +555,19 @@ namespace Hardlight.Runtime.Ui
             {
                 var op = Ops.Get(id);
                 bool next = state.State(id) == DistrictState.Open && !NodeSoon(p, id);
-                Head.text = $"{(next ? "NEXT" : "OP " + id)} · {OpFlow.Name(op.District).ToUpperInvariant()} · {op.Route.Length} STEPS";
+                Head.text = $"{(next ? "NEXT" : "OP " + id)} · {op.Route.Length} STEPS";   // the name is the title under it
                 Title.text = OpFlow.OpName(id).ToUpperInvariant();
-                bool inOp = p != null && p.InOp && p.Op == id;
+                bool inOp = p != null && p.InOp && p.Op == id, locked = Opening || state.State(id) == DistrictState.Locked;
                 Sub.text = inOp ? $"{SubLine(p, id).Split('\n')[1]} · {UplinkWord(p, id)}"   // resuming: IN PROGRESS · STEP n OF m
-                    : $"{(Opening ? "LOCKED" : NodeWord(p, id))} · {UplinkWord(p, id)} · {Tags[id].ToUpperInvariant()}";
+                    : $"{(Opening ? "LOCKED" : NodeWord(p, id))} · {UplinkWord(p, id)}";   // kr0 report 99907a29: no district tag line
+                Sub.color = StateBar.color = inOp ? Amber : SubColour(MarkerColour(id, p));
+                JobHead.text = "THE JOB";
                 ObjectiveText.text = Objectives[id];
-                GuardLine.text = $"AT THE UPLINK: {GuardName(op.Boss)}";
+                GuardLine.text = "AT THE UPLINK";
                 FillStrip(id, p);
                 GivesHead.text = "WHAT IT GIVES · " + Gives[id][0];
                 GivesBody.text = Gives[id][1];
-                Note.text = NoteFor(game != null ? game.Campaign : null, id);
+                Note.text = locked && !Opening ? LockedLine(id) : NoteFor(game != null ? game.Campaign : null, id);   // kr0 report 29ed79b3: a locked card says what opens it
             }
             { bool leave = !garage && p != null && p.InOp && p.Op == id; OrbitLeaveButton.gameObject.SetActive(leave); if (leave) HlUi.SetText(OrbitLeaveButton, $"LEAVE OP {id}"); }
             HlUi.SetText(StartButton, state.OrbitLabel(id));
@@ -513,13 +578,22 @@ namespace Hardlight.Runtime.Ui
             startLock.gameObject.SetActive(!on);
         }
 
-        void ShowOpRows(bool on) { GuardLine.gameObject.SetActive(on); GivesHead.gameObject.SetActive(on); GivesBody.gameObject.SetActive(on); StripRoot.gameObject.SetActive(on); BossPortrait.transform.parent.gameObject.SetActive(on); BossCaption.gameObject.SetActive(on); }
+        void ShowOpRows(bool on) { GuardLine.gameObject.SetActive(on); RouteHead.gameObject.SetActive(on); GivesHead.gameObject.SetActive(on); GivesBody.gameObject.SetActive(on); StripRoot.gameObject.SetActive(on); BossPortrait.transform.parent.gameObject.SetActive(on); BossCaption.gameObject.SetActive(on); }
+
+        // The state line's colour on the ink band: the marker's, with the State's red lifted so it reads on ink.
+        static Color SubColour(Color marker) => marker == StateRed ? Hardlight.InkKit.Ink.Hex("ff6a5c") : marker;
+        /// A locked district's small print: the district whose Uplink opens it (story order, kr0 report 29ed79b3).
+        public static string LockedLine(int id)
+        {
+            var before = Ops.Get(id - 1);
+            return before == null ? "Locked." : $"Opens when the {OpFlow.Name(before.District)}'s Uplink is taken.";
+        }
 
         /// The op's route as icons, Liberate > ? > Uplink, each lit by its mark (done pink, next amber, ahead cream), and the guard's portrait.
         void FillStrip(int id, OpProgress p)
         {
             var op = Ops.Get(id); if (op == null) { stripCount = 0; return; }
-            var rows = state.Rows(id); stripCount = Mathf.Min(rows.Length, MaxStrip);
+            var rows = state.Rows(id); stripCount = Mathf.Min(rows.Length, MaxStrip); LayStrip(stripCount);
             for (int i = 0; i < MaxStrip; i++)
             {
                 bool on = i < stripCount;
@@ -533,16 +607,19 @@ namespace Hardlight.Runtime.Ui
                 stripCaps[i].text = StepIcons.Caption(r.Kind);
             }
             var tex = StepIcons.Portrait(op.Boss);
-            BossPortrait.texture = tex; BossPortrait.transform.parent.gameObject.SetActive(tex != null); BossCaption.gameObject.SetActive(tex != null);
-            BossCaption.text = tex != null ? GuardName(op.Boss).ToUpperInvariant() : "";
+            BossPortrait.texture = tex; BossPortrait.transform.parent.gameObject.SetActive(tex != null);
+            var guard = GuardName(op.Boss); BossCaption.text = char.ToUpperInvariant(guard[0]) + guard.Substring(1);   // the name shows with or without a portrait
+            BossCaption.rectTransform.anchoredPosition = new Vector2(tex != null ? ColX[2] + 48 : ColX[2], BossCaption.rectTransform.anchoredPosition.y);
+            BossCaption.rectTransform.sizeDelta = new Vector2(tex != null ? ColW[2] - 100 : ColW[2], 80);
         }
 
         void FillDistrict(OpProgress p)
         {
             int id = state.District; var op = Ops.Get(id); if (op == null) return;
             DistrictTitle.text = OpFlow.Name(op.District).ToUpperInvariant();
-            DistrictTag.text = Tags[id].ToUpperInvariant();
             bool inOp = p != null && p.InOp && p.Op == id;
+            DistrictTag.text = inOp ? $"OP {id} · {SubLine(p, id).Split('\n')[1]} · {UplinkWord(p, id)}" : $"OP {id} · {NodeWord(p, id)} · {UplinkWord(p, id)} · {op.Route.Length} STEPS";   // kr0 report 99907a29: no tag line
+            DistrictTag.color = inOp ? Amber : SubColour(MarkerColour(id, p));
             if (Shared) inOp = inOp && !Following && state.RoomOp == id;   // fix pass M2: a guest's own op is not the room's; no LEAVE OP or SAVE CODE on its shared map
             LeaveButton.gameObject.SetActive(inOp); if (inOp) HlUi.SetText(LeaveButton, LeaveLabel(id));
             InsertionLit = !(p != null && p.InOp && p.Op == id);   // the op has not started: the way in glows (kr0 desk 4815dd1a)

@@ -338,7 +338,8 @@ namespace Hardlight.Runtime.Feel
             for (int i = 0; i < camViews.Count; i++) { Kill(camViews[i].Lens); Kill(camViews[i].ConeMat); }
             for (int i = 0; i < libCamViews.Count; i++) { Kill(libCamViews[i].Lens); Kill(libCamViews[i].ConeMat); }
             libCamViews.Clear();
-            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && !raid.FlOn && VaultFeel.WaitForNudge(raid.Spec.Alert, UplinkStageFeel.WaveFree(raid));   // First Light's hunt names its vault as the pilot nears it (kr0 2026-12-02), not after wave 1 tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;
+            doors.Clear(); camViews.Clear(); nudge.Clear(); beats.Clear(raid); beats.WaitForNudge = raid != null && !raid.FlOn && VaultFeel.WaitForNudge(raid.Spec.Alert, UplinkStageFeel.WaveFree(raid));   // First Light's hunt names its vault as the pilot nears it (kr0 2026-12-02), not after wave 1
+            tabPending = false; counterAge = -1f; lullSeen = false; sealCalled = false; SealWarned = false;   // (these sat inside the comment above since c96e3bc5: no reset between raids)
             squadCallT = -1f; lastHold = -1;
             ClearHud();
             var map = Map; if (map != null) map.ClearPulse();

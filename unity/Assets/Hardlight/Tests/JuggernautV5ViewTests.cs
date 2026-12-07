@@ -102,6 +102,171 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, v.ShieldMount.lossyScale.x, 0.05f, "a mount in metres");
         }
 
+        // ---- the arm shield (kr0 report a418c332, kr0 2026-12-06 "make it look good"): JuggernautV5Shield on the guard forearm
+
+        internal static void Set(BossView b, Enemy e) => b.GetComponent<EnemyView>().Capture(e);
+        internal static JuggernautV5Shield Shield(BossView b) { Assume.That(b.V5Shield, Is.Not.Null, "the build has the Block clip"); return b.V5Shield; }
+        internal static void Block(Enemy e, bool guard, float t, bool ricochet = false) { e.State = EState.Block; e.Guard = guard; e.T = t; e.Ricochet = ricochet; e.Vz = 0f; }
+        // the open staves' spread across the boss's front (metres, between the outer staves' centres)
+        static float Spread(BossView b, JuggernautV5Shield s) => Mathf.Abs(b.transform.InverseTransformPoint(s.Stave(0).position).x - b.transform.InverseTransformPoint(s.Stave(JuggernautV5Shield.Staves - 1).position).x);
+
+        [Test]
+        public void TheArmShield_IsFolded_WhenNotBlocking()
+        {
+            var e = Boss(); e.Vz = 6f; var b = MakeBoss(e); Run(b, 40); var s = Shield(b);
+            Assert.AreEqual(0f, s.Deploy, "folded while it walks");
+            Assert.Less(Spread(b, s), 1f, "the staves stacked on the rail");
+            for (int i = 0; i < JuggernautV5Shield.Staves; i++)
+                Assert.Less(Vector3.Distance(s.Stave(i).position, s.Rail.position), 3.5f, "stave " + i + " lies on the rail");
+            Assert.IsFalse(s.RicochetShown);
+        }
+
+        [Test]
+        public void TheArmShield_OpensOverTheTell_CentreFirst()
+        {
+            var e = Boss(); var b = MakeBoss(e); var s = Shield(b);
+            Block(e, false, HlRoster.BlockTell * 0.62f); Set(b, e); Run(b, 1);
+            Assert.AreEqual(0.38f, s.Deploy, 1e-3f, "the deploy follows the sim's tell timer");
+            Assume.That(JuggernautV5Shield.StaveStart(0), Is.GreaterThan(0.38f), "the outer pair's beat is later than this point");
+            var root = b.transform;
+            float inner = Mathf.Abs(root.InverseTransformPoint(s.Stave(1).position).x - root.InverseTransformPoint(s.Stave(2).position).x);
+            float outer = Mathf.Abs(root.InverseTransformPoint(s.Stave(0).position).x - root.InverseTransformPoint(s.Stave(2).position).x);
+            Assert.Greater(inner, 0.5f * JuggernautV5Shield.Pitch, "the inner pair is sliding out");
+            Assert.Less(outer, 2f * JuggernautV5Shield.Pitch * 0.5f, "the outer pair waits its beat");
+            Block(e, false, HlRoster.BlockTell * 0.05f); Set(b, e); Run(b, 1);
+            Assert.Greater(s.Deploy, 0.9f, "nearly open as the tell ends");
+        }
+
+        [Test]
+        public void TheArmShield_StandsOpen_InFrontOfTheBoss_DuringTheHold()
+        {
+            var e = Boss(); var b = MakeBoss(e); var s = Shield(b);
+            Block(e, true, HlRoster.BlockHold * 0.5f); Set(b, e); Run(b, 30);
+            Assert.AreEqual(1f, s.Deploy);
+            Assert.Greater(Spread(b, s), 5.5f, "a wall across the front (about 6.4 m between the outer staves' middles)");
+            Assert.Greater(Vector3.Dot(s.Carriage.forward, b.transform.forward), Mathf.Cos((JuggernautV5Shield.Angle + 8f) * Mathf.Deg2Rad), "it faces the way the boss faces (turned Angle across the body)");
+            var wall = b.transform.InverseTransformPoint(s.Carriage.position); var chest = b.transform.InverseTransformPoint(b.V5View.FrontLens.position);
+            Assert.Greater(wall.z, chest.z + 3f, "ahead of the chest");
+            Assert.That(wall.y, Is.InRange(0.5f * e.H, 0.85f * e.H), "at chest and head height");
+        }
+
+        [Test]
+        public void TheArmShield_ClearsTheBody_ThroughTheHold()
+        {
+            var e = Boss(); var b = MakeBoss(e); var s = Shield(b); var v = b.V5View; var baked = new Mesh();
+            try
+            {
+                foreach (float share in new[] { 0.99f, 0.6f, 0.3f, 0.01f })
+                {
+                    Block(e, true, HlRoster.BlockHold * share); Set(b, e); Run(b, 20);
+                    v.Skin.BakeMesh(baked, false);   // unscaled: the skin sits under the scaled holder, so its position and rotation place the vertices in metres
+                    var m = Matrix4x4.TRS(v.Skin.transform.position, v.Skin.transform.rotation, Vector3.one); var verts = baked.vertices; int inside = 0;
+                    for (int i = 0; i < JuggernautV5Shield.Staves; i++)
+                    {
+                        var st = s.Stave(i); var half = new Vector3(JuggernautV5Shield.StaveW, JuggernautV5Shield.StaveH, JuggernautV5Shield.StaveT) * 0.5f;
+                        foreach (var p in verts)
+                        {
+                            var q = st.InverseTransformPoint(m.MultiplyPoint3x4(p));
+                            if (Mathf.Abs(q.x) < half.x && Mathf.Abs(q.y) < half.y && Mathf.Abs(q.z) < half.z + 0.15f) inside++;
+                        }
+                    }
+                    Assert.AreEqual(0, inside, $"no body vertex inside a stave at {share:P0} of the hold");
+                }
+            }
+            finally { Object.DestroyImmediate(baked); }
+        }
+
+        [Test]
+        public void TheArmShield_GlowsRed_OnlyOnARicochetBlock()
+        {
+            var e = Boss(); var b = MakeBoss(e); var s = Shield(b);
+            Block(e, true, 1f); Set(b, e); Run(b, 10);
+            Assert.IsFalse(s.RicochetShown, "a plain block"); Assert.AreEqual(0f, s.FaceGlowNow);
+            Block(e, true, 1f, ricochet: true); Set(b, e); Run(b, 10);
+            Assert.IsTrue(s.RicochetShown, "a ricochet block"); Assert.Greater(s.FaceGlowNow, 0f);
+        }
+
+        [Test]
+        public void TheArmShield_RicochetPulse_IsSteadyUnderReducedEffects()
+        {
+            var e = Boss(); var b = MakeBoss(e); var s = Shield(b); bool was = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            try
+            {
+                Block(e, true, 1f, ricochet: true);
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = false; s.Animate(e, 1f / 60f, 1f); float full = s.FaceGlowNow;
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = true; s.Animate(e, 1f / 60f, 1f); float reduced = s.FaceGlowNow;
+                Assert.Greater(full, BossView.V5RicochetFace, "a bolt pulses the face");
+                Assert.AreEqual(BossView.V5RicochetFace, reduced, 1e-4f, "reduced effects: a steady glow, no flash");
+            }
+            finally { Hardlight.Runtime.Feel.FeelSettings.Reduced = was; }
+        }
+
+        [Test]
+        public void TheArmShield_FoldsBack_FastAfterTheDrop()
+        {
+            var e = Boss(); var b = MakeBoss(e); var s = Shield(b);
+            Block(e, true, 0.1f); Set(b, e); Run(b, 10); Assert.AreEqual(1f, s.Deploy);
+            e.State = EState.Hunt; e.Guard = false; e.T = 0f; e.Weak = HlRoster.CoreTime; Set(b, e);
+            Run(b, 3); Assert.That(s.Deploy, Is.InRange(0.01f, 0.99f), "it folds over a few frames, not in one");
+            Run(b, Mathf.CeilToInt(JuggernautV5Shield.FoldTime * 60f)); Assert.AreEqual(0f, s.Deploy, "folded inside FoldTime, while the core is open");
+            Assert.Less(Spread(b, s), 1f, "the staves are back on the rail");
+        }
+
+        [Test]
+        public void TheArmShield_RidesTheForearm()
+        {
+            var e = Boss(); e.Vz = 6f; var b = MakeBoss(e); var s = Shield(b); var arm = b.V5View.ShieldArm;
+            Assert.IsTrue(s.Root.IsChildOf(arm), "under the guard forearm's part bone");
+            Run(b, 10); var a = arm.InverseTransformPoint(s.Rail.position); var w0 = s.Rail.position;
+            Run(b, 20, 0.5f); var c = arm.InverseTransformPoint(s.Rail.position);
+            Assert.Less(Vector3.Distance(a, c), 1e-3f, "fixed on the forearm");
+            Assert.Greater(Vector3.Distance(w0, s.Rail.position), 0.2f, "and swinging with it as it walks");
+        }
+
+        [Test]
+        public void TheWeakPointLabel_FollowsTheLensTheCameraSees()   // kr0 report d748db60
+        {
+            var b = MakeBoss(Boss()); var v = b.V5View; var cam = new GameObject("cam").AddComponent<Camera>();
+            try
+            {
+                cam.transform.position = b.transform.position + b.transform.forward * 30f + Vector3.up * 10f;
+                Assert.AreEqual(v.FrontLens, b.V5LensFacing(cam), "from in front: the chest lens");
+                cam.transform.position = b.transform.position - b.transform.forward * 30f + Vector3.up * 10f;
+                Assert.AreEqual(v.Skull, b.V5LensFacing(cam), "from behind: the back skull");
+            }
+            finally { Object.DestroyImmediate(cam.gameObject); }
+        }
+
+        [Test]
+        public void TheOpenWeakPoint_ShowsItsRings_AndAnswersEachHit()   // kr0 report d748db60: "the weakpoint juice isn't showing"
+        {
+            var e = Boss(); var b = MakeBoss(e); var fx = b.V5WeakFx; Assert.IsNotNull(fx); bool was = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            try
+            {
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = false;
+                Run(b, 5); Assert.IsFalse(fx.IrisShown, "shut: no ring");
+                e.Weak = HlRoster.CoreTime; Set(b, e); Run(b, 20);
+                Assert.AreEqual(1, fx.Opens, "the window opening is seen once"); Assert.IsTrue(fx.IrisShown, "the weak-point yellow ring is up");
+                float shut = b.V5View.Skull.lossyScale.x;
+                e.Hp -= 20f; Set(b, e); Run(b, 1);
+                Assert.AreEqual(1, fx.Hits, "a hit on the open weak point"); Assert.Greater(fx.Kick, 0f, "kicks the lens");
+                Assert.Greater(b.V5View.Skull.lossyScale.x, shut, "the lens swells on the hit");
+                Run(b, 20); Assert.AreEqual(0f, fx.Kick, 1e-4f, "and settles");
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = true; e.Hp -= 20f; Set(b, e); Run(b, 1);
+                Assert.AreEqual(0f, fx.Kick, "reduced effects: no kick");
+                e.Weak = 0f; Set(b, e); Run(b, 40); Assert.IsFalse(fx.IrisShown, "the ring goes when the window shuts");
+            }
+            finally { Hardlight.Runtime.Feel.FeelSettings.Reduced = was; }
+        }
+
+        [Test]
+        public void TheWeakPointLabel_PopsIn()   // kr0 report d748db60: a small pop as the window opens
+        {
+            Assert.AreEqual(0.4f, HlHud.WeakPopScale(0f), 1e-4f);
+            Assert.Greater(HlHud.WeakPopScale(0.66f), 1.1f, "past full size");
+            Assert.AreEqual(1f, HlHud.WeakPopScale(1f), 1e-4f, "and settles");
+        }
+
         [Test]
         public void TheClips_MoveTheBones()
         {

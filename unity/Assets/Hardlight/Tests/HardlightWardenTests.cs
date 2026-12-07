@@ -12,6 +12,10 @@ namespace Hardlight.Tests
     // timers it is not about (Quiet) so one rule shows at a time.
     public class HardlightWardenTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         const int Hz = BossStage.Hz;
         const float Dt = 1f / Hz;
         static readonly RulesProfile Switch = RulesProfile.WardenUplink;

@@ -12,6 +12,10 @@ namespace Hardlight.Tests
     // and nothing in an Uplink raid waits on a wave that never clears. Views only; one rule per test.
     public class HardlightResponseFeelTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static HlEvent Ev(HlEv t, int a = 0, int b = 0, float v = 0) => new HlEvent { Type = t, A = a, B = b, V = v };
         static HlEvent Resp(int roster, int relay, float delay = 1.75f) => Ev(HlEv.SpliceResponse, roster, relay, delay);
 
@@ -64,7 +68,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheBark_ComesFromASplicesResponse_OncePerBeat()
         {
-            var p = new CommsPicker { LocalIdx = 0 };
+            var p = new CommsPicker { LocalIdx = 0 }.FreshDevice();
             Assert.AreEqual(CommsBeat.None, p.Note(Resp(1, -1, 0f)), "the drop's roster");
             Assert.AreEqual(CommsBeat.ResponseFirst, p.Note(Resp(2, 0)));
             Assert.AreEqual(CommsBeat.ResponseSecond, p.Note(Resp(3, 1)));

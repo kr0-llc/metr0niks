@@ -190,6 +190,7 @@ namespace Hardlight.Runtime.Ui
                 case ExtractPhase.Charge:
                     if (r.ChargedHold) return null;
                     return r.InsideCount() == 0 ? GetIn : HoldZone;
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractHud.ExtractingText(r) : ExtractHud.ExtractHoldText;   // GDD-D265: the quiet Uplink ending
                 default:
                     if (r.RelaysShown) return Splice;
                     return r.Wave <= 0 ? GetReady : ClearWave;   // the old counted waves (no splice responses): no counter, the line only
@@ -229,6 +230,8 @@ namespace Hardlight.Runtime.Ui
                 o.Cams = r.Liberated ? -1 : CamsLeft(r);
                 return o;
             }
+            if (r.Phase == ExtractPhase.Secure) { o.Kind = ReadoutKind.Bar; o.Part = r.ExtractHoldFill; o.Pink = true; return o; }   // GDD-D265: the extract hold, then full through the countdown
+            if (r.QuietEnd && r.Phase == ExtractPhase.Boss) return o;   // GDD-D265: no charge in an Uplink raid
             if (r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge)
             {
                 o.Kind = ReadoutKind.Bar; o.Part = Mathf.Clamp01(r.Charge); o.Paused = r.Charging && !r.ChargedHold && r.InsideCount() == 0;

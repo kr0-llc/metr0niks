@@ -58,10 +58,21 @@ namespace Hardlight.Runtime.Ui
             : $"1 in {Stops.PlansOneIn} carry a yellow weak point: hits on it do x{Stops.PlansDamage:0.#}.";
         public static string PlansCard(int unit, int price, int now) => PlansTitle(unit, price) + "\n" + PlansLine(unit) + "\n" + Red(PlansWarning(now));
         /// <summary>The line over the cards while a deal is selected (the first press): what it costs and how to confirm or back out.</summary>
-        public static string PayLine(string what, int price) => $"PAY {price} SCRAP FOR {what.ToUpperInvariant()}? Press it again. Esc cancels.";
+        public static string PayLine(string what, int price) => $"PAY {price} SCRAP FOR {what.ToUpperInvariant()}? Pick it again to pay.";   // 77e888aa: no key names in the words
         /// <summary>The second press's line: the price and how to confirm, then the card's Crackdown line again (State red for Stolen plans).</summary>
         public static string ConfirmLine(string what, int price, string warning, bool red) => PayLine(what, price) + "\n" + (red ? Red(warning) : $"<b>{warning}</b>");
         public const string DealDone = "The officer is gone. The rain isn't.";   // LORE-WRITER
+
+        /// <summary>77e888aa (GDD-D153 (5)): the Repair card at a Chapel (free) or the Night Bazaar (the stall's rate). Its brief is the price and the
+        /// armour now; the hover detail says how it mends (and, when the bank is short, that it repairs what the bank pays for).</summary>
+        public static string RepairCard(int now, int max, int want, int price, bool bazaar, int perScrap, bool bankShort)
+        {
+            string cost = want <= 0 ? "FULL" : bazaar ? price + " scrap" : "FREE";
+            string head = $"<size=24><b>REPAIR TO FULL</b></size>   <b>{cost}</b>\nArmour {now} / {max}.";
+            if (want <= 0) return head + "\nArmour is full: nothing to mend.";
+            if (!bazaar) return head + "\nThe Chapel mends you to full, free.";
+            return head + "\n" + (bankShort ? "Your bank pays for part of it: repair takes what it can." : $"The stall mends {perScrap} armour a scrap.");
+        }
 
         // GDD-D224, GDD-D222: the stall is not Dao's (Dao does not sell); the screen names it the Night Bazaar stall. LORE-WRITER may reword.
         public const string BazaarPrompt = "A Night Bazaar stall under the El. One weapon on the rack, a quarter under the garage price, and a Relink spike under the counter.\nWhat you buy is yours now. Or walk on.";   // GDD-D241 (75%) with GDD-D240 (the Relink spike)
@@ -69,7 +80,7 @@ namespace Hardlight.Runtime.Ui
         public const string StallEmpty = "The stall has nothing you lack. Repair's still open.";   // GF-9: every weapon owned
         /// GDD-D240: the Relink spike's card (LORE-D9: a fixer's chip that forces one cold reboot through the kill-code, then burns out). LORE-WRITER may reword.
         public static string RelinkCard(int price, bool carried) =>
-            $"<size=24><b>RELINK SPIKE</b></size>   <b>{(carried ? "CARRIED" : price + " scrap")}</b>\nOnce, solo: when you go down, reboot 1.5 s and stand up with half armour. Burns out when it fires. One carried.";
+            $"<size=24><b>RELINK SPIKE</b></size>   <b>{(carried ? "CARRIED" : price + " scrap")}</b>\nOnce, solo: when you go down, stand up with half armour.\nA 1.5 s reboot where you fell. Burns out when it fires. One carried.";   // 77e888aa: the second line is the card's brief, the third its hover detail
         /// One stall card (GDD-D224: weapons only): the weapon's name, its price (or SOLD), and what it does once fitted. fitted: the pilot's fitted
         /// parts (CampaignSave.Fitted), so the card names its slot and the part it replaces (GF-4); null leaves that out.
         /// GDD-D241: garage, the garage's price, is shown struck through after the stall's price with the discount ("-25%"); 0 leaves it out.
@@ -154,20 +165,37 @@ namespace Hardlight.Runtime.Ui
     // type titles it and picks its art and its choice cards: a Chapel's vows and repair, the Defector's two deals (slice 2), the Night
     // Bazaar's goods and repair (slice 3). Continue moves on to the next step (leaving a Defector or a Bazaar walks on), Quit here saves and
     // goes to the title (the op resumes at this stop). Implementer's plain view; the juicer polishes it.
+    // kr0 report 77e888aa (2026-12-07: "noisy ... keep it simple like slay the spire. use on hover. have less buttons. make it useable."): no side
+    // panel; over the art sit the stop's name, one flavour line, and its choices as big cards in one row (an emblem, the name and price, one line
+    // of effect), Repair the last card where the stop repairs. Hover or focus raises a card and opens its full detail; a click picks it. The op
+    // and step are a small corner tag, the bank a small status line; under the row only a small WALK ON (while a vow waits), the pink CONTINUE
+    // and a small SAVE & QUIT, both shown once the vow is answered.
     public sealed class SafehouseScreen : MonoBehaviour
     {
         HlGame game; string msg = "";
         public Text Title { get; private set; }
+        /// <summary>The corner tag: OP n · NAME · STEP a OF b, and the armour under it.</summary>
         public Text Sub { get; private set; }
         public Text RouteText { get; private set; }
+        /// <summary>The status line (top right): progress saved, and the bank.</summary>
         public Text Info { get; private set; }
         public Text Note { get; private set; }
         public Text Msg { get; private set; }
+        /// <summary>The Repair card (the Chapel and the Night Bazaar), the last card of the row.</summary>
         public Button Repair { get; private set; }
         public Button Continue { get; private set; }
         public Button Quit { get; private set; }
-        public GameObject Default => Continue.gameObject;
-        HlUi.Bar armour;
+        /// <summary>The focus a pad or the keyboard lands on: CONTINUE once it shows, else the first live card, else WALK ON.</summary>
+        public GameObject Default
+        {
+            get
+            {
+                if (Continue.gameObject.activeInHierarchy) return Continue.gameObject;
+                foreach (var b in Cards) if (b.gameObject.activeInHierarchy && b.interactable) return b.gameObject;
+                if (Repair.gameObject.activeInHierarchy && Repair.interactable) return Repair.gameObject;
+                return WalkOn.gameObject.activeInHierarchy ? WalkOn.gameObject : Continue.gameObject;
+            }
+        }
         static readonly Color PanelBack = PInk.Hex("f4ecdc");
 
         public static SafehouseScreen Create(HlGame g)
@@ -183,74 +211,120 @@ namespace Hardlight.Runtime.Ui
         public Text VowsLine { get; private set; }
         public Text CoopLine { get; private set; }
         public Button[] Cards { get; private set; }
-        /// <summary>GDD-D233 (4): each card's vow face (lore and icon stat rows), shown only while the card holds a vow.</summary>
+        /// <summary>GDD-D233 (4): each card's vow face (name, lore and icon stat rows), shown only while the card holds a vow.</summary>
         public VowCardFace[] Faces { get; private set; }
         public Button WalkOn { get; private set; }
         public Image Art { get; private set; }
         VowDef[] shown = new VowDef[0];
-        readonly System.Collections.Generic.List<(RectTransform rt, Vector2 home)> lower = new System.Collections.Generic.List<(RectTransform, Vector2)>();
-        public const float CollapseBy = 300f;   // once the vow is answered the three cards are gone: the lower block rises by this much
         readonly System.Collections.Generic.List<(RectTransform rt, float phase, float amp, float lean)> blades = new System.Collections.Generic.List<(RectTransform, float, float, float)>();
         static readonly Color Gunmetal = PInk.Hex("1b2128"), Bone = PInk.Hex("e8e0cc"), BoneShade = PInk.Hex("b9b09a"), Sodium = PInk.Hex("ffb347");
-        const float PanelX = 450f;
+        static readonly Color StateRed = PInk.Hex(StopText.WarnHex);
+
+        // ---- the row of cards (77e888aa): every card is CardW x CardH, CardGap apart, centred on the screen at CardRowY. A hovered or focused
+        // card rises by CardLift and grows to CardGrow (its bottom edge stays put, so the pointer never slips off it).
+        public const float CardW = 330f, CardH = 380f, CardGap = 30f, CardRowY = -40f, CardLift = 10f, CardGrow = 1.06f;
+        public const float EmblemY = 124f, EmblemSize = 92f, LabelTop = 66f, LabelH = 240f;
+        /// <summary>The slot of the Repair card in the hover and text arrays (after the three choice cards).</summary>
+        public const int RepairSlot = 3;
+        /// <summary>The x of card i when n cards show: the row is centred on the screen.</summary>
+        public static float CardXFor(int i, int n) => (i - (System.Math.Max(1, n) - 1) * 0.5f) * (CardW + CardGap);
+
+        Button[] row;   // the three choice cards and Repair (RepairSlot)
+        readonly Image[] chips = new Image[RepairSlot + 1], icons = new Image[RepairSlot + 1];
+        readonly Text[] marks = new Text[RepairSlot + 1];
+        readonly Vector2[] home = new Vector2[RepairSlot + 1];
 
         void Build()
         {
             var root = HlUi.Node(transform, "Safehouse");
-            BuildArt(root);   // the chapel fills the screen; a light shade keeps it calm behind the panel
-            HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.18f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
-            var p = HlUi.Img(root, "Panel", HlUi.Panel, PanelBack, new Vector2(PanelX, 0), new Vector2(780, 1040), new Vector2(0.5f, 0.5f)).rectTransform;
+            BuildArt(root);   // the stop's art fills the screen; a shade keeps the words readable over it
+            HlUi.Img(root, "Dim", null, new Color(0.02f, 0.03f, 0.06f, 0.4f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
+            var p = HlUi.Img(root, "Panel", null, new Color(0f, 0f, 0f, 0f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f)).rectTransform;   // a clear layer: the intro fades it as one
             panel = p; panelHome = p.anchoredPosition;
             panelGroup = p.gameObject.AddComponent<CanvasGroup>();
             veil = HlUi.Img(root, "Veil", null, new Color(0.02f, 0.02f, 0.04f, 0f), Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
             Stretch(veil.rectTransform); veil.raycastTarget = false; veil.transform.SetSiblingIndex(p.GetSiblingIndex()); veil.gameObject.SetActive(false);
-            Title = HlUi.Label(p, "SAFEHOUSE", 60, HlUi.Ink0, new Vector2(0, 470), new Vector2(700, 70), TextAnchor.MiddleCenter, true);
-            Sub = HlUi.Label(p, "", 24, HlUi.Ink0, new Vector2(0, 418), new Vector2(700, 36), TextAnchor.MiddleCenter);
-            RouteText = HlUi.Label(p, "", 20, PInk.Hex("6a5a8a"), new Vector2(0, 372), new Vector2(720, 50), TextAnchor.MiddleCenter);
-            RouteText.gameObject.SetActive(false);   // kr0 77e888aa (2026-12-02): less text; the title and the STEP n OF m line already say where this is (the text is still set)
-            Prompt = HlUi.Label(p, VowText.Prompt, 22, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
-            VowsLine = HlUi.Label(p, "", 20, HlUi.Ink0, new Vector2(0, 300), new Vector2(700, 60), TextAnchor.MiddleCenter);
-            Cards = new Button[3];
-            for (int i = 0; i < 3; i++) { int at = i; Cards[i] = HlUi.Button(p, "Vow " + (i + 1), new Vector2(0, CardYFor(i, 3)), new Vector2(700, 100), HlUi.Paper, () => DoTake(at), 20, false); }
-            Faces = new VowCardFace[3];
-            for (int i = 0; i < 3; i++) { Faces[i] = VowCardFace.Wide((RectTransform)Cards[i].transform); Faces[i].SetActive(false); Faces[i].Collapsed = true; AddHover(Cards[i].gameObject, i); }   // 77e888aa: a card shows its name; the details open on hover or focus   // GDD-D233 (4): built after the label, so HlUi.SetText still finds the label first
-            WalkOn = Link(p, VowText.WalkOn, new Vector2(0, -82), () => DoWalkOn());   // 77e888aa: a small text link, not a button
-            Info = HlUi.Label(p, StopFeel.SavedWords, 22, HlUi.Ink0, new Vector2(0, -120), new Vector2(StopFeel.InfoW, 32), TextAnchor.MiddleCenter);
-            armour = HlUi.MakeBar(p, "ARMOUR", new Vector2(0, -165), 620);
-            Note = HlUi.Label(p, "", 22, HlUi.Ink0, new Vector2(0, -207), new Vector2(700, 36), TextAnchor.MiddleCenter);
-            Repair = Link(p, "REPAIR", new Vector2(0, -252), () => DoRepair());   // 77e888aa (kr0 2026-12-02): Repair is a small text link; CONTINUE is the one button
-            Msg = HlUi.Label(p, "", 22, PInk.Pink, new Vector2(0, -306), new Vector2(700, 34), TextAnchor.MiddleCenter);
-            CoopLine = HlUi.Label(p, VowText.CoopSleeps, 18, PInk.Hex("6a5a8a"), new Vector2(0, -336), new Vector2(700, 26), TextAnchor.MiddleCenter);
-            Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -388), new Vector2(560, 84), PInk.Pink, () => DoContinue(), 40);
-            Quit = Link(p, "SAVE & QUIT", new Vector2(0, -462), () => DoQuit());   // kr0 2026-11-30: Esc abandons, the title then reads CONTINUE: <next step>; 77e888aa: a text link under CONTINUE
+            Sub = HlUi.Label(p, "", 20, HlUi.Paper, new Vector2(-700, 492), new Vector2(480, 60), TextAnchor.UpperLeft, false, 1.5f);   // the corner tag
+            Info = HlUi.Label(p, StopFeel.SavedWords, 20, HlUi.Paper, new Vector2(440, 505), new Vector2(StopFeel.InfoW, 32), TextAnchor.MiddleRight, false, 1.5f);   // the status line
+            Title = HlUi.Label(p, "SAFEHOUSE", 76, HlUi.Paper, new Vector2(0, 410), new Vector2(1400, 96), TextAnchor.MiddleCenter, true, 3f);
+            RouteText = HlUi.Label(p, "", 20, HlUi.Paper, new Vector2(0, 360), new Vector2(1200, 30), TextAnchor.MiddleCenter);
+            RouteText.gameObject.SetActive(false);   // kr0 77e888aa (2026-12-02): less text; the corner tag says where this is (the text is still set)
+            Prompt = HlUi.Label(p, VowText.Prompt, 26, HlUi.Paper, new Vector2(0, 312), new Vector2(1200, 84), TextAnchor.MiddleCenter, false, 1.5f);
+            VowsLine = HlUi.Label(p, "", 26, HlUi.Paper, new Vector2(0, 312), new Vector2(1200, 84), TextAnchor.MiddleCenter, false, 1.5f);
+            Cards = new Button[3]; Faces = new VowCardFace[3];
+            for (int i = 0; i < 3; i++) { int at = i; Cards[i] = MakeCard(p, "Card " + (i + 1), i, () => DoTake(at)); }
+            Repair = MakeCard(p, "Repair", RepairSlot, () => DoRepair());
+            row = new[] { Cards[0], Cards[1], Cards[2], Repair };
+            for (int i = 0; i < 3; i++) { Faces[i] = VowCardFace.Card((RectTransform)Cards[i].transform, CardW, CardH); Faces[i].SetActive(false); }   // GDD-D233 (4): built after the label, so HlUi.SetText still finds the label first
+            float under = CardRowY - CardH * 0.5f;
+            WalkOn = Link(p, VowText.WalkOn, new Vector2(0, under - 42), () => DoWalkOn());   // a small text link, only while a vow waits
+            Note = HlUi.Label(p, "", 22, HlUi.Paper, new Vector2(0, under - 42), new Vector2(1200, 32), TextAnchor.MiddleCenter, false, 1.5f);
+            Msg = HlUi.Label(p, "", 22, PInk.Pink, new Vector2(0, under - 78), new Vector2(1200, 32), TextAnchor.MiddleCenter, false, 1.5f);
+            CoopLine = HlUi.Label(p, VowText.CoopSleeps, 18, HlUi.Paper, new Vector2(0, under - 108), new Vector2(1200, 26), TextAnchor.MiddleCenter, false, 1.5f);
+            Continue = HlUi.Button(p, "CONTINUE", new Vector2(0, -430), new Vector2(560, 80), PInk.Pink, () => DoContinue(), 38);
+            Quit = Link(p, "SAVE & QUIT", new Vector2(0, -495), () => DoQuit());   // kr0 2026-11-30: Esc abandons, the title then reads CONTINUE: <next step>; 77e888aa: a text link under CONTINUE
             BuildFeel(root, p);
-            foreach (var rt in new RectTransform[] { Info.rectTransform, (RectTransform)armour.Label.rectTransform.parent, Note.rectTransform, Repair.GetComponent<RectTransform>(), Msg.rectTransform, CoopLine.rectTransform, Continue.GetComponent<RectTransform>(), Quit.GetComponent<RectTransform>() })
-                lower.Add((rt, rt.anchoredPosition));
         }
 
-        // ---- 77e888aa (kr0 2026-12-02: "keep it simple like slay the spire. use on hover. have less buttons."): one pink button (CONTINUE), the rest are
-        // small ink text links; every option card shows only its headline (name, price) and opens its details while the pointer or focus is on it.
+        // One stop card: the paper card (the label is its first Text, so HlUi.SetText and the tests read it), its label under the emblem, the emblem
+        // (a dark ink chip with a glyph icon or a big letter), and the hover that raises it and opens its detail.
+        Button MakeCard(RectTransform p, string name, int slot, System.Action click)
+        {
+            var b = HlUi.Button(p, name, Vector2.zero, new Vector2(CardW, CardH), HlUi.Paper, () => click(), 20, false);
+            b.gameObject.name = name;
+            var label = b.GetComponentInChildren<Text>(true);
+            label.rectTransform.anchoredPosition = new Vector2(0, LabelTop - LabelH * 0.5f); label.rectTransform.sizeDelta = new Vector2(CardW - 36, LabelH);
+            label.alignment = TextAnchor.UpperCenter; label.text = "";
+            var mid = new Vector2(0.5f, 0.5f);
+            chips[slot] = HlUi.Img(b.transform, "Emblem", HlUi.Panel, HlUi.Dark, new Vector2(0, EmblemY), new Vector2(EmblemSize, EmblemSize), mid);
+            icons[slot] = HlUi.Img(chips[slot].rectTransform, "Icon", null, Color.white, Vector2.zero, new Vector2(62, 62), mid); icons[slot].preserveAspect = true;
+            marks[slot] = HlUi.Label(chips[slot].rectTransform, "", 60, HlUi.Paper, Vector2.zero, new Vector2(EmblemSize, EmblemSize), TextAnchor.MiddleCenter, true);
+            AddHover(b.gameObject, slot);
+            return b;
+        }
+
+        /// The card's emblem: a VowGlyphs icon (tinted as the vow rows tint it), or a big letter in its colour when icon is null.
+        void SetEmblem(int slot, string icon, string mark, Color colour)
+        {
+            bool glyph = icon != null;
+            icons[slot].gameObject.SetActive(glyph); marks[slot].gameObject.SetActive(!glyph);
+            if (glyph) { icons[slot].sprite = VowGlyphs.Get(icon); icons[slot].color = VowGlyphs.Tint(icon); }
+            else { marks[slot].text = mark ?? ""; marks[slot].color = colour; }
+        }
+
         static Button Link(Transform parent, string text, Vector2 pos, System.Action click)
         {
-            var b = HlUi.Word(parent, text, pos, () => click(), 24, HlUi.Ink0, false);
+            var b = HlUi.Word(parent, text, pos, () => click(), 26, HlUi.Paper, false);
             ((RectTransform)b.transform).sizeDelta = new Vector2(200, 40);
+            var t = b.GetComponentInChildren<Text>(true); var o = t.gameObject.AddComponent<Outline>(); o.effectColor = HlUi.Ink0; o.effectDistance = new Vector2(1.5f, -1.5f);   // paper words read over the art
             HlUi.FitWord(b); return b;
         }
-        public static readonly Color LinkDim = new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.35f);
+        public static readonly Color LinkDim = new Color(HlUi.Paper.r, HlUi.Paper.g, HlUi.Paper.b, 0.35f);
         /// <summary>A text link that cannot be used is dimmed, not boxed.</summary>
         static void GreyLink(Button b)
         {
             if (b == null) return;
-            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? HlUi.Ink0 : LinkDim;
+            var t = b.GetComponentInChildren<Text>(true); if (t != null) t.color = b.interactable ? HlUi.Paper : LinkDim;
             HlUi.FitWord(b);
         }
+        /// <summary>A card that cannot be taken (the bank is short, SOLD, CARRIED, armour full) greys its words; its button tint greys the paper.</summary>
+        public static readonly Color CardDim = new Color(HlUi.Ink0.r, HlUi.Ink0.g, HlUi.Ink0.b, 0.5f);
 
-        readonly string[] cardHead = new string[3], cardFull = new string[3];
+        readonly string[] cardHead = new string[RepairSlot + 1], cardFull = new string[RepairSlot + 1];
         int hover = -1;
-        /// <summary>The card the pointer or focus is on (-1 none); its details show.</summary>
+        /// <summary>The card the pointer or focus is on (-1 none, RepairSlot the Repair card); it rises and its details show.</summary>
         public int HoveredCard => hover;
-        /// <summary>The card's first line: its name and price. The rest (the effect, the warning, the part it replaces) is the hover detail.</summary>
+        /// <summary>The card's first line: its name and price.</summary>
         public static string Head(string full) { if (full == null) return ""; int n = full.IndexOf('\n'); return n < 0 ? full : full.Substring(0, n); }
+        /// <summary>77e888aa: what a closed card says: its first two lines (the name and price, then one line of effect). The rest (a warning,
+        /// a reason it is greyed, the repair rate) opens on hover or focus.</summary>
+        public static string Brief(string full)
+        {
+            if (full == null) return "";
+            int a = full.IndexOf('\n'); if (a < 0) return full;
+            int b = full.IndexOf('\n', a + 1);
+            return b < 0 ? full : full.Substring(0, b);
+        }
 
         void AddHover(GameObject go, int i)
         {
@@ -260,17 +334,21 @@ namespace Hardlight.Runtime.Ui
             On(EventTriggerType.PointerExit, () => { if (hover == i) HoverCard(-1); }); On(EventTriggerType.Deselect, () => { if (hover == i) HoverCard(-1); });
         }
 
-        /// <summary>The pointer or focus moved onto card i (-1: off every card): the card opens its details, the others close.</summary>
+        /// <summary>The pointer or focus moved onto card i (-1: off every card; RepairSlot: the Repair card): it rises and opens its details, the others settle.</summary>
         public void HoverCard(int i) { hover = i; PaintCards(); }
 
         void PaintCards()
         {
-            for (int i = 0; i < Cards.Length; i++)
+            if (row == null) return;
+            for (int i = 0; i < row.Length; i++)
             {
-                if (!Cards[i].gameObject.activeSelf) continue;
-                bool open = hover == i || pending == i;   // a selected deal keeps its details up
-                if (Faces[i] != null) Faces[i].Collapsed = !open && !(stopNow == StopType.Chapel && Faces[i].Root.gameObject.activeSelf);   // QA 2026-12-02: a vow shows its effect without hover
-                if (cardFull[i] != null) HlUi.SetText(Cards[i], open ? cardFull[i] : cardHead[i]);
+                var b = row[i]; if (!b.gameObject.activeSelf) continue;
+                bool open = hover == i || (i < RepairSlot && pending == i);   // a selected deal stays raised with its details up
+                var rt = (RectTransform)b.transform;
+                rt.anchoredPosition = home[i] + (open ? new Vector2(0, CardLift) : Vector2.zero);
+                float k = open ? CardGrow : 1f; rt.localScale = new Vector3(k, k, 1f);
+                if (cardFull[i] != null) HlUi.SetText(b, open ? cardFull[i] : cardHead[i]);
+                var label = b.GetComponentInChildren<Text>(true); if (label != null) label.color = b.interactable ? HlUi.Ink0 : CardDim;
             }
         }
 
@@ -578,10 +656,9 @@ namespace Hardlight.Runtime.Ui
             stopNow = stop ?? StopType.Chapel;
             ShowBackdrop(ChapelFeel.Seed(p.SeedBase, op.Id, p.Step), op.District == DistrictId.FoundryBelt, stopNow);
             Title.text = stop.HasValue ? Stops.Title(stop.Value) : OpFlow.Name(k).ToUpperInvariant();
-            Sub.text = $"OP {op.Id} · {OpFlow.OpName(op.Id).ToUpperInvariant()} · STEP {p.Step + 1} OF {op.Route.Length}";
-            RouteText.text = Route(op, p.Step);
             int now = c.ArmorNow(), max = c.MaxArmorNow();
-            armour.Set(now, now, max, true, $"{now} / {max}");
+            Sub.text = CornerTag(op.Id, OpFlow.OpName(op.Id), p.Step, op.Route.Length, now, max);
+            RouteText.text = Route(op, p.Step);
             Info.text = StopFeel.InfoLine(countT >= 0f ? countShown : c.Save.Bank);   // during a buy's count-down the line shows the counted bank
             bool safehouse = stop == StopType.Chapel;
             shown = game.StopVowOffer() ?? new VowDef[0];   // GDD-D144: the offer, until it is answered; only a solo Chapel has one (GDD-D153 (10): none in co-op)
@@ -591,11 +668,11 @@ namespace Hardlight.Runtime.Ui
             {
                 open = c.StallOpen;
                 stock = c.StallStock();
-                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted, Stops.GarageGoodPrice(c.Rules, stock[i])), !sold && c.Progress.StallBought == 0 && c.Save.Bank >= c.StallPrice(stock[i])); }
-                if (open && c.RelinkOnSale) SetCard(cards++, StopText.RelinkCard(c.RelinkPrice, c.CarriesRelink), !c.CarriesRelink && c.Save.Bank >= c.RelinkPrice);   // GDD-D240: the fixed Relink card beside the weapon
+                if (open) for (int i = 0; i < stock.Length; i++) { bool sold = c.StallSold(stock[i]); SetCard(cards++, StopText.GoodCard(stock[i], c.StallPrice(stock[i]), sold, c.Save.Fitted, Stops.GarageGoodPrice(c.Rules, stock[i])), !sold && c.Progress.StallBought == 0 && c.Save.Bank >= c.StallPrice(stock[i]), "scrap", null, Bone); }
+                if (open && c.RelinkOnSale) SetCard(cards++, StopText.RelinkCard(c.RelinkPrice, c.CarriesRelink), !c.CarriesRelink && c.Save.Bank >= c.RelinkPrice, "charge", null, Bone);   // GDD-D240: the fixed Relink card beside the weapon
                 Prompt.text = StopText.BazaarPrompt;
                 VowsLine.text = stock.Length == 0 ? StopText.StallEmpty : BoughtText(c, stock);   // GF-9: nothing left to sell says so plainly
-                if (cards == 0) open = false;   // no cards, no buy prompt, no WALK ON: repair only
+                if (cards == 0) open = false;   // no cards, no buy prompt: repair only
             }
             else if (stop == StopType.Defector)   // GDD-D153 (8), GDD-D154, GDD-D233: Expunge records, and Stolen plans while a type is left to expose
             {
@@ -604,8 +681,8 @@ namespace Hardlight.Runtime.Ui
                 {
                     plans = c.PlansOffer();
                     if (pending > plans.Length) pending = -1;
-                    SetCard(cards++, StopText.ExpungeCard(c.WipePrice(), c.Progress.Crack), c.Save.Bank >= c.WipePrice() && c.Progress.Crack > 0);   // greyed at 0: nothing to expunge
-                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice(), c.Progress.Crack), c.Save.Bank >= c.PlansPrice());
+                    SetCard(cards++, StopText.ExpungeCard(c.WipePrice(), c.Progress.Crack), c.Save.Bank >= c.WipePrice() && c.Progress.Crack > 0, null, "X", Sodium);   // greyed at 0: nothing to expunge
+                    foreach (int unit in plans) SetCard(cards++, StopText.PlansCard(unit, c.PlansPrice(), c.Progress.Crack), c.Save.Bank >= c.PlansPrice(), null, "!", StateRed);
                     if (pending >= 0 && !Cards[pending].interactable) pending = -1;   // the bank fell short while it was selected
                 }
                 else { pending = -1; plans = new int[0]; }
@@ -616,37 +693,54 @@ namespace Hardlight.Runtime.Ui
             }
             else
             {
-                for (int i = 0; i < shown.Length; i++) { SetCard(cards++, "", true); Faces[i].Show(shown[i]); }   // GDD-D233 (4): the face draws the vow
+                for (int i = 0; i < shown.Length && i < Cards.Length; i++)
+                {
+                    var v = shown[i];
+                    SetCard(cards++, "", true, v.Stats != null && v.Stats.Length > 0 ? v.Stats[0].Icon : null, "+", Sodium);
+                    Faces[i].Show(v);   // GDD-D233 (4): the face draws the vow (name, lore, stat rows), always open
+                }
                 open = asking;
                 Prompt.text = VowText.Prompt;
                 VowsLine.text = HeldText(c.Save.Vows);
             }
             for (int i = cards; i < Cards.Length; i++) Cards[i].gameObject.SetActive(false);
-            for (int i = 0; i < cards && i < Cards.Length; i++) ((RectTransform)Cards[i].transform).anchoredPosition = new Vector2(0, CardYFor(i, cards));   // GDD-D224: one or two cards sit centred in the three-card band
             if (stop != StopType.Defector) pending = -1; else for (int i = 0; i < cards; i++) MarkSelected(Cards[i], i == pending);
-            if (hover >= cards) hover = -1;
-            PaintCards();
-            Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(open);
-            foreach (var (rt, home) in lower) rt.anchoredPosition = cards > 0 ? home : home + new Vector2(0, CollapseBy);
-            VowsLine.gameObject.SetActive(cards == 0);
-            CoopLine.gameObject.SetActive(game.InCoop || (game.Link != null && game.Link.Feed != null));
+
+            // Repair (GDD-D153 (5): only the Chapel and the Night Bazaar repair) is the row's last card, shown once the vow is answered (the vow comes first)
             bool bazaar = stop == StopType.Bazaar;
-            Repair.gameObject.SetActive(safehouse || bazaar);   // GDD-D153 (5): only the Chapel and the Night Bazaar repair
+            bool repairs = (safehouse || bazaar) && !asking;
+            Repair.gameObject.SetActive(repairs);
+            int want = max - p.CarriedArmor;
             if (safehouse || bazaar)
             {
-                int want = max - p.CarriedArmor;
                 int price = bazaar ? c.StallRepairPrice(want) : c.SafehouseRepairPrice(want);
                 Repair.interactable = want > 0 && (bazaar ? c.Save.Bank > 0 : true) && !asking;
-                HlUi.SetText(Repair, want <= 0 ? "Armour is full" : bazaar ? $"Repair to full ({price} scrap)" : "Repair to full (free)");
-                Note.text = asking ? "Answer the vow first." : bazaar && want > 0 && c.Save.Bank < price ? "Your bank pays for part of it: repair takes what it can." : bazaar && !open && stock.Length > 0 ? StopText.StallShut : "";
+                SetRow(RepairSlot, StopText.RepairCard(now, max, want, price, bazaar, c.StallArmourPerScrap, bazaar && c.Save.Bank < price), "armour", null, Bone);
+                Note.text = bazaar && !open && stock.Length > 0 ? StopText.StallShut : "";
             }
-            else Note.text = stop == StopType.Defector && !open ? StopText.DealDone : "";
+            else { Repair.interactable = false; Note.text = stop == StopType.Defector && !open ? StopText.DealDone : ""; }
+
+            int n = cards + (repairs ? 1 : 0);
+            for (int i = 0; i < cards; i++) home[i] = new Vector2(CardXFor(i, n), CardRowY);
+            home[RepairSlot] = new Vector2(CardXFor(cards, n), CardRowY);
+            if (hover >= 0 && (hover >= row.Length || !row[hover].gameObject.activeSelf)) hover = -1;
+            PaintCards();
+
+            Prompt.gameObject.SetActive(open); WalkOn.gameObject.SetActive(asking);   // 77e888aa: WALK ON only while a vow waits; CONTINUE walks on from a deal or a stall
+            VowsLine.gameObject.SetActive(!open);
+            CoopLine.gameObject.SetActive(game.InCoop || (game.Link != null && game.Link.Feed != null));
+            Note.gameObject.SetActive(!asking && Note.text.Length > 0);
             Continue.interactable = !asking; Quit.interactable = !asking;
-            Grey(Continue, PInk.Pink); GreyLink(Quit); GreyLink(Repair);   // CONTINUE greys flat when it cannot be pressed; the links dim
+            Continue.gameObject.SetActive(!asking); Quit.gameObject.SetActive(!asking);   // 77e888aa: no grey button while the vow waits: the cards and WALK ON are the only choices
+            Grey(Continue, PInk.Pink); GreyLink(Quit); GreyLink(WalkOn);
             Msg.text = msg;
             HlUi.SetText(Continue, $"CONTINUE: {StopFeel.RouteName(op.Route[System.Math.Min(p.Step + 1, op.Route.Length - 1)]).ToUpperInvariant()}");
             HlUi.SetText(Quit, "SAVE & QUIT"); HlUi.FitWord(Quit);
         }
+
+        /// <summary>77e888aa: the small corner tag: "OP 1 · UNDERCITY · STEP 2 OF 3" and, under it, "ARMOUR 40 / 100".</summary>
+        public static string CornerTag(int opId, string opName, int step, int steps, int armour, int max) =>
+            $"OP {opId} · {(opName ?? "").ToUpperInvariant()} · STEP {step + 1} OF {steps}\nARMOUR {armour} / {max}";
 
         /// The route as text with the current step in brackets and an Unknown step as "?", e.g. "Convoy > [?] > Sabotage > ? > Uplink raid".
         public static string Route(OpDef op, int at)
@@ -686,11 +780,19 @@ namespace Hardlight.Runtime.Ui
             return sb.ToString();
         }
 
-        void SetCard(int i, string text, bool live)
+        // A choice card: its words (closed: Brief; open: all of it), whether it can be taken, and its emblem.
+        void SetCard(int i, string text, bool live, string icon, string mark, Color colour)
         {
             if (i < 0 || i >= Cards.Length) return;
-            Cards[i].gameObject.SetActive(true); cardFull[i] = text; cardHead[i] = Head(text); HlUi.SetText(Cards[i], cardHead[i]); Cards[i].interactable = live;   // greyed when the bank is short; the details open on hover (PaintCards)
+            Cards[i].gameObject.SetActive(true); Cards[i].interactable = live;   // greyed when the bank is short; the details open on hover (PaintCards)
+            SetRow(i, text, icon, mark, colour);
             if (Faces != null && Faces[i] != null) Faces[i].SetActive(false);   // a vow card turns its face back on after this
+        }
+
+        void SetRow(int i, string text, string icon, string mark, Color colour)
+        {
+            cardFull[i] = text; cardHead[i] = Brief(text); HlUi.SetText(row[i], cardHead[i]);
+            SetEmblem(i, icon, mark, colour);
         }
 
         /// The Defector met again (or answered): this op's Crackdown tier now (GDD-D158) and the types exposed this op.
@@ -727,7 +829,7 @@ namespace Hardlight.Runtime.Ui
             {
                 err = card >= stock.Length ? game.BuyRelink() : game.BuyAtStall(card, out _);   // GDD-D224: weapons only, so nothing malfunctions; GDD-D240: the card after them is the Relink spike
                 msg = err ?? "";
-                if (err == null) Bought(bankBefore, StopFeel.Sold, CardY(card));
+                if (err == null) Bought(bankBefore, StopFeel.Sold, CardAt(card));
                 Refresh(); return err;
             }
             if (stopNow == StopType.Defector)
@@ -746,7 +848,7 @@ namespace Hardlight.Runtime.Ui
                 err = game.TakeVow(shown[card].Id);
             }
             msg = err ?? ""; Refresh();
-            if (err == null) Bought(bankBefore, StopFeel.Taken, VowsLine.rectTransform.anchoredPosition.y);   // the cards are gone: the stamp lands by the line that names what was taken
+            if (err == null) Bought(bankBefore, StopFeel.Taken, VowsLine.rectTransform.anchoredPosition);   // the cards are gone: the stamp lands by the line that names what was taken
             return err;
         }
         // ---- the feel (juicer, GDD-D153; StopFeel holds the numbers). Views only: every beat follows a call that already succeeded.
@@ -850,24 +952,20 @@ namespace Hardlight.Runtime.Ui
         }
 
         // A buy, a deal or a vow went through: the register, the stamp, the bank's count.
-        void Bought(int bankBefore, string word, float y)
+        void Bought(int bankBefore, string word, Vector2 at)
         {
             var c = game != null ? game.Campaign : null; int bankNow = c != null ? c.Save.Bank : bankBefore;
             if (bankNow < bankBefore) { var gfx = Hardlight.Runtime.Feel.GarageFx.Instance; if (gfx != null) gfx.Play(Hardlight.Runtime.Feel.GarageSound.Register, 0.85f, 1f); }   // the stall rings it up
             if (bankNow != bankBefore) { countFrom = bankBefore; countTo = bankNow; countShown = bankBefore; countT = 0f; Info.text = StopFeel.InfoLine(countShown); }
             stamp.text = word; stamp.color = StopFeel.StampColour;
-            stamp.rectTransform.anchoredPosition = new Vector2(0f, y);
+            stamp.rectTransform.anchoredPosition = at;
             stamp.gameObject.SetActive(true); stampT = 0f;
             Hardlight.Runtime.Feel.UiSfx.Play(Hardlight.Runtime.Feel.UiCues.Stamp(true));
             TickFeel(0f);
         }
 
-        /// The y of card i when n cards show: the n cards centred on the middle of the three-card band (CardTop, CardStep), so one or two
-        /// cards leave no empty band under them. Three cards sit where they always did.
-        public const float CardTop = 215f, CardStep = 104f;
-        public static float CardYFor(int i, int n) => CardTop - CardStep + CardStep * 0.5f * (System.Math.Max(1, n) - 1) - CardStep * i;
-        // The card's height on the panel (a stall stamp lands on its own card).
-        float CardY(int card) => card >= 0 && card < Cards.Length ? Cards[card].GetComponent<RectTransform>().anchoredPosition.y : VowsLine.rectTransform.anchoredPosition.y;
+        // Where a stall stamp lands: on its own card (the row's home, not the raised spot); a vow or a deal's stamp lands by the line naming it.
+        Vector2 CardAt(int card) => card >= 0 && card < Cards.Length ? home[card] : VowsLine.rectTransform.anchoredPosition;
 
         static void SetAlpha(Graphic g, float a) { var col = g.color; if (Mathf.Abs(col.a - a) < 0.002f) return; col.a = a; g.color = col; }
 
@@ -912,7 +1010,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (b == null) return;
             var img = b.GetComponent<Image>(); if (img != null) img.color = b.interactable ? live : Off;
-            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? (darkText ? HlUi.Ink0 : Color.white) : OffText;
+            var t = b.GetComponentInChildren<Text>(true); if (t != null) t.color = b.interactable ? (darkText ? HlUi.Ink0 : Color.white) : OffText;
         }
 
         public string DoRepair() { var err = game.RepairAtSafehouse(); msg = err ?? ""; Refresh(); return err; }

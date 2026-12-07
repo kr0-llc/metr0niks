@@ -12,6 +12,10 @@ namespace Hardlight.Tests
     // M2, the loop: one rule per test (BOARD.md "Hardlight M2, the loop: plan", Tests, EditMode).
     public class HardlightLoopTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static Raid Quiet(Loadout l = null, int level = 1, LevelPlan plan = null) =>
             new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, l != null ? new[] { l } : null, level, plan);
 

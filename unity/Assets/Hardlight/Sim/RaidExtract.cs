@@ -8,7 +8,8 @@ namespace Hardlight.Sim
     // the terminal. Charge: its boss (or Elite) is dead and the zone fills while living mechs stand in it. Choose: 100%, the Extract prompt
     // (GDD-D102: Overtime is gone). GDD-D209: an Uplink raid with splice responses is in Approach from the drop (no counted waves); Waves is
     // Liberation's (and a one-wave or Strike/Convoy raid's) phase.
-    public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose }
+    // Secure (GDD-D265, appended): an Uplink raid after its boss fell: nothing lands, the zone stands as a marker, the terminal takes the extract hold.
+    public enum ExtractPhase : byte { Waves, Approach, Boss, Charge, Choose, Secure }
 
     // GDD-D101: activate the boss, then hold the extraction zone. The point is the Route's end (RaidLevel.Extract), where the uplink terminal
     // stands (GDD-D103): no zone exists until a mech activates the terminal; then the zone grows from 0 to HlTune.ZoneRadius over ZoneGrowTime.
@@ -38,7 +39,20 @@ namespace Hardlight.Sim
         public float ApproachT => Phase == ExtractPhase.Approach ? (Tick - PhaseTick) * FixedClock.Dt : 0;   // seconds since the point lit
         public float ChargeT => Phase == ExtractPhase.Charge ? (Tick - PhaseTick) * FixedClock.Dt : 0;       // seconds since the boss died (the charge trickle's clock)
         /// <summary>GDD-D112, D116: the zone charges from the boss's landing on (BossLanded), alongside the fight (Boss) and after it (Charge).</summary>
-        public bool Charging => (Phase == ExtractPhase.Boss && BossLanded) || Phase == ExtractPhase.Charge;
+        public bool Charging => !QuietEnd && ((Phase == ExtractPhase.Boss && BossLanded) || Phase == ExtractPhase.Charge);   // GDD-D265: an Uplink raid has no charge
+
+        // ---- GDD-D265 (kr0 accepted 2026-12-07): the quiet Uplink ending. The boss down, the raid goes Secure: nothing lands, the zone stays as the arena's
+        // marker, and the terminal re-arms: HOLD E TO EXTRACT in its reach, ExtractHold seconds, no kill count (one holder at a time, a let-go keeps the
+        // progress: the activation's arbitration, TerminalHoldT). A finished hold starts the shared ExtractLinger countdown (not cancellable); at 0 every
+        // living mech goes with what it carries. No prompt, no timer, Enter does nothing.
+        /// <summary>GDD-D265 is on for every Uplink raid; a static so the charge's own tests (and an A/B) can run the old ending.</summary>
+        public static bool QuietUplinkEnd = true;
+        public bool QuietEnd => Responses && QuietUplinkEnd;
+        public int ExtractLingerAt = -1;                  // the tick the countdown ends (-1 none); hashed once set
+        /// <summary>GDD-D265: seconds left of the shared extract countdown (0 when none runs).</summary>
+        public float ExtractLingerLeft => ExtractLingerAt < 0 ? 0f : Math.Max(0, ExtractLingerAt - Tick) * FixedClock.Dt;
+        /// <summary>GDD-D265: the terminal takes the extract hold now (Secure, no countdown yet).</summary>
+        public bool ExtractArmed => Phase == ExtractPhase.Secure && ExtractLingerAt < 0;
 
         // ---- GDD-D116: the staged arrival. At the activation the landing spot is picked by GDD-D105's rule and fixed; the boss (or the Elite in its slot)
         // drops so that it touches down BossLandDelay later, on that spot. -1 / unset: no staging (a dev jump to wave 5 lands it at once, as before).
@@ -178,13 +192,60 @@ namespace Hardlight.Sim
             else if (Phase == ExtractPhase.Boss)
             {
                 if (Tick - PhaseTick == Ticks(HlTune.ZoneGrowTime)) Emit(HlEv.ZoneGrown, 0, 0, ExtractX, ExtractY, ExtractZ, ZoneFull);
-                if (Tick == BossLandAt) Emit(HlEv.ChargeStart, 0, 1, ExtractX, ExtractY, ExtractZ);   // GDD-D116: the boss is down, the charge starts (B 1: the landing)
-                if (Tick > PhaseTick && (BossLandAt < 0 || Tick > BossLandAt)) chargeStep(dt);   // GDD-D112, D116: the zone charges alongside the boss from its landing and holds at 100% until it dies
+                if (Tick == BossLandAt && !QuietEnd) Emit(HlEv.ChargeStart, 0, 1, ExtractX, ExtractY, ExtractZ);   // GDD-D116: the boss is down, the charge starts (B 1: the landing); GDD-D265: no charge in an Uplink raid
+                if (!QuietEnd && Tick > PhaseTick && (BossLandAt < 0 || Tick > BossLandAt)) chargeStep(dt);   // GDD-D112, D116: the zone charges alongside the boss from its landing and holds at 100% until it dies
                 if (HlTune.TrickleDuringCharge && TrickleFrom < 0 && w5Anchor >= 0 && Queue.Count == 0 && Row == Rules.Waves.Length) TrickleFrom = Tick;   // GDD-D120: wave 5's list is spent
                 if (TrickleFrom >= 0) chargeTrickle();
             }
             else if (Phase == ExtractPhase.Charge && Tick > PhaseTick) updateCharge(dt);
+            else if (Phase == ExtractPhase.Secure && Tick > PhaseTick) updateSecure(dt, inputs);
         }
+
+        // Wave 5's boss (or Elite) is down, or wave 5 cleared without one: an Uplink raid goes Secure (GDD-D265), any other raid charges (GDD-D101).
+        internal void bossDown() { if (QuietEnd) enterSecure(); else startCharge(); }
+
+        void enterSecure()
+        {
+            Phase = ExtractPhase.Secure; PhaseTick = Tick; ExtractLingerAt = -1;
+            TerminalHoldT = 0; TerminalHoldBy = -1; foreach (var q in Mechs) q.ActivateT = 0;
+            TrickleFrom = -1; trickleStep = 0;
+            podAt.Clear();       // no pod lands from here on
+            cancelResponses();   // nor a splice response (none should be pending: the activation cancelled them)
+            Queue.Clear(); Held.Clear();   // nor what was still queued or held for the boss stage
+            Emit(HlEv.UplinkSecure, 0, 0, ExtractX, ExtractY, ExtractZ);
+        }
+
+        // GDD-D265: the extract hold (the activation's arbitration) and then the shared countdown.
+        void updateSecure(float dt, PilotInput[] inputs)
+        {
+            if (ExtractLingerAt >= 0) { if (Tick >= ExtractLingerAt) extract(); return; }
+            int by = -1;
+            if (TerminalHoldBy >= 0 && terminalUse(TerminalHoldBy, inputs)) by = TerminalHoldBy;
+            else for (int i = 0; i < Mechs.Count; i++) if (terminalUse(i, inputs)) { by = i; break; }
+            for (int i = 0; i < Mechs.Count; i++)
+            {
+                var q = Mechs[i];
+                if (i == by || q.ActivateT <= 0) continue;
+                Emit(HlEv.ExtractHold, q.Idx, 0, q.X, q.Y, q.Z, ExtractHoldFill); q.ActivateT = 0;   // let go: the progress stays
+            }
+            TerminalHoldBy = by;
+            if (by < 0) return;
+            var h = Mechs[by];
+            bool first = h.ActivateT <= 0;
+            TerminalHoldT += dt; h.ActivateT = TerminalHoldT;
+            if (TerminalHoldT >= HlTune.ExtractHold - 1e-4f)
+            {
+                ExtractLingerAt = Tick + Ticks(HlTune.ExtractLinger);
+                foreach (var m in Mechs) m.ActivateT = 0;
+                TerminalHoldBy = -1;
+                Emit(HlEv.ExtractCountdown, h.Idx, 0, ExtractX, ExtractY, ExtractZ, HlTune.ExtractLinger);
+                return;
+            }
+            if (first || (int)Math.Round(TerminalHoldT * FixedClock.Hz) % 15 == 0) Emit(HlEv.ExtractHold, h.Idx, 1, h.X, h.Y, h.Z, ExtractHoldFill);
+        }
+
+        /// <summary>GDD-D265: the extract hold's kept progress, 0..1.</summary>
+        public float ExtractHoldFill => Phase != ExtractPhase.Secure ? 0f : ExtractLingerAt >= 0 ? 1f : Math.Min(1f, TerminalHoldT / Math.Max(1e-4f, HlTune.ExtractHold));
 
         // Wave 4 is clear (WaveCleared has fired): the terminal lights (no zone yet), a trail of scrap runs from the mech nearest it along the Route,
         // and after ApproachGrace the light approach trickle starts (GDD-D107). The revive check (G) runs here, before the point lights: the wave-4
@@ -578,7 +639,7 @@ namespace Hardlight.Sim
             BossLandAt = -1; BossLandNode = -1; bossDropAt = -1; TrickleFrom = -1; trickleStep = 0;   // GDD-D116: a dev jump lands wave 5 at once (no staging)
             ActivatedAt = n == Rules.Waves.Length ? Tick : -1;
             foreach (var q in Mechs) q.ActivateT = 0;
-            TerminalHoldT = 0; TerminalHoldBy = -1;
+            TerminalHoldT = 0; TerminalHoldBy = -1; ExtractLingerAt = -1;
         }
 
         void HashExtract(ref StateHasher h)
@@ -592,6 +653,7 @@ namespace Hardlight.Sim
             if (w5Anchor >= 0 || w5Group >= 0 || w5Left > 0) { h.U(0x5CA); h.U((ulong)(w5Anchor + 1)); h.U((ulong)(w5Group + 1)); h.U((ulong)w5Left); }
             if (TrickleFrom >= 0) { h.U(0x7F1); h.U((ulong)TrickleFrom); }
             if (TerminalHoldT > 0 || TerminalHoldBy >= 0) { h.U(0x7E2); h.F(TerminalHoldT); h.U((ulong)(TerminalHoldBy + 1)); }   // GDD-D207: the hack's kept progress
+            if (ExtractLingerAt >= 0) { h.U(0x5EC); h.U((ulong)ExtractLingerAt); }   // GDD-D265: the shared extract countdown
         }
     }
 }

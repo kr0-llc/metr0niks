@@ -66,6 +66,17 @@ namespace Hardlight.Runtime.Ui
             return box;
         }
 
+        static readonly List<Rect> centred = new List<Rect>(8);
+        /// kr0 2026-12-07 (QA U1, U2): a HUD item placed from the canvas centre (HlHud's world markers: the Uplink marker, the hold prompts) with
+        /// its footprint `foot` round that anchor, moved out of every panel (the Krew card top left first): the moved anchor, from the centre.
+        public static Vector2 KeepCentred(Vector2 at, Vector2 canvas, Rect foot)
+        {
+            Rects(canvas, centred);
+            var box = new Rect(canvas.x * 0.5f + at.x + foot.x, canvas.y * 0.5f + at.y + foot.y, foot.width, foot.height);
+            var moved = Push(box, canvas, centred);
+            return at + (moved.position - box.position);
+        }
+
         /// A point (canvas units) moved out of every panel: as Push for a zero-size box with room metres of margin round it.
         public static Vector2 PushPoint(Vector2 p, Vector2 canvas, List<Rect> panels, float room)
         {

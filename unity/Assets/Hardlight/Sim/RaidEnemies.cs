@@ -437,7 +437,7 @@ namespace Hardlight.Sim
                 if (dx * dx + dy * dy + dz * dz >= r * r) continue;
                 int by = o.Shooter - 1;
                 if (by >= 0 && by < Mechs.Count) e.LastBy = by;   // the kill credit; the hit itself carries no pilot, so Overclock and power are not applied twice
-                hitEnemy(e, o.Dmg * HlRoster.RicochetMobMul, -1, HitKind.Impact, Grade.None);
+                hitEnemy(e, o.Dmg * HlRoster.RicochetMobMul / (e.Kind == EnemyKind.Tick ? HlRoster.TickImpactMul : 1f), -1, HitKind.Impact, Grade.None);   // review: the row's x1.0, so a tick does not take the Impact's x3
                 if (!e.Alive && boss != null) boss.BoltKills++;
                 return true;
             }

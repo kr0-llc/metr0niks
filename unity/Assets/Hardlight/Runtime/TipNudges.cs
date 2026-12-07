@@ -152,7 +152,7 @@ namespace Hardlight.Runtime
             if (v.Training && current.HasValue && Taught(current.Value)) End();   // GDD-D213 (5): a beat teaches it now
             if (current.HasValue || !Enabled || Hidden || hurtT > 0 || gapT > 0 || v.Quiet) return;
             if (v.FirstLight) bwDue = false;
-            if (bwDue && !v.InMap) { bwDue = false; if (!used[(int)TipId.Netsight] && !seen.Contains(IdName(TipId.Netsight))) { Show(TipId.Netsight, NudgeSeconds); return; } }   // DP-10: past the Krew's NetsightReady line too
+            if (bwDue && !v.InMap) { bwDue = false; if (!used[(int)TipId.Netsight] && !krew[(int)TipId.Netsight] && !seen.Contains(IdName(TipId.Netsight))) { Show(TipId.Netsight, NudgeSeconds); return; } }   // DP-10; kr0 report 082e1a91: quiet once Dz33 said TAB (one message per fact)
             while (moments.Count > 0) { var mo = moments.Dequeue(); if (krew[(int)mo]) continue; Show(mo, MomentSeconds); return; }
             if (v.InMap) { if (mapT >= NetsightCastAfter) Offer(TipId.NetsightCast); return; }
             // each branch falls through when its nudge is refused (seen or used), so a spent one never blocks the rest

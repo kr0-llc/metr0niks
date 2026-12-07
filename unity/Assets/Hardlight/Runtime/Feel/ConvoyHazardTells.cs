@@ -69,6 +69,15 @@ namespace Hardlight.Runtime.Feel
         /// FootR stays the distance the Krew's first hazard line keys on (RaceRadio).
         public static bool FootDue(HazardState s, float metres) => s == HazardState.Tell;
 
+        /// kr0 2026-12-07 (09508d2a): the hazard's area on the floor shows only through the short tell, while a live floor burns, and while a pour's
+        /// or a live floor's crust cools (`cooling`); never while armed, and a drop or a burst leaves no zone behind (its blast is the read).
+        public static bool ZoneShown(HazardState s, HazardKind kind, bool cooling)
+            => s == HazardState.Tell || (s == HazardState.Live && kind == HazardKind.Live) || (cooling && (kind == HazardKind.Pour || kind == HazardKind.Live));
+
+        /// The trip's progress, 0 to 1: the weighted hits now on the trigger over MissionTune.HazTripHits (the sim's own numbers); 0 when not armed.
+        public static float Progress(ConvoyHazard hz, Raid r)
+            => hz == null || r == null || hz.State != HazardState.Armed || r.Tune.HazTripHits <= 0f ? 0f : Mathf.Clamp01(hz.Hit / r.Tune.HazTripHits);
+
         /// kr0 2026-12-01 (09508d2a, bb87ab33): an armed prop answers every hit: the diamond pops (HitPop of its size, gone in HitPopTime) and grows
         /// with the trip's progress (up to TripGrow at the last hit before it trips), so the pilot sees it is breaking and a few more shots finish it.
         public const float HitPop = 0.45f, HitPopTime = 0.22f, TripGrow = 0.5f, FireHold = 0.05f;
@@ -324,6 +333,7 @@ namespace Hardlight.Runtime.Feel
                         Play(e, at);
                         if (feel != null && e.B != (int)HazardKind.Sweep && Metres(at) < 60f) feel.HoldFrame(ConvoyHazardFeel.FireHold);   // kr0 2026-12-01 (bb87ab33): every blast near me lands with a beat
                         var v = Find(e.A); if (v == null || e.B == (int)HazardKind.Sweep) break;   // a sweep draws through HazardSweep
+                        FireProp(v, reduced);   // kr0 2026-12-07 (bb87ab33): the prop's charge goes up (ConvoyHazardTells.Crew.cs)
                         if (e.B == (int)HazardKind.Burst) { FireBurst(v, reduced); break; }      // GDD-D206 (ConvoyHazardTells.Crew.cs)
                         if (e.B == (int)HazardKind.Live) { FireLive(v); break; }
                         if (e.B == (int)HazardKind.Drop)
@@ -560,14 +570,16 @@ namespace Hardlight.Runtime.Feel
                 if (feel != null)
                 {
                     feel.Bursts.Emit(Burst.Sparks, v.Centre, HazardFeel.Count(6, reduced), Vector3.up, 1.2f, ConvoyLook.Sodium);
-                    feel.Audio.Play(Sfx.Clang, 0.45f, 1.1f + 0.25f * Mathf.Clamp01(r != null && r.Tune.HazTripHits > 0f ? hz.Hit / r.Tune.HazTripHits : 0f), v.Centre);
+                    feel.Audio.Play(Sfx.Clang, 0.45f, 1.1f + 0.25f * ConvoyHazardFeel.Progress(hz, r), v.Centre);
                 }
             }
             v.HitSeen = s == HazardState.Armed ? hz.Hit : 0f;
             if (v.SinceHit >= 0f) { v.SinceHit += dt; if (v.SinceHit >= ConvoyHazardFeel.HitPopTime) v.SinceHit = -1f; }
             float metres = lm != null ? Mathf.Sqrt((lm.X - v.Centre.x) * (lm.X - v.Centre.x) + (lm.Z - v.Centre.z) * (lm.Z - v.Centre.z)) : 0f;
-            // the trigger: amber armed, red blinking in the tell, dark once fired (and kept dark: the prop is wrecked)
-            v.Prop?.Tick(s, clock, reduced);
+            float progress = ConvoyHazardFeel.Progress(hz, r);
+            // the trigger: amber armed, red blinking in the tell, dark once fired (and kept dark: the prop is wrecked); kr0 2026-12-07 (bb87ab33):
+            // the prop's glow steps hotter with the trip's progress, flashes and jolts on each hit
+            v.Prop?.Tick(s, clock, reduced, progress, v.SinceHit);
             bool markOn = s != HazardState.Armed || metres <= ConvoyHazardFeel.MarkerR;
             if (s == HazardState.Live || s == HazardState.Spent) markOn = metres <= ConvoyHazardFeel.MarkerR * 0.5f;
             if (v.Marker.gameObject.activeSelf != markOn) v.Marker.gameObject.SetActive(markOn);
@@ -578,12 +590,12 @@ namespace Hardlight.Runtime.Feel
                 v.Diamond.gameObject.SetActive(vis && s != HazardState.Spent && s != HazardState.Live);
                 float sc = ConvoyHazardFeel.MarkerScale(s, clock, reduced);
                 sc *= CrewHazardFeel.Reach(metres);   // GF-6: still a readable lamp at MarkerR (140 m)
-                if (s == HazardState.Armed) sc *= ConvoyHazardFeel.HitScale(v.SinceHit, r != null && r.Tune.HazTripHits > 0f ? hz.Hit / r.Tune.HazTripHits : 0f, reduced);
+                if (s == HazardState.Armed) sc *= ConvoyHazardFeel.HitScale(v.SinceHit, progress, reduced);
                 v.Diamond.rotation = faceRot * Quaternion.Euler(0f, 0f, 45f); v.Diamond.localScale = new Vector3(1.1f * sc, 1.1f * sc, 0.3f);
             }
             // the footprint and the countdown
             bool liveFloor = s == HazardState.Live && hz.Rec.Kind == HazardKind.Live;
-            bool foot = ConvoyHazardFeel.FootDue(s, metres) || liveFloor || (v.CoolT >= 0f && v.CoolT < ConvoyHazardFeel.CoolLife);
+            bool foot = ConvoyHazardFeel.ZoneShown(s, hz.Rec.Kind, v.CoolT >= 0f && v.CoolT < ConvoyHazardFeel.CoolLife);
             float tellLeft = s == HazardState.Tell ? ConvoyHazardFeel.TellLeft(hz.T, hz.TellTicks) : 0f;
             for (int i = 0; i < v.Foot.Length; i++)
             {

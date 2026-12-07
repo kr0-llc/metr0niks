@@ -15,6 +15,10 @@ namespace Hardlight.Tests
     // shaders (KrewTakeoverView) and the rules the shaders must keep (the globals, no "wave" anywhere). View only: nothing here reads or writes a sim rule.
     public class HardlightKrewTakeoverTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         const float Dt = 1f / 60f;
         static District district;
         static District D => district ??= new District(4, new List<HlEvent>());

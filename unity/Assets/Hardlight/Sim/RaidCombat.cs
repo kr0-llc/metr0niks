@@ -288,6 +288,19 @@ namespace Hardlight.Sim
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
                 Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z, e.Stag);   // V: the stun length (GDD-D159: PileStun 1.5 on a pile Perfect, +TandemStagger on a chain)
             }
+            else if (kind == HitKind.Heavy && grade == Grade.Good && e.Kind != EnemyKind.Boss && !e.Fixed && !e.Steadfast && !noStagger && !e.WinchStun && !noTandemStun)   // noTandemStun: the winch, whose Good keeps no stun (its own lock rules, GDD-D170)
+            {   // GDD-D264 (kr0 accepted 2026-12-07, report c0d5e441): a Good heavy staggers for less (GoodStun, a pile-bunker Good GoodPileStun), with the Perfect's
+                // exclusions and never on a boss; it never lengthens a longer stagger, chains no Tandem, drops no shield and touches no winch lock
+                float good = stun > HlTune.StaggerTime ? HlTune.GoodPileStun : HlTune.GoodStun;
+                if (e.Stag < good)
+                {
+                    e.Stag = good;
+                    var was = e.State;
+                    if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }
+                    if (e.K != null) { gunStop(e); eliteCancelled(e, was); }
+                    Emit(HlEv.Stagger, e.Id, by, e.X, e.CentreY, e.Z, e.Stag);
+                }
+            }
             if (e.K != null) lockWanted(e);   // GDD-D142: at 80% or less it locks at its next chance
             return d;
         }
@@ -389,7 +402,7 @@ namespace Hardlight.Sim
             Emit(HlEv.EnemyKilled, b.Id, (int)b.Kind, b.X, b.CentreY, b.Z, count, b.LastGrade);
             dropCrate(b);
             Emit(HlEv.ScrapDropped, count, 0, b.X, sy, b.Z);
-            if (b.Id == ChargeBossId && Phase == ExtractPhase.Boss) startCharge();   // GDD-D101: wave 5's boss (or Elite) is down
+            if (b.Id == ChargeBossId && Phase == ExtractPhase.Boss) bossDown();   // GDD-D101: wave 5's boss (or Elite) is down
         }
 
         // ---- GDD-D97: standing still. Every StillSample the mech's position goes into a ring that spans the StillWindow; it is still while every

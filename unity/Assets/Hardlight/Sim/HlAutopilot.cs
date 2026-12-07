@@ -90,7 +90,7 @@ namespace Hardlight.Sim
                 var goal = route[Math.Min(routeAt, route.Length - 1)];
                 float gx = goal[0], gy = goal[1] + 1, gz = goal[2], sd = 70 * 70;
                 bool holding = r.Phase == ExtractPhase.Charge;   // GDD-D101: in the charge the zone comes first; only scrap and pods inside it
-                if (r.Phase >= ExtractPhase.Approach && r.Phase <= ExtractPhase.Charge) { gx = r.ExtractX; gy = r.ExtractY + 1; gz = r.ExtractZ; }   // after wave 4: the point
+                if ((r.Phase >= ExtractPhase.Approach && r.Phase <= ExtractPhase.Charge) || r.Phase == ExtractPhase.Secure) { gx = r.ExtractX; gy = r.ExtractY + 1; gz = r.ExtractZ; }   // after wave 4: the point
                 if (rg != null) RelaySpot(rg, out gx, out gy, out gz);   // ... or the next relay while the terminal is locked
                 onScrap = false;
                 foreach (var s in r.Scraps)   // pick up scrap within reach first
@@ -308,6 +308,7 @@ namespace Hardlight.Sim
             }
             var inp = PilotInput.Make(mx, mz, ax, ay, az, b);
             if (r.Phase == ExtractPhase.Approach && (splicing || (rg == null && r.InReach(p)))) inp.Ext |= PilotInput.Use;   // hold E at the terminal: start the boss (GDD-D103); or at a relay (GDD-D167)
+            if (r.ExtractArmed && r.InReach(p)) inp.Ext |= PilotInput.Use;   // GDD-D265: the Uplink boss is down: hold E at the terminal to extract
             return inp;
         }
 

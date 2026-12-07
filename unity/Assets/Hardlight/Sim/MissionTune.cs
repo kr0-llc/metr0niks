@@ -185,7 +185,7 @@ namespace Hardlight.Sim
         public float ForkSplitMax = 10f;                 // retired 1b (GDD-D183: no fork); unread, kept in place for the wire's field set
         // ---- Convoy fun round 2 (GDD-D195 Proposed): spawn doors and the one-shot hazards (RaidConvoyDoors, RaidConvoyHazards)
         public float DoorAheadLo = 30f, DoorAheadHi = 120f;   // a leg's spawns come out of the doors this many route metres ahead of the truck
-        public float HazTripHits = 4f;                   // kr0 2026-12-01 (09508d2a, "a few hits, easy but require intent"): weighted pilot hits on a trigger that trip it (HazHitWeight: a minigun round 1, a shotgun or rail shot, a heavy or a mortar 2, a bunker-buster 4); was 40 damage
+        public float HazTripHits = 3f;                   // kr0 2026-12-07 (09508d2a, "easier to blow up"): 3 (was 4); kr0 2026-12-01 (09508d2a, "a few hits, easy but require intent"): weighted pilot hits on a trigger that trip it (HazHitWeight: a minigun round 1, a shotgun or rail shot, a heavy or a mortar 2, a bunker-buster 4); was 40 damage
         public float HazTell = 1.2f;                     // seconds from the trip to the first damage
         public float HazPourTime = 8f;                   // a pour's pools burn this long unless the record says (H6: 12 s); damage as a slag pool (PoolEnemyDps, PoolMechDps, PoolHeat)
         public float HazDropEnemy = 600f, HazDropMech = 60f, HazDropShove = 8f;   // a drop: to each ground enemy, to a mech, and the metres a mech is shoved out
@@ -221,7 +221,7 @@ namespace Hardlight.Sim
         public float HazLiveEnemyDps = 40f, HazLiveMechDps = 15f, HazLiveHeat = 10f;   // a live floor, every PoolPulse: to a ground enemy, to a grounded mech, and heat to it (per second)
         public float HazLiveReachY = 0.5f;               // a body's feet within this of a live rect's floor are on it
         public float HazBossMul = 0.25f;                 // EX-1: a boss takes this share of any crew-hazard blow or pour (never its weak-point or outside multipliers)
-        public float HazTripWindow = 2f;                 // GF-5: HazTripHits must land within this many seconds; older trigger hits fall out (0: no window)
+        public float HazTripWindow = 3f;                 // kr0 2026-12-07 (09508d2a): 3 s (was 2); GF-5: HazTripHits must land within this many seconds; older trigger hits fall out (0: no window)
         // ==== end of the Convoy race block ====
     }
 }

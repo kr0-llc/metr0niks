@@ -74,6 +74,13 @@ namespace Hardlight.Tests
         {
             Assert.IsFalse(ConvoyHazardFeel.FootDue(HazardState.Armed, 5f));
             Assert.IsTrue(ConvoyHazardFeel.FootDue(HazardState.Tell, 500f));
+            // kr0 2026-12-07 (09508d2a): the zone shows through the tell and while a live floor burns or a pour or live crust cools; never armed
+            Assert.IsFalse(ConvoyHazardFeel.ZoneShown(HazardState.Armed, HazardKind.Burst, false));
+            Assert.IsFalse(ConvoyHazardFeel.ZoneShown(HazardState.Armed, HazardKind.Live, false));
+            Assert.IsTrue(ConvoyHazardFeel.ZoneShown(HazardState.Tell, HazardKind.Drop, false));
+            Assert.IsTrue(ConvoyHazardFeel.ZoneShown(HazardState.Live, HazardKind.Live, false));
+            Assert.IsFalse(ConvoyHazardFeel.ZoneShown(HazardState.Spent, HazardKind.Drop, true), "a drop leaves no zone behind");
+            Assert.IsTrue(ConvoyHazardFeel.ZoneShown(HazardState.Spent, HazardKind.Pour, true), "a pour's crust cools");
         }
 
         [Test] public void AnArmedProp_PopsOnAHit_AndGrowsAsItBreaks()   // kr0 2026-12-01: easy to see it is destroyable

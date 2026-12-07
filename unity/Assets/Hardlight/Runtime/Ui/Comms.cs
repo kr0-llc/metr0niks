@@ -315,7 +315,7 @@ namespace Hardlight.Runtime.Ui
                     {
                         if (e.B < 0) return CommsBeat.None;
                         var rb = Hardlight.Runtime.Feel.ResponseFeel.Beat(ResponseRoster(Raid != null ? Raid.RelaysSpliced : 0, e.A), Raid != null && !Raid.RelaysLocked);
-                        return rb == CommsBeat.None ? CommsBeat.None : Once(rb);
+                        return rb == CommsBeat.None ? CommsBeat.None : Device(rb);   // kr0 report d33b4700: ResponseFirst and ResponseSecond once a device (the strip's RESPONSE INBOUND says it after)
                     }
                 case HlEv.LibCamBroken:   // GDD-D214 (S7 juice): a line on each camera down; the middle ones may repeat, the first and the last once
                     {
@@ -332,7 +332,7 @@ namespace Hardlight.Runtime.Ui
                 case HlEv.ZoneGrown: return Once(CommsBeat.Grown);
                 case HlEv.ChargeDone: return Once(CommsBeat.ChargeDone);
                 case HlEv.Overheat: return LocalIdx < 0 || e.A == LocalIdx ? Onboard(CommsBeat.Overheat) : CommsBeat.None;   // kr0 report 8adc17c1: first time on the device, then now and then
-                case HlEv.CratePicked: return Once(CommsBeat.CrateOpened);
+                case HlEv.CratePicked: return Device(CommsBeat.CrateOpened);   // kr0 report d33b4700: Dao's crate line once a device; the crate toast after
                 case HlEv.Overclock:   // GDD-D189: once per device, kept with the seen tips (the tips reset plays it again)
                     if (!(LocalIdx < 0 || e.A == LocalIdx) || TipSettings.Seen(OverclockSeenId)) return CommsBeat.None;
                     if (Once(CommsBeat.OverclockFirst) == CommsBeat.None) return CommsBeat.None;
@@ -390,7 +390,7 @@ namespace Hardlight.Runtime.Ui
             }
             if (r.Phase == ExtractPhase.Approach && !Said(CommsBeat.Activated) && r.InReach(m) && !r.RelaysLocked) return Once(CommsBeat.InReach);   // GDD-D167: never "Hold E" at a terminal that refuses
             if (ExtractHud.Paused(r) && r.Phase != ExtractPhase.Boss) return Once(CommsBeat.ZonePaused);   // kr0 2026-12-02: the boss fight carries no other hint
-            if (canCast && r.State == RaidState.Playing && !m.Dead) return Once(CommsBeat.NetsightReady);
+            if (canCast && r.State == RaidState.Playing && !m.Dead && !Said(CommsBeat.NetsightReady)) { var nb = Device(CommsBeat.NetsightReady); if (nb != CommsBeat.None) return nb; }   // once a device (kr0 report d33b4700); a said line no longer blocks the checks under it
             if (Hardlight.Runtime.LowArmour.Low(r, m) && !r.TutActive) return Once(CommsBeat.LowArmour);   // P2 (DP-2): the frame is about to go
             if (VaultRemindDue(r, m)) { vaultReminds++; vaultRemindTick = r.Tick; return CommsBeat.VaultRemind; }
             if (TruckStalled(r)) return Once(CommsBeat.TruckStalled);
@@ -428,6 +428,20 @@ namespace Hardlight.Runtime.Ui
         public static bool Rare(int seed, CommsBeat b) => KrewLines.Pick(seed, b, RareOdds) == 0;
         public void Clear() { said = 0; vaultReminds = 0; vaultRemindTick = -1; }
 
+        /// kr0 report d33b4700 (2026-12-07): "they should be nudges only when needed". Krew side lines that teach nothing new after the first
+        /// time are said once on this device (the tips' seen set, so "Reset tips" brings them back), never again; the moment's toast or tip
+        /// (CommsTakeover) is the message after that. Marked seen only once the card has taken the line (Spoke).
+        public static bool DeviceOnce(CommsBeat b) => b == CommsBeat.NetsightReady || b == CommsBeat.CrateOpened || b == CommsBeat.ResponseFirst || b == CommsBeat.ResponseSecond;
+        /// Once a raid, and none at all once this device has heard it (DeviceOnce beats).
+        CommsBeat Device(CommsBeat b)
+        {
+            if (b == CommsBeat.None || Said(b)) return CommsBeat.None;
+            said |= 1L << (int)b;
+            return DeviceOnce(b) && SeenOnDevice(OnboardId(b)) ? CommsBeat.None : b;
+        }
+        /// The card took the line: a DeviceOnce beat is remembered on this device.
+        public void Spoke(CommsBeat b) { if (DeviceOnce(b)) MarkOnDevice(OnboardId(b)); }
+
         /// kr0 2026-12-01 (4cb4305d): "remind users to get vaults if they haven't in a while or are hurt". Due while a vault can still be breached,
         /// the raid is live and not the training, and the local mech is under VaultHurtShare of its armour or nothing opened a vault for
         /// VaultQuietSecs (counted from the drop or the last vault cracked); VaultRemindGap apart and VaultRemindMax a raid.
@@ -460,6 +474,26 @@ namespace Hardlight.Runtime.Ui
     public sealed class CommsQueue
     {
         public const float Hold = 3.2f, MinShow = 1.1f;
+        /// kr0 report d33b4700 (2026-12-07): a gap between Krew transmissions. A chatter beat (Chatter: a side line that teaches nothing and
+        /// changes nothing the player must act on) speaks only on an empty card that has been quiet SideGap seconds; otherwise it is dropped.
+        /// Story beats, onboarding and warnings are never held by it.
+        public const float SideGap = 12f;
+        public static bool Chatter(CommsBeat b)
+        {
+            switch (b)
+            {
+                case CommsBeat.NetsightReady: case CommsBeat.EliteInbound: case CommsBeat.CrateOpened: case CommsBeat.CrackdownRising: case CommsBeat.CrackdownHigh:
+                case CommsBeat.HazardLure: case CommsBeat.ResponseFirst: case CommsBeat.ResponseSecond: case CommsBeat.LibCamFirst: case CommsBeat.LibCamNext:
+                case CommsBeat.LibCamsBlind: case CommsBeat.VaultCameras: case CommsBeat.VaultCracked: case CommsBeat.VaultSealed:
+                    return true;
+                default: return false;
+            }
+        }
+        /// The gap holds a beat back: chatter while the card speaks, has a line waiting, or spoke under SideGap seconds ago.
+        public static bool GapHolds(CommsBeat b, bool busy, float quietSecs) => Chatter(b) && (busy || quietSecs < SideGap);
+        /// Seconds since the card last finished a line (SideGap or more before the raid's first).
+        public float QuietSecs => quiet;
+        float quiet = SideGap;
         public CommsBeat Current { get; private set; }
         public CommsBeat Waiting { get; private set; }
         public float Shown { get; private set; }
@@ -469,22 +503,26 @@ namespace Hardlight.Runtime.Ui
 
         public static bool Side(CommsBeat b) => b != CommsBeat.None && b < CommsBeat.GetToUplink;
 
-        public void Push(CommsBeat b, bool reduced)
+        /// True when the beat is on the card or waiting for it; false when it has no words, the gap held it (GapHolds), or a later beat waits.
+        public bool Push(CommsBeat b, bool reduced)
         {
-            if (b == CommsBeat.None || Lines(b) == null) return;
-            if (Current == CommsBeat.None) { Start(b, reduced); return; }
-            if (b > Waiting) Waiting = b;
+            if (b == CommsBeat.None || Lines(b) == null) return false;
+            if (GapHolds(b, Current != CommsBeat.None || Waiting != CommsBeat.None, quiet)) return false;
+            if (Current == CommsBeat.None) { Start(b, reduced); return true; }
+            if (b < Waiting) return false;
+            Waiting = b;
+            return true;
         }
 
         public void Step(float dt, bool reduced)
         {
-            if (Current == CommsBeat.None) return;
+            if (Current == CommsBeat.None) { quiet += dt; return; }
             Shown += dt;
             bool done = Shown >= life || (Waiting != CommsBeat.None && Shown >= MinShow);
             if (!done) return;
             var next = Waiting; Waiting = CommsBeat.None;
             if (next != CommsBeat.None && (next > Current || Side(next))) Start(next, reduced);
-            else { Current = CommsBeat.None; Shown = 0f; }
+            else { Current = CommsBeat.None; Shown = 0f; quiet = 0f; }
         }
 
         void Start(CommsBeat b, bool reduced)
@@ -494,7 +532,7 @@ namespace Hardlight.Runtime.Ui
             if (Waiting <= b) Waiting = CommsBeat.None;
         }
 
-        public void Clear() { Current = CommsBeat.None; Waiting = CommsBeat.None; Shown = 0f; }
+        public void Clear() { Current = CommsBeat.None; Waiting = CommsBeat.None; Shown = 0f; quiet = SideGap; }
 
         /// Nothing on the card and nothing waiting: a low beat (the vault lines) may speak without cutting a more important one short.
         public bool Free => Current == CommsBeat.None && Waiting == CommsBeat.None;
@@ -648,7 +686,8 @@ namespace Hardlight.Runtime.Ui
             var b = Picker.Note(e);
             if (b == CommsBeat.None || Queue.Lines(b) == null) return CommsBeat.None;
             if (b == CommsBeat.BossFocus) { focusIn = BossFocusDelay; return b; }   // after the boss's name banner (BossBanner.Seconds), Tick pushes it
-            Queue.Push(b, reduced);
+            if (!Queue.Push(b, reduced)) return CommsBeat.None;   // held by the gap: the HUD's own toast or tip stays (CommsTakeover)
+            Picker.Spoke(b);
             return b;
         }
 
@@ -682,8 +721,9 @@ namespace Hardlight.Runtime.Ui
             if (!ReferenceEquals(r, raid)) { raid = r; Picker.Clear(); Queue.Clear(); frames = null; lineFor = CommsBeat.None; line = null; extOn = false; lineKey = 0; focusIn = -1f; }
             Picker.Raid = r; Picker.LocalIdx = m != null ? m.Idx : -1;
             var w = Picker.Watch(r, m, canCast);
-            Watched = w != CommsBeat.None && Queue.Lines(w) != null ? w : CommsBeat.None;
-            Queue.Push(w, reduced);
+            bool took = Queue.Push(w, reduced);
+            Watched = took ? w : CommsBeat.None;
+            if (took) Picker.Spoke(w);
             if (focusIn >= 0f && (focusIn -= dt) < 0f) { focusIn = -1f; Queue.Push(CommsBeat.BossFocus, reduced); }
             if (Hush)
             {

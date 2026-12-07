@@ -38,6 +38,7 @@ namespace Hardlight.Runtime.Feel
         public int Crackles { get; private set; }
         public int BurstsFired { get; private set; }
         public int LivesFired { get; private set; }
+        public int PropBlasts { get; private set; }
         public string LastKillTag { get; private set; }
         public string LastSiteTag { get; private set; }
         public Color TagColour(string text) { foreach (var t in tags) if (t != null && t.Age >= 0f && t.Text.text == text) return t.Colour; return Color.clear; }
@@ -113,6 +114,21 @@ namespace Hardlight.Runtime.Feel
             feel.CameraFx.Punch(CrewHazardFeel.BurstPunch(m));
         }
 
+        // kr0 2026-12-07 (bb87ab33): the prop's charge goes up on the fire: a white flash at the screen's edge by distance, debris chunks in the
+        // charge's orange and sparks from the trigger, a lens punch for a drop or a live floor (a burst's own is FireBurst's). Reduced: halved counts,
+        // the flash through FeelSettings.
+        void FireProp(HazView v, bool reduced)
+        {
+            if (v.Prop == null) return;
+            PropBlasts++;
+            if (feel == null) return;
+            float m = Metres(v.Centre);
+            feel.Bursts.Emit(Burst.Shards, v.Centre, HazardFeel.Count(CrewHazardFeel.PropChunks, reduced), Vector3.up, 2.6f, ConvoyHazardPropFeel.Shell());
+            feel.Bursts.Emit(Burst.Sparks, v.Centre, HazardFeel.Count(18, reduced), Vector3.up, 2f, HazardFeel.SlagHot);
+            float flash = CrewHazardFeel.PropFlash(m); if (flash > 0f) feel.Hud.Tint(Color.white, flash);
+            if (v.Hz.Rec.Kind != HazardKind.Burst) feel.CameraFx.Punch(CrewHazardFeel.PropPunch(m));
+        }
+
         void FireLive(HazView v)
         {
             LivesFired++;
@@ -151,7 +167,7 @@ namespace Hardlight.Runtime.Feel
         {
             if (v.Disc != null)
             {
-                bool foot = ConvoyHazardFeel.FootDue(s, metres) || (v.CoolT >= 0f && v.CoolT < ConvoyHazardFeel.CoolLife);
+                bool foot = ConvoyHazardFeel.ZoneShown(s, v.Hz.Rec.Kind, v.CoolT >= 0f && v.CoolT < ConvoyHazardFeel.CoolLife);   // kr0 2026-12-07: the tell only
                 if (v.Disc.Go.activeSelf != foot) v.Disc.Go.SetActive(foot);
                 if (foot)
                 {

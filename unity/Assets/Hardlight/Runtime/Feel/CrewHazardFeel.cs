@@ -22,6 +22,10 @@ namespace Hardlight.Runtime.Feel
         public static float BurstPunch(float metres) => -4f * FeelCues.Falloff(metres);
         /// The held frame after a burst: only for two or more kills (a crowd wiped), short and capped.
         public static float BurstHold(int kills) => kills >= 2 ? Mathf.Min(0.05f + 0.02f * kills, 0.12f) : 0f;
+        // ---- a prop's charge going up (kr0 2026-12-07, bb87ab33): debris chunks, a white edge flash and a lens punch, all by distance
+        public const int PropChunks = 14;
+        public static float PropFlash(float metres) => 0.35f * FeelCues.Falloff(metres);
+        public static float PropPunch(float metres) => -2.5f * FeelCues.Falloff(metres);
         /// The fireball ring's radius at age t: blooms to the disc's r over the first third of BurstLife, then holds while it fades.
         public static float FireballR(float t, float r) => r * Mathf.Clamp01(t / (BurstLife * 0.33f));
 

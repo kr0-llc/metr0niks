@@ -131,7 +131,7 @@ namespace Hardlight.Runtime.Ui
             return b;
         }
 
-        public static void SetText(Button b, string s) => b.GetComponentInChildren<Text>().text = s;
+        public static void SetText(Button b, string s) => b.GetComponentInChildren<Text>(true).text = s;
 
         public static readonly Color Note = PInk.Hex("fff1a8"), Done = PInk.Hex("1aa89c");
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
@@ -159,7 +159,7 @@ namespace Hardlight.Runtime.Ui
         /// Resizes a word button to its text (after SetText).
         public static void FitWord(Button b)
         {
-            var t = b.GetComponentInChildren<Text>(); var rt = (RectTransform)b.transform;
+            var t = b.GetComponentInChildren<Text>(true); var rt = (RectTransform)b.transform;
             float w = t.preferredWidth + 12f;
             rt.sizeDelta = new Vector2(w, rt.sizeDelta.y);
             var le = b.GetComponent<LayoutElement>(); if (le == null) le = b.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = w; le.preferredHeight = rt.sizeDelta.y;

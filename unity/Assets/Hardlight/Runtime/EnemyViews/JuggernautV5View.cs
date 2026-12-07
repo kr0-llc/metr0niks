@@ -9,7 +9,8 @@ namespace Hardlight.Runtime
     // The Juggernaut Robot V5 (GDD-D268, kr0 2026-12-05: "change juggernaut to not have a bigger arm. We want the skull ... put the weak point there"):
     // the modeler's skinned robot (art/hardlight/meshes/juggernaut-v5, 78 bones, 20 clips at 24 fps plus our generated Gallop, in place, T-pose bind) at the sim's height, played by a
     // PlayableGraph (no AnimatorController asset, no root motion: the sim owns the position) from the boss's sim state. View only: it reads Enemy and
-    // never writes a rule. BossView owns it (BossView.V5, dev `jug v5|r12`) and hangs the weak point, the phase vents and the shield stand-in on the chest plate's part bone (PART_JUG_CoreMoun_9031467).
+    // never writes a rule. BossView owns it (BossView.V5, dev `jug v5|r12`) and hangs the weak point and the phase vents on the chest plate's part bone (PART_JUG_CoreMoun_9031467) and the arm shield
+    // (JuggernautV5Shield, ours in code until the modeler's plates) on the guard forearm.
     //
     // Sim move -> clip -> timing (Choose; every segment is a share [a, b] of the clip, stretched over the sim's timer, so the clip ends when the move does):
     //   Off (Blackout shut-off, Off > 0)        ShutOff 0..1        over the shut-off's own length (the Off seen when it began)
@@ -45,7 +46,7 @@ namespace Hardlight.Runtime
     //   Recover after a leap                    Land 0..1           over HlRoster.LeapRecover
     //   anything else                           Idle loop           (the idle)
     // Unused clips: Death (the view goes with the enemy on the tick it dies and a wreck stands in: a corpse view would need its own piece),
-    // HeavyPunch and LightPunch (no sim move: the boss has no punch). Gaps: the knuckle plant's dust, shield plates, opening vents.
+    // HeavyPunch and LightPunch (no sim move: the boss has no punch). Gaps: the knuckle plant's dust, the modeler's shield plates (ours stand in), opening vents.
     public sealed class JuggernautV5View
     {
         public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk, Idle, Gallop }
@@ -63,7 +64,6 @@ namespace Hardlight.Runtime
         public static float IdleBobM = 0.12f, IdleBobHz = 0.45f, IdleU = 0f;
         public static float SkullShutM = 1.1f, SkullOpenM = 3.4f, SkullPulseM = 0.6f;   // the skull lens across, in metres (the Tripo core's LensShut/LensOpen at 20 m)
         public static float GuardU = 0.45f;          // the Block clip's guard (its hold is 0.35..0.5): the shield is fitted to the forearm in this pose
-        public static float ShieldOutM = 1.9f;       // the shield's face, in metres in front of the guard forearm's middle (the gauntlet is about 3 m across on the 16 m boss: at 0.6 the plate hid inside it, 2026-12-07 capture)
 
         public struct Pick
         {
@@ -169,7 +169,11 @@ namespace Hardlight.Runtime
         /// The hand that grabs (the higher one at the grab's lift, found at build): the drone rides it, the slam line starts at it.
         public Transform Grip { get; private set; }
         public Transform Skull { get; private set; }         // the weak point marker on the back skull (a child of Plate, PART_JUG_CoreMoun_9031467)
-        public Transform ShieldMount { get; private set; }   // metres (scale 1 in the world): the block's stand-in plate, on the guard forearm (kr0 report a418c332), else the chest
+        public Transform ShieldMount { get; private set; }   // metres (scale 1 in the world): the arm shield's frame on the guard forearm (kr0 report a418c332), else the chest
+        /// The guard pose (Block at GuardU) in ShieldMount's frame (metres, +Z the boss's front, +Y up): the forearm's elbow and palm joints and the chest bone. JuggernautV5Shield fits itself to these.
+        public Vector3 GuardElbow { get; private set; }
+        public Vector3 GuardHand { get; private set; }
+        public Vector3 GuardChest { get; private set; }
         public Transform FrontLens { get; private set; }     // the weak point's twin on the chest front (kr0 report a418c332): the skull and this show it from every side
         /// The forearm part the shield rides (null: no Block clip or no arm bones, so it stays on the chest).
         public Transform ShieldArm { get; private set; }
@@ -329,9 +333,9 @@ namespace Hardlight.Runtime
             graph.Play();
         }
 
-        // kr0 report a418c332 ("put the shield on the bosses arm"): the shield moves from the chest onto the guard forearm, the one whose claw is further
-        // forward at the Block clip's guard (GuardU). It is placed in that pose, facing the boss's front, ShieldOutM in front of the forearm's middle, and
-        // then rides the forearm's part bone through every clip.
+        // kr0 report a418c332 ("put the shield on the bosses arm"): the shield rides the guard forearm, the one whose claw is further forward at the Block
+        // clip's guard (GuardU). The mount is placed in that pose at the forearm's middle (between its elbow and palm joints), facing the boss's front, one
+        // metre per unit; the guard's joints are kept in its frame for JuggernautV5Shield's fit. It then rides the forearm's part bone through every clip.
         void MountShieldOnArm()
         {
             if (clips[(int)Clip.Block] == null || HandL == null || HandR == null || ElbowL == null || ElbowR == null) return;
@@ -341,8 +345,9 @@ namespace Hardlight.Runtime
             if (fore == null) fore = elbow;
             var mid = Vector3.Lerp(elbow.position, hand.position, 0.5f);
             ShieldMount.SetParent(fore, true);
-            ShieldMount.SetPositionAndRotation(mid + Root.forward * ShieldOutM, Root.rotation);
+            ShieldMount.SetPositionAndRotation(mid, Root.rotation);
             var ls = fore.lossyScale; ShieldMount.localScale = new Vector3(1f / Mathf.Max(1e-6f, ls.x), 1f / Mathf.Max(1e-6f, ls.y), 1f / Mathf.Max(1e-6f, ls.z));
+            GuardElbow = ShieldMount.InverseTransformPoint(elbow.position); GuardHand = ShieldMount.InverseTransformPoint(hand.position); GuardChest = ShieldMount.InverseTransformPoint(Chest.position);
             ShieldArm = fore;
             Show(IdleLoop(), true);
         }

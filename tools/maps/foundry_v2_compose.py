@@ -587,12 +587,15 @@ HAZARDS = [
     {"id": "pour-canyon", "type": "pour", "x": 450, "y": 0, "z": 145, "w": 8, "l": 70, "rot": 0, "h": 22, "note": "a slag pour across the canyon lane east of the route's turn"},
 ]
 
+KIT_CLADDING = "--no-kit" not in sys.argv   # python3 tools/maps/foundry_v2_compose.py --no-kit writes the layout with the cladding off
+
 uplink = {"insert": INSERT, "terminal": TERMINAL, "relays": relays, "route": UPLINK_ROUTE, "drones": drone_spots, "droids": droids, "screens": screens, "lamps": uplink_lamps,
           "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"}
 spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
         "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "top_deck": 24, "pit": -15},
         "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
-        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "hazards": HAZARDS, "pieces": pieces}
+        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "hazards": HAZARDS,
+        "look": {"kitCladding": KIT_CLADDING, "_doc": "round 4 look trial: clad the halls with Hardlight's Foundry kit (FoundryKitClad.cs); false keeps the pack-textured walls"}, "pieces": pieces}
 
 # ---------------------------------------------------------------------------------------------------------------------------- check
 # ---------------------------------------------------------------------------------------------------------------------------- enclosure checks

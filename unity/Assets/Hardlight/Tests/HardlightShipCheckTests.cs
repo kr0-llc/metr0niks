@@ -423,6 +423,8 @@ namespace Hardlight.Tests
                                 string at = $"{canvas.x}x{canvas.y} {name}, pitch {pitch}, {m} m";
                                 Assert.IsFalse(bar.Overlaps(coreRect), $"{at}: the bar {bar} covers the core {coreRect}");
                                 foreach (var r in busy) Assert.IsFalse(bar.Overlaps(r), $"{at}: the bar {bar} covers the HUD piece {r}");
+                                var weak = BossBarPlace.WeakRect(BossBarPlace.WeakAt(coreAt, corePx, bar, canvas));
+                                Assert.IsFalse(weak.Overlaps(coreRect), $"{at}: WEAK POINT covers the core");   // kr0 report d748db60: the label is back
                             }
                     }
                 Assert.IsTrue(defaultCovered, "the old top-centre bar did cover the core at chase distance (the QA-1 frames)");
@@ -605,6 +607,8 @@ namespace Hardlight.Tests
                 Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "fill " + rig.Hud.BossFillColour);
                 b.Weak = 2f; rig.Tick();
                 Assert.IsTrue(ReadsStateRed(rig.Hud.BossFillColour), "a hotter red while the window is open, never white or pink: " + rig.Hud.BossFillColour);
+                Assert.AreEqual("WEAK POINT!", rig.Hud.BossWeakText, "kr0 report d748db60: the label shows while the window is open");
+                b.Weak = 0f; rig.Tick(); Assert.IsNull(rig.Hud.BossWeakText, "and goes when it shuts"); b.Weak = 2f; rig.Tick();
                 foreach (float k in new[] { 0f, 0.5f, 1f }) Assert.IsTrue(ReadsStateRed(BossBanner.Fill(k)), "fill at blink " + k + ": " + BossBanner.Fill(k));
                 Assert.IsFalse(ReadsStateRed(Ink.Pink), "self-test: the crew pink fails the State red check");
                 Assert.IsFalse(ReadsStateRed(Color.Lerp(HlPalette.GovRed, Color.white, 0.35f)), "self-test: the old white-hot blink (salmon) fails it too");

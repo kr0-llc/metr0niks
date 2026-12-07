@@ -132,20 +132,6 @@
       ]
     },
     {
-      "event": "EliteInbound",
-      "speaker": "dao-mandela",
-      "variants": [
-        "Gold trim inbound. That one pays.",
-        "Elite walker. Bring me what it carries.",
-        "Strip that walker, I will price it."
-      ],
-      "lore": [
-        "char.dao-mandela",
-        "enemy.police-walker",
-        "term.scrap"
-      ]
-    },
-    {
       "event": "CrateOpened",
       "speaker": "dao-mandela",
       "variants": [

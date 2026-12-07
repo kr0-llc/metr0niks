@@ -13,6 +13,10 @@ namespace Hardlight.Tests
     // Resources/Text/krew-comms.json, else today's text) and no wave readout once the last wave is done. Views only; one rule per test.
     public class HardlightKrewCommsTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static HlEvent Ev(HlEv t, int a = 0, int b = 0, float v = 0f) => new HlEvent { Type = t, A = a, B = b, V = v };
 
         sealed class Hud : System.IDisposable
@@ -261,7 +265,7 @@ namespace Hardlight.Tests
         public void ThePausedCharge_AndTheFirstAffordablePower_AreWatched()
         {
             var r = BossStage.AtApproach(); var m = r.Mechs[0];
-            var p = new CommsPicker();
+            var p = new CommsPicker().FreshDevice();
             Assert.AreEqual(CommsBeat.NetsightReady, p.Watch(r, m, canCast: true));
             Assert.AreEqual(CommsBeat.None, p.Watch(r, m, canCast: true), "once");
             r.Phase = ExtractPhase.Charge; r.Charge = 0.4f;

@@ -1,3 +1,4 @@
+using Hardlight.Sim;
 using System.Collections.Generic;
 using System.Linq;
 using Hardlight.Runtime;
@@ -12,6 +13,10 @@ namespace Hardlight.Tests
     // GDD-D192: English or Spanish in Settings (our own string tables, Loc). One rule per test; a test that switches the language puts it back.
     public class HardlightLangTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         bool hadKey; int savedVal; HlGame g;
 
         [SetUp]

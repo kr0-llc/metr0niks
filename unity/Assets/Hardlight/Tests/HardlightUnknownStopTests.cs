@@ -67,7 +67,7 @@ namespace Hardlight.Tests
         {
             Assert.AreEqual(0, (int)(byte)StepKind.Uplink); Assert.AreEqual(1, (int)(byte)StepKind.Strike); Assert.AreEqual(2, (int)(byte)StepKind.Convoy);
             Assert.AreEqual(3, (int)(byte)StepKind.Unknown); Assert.AreEqual(4, (int)(byte)StepKind.Hold);
-            Assert.AreEqual(136, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
+            Assert.AreEqual(141, HlBuild.Protocol);   // 30: the Foundry structure pass (kit slice 4a; 29 is main's pile bunker push)
         }
 
         [Test] public void ASoloDropIn_AtAnUnknownStop_StandsAtTheStop()
@@ -98,7 +98,8 @@ namespace Hardlight.Tests
             var c = AtFirstStop(); var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("CHAPEL", sh.Title.text);
-            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf, "the Chapel offers its vows"); Assert.IsTrue(sh.Repair.gameObject.activeSelf);
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf, "the Chapel offers its vows"); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "77e888aa: the vow comes first");
+            Assert.IsNull(sh.DoWalkOn()); Assert.IsTrue(sh.Repair.gameObject.activeSelf, "then the Repair card");
         }
 
         [Test] public void TheStopScreen_OnADrawnDefector_TitlesIt_ShowsThreeCards_AndNoRepair()
@@ -112,7 +113,7 @@ namespace Hardlight.Tests
             StringAssert.Contains(StopText.ExpungeName, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
             StringAssert.Contains(StopText.PlansName, sh.Cards[1].GetComponentInChildren<UnityEngine.UI.Text>().text);
             StringAssert.Contains(StopText.PlansName, sh.Cards[2].GetComponentInChildren<UnityEngine.UI.Text>().text);
-            Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "the Defector never repairs");
+            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf, "77e888aa: CONTINUE walks on, no second link"); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "the Defector never repairs");
             Assert.IsTrue(sh.Continue.interactable, "a deal never holds Continue back: leaving walks on");
         }
 
@@ -138,7 +139,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(-1, sh.PendingDeal);
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(1, sh.PendingDeal);
             Assert.AreEqual(500, c.Save.Bank, "nothing paid yet"); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(0, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen);
-            StringAssert.Contains($"PAY {price} SCRAP", sh.Prompt.text); StringAssert.Contains("again", sh.Prompt.text); StringAssert.Contains("Esc", sh.Prompt.text);
+            StringAssert.Contains($"PAY {price} SCRAP", sh.Prompt.text); StringAssert.Contains("again", sh.Prompt.text); StringAssert.DoesNotContain("Esc", sh.Prompt.text, "77e888aa: no key names in the words");
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(-1, sh.PendingDeal);
             Assert.AreEqual(500 - price, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.AreEqual(Stops.PlansCrack, c.Progress.Crack);
             StringAssert.Contains("ALERT LEVEL 2", sh.VowsLine.text, "after the buy the line says what it cost");
@@ -184,15 +185,15 @@ namespace Hardlight.Tests
         {
             var c = AtFirstStop(); var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
-            Assert.AreEqual("SAVE & QUIT", sh.Quit.GetComponentInChildren<UnityEngine.UI.Text>().text);
-            StringAssert.StartsWith("CONTINUE: ", sh.Continue.GetComponentInChildren<UnityEngine.UI.Text>().text);
+            Assert.AreEqual("SAVE & QUIT", sh.Quit.GetComponentInChildren<UnityEngine.UI.Text>(true).text);
+            StringAssert.StartsWith("CONTINUE: ", sh.Continue.GetComponentInChildren<UnityEngine.UI.Text>(true).text);
             foreach (var b in sh.GetComponentsInChildren<UnityEngine.UI.Button>(true))
             {
-                var t = b.GetComponentInChildren<UnityEngine.UI.Text>(); if (t == null) continue;
+                var t = b.GetComponentInChildren<UnityEngine.UI.Text>(true); if (t == null) continue;
                 StringAssert.DoesNotContain("CODE", t.text); StringAssert.DoesNotContain("QUIT HERE", t.text);
             }
             string next = g.NextStepLabel();
-            Assert.IsNotNull(next); Assert.AreEqual(sh.Continue.GetComponentInChildren<UnityEngine.UI.Text>().text, "CONTINUE: " + next, "the title and the stop name the same step");
+            Assert.IsNotNull(next); Assert.AreEqual(sh.Continue.GetComponentInChildren<UnityEngine.UI.Text>(true).text, "CONTINUE: " + next, "the title and the stop name the same step");
             Assert.AreEqual(TitleScreen.PrimaryLabel(1) + ": " + next, TitleScreen.PrimaryLabelAt(1, next));
             Assert.AreEqual(TitleScreen.PrimaryLabel(1), TitleScreen.PrimaryLabelAt(1, null), "away from a stop it stays CONTINUE");
             Assert.AreEqual(TitleScreen.PrimaryLabel(0), TitleScreen.PrimaryLabelAt(0, next), "no campaign: NEW CAMPAIGN");

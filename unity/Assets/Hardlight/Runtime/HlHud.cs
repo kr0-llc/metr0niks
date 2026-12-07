@@ -65,9 +65,13 @@ namespace Hardlight.Runtime
         public const float TickH = 12f, TickY = BarH * 0.5f + 10f;   // a Bandwidth marker: a ▼ over the bar's top rim, its point 4 px above the rim
         public const float WordH = 24f;                              // the bar word's glyph height (24 px letter) centred in the bar
         public static readonly Color Hazard = PInk.Hex("ffc229");                   // WEAK POINT! (canon uplink-boss-banner-v1)
+        public const float WeakPopTime = 0.18f;
+        /// WEAK POINT!'s pop-in: from 0.4 up past 1 (about 1.25 at two thirds) and back to 1 as t runs 0 to 1.
+        public static float WeakPopScale(float t) { t = Mathf.Clamp01(t); return t < 0.66f ? Mathf.Lerp(0.4f, 1.25f, t / 0.66f) : Mathf.Lerp(1.25f, 1f, (t - 0.66f) / 0.34f); }
+        public static readonly Color SubCyan = PInk.Hex("1aa8c8");                  // the strip's sub line: crew cyan, dark enough for cream paper
         Image bw;
         Hardlight.Runtime.Ui.WardenPips wardenPips;
-        RectTransform bossRoot; Image bossFill, bossTrack, bossResist; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
+        RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossWeak; float weakPop; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform abilRoot, pingRoot; Image pingCard, abilCard, tabCard; Image abilFill, pingFill; Text abilName, pingWord, tabKey;
         // the power tiles (GDD-D272; were the cast rows of UI S4): 0..2 the hand slots, 3 Trace (R), 4 the shoulder (Q); a hidden tile leaves no gap
         public const int CastRows = 6;   // 1, 2, 3, R, Q, RMB (index 5 is the heavy; drawn left to right as 1 2 3 R RMB Q: CastOrder)
@@ -95,6 +99,7 @@ namespace Hardlight.Runtime
         public bool HoldRingShown => holdRing.gameObject.activeSelf;
         public float HoldRingFill => holdRing.fillAmount;
         // the hold's prompt in the ring (kr0 2026-11-13: "it should be hold E"), the let-go drop and the crew comms (Ui.Comms)
+        RectTransform holdRoot;   // QA U2: the hold ring and its HOLD E on the terminal's screen point (ExtractHud.PromptAt), not the reticle
         Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
         Ui.CommsCard comms;
         Ui.EffectsRow effects; Image heatGlow;
@@ -210,6 +215,9 @@ namespace Hardlight.Runtime
         public bool TabLit => tabCard.color == PInk.Pink;
         public RectTransform AbilityCap => abilRoot;
         public Color BossFillColour => bossFill.color;
+        public string BossWeakText => bossWeak.gameObject.activeSelf ? bossWeak.text : null;
+        public Vector2 BossWeakAt => bossWeak.rectTransform.anchoredPosition;
+        public bool BossWeakShown => bossWeak.gameObject.activeSelf;
         public string BossLabel { get; private set; }
         Text bossLabelText; int bossKindShown = -1;   // the bar's name follows the boss's kind (WARDEN or JUGGERNAUT)
 
@@ -299,11 +307,12 @@ namespace Hardlight.Runtime
             visCursor = Img(combatRoot, "VisionCursor", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));   // GDD-D267: the vision cursor
             visDot = Img(visCursor.rectTransform, "Dot", null, PInk.Cyan, Vector2.zero, new Vector2(8, 8), new Vector2(0.5f, 0.5f));
             visCursor.gameObject.SetActive(false);
-            holdTrack = Img(crosshair, "HoldTrack", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
-            holdRing = Img(crosshair, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            holdRoot = Node(combatRoot, "HoldPrompt"); holdRoot.anchorMin = holdRoot.anchorMax = new Vector2(0.5f, 0.5f); holdRoot.sizeDelta = Vector2.zero;
+            holdTrack = Img(holdRoot, "HoldTrack", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            holdRing = Img(holdRoot, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
             holdRing.type = Image.Type.Filled; holdRing.fillMethod = Image.FillMethod.Radial360; holdRing.fillOrigin = (int)Image.Origin360.Top; holdRing.fillClockwise = true;
             holdRing.gameObject.SetActive(false); holdTrack.gameObject.SetActive(false);
-            holdLabel = Label(crosshair, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
+            holdLabel = Label(holdRoot, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
             holdLabel.gameObject.SetActive(false);
             timing = Img(crosshair, "Timing", ringPlain, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             {   // the latched winch: track and arc share a thick ring sprite, filled radially from the top so only an arc over the crosshair shows
@@ -405,6 +414,11 @@ namespace Hardlight.Runtime
                 bossResist = Img(bossRoot, "Resist", null, PInk.Cyan, new Vector2(BossTrackX, BossTrackY - 19), new Vector2(BossTrackW, 8), new Vector2(0.5f, 0.5f));
                 { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(BossTrackX - BossTrackW * 0.5f, BossTrackY - 19); }   // drains from the right, so it is sized, not filled
                 bossResist.gameObject.SetActive(false);
+                // kr0 report d748db60 (2026-12-07, "it doesn't say weak point anymore"): WEAK POINT! is back beside the open weak point (Ui.BossBarPlace.WeakAt),
+                // on the combat root in canvas pixels from the bottom left; the rest of GDD-D261's cut stands
+                bossWeak = Label(combatRoot, "WEAK POINT!", shout, 54, Hazard, Vector2.zero, 4f);
+                { var w = bossWeak.rectTransform; w.anchorMin = w.anchorMax = Vector2.zero; w.pivot = new Vector2(0.5f, 0.5f); w.sizeDelta = new Vector2(Ui.BossBarPlace.WeakW, Ui.BossBarPlace.WeakH); }
+                bossWeak.gameObject.SetActive(false);
                 wardenPips = new Hardlight.Runtime.Ui.WardenPips(bossRoot, BossTrackX, BossTrackY, BossTrackW);   // GF-3: the Warden's four legs and two platforms
                 bossRoot.gameObject.SetActive(false);
             }
@@ -456,7 +470,7 @@ namespace Hardlight.Runtime
         RectTransform castWrap; int shownReveal = -1;
         // GDD-D245: the control-hint icons: key caps and a word in the middle of the screen, only while a hint is called for
         const int HintCaps = 4; const float HintCapW = 54f, HintGap = 8f, HintY = 120f;
-        RectTransform hintIcons; readonly Image[] hintCap = new Image[HintCaps]; readonly Text[] hintKey = new Text[HintCaps]; Text hintWords; int hintSig = -1; float hintClock;
+        RectTransform hintIcons; readonly Image[] hintCap = new Image[HintCaps]; readonly Text[] hintKey = new Text[HintCaps]; Text hintWords; int hintSig = -1; float hintClock, scoutT;
         /// <summary>Tests: the control-hint icons' caps on screen now, as their labels joined by a space (null: none up), and the words under them.</summary>
         public string HintCapsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? CapLabels() : null;
         public string HintWordsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? hintWords.text : null;
@@ -476,6 +490,8 @@ namespace Hardlight.Runtime
         // kr0 2026-12-02 (desk 70732977): standing next to First Light's junction box showed no HOLD E (only relays, vaults and the terminal drew one).
         // The box gets a big world-anchored prompt: cream HOLD E with an ink outline over a pink fill ring that follows the hold, in reach only.
         RectTransform usePrompt; Image useTrack, useRing; Text useWords; public const float UsePromptRise = 2.2f;
+        /// The box prompt's footprint round its anchor (the 150 px ring under the 420 x 90 HOLD E), canvas units, for the keep-out.
+        public static readonly Rect UsePromptFoot = new Rect(-210f, -75f, 420f, 150f);
         /// <summary>Tests: the world-anchored use prompt is up now (its words, null when down) and its ring fill.</summary>
         public string UsePromptShown => usePrompt != null && usePrompt.gameObject.activeSelf ? useWords.text : null;
         public float UsePromptFill => useRing != null ? useRing.fillAmount : 0f;
@@ -500,6 +516,7 @@ namespace Hardlight.Runtime
             var vp = cam.WorldToViewportPoint(new Vector3(r.TutBoxX, r.TutBoxPointY + UsePromptRise, r.TutBoxZ));
             Vector2 at = vp.z > 0 ? new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y) : new Vector2(0f, size.y * 0.12f);
             at.x = Mathf.Clamp(at.x, -size.x * 0.42f, size.x * 0.42f); at.y = Mathf.Clamp(at.y, -size.y * 0.30f, size.y * 0.40f);   // always on screen, clear of the bars and the radar
+            if (Dressing.LookProfile.HudKeep) at = Ui.HudKeepOut.KeepCentred(at, size, UsePromptFoot);   // kr0 2026-12-07: never under Dz33's card
             usePrompt.anchoredPosition = at;
             if (!usePrompt.gameObject.activeSelf) usePrompt.gameObject.SetActive(true);
             string key = KeyMap.KeyLabel(KeyMap.Current.Get(Act.Use)).ToUpperInvariant();
@@ -509,8 +526,10 @@ namespace Hardlight.Runtime
         }
         void TickHintIcons(Raid r, Mech m, float dt)
         {
-            TipId? id = Ui.ControlHint.ScoutTip(r) ?? (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
-            if (id == TipId.Netsight && Ui.ControlHint.ScoutTip(r) == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
+            var scout = Ui.ControlHint.ScoutTip(r);
+            scoutT = scout.HasValue ? scoutT + dt : 0f;   // kr0 report d33b4700: the TAB pill waits until the pilot seems stuck (Dz33 and the strip say it first)
+            TipId? id = scout.HasValue ? Ui.ControlHint.ScoutPill(scout, scoutT) : (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
+            if (id == TipId.Netsight && scout == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
             bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
             bool extHint = !id.HasValue && !camHint && Ui.ControlHint.ExtractHint(r, m);   // GDD-D272: the box says EXTRACT, the pill carries the key
             var caps = camHint ? Ui.ControlHint.Camera : extHint ? Ui.ControlHint.ExtractCaps : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
@@ -840,6 +859,8 @@ namespace Hardlight.Runtime
             }
             bossFade.alpha = Mathf.MoveTowards(bossFade.alpha, Ui.BossBarPlace.AlphaFor(bar, col), Time.unscaledDeltaTime * 4f);
             bossNameGroup.alpha = Mathf.Max(Ui.BossBarPlace.NameFloor, bossFade.alpha);
+            bool onCanvas = col.width > 0f && coreAt.x > 0f && coreAt.x < canvas.x && coreAt.y > 0f && coreAt.y < canvas.y;
+            bossWeak.rectTransform.anchoredPosition = onCanvas ? Ui.BossBarPlace.WeakAt(coreAt, corePx, bar, canvas) : Ui.BossBarPlace.WeakBesideBar(bar, canvas);
         }
 
         void TickBossBar(Raid r, bool show, Camera cam = null)
@@ -848,7 +869,7 @@ namespace Hardlight.Runtime
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
             bool on = boss != null && show && r.BossLanded;     // GDD-D116: the bar and its name come up at the landing, not while the boss falls
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
-            if (!on) { bossShown = -1; bossPhaseShown = -1; wardenPips.Tick(null, 0f, false); return; }
+            if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); wardenPips.Tick(null, 0f, false); return; }
             if ((int)boss.Boss != bossKindShown) { bossKindShown = (int)boss.Boss; bossLabelText.text = BossLabel = Ui.PlayerWords.BossName(boss.Boss); }
             PlaceBossBar(boss, cam, true);   // GDD-D272: always docked near the top (BossBarPlace.DockTop); the box holds the zone bar
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
@@ -861,6 +882,15 @@ namespace Hardlight.Runtime
             bool weak = boss.Weak > 0f;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
             float blink = weak ? (calm ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 18f)) : 0f;
+            // WEAK POINT! (kr0 report d748db60): pops in over WeakPopTime as the window opens, then pulses with the bar; reduced effects: no pop, no pulse
+            if (bossWeak.gameObject.activeSelf != weak) { bossWeak.gameObject.SetActive(weak); weakPop = 0f; }
+            if (weak)
+            {
+                weakPop = Mathf.Min(1f, weakPop + Time.unscaledDeltaTime / WeakPopTime);
+                float pop = calm ? 1f : WeakPopScale(weakPop);
+                bossWeak.color = Color.Lerp(Hazard, Color.white, calm ? 0f : 0.6f * blink);
+                bossWeak.rectTransform.localScale = Vector3.one * pop * (calm ? 1f : 1f + 0.08f * blink);
+            }
             bossFill.color = BossBanner.Fill(weak ? blink : 0f);
         }
 
@@ -895,7 +925,14 @@ namespace Hardlight.Runtime
             if (hold)
             {
                 float live = ExtractHud.HoldFill(m, r, alpha * FixedClock.Dt);
-                float a = dimHold ? Feel.InteractFeel.DimAlpha : Feel.InteractFeel.PromptAlphaAt(cam, new Vector3(r.ExtractX, r.ExtractY + HlTune.TerminalLineY, r.ExtractZ));   // brighter in front of the camera
+                var console = new Vector3(r.ExtractX, r.ExtractY + HlTune.TerminalLineY, r.ExtractZ);
+                float a = dimHold ? Feel.InteractFeel.DimAlpha : Feel.InteractFeel.PromptAlphaAt(cam, console);   // brighter in front of the camera
+                {   // QA U2 (2026-12-06): on the terminal, kept on screen and out of the HUD's panels (the Krew card, the strip)
+                    var size = ((RectTransform)transform).rect.size;
+                    var at = cam != null ? ExtractHud.PromptAt(cam.WorldToViewportPoint(console), size) : Vector2.zero;
+                    if (Dressing.LookProfile.HudKeep) at = Ui.HudKeepOut.KeepCentred(at, size, ExtractHud.PromptFoot);
+                    holdRoot.anchoredPosition = at;
+                }
                 if (holdLabel.gameObject.activeSelf == dimHold) holdLabel.gameObject.SetActive(!dimHold);
                 bool dropping = dropT >= 0f && live <= 0f;
                 holdRing.fillAmount = holdFlash > 0f ? 1f : dropping ? Feel.UplinkFeel.DropFill(dropFrom, dropT) : live;
@@ -925,6 +962,7 @@ namespace Hardlight.Runtime
                     d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), (d.y > 0f ? ExtractHud.ArrowTop : 0.40f) * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
                     extractArrow.rectTransform.anchoredPosition = d * k;
                 }
+                if (Dressing.LookProfile.HudKeep) extractArrow.rectTransform.anchoredPosition = Ui.HudKeepOut.KeepCentred(extractArrow.rectTransform.anchoredPosition, size, ExtractHud.MarkerFoot);   // kr0 2026-12-07: never under the Krew card
                 { int dm = ExtractHud.WholeMetres(r, m); if (dm != extractDistShown) { extractDistShown = dm; extractDist.text = dm + " M"; } }
                 extractArrow.rectTransform.localScale = Vector3.one * (inView ? 0.8f : calm ? 1f : 1f + 0.1f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 0.8f));
             }
@@ -1330,6 +1368,7 @@ namespace Hardlight.Runtime
                 if (!Mathf.Approximately(comboRoot.anchoredPosition.y, cy)) comboRoot.anchoredPosition = new Vector2(comboRoot.anchoredPosition.x, cy);
             }
             crosshair.gameObject.SetActive(!mapOpen && !VisionOn);
+            { bool hr = !mapOpen && !VisionOn; if (holdRoot.gameObject.activeSelf != hr) holdRoot.gameObject.SetActive(hr); }   // the hold prompt hides with the crosshair, as it did under it
             { bool chip = VisionShown && !mapOpen; if (visChip.gameObject.activeSelf != chip) visChip.gameObject.SetActive(chip); }
             TickVisionCursor(mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
@@ -1846,6 +1885,10 @@ namespace Hardlight.Runtime
         public const string GetTo = "GET TO THE " + Ui.PlayerWords.UplinkCaps, ZoneOpens = "THE ZONE OPENS", DropBoss = "KILL THE " + Ui.PlayerWords.Juggernaut, DropWarden = "KILL THE " + Ui.PlayerWords.Warden,   // S4 review M3: one word for the boss action, KILL (D211)
             DropElite = "KILL THE ELITE", HoldZone = "HOLD THE ZONE", Ready = Ui.PlayerWords.UplinkCaps + " READY",
             ExtractEnter = "EXTRACT", Ahead = "▲ ";
+        /// GDD-D265: the quiet Uplink ending. The boss down, HOLD E TO EXTRACT at the terminal (EXTRACT AT THE UPLINK away from it), then EXTRACTING n.
+        public const string ExtractHoldText = "HOLD E TO EXTRACT", ExtractAt = "EXTRACT AT THE " + Ui.PlayerWords.UplinkCaps, Extracting = "EXTRACTING ";
+        /// GDD-D265: EXTRACTING and the whole seconds left of the shared countdown (5, 4 ... 1).
+        public static string ExtractingText(Raid r) => Extracting + Mathf.Max(1, Mathf.CeilToInt(r.ExtractLingerLeft - 1e-3f));
         /// GDD-D112 (main): the zone charges alongside the boss and holds at 100% until it dies; the beat then says so.
         /// NC-1 (narrative check, UI S4): the charged beat names what to drop ("IT" read as the Uplink). The GDD Charge line still says
         /// CHARGED · KILL THE BOSS; its text waits on kr0.
@@ -1911,8 +1954,9 @@ namespace Hardlight.Runtime
             k = k * 16 + (charge ? Mathf.Min(15, Living(r)) : 0);
             k = k * 101 + (charge ? Percent(r.Charge) : 0);
             k = k * 2 + (locked ? 1 : 0);
+            k = k * 8 + (r.Phase == ExtractPhase.Secure ? Mathf.Min(7, Mathf.CeilToInt(r.ExtractLingerLeft - 1e-3f)) : 0);   // GDD-D265: the countdown's second
             k = k * 4 + (locked ? Mathf.Min(3, r.RelaysSpliced) : 0);
-            k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);
+            k = k * 100000 + (locked ? Mathf.Clamp(NextRelayMetres(r, m) + 1, 0, 99999) : approach || r.ExtractArmed ? Mathf.Clamp(WholeMetres(r, m), 0, 99999) : 0);   // GDD-D265: the metres to the terminal in Secure too
             return k;
         }
 
@@ -1936,6 +1980,7 @@ namespace Hardlight.Runtime
                         int inside = r.InsideCount();
                         return inside == 0 ? PausedText : HoldZone + " · " + Percent(r.Charge) + "%";
                     }
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractingText(r) : !m.Dead && r.InReach(m) ? ExtractHoldText : ExtractAt;   // GDD-D265
                 default: return Locked(r) ? Feel.RelayFeel.Objective(r.RelaysSpliced, r.RelaysRequired) : null;   // GF-1: the relays during the waves from wave 1's clear
             }
         }
@@ -1960,13 +2005,29 @@ namespace Hardlight.Runtime
                         if (!m.Dead && !r.InZone(m)) return "YOU ARE OUTSIDE · " + speed;
                         return (living - inside == 1 ? "PARTNER OUTSIDE · " : $"{living - inside} OUTSIDE · ") + speed;
                     }
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 || m.Dead || r.InReach(m) ? null : Ahead + WholeMetres(r, m) + " M";   // GDD-D265: how far to the terminal
                 default: return null;   // F4 feedback: no redundant NEXT RELAY sub-line during locked waves
             }
         }
 
         /// The hold ring and the prompt: before the activation, while the local mech's hold would take the terminal (GDD-D103, D207: Raid.HoldPick, the
         /// same arbitration as the hold, E held or not).
-        public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && !r.RelaysLocked && r.HoldPick(m.Idx, out _) == Raid.HoldTerminal;
+        /// QA U2 (2026-12-06): a hold prompt sits on the thing it works (the terminal's console, a relay's splice box), not at the reticle: its
+        /// viewport point as a canvas position from the centre, clamped on screen (PromptEdgeX either side, PromptLow under the centre, PromptHigh
+        /// over it so the words over the ring stay under the objective strip). Behind the camera: the centre, where it used to be.
+        public const float PromptEdgeX = 0.42f, PromptLow = 0.30f, PromptHigh = 0.22f;
+        public static Vector2 PromptAt(Vector3 viewport, Vector2 canvas)
+        {
+            if (viewport.z <= 0f) return Vector2.zero;
+            return new Vector2(Mathf.Clamp((viewport.x - 0.5f) * canvas.x, -canvas.x * PromptEdgeX, canvas.x * PromptEdgeX),
+                               Mathf.Clamp((viewport.y - 0.5f) * canvas.y, -canvas.y * PromptLow, canvas.y * PromptHigh));
+        }
+        /// The hold prompt's footprint round its anchor (the 190 px ring and the HOLD E line 128 px over it), canvas units, for the keep-out.
+        public static readonly Rect PromptFoot = new Rect(-160f, -95f, 320f, 95f + 128f + 28f);
+        /// The Uplink marker's footprint round its anchor (the 64 px beacon and its metres 50 px under it).
+        public static readonly Rect MarkerFoot = new Rect(-80f, -50f - 15f, 160f, 50f + 15f + 32f);
+
+        public static bool HoldShown(Raid r, Mech m) => (r.Phase == ExtractPhase.Approach || r.ExtractArmed) && !m.Dead && !r.RelaysLocked && r.HoldPick(m.Idx, out _) == Raid.HoldTerminal;   // GDD-D265: and the extract hold
 
         /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.
         public static string HoldLabel(bool locked) => locked ? LockedPrompt : HoldPrompt;
@@ -1974,12 +2035,16 @@ namespace Hardlight.Runtime
         /// The hold ring's fill: the mech's own ActivateT over the hold, carried on by the render time while it is held.
         public static float HoldFill(Mech m, RulesProfile rules, float renderSeconds) =>
             m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / Mathf.Max(0.01f, rules.ActivateHold));
+        /// GDD-D265: the extract hold's fill (ExtractHold seconds, not the hack's).
+        public static float ExtractFill(Mech m, float renderSeconds) => m.ActivateT <= 0 ? 0f : Mathf.Clamp01((m.ActivateT + renderSeconds) / HlTune.ExtractHold);
 
         /// GDD-D207 (2, 4): the live fill while this mech holds, else the terminal's kept progress as a part ring (Raid.TerminalHold).
-        public static float HoldFill(Mech m, Raid r, float renderSeconds) => m.ActivateT > 0 ? HoldFill(m, r.Rules, renderSeconds) : r.Phase == ExtractPhase.Approach ? r.TerminalHold : 0f;
+        public static float HoldFill(Mech m, Raid r, float renderSeconds) =>
+            r.Phase == ExtractPhase.Secure ? (m.ActivateT > 0 ? ExtractFill(m, renderSeconds) : r.ExtractHoldFill)   // GDD-D265
+            : m.ActivateT > 0 ? HoldFill(m, r.Rules, renderSeconds) : r.Phase == ExtractPhase.Approach ? r.TerminalHold : 0f;
 
         /// The edge arrow points at the terminal while it waits (until the mech is in its reach), and back to the zone during the charge for a mech outside.
-        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach ? !r.InReach(m) && !r.RelaysLocked : (r.Charging || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge) && !r.InZone(m));   // QA 2026-12-02: the boss phase before it lands points at the zone too
+        public static bool ArrowShown(Raid r, Mech m) => !m.Dead && (r.Phase == ExtractPhase.Approach || r.ExtractArmed ? !r.InReach(m) && !r.RelaysLocked : (r.Charging || r.Phase == ExtractPhase.Boss || r.Phase == ExtractPhase.Charge) && !r.InZone(m));   // GDD-D265: back to the terminal for the extract hold   // QA 2026-12-02: the boss phase before it lands points at the zone too
 
         /// What is left of the combo timer, 1 full to 0 gone; between ticks the render time runs at the still rate when the mech stands still.
         public static float ComboFill(Mech m, RulesProfile rules, float renderSeconds)

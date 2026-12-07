@@ -7,6 +7,10 @@ namespace Hardlight.Tests
     // GDD-D111 look: the district starts in day and dims to night after the activation (Raid.NightBlend). Only the sim half is here; the look half (HlLook.Blend) is the tech-artist's.
     public class HardlightDayNightTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         const int Hz = 60;
 
         static PilotInput[] Frame(Raid r, bool use)

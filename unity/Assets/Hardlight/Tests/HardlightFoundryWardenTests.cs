@@ -15,6 +15,10 @@ namespace Hardlight.Tests
     // fills by play there. One rule per test. Scripted PilotInput only (BossStage), no autopilot.
     public sealed class HardlightFoundryWardenTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         const int Hz = BossStage.Hz;
 
         static OpStamp Op2Uplink() { var d = Ops.Get(2); return new OpStamp { OpId = 2, Step = d.Route.Length - 1, Kind = StepKind.Uplink, Alert = d.Alert }; }

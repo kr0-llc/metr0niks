@@ -17,6 +17,10 @@ namespace Hardlight.Tests
     // card at the bottom; LORE-D8: one name, Uplink, and JUGGERNAUT on the boss). Views only; one rule per test.
     public class HardlightHudLayoutTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         static Loadout With(params string[] ids)
         {
             var l = Loadout.Starter();
@@ -364,7 +368,7 @@ namespace Hardlight.Tests
             {
                 rig.Tick();
                 var cross = rig.Piece("Combat/Crosshair");
-                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("HoldTrack", 190f), ("Hold", 190f), ("Text", 320f), ("Timing", 120f),
+                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("Timing", 120f),
                     ("WinchTrack", 230f), ("WinchArc", 230f), ("WinchPip0", 16f), ("WinchPip1", 16f), ("WinchPip2", 16f), ("Text", 420f), ("HeatTrack", 160f), ("HeatArc", 160f),   // U3: heat on the reticle, a left arc inside the winch ring; GDD-D168 (9ed10d08): the latched winch's arc, pips and hint ride the crosshair, hidden until latched
                     ("Text", 1600f) };   // the S2 tree: rings, cross, the hold ring and label, timing, the grade
                 Assert.AreEqual(want.Length, cross.childCount, "the crosshair group keeps its children");
@@ -373,6 +377,9 @@ namespace Hardlight.Tests
                     var c = (RectTransform)cross.GetChild(i);
                     Assert.AreEqual(want[i].Item1, c.name, "child " + i); Assert.AreEqual(want[i].Item2, c.sizeDelta.x, 0.01f, c.name + " size");
                 }
+                var hold = rig.Piece("Combat/HoldPrompt");   // QA U2: the hold ring and its HOLD E sit on the terminal's screen point, not under the reticle
+                Assert.AreEqual(3, hold.childCount);
+                Assert.AreEqual("HoldTrack", hold.GetChild(0).name); Assert.AreEqual("Hold", hold.GetChild(1).name); Assert.AreEqual("Text", hold.GetChild(2).name);
             }
         }
 
@@ -441,9 +448,12 @@ namespace Hardlight.Tests
 
         /// True when a player string uses an old name for the objective's beats: EXTRACTION, ZONE CHARGED, EXTRACTING, "uplink node" (any case),
         /// or the leet "Upl1nk" with a bare 1 (the 1 must carry the crew pink, LORE-D8).
+        /// GDD-D265 (kr0 accepted 2026-12-07) brings back one EXTRACTING: the quiet Uplink ending's shared countdown, "EXTRACTING 5"
+        /// (the literal is ExtractHud.Extracting, the seconds are added at run time). A bare EXTRACTING beat stays banned.
         internal static bool IsBad(string s)
         {
-            if (s.Contains("EXTRACTION") || s.Contains("ZONE CHARGED") || s.Contains("EXTRACTING")) return true;
+            bool countdown = s == ExtractHud.Extracting || Regex.IsMatch(s, @"^EXTRACTING \d+$");
+            if (s.Contains("EXTRACTION") || s.Contains("ZONE CHARGED") || (s.Contains("EXTRACTING") && !countdown)) return true;
             if (Regex.IsMatch(s, @"(?i)uplink\s+node")) return true;
             return Regex.IsMatch(s.Replace("Upl<color=#ff4f9a>1</color>nk", "").Replace("UPL<color=#ff4f9a>1</color>NK", ""), @"(?i)upl1nk");
         }
@@ -485,7 +495,7 @@ namespace Hardlight.Tests
         public void TheWordScan_FailsOnPlantedOldNames_AndPassesTheNewOnes()
         {
             foreach (var bad in new[] { "ZONE CHARGED", "EXTRACTION  ·  50%", "EXTRACTING", "GET TO THE UPLINK NODE", "the uplink node", "Get to the Upl1nk", "UPL1NK" }) Assert.IsTrue(IsBad(bad), bad);
-            foreach (var ok in new[] { "GET TO THE UPLINK", "Get to the Upl<color=#ff4f9a>1</color>nk...", "UPLINK READY", "EXTRACT ▸ ENTER", "EXTRACTED!", "HOLD THE ZONE · 40%" }) Assert.IsFalse(IsBad(ok), ok);
+            foreach (var ok in new[] { "GET TO THE UPLINK", "Get to the Upl<color=#ff4f9a>1</color>nk...", "UPLINK READY", "EXTRACT ▸ ENTER", "EXTRACTED!", "HOLD THE ZONE · 40%", "EXTRACTING 5", ExtractHud.Extracting }) Assert.IsFalse(IsBad(ok), ok);
             Assert.IsTrue(IsBadBoss("BOSS")); Assert.IsFalse(IsBadBoss("WARDEN"), "the Warden names itself");
             Assert.IsFalse(IsBadBoss("JUGGERNAUT")); Assert.IsFalse(IsBadBoss("Boss")); Assert.IsFalse(IsBadBoss("KILL THE JUGGERNAUT"));
         }

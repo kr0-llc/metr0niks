@@ -9,6 +9,10 @@ namespace Hardlight.Tests
     // GDD-D120 (Proposed): wave 5 never piles up. One rule per test. Scripted PilotInput only: the mech stands in the zone and does not shoot (the worst case).
     public class HardlightWave5CapTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         const int Hz = BossStage.Hz;
 
         static int Minors(Raid r, int bossId)

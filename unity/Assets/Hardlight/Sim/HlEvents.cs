@@ -295,6 +295,10 @@ namespace Hardlight.Sim
         // ---- Netsight redesign (GDD-D267); appended, never renumber
         NetsightOut,     // a pilot's Bandwidth ran dry with a Netsight view open: both views close until the pilot lets go of them. A the pilot; X..Z the mech
         FlTraced,        // once: First Light's SCOUT, a pilot's Trace (in vision) revealed the cameras: A the pilot, B cameras (6); X..Z the mech. Dz33: "Don't hog the bandwidth. Netsight isn't free!"
+        // ---- the quiet Uplink ending (GDD-D265); appended, never renumber
+        UplinkSecure,    // once: an Uplink raid's boss is down, nothing lands from now on and the terminal re-arms for the extract hold. X..Z the terminal
+        ExtractHold,     // the extract hold at the terminal (phase Secure): A the pilot, B 1 holding (every quarter second) or 0 let go; V the kept progress 0..1
+        ExtractCountdown,// a pilot finished the extract hold: the shared countdown starts. A the pilot; V seconds (ExtractLinger); X..Z the terminal
     }
 
     public struct HlEvent

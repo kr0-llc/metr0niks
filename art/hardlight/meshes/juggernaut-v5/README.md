@@ -40,11 +40,17 @@ The modeler delivered no Gallop, so `gallop-v5.py` generates one and `build-v5.p
 
 How: each of the 37 parts rides one joint at an offset constant across the modeler's 19 clips (measured at build, the Idle left out for its own bind; the two waist skirts hinge, so they take a third of the thigh's swing). The script poses the parts with two-bone IK on the arm and leg pivots about the hinge axes the modeler's clips use, derives every joint from its part, then a contact pass reads the evaluated mesh: planted knuckles and soles at y = 0 (0.00 drift along the ground track; the feet roll onto the toe cap over the heel peel), swinging ones at least 2 units clear. `captures/gallop-contact.png`: 8 frames, profile and three-quarter; in game `captures/gallop-side.jpg`, `gallop-3q.jpg`, `charge.jpg`, `gallop-strip.jpg`.
 
+## Arm shield (ours, 2026-12-07, kr0 report a418c332)
+
+The block's shield is **ours, built in code** (`unity/Assets/Hardlight/Runtime/EnemyViews/JuggernautV5Shield.cs`, InkKit boxes, no art spend), a stand-in until the modeler delivers shield plates. It rides the guard (left) forearm's part bone: folded, a graphite rail on the forearm's outer side with five red staves stacked on it, telescoped; on the 0.5 s tell the stack swings forward over the claw on two struts and stands up, the centre stave telescopes, the inner pair then the outer pair slide out with an overshoot and the wall snaps (a scale kick and a flash of the State red trim); the hold is a curved tower wall about 9.7 m wide and 8.4 m tall in front of the claw, turned 28 degrees across the body and kept level with the boss's facing; a ricochet block lights the face panels State red and pulses them on each reflected bolt (steady under reduced effects); the drop folds it back into the rail in 0.2 s, so the weak point reads at once. The modeler's Block clip holds the guard forearm pointing forward with the claw 5 m ahead of the chest, so the wall stands just ahead of the claw (0.4 m clear; `JuggernautV5ViewTests` checks no body vertex is inside a stave through the hold). The old chest stand-in still shows on a build with no Block clip, and the r12 body keeps its own five plates.
+
+Captures: `captures/shield-block.mp4` (13.4 s, 1280x720, 30 fps, H.264, no audio: idle, the tell at a third speed, the hold orbiting to the side, the drop with the weak point and WEAK POINT!, a ricochet block with three reflected sprays, its drop) and `captures/shield-block-contact.jpg`; stills `captures/shield-*.jpg`, `captures/weak-point-open-front.jpg`, `weak-point-open-back.jpg`. Made by the PlayMode harness `Tests/PlayMode/JuggernautShieldCapture.cs` (env `SHIELD_OUT`; `npm run utest -- --class JuggernautShieldCapture --playmode`), stitched with ffmpeg.
+
 ## Gaps (still to ask the modeler)
 
 - ~~Idle~~: delivered 2026-12-04 (`Robot_V5_clips_GLB.zip`), in game since 2026-12-05.
 - ~~Gallop~~: ours since 2026-12-07 (above). **Leap**: not produced (the zip's README). **Land**: the zip's Land is the same pre-smoothing export; the smoothed Land (v008) waits on the modeler's sign-off.
-- **Shield plates** for the block: none; the game keeps a stand-in.
+- **Shield plates** for the block: none; ours stand in (above).
 - **Opening vents** (the phase glow) and the knuckle plant: none.
 - The base colour is very dark (baked shading); it needs the FLAT pass for the ink look.
 - The head has a purple tint.

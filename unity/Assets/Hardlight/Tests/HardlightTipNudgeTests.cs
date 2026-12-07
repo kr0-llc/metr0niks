@@ -54,12 +54,20 @@ namespace Hardlight.Tests
             Assert.IsFalse(TipNudges.QuietFor(new Raid(RaidSpec.Liberation(1), 77, 1)), "a plain Liberation");
         }
 
-        [Test] public void Bandwidth40_ShowsTheTabLine_OnceEvenAfterTheKrewSaidIt()
+        [Test] public void Bandwidth40_ShowsTheTabLine_Once()
         {
-            var s = New(); s.KrewSaid(TipId.Netsight);
+            var s = New();
             var v = V(); v.Bandwidth = TipNudges.NetsightAt;
             s.Observe(v, Dt);
             Assert.AreEqual(TipId.Netsight, s.CurrentId);
+        }
+
+        [Test] public void Bandwidth40_StaysQuiet_WhenTheKrewSaidTab()   // kr0 report 082e1a91 (2026-12-07): Dz33's line is enough, one message per fact
+        {
+            var s = New(); s.KrewSaid(TipId.Netsight);
+            var v = V(); v.Bandwidth = TipNudges.NetsightAt;
+            Run(s, v, TipNudges.Gap + 0.5f);
+            Assert.AreNotEqual(TipId.Netsight, s.CurrentId);
         }
 
         [Test] public void Bandwidth40_SaysNothing_OnceNetsightWasOpened()

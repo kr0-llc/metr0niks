@@ -12,6 +12,10 @@ namespace Hardlight.Tests
     // The plan's "no revive after wave 5" is not tested here: revive does not exist yet; workstream G builds it and tests that rule.
     public class HardlightExtractTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         internal const int Hz = 60;
 
         static PilotInput Idle(Mech m, byte buttons = 0, bool use = false)

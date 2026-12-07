@@ -12,6 +12,10 @@ namespace Hardlight.Tests
     // EX-6 CoverMax and Marked clears cover). One rule per test; every scenario is engine-free and runs the real Raid.Step.
     public class HardlightSquadTests
     {
+        // GDD-D265: these tests pin the charge and the Extract prompt; the quiet Uplink ending has its own class (HardlightUplinkEndTests).
+        [SetUp] public void OldUplinkEnd() => Raid.QuietUplinkEnd = false;
+        [TearDown] public void QuietUplinkEndBack() => Raid.QuietUplinkEnd = true;
+
         const float Dt = FixedClock.Dt;
         static int Ticks(float s) => (int)Math.Round(s * FixedClock.Hz);
 

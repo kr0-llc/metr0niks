@@ -64,6 +64,7 @@ namespace Hardlight.Sim
         public const float KnockPullDeg = 9f;      // the knock bends up to this many degrees toward a pillar in its cone
         public const float KnockPullRange = 22f, KnockPullCone = 30f;
         public const float StaggerTime = 1f, StaggerTaken = 0.5f;
+        public const float GoodStun = 0.5f, GoodPileStun = 0.75f;   // GDD-D264 (kr0 accepted 2026-12-07): a Good heavy that connects staggers this long (a pile-bunker Good 0.75 s); never a boss
         public const float PileStun = 1.5f;   // GDD-D159: a pile-bunker Perfect that connects stuns (staggers) 1.5 s; the Juggernaut keeps StaggerTime
 
         // ---- enemies (GDD bot / loader roles)
@@ -208,6 +209,7 @@ namespace Hardlight.Sim
         public const float ZoneHeight = 12f;       // a standing mech counts as inside up to this far above or below the point's floor
         public const float ZoneAirCeiling = 24f;   // an airborne mech over the ring counts up to this far above its floor: a full jump-jet arc peaks about 15.5 m up (kr0 2026-11-11: "when i jump the timer stops")
         public const float TerminalReach = 7f;     // GDD-D103, D207: the uplink terminal stands on the point; a mech within 7 m of it in plan (was 4) can hold E to activate it
+        public const float ExtractHold = 3f, ExtractLinger = 5f;   // GDD-D265: after an Uplink boss falls, HOLD E TO EXTRACT 3 s at the terminal, then a shared 5 s countdown (EXTRACTING 5) for everyone
         public const float TerminalLineY = 2f;     // GDD-D207: the console's point above the terminal's floor; the holder needs a clear line from its chest or head to it
         public const float TerminalReachUp = 8f;   // ... standing within 8 m above or below the terminal's floor, or in the air over it up to ZoneAirCeiling (a jump keeps the hold going)
         public const float ApproachLo = 40f, ApproachHi = 80f, ApproachLateral = 24f;   // the approach trickle lands 40 to 80 m ahead along the Route, within 24 m of it
