@@ -82,6 +82,9 @@ unity_build() {
   return 0
 }
 
+# Packs: the baked Neon ad kit in, the _DLNK link out for the build and back on exit (QA 2026-12-07 Q2; tools/packs/build-packs.sh).
+. "$repo/tools/packs/build-packs.sh"; trap restore_packs EXIT
+
 winDir="$builds/$dirName-Win64"; linDir="$builds/$dirName-Linux64"; macDir="$builds/$dirName-Mac"
 need_linux=0
 { [ "$only" = linux ] || [ "$only" = all ] || [ "$preflight" = 1 ] || [ -n "$push" ] || [ "$smoke" = 1 ]; } && need_linux=1
@@ -116,6 +119,9 @@ if [ "$parallel" = 1 ]; then
       git -C "$webWorktree" clean -fdq -e unity/Library -e unity/Builds
     fi
   fi
+
+  prep_packs "$winWorktree/unity" "$project"; prep_packs "$linWorktree/unity" "$project"
+  if [ "$with_web" = 1 ] && [ -d "$webWorktree" ]; then prep_packs "$webWorktree/unity" "$project"; fi
 
   winDir="$winWorktree/unity/Builds/$dirName-Win64"
   linDir="$linWorktree/unity/Builds/$dirName-Linux64"
@@ -190,6 +196,7 @@ if [ "$parallel" = 1 ]; then
 
 else
   # Serial build fallback (in main project repo)
+  prep_packs "$project"
   if [ "$only" = win ] || [ "$only" = all ]; then
     run rm -rf "$winDir"
     unity_build Windows "$winDir" "$dev"

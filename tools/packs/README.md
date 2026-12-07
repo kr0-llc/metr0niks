@@ -21,6 +21,15 @@ npm run packs:status                    # what the master holds and what this ch
 - **Builders write through the link** (`Build Scene`, `Build Foundry v2` write `SailOut/Levels`), so a rebuilt level shows in every checkout at once.
   Keep to the SailOut Editor lock (`/tmp/claude-1000/so-editor.lock`) when building.
 
+## Player builds (QA 2026-12-07 Q2)
+
+A player build cannot compile the Neon Ads pack: `_DLNK` ships editor scripts outside an Editor folder (CS0246 in `PrefabSelector.cs`). It needs only
+the baked kit (`Assets/Hardlight/Resources/NeonAds`, git-ignored; bake it once after `packs:link` with Hardlight > Build > Bake Neon Ad Kit, or
+`unity run . -- -executeMethod Hardlight.Runtime.NeonAdKitBake.Bake`). `tools/playtest/build.sh` and `tools/web/build.sh` source
+`build-packs.sh`: before the build each project gets the kit copied in from the main checkout when it lacks it (`HL_KIT_FROM` for the web build),
+and its `_DLNK` link taken out; on exit the link goes back (`packs:link --only _DLNK`). A real `_DLNK` copy stops the build and is never deleted.
+The Editor reimports `_DLNK` on its next open (the Accelerator serves it).
+
 ## Unity Accelerator (installed 2026-12-03)
 
 A local cache server for Unity's import results: the first Editor to import a pack stores the result, and later Editors (other worktrees, utest

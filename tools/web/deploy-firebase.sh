@@ -58,7 +58,7 @@ if [ "$build" = 1 ]; then
   [ "$free" -ge "$min" ] || { echo "only $free GB free; a WebGL build needs $min GB (peaks near 8 GB). Try later." >&2; exit 1; }
   (cd "$repo" && npm run --silent editor:slot -- --project "$wt/unity")
   start=$SECONDS
-  (cd "$wt" && DISPLAY="${DISPLAY:-:1}" nice -n 10 bash tools/web/build.sh)
+  (cd "$wt" && HL_KIT_FROM="${HL_KIT_FROM:-$repo/unity}" DISPLAY="${DISPLAY:-:1}" nice -n 10 bash tools/web/build.sh)
   git -C "$wt" checkout -- unity/ProjectSettings unity/Assets/Settings 2>/dev/null || true
   echo "Built in $(( (SECONDS - start) / 60 )) min."
 fi

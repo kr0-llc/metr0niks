@@ -19,6 +19,8 @@ extra="-hlBuildId $buildId -hlWebHosted"
 [ "$dev" = 1 ] && extra+=" -hlDevBuild"
 [ "$dev" = 0 ] && [ "${HL_WEB_CONSOLE:-1}" != 0 ] && extra+=" -hlDevConsole"
 args=(build "$project" --target WebGL --execute-method Hardlight.Runtime.HardlightBuild.WebGL --output-path "$out" --log-file "$log" --no-tail --allow-dirty-build --non-interactive --no-banner --args "$extra")
+# the baked Neon ad kit in (from HL_KIT_FROM when this checkout lacks it), the _DLNK link out for the build and back on exit (QA 2026-12-07 Q2)
+. "$repo/tools/packs/build-packs.sh"; trap restore_packs EXIT; prep_packs "$project"
 rm -rf "$out"
 echo "Building WebGL $buildId -> $out (log: $log)"
 "$UNITY" "${args[@]}" || { echo "WebGL build FAILED; see $log" >&2; tail -n 40 "$log" >&2; exit 1; }
