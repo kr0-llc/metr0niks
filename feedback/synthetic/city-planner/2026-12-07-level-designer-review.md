@@ -1,0 +1,52 @@
+# Level designer review: First Light, Undercity Uplink, Foundry Uplink (2026-12-07)
+
+Evidence: `art/hardlight/playtest/2026-12-07-level-critique/` (`run.log` marks and routes, captures named below). Enemies were cleared and the sim paused, so this judges space only. Coordinates are map metres (x, z). I looked at 40 of the 158 captures (every top-down, both plans, the route walk and the main landmarks); a finding marked *inferred* comes from the plan, the whole-map top-down or the mark list, not from a close shot. Not repeated here: QA 2026-12-06 F1 to F11 and U1 to U10, visual-critic VC1 to VC8.
+
+## First Light: workable
+
+Wide, readable streets and a clear first heading, but the whole level is one 100 m straight and the Liberation zone reads as a road, not a place to hold.
+
+1. **The Liberation zone is a street segment, not an arena.** At (160,118) the mech stands on a carriageway about 24 m wide with kerbs and facades about 45 m apart; the only object in frame is a sign post (`firstlight--m01-liberation-160-118-top.jpg`, `-chase.jpg`). The plan calls this spot Market Square, but nothing in the top-down lens says "square". Fix: clear a 50 x 50 m hold space centred on (160,118), pave it differently from the road, and put four 6 to 8 m cover pieces (stalls, a wreck) at about 15 m from the centre, leaving 16 m lanes to all four street mouths.
+2. **The critical path has no turn and no reveal.** Route is (60,118) straight to (160,118); the four training marks sit at x 85, 108, 116, 126, three of them inside 18 m (`run.log`, `firstlight--w00/w01/w02-*-top.jpg`). Fix: space the beats at least 30 m apart (for example x 80, 110, 140 with the last at the square's mouth), and give the HEAVY beat a 40 m clear lane dead ahead. Put one bend in: start the insert at (60,150) on the open lot and turn onto the street, so the square is revealed round a corner.
+3. **The vault is hidden under tall roofs.** At (167,191) the capture mech is seen only through the cutaway circle between towers (`firstlight--m06-vault-167-191-top.jpg`). In kr0's lens the first vault a player ever opens is invisible. Fix: move the door to a frontage on a street at least 16 m wide (the east-west street near z 175 looks open in `firstlight--t0-topdown.jpg`, *inferred*), or cap the two buildings south of it at 12 m.
+4. **The east end of the street is a good terminus and is unused.** The chase lens shows a gate with a red lamp closing the street beyond the zone (`firstlight--m01-liberation-160-118-chase.jpg`). Fix: none needed for space; make it the State gate the Uplink mission later opens, so the crop foreshadows the bigger map.
+5. **Insertion is fine.** (60,118) opens on a junction with a yellow billboard and a lane arrow pointing east; room for four mechs (`firstlight--w00-60-118-top.jpg`). Keep.
+
+## Undercity Uplink: workable
+
+The landmarks are the best of the three (the red State figure, the overpass, red floor arrows on the podium), but the route is three long straight legs with empty stretches, the boss space has almost no cover, and most of the map carries nothing.
+
+1. **The route is 760 m of three straights with two right angles.** (3,418) east 310 m, the overpass deck south 270 m from (337,475) to (337,205), then 180 m east to (517,205) (`run.log` route). The deck leg is the worst: a four-lane slab about 28 m wide with catenary poles and nothing else to the horizon (`undercity--w12-337-430-top.jpg`, `undercity--w13-337-385-chase.jpg`). Fix: three cover clusters on the deck at z 400, 330 and 260 (a stalled maglev car or barrier set, 8 m tall, alternating sides, 14 m lane kept open), and one event point at (337,300), a checkpoint gantry, to split the leg into two 90 m beats.
+2. **The Uplink terminal sits at the mouth of the approach with three small crates for cover.** Terminal at (548,205); a turret mark at (517,205) is where the route arrives. In frame: three crates of about 4 m, half a mech tall, on a flat deck (`undercity--m02-uplink-548-205-top.jpg`, `-chase.jpg`). Plenty of turning room, nothing to break the boss's line of sight, and a crew arriving along the z 205 link (about 20 m wide, *inferred* from `undercity--t0-topdown.jpg`) is fought in the doorway. Fix: move the terminal 45 m east to about (593,205) so there is a staging apron, and ring it with six blocks 8 to 10 m tall at 25 to 35 m radius plus two 12 m low walls, lanes 16 m.
+3. **The ramp forces a U-turn.** The ramp base is at (361,432) and it climbs north to (361,475); the deck then runs back south (`undercity--w09-361-432-top.jpg`, `undercity--w10-361-475-top.jpg`). Nothing marks the ramp as the way on. Fix: flip it so the base is at (361,475), beside relay 2 at (330,470), and the top lands at z 432 heading south; add the podium's floor chevrons at the base. Saves about 90 m of doubling back.
+4. **Relay 3 is off the level's own route.** Relay at (450,300) is at street level in the megablock band (`undercity--m10-relay-450-300-top.jpg`); the route passes on the deck at x 337, 113 m west and 16 m up, and I could not see a way down between the ramp and the podium in the captures. QA already walked into a dead-end alley near here. Fix: a second ramp or stair off the deck at (351,300) down to the street running east to the relay, and an open street from the relay south to the z 205 link at about (450,205). If such a link exists, sign it with chevrons.
+5. **The first frame is two-thirds blank.** At (3,418) the mech is under the perimeter slab and seen through the cutaway (`undercity--w00-3-418-top.jpg`). Fix: move the insertion to (30,418).
+6. **Large parts of the map hold no mark.** *Inferred from `run.log`:* in the slum, nothing south of z 177 or west of x 190 except relay 1's block; on the podium only two turrets south of z 150 and one vault north of z 300. A 768 x 512 m map is played on a ribbon. Fix: close what is not used (State barricades across the avenues at z 150 and across the podium at z 380 and z 120), or move one vault south to pull a detour.
+7. **It does not reuse First Light.** The First Light crop is this map's x 0 to 306, z 87 to 321 (Liberation mark (160,205) here); the Uplink route runs at z 418 and never crosses it. Fix: insert at First Light's own point, (60,205) here, move relay 1 from (196,401) to the square, then go north on the street at about x 216 to z 418. The player starts on ground they liberated and sees it changed.
+8. **Working well:** vault doors with camera cones read at once (`undercity--m07-vault-514-257-top.jpg`, `undercity--m06-vault-387-228-top.jpg`); the extract pad and its red arrow (`undercity--m00-extract-672-262-top.jpg`); the State figure from every high corner (`undercity--h2-high-se.jpg`).
+
+## Foundry Uplink: workable, the closest to strong
+
+The easiest to read from above (coloured wall tops, chimney, cooling towers, sawtooth halls) and it has real chokepoints, but the start and the finish are bare aprons.
+
+1. **The boss arena is an empty disc and the mission ends where it peaks.** Uplink and Extract share (512,352) on a tan disc of about 60 m radius; the close shots show the terminal column and no cover at all (`foundry--m01-uplink-512-352-top.jpg`, `-chase.jpg`, `foundry--t0-topdown.jpg`). Pit and Perch marks ring it but none is in frame, so I cannot judge them. Fix: four to six slag pots or ingot stacks 8 m tall at 28 to 35 m radius, and move the Extract to the Dock at (532,186), a 170 m run-out past the valves at (434,214 to 246).
+2. **The insertion apron is about 100 x 100 m of bare paving.** Two painted squares, one small shed, first real wall about 40 m away (`foundry--w00-32-66-top.jpg`, `foundry--h1-high-sw.jpg`). Fix: two container stacks at (60,82) and (85,54) and a parked hauler pointing at the first gate (136,66), so the first heading is read from the dressing.
+3. **The north-south avenue is a 213 m sniper lane with no cover.** (130,92) to (130,305), about 35 m between the halls, two SniperSpot marks at (102,180) and (102,260); the ground has one vent strip (`foundry--w05-130-182-top.jpg`, `foundry--w07-130-272-chase.jpg`). A good idea for a gauntlet, with nothing to play it with. Fix: cover islands 8 m tall at (140,150), (120,215), (140,270), staggered so each is a 50 to 60 m dash from the last.
+4. **The east turn is not signposted.** At (130,305) the frame is an open apron with a wall on the left and a hall far right (`foundry--w08-130-305-top.jpg`). Fix: floor chevrons or a lit gantry over the lane mouth at (160,305).
+5. **Landmarks hidden from the top-down lens.** The gate at (416,262) is under a sawtooth roof, mech seen only by cutaway (`foundry--m09-gate-416-262-top.jpg`); approaching the relay at (144,335) the mech is behind a wall taller than itself (`foundry--m14-relay-144-335-top.jpg`). Fix: move the gate 10 m north into the open lane or drop that roof bay; open a 12 m gap in the wall at about (144,320).
+6. **The walled lane is a sound corridor beat.** z 305 from x 175 to 360, about 20 m wide with side openings and gates at x 260 and 356 (`foundry--w10-220-305-top.jpg`, `foundry--w13-355-305-top.jpg`). Two mechs abreast; for three or four, widen x 230 to 300 to 28 m so the back pair can shoot.
+7. **About 245 m with no objective** between relay 3 (268,345) and the terminal (*inferred* from `run.log`). Fix: put the PodPad at (372,335) on the route as a rest beat before the arena.
+
+## How the maps hand over
+
+First Light teaches a square that the Uplink never visits (Undercity 7). Both Uplink finales are flat and coverless (Undercity 2, Foundry 1); make them differ: the podium as a blocky State plaza with hard cover, the Foundry disc as a hazard ring with pits and slag pots.
+
+## Top 5 across all maps
+
+1. Undercity: give the Uplink terminal an apron and hard cover (move to about (593,205), six 8 to 10 m blocks at 25 to 35 m).
+2. Foundry: put cover on the boss disc at (512,352) and move the Extract to the Dock (532,186).
+3. Undercity: break the 270 m overpass leg (cover at z 400, 330, 260, gantry at (337,300)), flip the ramp at x 361, and link the deck to relay 3 at (450,300).
+4. First Light: make the Liberation zone at (160,118) a 50 x 50 m square with four cover pieces, and space the training beats 30 m apart with one bend.
+5. Undercity: start the Uplink mission on First Light's ground (insert (60,205), relay 1 at the square) and close the unused blocks.
+
+Queries not run (no Bash): `lore:ask "Undercity market square name"`, `art:find "megacity district"`. The names used above are map labels, not new lore.
