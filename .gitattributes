@@ -1,0 +1,7 @@
+# Merge help for the files threads collide on (tools/git/README.md, 2026-12-07).
+# Decision logs: two threads that each add a row at the top keep both rows instead of conflict markers. npm test
+# (tests/tools/conflict-check.mjs) then fails on a duplicate id, so a clash is fixed by hand, never pushed.
+decisions/*-decisions.md merge=union
+# The protocol line: when both sides bumped it, keep the higher number (driver in tools/git/merge-protocol.mjs; set it up once
+# per clone with `npm run git:setup`; without the driver git merges as usual).
+unity/Assets/Hardlight/Net/HlBuild.cs merge=hlprotocol

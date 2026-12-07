@@ -1,6 +1,6 @@
 // npm test: the main-tip gate's pure parts (tools/maintip/gate.mjs): the BOARD section, the line, reading utest and simtest output.
 import assert from 'node:assert/strict';
-import { withGateLine, gateLine, readUtest, readSim, START, END } from '../../tools/maintip/gate.mjs';
+import { withGateLine, gateLine, readUtest, readSim, readCompile, START, END } from '../../tools/maintip/gate.mjs';
 
 let n = 0; const ok = (name, fn) => { fn(); n++; };
 const board = '# Metr0niks board\n\n## Goal\n\nx\n\n## In flight\n\ny\n';
@@ -28,4 +28,13 @@ ok('sim output and the line', () => {
   const line = gateLine({ when: '2026-12-01 23:00 UTC', tip: 'abcdef1234567', since: '0123456789ab', commits: 3, sim: s, unity: { verdict: 'PASS', classes: 12, cached: 4, failed: [] } });
   assert.equal(line, '- 2026-12-01 23:00 UTC `abcdef123` (3 commits since `012345678`): Unity PASS 12 classes (4 cached); sim FAIL, failed: RelaySitesTests');
 });
+{
+  const bad = 'Hardlight.Sim:\n  unity/Assets/Hardlight/Sim/Raid.cs(8,9): error CS0116: A namespace cannot directly contain members\n\nucompile FAIL: working tree, 34 assemblies (1 failed), 3.0s; rsp from x\n';
+  const r = readCompile(bad, 1);
+  assert.equal(r.verdict, 'COMPILE FAIL'); assert.deepEqual(r.failed, ['Hardlight.Sim']); assert.match(r.note, /Raid\.cs\(8,9\): error CS0116/);
+  assert.equal(readCompile('ucompile PASS: working tree\n', 0).verdict, 'PASS');
+  assert.equal(readCompile('ucompile: no warm Unity Library', 2).verdict, 'PASS');
+  assert.match(gateLine({ when: 'w', tip: 'abcdef1234567', since: '0123456789ab', commits: 1, sim: { verdict: 'PASS', failed: [] }, unity: r }), /Unity COMPILE FAIL, failed: Hardlight\.Sim, first: /);
+}
+
 console.log(`maintip-check: ${n} checks passed`);
