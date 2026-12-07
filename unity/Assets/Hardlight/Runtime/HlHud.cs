@@ -83,6 +83,7 @@ namespace Hardlight.Runtime
         public float HoldRingFill => holdRing.fillAmount;
         public float StripFill => extractFill.transform.parent.gameObject.activeSelf ? extractFill.fillAmount : -1f;
         // the hold's prompt in the ring (kr0 2026-11-13: "it should be hold E"), the let-go drop and the crew comms (Ui.Comms)
+        RectTransform holdRoot;   // QA U2: the hold ring and its HOLD E on the terminal's screen point (ExtractHud.PromptAt), not the reticle
         Text holdLabel; readonly Feel.UplinkVoice holdVoice = new Feel.UplinkVoice(); float dropFrom, dropT = -1f, dropShake;
         Ui.CommsCard comms;
         Ui.EffectsRow effects; Image heatGlow;
@@ -285,11 +286,12 @@ namespace Hardlight.Runtime
             visCursor = Img(combatRoot, "VisionCursor", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(54, 54), new Vector2(0.5f, 0.5f));   // GDD-D267: the vision cursor
             visDot = Img(visCursor.rectTransform, "Dot", null, PInk.Cyan, Vector2.zero, new Vector2(8, 8), new Vector2(0.5f, 0.5f));
             visCursor.gameObject.SetActive(false);
-            holdTrack = Img(crosshair, "HoldTrack", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
-            holdRing = Img(crosshair, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            holdRoot = Node(combatRoot, "HoldPrompt"); holdRoot.anchorMin = holdRoot.anchorMax = new Vector2(0.5f, 0.5f); holdRoot.sizeDelta = Vector2.zero;
+            holdTrack = Img(holdRoot, "HoldTrack", ringPlain, new Color(0.08f, 0.07f, 0.12f, 0.45f), Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
+            holdRing = Img(holdRoot, "Hold", ringPlain, PInk.Cyan, Vector2.zero, new Vector2(190, 190), new Vector2(0.5f, 0.5f));
             holdRing.type = Image.Type.Filled; holdRing.fillMethod = Image.FillMethod.Radial360; holdRing.fillOrigin = (int)Image.Origin360.Top; holdRing.fillClockwise = true;
             holdRing.gameObject.SetActive(false); holdTrack.gameObject.SetActive(false);
-            holdLabel = Label(crosshair, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
+            holdLabel = Label(holdRoot, ExtractHud.HoldPrompt, shout, 40, PInk.Cyan, new Vector2(0, 128), 3f); holdLabel.rectTransform.sizeDelta = new Vector2(320, 56);
             holdLabel.gameObject.SetActive(false);
             timing = Img(crosshair, "Timing", ringPlain, PInk.Pink, Vector2.zero, new Vector2(120, 120), new Vector2(0.5f, 0.5f));
             {   // the latched winch: track and arc share a thick ring sprite, filled radially from the top so only an arc over the crosshair shows
@@ -475,7 +477,7 @@ namespace Hardlight.Runtime
         RectTransform castWrap; int shownReveal = -1;
         // GDD-D245: the control-hint icons: key caps and a word in the middle of the screen, only while a hint is called for
         const int HintCaps = 4; const float HintCapW = 54f, HintGap = 8f, HintY = 120f;
-        RectTransform hintIcons; readonly Image[] hintCap = new Image[HintCaps]; readonly Text[] hintKey = new Text[HintCaps]; Text hintWords; int hintSig = -1; float hintClock;
+        RectTransform hintIcons; readonly Image[] hintCap = new Image[HintCaps]; readonly Text[] hintKey = new Text[HintCaps]; Text hintWords; int hintSig = -1; float hintClock, scoutT;
         /// <summary>Tests: the control-hint icons' caps on screen now, as their labels joined by a space (null: none up), and the words under them.</summary>
         public string HintCapsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? CapLabels() : null;
         public string HintWordsShown => hintIcons != null && hintIcons.gameObject.activeSelf ? hintWords.text : null;
@@ -495,6 +497,8 @@ namespace Hardlight.Runtime
         // kr0 2026-12-02 (desk 70732977): standing next to First Light's junction box showed no HOLD E (only relays, vaults and the terminal drew one).
         // The box gets a big world-anchored prompt: cream HOLD E with an ink outline over a pink fill ring that follows the hold, in reach only.
         RectTransform usePrompt; Image useTrack, useRing; Text useWords; public const float UsePromptRise = 2.2f;
+        /// The box prompt's footprint round its anchor (the 150 px ring under the 420 x 90 HOLD E), canvas units, for the keep-out.
+        public static readonly Rect UsePromptFoot = new Rect(-210f, -75f, 420f, 150f);
         /// <summary>Tests: the world-anchored use prompt is up now (its words, null when down) and its ring fill.</summary>
         public string UsePromptShown => usePrompt != null && usePrompt.gameObject.activeSelf ? useWords.text : null;
         public float UsePromptFill => useRing != null ? useRing.fillAmount : 0f;
@@ -519,6 +523,7 @@ namespace Hardlight.Runtime
             var vp = cam.WorldToViewportPoint(new Vector3(r.TutBoxX, r.TutBoxPointY + UsePromptRise, r.TutBoxZ));
             Vector2 at = vp.z > 0 ? new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y) : new Vector2(0f, size.y * 0.12f);
             at.x = Mathf.Clamp(at.x, -size.x * 0.42f, size.x * 0.42f); at.y = Mathf.Clamp(at.y, -size.y * 0.30f, size.y * 0.40f);   // always on screen, clear of the bars and the radar
+            if (Dressing.LookProfile.HudKeep) at = Ui.HudKeepOut.KeepCentred(at, size, UsePromptFoot);   // kr0 2026-12-07: never under Dz33's card
             usePrompt.anchoredPosition = at;
             if (!usePrompt.gameObject.activeSelf) usePrompt.gameObject.SetActive(true);
             string key = KeyMap.KeyLabel(KeyMap.Current.Get(Act.Use)).ToUpperInvariant();
@@ -528,8 +533,10 @@ namespace Hardlight.Runtime
         }
         void TickHintIcons(Raid r, Mech m, float dt)
         {
-            TipId? id = Ui.ControlHint.ScoutTip(r) ?? (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
-            if (id == TipId.Netsight && Ui.ControlHint.ScoutTip(r) == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
+            var scout = Ui.ControlHint.ScoutTip(r);
+            scoutT = scout.HasValue ? scoutT + dt : 0f;   // kr0 report d33b4700: the TAB pill waits until the pilot seems stuck (Dz33 and the strip say it first)
+            TipId? id = scout.HasValue ? Ui.ControlHint.ScoutPill(scout, scoutT) : (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
+            if (id == TipId.Netsight && scout == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
             bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
             var caps = camHint ? Ui.ControlHint.Camera : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
@@ -995,7 +1002,14 @@ namespace Hardlight.Runtime
             if (hold)
             {
                 float live = ExtractHud.HoldFill(m, r, alpha * FixedClock.Dt);
-                float a = dimHold ? Feel.InteractFeel.DimAlpha : Feel.InteractFeel.PromptAlphaAt(cam, new Vector3(r.ExtractX, r.ExtractY + HlTune.TerminalLineY, r.ExtractZ));   // brighter in front of the camera
+                var console = new Vector3(r.ExtractX, r.ExtractY + HlTune.TerminalLineY, r.ExtractZ);
+                float a = dimHold ? Feel.InteractFeel.DimAlpha : Feel.InteractFeel.PromptAlphaAt(cam, console);   // brighter in front of the camera
+                {   // QA U2 (2026-12-06): on the terminal, kept on screen and out of the HUD's panels (the Krew card, the strip)
+                    var size = ((RectTransform)transform).rect.size;
+                    var at = cam != null ? ExtractHud.PromptAt(cam.WorldToViewportPoint(console), size) : Vector2.zero;
+                    if (Dressing.LookProfile.HudKeep) at = Ui.HudKeepOut.KeepCentred(at, size, ExtractHud.PromptFoot);
+                    holdRoot.anchoredPosition = at;
+                }
                 if (holdLabel.gameObject.activeSelf == dimHold) holdLabel.gameObject.SetActive(!dimHold);
                 bool dropping = dropT >= 0f && live <= 0f;
                 holdRing.fillAmount = holdFlash > 0f ? 1f : dropping ? Feel.UplinkFeel.DropFill(dropFrom, dropT) : live;
@@ -1025,6 +1039,7 @@ namespace Hardlight.Runtime
                     d.Normalize(); float k = Mathf.Min(0.44f * size.x / Mathf.Max(0.01f, Mathf.Abs(d.x)), (d.y > 0f ? ExtractHud.ArrowTop : 0.40f) * size.y / Mathf.Max(0.01f, Mathf.Abs(d.y)));
                     extractArrow.rectTransform.anchoredPosition = d * k;
                 }
+                if (Dressing.LookProfile.HudKeep) extractArrow.rectTransform.anchoredPosition = Ui.HudKeepOut.KeepCentred(extractArrow.rectTransform.anchoredPosition, size, ExtractHud.MarkerFoot);   // kr0 2026-12-07: never under the Krew card
                 { int dm = ExtractHud.WholeMetres(r, m); if (dm != extractDistShown) { extractDistShown = dm; extractDist.text = dm + " M"; } }
                 extractArrow.rectTransform.localScale = Vector3.one * (inView ? 0.8f : calm ? 1f : 1f + 0.1f * Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 0.8f));
             }
@@ -1411,6 +1426,7 @@ namespace Hardlight.Runtime
             TickReadout(r, wave.gameObject.activeSelf, TipDt >= 0 ? TipDt : Time.unscaledDeltaTime);   // GDD-D211: the readout rides the line
             TickPlate(r);
             crosshair.gameObject.SetActive(!mapOpen && !VisionOn);
+            { bool hr = !mapOpen && !VisionOn; if (holdRoot.gameObject.activeSelf != hr) holdRoot.gameObject.SetActive(hr); }   // the hold prompt hides with the crosshair, as it did under it
             { bool chip = VisionShown && !mapOpen; if (visChip.gameObject.activeSelf != chip) visChip.gameObject.SetActive(chip); }
             TickVisionCursor(mapOpen);
             if (Partner != null) Partner.Tick(r, idx, cam);
@@ -2098,6 +2114,21 @@ namespace Hardlight.Runtime
 
         /// The hold ring and the prompt: before the activation, while the local mech's hold would take the terminal (GDD-D103, D207: Raid.HoldPick, the
         /// same arbitration as the hold, E held or not).
+        /// QA U2 (2026-12-06): a hold prompt sits on the thing it works (the terminal's console, a relay's splice box), not at the reticle: its
+        /// viewport point as a canvas position from the centre, clamped on screen (PromptEdgeX either side, PromptLow under the centre, PromptHigh
+        /// over it so the words over the ring stay under the objective strip). Behind the camera: the centre, where it used to be.
+        public const float PromptEdgeX = 0.42f, PromptLow = 0.30f, PromptHigh = 0.22f;
+        public static Vector2 PromptAt(Vector3 viewport, Vector2 canvas)
+        {
+            if (viewport.z <= 0f) return Vector2.zero;
+            return new Vector2(Mathf.Clamp((viewport.x - 0.5f) * canvas.x, -canvas.x * PromptEdgeX, canvas.x * PromptEdgeX),
+                               Mathf.Clamp((viewport.y - 0.5f) * canvas.y, -canvas.y * PromptLow, canvas.y * PromptHigh));
+        }
+        /// The hold prompt's footprint round its anchor (the 190 px ring and the HOLD E line 128 px over it), canvas units, for the keep-out.
+        public static readonly Rect PromptFoot = new Rect(-160f, -95f, 320f, 95f + 128f + 28f);
+        /// The Uplink marker's footprint round its anchor (the 64 px beacon and its metres 50 px under it).
+        public static readonly Rect MarkerFoot = new Rect(-80f, -50f - 15f, 160f, 50f + 15f + 32f);
+
         public static bool HoldShown(Raid r, Mech m) => r.Phase == ExtractPhase.Approach && !m.Dead && !r.RelaysLocked && r.HoldPick(m.Idx, out _) == Raid.HoldTerminal;
 
         /// The prompt over the hold ring: HOLD E (never PRESS: the terminal wants a 2 s hold), LOCKED IN for the lock-in flash.

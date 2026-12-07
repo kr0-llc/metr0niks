@@ -278,7 +278,17 @@ namespace Hardlight.Tests
 
         [Test] public void ADistrictWithNoRelays_HasNoRelayBeats() { Assert.AreEqual(RelayBeat.None, new RelayNudge().OnLit(0, 0)); }
 
-        [Test] public void TheTip_NamesTheNetsightKey() { Assert.AreEqual("TAB · NETSIGHT shows the relays", RelayFeel.Tip("TAB")); }
+        [Test] public void TheNetsightRelayTip_IsGone()   // kr0 report 082e1a91 (2026-12-07): Dz33's line carries it
+        {
+            Assert.IsNull(typeof(RelayFeel).GetMethod("Tip"), "no TAB · NETSIGHT tip under the relay beats");
+            Assert.IsNull(typeof(RelayFx).GetProperty("TipShown"), "no tip card on the relay HUD");
+        }
+
+        [Test] public void ACallOut_ShowsOnlyWhenTheKrewSaidNothing()   // kr0 report 082e1a91: one message per fact
+        {
+            Assert.IsFalse(RelayFeel.CallWithKrew(true), "Dz33's line says LOCKED or UPLINK OPEN: no card");
+            Assert.IsTrue(RelayFeel.CallWithKrew(false), "no Krew words: the card is the fallback");
+        }
 
         [Test]
         public void TheRelayBeats_AreDz33s_AndHaveNoFallbackWords()
