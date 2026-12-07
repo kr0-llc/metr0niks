@@ -602,7 +602,7 @@ namespace Hardlight.Tests
         [Test]
         public void Netsight_ControlsCardFromSlots()
         {
-            Assert.AreEqual("<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>[1] [2]</b> cast · <b>R</b> trace · <b>TAB</b> back", PlayerWords.MapControls(2));
+            Assert.AreEqual("<b>MOUSE</b> aim · <b>WASD</b> move · <b>WHEEL</b> zoom\n<b>[1] [2]</b> cast · <b>R</b> trace · <b>M</b> back", PlayerWords.MapControls(2));
             StringAssert.Contains("<b>[1] [2] [3]</b> cast", PlayerWords.MapControls(3));
             var map = NetsightScreen.Create(g.transform, HlUi.Letter, HlUi.Shout);
             Assert.AreEqual(PlayerWords.MapControls(2), map.ControlsText);
