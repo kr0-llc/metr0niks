@@ -6,6 +6,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pickMinimap } from './minimaps/view.mjs';
+const shotOf = dir => ['shot.jpg', 'shot.png'].find(f => fs.existsSync(path.join(dir, f))) || null;   // JPEG since 2026-12-07, PNG before
 
 export const STATUSES = ['new', 'triaged', 'planned', 'fixed', 'wontfix'];
 export const LAYERS = ['players', 'enemies', 'pickups', 'kills', 'deaths'];
@@ -38,7 +39,7 @@ export function readFeedback(data) {
   const out = [];
   for (const id of listDir(path.join(data, 'feedback'))) {
     const dir = path.join(data, 'feedback', id); const j = readJson(path.join(dir, 'report.json')); if (!j) continue;
-    j.id = id; j.hasShot = fs.existsSync(path.join(dir, 'shot.png')); out.push(j);
+    j.id = id; j.hasShot = !!shotOf(dir); out.push(j);
   }
   return out.sort((a, b) => String(b.received || b.id).localeCompare(String(a.received || a.id)));
 }
@@ -205,7 +206,7 @@ export function create(data) {
       if (p === '/api/triage') return send(res, 200, { triage: readTriage(), decisions: readDecisions(data), decisionValues: DECISIONS });
       if (p === '/api/board.md') return send(res, 200, boardMarkdown(readTriage(), readDecisions(data), readFeedback(data)), 'text/markdown; charset=utf-8');
       const s = /^\/api\/feedback\/([^/]+)\/shot\.png$/.exec(p);
-      if (s) { const id = decodeURIComponent(s[1]); const root = path.resolve(data, 'feedback'), f = path.resolve(root, idOk(id) ? id : '..', 'shot.png'); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return send(res, 404, { error: 'not found' }); return send(res, 200, fs.readFileSync(f), 'image/png'); }
+      if (s) { const id = decodeURIComponent(s[1]); const root = path.resolve(data, 'feedback'), d = path.resolve(root, idOk(id) ? id : '..'), n = shotOf(d), f = n ? path.join(d, n) : d; if (!n || !f.startsWith(root + path.sep)) return send(res, 404, { error: 'not found' }); return send(res, 200, fs.readFileSync(f), n.endsWith('.jpg') ? 'image/jpeg' : 'image/png'); }
       send(res, 404, { error: 'not found' });
     } catch { send(res, 500, { error: 'error' }); }
   });

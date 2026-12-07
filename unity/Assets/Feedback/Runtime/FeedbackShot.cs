@@ -6,10 +6,19 @@ namespace Metr0niks.Feedback
     // The screenshot of a report: the frame as shown (grabbed at the end of the frame, before the modal draws), the scene's camera drawn
     // into a texture when the back buffer reads blank (WebGL), at most MaxWidth wide, scaled on the CPU on the stored bytes (the GPU blit
     // Hardlight once used encoded the colours twice and washed large shots out, feedback V1), and pen marks stamped into the pixels.
-    // The size, flat check, downscale and stamp are pure functions on arrays.
+    // The size, flat check, downscale and stamp are pure functions on arrays. Sent as JPEG (kr0 2026-12-07: PNG shots ran over the Firestore
+    // cap and were shrunk twice to 627 px, blurry on the Review Desk); a shot over the cap drops JPEG quality before it drops pixels.
     public static class FeedbackShot
     {
-        public const int MaxWidth = 1280;
+        public const int MaxWidth = 1280, JpegQuality = 90;
+        static readonly int[] ShrinkQualities = { 80, 70, 60 };
+
+        /// The picture as base64 JPEG at JpegQuality (null when it cannot be encoded).
+        public static string Encode(Texture2D t)
+        {
+            if (t == null) return null;
+            try { return Convert.ToBase64String(ImageConversion.EncodeToJPG(t, JpegQuality)); } catch (Exception) { return null; }
+        }
 
         /// The size to send a w x h screenshot at: unchanged up to MaxWidth wide, else MaxWidth keeping the aspect.
         public static void Fit(int w, int h, out int outW, out int outH)
@@ -161,23 +170,29 @@ namespace Metr0niks.Feedback
             catch (Exception) { return tex; }
         }
 
-        /// A base64 PNG shrunk until it is at most maxLen characters; null when it cannot be (FeedbackFirestore uses it).
-        public static string ShrinkPng(string b64, int maxLen)
+        /// A base64 shot (JPEG or PNG) brought under maxLen characters: first at full size with lower JPEG quality, then smaller (0.85 a step) at
+        /// quality 70; null when it cannot be (FeedbackFirestore uses it).
+        public static string ShrinkShot(string b64, int maxLen)
         {
             Texture2D t = null;
             try
             {
                 t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!ImageConversion.LoadImage(t, Convert.FromBase64String(b64))) return null;
-                int w = t.width, h = t.height;
-                for (int n = 0; n < 4; n++)
+                foreach (int q in ShrinkQualities)
                 {
-                    w = Math.Max(1, (int)(w * 0.7)); h = Math.Max(1, (int)(h * 0.7));
+                    string o = Convert.ToBase64String(ImageConversion.EncodeToJPG(t, q));
+                    if (o.Length <= maxLen) return o;
+                }
+                int w = t.width, h = t.height;
+                for (int n = 0; n < 6; n++)
+                {
+                    w = Math.Max(1, (int)(w * 0.85)); h = Math.Max(1, (int)(h * 0.85));
                     var bytes = Downscale(Bytes(t), t.width, t.height, w, h);
                     if (bytes == null) return null;
                     var s = new Texture2D(w, h, TextureFormat.RGBA32, false);
                     s.LoadRawTextureData(bytes); s.Apply(false);
-                    string o = Convert.ToBase64String(ImageConversion.EncodeToPNG(s));
+                    string o = Convert.ToBase64String(ImageConversion.EncodeToJPG(s, 70));
                     UnityEngine.Object.DestroyImmediate(s);
                     if (o.Length <= maxLen) return o;
                 }

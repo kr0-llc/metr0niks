@@ -6,6 +6,7 @@
 // scene wins over the game's own route; no match goes to the coordinator.
 import fs from 'node:fs'; import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+const shotOf = dir => ['shot.jpg', 'shot.png'].find(f => fs.existsSync(path.join(dir, f))) || null;   // JPEG since 2026-12-07, PNG before
 
 const field = (md, name) => (md.match(new RegExp(`^- ${name}: (.*)$`, 'm')) || [])[1] ?? '';
 const text = md => ((md.split('## Text')[1] || '').match(/```\n([\s\S]*?)\n```/) || [])[1] ?? '';
@@ -30,7 +31,7 @@ export function pending(dir, routes = []) {
     const o = route({ game, scene }, routes);
     return { id, received: field(md, 'Received'), build: field(md, 'Build'), surface, game, scene: scene === 'n/a' ? '' : scene, kind: kind === 'n/a' ? '' : kind,
       level: field(md, 'Level'), box: field(md, 'Box'), owner: o.title, thread: o.thread,
-      shot: fs.existsSync(path.join(dir, id, 'shot.png')) ? `${id}/shot.png` : null, text: text(md) };
+      shot: shotOf(path.join(dir, id)) ? `${id}/${shotOf(path.join(dir, id))}` : null, text: text(md) };
   });
 }
 export function mark(dir, triage, ids, at = new Date().toISOString()) {
