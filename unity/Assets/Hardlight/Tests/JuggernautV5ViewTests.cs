@@ -81,6 +81,28 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheWeakPoint_HasATwinOnTheChestFront_ThatOpensWithIt()   // kr0 report a418c332: visible from all sides
+        {
+            var e = Boss(); var b = MakeBoss(e); var v = b.V5View;
+            Assert.IsTrue(v.FrontLens.IsChildOf(v.Plate), "it rides the chest plate's part bone");
+            var front = b.transform.InverseTransformPoint(v.FrontLens.position); var chest = b.transform.InverseTransformPoint(v.Chest.position);
+            Assert.Greater(front.z, chest.z + 0.2f * v.MetresPerUnit, "in front of the chest bone (+Z in the boss's frame)");
+            Run(b, 5); e.Weak = 2f; b.GetComponent<EnemyView>().Capture(e); Run(b, 30);
+            Assert.AreEqual(v.Skull.lossyScale.x, v.FrontLens.lossyScale.x, 1e-4f, "it opens with the skull");
+        }
+
+        [Test]
+        public void TheShield_RidesTheGuardForearm()   // kr0 report a418c332: "put the shield on the bosses arm"
+        {
+            var e = Boss(); var v = MakeBoss(e).V5View;
+            Assume.That(v.ClipsLoaded, Is.GreaterThan(0), "the clips are loaded");
+            Assert.IsNotNull(v.ShieldArm, "a forearm carries it");
+            Assert.IsTrue(v.ShieldArm == v.ForearmL || v.ShieldArm == v.ForearmR || v.ShieldArm == v.ElbowL || v.ShieldArm == v.ElbowR, "one of the forearms");
+            Assert.IsTrue(v.ShieldMount.IsChildOf(v.ShieldArm), "it moves with the arm");
+            Assert.AreEqual(1f, v.ShieldMount.lossyScale.x, 0.05f, "a mount in metres");
+        }
+
+        [Test]
         public void TheClips_MoveTheBones()
         {
             var e = Boss(); e.Vz = 6f; var b = MakeBoss(e); var v = b.V5View;

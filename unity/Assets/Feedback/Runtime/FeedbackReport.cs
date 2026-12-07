@@ -3,7 +3,7 @@ namespace Metr0niks.Feedback
     // The body POSTed to /api/feedback (the intake: Firestore intake/{id}, or serve.mjs). Engine-free. surface is the game id, so the existing
     // intake and the desk's surface filter keep working; source tags where it came from, so feedback/routes.json can route it to the owning
     // thread (tools/web/feedback-route.mjs). context is the scene's own JSON object, passed through as is; logs is the scrubbed session log
-    // (FeedbackLogs, left out when empty); shot is a base64 PNG or "", written last (FeedbackFirestore.FitShot reads it from the end).
+    // (FeedbackLogs, left out when empty); shot is a base64 JPEG (older builds: PNG) or "", written last (FeedbackFirestore.FitShot reads it from the end).
     public struct FeedbackReport
     {
         public const int MaxText = 500;

@@ -429,6 +429,18 @@ namespace Metr0niks.Feedback.Tests
             Assert.IsNull(FeedbackFirestore.FitBody("/api/feedback", "{\"text\":\"" + new string('x', 900001) + "\"}"));
         }
 
+        [Test] public void Encode_IsJpegAndAFullSizeShotFitsTheCap()
+        {
+            var t = new Texture2D(1280, 720, TextureFormat.RGBA32, false);
+            var px = new Color32[1280 * 720];
+            for (int y = 0; y < 720; y++) for (int x = 0; x < 1280; x++) px[y * 1280 + x] = new Color32((byte)(x / 5), (byte)(y / 3), (byte)((x + y) / 8), 255);
+            t.SetPixels32(px); t.Apply(false);
+            string b64 = FeedbackShot.Encode(t); UnityEngine.Object.DestroyImmediate(t);
+            var b = Convert.FromBase64String(b64);
+            Assert.AreEqual(0xFF, b[0]); Assert.AreEqual(0xD8, b[1]);
+            Assert.LessOrEqual(b64.Length, FeedbackFirestore.ShotMaxBase64, "a 1280 x 720 frame goes at full size");
+        }
+
         [Test] public void Shrink_RealPngComesOutUnderTheLimit()
         {
             var t = new Texture2D(1200, 800, TextureFormat.RGBA32, false);

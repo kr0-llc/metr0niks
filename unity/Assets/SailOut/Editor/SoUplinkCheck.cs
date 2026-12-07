@@ -17,7 +17,9 @@ namespace SailOut.EditorTools
     [InitializeOnLoad]
     public static class SoUplinkCheck
     {
-        public const string LogPath = "/tmp/claude-1000/uplink-check.log";
+        public static string LogPath = "/tmp/claude-1000/uplink-check.log";
+        // Foundry v2 (SailOutFoundryUplink): no vaults and no roof jump; every relay and the terminal are walked to
+        public static bool Foundry;
         public static float TimeScale = 2f;            // game seconds per real second while it runs
         public const float RunLimit = 600f;            // 10 minutes of game time (U-1: the boss fight)
         const string On = "SoUplinkCheck.On";
@@ -29,13 +31,29 @@ namespace SailOut.EditorTools
             EditorApplication.update -= Tick; EditorApplication.update += Tick;
         }
 
+        [MenuItem("Metr0niks/SailOut/Check Foundry Uplink Run")]
+        public static void StartFoundry()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("Check Uplink Run: the Editor is already in Play."); return; }
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/SailOut/Scenes/SailOutFoundryUplink.unity");
+            Foundry = true; LogPath = "/tmp/claude-1000/foundry-uplink-check.log";
+            Begin();
+        }
+
         [MenuItem("Metr0niks/SailOut/Check Uplink Run")]
         public static void Start()
+        {
+            Foundry = false; LogPath = "/tmp/claude-1000/uplink-check.log";
+            Begin();
+        }
+
+        static void Begin()
         {
             if (EditorApplication.isPlaying) { Debug.LogError("Check Uplink Run: the Editor is already in Play."); return; }
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
             File.WriteAllText(LogPath, $"UPLINK CHECK started {DateTime.Now:HH:mm:ss}\n");
             SessionState.SetBool(On, true);
+            SessionState.SetBool(On + ".Foundry", Foundry);
             run = null;
             EditorApplication.EnterPlaymode();
         }
@@ -55,6 +73,8 @@ namespace SailOut.EditorTools
             {
                 var m = UnityEngine.Object.FindFirstObjectByType<SoUplinkMission>();
                 if (!m || !m.Mech) return;
+                Foundry = SessionState.GetBool(On + ".Foundry", false);
+                if (Foundry) LogPath = "/tmp/claude-1000/foundry-uplink-check.log";
                 run = new Run(m);
             }
             if (run.Step()) { run = null; }
@@ -221,9 +241,11 @@ namespace SailOut.EditorTools
                 Physics.SyncTransforms();
                 for (int i = 0; i < m.RelayCount; i++)
                 {
-                    bool roof = m.RelayBase(i).y > 5f && i == 0;
+                    bool roof = !Foundry && m.RelayBase(i).y > 5f && i == 0;
                     var to = roof ? JumpBase : m.RelayBase(i);
                     var p = SoRoute.Walk(from, to, roof ? 1.5f : 3f, 200000, out int ex);
+                    // a deck high above wide ground (the Foundry's 16 m conveyor bridge): A* uphill floods the ground under it; the same way searched downhill is cheap
+                    if (p.Count == 0 && Foundry) { p = SoRoute.Walk(to + Vector3.up * 0.3f, from, 3f, 200000, out int ex2); p.Reverse(); ex += ex2; }
                     if (p.Count == 0) { Physics.IgnoreLayerCollision(0, SoDrone.Layer, false); Finish(false, $"NO ROUTE to relay {i + 1} {(roof ? "jump base " : "")}{Fmt(to)} from {Fmt(from)} ({ex} expansions)"); yield break; }
                     legs.Add(new Leg { Name = "relay " + (i + 1), Relay = i, Path = p, Jump = roof });
                     from = p[p.Count - 1];
@@ -231,6 +253,7 @@ namespace SailOut.EditorTools
                 }
                 {
                     var p = SoRoute.Walk(from, m.TerminalBase, 3f, 200000, out int ex);
+                    if (p.Count == 0 && Foundry) { p = SoRoute.Walk(m.TerminalBase + Vector3.up * 0.3f, from, 3f, 200000, out int ex2); p.Reverse(); ex += ex2; }
                     if (p.Count == 0) { Physics.IgnoreLayerCollision(0, SoDrone.Layer, false); Finish(false, $"NO ROUTE to the terminal from {Fmt(from)} ({ex} expansions)"); yield break; }
                     legs.Add(new Leg { Name = "terminal", Relay = -1, Path = p });
                     Log($"leg planned to the terminal: {p.Count} nodes, {PathLen(p):0} m ({ex} expansions)");
@@ -255,7 +278,7 @@ namespace SailOut.EditorTools
                         if (finished) yield break;
                         if (leg.Jump) { mech.Warp(JumpBase + Vector3.up * 0.05f, 90f, false); Log("DROP from the roof to the jump base"); yield return null; }
                         // V-2: on the way, breach the slum vault (one camera shot out, the squad, the spray, a repair pod), then the avenue's by the console (an Overclock pod)
-                        if (leg.Relay == 0) { yield return VaultDetour(); if (finished) yield break; }
+                        if (leg.Relay == 0 && !Foundry) { yield return VaultDetour(); if (finished) yield break; }
                         // keep walking regardless of the response, as a player would
                     }
                     else
@@ -272,7 +295,7 @@ namespace SailOut.EditorTools
                 Log("ACTIVATED, standing in the zone");
                 {
                     var vt = SoVault.Instance;
-                    if (vt && !vt.Sealed) { Finish(false, "the vault doors did not seal at the activation"); yield break; }
+                    if (!Foundry && vt && !vt.Sealed) { Finish(false, "the vault doors did not seal at the activation"); yield break; }
                     Log($"VAULT doors sealed at the activation: {(vt ? vt.DevBreach(3, null) : "no vaults")}");
                 }
                 yield return Boss();

@@ -210,7 +210,7 @@ namespace Metr0niks.Feedback
         {
             if (!IsOpen || CardSending) return;
             string png = null;
-            if (IncludeShot && shot != null) { try { png = Convert.ToBase64String(shot.EncodeToPNG()); } catch (Exception) { png = null; } }
+            if (IncludeShot && shot != null) png = FeedbackShot.Encode(shot);
             Post(Build(Note, Kind, png, IncludeShot && png != null, Marked, IncludeLogs ? FeedbackLogs.Collect() : null), true);
         }
 
@@ -283,7 +283,7 @@ namespace Metr0niks.Feedback
             finally { Capturing = false; }
             tex = FeedbackShot.Fit(tex);
             string png = null;
-            if (tex != null) { try { png = Convert.ToBase64String(tex.EncodeToPNG()); } catch (Exception) { } Destroy(tex); }
+            if (tex != null) { png = FeedbackShot.Encode(tex); Destroy(tex); }
             Post(Build(note, kind, png, png != null, false, FeedbackLogs.Collect()), false);
             if (pending.Count > 0) ShowToast(Sending);
         }

@@ -163,6 +163,18 @@ namespace Hardlight.Runtime.Feel
             }
         }
 
+        static readonly List<Rect> keepPanels = new List<Rect>(8);
+        /// QA U1 (2026-12-06): a marker (icon and chip, MarkerRect) moved out of the HUD's panels (HudKeepOut: the comms card top left, the
+        /// objective strip, the Alert Level column, the vitals, the radar), so Spooky J's line never hides RELAY n M. `look hudkeep` turns it off.
+        public static Vector2 KeepOut(Vector2 at, Vector2 canvas)
+        {
+            if (!Dressing.LookProfile.HudKeep) return at;
+            HudKeepOut.Rects(canvas, keepPanels);
+            var box = MarkerRect(at);
+            var moved = HudKeepOut.Push(box, canvas, keepPanels);
+            return at + (moved.position - box.position);
+        }
+
         Vector2 tipHome; readonly List<Rect> avoid = new List<Rect>(4);
         /// A marker's footprint in canvas units (bottom-left origin) at its anchor: the 46 px icon over its 150 x 34 chip, 42 px below.
         public static Rect MarkerRect(Vector2 at) => new Rect(at.x - 75f, at.y - 42f - 17f, 150f, 42f + 17f + 23f);
@@ -228,7 +240,7 @@ namespace Hardlight.Runtime.Feel
             var rt = mk.Rt; rt.anchorMin = rt.anchorMax = Vector2.zero;
             if (inside)
             {
-                rt.anchoredPosition = p;
+                rt.anchoredPosition = KeepOut(p, size);
                 if (mk.Arrow.gameObject.activeSelf) mk.Arrow.gameObject.SetActive(false);
                 return;
             }
@@ -237,7 +249,7 @@ namespace Hardlight.Runtime.Feel
             float hx = c.x - EdgeX, yLo = EdgeBottom - c.y, yHi = c.y - EdgeTop, s = float.MaxValue;
             if (d.x > 0) s = Mathf.Min(s, hx / d.x); else if (d.x < 0) s = Mathf.Min(s, -hx / d.x);
             if (d.y > 0) s = Mathf.Min(s, yHi / d.y); else if (d.y < 0) s = Mathf.Min(s, yLo / d.y);
-            rt.anchoredPosition = c + d * Mathf.Min(1f, s);
+            rt.anchoredPosition = KeepOut(c + d * Mathf.Min(1f, s), size);
             if (!mk.Arrow.gameObject.activeSelf) mk.Arrow.gameObject.SetActive(true);
             var n = d.normalized;
             mk.Arrow.rectTransform.anchoredPosition = n * 40f;

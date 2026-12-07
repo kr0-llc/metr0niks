@@ -44,6 +44,14 @@ namespace Hardlight.Runtime.Ui
         /// How many pods get an on-screen tag: the nearest one (kr0 2026-11-23, 1fd59c3a: "a lot of noise").
         public const int TaggedPods = 1;
 
+        /// kr0 report 3a767c25: a pod's tag hides while a building stands between the lens and the pod (EnemyCover's centre, top and side rays on the
+        /// drum, 2.4 m tall), unless Netsight vision is on: only vision sees through walls.
+        public static bool PodBehindWall(Raid r, Vector3 lens, Pod o)
+        {
+            if (Dressing.HlNetsightVision.On || r == null || r.District == null) return false;
+            return EnemyCover.Hidden(r.District.Grid, lens, o.X, o.Y + 1.2f, o.Z, 1f, 1.2f, false);
+        }
+
         /// The breather strip (WAVE n IN s: ...) shows between waves 1 and the last, once the WAVE n CLEARED toast is down (any other toast leaves it up): N7 (verifier pass 2: "WAVE 2 IN 1"
         /// drew over "WAVE 1 CLEARED"), one line at a time in that band.
         public static bool BreatherShows(int wave, int waves, float breather, bool toastUp) => breather > 0 && wave > 0 && wave < waves && !toastUp;
@@ -92,6 +100,7 @@ namespace Hardlight.Runtime.Ui
                 var o = r.Pods[pi];
                 var sp = cam.WorldToScreenPoint(new Vector3(o.X, o.Y + 3, o.Z));
                 if (!Feel.PodWatch.OnScreen(sp, Screen.width, Screen.height)) continue;
+                if (PodBehindWall(r, cam.transform.position, o)) continue;   // kr0 report 3a767c25: only Netsight vision sees a pod through a building
                 tagAt.Add(new Vector2(sp.x, sp.y)); tagPod[tn++] = pi;
             }
             Feel.PodWatch.Group(tagAt, Screen.height, tagGroup);

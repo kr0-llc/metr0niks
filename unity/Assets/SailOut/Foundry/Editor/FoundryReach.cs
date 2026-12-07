@@ -40,7 +40,9 @@ namespace SailOut.Foundry
                 if (Physics.SphereCast(a, 1.2f, (b - a).normalized, out var hit, (b - a).magnitude, ~0, QueryTriggerInteraction.Ignore))
                 {   // a flight that climbs off this deck narrows it to its side strips: noted, not a failure (the flight is the way on)
                     bool flight = hit.collider.transform.parent && (hit.collider.transform.parent.name.StartsWith("stairs ") || hit.collider.transform.parent.name.StartsWith("ramp "));
-                    if (flight) narrowed++; else { good = false; why += $" sweep blocked at {hit.point.x:0},{hit.point.z:0} by {Who(hit)}"; }
+                    bool tierOn = d.solid && hit.collider.name.StartsWith("tier ");   // a Warden tier standing on the one below it (the stack's next step): expected
+                    if (flight || tierOn) narrowed++; else { good = false; why += $" sweep blocked at {hit.point.x:0},{hit.point.z:0} by {Who(hit)}"; }
+                    if (tierOn) sb.AppendLine("note: " + d.id + " carries " + hit.collider.name);
                     if (flight) sb.AppendLine("note: " + d.id + " is cut across by " + hit.collider.transform.parent.name + " at " + hit.point.x.ToString("0") + "," + hit.point.z.ToString("0"));
                 }
                 if (good) dOk++; else { dBad++; sb.AppendLine("DECK " + d.id + " y" + d.y + ":" + why); }
@@ -136,13 +138,15 @@ namespace SailOut.Foundry
                     {
                         if (o == d || Mathf.Abs(o.y - d.y) > 0.1f || !R4(o.rect).Overlaps(new Rect(dr.x - 2f, dr.y - 2f, dr.width + 4f, dr.height + 4f))) continue;
                         var oc = new Vector3(R4(o.rect).center.x, o.y + 0.3f, R4(o.rect).center.y); var p = SailOut.EditorTools.SoRoute.Walk(oc, centre, 3f, 6000, out int ex);
+                        if (p.Count == 0) { p = SailOut.EditorTools.SoRoute.Walk(centre + Vector3.up * 0.3f, oc - Vector3.up * 0.3f, 3f, 6000, out int ex2); ex += ex2; }   // a long deck high over a wide floor: A* floods the floor uphill, downhill it is cheap
                         if (p.Count > 0) { sb.AppendLine($"ok   {d.id} y{d.y} from the touching deck {o.id}: {Len(p):0} m"); found = true; break; }
                         tried += " from " + o.id + " (" + ex + " expansions)";
                     }
                 }
                 if (found) ok++; else { bad++; sb.AppendLine("FAIL " + d.id + " y" + d.y + ":" + (tried == "" ? " no flight and no touching deck" : tried)); }
             }
-            var legs = new[] { (new Vector3(90, 0.3f, 145), new Vector3(520, 0, 145)), (new Vector3(520, 0.3f, 145), new Vector3(520, 0, 470)), (new Vector3(520, 0.3f, 470), new Vector3(1000, 0, 470)), (new Vector3(520, 0.3f, 470), new Vector3(720, 0, 520)) };
+            // the Uplink route (layout uplink.route): insertion to the stove stair, casting stair to the line hall, the line to the floor, the bridge foot through the north gate to the floor
+            var legs = new[] { (new Vector3(140, 0.3f, 145), new Vector3(270, 0, 280)), (new Vector3(450, 0.3f, 290), new Vector3(560, 0, 355)), (new Vector3(720, 0.3f, 355), new Vector3(808, 0, 450)), (new Vector3(721, 0.3f, 724), new Vector3(797, 0, 517)) };
             foreach (var (a, b) in legs)
             {
                 var path = SailOut.EditorTools.SoRoute.Walk(a, b, 4f, 40000, out int ex);

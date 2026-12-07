@@ -19,6 +19,8 @@ namespace Hardlight.Sim
         public const float WalkerLeash = 90f;        // HEAVY: a walker knocked or strayed this far from the mech lifts off and another drops (past the whole beat path, so a walker on its way is never lifted)
         public const float DroneDmgMul = 0.4f;       // SHOOT: the training drones' damage on top of DmgMul (a fresh pilot's first fight: kr0 2026-12-02 playtest, dead in 45 s)
         public const float DmgMul = 0.5f;            // the tutorial's State units deal half damage
+        public const float WalkerNear = 45f, WalkerDrop = 28f;   // HEAVY (QA F2): a walker mark this far from the pilot drops the walker this far from the pilot instead
+        public const float WalkerStand = 6f;         // HEAVY (QA F2): the calm training walker stops this far from the mech (inside the 7.3 m ring, not on top of it)
         public const float ArmorFloor = 0.3f;        // QA 2026-12-06 (F1, twice reported): a hit during the beats never takes the pilot under this share of max armour
         public const float BoxReach = RelayTune.Reach, BoxReachDy = RelayTune.ReachDy;   // HOLD E: the relay's reach (GDD-D207) ...
         public const float BoxHold = RelayTune.HoldTime;   // ... and its 2.5 s hold, kept on a let-go
@@ -237,7 +239,21 @@ namespace Hardlight.Sim
             return e;
         }
 
-        void tutWalker() { var e = tutDrop(EnemyKind.Walker, 2, TutWalkerX, TutWalkerZ, TutWalkerY); TutWalkerId = e.Id; }
+        // QA 2026-12-06 (F2): a pilot who kited the SHOOT drones far from the walker's mark waited ~35 s for it to walk 78 m; past WalkerNear the
+        // walker drops WalkerDrop metres from the pilot toward its mark instead, on the nearest nav node (walkable floor).
+        void tutWalker()
+        {
+            float x = TutWalkerX, y = TutWalkerY, z = TutWalkerZ;
+            var p = Mechs[0];
+            float dx = x - p.X, dz = z - p.Z, d = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (d > TutTune.WalkerNear)
+            {
+                float k = TutTune.WalkerDrop / d;
+                int n = Nav.NodeAt(p.X + dx * k, p.Y, p.Z + dz * k);
+                if (n >= 0) { x = Nav.NX[n]; z = Nav.NZ[n]; y = Nav.NY[n]; }
+            }
+            var e = tutDrop(EnemyKind.Walker, 2, x, z, y); TutWalkerId = e.Id;
+        }
 
         // HEAVY never ends without a Good hit and never softlocks: a walker killed by the gun (or anything else) before it, or one left over
         // TutTune.WalkerLeash from the mech (knocked away, strayed), lifts off unpaid and another drops at the walker's mark.

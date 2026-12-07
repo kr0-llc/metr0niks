@@ -364,6 +364,11 @@ namespace Hardlight.Sim
                 b.State = EState.Tell; b.T = HlTune.WalkerTell * (Truck != null && Mechs.Count == 1 ? (lastDone < 2 ? Tune.SoloEarlyRamTell : 1f) * Tune.SoloRamTell : 1f); b.Cx = dx / dist; b.Cz = dz / dist;
                 Emit(HlEv.WalkerTell, b.Id, 0, b.X, b.Y, b.Z); return;
             }
+            if (tutCalm && sees && dist < TutTune.WalkerStand)   // QA 2026-12-06 (F2): the training walker stands in the heavy's ring, never on the mech
+            {
+                if (dist > 0.1f) b.Head = AngTo(b.Head, DetMath.Atan2(dx, dz), 3f, dt);
+                b.Vx = 0; b.Vz = 0; Fall(b, dt); return;
+            }
             if (b.K != null && b.Id != Puppet && p.Idx >= 0)   // GDD-D142: the spear, else the gun (a sub-clock: it keeps walking)
             {
                 if (spearStart(b, p, dist)) return;

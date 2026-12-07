@@ -76,6 +76,19 @@ namespace Hardlight.Runtime
         public static Vector3 OverviewPosition(Vector3 mechFeet, Vector2 pan, float zoom, float settle)
             => mechFeet + new Vector3(pan.x, 6, pan.y) - OverviewRotation * Vector3.forward * (ChaseCamera.NetBase * zoom * settle);
 
+        /// QA U8 (2026-12-06): the zoom the map opens at: 1 (230 m) unless the Uplink is on the map and outside that frame, then out far enough
+        /// to hold the mech and the Uplink with a margin (to NetZoomMax). Pure: the ground half extents at zoom 1 from the lens (NetFov, OverviewPitch).
+        public static float OpenZoom(Raid raid, int localIdx, float aspect)
+        {
+            if (raid == null || raid.Mechs.Count == 0 || raid.Spec == null || raid.Spec.Kind != RaidKind.Uplink || raid.FlFirstLook) return 1f;
+            var m = raid.Mechs[Mathf.Clamp(localIdx, 0, raid.Mechs.Count - 1)];
+            float t = Mathf.Tan(ChaseCamera.NetFov * 0.5f * Mathf.Deg2Rad);
+            float halfZ = ChaseCamera.NetBase * t / Mathf.Sin(OverviewPitch * Mathf.Deg2Rad), halfX = ChaseCamera.NetBase * t * Mathf.Max(1f, aspect);
+            const float margin = 1.3f;
+            float need = Mathf.Max(Mathf.Abs(raid.ExtractZ - m.Z) * margin / halfZ, Mathf.Abs(raid.ExtractX - m.X) * margin / halfX);
+            return Mathf.Clamp(need, 1f, ChaseCamera.NetZoomMax);
+        }
+
         /// The map point under a screen pixel (origin bottom-left, as Input and Screen): the ray of the settled overview lens against the
         /// plane y = planeY. Pure maths on the lens numbers, so the selector is the raw pointer mapped to the ground with no smoothing and
         /// no tie to the mech (kr0 web report a305dfe9). False when the ray does not reach the plane.

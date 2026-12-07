@@ -78,7 +78,9 @@ namespace Hardlight.Runtime.Ui
         public const string StripBoxId = "_HlStripBox";
         public static Vector4 StripBox(Rect plate, Vector2 canvas) => canvas.x <= 0f || canvas.y <= 0f ? Vector4.zero
             : new Vector4(plate.xMin / canvas.x, plate.yMin / canvas.y, plate.xMax / canvas.x, plate.yMax / canvas.y);
-        public static float SegmentsW => 5 * SegW + 4 * SegGap;
+        public static float SegmentsW => SegmentsWOf(5);
+        /// <summary>QA F10 (2026-12-06): n segments wide (three in First Light, five elsewhere).</summary>
+        public static float SegmentsWOf(int n) => n * SegW + Mathf.Max(0, n - 1) * SegGap;
 
         /// <summary>GDD-D214 (5): the cameras still standing in a Liberation (Raid.LibCamsLeft, S7), -1 when none stands or the raid has none: the
         /// three pips show only while a camera stands. A hook so a test can feed it.</summary>
@@ -300,7 +302,7 @@ namespace Hardlight.Runtime.Ui
         {
             switch (o.Kind)
             {
-                case ReadoutKind.Segments: return SegmentsW + (o.Cams >= 0 ? 2f * (CamGap + 2f * CamStep + CamD) : 0f);   // centred on the segments: both sides
+                case ReadoutKind.Segments: return SegmentsWOf(o.Count > 0 ? o.Count : 5) + (o.Cams >= 0 ? 2f * (CamGap + 2f * CamStep + CamD) : 0f);   // centred on the segments: both sides
                 case ReadoutKind.Pips: return o.Count * PipD + (o.Count - 1) * PipGap;
                 case ReadoutKind.Bar: return BarW;
                 default: return 0f;
@@ -308,10 +310,14 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// <summary>Where segment i sits, its left edge from the strip's centre.</summary>
-        public static float SegX(int i) => -SegmentsW * 0.5f + i * (SegW + SegGap);
+        public static float SegX(int i) => SegX(i, 5);
+        /// <summary>Where segment i of n sits, its left edge from the strip's centre (the n segments centred).</summary>
+        public static float SegX(int i, int n) => -SegmentsWOf(n) * 0.5f + i * (SegW + SegGap);
         /// <summary>Where pip i of n sits, its centre from the strip's centre.</summary>
         public static float PipX(int i, int n) => (i - (n - 1) * 0.5f) * (PipD + PipGap);
         /// <summary>Where camera pip i sits, its centre from the strip's centre (right of the segments).</summary>
-        public static float CamX(int i) => SegmentsW * 0.5f + CamGap + CamD * 0.5f + i * CamStep;
+        public static float CamX(int i) => CamX(i, 5);
+        /// <summary>Camera pip i right of n segments.</summary>
+        public static float CamX(int i, int n) => SegmentsWOf(n) * 0.5f + CamGap + CamD * 0.5f + i * CamStep;
     }
 }

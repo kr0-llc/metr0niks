@@ -21,6 +21,7 @@ namespace SailOut
         public static void Apply(SoToonProfile p, bool toon)
         {
             if (!p || !Application.isPlaying) return;
+            if (SoLevelLook.Active) { RestorePost(); Forget(); return; }   // the level keeps its own sun, ambient and sky (the Foundry's night): nothing captured from another scene is written back
             if (!toon) { ApplyLit(); return; }
             if (!p.TimeOfDay) { Restore(); return; }
             Capture();
@@ -106,14 +107,17 @@ namespace SailOut
         /// <summary>A new level loaded: the next Apply captures its light afresh.</summary>
         public static void Forget() { sun = null; madeSun = false; captured = false; postCaptured = false; skyClone = null; origSky = null; }
 
+        static void RestorePost()
+        {
+            if (!postCaptured) return;
+            var v = Object.FindAnyObjectByType<Volume>();
+            if (v && v.sharedProfile && v.profile.TryGet<ColorAdjustments>(out var ca)) { ca.postExposure.value = exp0; ca.saturation.value = sat0; ca.contrast.value = con0; }
+            postCaptured = false;
+        }
+
         public static void Restore()
         {
-            if (postCaptured)
-            {
-                var v = Object.FindAnyObjectByType<Volume>();
-                if (v && v.sharedProfile && v.profile.TryGet<ColorAdjustments>(out var ca)) { ca.postExposure.value = exp0; ca.saturation.value = sat0; ca.contrast.value = con0; }
-                postCaptured = false;
-            }
+            RestorePost();
             if (!captured) return;
             if (sun)
             {

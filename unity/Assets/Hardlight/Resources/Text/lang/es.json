@@ -176,6 +176,7 @@
   "pw.needbw": "Necesitas más ancho de banda",
   "pw.bwout": "SIN ANCHO DE BANDA · NETSIGHT APAGADO",
   "pw.weaponsoff": "ARMAS DESACTIVADAS · NETSIGHT ACTIVO",
+  "pw.visionon": "VISIÓN ACTIVA",
   "pw.mapcontrols": "<b>RATÓN</b> apuntar · <b>WASD</b> mover · <b>RUEDA</b> zoom\n<b>{0}</b> lanzar · <b>R</b> trace · <b>TAB</b> volver",
   "pw.inside": "{0} DENTRO",
   "pw.you": "TÚ",

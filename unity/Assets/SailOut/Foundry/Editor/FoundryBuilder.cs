@@ -61,19 +61,19 @@ namespace SailOut.Foundry
 
 
         // ---- the layout file (written only by tools/maps/foundry_v2_compose.py); the route is its convoy.route (nested arrays, which JsonUtility cannot read)
-        const string LayoutFile = "Assets/SailOut/Foundry/FoundryV2Layout.json";
-        static readonly Vector2[] Route = { new Vector2(90, 145), new Vector2(520, 145), new Vector2(520, 470), new Vector2(1000, 470) };
+        public const string LayoutFile = "Assets/SailOut/Foundry/FoundryV2Layout.json";
+        static readonly Vector2[] Route = { new Vector2(90, 145), new Vector2(660, 145) };   // the canyon lane (kr0 2026-12-06: Uplink only, the Convoy road is gone); the Uplink route has its own masts (FoundryUplink.cs)
         const float DeckThick = 1.2f, StepRise = 0.4f, GroundThick = 2f;
 
         [Serializable] class LBounds { public float W, D; }
-        [Serializable] class LDeck { public string id, zone; public float[] rect; public float y, ang; }
+        [Serializable] class LDeck { public string id, zone; public float[] rect; public float y, ang; public bool solid; }
         [Serializable] class LRamp { public string id, kind, zone; public float[] from, to; public float w; }
         [Serializable] class LPiece { public string piece, path, zone, role, tint; public float x, z, y, rot; public float[] fp; }
         [Serializable] class LXZ { public float x, z; }
         [Serializable] class LStation { public string station, prefab, note; public float x, z, w; }
         [Serializable] class LHall { public float[] rect; }
         [Serializable] class LWarWorks { public LHall hall; public LStation[] stations; }
-        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; public LEnclosure[] enclosures; }
+        [Serializable] class LLayout { public LBounds bounds; public LDeck[] decks; public LRamp[] ramps; public LPiece[] pieces; public LXZ insert; public LWarWorks warWorks; public LEnclosure[] enclosures; public LUplink uplink; }
 
         static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         static Dictionary<string, string> _pieces;
@@ -112,20 +112,22 @@ namespace SailOut.Foundry
             spawn.transform.SetPositionAndRotation(new Vector3(lay.insert.x, 1f, lay.insert.z), Quaternion.Euler(0f, 90f, 0f));
             var lit = Lighting(root.transform, lay);
             var enclRoot = Sub("Enclosures"); var enclNote = BuildEnclosures(lay, enclRoot);
+            var upRoot = Sub("Uplink"); var upNote = BuildUplink(lay, upRoot);
             int fixedMats = FixPackMaterials(root.transform);
             int staticCount = 0;
-            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
+            foreach (var t in new[] { groundRoot, deckRoot, rampRoot, pieceRoot, enclRoot, upRoot }.Concat(_polesRoot ? new[] { _polesRoot } : new Transform[0]))
                 foreach (var tr in t.GetComponentsInChildren<Transform>(true))
                 {
                     if (tr.GetComponentInChildren<Animator>(true) || tr.GetComponentInChildren<SkinnedMeshRenderer>(true)) continue;
                     GameObjectUtility.SetStaticEditorFlags(tr.gameObject, StaticFlags); staticCount++;
                 }
             EditorSceneManager.SaveScene(scene, ScenePath);
+            var occ = BakeOcclusion();   // round 2 (performance): the halls and the canyon walls hide most of the map from street level
             AssetDatabase.SaveAssets();
 
-            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
+            var level = new SoLevel { Name = LevelName, Scene = ScenePath, Note = $"The Works (layout file): {decks} decks ({columns} columns), {ramps} ramps, {stairs} stairs, {placed} pieces ({solid} solid), {holeNote}; {warNote}; {enclNote}; {upNote}; {lit}; {fixedMats} non-URP materials swapped; {staticCount} static objects" };
             Register(level);
-            var note = $"{level.Note}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
+            var note = $"{level.Note}; {occ}; missing {missing.Count}" + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "");
             Debug.Log("[FoundryBuilder] " + note);
             return note;
         }
@@ -218,13 +220,48 @@ namespace SailOut.Foundry
         }
 
         // every deck: a slab at its height (turned about its centre by ang; holes where a flight climbs through it), columns under it down to the ground every 30 m along both long edges
+        // a ground door of an unturned hall, with 2 m either side and 10 m in front of the wall either way (a gantry column stood in the war works' door to the proving hall)
+        static bool InDoorway(LLayout lay, float x, float z)
+        {
+            foreach (var e in lay.enclosures ?? new LEnclosure[0])
+            {
+                if (Mathf.Abs(e.ang) > 0.01f || e.doors == null) continue;
+                var r = R4(e.rect);
+                foreach (var d in e.doors)
+                {
+                    if (d.y > 0.01f) continue;
+                    bool ns = d.side == "n" || d.side == "s"; float wall = d.side == "n" ? r.yMax : d.side == "s" ? r.yMin : d.side == "e" ? r.xMax : r.xMin;
+                    float along = ns ? x : z, across = ns ? z : x;
+                    if (along > d.from - 2f && along < d.to + 2f && Mathf.Abs(across - wall) < 10f) return true;
+                }
+            }
+            return false;
+        }
+
+        // baked occlusion culling for the level scene (occluders and occludees are the static flags set in Build); about 3.5 minutes
+        public static string BakeOcclusion()
+        {
+            StaticOcclusionCulling.smallestOccluder = 8f; StaticOcclusionCulling.smallestHole = 0.5f; StaticOcclusionCulling.backfaceThreshold = 100f;
+            var t = System.Diagnostics.Stopwatch.StartNew(); bool ok = StaticOcclusionCulling.Compute();
+            EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            return ok ? $"occlusion baked in {t.Elapsed.TotalSeconds:0} s" : "occlusion bake FAILED";
+        }
+
+        static readonly List<(Rect, float)> Tiers = new List<(Rect, float)>();   // the solid Warden tiers, for FoundryHalls to dress
         static int BuildDecks(LLayout lay, Transform parent, out int columns)
         {
+            Tiers.Clear();
             columns = 0; int n = 0;
             foreach (var d in lay.decks)
             {
                 if (d.y < -1f) continue;   // the pit floor is built with the ground
                 var r = R4(d.rect); float yaw = -d.ang; n++;
+                if (d.solid)
+                {   // a Warden tier: a steel-clad block from the floor to its top (the top is the deck's walking face), no columns (FoundryHalls dresses its faces)
+                    var blk = Box("tier " + d.id, new Vector3(r.center.x, d.y * 0.5f, r.center.y), new Vector3(r.width, d.y, r.height), "Rust", parent, true, yaw);
+                    var cap = Box("tier top " + d.id, new Vector3(r.center.x, d.y - 0.05f, r.center.y), new Vector3(r.width + 0.2f, 0.2f, r.height + 0.2f), "Deck", parent, false, yaw);
+                    Tiers.Add((r, d.y)); continue;
+                }
                 var holes = DeckHoles(lay, d);
                 GameObject go;
                 if (holes.Count == 0) go = Slab("deck " + d.id, r, d.y, DeckThick, "Deck", parent, yaw);
@@ -244,7 +281,7 @@ namespace SailOut.Foundry
                     {
                         float s = side * (wid * 0.5f - 0.7f); var local = alongX ? new Vector3(t, 0f, s) : new Vector3(s, 0f, t);
                         var c = centre + rot * local; float h = d.y - DeckThick;
-                        if (h < 1f || holes.Any(ho => ho.Contains(new Vector2(c.x, c.z)))) continue;
+                        if (h < 1f || holes.Any(ho => ho.Contains(new Vector2(c.x, c.z))) || InDoorway(lay, c.x, c.z)) continue;
                         var cg = new GameObject("column"); cg.transform.SetParent(parent); cg.transform.position = new Vector3(c.x, h * 0.5f, c.z);
                         var size = new Vector3(1.2f, h, 1.2f);
                         cg.AddComponent<MeshFilter>().sharedMesh = BoxMesh(cg.transform.position, size, 6f); cg.AddComponent<MeshRenderer>().sharedMaterial = BoxMat("Rail");
@@ -327,7 +364,7 @@ namespace SailOut.Foundry
         // one layout piece: a pack FBX (turned PieceYaw) or a ProtoFactor prefab (scaled so its longer side is the footprint's), centred on x,z with its bottom at y,
         // turned `rot` degrees counter-clockwise on the map. A solid box only when it stands on the ground and no deck or ramp runs through it.
         const float PitReliefY = 0.3f;   // Ground_04_a is 31 m tall relief: squashed to 9 m so it stays inside the 15 m pit
-        static readonly HashSet<string> NoSolid = new HashSet<string> { "Mega_factory_assembly_02", "Grain_terminal_assembly", "Ground_04_a" };
+        static readonly HashSet<string> NoSolid = new HashSet<string> { "Mega_factory_assembly_02", "Grain_terminal_assembly", "Ground_04_a", "Grain_terminal_01" };   // open frames (the colossus jig scaffold too)
         static GameObject PlacePiece(LPiece p, Transform parent, List<Rect> blockers, out bool solid, out string why)
         {
             solid = false; why = null;
@@ -459,6 +496,10 @@ namespace SailOut.Foundry
                 RenderSettings.skybox = sky;
             }
             else RenderSettings.skybox = null;
+            // the level keeps this night in play: the toon profile's time of day and purple fog pass stand aside while it is loaded (SoLevelLook)
+            var look = new GameObject("Level look").AddComponent<SoLevelLook>(); look.transform.SetParent(_lightsRoot);
+            look.FogNear = new Color(FogColour.r * 0.5f, FogColour.g * 0.5f, FogColour.b * 0.5f, 0f); look.FogMid = new Color(FogColour.r, FogColour.g, FogColour.b, 0.42f);
+            look.FogFar = new Color(SkyHorizon.r, SkyHorizon.g, SkyHorizon.b, 0.62f); look.FogStart = 25f; look.FogEnd = 480f; look.GroundMist = new Color(0.35f, 0.24f, 0.14f, 0.3f);
             var moon = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
             if (!moon) { moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; }
             moon.transform.SetParent(_lightsRoot, true);
@@ -491,7 +532,7 @@ namespace SailOut.Foundry
             var red = Hex("ff2a1a");
             for (int i = 0; i < 6; i++) Lamp("hall sodium " + (i + 1), 595f + 50f * i, 26f, 355f, SodiumColour, 90f, 700f);
             foreach (var x in new[] { 745f, 795f }) Lamp("hall red " + x, x, 14f, 372f, red, 50f, 450f);
-            foreach (var d in new[] { new Vector2(660, 470), new Vector2(780, 470), new Vector2(660, 570), new Vector2(780, 570) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
+            foreach (var d in new[] { new Vector2(800, 467), new Vector2(920, 467), new Vector2(800, 567), new Vector2(920, 567) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
             foreach (var d in new[] { new Vector2(120, 643), new Vector2(570, 565), new Vector2(1040, 780) }) Lamp("deck lamp " + d, d.x, 14f, d.y, SodiumColour, 60f, 350f);
             // molten fire groups: stove platform, furnace, both cooling towers, the slag pit
             var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f); _flameMat = flameMat; _discMat = discMat;

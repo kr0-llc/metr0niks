@@ -12,7 +12,7 @@ namespace Hardlight.Runtime.Dressing
     public sealed class HlNetsightVisionDriver : MonoBehaviour
     {
         const float ScanSeconds = 0.5f;
-        const int MarkCamera = 5, MarkHazard = 6;   // the _Cat values of Hardlight/NetsightMark
+        const int MarkCamera = 5, MarkHazard = 6, MarkHide = 7;   // the _Cat values of Hardlight/NetsightMark
         sealed class Entry { public Material[] Orig; }
         struct Copy { public Material M; public int Cat; public bool Mark; }
 
@@ -20,6 +20,7 @@ namespace Hardlight.Runtime.Dressing
         readonly Dictionary<(Material, int), Copy> copies = new Dictionary<(Material, int), Copy>();
         readonly HashSet<Material> mine = new HashSet<Material>();
         readonly HashSet<Renderer> skipped = new HashSet<Renderer>();
+        bool fogWas;
         readonly Dictionary<Camera, (CameraClearFlags, Color)> clears = new Dictionary<Camera, (CameraClearFlags, Color)>();
         readonly List<Material> tmp = new List<Material>(); readonly List<Renderer> dead = new List<Renderer>();
         Material post, fallback; Shader wire, mark; NetsightVisionPass pass;
@@ -63,7 +64,7 @@ namespace Hardlight.Runtime.Dressing
         void Update()
         {
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
-            if (pass != null) { pass.time = now; pass.cover = cover; pass.nw0 = new Vector4(0f, 0.5f, 0.6f, 0f); pass.sky = 1f; pass.sweep = 0f; }
+            if (pass != null) { pass.time = now; pass.cover = cover; pass.nw0 = Vector4.zero; pass.sky = 1f; pass.sweep = 0f; }
             if (target != applied)
             {
                 if (fade <= 0f || cover >= 1f) { Swap(target); cover = fade <= 0f ? 0f : 1f; }
@@ -71,6 +72,7 @@ namespace Hardlight.Runtime.Dressing
                 if (fade <= 0f) return;
             }
             else if (cover > 0f) cover = Mathf.Max(0f, cover - dt * 2f / Mathf.Max(0.01f, fade));
+            if (applied && RenderSettings.fog) RenderSettings.fog = false;   // the street fog and lamp glow are warm: off, like the real Netsight view
             if (applied && now >= next) { next = now + ScanSeconds; Scan(); }
             if (!target && !applied && cover <= 0f) { Hook(false); Destroy(gameObject); }
         }
@@ -78,7 +80,7 @@ namespace Hardlight.Runtime.Dressing
         void Swap(bool on)
         {
             applied = on;
-            if (on) { Scan(); SetClears(true); } else { Restore(); SetClears(false); }
+            if (on) { fogWas = RenderSettings.fog; Scan(); SetClears(true); } else { Restore(); SetClears(false); if (fogWas) RenderSettings.fog = true; }
         }
 
         void SetClears(bool on)
@@ -125,17 +127,24 @@ namespace Hardlight.Runtime.Dressing
             foreach (var d in dead) entries.Remove(d);
         }
 
-        /// Which category a (renderer, material) belongs to, found from the view that made it: the actor render layers (mech 0x100 / layer 8, mob 0x200),
+        /// Which category a (renderer, material) belongs to, found from the view that made it: the actor render layers (mech 0x100 / layer 8; a mob, 0x200, keeps its look),
         /// the PodBeacon shader (pods), and the names of the view roots up the hierarchy: "vault camera N" and "liberation camera N" (VaultFx; the renderer called "cone"
-        /// is the scan beam), "vault N" doors and crate or cache views (vaults), "slag pool", "chimney", "hazard" (HazardFx, CrewHazardView, ConvoyHazardTells).
+        /// is the scan beam; the rest of a camera keeps its look), "vault N" doors and crate or cache views (vaults), "slag pool", "chimney", "hazard" (HazardFx, CrewHazardView, ConvoyHazardTells).
         /// Everything opaque else is the world. Transparent materials are left alone except a camera cone and a hazard glow, which get an overlay.
         static bool Classify(Renderer r, Material src, out int cat, out bool isMark)
         {
             cat = 0; isMark = false;
             bool opaque = src.renderQueue < 2450;
-            if (src.shader.name == "Hardlight/PodBeacon") { cat = (int)NsCat.Pod; return opaque; }
+            string sh = src.shader.name;
+            // kr0 report 9dabf98f: the Netsight marks (NetsightView's dashes, Trace rings and beacons) are opaque NetMark drawn over walls; the scan turned
+            // the ones made after vision opened (a Trace's camera marks) into wire, hidden behind buildings until vision was toggled. Never touch them.
+            if (sh == "Hardlight/NetMark") return false;
+            if (sh == "Hardlight/NeonHalo") { cat = MarkHide; isMark = true; return true; }   // every warm ground-light halo (night pools, neon spill, crew pool) off, whoever owns it
+            if (sh == "Hardlight/PodBeacon") { cat = (int)NsCat.Pod; if (!opaque) isMark = true; return true; }
             uint mask = r.renderingLayerMask;
-            if ((mask & 0x200u) != 0) { cat = (int)NsCat.Mob; return opaque; }
+            // kr0 report 3450d579: State mobs and cameras keep their own red State look in vision (the dashed wire was hard to see); the Trace rings and
+            // beacons and the camera's scan path still draw over them
+            if ((mask & 0x200u) != 0) return false;
             if (r.gameObject.layer == 8 || (mask & 0x100u) != 0) { cat = (int)NsCat.Mech; return opaque; }
             string own = r.name;
             for (var t = r.transform; t != null; t = t.parent)
@@ -144,7 +153,7 @@ namespace Hardlight.Runtime.Dressing
                 if (n.StartsWith("vault camera") || n.StartsWith("liberation camera"))
                 {
                     if (own == "cone") { cat = MarkCamera; isMark = true; return true; }
-                    cat = (int)NsCat.CameraBody; return opaque;
+                    return false;   // the camera's housing, lens and mast: its State look (kr0 report 3450d579)
                 }
                 if (n.StartsWith("vault ") || n.Contains("crate") || n.Contains("cache")) { cat = (int)NsCat.Vault; return opaque; }
                 if (n.Contains("slag") || n.Contains("chimney") || n.Contains("hazard"))
@@ -153,7 +162,8 @@ namespace Hardlight.Runtime.Dressing
                     cat = MarkHazard; isMark = true; return true;
                 }
             }
-            return opaque;   // world
+            if (!opaque) { cat = MarkHide; isMark = true; return true; }   // a see-through world layer (ground light, glow): drawn as nothing while the look is on
+            return true;   // world
         }
 
         Material CopyFor(Material src, int cat, bool isMark)
@@ -181,7 +191,7 @@ namespace Hardlight.Runtime.Dressing
                 case NsCat.Hazard: line = p.Hazard; break;
                 default: line = p.WorldLine; break;
             }
-            if (c.Mark) line = c.Cat == MarkCamera ? p.Camera : c.Cat == MarkHazard ? p.Hazard : p.Pod;
+            if (c.Mark) line = c.Cat == MarkCamera ? p.CameraPath : c.Cat == MarkHazard ? p.Hazard : p.Pod;
             c.M.SetColor("_Line", line); c.M.SetColor("_Fill", fill); c.M.SetFloat("_Cat", c.Cat);
         }
 

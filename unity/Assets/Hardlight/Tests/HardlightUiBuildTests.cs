@@ -497,7 +497,7 @@ namespace Hardlight.Tests
             var rep = ReportScreen.Create(g); rep.Show(true);
             typeof(HlGame).GetProperty("LastReport").SetValue(g, snap);
             rep.Open(r);
-            Assert.IsTrue(rep.Shown.Any(l => l.value == "9"), "the receipt's kills line, from the snapshot (UI S4)");
+            Assert.IsTrue(rep.Shown.Any(l => l.value == "+9"), "the receipt's kills line, from the snapshot (UI S4; signed since QA U7)");
         }
 
         [Test]
