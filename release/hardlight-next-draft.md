@@ -32,7 +32,7 @@ Status 2026-12-07 19:00Z. ✓ done, ✗ blocks, ○ at cut time.
 
 | # | Item | State |
 | --- | --- | --- |
-| 1 | Main-tip gate green | ✗ HardlightTipCardTests red since `cf09d186b` (a Krew once-per-device comms line shares the tips' seen store; test fix in this thread). DaoGreeting red once at `cf09d186b`, re-run here |
+| 1 | Main-tip gate green | ✓ HardlightTipCardTests and HardlightDaoGreetingTests fixed and green in Unity (release thread, 2026-12-07) |
 | 2 | `HardlightMobPerfTests.ASniperIsFourteenBakedMeshes` (line renderers) | ✓ fixed in `be9982aba` (expects 3) |
 | 3 | Neon Ad Kit: may the baked, pack-derived kit ship inside builds? | ✓ yes (kr0 2026-12-07 18:54Z); raw packs stay out of git |
 | 4 | Neon Ad Kit baked in the main checkout (`npm run packs:link` done there; Hardlight > Build > Bake Neon Ad Kit not yet: `Resources/NeonAds/NeonAdKit.asset` missing). Without it the build preflight fails | ✗ at cut, needs an Editor slot in `~/Developer/Metr0niks` (that checkout is 9 behind with a local `manifest.json` change) |
