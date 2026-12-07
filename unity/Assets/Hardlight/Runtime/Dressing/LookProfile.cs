@@ -182,7 +182,7 @@ namespace Hardlight.Runtime.Dressing
 
         // The shader look (Settings, Display; `look shader plain|ink|cel|celall|flat|softcel|flatkit`). FLAT is the default (kr0 2026-11-20); under CEL the Cel switch decides.
         public const string ShaderKey = "hl.shaderLook6";   // 6: Flat Kit Bold became the default (kr0 2026-12-07, GDD-D276); an older saved pick is dropped so everyone starts on it
-        public const ShaderLook DefaultShader = ShaderLook.FlatKit;   // kr0 2026-12-07 (GDD-D276): "flat bold" is the default look (HlFlatKitSwap, soft cel without the pack); the others stay in Settings and on Shift+T
+        public const ShaderLook DefaultShader = ShaderLook.FlatKit;   // kr0 2026-12-07 (GDD-D276): "flat bold" is the default look (HlFlatKitSwap, soft cel without the pack); the others stay in Settings and on Y
         public static readonly string[] ShaderNames = { "PLAIN", "INK", "CEL", "CEL ALL", "FLAT", "SOFT CEL", "FLAT KIT" };
         public static ShaderLook Shader = DefaultShader;
         public const float DefaultFlatSteps = 2f, DefaultFlatShadow = 0.55f, DefaultFlatGrade = 0f;
@@ -211,7 +211,7 @@ namespace Hardlight.Runtime.Dressing
         {
             get { for (int i = 0; i < Menu.Length; i++) if (Menu[i].Look == Shader && (Shader != ShaderLook.FlatKit || Menu[i].Style == Style)) return i; return DefaultMenuIndex; }
         }
-        /// Shift+T in a raid (kr0 2026-12-07, GDD-D276): the next dropdown entry, round, saved like a Settings pick. Returns the new entry.
+        /// Y in a raid (GDD-D279) (kr0 2026-12-07, GDD-D276): the next dropdown entry, round, saved like a Settings pick. Returns the new entry.
         public static int CycleMenu() { int i = (MenuIndex + 1) % Menu.Length; PickMenu(i); return i; }
         /// Picks dropdown entry i: saves the look (and the Flat Kit style) on this device and applies it at once.
         public static void PickMenu(int i)

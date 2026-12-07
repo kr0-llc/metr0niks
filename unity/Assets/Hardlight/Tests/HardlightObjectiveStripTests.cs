@@ -388,13 +388,13 @@ namespace Hardlight.Tests
             Assert.IsNull(ControlHint.TrainingTip(Stalled(TutStep.Box)), "HOLD E has its own ring");
         }
 
-        // GDD-D276 (kr0 2026-12-07): the camera pill teaches T, then SHIFT+T for the look, then gives way to the MOVE pill
+        // GDD-D276 (kr0 2026-12-07): the camera pill teaches T, then Y for the look, then gives way to the MOVE pill
         [Test] public void Training_TheCameraPill_ThenTheLookPill_ThenMove()
         {
             var r = Training(TutStep.Move);
             Assert.IsTrue(ControlHint.CameraHint(r)); Assert.IsFalse(ControlHint.LookHint(r), "T first");
             Run(r, ControlHint.LookHintFrom + 0.5f);
-            Assert.IsTrue(ControlHint.LookHint(r)); CollectionAssert.AreEqual(new[] { ControlHint.Cap.Shift, ControlHint.Cap.T }, ControlHint.Look);
+            Assert.IsTrue(ControlHint.LookHint(r)); CollectionAssert.AreEqual(new[] { ControlHint.Cap.Y }, ControlHint.Look);
             Run(r, ControlHint.CameraHintSecs - ControlHint.LookHintFrom);
             Assert.IsFalse(ControlHint.CameraHint(r) || ControlHint.LookHint(r), "both gone by the MOVE stall");
             Assert.AreEqual(TipId.Move, ControlHint.TrainingTip(r));

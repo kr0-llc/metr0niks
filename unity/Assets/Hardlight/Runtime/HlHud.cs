@@ -531,7 +531,7 @@ namespace Hardlight.Runtime
             TipId? id = scout.HasValue ? Ui.ControlHint.ScoutPill(scout, scoutT) : (r.TutActive ? Ui.ControlHint.TrainingTip(r) : TipNudges.ControlNudges && tips != null && tipCard != null && tipCard.Visible ? tips.CurrentId : null);  // outside First Light no key pills (desk 3fd17365)
             if (id == TipId.Netsight && scout == null) id = null;   // the Netsight key is the SCOUT hint only; the nudge tip draws no pills
             bool camHint = !id.HasValue && tips != null && !m.InMap && Ui.ControlHint.CameraHint(r);   // kr0 2026-12-03: T, the camera view, first
-            bool lookHint = camHint && Ui.ControlHint.LookHint(r);   // GDD-D276: then SHIFT+T, the look
+            bool lookHint = camHint && Ui.ControlHint.LookHint(r);   // GDD-D276: then Y, the look (D279)
             bool extHint = !id.HasValue && !camHint && Ui.ControlHint.ExtractHint(r, m);   // GDD-D272: the box says EXTRACT, the pill carries the key
             var caps = lookHint ? Ui.ControlHint.Look : camHint ? Ui.ControlHint.Camera : extHint ? Ui.ControlHint.ExtractCaps : id.HasValue && r.State == RaidState.Playing && !m.InMap && tips != null ? Ui.ControlHint.CapsFor(id.Value, tips.Jetted, tips.Dashed, tips.CanDash) : null;
             if (caps == null) { if (hintIcons.gameObject.activeSelf) hintIcons.gameObject.SetActive(false); hintSig = -1; return; }
@@ -997,7 +997,7 @@ namespace Hardlight.Runtime
         public void ClearToast() { Lane.Clear(); toastT = 0f; toastCleared = false; if (toast != null) toast.text = ""; }
         // P2 (DP-14): every toast line goes through the centre lane: shown at once when the lane is free, else queued (ToastLane.ToastWait at most)
         // call: a wave's arrival or end, an Elite inbound (GDD-D211 (4)): it cuts a card and is never dropped for waiting (ToastLane)
-        /// A plain toast from outside the HUD's events (Shift+T names the new look, GDD-D276).
+        /// A plain toast from outside the HUD's events (Y names the new look, GDD-D276).
         public void Notice(string s) => Toast(s);
         void Toast(string s, bool cleared = false, bool call = false) => Lane.Push(call ? Ui.LaneKind.Call : Ui.LaneKind.Toast, toastShow ??= ToastShow, s, -1f, cleared ? 1 : 0);
 

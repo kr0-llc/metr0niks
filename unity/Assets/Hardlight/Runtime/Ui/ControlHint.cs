@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const float TrainingStall = 10f;   // a beat's hint shows this long into the beat, if its verb is still undone
 
-        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight, T, Use, Extract }   // Use, Extract: GDD-D272's key pill (KeyMap Act.Use, Act.Extract)
+        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight, T, Y, Use, Extract }   // Use, Extract: GDD-D272's key pill (KeyMap Act.Use, Act.Extract)
 
         public static readonly Cap[] Move = { Cap.W, Cap.A, Cap.S, Cap.D };
         public static readonly Cap[] Jet = { Cap.Space }, Dash = { Cap.Shift }, JetDash = { Cap.Space, Cap.Shift };
@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
 
         public static string Label(Cap c)
         {
-            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; case Cap.T: return "T"; case Cap.Use: return "E"; case Cap.Extract: return "ENTER"; default: return c.ToString(); }
+            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; case Cap.T: return "T"; case Cap.Y: return "Y"; case Cap.Use: return "E"; case Cap.Extract: return "ENTER"; default: return c.ToString(); }
         }
 
         /// <summary>The words under the caps (no key names: the icons carry them).</summary>
@@ -59,12 +59,12 @@ namespace Hardlight.Runtime.Ui
 
         /// <summary>The training beat in play, as the tip whose icon it wants, or null: nothing before TrainingStall seconds into the beat, none for a verb already done.</summary>
         /// <summary>kr0 2026-12-03: First Light's training opens by teaching T, the camera view, for its first CameraHintSecs (the MOVE beat), before any other pill.</summary>
-        /// GDD-D276 (kr0 2026-12-07, "include it with the camera onboarding"): the same pill then teaches SHIFT+T, the look, from LookHintFrom to CameraHintSecs.
+        /// GDD-D276 (kr0 2026-12-07, "include it with the camera onboarding"): the same pill then teaches Y, the look (GDD-D279), from LookHintFrom to CameraHintSecs.
         public const float CameraHintSecs = TrainingStall, LookHintFrom = 5f;
-        public static readonly Cap[] Camera = { Cap.T }, Look = { Cap.Shift, Cap.T };
+        public static readonly Cap[] Camera = { Cap.T }, Look = { Cap.Y };
         public const string CameraWords = "CAMERA VIEW", LookWords = "CHANGE LOOK";
         public static bool CameraHint(Raid r) => r != null && r.FlOn && r.TutActive && r.TutStage == TutStep.Move && r.TutT < CameraHintSecs && r.State == RaidState.Playing;
-        /// The camera pill's second half: SHIFT+T, the look (GDD-D276).
+        /// The camera pill's second half: Y, the look (GDD-D276).
         public static bool LookHint(Raid r) => CameraHint(r) && r.TutT >= LookHintFrom;
 
         /// <summary>GDD-D272 (HUD layout A): the box says EXTRACT and the key pill carries the key. While the Uplink's extract prompt runs (Raid.Choosing)
