@@ -272,7 +272,7 @@ namespace Hardlight.Runtime.Ui
         {
             var b = HlUi.Button(p, name, Vector2.zero, new Vector2(CardW, CardH), HlUi.Paper, () => click(), 20, false);
             b.gameObject.name = name;
-            var label = b.GetComponentInChildren<Text>();
+            var label = b.GetComponentInChildren<Text>(true);
             label.rectTransform.anchoredPosition = new Vector2(0, LabelTop - LabelH * 0.5f); label.rectTransform.sizeDelta = new Vector2(CardW - 36, LabelH);
             label.alignment = TextAnchor.UpperCenter; label.text = "";
             var mid = new Vector2(0.5f, 0.5f);
@@ -296,7 +296,7 @@ namespace Hardlight.Runtime.Ui
         {
             var b = HlUi.Word(parent, text, pos, () => click(), 26, HlUi.Paper, false);
             ((RectTransform)b.transform).sizeDelta = new Vector2(200, 40);
-            var t = b.GetComponentInChildren<Text>(); var o = t.gameObject.AddComponent<Outline>(); o.effectColor = HlUi.Ink0; o.effectDistance = new Vector2(1.5f, -1.5f);   // paper words read over the art
+            var t = b.GetComponentInChildren<Text>(true); var o = t.gameObject.AddComponent<Outline>(); o.effectColor = HlUi.Ink0; o.effectDistance = new Vector2(1.5f, -1.5f);   // paper words read over the art
             HlUi.FitWord(b); return b;
         }
         public static readonly Color LinkDim = new Color(HlUi.Paper.r, HlUi.Paper.g, HlUi.Paper.b, 0.35f);
@@ -304,7 +304,7 @@ namespace Hardlight.Runtime.Ui
         static void GreyLink(Button b)
         {
             if (b == null) return;
-            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? HlUi.Paper : LinkDim;
+            var t = b.GetComponentInChildren<Text>(true); if (t != null) t.color = b.interactable ? HlUi.Paper : LinkDim;
             HlUi.FitWord(b);
         }
         /// <summary>A card that cannot be taken (the bank is short, SOLD, CARRIED, armour full) greys its words; its button tint greys the paper.</summary>
@@ -348,7 +348,7 @@ namespace Hardlight.Runtime.Ui
                 rt.anchoredPosition = home[i] + (open ? new Vector2(0, CardLift) : Vector2.zero);
                 float k = open ? CardGrow : 1f; rt.localScale = new Vector3(k, k, 1f);
                 if (cardFull[i] != null) HlUi.SetText(b, open ? cardFull[i] : cardHead[i]);
-                var label = b.GetComponentInChildren<Text>(); if (label != null) label.color = b.interactable ? HlUi.Ink0 : CardDim;
+                var label = b.GetComponentInChildren<Text>(true); if (label != null) label.color = b.interactable ? HlUi.Ink0 : CardDim;
             }
         }
 
@@ -1010,7 +1010,7 @@ namespace Hardlight.Runtime.Ui
         {
             if (b == null) return;
             var img = b.GetComponent<Image>(); if (img != null) img.color = b.interactable ? live : Off;
-            var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = b.interactable ? (darkText ? HlUi.Ink0 : Color.white) : OffText;
+            var t = b.GetComponentInChildren<Text>(true); if (t != null) t.color = b.interactable ? (darkText ? HlUi.Ink0 : Color.white) : OffText;
         }
 
         public string DoRepair() { var err = game.RepairAtSafehouse(); msg = err ?? ""; Refresh(); return err; }

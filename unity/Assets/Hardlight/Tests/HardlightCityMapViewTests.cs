@@ -370,7 +370,7 @@ namespace Hardlight.Tests
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("CHAPEL", sh.Title.text); StringAssert.Contains("STEP 2 OF 5", sh.Sub.text);
             Assert.AreEqual("Convoy > [?] > Sabotage > ? > Uplink raid", sh.RouteText.text);
-            StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>().text);
+            StringAssert.Contains("SABOTAGE", sh.Continue.GetComponentInChildren<Text>(true).text);
         }
 
         [Test] public void TheGarage_GreysTheRefitControls_MidOp_AndSaysWhy()

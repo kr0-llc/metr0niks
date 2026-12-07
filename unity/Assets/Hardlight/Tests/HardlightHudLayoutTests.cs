@@ -332,7 +332,7 @@ namespace Hardlight.Tests
             {
                 rig.Tick();
                 var cross = rig.Piece("Combat/Crosshair");
-                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("HoldTrack", 190f), ("Hold", 190f), ("Text", 320f), ("Timing", 120f),
+                var want = new[] { ("Ring", 120f), ("Cross", 96f), ("Timing", 120f),
                     ("WinchTrack", 230f), ("WinchArc", 230f), ("WinchPip0", 16f), ("WinchPip1", 16f), ("WinchPip2", 16f), ("Text", 420f), ("HeatTrack", 160f), ("HeatArc", 160f),   // U3: heat on the reticle, a left arc inside the winch ring; GDD-D168 (9ed10d08): the latched winch's arc, pips and hint ride the crosshair, hidden until latched
                     ("Text", 1600f) };   // the S2 tree: rings, cross, the hold ring and label, timing, the grade
                 Assert.AreEqual(want.Length, cross.childCount, "the crosshair group keeps its children");
@@ -341,6 +341,9 @@ namespace Hardlight.Tests
                     var c = (RectTransform)cross.GetChild(i);
                     Assert.AreEqual(want[i].Item1, c.name, "child " + i); Assert.AreEqual(want[i].Item2, c.sizeDelta.x, 0.01f, c.name + " size");
                 }
+                var hold = rig.Piece("Combat/HoldPrompt");   // QA U2: the hold ring and its HOLD E sit on the terminal's screen point, not under the reticle
+                Assert.AreEqual(3, hold.childCount);
+                Assert.AreEqual("HoldTrack", hold.GetChild(0).name); Assert.AreEqual("Hold", hold.GetChild(1).name); Assert.AreEqual("Text", hold.GetChild(2).name);
             }
         }
 
