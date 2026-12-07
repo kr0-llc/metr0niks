@@ -1,0 +1,56 @@
+{
+  "request_id": "2026-12-07-krew-real-food",
+  "round": 1,
+  "verdicts": [
+    { "id": "bark.krew-real-food.food-over-nutrient.1", "status": "fail", "reason": ["deterministic check FAIL (npm run lore:critic --dry-run): 'new proper noun Nutrient+: needs a lore entry first (lore/style.md:9)'. Final per the critic rules. Likely a check false positive: Nutrient+ is canon (lore/terms/term.nutrient-plus.md:1-7) and .5 starts with the same word and passes; worth a look at tools/rag/critic.mjs"] },
+    { "id": "bark.krew-real-food.food-over-nutrient.2", "status": "pass", "score": 0.8, "notes": ["strongest line in the slot: plays on 'processed food is the only food' (lore/terms/term.nutrient-plus.md:19) without saying real food is on sale", "zh flag: 嚼嚼會生長的東西 reads 'chew things that are able to grow' (living things), not 'something that grew'; 長出來的 would be closer. Native check needed", "image is two shapes (bite mark inside a plate outline) and reads muddled; for the face use one big shape"] },
+    { "id": "bark.krew-real-food.food-over-nutrient.3", "status": "pass", "score": 0.55, "notes": ["'paste' is kr0's genre reference, not a lore fact (lore/terms/term.nutrient-plus.md:20); also near the 2026-12-06 lines", "zh 糊糊 is baby-talk 'mush', soft for a pirate broadcast"] },
+    { "id": "bark.krew-real-food.food-over-nutrient.4", "status": "pass", "score": 0.5, "notes": ["claims the State hides real food; canon has no such fact (the State only sanctions Nutrient+, lore/terms/term.nutrient-plus.md:18). Rhetoric, not a contradiction", "image: a tongue licking a fork reads gross or suggestive at 20-60 m, and 'heavy block letters below' are set by the script anyway (art/specs/ASSET-107-sailout-lore-ads.md:31)"] },
+    { "id": "bark.krew-real-food.food-over-nutrient.5", "status": "pass", "score": 0.7, "notes": ["dry, tired Krew voice (lore/style.md:15); keeps 'Nutrient+' in Latin in zh, no new Chinese name", "image blank plate with a question mark is one clear shape and echoes the open question 'What is in it' (lore/terms/term.nutrient-plus.md:25)"] },
+
+    { "id": "bark.krew-real-food.shared-meals.1", "status": "pass", "score": 0.75, "notes": ["closest echo of canon EAT REAL FOOD (LORE-D15); zh 一起吃，吃真的 natural and short", "three bowls is three shapes, but a row reads as one unit on Wide"] },
+    { "id": "bark.krew-real-food.shared-meals.2", "status": "pass", "score": 0.8, "notes": ["specific and warm, shows the world through a thing (lore/style.md:16); zh 多擺一副碗筷 is idiomatic", "risk: without bowls the empty chair reads as 'missing person', not food; put a bowl on the table edge"] },
+    { "id": "bark.krew-real-food.shared-meals.3", "status": "pass", "score": 0.4, "notes": ["zh mismatch: 晚餐是大家的事 is 'dinner is everyone's business', the Krew is gone", "'a Krew job' reads like a raid, the joke lands only at reading distance"] },
+    { "id": "bark.krew-real-food.shared-meals.4", "status": "pass", "score": 0.6, "notes": ["also reads as the collection-plate idiom; zh 把盤子傳下去 fine", "plate between two hands is a clear single action"] },
+    { "id": "bark.krew-real-food.shared-meals.5", "status": "pass", "score": 0.65, "notes": ["'here' on a public screen is vague; zh 這裡沒人獨自吃飯 fine", "ring of bowls around a light: good one big shape"] },
+
+    { "id": "bark.krew-real-food.noodle-bowl.1", "status": "pass", "score": 0.6, "notes": ["presumes hot noodles that are not ration exist; canon says processed food is the only food in the city (lore/terms/term.nutrient-plus.md:7,19); passes as a demand, not a fact", "zh 熱麵條，不要口糧 understandable, 熱湯麵 more natural", "best single picture in the slot (giant bowl, steam)"] },
+    { "id": "bark.krew-real-food.noodle-bowl.2", "status": "pass", "score": 0.75, "notes": ["irreverent, ties food to freedom (BE FREE, LORE-D15); zh 大聲吸麵，保持自由 literal, 保持自由 stiff", "one noodle across the whole Wide screen is a strong single shape"] },
+    { "id": "bark.krew-real-food.noodle-bowl.3", "status": "fail", "reason": ["states an open food cart in the city now: 'The cart is open' / 小攤開張了; term.nutrient-plus: 'State-sanctioned processed food, and the only food in the city' (lore/terms/term.nutrient-plus.md:7) and 'In this world processed food is the only food' (lore/terms/term.nutrient-plus.md:19). A Krew line may want real food, not report it on sale. Also does not read as food without the image"] },
+    { "id": "bark.krew-real-food.noodle-bowl.4", "status": "pass", "score": 0.5, "notes": ["hints at a covert signal system with no lore behind it; vague at 20-60 m", "zh 蒸氣就是信號 fine"] },
+    { "id": "bark.krew-real-food.noodle-bowl.5", "status": "pass", "score": 0.5, "notes": ["'paste' is genre reference only (lore/terms/term.nutrient-plus.md:20); same shape as 'Real food beats Nutrient+'", "zh 湯勝過糊糊 stiff"] },
+
+    { "id": "bark.krew-real-food.vegetables.1", "status": "pass", "score": 0.7, "notes": ["simple and readable; the leaf is drawn cyan, so 'green' relies on the word", "zh 吃點綠色的東西 natural"] },
+    { "id": "bark.krew-real-food.vegetables.2", "status": "pass", "score": 0.85, "notes": ["best in the slot: real food as a rumour fits Nutrient+ being the only food (lore/terms/term.nutrient-plus.md:19) and 'very little wilderness' (lore/places/place.the-city.md:17)", "zh 紅蘿蔔不是謠言 plausible (傳說 may read better); one fat carrot is a clean Wide shape"] },
+    { "id": "bark.krew-real-food.vegetables.3", "status": "pass", "score": 0.65, "notes": ["good 'show it through things'; zh 帶泥巴才是真的 natural", "cyan soil on a pink radish: fine single shape"] },
+    { "id": "bark.krew-real-food.vegetables.4", "status": "pass", "score": 0.5, "notes": ["zh 脆脆的就是自由 is cutesy, reads like a snack ad (megacorp voice, lore/propaganda.md:22)", "image 'celery cut into a bite mark' is unclear"] },
+    { "id": "bark.krew-real-food.vegetables.5", "status": "pass", "score": 0.4, "notes": ["ask whom? presumes tomatoes on offer against 'the only food' (lore/terms/term.nutrient-plus.md:7)", "zh 去要番茄 reads 'go demand tomatoes', abrupt"] },
+
+    { "id": "bark.krew-real-food.growing-food.1", "status": "pass", "score": 0.7, "notes": ["grounded: rooftop gardens are a canon district layer (lore/places/place.the-city.md:18); 'it' is vague without the sprout", "zh 種在屋頂上 natural"] },
+    { "id": "bark.krew-real-food.growing-food.2", "status": "pass", "score": 0.5, "notes": ["'Krew approved' mimics megacorp certification copy (CERTIFIED CARE, lore/propaganda.md:57); could be irony but reads as an ad", "bean pods on a railing: small shapes, weak at 60 m"] },
+    { "id": "bark.krew-real-food.growing-food.3", "status": "pass", "score": 0.7, "notes": ["clear call to act; zh 自己種晚餐 understandable, 種自己的晚餐 smoother", "row of tiny sprouts suits UltraWide but each shape is small"] },
+    { "id": "bark.krew-real-food.growing-food.4", "status": "pass", "score": 0.85, "notes": ["best voice in the set: clipped, tired, defiant (lore/style.md:14-15); 'Hide it' implies the State would object without inventing a rule", "zh 澆水、藏好、吃掉 good; watering can over one sprout is one big shape"] },
+    { "id": "bark.krew-real-food.growing-food.5", "status": "pass", "score": 0.65, "notes": ["nice picture idea, but one sprout in a window grid is tiny at 20-60 m (art/specs/ASSET-107-sailout-lore-ads.md:32)", "zh 一株芽 slightly off; 一棵新芽 more natural"] },
+
+    { "id": "bark.krew-real-food.smash-ration.1", "status": "pass", "score": 0.8, "notes": ["direct, Krew tears things down (lore/bible.md premise); 'ration' is the world's own word (lore/style.md:16)", "zh 砸爛口糧包 good; fist cracking a pack is one big shape and matches the canon defaced pack (ASSET-107-v-krew-food)"] },
+    { "id": "bark.krew-real-food.smash-ration.2", "status": "pass", "score": 0.75, "notes": ["short, echoes EAT REAL FOOD (LORE-D15); zh 丟掉它，吃真的 fine", "hand plus bin is two shapes"] },
+    { "id": "bark.krew-real-food.smash-ration.3", "status": "pass", "score": 0.5, "notes": ["zh 扔掉包裝，留下盤子 is 'throw away the packaging', which suggests keeping the contents, the opposite of the line", "6 words, at the cap"] },
+    { "id": "bark.krew-real-food.smash-ration.4", "status": "pass", "score": 0.5, "notes": ["'the sticker' needs a ration sticker nearby to read (lore/terms/term.nutrient-plus.md:21)", "zh 踩爛那張貼紙 fine"] },
+    { "id": "bark.krew-real-food.smash-ration.5", "status": "pass", "score": 0.3, "notes": ["calls the ration pack 'dinner', against canon EAT REAL FOOD's point (LORE-D15); the image pours Krew pink light out of the pack, which glorifies it", "zh 砸開晚餐 odd"] }
+  ],
+  "regenerate": false,
+  "avoid": [
+    "stating real food is on sale or served in the city now (carts, stalls open): Nutrient+ is the only food (lore/terms/term.nutrient-plus.md:7,19); the Krew wants real food, it does not report it",
+    "'paste' as if it were a lore fact (lore/terms/term.nutrient-plus.md:20)",
+    "zh lines that drop or change the English meaning (shared-meals.3, smash-ration.3)",
+    "image notes with two or more small shapes, or letters in the picture"
+  ],
+  "picks": [
+    { "slot": "food-over-nutrient", "id": "bark.krew-real-food.food-over-nutrient.2", "text": "Chew something that grew", "shape": "Wide", "note": "redo the picture as one big shape (a single sprouting seed or apple core), fix the zh" },
+    { "slot": "shared-meals", "id": "bark.krew-real-food.shared-meals.2", "text": "Set one more place", "shape": "Vertical", "note": "add a steaming bowl at the empty place so it reads as food" },
+    { "slot": "noodle-bowl", "id": "bark.krew-real-food.noodle-bowl.2", "text": "Slurp loud. Stay free.", "shape": "Wide" },
+    { "slot": "vegetables", "id": "bark.krew-real-food.vegetables.2", "text": "Carrots are not a rumour", "shape": "Wide" },
+    { "slot": "growing-food", "id": "bark.krew-real-food.growing-food.4", "text": "Water it. Hide it. Eat it.", "shape": "Square" },
+    { "slot": "smash-ration", "id": "bark.krew-real-food.smash-ration.1", "text": "Smash the ration pack", "shape": "Square" }
+  ]
+}

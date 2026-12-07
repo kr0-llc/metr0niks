@@ -1850,24 +1850,24 @@
     "x": 595,
     "z": 355,
     "w": 50,
-    "note": "bare ProtoFactor frames, armour and weapons hidden",
-    "prefab": "AssaultMech"
+    "note": "a Juggernaut frame on its jig",
+    "prefab": "StateJuggernaut"
    },
    {
     "station": "2 armour crane",
     "x": 645,
     "z": 355,
     "w": 50,
-    "note": "a crane lowering armour plates onto a frame",
-    "prefab": "MechBiped_AllInOne"
+    "note": "a crane lowering armour plates onto a Riot Captain",
+    "prefab": "StateCaptain"
    },
    {
     "station": "3 weapon fitting",
     "x": 695,
     "z": 355,
     "w": 50,
-    "note": "cannon, missile-rack and gatling prefabs on racks beside half-armed mechs",
-    "prefab": "TransportMech"
+    "note": "cannon, missile-rack and gatling prefabs on racks beside a walker",
+    "prefab": "StateWalker"
    },
    {
     "station": "4 paint and inspection",
@@ -1875,23 +1875,23 @@
     "z": 355,
     "w": 50,
     "note": "red light",
-    "prefab": "QuadrapedMech_Army"
+    "prefab": "StateWalker"
    },
    {
     "station": "5 test bay",
     "x": 795,
     "z": 355,
     "w": 50,
-    "note": "a finished quadruped under lights",
-    "prefab": "QuadrapedMechAllWeapons_Army"
+    "note": "a finished walker under lights",
+    "prefab": "StateWalker"
    },
    {
     "station": "6 rollout",
     "x": 845,
     "z": 355,
     "w": 50,
-    "note": "rows of finished machines rolling out through the north doors",
-    "prefab": "QuadrapedMech_DesertDamo"
+    "note": "rows of finished walkers rolling out through the north doors",
+    "prefab": "StateWalker"
    }
   ]
  },
@@ -2466,6 +2466,113 @@
   ],
   "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"
  },
+ "hazards": [
+  {
+   "id": "slag-furnace",
+   "type": "slag",
+   "x": 706,
+   "y": 0,
+   "z": 597,
+   "r": 6,
+   "note": "under the proving hall's furnace door"
+  },
+  {
+   "id": "slag-stove",
+   "type": "slag",
+   "x": 262,
+   "y": 0,
+   "z": 322,
+   "r": 6,
+   "note": "below the stove deck, the first relay"
+  },
+  {
+   "id": "slag-casting",
+   "type": "slag",
+   "x": 1050,
+   "y": 0,
+   "z": 330,
+   "r": 6,
+   "note": "the casting hall's lane"
+  },
+  {
+   "id": "burst-floor-w",
+   "type": "burst",
+   "x": 789,
+   "y": 0,
+   "z": 491,
+   "r": 10,
+   "note": "fuel barrels at the disc's south-west edge"
+  },
+  {
+   "id": "burst-floor-e",
+   "type": "burst",
+   "x": 931,
+   "y": 0,
+   "z": 491,
+   "r": 10,
+   "note": "fuel barrels at the disc's south-east edge"
+  },
+  {
+   "id": "burst-line",
+   "type": "burst",
+   "x": 770,
+   "y": 0,
+   "z": 385,
+   "r": 10,
+   "note": "on the line, by the third relay"
+  },
+  {
+   "id": "burst-stove",
+   "type": "burst",
+   "x": 342,
+   "y": 8,
+   "z": 262,
+   "r": 10,
+   "note": "on the stove deck"
+  },
+  {
+   "id": "drop-plate-s",
+   "type": "drop",
+   "x": 860,
+   "y": 0,
+   "z": 487,
+   "r": 6,
+   "h": 25.6,
+   "note": "the hull plate under the south bridge crane"
+  },
+  {
+   "id": "drop-plate-n",
+   "type": "drop",
+   "x": 860,
+   "y": 0,
+   "z": 547,
+   "r": 6,
+   "h": 25.6,
+   "note": "the hull plate under the north bridge crane"
+  },
+  {
+   "id": "drop-line",
+   "type": "drop",
+   "x": 668,
+   "y": 0,
+   "z": 333,
+   "r": 6,
+   "h": 16,
+   "note": "a load on the station 2 crane"
+  },
+  {
+   "id": "pour-canyon",
+   "type": "pour",
+   "x": 450,
+   "y": 0,
+   "z": 145,
+   "w": 8,
+   "l": 70,
+   "rot": 0,
+   "h": 22,
+   "note": "a slag pour across the canyon lane east of the route's turn"
+  }
+ ],
  "pieces": [
   {
    "piece": "Evaporator_01",
@@ -3471,8 +3578,8 @@
    "role": "hall shell, long axis east-west, north face open to the Warden's floor"
   },
   {
-   "piece": "AssaultMech",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/Assault Robot/Prefab/AssaultMech.prefab",
+   "piece": "StateJuggernaut",
+   "path": "SailOut/Enemies/so_juggernaut.prefab",
    "zone": "war_works",
    "x": 595,
    "z": 355,
@@ -3485,8 +3592,8 @@
    "role": "station 1 frame jigs"
   },
   {
-   "piece": "MechBiped_AllInOne",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/Mech Biped/Prefabs/AllInOneVersion/MechBiped_AllInOne.prefab",
+   "piece": "StateCaptain",
+   "path": "SailOut/Enemies/hl_riot_captain.prefab",
    "zone": "war_works",
    "x": 645,
    "z": 355,
@@ -3499,8 +3606,8 @@
    "role": "station 2 armour crane"
   },
   {
-   "piece": "TransportMech",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/Transport Mech/Prefabs/TransportMech.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "war_works",
    "x": 695,
    "z": 355,
@@ -3513,8 +3620,8 @@
    "role": "station 3 weapon fitting"
   },
   {
-   "piece": "QuadrapedMech_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMech_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "war_works",
    "x": 745,
    "z": 355,
@@ -3527,8 +3634,8 @@
    "role": "station 4 paint and inspection"
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "war_works",
    "x": 795,
    "z": 355,
@@ -3541,8 +3648,8 @@
    "role": "station 5 test bay"
   },
   {
-   "piece": "QuadrapedMech_DesertDamo",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMech_DesertDamo.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "war_works",
    "x": 845,
    "z": 355,
@@ -3628,79 +3735,78 @@
    "role": "red light"
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "wardens_floor",
    "x": 780,
-   "z": 431,
+   "z": 442,
    "y": 0,
    "rot": 90,
    "fp": [
     10,
     10
    ],
-   "role": "finished machine parked under the gallery, Army tint",
-   "tint": "army"
+   "role": "finished walker parked under the gallery",
+   "h": 9
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "wardens_floor",
    "x": 870,
-   "z": 431,
+   "z": 442,
    "y": 0,
    "rot": 90,
    "fp": [
     10,
     10
    ],
-   "role": "finished machine parked under the gallery, Army tint",
-   "tint": "army"
+   "role": "finished walker parked under the gallery",
+   "h": 9
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "wardens_floor",
    "x": 900,
-   "z": 431,
+   "z": 442,
    "y": 0,
    "rot": 90,
    "fp": [
     10,
     10
    ],
-   "role": "finished machine parked under the gallery, Army tint",
-   "tint": "army"
+   "role": "finished walker parked under the gallery",
+   "h": 9
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "wardens_floor",
    "x": 930,
-   "z": 431,
+   "z": 442,
    "y": 0,
    "rot": 90,
    "fp": [
     10,
     10
    ],
-   "role": "finished machine parked under the gallery, Army tint",
-   "tint": "army"
+   "role": "finished walker parked under the gallery",
+   "h": 9
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateJuggernaut",
+   "path": "SailOut/Enemies/so_juggernaut.prefab",
    "zone": "wardens_floor",
    "x": 830,
    "z": 598,
    "y": 0,
-   "rot": 0,
+   "rot": 180,
    "fp": [
-    50,
-    36
+    30,
+    21.0
    ],
-   "role": "colossus hull under construction, Army tint",
-   "tint": "army"
+   "role": "colossus hull under construction"
   },
   {
    "piece": "Grain_terminal_01",
@@ -3733,19 +3839,18 @@
    "role": "crane over the colossus"
   },
   {
-   "piece": "QuadrapedMechAllWeapons_Army",
-   "path": "Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 2/SciFi Robots Pack Vol 2/Quadraped Mech/Prefabs/QuadrapedMechAllWeapons_Army.prefab",
+   "piece": "StateWalker",
+   "path": "SailOut/Enemies/hl_walker.prefab",
    "zone": "wardens_floor",
    "x": 930,
    "z": 598,
    "y": 0,
-   "rot": 0,
+   "rot": 180,
    "fp": [
-    50,
-    36
+    46,
+    32.199999999999996
    ],
-   "role": "colossus hull under construction, Army tint",
-   "tint": "army"
+   "role": "colossus hull under construction"
   },
   {
    "piece": "Grain_terminal_01",
@@ -4220,6 +4325,36 @@
    ],
    "h": 13.3,
    "role": "skyline"
+  },
+  {
+   "piece": "Cooling_tower_01",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Cooling_tower_01.fbx",
+   "zone": "skyline",
+   "x": 1120,
+   "z": 430,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    55.3,
+    55.6
+   ],
+   "h": 73.8,
+   "role": "skyline cooling tower (round 3: the horizon reads industrial)"
+  },
+  {
+   "piece": "Cooling_tower_01",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Cooling_tower_01.fbx",
+   "zone": "skyline",
+   "x": 1120,
+   "z": 130,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    55.3,
+    55.6
+   ],
+   "h": 73.8,
+   "role": "skyline cooling tower (round 3: the horizon reads industrial)"
   },
   {
    "piece": "Mega_pipes_01-06_assembly",
@@ -10026,6 +10161,231 @@
    ],
    "h": 13.3,
    "role": "pipe across the street"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 134.0,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 185.5,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 237.0,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 288.5,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 340.0,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 391.5,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 443.0,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 494.5,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 546.0,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 597.5,
+   "z": 143.5,
+   "y": -20.54,
+   "rot": 270,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: canyon paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 799.5,
+   "z": 493.1,
+   "y": -20.46,
+   "rot": 180,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: proving hall paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 920.5,
+   "z": 493.1,
+   "y": -20.5,
+   "rot": 0,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: proving hall paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 799.5,
+   "z": 544.6,
+   "y": -20.46,
+   "rot": 180,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: proving hall paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 920.5,
+   "z": 544.6,
+   "y": -20.5,
+   "rot": 0,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: proving hall paving"
+  },
+  {
+   "piece": "Ground_05",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Ground_05.fbx",
+   "zone": "floors",
+   "x": 750,
+   "z": 708,
+   "y": -20.54,
+   "rot": 90,
+   "fp": [
+    215.1,
+    51.5
+   ],
+   "h": 25.4,
+   "role": "floor: north gate apron and street"
   }
  ]
 }

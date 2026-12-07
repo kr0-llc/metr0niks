@@ -9,6 +9,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -35,7 +36,13 @@ namespace SailOut.EditorTools
         public static void StartFoundry()
         {
             if (EditorApplication.isPlaying) { Debug.LogError("Check Uplink Run: the Editor is already in Play."); return; }
-            UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/SailOut/Scenes/SailOutFoundryUplink.unity");
+            const string scene = "Assets/SailOut/Scenes/SailOutFoundryUplink.unity";
+            if (!File.Exists(Path.Combine(Application.dataPath, "..", scene)))
+            {   // build it first (SailOut.Foundry is a separate editor assembly that references this one, so by reflection)
+                var t = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("SailOut.Foundry.SoFoundryUplinkScene")).FirstOrDefault(x => x != null);
+                var r = t?.GetMethod("Build")?.Invoke(null, null); Debug.Log("Check Foundry Uplink Run: the scene was missing, built it: " + r);
+            }
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scene);
             Foundry = true; LogPath = "/tmp/claude-1000/foundry-uplink-check.log";
             Begin();
         }
@@ -230,6 +237,7 @@ namespace SailOut.EditorTools
                 if (finished) yield break;
                 var mech = m.Mech;
                 Log($"DROP at {Fmt(mech.transform.position)}  {Status()}");
+                if (Foundry) { yield return HazardTour(); if (finished) yield break; }
                 // plan the legs while the clock is frozen (the walks are synchronous): relays west to east as the rebuild places them, then the terminal.
                 // The slum roof is the one jump: the proven route (SoRoute.JumpTest, M-2) walks to the jump base, jumps with the jet at 0.4 s and
                 // lands on the roof 5.5 m from the beacon; here that jump is a state step (a Warp to the landing) and the way back is a drop to the base.
@@ -395,6 +403,48 @@ namespace SailOut.EditorTools
                 if (left > 0) { Finish(false, $"{left} of the boss's drones outlived it"); yield break; }
                 yield return Until(() => m.PhaseName == "Extract", 5f, "the extract once the boss is dead at 100%");
                 if (finished) yield break;
+            }
+
+            // Round 3: each hazard kind fires and hurts what it should: a Burst and a Drop (tripped as four hits would) each kill a drone put next to them,
+            // a Slag pool and the Pour burn the pilot standing in them. Then every hazard is armed again and Bell-E goes back to the drop for the run.
+            IEnumerator HazardTour()
+            {
+                var mech = m.Mech; var home = mech.transform.position; float yaw0 = mech.transform.eulerAngles.y; var hp = SoHealth.Player;
+                var byKind = new Dictionary<SoHazard.Kind, SoHazard>();
+                foreach (var hz in SoHazard.All) if (hz && !byKind.ContainsKey(hz.Type)) byKind[hz.Type] = hz;
+                Log($"HAZARDS: {SoHazard.All.Count} in the map ({string.Join(", ", byKind.Keys)})");
+                foreach (var k in new[] { SoHazard.Kind.Slag, SoHazard.Kind.Burst, SoHazard.Kind.Drop, SoHazard.Kind.Pour })
+                    if (!byKind.ContainsKey(k)) { Finish(false, "no " + k + " hazard in the map"); yield break; }
+                foreach (var k in new[] { SoHazard.Kind.Burst, SoHazard.Kind.Drop })
+                {
+                    var hz = byKind[k]; var dr = Dr(); if (!dr) { Finish(false, "no SoDrones to test the hazards with"); yield break; }
+                    var d = dr.SpawnAt(hz.transform.position + new Vector3(2f, 3f, 1f), true); if (!d) { Finish(false, "could not spawn a drone at " + k); yield break; }
+                    d.HoldFire = 999f; d.Speed = 0f; d.Hover = 3f; yield return null;   // it holds still, 3 m up, under the hazard (disabled it would leave SoDrone.All)
+                    mech.Warp(hz.transform.position + Vector3.forward * 70f + Vector3.up * 0.05f, 180f, false);   // past the check's 50 m clean-up of awake drones
+                    hz.Trip(); float t0h = Time.time;
+                    var spot = hz.transform.position + new Vector3(2f, 3f, 1f);   // pinned there every frame (the drone's AI would climb out of the blast)
+                    yield return Until(() => { if (d && !d.Dead) d.transform.position = spot; return hz.Spent && (k != SoHazard.Kind.Drop || hz.Landed); }, 4f, k + " hazard to fire after its tell" + (k == SoHazard.Kind.Drop ? " and its load to land" : ""));
+                    if (finished) yield break;
+                    yield return Wait(0.3f); if (finished) yield break;
+                    Log($"HAZARD {k} {hz.name} fired {Time.time - t0h:0.00} s after the trip, drone {(d && !d.Dead ? "alive " + d.Health.ToString("0") + " at " + Fmt(d.transform.position) : "dead")} (hazard at {Fmt(hz.transform.position)}), dealt {hz.DamageDealt:0}");
+                    if (d && !d.Dead) { Finish(false, $"the {k} hazard did not kill the drone beside it (health {d.Health:0})"); yield break; }
+                }
+                foreach (var k in new[] { SoHazard.Kind.Slag, SoHazard.Kind.Pour })
+                {
+                    var hz = byKind[k]; float h0 = hp.Hp;
+                    if (k == SoHazard.Kind.Pour) hz.PourNow();
+                    mech.Warp(hz.transform.position + Vector3.up * 0.3f, 0f, false);
+                    yield return Wait(k == SoHazard.Kind.Pour ? 4.2f : 1.5f); if (finished) yield break;
+                    float lost = h0 - hp.Hp;
+                    Log($"HAZARD {k} {hz.name}: the pilot standing in it lost {lost:0.0} armour");
+                    if (lost < 5f) { Finish(false, $"the {k} hazard did not burn the pilot standing in it ({lost:0.0})"); yield break; }
+                    hp.Hp = hp.Max;
+                }
+                foreach (var hz in SoHazard.All) if (hz) hz.Arm();
+                yield return null;
+                foreach (var hz in SoHazard.All) if (hz && !hz.LookRestored) { Finish(false, $"{hz.name} is armed again but some of its renderers stay off"); yield break; }
+                mech.Warp(home, yaw0, false); yield return null;
+                Log("HAZARDS ok: burst and drop killed their drones, slag and pour burned the pilot; all armed again");
             }
 
             static Vector3 Ground(Vector3 p) => Physics.Raycast(p + Vector3.up * 15f, Vector3.down, out var h, 40f, SoDrones.LevelMask, QueryTriggerInteraction.Ignore) ? h.point : p;

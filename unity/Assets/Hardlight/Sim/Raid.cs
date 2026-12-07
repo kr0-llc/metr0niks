@@ -101,7 +101,7 @@ namespace Hardlight.Sim
         public float Weak, Swarm;                         // boss: seconds its weak points stay open; seconds to the next tick swarm
         // boss (GDD-D105): seconds to its next shield block; blocks started; the shield is up (past the tell); this block reflects shots.
         // Hashed only for the boss, so other roster hashes do not move. State Block with T the tell or hold seconds left.
-        public float BlockCd; public int Blocks; public bool Guard, Ricochet;
+        public float BlockCd; public int Blocks, Sprays, BoltKills; public bool Guard, Ricochet;   // Sprays (GDD-D263): ricochet volleys so far, the spray jitter's key
         /// <summary>GDD-D105 view hook: the Juggernaut holds its shield up (past the tell): front hits are stopped.</summary>
         public bool Blocking => Kind == EnemyKind.Boss && State == EState.Block && Guard && Off <= 0 && Stag <= 0;   // shut off or staggered, nothing is stopped
         /// <summary>GDD-D105 view hook: the plates are spreading (the block's tell).</summary>
@@ -142,7 +142,7 @@ namespace Hardlight.Sim
     public struct Wreck { public float X, Y, Z, R, T, Arm, Pulse, Dmg; public int From; }
     public struct Lob { public float X, Y, Z, Vx, Vy, Vz, T, Dmg; public int From; public float Ax, Az; public bool Slab; }   // Slab: GDD-D147, a rubble hurl (else a thrown drone)
 
-    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg, Flown; public int From; public bool Red; }   // Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb; Flown: metres flown (a drone orb's falloff, kr0 2026-12-01 (543ed50c)); Dmg is the launch damage
+    public struct Orb { public float X, Y, Z, Vx, Vy, Vz, Life, Dmg, Flown; public int From, Shooter; public bool Red; }   // Shooter (GDD-D263): a ricochet bolt's pilot + 1 (0: not a ricochet; it also hits mobs); Red: a Juggernaut ricochet bolt (GDD-D105), else a drone orb; Flown: metres flown (a drone orb's falloff, kr0 2026-12-01 (543ed50c)); Dmg is the launch damage
     // A scrap cube. Worth: what it banks. Source: a RaidStats.Src.
     public struct ScrapCube { public float X, Y, Z, Vx, Vy, Vz; public bool Settled; public int Worth; public byte Source; }
 
@@ -1272,7 +1272,7 @@ namespace Hardlight.Sim
                 if (e.PerfBy >= 0) { h.U(0x7A4D); h.U((ulong)e.PerfBy); h.U((ulong)e.PerfTick); h.B(e.Chained); }
                 if (e.Off > 0 || e.OffFall) { h.U(0x0FF); h.F(e.Off); h.B(e.OffFall); }
                 if (e.Roster) { h.U(0x4A5); h.U((ulong)(e.Perch + 1)); h.F(e.Ax); h.F(e.Ay); h.F(e.Az); h.F(e.JumpIn); h.F(e.FallFrom); h.F(e.Aux); h.F(e.Retry); h.U((ulong)(e.Latch + 1)); h.F(e.Shield); h.U((ulong)e.Phase); h.U((ulong)e.Owner); h.F(e.Weak); h.F(e.Swarm); h.F(e.Crouch); h.F(e.FinX); h.F(e.FinY); h.F(e.FinZ); }
-                if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); }
+                if (e.Kind == EnemyKind.Boss) { h.U(0xB10C); h.F(e.BlockCd); h.U((ulong)e.Blocks); h.B(e.Guard); h.B(e.Ricochet); h.F(e.SmashCd); if (e.Sprays != 0 || e.BoltKills != 0) { h.U(0x5B4A7); h.U((ulong)e.Sprays); h.U((ulong)e.BoltKills); } }
                 if (e.Dread) { h.U(0xD7EAD); h.F(e.QuakeCd); h.F(e.LeapCd); h.B(e.Quaking); h.U((ulong)e.Volley); }   // kr0 2026-11-18: hand-built bosses never set it
                 if (e.W != null || e.Host != 0) HashWarden(ref h, e);   // GDD-D133: switch-off raids never set it
                 if (e.Deck3) { h.U(0xDEC3); h.U((ulong)(e.Span + 1)); h.U(e.DeckStep); h.F(e.DeckT); }   // GDD-D134: switch-off raids never set it
@@ -1283,7 +1283,7 @@ namespace Hardlight.Sim
                 if (e.Grip != 0 || e.HeldBy != 0 || e.ThrowCd > 0 || e.Thrown) { h.U(0x6819); h.U((ulong)e.Grip); h.U((ulong)e.HeldBy); h.F(e.ThrowCd); h.B(e.Thrown); }
             }
             if (packLeft > 0) { h.U(0x7AC); h.U((ulong)packLeft); h.F(packX); h.F(packZ); }
-            foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); h.F(o.Flown); if (o.Red) h.U(0x8ED); }
+            foreach (var o in Orbs) { h.F(o.X); h.F(o.Y); h.F(o.Z); h.F(o.Vx); h.F(o.Vy); h.F(o.Vz); h.F(o.Life); h.F(o.Dmg); h.F(o.Flown); if (o.Red) h.U(0x8ED); if (o.Shooter != 0) h.U((ulong)(uint)o.Shooter); }
             if (Quakes.Count > 0) { h.U(0x9AE); h.U((ulong)Quakes.Count); foreach (var q in Quakes) { h.F(q.X); h.F(q.Y); h.F(q.Z); h.F(q.R); h.F(q.Dmg); h.U((ulong)q.Hit); h.F(q.Max); h.F(q.Speed); h.B(q.Dash); } }
             HashSpears(ref h);   // GDD-D142: nothing unless a spear flies
             if (Wrecks.Count > 0) { h.U(0x3EC); h.U((ulong)Wrecks.Count); foreach (var w in Wrecks) { h.F(w.X); h.F(w.Y); h.F(w.Z); h.F(w.R); h.F(w.T); h.F(w.Arm); h.F(w.Pulse); h.F(w.Dmg); } }

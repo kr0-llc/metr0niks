@@ -1,0 +1,10 @@
+# unity 0.1.0 · LinuxEditor · Unity 6000.6.5f1 · 2026-12-06 22:50:59 · up 1372 s
+# this run's log
+[22:28:13] [Hardlight.Net] build dev protocol 139 math 8836efa01e90e6a8
+[22:32:41] HLSIGNS atlas font Noto Sans CJK SC Bold (Chinese) in 37 ms
+[22:34:24] [viewdump] camera (43.1, 2.7, 101.7) fwd (-0.09, 0.42, -0.90) cullMask -1 cover True
+Drone #1 dist 10.0 dy 6.3 angleToView 18 renderers 2 enabled 2 forcedOff 0 visible 2 layer 0 lensHidden False
+[22:34:24] HLDEV viewdump -> camera (43.1, 2.7, 101.7) fwd (-0.09, 0.42, -0.90) cullMask -1 cover True
+Drone #1 dist 10.0 dy 6.3 angleToView 18 renderers 2 enabled 2 forcedOff 0 visible 2 layer 0 lensHidden False
+[22:45:59] Hardlight: Extracted on wave 3 at 375 s; first contact 22.7 s, longest gap with no enemy in view 38.1 s
+[22:49:38] [boss 30] phase 1 at 100 % health

@@ -58,9 +58,12 @@ RENAME = {"Steel_refinery_01": "Steel_refinery_01-02", "Steel_refinery_02": "Ste
           "Tank_car": "Evaporator_01", "Stack_tall": "Evaporator_02", "Generator_A_part": "Generator_A_01", "Weapon_rack": "MissileRackRight_Army",
           "ProtoFactor_Quadruped": "QuadrapedMechAllWeapons_Army"}
 for _i in range(1, 7): RENAME["Mega_pipes_0%d_assembly" % _i] = "Mega_pipes_01-06_assembly"
+for _n in ("Ground_05", "Ground_06", "Ground_02", "Ground_03"): PATHS.setdefault(_n, GND + _n + ".fbx")
 for _n in ("Mega_factory_02", "Mega_factory_04", "Mega_factory_05", "Generator_A_02", "Steel_refinery_04", "Pipe_warehouse", "Grain_terminal_01", "Mega_pipes_03", "Mega_pipes_04", "Generator_B_01", "Mega_factory_07"):
     PATHS.setdefault(_n, PRT + _n + ".fbx")
 PATHS["Crane_set"] = IZ + "Crane/Crane.fbx"
+# the State's own war machines (SailOut/Enemies, the Hardlight units: red armour, hazard bands, red eyes) in place of the ProtoFactor robots kr0 found comical
+PATHS.update({"StateJuggernaut": "SailOut/Enemies/so_juggernaut.prefab", "StateWalker": "SailOut/Enemies/hl_walker.prefab", "StateCaptain": "SailOut/Enemies/hl_riot_captain.prefab"})
 # the pack's real sizes (art/hardlight/kit/iz/census: rows name, size [x, depth, height] in metres): every Industrial Zone piece's footprint comes from here,
 # so the overlap tests see the meshes as they are (Steel_refinery_06 was listed 30 x 24 and is 52 x 63)
 CENSUS = {}
@@ -156,12 +159,12 @@ for side, (z8a, z8b, z16a, z16b, zst) in {"s": (300, 306, 306, 312, 303), "n": (
     ramp("hall_stair_w_" + side, "stairs", (554, zst, 0), (570, zst, 8), 4, "war_works"); ramp("hall_stair_e_" + side, "stairs", (886, zst, 0), (870, zst, 8), 4, "war_works")
     ramp("hall_stair16_w_" + side, "stairs", (590, zst, 8), (606, zi, 16), 4, "war_works"); ramp("hall_stair16_e_" + side, "stairs", (850, zst, 8), (834, zi, 16), 4, "war_works")
 STATIONS = [
-    (595, "1 frame jigs", "AssaultMech", "bare ProtoFactor frames, armour and weapons hidden"),
-    (645, "2 armour crane", "MechBiped_AllInOne", "a crane lowering armour plates onto a frame"),
-    (695, "3 weapon fitting", "TransportMech", "cannon, missile-rack and gatling prefabs on racks beside half-armed mechs"),
-    (745, "4 paint and inspection", "QuadrapedMech_Army", "red light"),
-    (795, "5 test bay", "QuadrapedMechAllWeapons_Army", "a finished quadruped under lights"),
-    (845, "6 rollout", "QuadrapedMech_DesertDamo", "rows of finished machines rolling out through the north doors"),
+    (595, "1 frame jigs", "StateJuggernaut", "a Juggernaut frame on its jig"),
+    (645, "2 armour crane", "StateCaptain", "a crane lowering armour plates onto a Riot Captain"),
+    (695, "3 weapon fitting", "StateWalker", "cannon, missile-rack and gatling prefabs on racks beside a walker"),
+    (745, "4 paint and inspection", "StateWalker", "red light"),
+    (795, "5 test bay", "StateWalker", "a finished walker under lights"),
+    (845, "6 rollout", "StateWalker", "rows of finished walkers rolling out through the north doors"),
 ]
 war_line = []
 for x, name, prefab, note in STATIONS:
@@ -193,9 +196,10 @@ for side, sgn in (("w", -1), ("e", 1)):
     deck("stack_%s_bridge16" % side, bx - 6, 449, bx + 6, 464, 16, "wardens_floor")
 deck("south_gallery16", cx - 145, 437, cx + 145, 449, 16, "wardens_floor")
 for x in (cx - 80, cx + 10, cx + 40, cx + 70):
-    piece("ProtoFactor_Quadruped", x, 431, 10, 10, "wardens_floor", rot=90, role="finished machine parked under the gallery, Army tint", tint="army")
-for hx in (cx - 30, cx + 70):
-    piece("ProtoFactor_Quadruped", hx, 598, 50, 36, "wardens_floor", rot=0, role="colossus hull under construction, Army tint", tint="army")
+    piece("StateWalker", x, 442, 10, 10, "wardens_floor", rot=90, role="finished walker parked under the gallery")
+    pieces[-1]["h"] = 9   # scaled to a 10 m footprint the walker stands about 8 m: under the gallery's 14.8 m underside
+for hx, (name, fp, rr) in zip((cx - 30, cx + 70), (("StateJuggernaut", 30, 180), ("StateWalker", 46, 180))):
+    piece(name, hx, 598, fp, fp * 0.7, "wardens_floor", rot=rr, role="colossus hull under construction")
     piece("Grain_terminal_01", hx, 598, 0, 0, "wardens_floor", role="jig scaffold round the colossus")
     piece("Crane_set", hx, 598, 0, 0, "wardens_floor", y=44, role="crane over the colossus")
 for z in (cz - 30, cz + 30): piece("Crane", cx, z, 0, 0, "wardens_floor", y=28, role="bridge crane over the floor (hull plate under it)")
@@ -235,6 +239,8 @@ ramp("slag_ramp_w", "ramp", (690, 115, 0), (720, 115, -15), 10, "slag_pit"); ram
 # ---- skyline landmarks round the rim
 for x in range(100, 850, 150): piece("Mega_factory_assembly", x, 840, 0, 0, "skyline", role="skyline")
 for x in (160, 450, 740): piece("Mega_pipes_01_assembly", x, 14, 0, 0, "skyline", role="skyline")
+PATHS.setdefault("Cooling_tower_01", PRT + "Cooling_tower_01.fbx")
+for x, z in ((1120, 430), (1120, 130)): piece("Cooling_tower_01", x, z, 0, 0, "skyline", role="skyline cooling tower (round 3: the horizon reads industrial)")
 for z in (250, 600): piece("Mega_pipes_01_assembly", 1186, z, 0, 0, "skyline", rot=90, role="skyline (turned: it ran 283 m across the casting hall's south door)")
 for x, z in ((20, 300), (20, 500), (600, 20), (1100, 300), (1170, 550), (400, 880)): piece("Antenna", x, z, 6, 6, "skyline", role="skyline")
 for x, z in ((20, 420), (20, 620), (320, 22), (1000, 22), (1170, 150), (1170, 400)): piece("Stack_tall", x, z, 8, 8, "skyline", role="skyline")
@@ -495,7 +501,7 @@ def _bare_lines():
     return out
 def _in_hall(x, z): return any(e["rect"][0] - 2 <= x <= e["rect"][2] + 2 and e["rect"][1] - 2 <= z <= e["rect"][3] + 2 for e in enclosures if e["kind"] == "hall")
 def bare_spots():
-    boxes = [(p["x"], p["z"], p["fp"][0], p["fp"][1], p["rot"]) for p in pieces if p["y"] <= 6 and p["zone"] != "uplink_props"]
+    boxes = [(p["x"], p["z"], p["fp"][0], p["fp"][1], p["rot"]) for p in pieces if p["y"] <= 6 and p["zone"] not in ("uplink_props", "floors")]
     for d in decks: x0, z0, x1, z1 = d["rect"]; boxes.append(((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, d.get("ang", 0)))
     for e in enclosures: x0, z0, x1, z1 = e["rect"]; boxes.append(((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, e["ang"]))
     out = []
@@ -554,12 +560,39 @@ droids = [{"x": 262, "z": 268, "kind": "repair", "broken": False}, {"x": 490, "z
 # 14 m up on two posts; `ang` is the pylon's bearing from the terminal (degrees, counter-clockwise from east). The pylons are cover in the fight.
 screens = [{"x": round(WARDEN["x"] + 46 * math.cos(math.radians(a)), 1), "z": round(WARDEN["z"] + 46 * math.sin(math.radians(a)), 1), "ang": a, "h": 14}
            for a in range(int(22.5), 360, 45)]
+# ---- floors (kr0 2026-12-06: "the kit comes with floors"): the pack's Ground_05 paving strip (215 x 51.5 m; its first 145 m is dead flat with painted bays,
+# drains and joints, the last 70 m steps up 5 m and drops into a trench). Its flat top (20.6 m above its base) is laid 6 cm over the generated ground, and
+# the rough end is buried under a wall or a Warden tier. Mesh colliders, no shadows (FoundryBuilder). Laid last, so the fill never sees them.
+G5_TOP = 20.6; FLOOR_Y = round(-G5_TOP + 0.06, 2)
+for k in range(10):   # across the canyon lane and the insertion, rough end south under the canyon's south wall; flat from z 106 to 251
+    piece("Ground_05", round(134 + 51.5 * k, 1), 143.5, 0, 0, "floors", rot=270, y=FLOOR_Y, role="floor: canyon paving")
+for k, z in enumerate((493.1, 544.6)):   # the proving hall between the tiers (z 467 to 570): rough ends under the west and east stacks; the rows by the doors and the gate went (exposed ramps and a 5 m lip)
+    piece("Ground_05", 799.5, z, 0, 0, "floors", rot=180, y=FLOOR_Y + 0.08, role="floor: proving hall paving")
+    piece("Ground_05", 920.5, z, 0, 0, "floors", rot=0, y=FLOOR_Y + 0.04, role="floor: proving hall paving")
+piece("Ground_05", 750, 708, 0, 0, "floors", rot=90, y=FLOOR_Y, role="floor: north gate apron and street")   # rough end north, past the bridge foot
+
+# ---- hazards (kr0 2026-12-06: "include hazards"; SoHazard): slag pools that burn whatever stands in them, fuel barrels and hung loads the pilots shoot to hurt
+# enemies, one slag pour across a side lane on a timer. Each is off the Uplink route (checked), near a relay or in the boss's hall.
+HAZARDS = [
+    {"id": "slag-furnace", "type": "slag", "x": 706, "y": 0, "z": 597, "r": 6, "note": "under the proving hall's furnace door"},
+    {"id": "slag-stove", "type": "slag", "x": 262, "y": 0, "z": 322, "r": 6, "note": "below the stove deck, the first relay"},
+    {"id": "slag-casting", "type": "slag", "x": 1050, "y": 0, "z": 330, "r": 6, "note": "the casting hall's lane"},
+    {"id": "burst-floor-w", "type": "burst", "x": 789, "y": 0, "z": 491, "r": 10, "note": "fuel barrels at the disc's south-west edge"},
+    {"id": "burst-floor-e", "type": "burst", "x": 931, "y": 0, "z": 491, "r": 10, "note": "fuel barrels at the disc's south-east edge"},
+    {"id": "burst-line", "type": "burst", "x": 770, "y": 0, "z": 385, "r": 10, "note": "on the line, by the third relay"},
+    {"id": "burst-stove", "type": "burst", "x": 342, "y": 8, "z": 262, "r": 10, "note": "on the stove deck"},
+    {"id": "drop-plate-s", "type": "drop", "x": 860, "y": 0, "z": 487, "r": 6, "h": 25.6, "note": "the hull plate under the south bridge crane"},
+    {"id": "drop-plate-n", "type": "drop", "x": 860, "y": 0, "z": 547, "r": 6, "h": 25.6, "note": "the hull plate under the north bridge crane"},
+    {"id": "drop-line", "type": "drop", "x": 668, "y": 0, "z": 333, "r": 6, "h": 16, "note": "a load on the station 2 crane"},
+    {"id": "pour-canyon", "type": "pour", "x": 450, "y": 0, "z": 145, "w": 8, "l": 70, "rot": 0, "h": 22, "note": "a slag pour across the canyon lane east of the route's turn"},
+]
+
 uplink = {"insert": INSERT, "terminal": TERMINAL, "relays": relays, "route": UPLINK_ROUTE, "drones": drone_spots, "droids": droids, "screens": screens, "lamps": uplink_lamps,
           "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"}
 spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
         "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "top_deck": 24, "pit": -15},
         "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
-        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "pieces": pieces}
+        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "hazards": HAZARDS, "pieces": pieces}
 
 # ---------------------------------------------------------------------------------------------------------------------------- check
 # ---------------------------------------------------------------------------------------------------------------------------- enclosure checks
@@ -612,7 +645,7 @@ def check_enclosures(errs):
             else: ap = (x0 - 4, mid, 8, d["to"] - d["from"])
             amx, amz = to_map(ap[0], ap[1])
             for p in pieces:
-                if p["zone"] == "skyline" or p["piece"] == "Mega_factory_assembly_02": continue   # the line hall's shell is an open frame (no collider)
+                if p["zone"] in ("skyline", "floors") or p["piece"] == "Mega_factory_assembly_02": continue   # the line hall's shell is an open frame (no collider)
                 if abs(p["x"] - amx) < (ap[2] + p["fp"][0]) / 2 and abs(p["z"] - amz) < (ap[3] + p["fp"][1]) / 2: errs.append("piece %s at (%s,%s) blocks %s door %s %s-%s" % (p["piece"], p["x"], p["z"], n, d["side"], d["from"], d["to"]))
         # Warden disc stays clear of every wall
         if n == "proving_hall":
@@ -717,7 +750,7 @@ def check():
             x = r["from"][0] + (r["to"][0] - r["from"][0]) * t; z = r["from"][1] + (r["to"][1] - r["from"][1]) * t
             if math.hypot(x - wx, z - wz) < wr: errs.append("ramp %s enters the Warden disc" % r["id"]); break
     for p in pieces:
-        if p["zone"] == "skyline" or p["y"] >= 26: continue   # hung above the Warden's 22 m (the bridge cranes) is not in its way
+        if p["zone"] in ("skyline", "floors") or p["y"] >= 26: continue   # floors are walked on   # hung above the Warden's 22 m (the bridge cranes) is not in its way
         if orect_dist(wx, wz, (p["x"], p["z"], p["fp"][0], p["fp"][1], p["rot"])) < wr: errs.append("piece %s at (%s,%s) stands in the Warden disc" % (p["piece"], p["x"], p["z"]))
     for pt in sabotage + relays:
         if not (0 <= pt["x"] <= W and 0 <= pt["z"] <= D): errs.append("point %s out of bounds" % pt["id"])
@@ -725,13 +758,20 @@ def check():
         if not (0 <= x <= W and 0 <= z <= D): errs.append("convoy point out of bounds")
     nenc = check_enclosures(errs)
     check_overlaps(errs)
+    for h in HAZARDS:   # never on the Uplink route (a pour is a strip across its lane, tested by its corners and middle)
+        pts = [(h["x"], h["z"])] if h["type"] != "pour" else [(h["x"], h["z"] + dz) for dz in (-h["l"] / 2, 0, h["l"] / 2)]
+        reach = h.get("r", h.get("w", 8) / 2)
+        for line in UPLINK_ROUTE:
+            for a, b in zip(line, line[1:]):
+                if any(_seg_dist(px, pz, a, b) < UPLINK_HALF + reach - 1 for px, pz in pts): errs.append("hazard %s touches the Uplink route" % h["id"])
+        if math.hypot(h["x"] - WARDEN["x"], h["z"] - WARDEN["z"]) < WARDEN["r"] and h["type"] != "drop": errs.append("hazard %s stands in the Warden disc" % h["id"])
     return errs, len(reached)
 
 def check_overlaps(errs):
     """The pack's real footprints (census) against each other, the decks they would pierce and the Uplink route. A piece hung overhead (y > 6) or a deck's
     own dressing is exempt; the refinery hero's lattice, the line hall's open frame and the slag relief are hollow by design and listed in HOLLOW."""
     HOLLOW = {"Mega_factory_assembly_02", "Ground_04_a", "Steel_refinery_assembly"}   # the refinery hero: its stoves and furnaces stand between the decks that thread it
-    ground = [p for p in pieces if p["zone"] not in ("skyline", "uplink_props") and p["y"] <= 6 and p["piece"] not in HOLLOW and not p["path"].startswith("Protofactor")]
+    ground = [p for p in pieces if p["zone"] not in ("skyline", "uplink_props", "floors") and p["y"] <= 6 and p["piece"] not in HOLLOW and not p["path"].startswith("Protofactor") and not (p["path"].startswith("SailOut/Enemies") and p["zone"] != "wardens_floor" or "colossus" in p.get("role", ""))]
     R = lambda p: (p["x"], p["z"], p["fp"][0], p["fp"][1], -p["rot"] if False else p["rot"])
     for i, a in enumerate(ground):
         for b in ground[i + 1:]:

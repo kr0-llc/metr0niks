@@ -19,7 +19,7 @@ namespace Hardlight.Runtime.Dressing
     // blend and item 8 added rain): seven switches. A dev command (`look old|new`, `look <switch> on|off`, `look night auto|on|off|<0..1>`,
     // `look quality low|high`) flips them at runtime so old and new can be compared at the same camera. View only; nothing here is a rule.
     // Dressing reads Decals, SignRule, Kinds, Boards, Props and BoardWords at Build; HlLook (tech-artist) reads Night, StateSkin, Neon, Rain and Quality.
-    public static class LookProfile
+    public static partial class LookProfile
     {
         public static readonly string[] Names = { "night", "decals", "signrule", "stateskin", "kinds", "neon", "rain", "boards", "props", "boardwords", "cel", "facade", "signwords", "roofs", "kit", "fog" };
 

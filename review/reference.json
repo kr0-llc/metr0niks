@@ -1440,7 +1440,9 @@
     "Keep",
     "Change (say how)",
     "Later"
-   ]
+   ],
+   "status": "answered",
+   "answer": "Keep (Review Desk 2026-12-07)"
   },
   {
    "id": "q-boss-blackout",
@@ -1450,7 +1452,9 @@
     "Keep",
     "Change (say how)",
     "Later"
-   ]
+   ],
+   "status": "answered",
+   "answer": "Keep (3 s) (Review Desk 2026-12-07)"
   },
   {
    "id": "q-roster-lore",
@@ -1460,7 +1464,9 @@
     "Yes, canon",
     "Not yet",
     "Rename first"
-   ]
+   ],
+   "status": "answered",
+   "answer": "Yes, canon (the four entries are canon in lore/enemies/) (Review Desk 2026-12-07)"
   },
   {
    "id": "q-warden-clash",
@@ -1470,7 +1476,9 @@
     "Keep Warden for the boss",
     "Rename the boss",
     "Later"
-   ]
+   ],
+   "status": "answered",
+   "answer": "Keep Warden for the boss (Review Desk 2026-12-07)"
   },
   {
    "id": "q-gov-colours",
@@ -1501,7 +1509,9 @@
    "options": [
     "Yes",
     "No"
-   ]
+   ],
+   "status": "answered",
+   "answer": "Yes (already in npm test: node tools/rag/index.mjs --check) (Review Desk 2026-12-07)"
   }
  ]
 }

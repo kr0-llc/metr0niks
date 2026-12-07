@@ -332,12 +332,44 @@ namespace Hardlight.Tests
         [Test]
         public void NoZoneWall_WhileTheTerminalWaits()
         {
-            var r = AtApproach();
+            var r = AtApproach(); Away(r, 0);
+            if (DistrictView.FieldPreview(r, Vector2.Distance(new Vector2(r.Mechs[0].X, r.Mechs[0].Z), new Vector2(r.ExtractX, r.ExtractZ))) > 0f) r.DevTeleport(r.Mechs[0], r.ExtractX + r.ZoneFull + DistrictView.PreviewMargin + 5f, r.ExtractZ);
             var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
             try
             {
                 dv.TickExtract(r, null, 0f);
                 Assert.IsTrue(dv.BeaconShown); Assert.IsFalse(dv.WallShown); Assert.IsFalse(dv.ZoneShown);
+            }
+            finally { Object.DestroyImmediate(dv.gameObject); }
+        }
+
+        // kr0 2026-12-07 (GDD-D265 note, "when user is close to it can we see the field"): a faint ghost of the field at the full radius from
+        // PreviewMargin metres outside the edge, full from the edge in; none once the zone is up (it grows as before) or before the point lights.
+        [Test]
+        public void TheFieldPreview_FadesInAsThePilotNears_TheLitUplink()
+        {
+            var r = AtApproach();
+            Assert.AreEqual(0f, DistrictView.FieldPreview(r, r.ZoneFull + DistrictView.PreviewMargin + 1f));
+            float mid = DistrictView.FieldPreview(r, r.ZoneFull + DistrictView.PreviewMargin * 0.5f);
+            Assert.Greater(mid, 0f); Assert.Less(mid, 1f);
+            Assert.AreEqual(1f, DistrictView.FieldPreview(r, r.ZoneFull - 1f));
+            Assert.AreEqual(0f, DistrictView.FieldPreview(r, -1f), "no living local pilot");
+            Assert.AreEqual(0f, DistrictView.FieldPreview(Growing(10), 0f), "the zone is up: the real field");
+        }
+
+        [Test]
+        public void NearTheLitUplink_TheFieldGhostStandsAtTheFullRadius_WithNoFill()
+        {
+            var r = AtApproach(); ToPoint(r, 0, 4f);
+            var dv = new GameObject("district").AddComponent<DistrictView>(); dv.LocalIdx = 0;
+            try
+            {
+                dv.TickExtract(r, null, 0f);
+                Assert.AreEqual(1f, dv.PreviewShown, 1e-4f);
+                Assert.IsTrue(dv.WallShown); Assert.AreEqual(r.ZoneFull, dv.WallRadiusShown, 1e-3f);
+                Assert.AreEqual(0f, dv.FillShown, "nothing charges");
+                Assert.AreEqual(DistrictView.WallOutside * DistrictView.PreviewStrength, dv.WallStrengthShown, 1e-4f, "faint");
+                Assert.AreEqual(0f, r.ZoneR, "the sim has no zone yet");
             }
             finally { Object.DestroyImmediate(dv.gameObject); }
         }

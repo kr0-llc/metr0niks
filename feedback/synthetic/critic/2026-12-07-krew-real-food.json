@@ -1,0 +1,281 @@
+{
+  "request_id": "2026-12-07-krew-real-food",
+  "keep": 3,
+  "candidates": [
+    {
+      "id": "bark.krew-real-food.food-over-nutrient.1",
+      "slot": "food-over-nutrient",
+      "status": "fail",
+      "reason": [
+        "new proper noun Nutrient+: needs a lore entry first (lore/style.md Names)",
+        "critic agent: deterministic check FAIL (npm run lore:critic --dry-run): 'new proper noun Nutrient+: needs a lore entry first (lore/style.md:9)'. Final per the critic rules. Likely a check false positive: Nutrient+ is canon (lore/terms/term.nutrient-plus.md:1-7) and .5 starts with the same word and passes; worth a look at tools/rag/critic.mjs"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.food-over-nutrient.2",
+      "slot": "food-over-nutrient",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.food-over-nutrient.3",
+      "slot": "food-over-nutrient",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.85,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.food-over-nutrient.4",
+      "slot": "food-over-nutrient",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.food-over-nutrient.5",
+      "slot": "food-over-nutrient",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.shared-meals.1",
+      "slot": "shared-meals",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.shared-meals.2",
+      "slot": "shared-meals",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.shared-meals.3",
+      "slot": "shared-meals",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.775,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.shared-meals.4",
+      "slot": "shared-meals",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.shared-meals.5",
+      "slot": "shared-meals",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.noodle-bowl.1",
+      "slot": "noodle-bowl",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.875,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.noodle-bowl.2",
+      "slot": "noodle-bowl",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.noodle-bowl.3",
+      "slot": "noodle-bowl",
+      "status": "fail",
+      "reason": [
+        "critic agent: states an open food cart in the city now: 'The cart is open' / 小攤開張了; term.nutrient-plus: 'State-sanctioned processed food, and the only food in the city' (lore/terms/term.nutrient-plus.md:7) and 'In this world processed food is the only food' (lore/terms/term.nutrient-plus.md:19). A Krew line may want real food, not report it on sale. Also does not read as food without the image"
+      ],
+      "warnings": [],
+      "score": 1.15,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.noodle-bowl.4",
+      "slot": "noodle-bowl",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.noodle-bowl.5",
+      "slot": "noodle-bowl",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.vegetables.1",
+      "slot": "vegetables",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.vegetables.2",
+      "slot": "vegetables",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.vegetables.3",
+      "slot": "vegetables",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.vegetables.4",
+      "slot": "vegetables",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.vegetables.5",
+      "slot": "vegetables",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.775,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.growing-food.1",
+      "slot": "growing-food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.growing-food.2",
+      "slot": "growing-food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.growing-food.3",
+      "slot": "growing-food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.925,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.growing-food.4",
+      "slot": "growing-food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 1,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.growing-food.5",
+      "slot": "growing-food",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.9,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.smash-ration.1",
+      "slot": "smash-ration",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.975,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.smash-ration.2",
+      "slot": "smash-ration",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.95,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.smash-ration.3",
+      "slot": "smash-ration",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": true
+    },
+    {
+      "id": "bark.krew-real-food.smash-ration.4",
+      "slot": "smash-ration",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.825,
+      "kept": false
+    },
+    {
+      "id": "bark.krew-real-food.smash-ration.5",
+      "slot": "smash-ration",
+      "status": "pass",
+      "reason": [],
+      "warnings": [],
+      "score": 0.725,
+      "kept": false
+    }
+  ]
+}

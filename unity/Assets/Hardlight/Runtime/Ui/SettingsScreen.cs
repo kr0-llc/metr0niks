@@ -35,6 +35,10 @@ namespace Hardlight.Runtime.Ui
         /// The dropdown's entries, in LookProfile.Menu order, and the panel that holds them (shut until ShaderPick is clicked).
         public readonly Button[] Shaders = new Button[LookProfile.Menu.Length];
         public GameObject ShaderList { get; private set; }
+        /// kr0 2026-12-07: the look profiles in the Shader list (LookProfile.Builtins, then the saved slots), SAVE CURRENT and CLEAR.
+        public readonly Button[] Profiles = new Button[LookProfile.ProfileCount];
+        public Button SaveLook { get; private set; }
+        public Button ClearLook { get; private set; }
         public Button Back { get; private set; }
         public readonly Button[] Cameras = new Button[CameraViews.Names.Length];
         /// GDD-D192: the two language chips (ENGLISH, ESPAÑOL), in Lang order.
@@ -124,22 +128,42 @@ namespace Hardlight.Runtime.Ui
             BuildShaderList(card);   // last, so the open list draws over every row
         }
 
-        // The dropdown's list: a paper sheet with an ink edge over the page (it eats clicks around it), the looks in two columns.
+        // The dropdown's list: a paper sheet with an ink edge over the page (it eats clicks around it), the looks in two columns, and under them
+        // PROFILES (kr0 2026-12-07: "i also want multiple profiles for looks"): the built-in looks, the saved slots, SAVE CURRENT and CLEAR.
+        public const float ProfilesDrop = 150f;   // the looks block sits this much higher to make room for the profiles under it
         void BuildShaderList(Transform card)
         {
             var shade = HlUi.Img(card, "Shader list", HlUi.Panel, new Color(0.04f, 0.04f, 0.06f, 0.55f), Vector2.zero, new Vector2(1300, 940), Mid);
             shade.raycastTarget = true; ShaderList = shade.gameObject;
             var close = shade.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseShaderList);
             int rows = (Shaders.Length + 1) / 2;
-            var sheet = HlUi.Img(shade.rectTransform, "Sheet", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(900, 150 + rows * 70), Mid);
+            var sheet = HlUi.Img(shade.rectTransform, "Sheet", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(900, 150 + rows * 70 + 2 * ProfilesDrop), Mid);
             sheet.raycastTarget = true;
-            LocBind.Bind(HlUi.Label(sheet.rectTransform, Loc.T("set.shader"), 40, HlUi.Ink0, new Vector2(0, (rows * 70) / 2f + 30), new Vector2(860, 56), TextAnchor.MiddleCenter, true), "set.shader");
+            LocBind.Bind(HlUi.Label(sheet.rectTransform, Loc.T("set.shader"), 40, HlUi.Ink0, new Vector2(0, (rows * 70) / 2f + 30 + ProfilesDrop), new Vector2(860, 56), TextAnchor.MiddleCenter, true), "set.shader");
             for (int i = 0; i < Shaders.Length; i++)
             {
-                int k = i; float x = i % 2 == 0 ? -215 : 215, yy = (rows - 1) * 35f - (i / 2) * 70f - 20f;
+                int k = i; float x = i % 2 == 0 ? -215 : 215, yy = (rows - 1) * 35f - (i / 2) * 70f - 20f + ProfilesDrop;
                 Shaders[i] = LocBind.Bind(HlUi.Button(sheet.rectTransform, Loc.T("set.look" + i), new Vector2(x, yy), new Vector2(410, 58), HlUi.Dark, () => { SetShader(k); CloseShaderList(); }, 26), "set.look" + i);
             }
+            float py = (rows - 1) * 35f - (rows - 1) * 70f - 20f + ProfilesDrop - 85f;   // under the last row of looks
+            LocBind.Bind(HlUi.Label(sheet.rectTransform, Loc.T("set.profiles"), 36, HlUi.Ink0, new Vector2(0, py), new Vector2(860, 50), TextAnchor.MiddleCenter, true), "set.profiles");
+            for (int i = 0; i < Profiles.Length; i++)
+            {
+                int k = i; float x = (i % 3 - 1) * 290f, yy = py - 65f - (i / 3) * 66f;
+                Profiles[i] = HlUi.Button(sheet.rectTransform, ProfileWord(i), new Vector2(x, yy), new Vector2(276, 56), HlUi.Dark, () => { SetProfile(k); CloseShaderList(); }, 24);
+            }
+            float by = py - 65f - 2 * 66f - 14f;
+            SaveLook = LocBind.Bind(HlUi.Button(sheet.rectTransform, Loc.T("set.savelook"), new Vector2(-215, by), new Vector2(410, 58), PInk.Pink, SaveCurrentLook, 26), "set.savelook");
+            ClearLook = LocBind.Bind(HlUi.Button(sheet.rectTransform, Loc.T("set.clearlook"), new Vector2(215, by), new Vector2(410, 58), HlUi.Dark, ClearActiveSlot, 26), "set.clearlook");
             ShaderList.SetActive(false);
+        }
+
+        /// A profile button's words: a built-in's name, a saved slot's "My look n", or "Empty slot".
+        public static string ProfileWord(int id)
+        {
+            if (!LookProfile.IsSlot(id)) return Loc.T("set.prof" + id);
+            int n = id - LookProfile.Builtins.Length;
+            return LookProfile.SlotSet(n, out _) ? Loc.T("set.myslot") + " " + (n + 1) : Loc.T("set.slotempty");
         }
         public void ToggleShaderList() { if (ShaderList != null) { ShaderList.SetActive(!ShaderList.activeSelf); Refresh(); } }
         public void CloseShaderList() { if (ShaderList != null) ShaderList.SetActive(false); }
@@ -212,6 +236,9 @@ namespace Hardlight.Runtime.Ui
             int sh = LookProfile.MenuIndex;
             if (ShaderPick != null) HlUi.SetText(ShaderPick, Loc.T("set.look" + sh));
             for (int i = 0; i < Shaders.Length; i++) Shaders[i].GetComponent<Image>().color = i == sh ? PInk.Pink : HlUi.Dark;
+            int prof = LookProfile.ActiveProfile;
+            for (int i = 0; i < Profiles.Length; i++) { if (Profiles[i] == null) continue; HlUi.SetText(Profiles[i], ProfileWord(i)); Profiles[i].GetComponent<Image>().color = i == prof ? PInk.Pink : HlUi.Dark; }
+            if (ClearLook != null) ClearLook.interactable = LookProfile.IsSlot(prof);
             Toggle(VSync, Diag.DisplaySettings.VSync); Toggle(FpsMonitor, Diag.DiagSettings.Overlay); Toggle(PerfLog, Diag.DiagSettings.Log);
             int sc = Diag.DisplaySettings.ScaleIndex(Diag.DisplaySettings.RenderScale);
             for (int i = 0; i < Scales.Length; i++) Scales[i].GetComponent<Image>().color = i == sc ? PInk.Pink : HlUi.Dark;
@@ -248,6 +275,10 @@ namespace Hardlight.Runtime.Ui
         public void SetRadar(bool on) { RadarSettings.On = on; Refresh(); }   // GDD-D253
         public void SetColourMode(int i) { ColorVision.Mode = (ColorVision.Kind)Mathf.Clamp(i, 0, ColourModes.Length - 1); Refresh(); }   // kept on this device; views read it as they build
         public void SetShader(int i) { LookProfile.PickMenu(Mathf.Clamp(i, 0, Shaders.Length - 1)); Refresh(); }   // saved on this device, applies at once (LookProfile.Changed)
+        /// kr0 2026-12-07: a look profile (the whole set at once; an empty slot does nothing), SAVE CURRENT into the active or first free slot, CLEAR the active slot.
+        public void SetProfile(int id) { LookProfile.PickProfile(Mathf.Clamp(id, 0, Profiles.Length - 1)); Refresh(); }
+        public void SaveCurrentLook() { LookProfile.SaveSlot(LookProfile.SaveTarget()); Refresh(); }
+        public void ClearActiveSlot() { int a = LookProfile.ActiveProfile; if (LookProfile.IsSlot(a)) LookProfile.ClearSlot(a - LookProfile.Builtins.Length); Refresh(); }
         public void SetVSync(bool on) { Diag.DisplaySettings.VSync = on; Refresh(); }
         public void SetScale(int i) { Diag.DisplaySettings.RenderScale = Diag.DisplaySettings.Scales[Mathf.Clamp(i, 0, Scales.Length - 1)]; Refresh(); }
         public void SetDistance(int i) { Diag.DisplaySettings.RenderDistance = Diag.DisplaySettings.Distances[Mathf.Clamp(i, 0, RenderDistances.Length - 1)]; Refresh(); }

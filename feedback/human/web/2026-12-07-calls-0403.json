@@ -1,0 +1,174 @@
+{
+  "at": "2026-12-07T04:03:08.804Z",
+  "status": "new",
+  "by_owner": [
+    {
+      "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+      "title": "Playthrough QA and fix bugs for release",
+      "items": [
+        {
+          "report": "20261207033145-29ed79b3",
+          "call": "Fix now",
+          "note": "",
+          "text": "users should be able to click on the locked nodes to see the card but diving in is disabled. also improve the design and layout of the district overview card."
+        },
+        {
+          "report": "20261207033655-99907a29",
+          "call": "Fix now",
+          "note": "",
+          "text": "move district info \"Undercity\" out of this card and show as part of the district viewer. improve the look of the card showing the node info. also remove \"under the viaducts\""
+        },
+        {
+          "report": "20261207033655-9db1b656",
+          "call": "Later",
+          "note": "",
+          "text": "here is logs with a view dump looking under the drone."
+        },
+        {
+          "report": "20261207033655-db45382b",
+          "call": "Fix now",
+          "note": "include this in the new objective UI once it lands.",
+          "text": "we need to see the objective for jump and dash. its not clear what to do."
+        },
+        {
+          "report": "20261207034704-aad459ca",
+          "call": "Fix now",
+          "note": "",
+          "text": "when a power like 1 or 2 or R are pressed, activate netsight vision so players can quickly cast."
+        },
+        {
+          "report": "20261207034704-e6da3e19",
+          "call": "Fix now",
+          "note": "",
+          "text": "the glowing yellow blob of trace is ugly. improve the look and feel."
+        },
+        {
+          "report": "20261207035209-96e99329",
+          "call": "Fix now",
+          "note": "",
+          "text": "we don't have to show the user that they should pick up the crate. we can remove this message. also make the boss banner last a little bit longer."
+        },
+        {
+          "report": "20261207035713-d748db60",
+          "call": "Fix now",
+          "note": "",
+          "text": "the weakpoint juice isn't showing. it doesn't say weak point anymore."
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "20261207033145-29ed79b3",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "users should be able to click on the locked nodes to see the card but diving in is disabled. also improve the design and layout of the district overview card.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207033145-29ed79b3/report.md"
+    },
+    {
+      "id": "20261207033655-99907a29",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "move district info \"Undercity\" out of this card and show as part of the district viewer. improve the look of the card showing the node info. also remove \"under the viaducts\"",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207033655-99907a29/report.md"
+    },
+    {
+      "id": "20261207033655-9db1b656",
+      "call": "Later",
+      "tier": "later",
+      "note": "",
+      "text": "here is logs with a view dump looking under the drone.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207033655-9db1b656/report.md"
+    },
+    {
+      "id": "20261207033655-db45382b",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "include this in the new objective UI once it lands.",
+      "text": "we need to see the objective for jump and dash. its not clear what to do.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207033655-db45382b/report.md"
+    },
+    {
+      "id": "20261207034704-aad459ca",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "when a power like 1 or 2 or R are pressed, activate netsight vision so players can quickly cast.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207034704-aad459ca/report.md"
+    },
+    {
+      "id": "20261207034704-e6da3e19",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "the glowing yellow blob of trace is ugly. improve the look and feel.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207034704-e6da3e19/report.md"
+    },
+    {
+      "id": "20261207035209-96e99329",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "we don't have to show the user that they should pick up the crate. we can remove this message. also make the boss banner last a little bit longer.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207035209-96e99329/report.md"
+    },
+    {
+      "id": "20261207035713-d748db60",
+      "call": "Fix now",
+      "tier": "now",
+      "note": "",
+      "text": "the weakpoint juice isn't showing. it doesn't say weak point anymore.",
+      "game": "hardlight",
+      "scene": "Metr0niks - Latest Game",
+      "owner": {
+        "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqLyk1VJxzUxhijSeZthsba2",
+        "title": "Playthrough QA and fix bugs for release"
+      },
+      "report": "feedback/human/web/20261207035713-d748db60/report.md"
+    }
+  ]
+}

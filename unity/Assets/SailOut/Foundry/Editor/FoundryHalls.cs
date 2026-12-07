@@ -197,13 +197,7 @@ namespace SailOut.Foundry
                 foreach (float z in Spaced(r.yMin + 12f, r.yMax - 12f, 22f)) Box("truss post", new Vector3(x, top - 5.3f, z), new Vector3(0.6f, 7.4f, 0.6f), "Rail", root);
             }
             foreach (float z in new[] { cz - 62f, cz, cz + 62f }) { var st = Box("skylight", new Vector3(r.center.x, top - 0.15f, z), new Vector3(r.width - 30f, 0.25f, 3.5f), "Rail", root); st.GetComponent<Renderer>().sharedMaterial = sky; }
-            // the bridge cranes over the disc (layout, 28 m): a hull plate on four chains under each, its underside 25 m up, above the Warden's 22 m
-            foreach (float z in new[] { cz - 30f, cz + 30f })
-            {
-                Box("hull plate", new Vector3(cx, 25.6f, z), new Vector3(15f, 1.2f, 10f), "Rust", root);
-                foreach (var o in new[] { new Vector2(-6f, -4f), new Vector2(6f, -4f), new Vector2(-6f, 4f), new Vector2(6f, 4f) })
-                    Box("chain", new Vector3(cx + o.x * 0.7f, 28.2f, z + o.y * 0.7f), new Vector3(0.25f, 4.2f, 0.25f), "Rail", root);
-            }
+            // (the hull plates under the bridge cranes are drop hazards now: FoundryHazards.cs)
             // chains and hooks hanging from the pipe racks over the gallery
             foreach (float x in Spaced(r.xMin + 60f, r.xMax - 60f, 40f)) { Box("chain", new Vector3(x, 46f, 443f), new Vector3(0.3f, 30f, 0.3f), "Rail", root); Box("hook", new Vector3(x, 30.5f, 443f), new Vector3(1.6f, 1.2f, 0.5f), "Rust", root); }
             // a furnace door in the west wall, north of the stack: a glowing slab, fire on its threshold, molten light
@@ -229,6 +223,51 @@ namespace SailOut.Foundry
                 Lamp("colossus work light", b.center.x + b.extents.x * 0.6f, b.max.y + 4f, b.center.z, Hex("ff3020"), 45f, 900f);
                 Box("crane hook line", new Vector3(b.center.x, (b.max.y + 44f) * 0.5f, b.center.z), new Vector3(0.35f, 44f - b.max.y, 0.35f), "Rail", root);
             }
+            // ---- round 3 (kr0 2026-12-06: "another pass at the look and feel"): the walls above the lining, the end walls, air and light
+            // a catwalk at 40 m along both long walls, on brackets, with a railing: the upper walls read as structure, not panels
+            foreach (float zw in new[] { r.yMin + e.t + 1.6f, r.yMax - e.t - 1.6f })
+            {
+                float inward = zw < r.center.y ? 1f : -1f;
+                Box("high catwalk", new Vector3(r.center.x, 40f, zw), new Vector3(r.width - 6f, 0.6f, 3.2f), "Deck", root);
+                Box("high catwalk rail", new Vector3(r.center.x, 41.1f, zw + inward * 1.5f), new Vector3(r.width - 6f, 0.15f, 0.15f), "Ochre", root);
+                foreach (float x in Spaced(r.xMin + 8f, r.xMax - 8f, 16f)) Box("catwalk bracket", new Vector3(x, 38.6f, zw - inward * 0.4f), new Vector3(0.5f, 2.6f, 2.2f), "Rail", root);
+            }
+            // pack pipe runs and big State screens on the end walls (above the tiers) and over the lining on the long walls
+            foreach (float xw in new[] { r.xMin + e.t + 2.5f, r.xMax - e.t - 2.5f })
+                foreach (float y in new[] { 46f, 64f }) Prop(IzB + "Mega_pipes_04.fbx", "end wall pipe run", new Vector3(xw, y, r.center.y), 90f, root, false, n);
+            var wide = AssetDatabase.FindAssets("t:Prefab", new[] { NeonAdsDir + "/Screen Wide" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(q => q).ToList();
+            int screens = 0;
+            if (wide.Count > 0)
+            {
+                var spots = new List<(Vector3, float)> { (new Vector3(r.xMin + e.t + 0.8f, 52f, r.center.y), 90f), (new Vector3(r.xMax - e.t - 0.8f, 52f, r.center.y), -90f) };
+                foreach (float x in new[] { r.xMin + 90f, r.center.x, r.xMax - 90f }) { spots.Add((new Vector3(x, 58f, r.yMin + e.t + 0.8f), 0f)); spots.Add((new Vector3(x, 58f, r.yMax - e.t - 0.8f), 180f)); }
+                foreach (var (at, yaw) in spots)
+                {
+                    var ad = Put(wide[screens % wide.Count], "State wall screen", at, yaw, 0f, root); if (!ad) continue;
+                    var rs = ad.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var rr in rs) bb.Encapsulate(rr.bounds);
+                    ad.transform.localScale = Vector3.one * (34f / Mathf.Max(bb.size.x, bb.size.z, 0.01f)); StateFace(ad, screens + 1); screens++;
+                }
+            }
+            // haze: big slow warm particles through the hall's volume, and slanted light shafts under the three skylight strips
+            var hazeMat = ParticleMat("Haze", false); hazeMat.SetColor("_BaseColor", new Color(0.55f, 0.36f, 0.2f, 0.07f));
+            var hz = new GameObject("hall haze"); hz.transform.SetParent(root); hz.transform.position = new Vector3(r.center.x, 18f, r.center.y);
+            var ps = hz.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var pm = ps.main; pm.loop = true; pm.prewarm = true; pm.startLifetime = 40f; pm.startSpeed = 0.4f; pm.startSize = new ParticleSystem.MinMaxCurve(26f, 48f); pm.maxParticles = 70;
+            pm.startColor = new Color(0.55f, 0.36f, 0.2f, 0.07f); pm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var pe = ps.emission; pe.rateOverTime = 1.6f;
+            var psh = ps.shape; psh.shapeType = ParticleSystemShapeType.Box; psh.scale = new Vector3(r.width - 30f, 30f, r.height - 30f);
+            var pr = hz.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = hazeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; pr.receiveShadows = false; ps.Play();
+            var shaft = ParticleMat("LightShaft", true); shaft.SetColor("_BaseColor", new Color(1f, 0.72f, 0.42f, 0.05f)); shaft.SetTexture("_BaseMap", null);
+            foreach (float z in new[] { cz - 62f, cz, cz + 62f })
+                foreach (float x in Spaced(r.xMin + 40f, r.xMax - 40f, 64f))
+                {
+                    var sh = Box("light shaft", new Vector3(x, top * 0.5f, z), new Vector3(26f, top - 2f, 3f), "Rail", root); sh.transform.rotation = Quaternion.Euler(0f, 0f, 7f);
+                    var sr = sh.GetComponent<Renderer>(); sr.sharedMaterial = shaft; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            // armour plates waiting by the colossi on stands, red light under them
+            foreach (float x in new[] { 830f, 930f })   // beside each scaffold, edge on to the floor, so the hull itself stays in view
+                foreach (float side in new[] { -1f, 1f }) for (int i = 0; i < 2; i++) Box("armour plate on a stand", new Vector3(x + side * 44f, 7f, 590f + i * 12f), new Vector3(0.8f, 12f, 10f), "Rust", root, true);
+
             // the Warden's tiers: pack pipe runs along their disc-facing feet, railings round the tops, the pack's boilers, vents and crates at the back of each top
             foreach (var t in Tiers)
             {
@@ -243,6 +282,10 @@ namespace SailOut.Foundry
                 // pilasters every 12 m round the block and a pack pipe run along each long face, so the block reads as plated machinery, not a box
                 for (float zz = tr.yMin + 6f; zz < tr.yMax - 3f; zz += 12f) Box("tier pilaster", new Vector3(face + sgn * 0.5f, y * 0.5f, zz), new Vector3(1.0f, y, 1.4f), "Podium", root);
                 for (float xx = tr.xMin + 6f; xx < tr.xMax - 3f; xx += 12f) foreach (float zf in new[] { tr.yMin - 0.5f, tr.yMax + 0.5f }) Box("tier pilaster", new Vector3(xx, y * 0.5f, zf), new Vector3(1.4f, y, 1.0f), "Podium", root);
+                // round 3: a yellow and black band round the top edge, a pack pipe run along the long faces at mid height, floodlights at the top corners
+                for (float zz = tr.yMin + 1f; zz < tr.yMax - 1f; zz += 4f) { var st = Box("tier edge stripe", new Vector3(face - sgn * 0.05f, y - 0.6f, zz + 1f), new Vector3(0.3f, 1.0f, 2f), "Ochre", root); if (((int)((zz - tr.yMin) / 4f)) % 2 == 1) st.GetComponent<Renderer>().sharedMaterial = BoxMat("Podium"); }
+                if (y < 9f) foreach (float zf in new[] { tr.yMin - 1.2f, tr.yMax + 1.2f }) Prop(IzB + "Mega_pipes_04.fbx", "tier face pipe", new Vector3(tr.center.x, Mathf.Max(0.5f, y * 0.5f - 3f), zf), 0f, root, false, n);
+                foreach (float zc in new[] { tr.yMin + 2f, tr.yMax - 2f }) Prop(IzM + "Lights_B/Lights_B_01.fbx", "tier floodlight", new Vector3(face - sgn * 2f, y, zc), west ? 90f : -90f, root, false, n);
                 if (y < 9f) foreach (float zf in new[] { tr.yMin - 3f, tr.yMax + 3f }) for (float xx = tr.xMin + 22f; xx < tr.xMax - 10f; xx += 44f) Prop(IzB + "Mega_pipes_06.fbx", "tier pipe", new Vector3(xx, 0f, zf), 0f, root, false, n);   // on the floor along the lowest block
                 foreach (float z in new[] { tr.yMin + 0.6f, tr.yMax - 0.6f }) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "tier greeble", new Vector3(tr.center.x, y - 8f + 0.5f, z + (z < tr.center.y ? -0.8f : 0.8f)), z < tr.center.y ? 180f : 0f, root, false, n);
             }
@@ -250,6 +293,13 @@ namespace SailOut.Foundry
 
         static void DressCastingHall(LEnclosure e, Rect r, Transform root, int[] n, float top)
         {
+            // round 3, a first pass on the smelting hall (look target art/drafts/ASSET-115/r1/smelting-hall-a): a molten channel down the lane from the furnace blocks,
+            // fire where it runs, a steel grating over it at two crossings
+            var chan = EmissiveMat("MoltenChannel", MoltenColour, 3.2f);
+            var ch = Box("molten channel", new Vector3(1048f, 0.05f, 296f), new Vector3(120f, 0.1f, 3.2f), "Rail", root); ch.GetComponent<Renderer>().sharedMaterial = chan;
+            foreach (float zz in new[] { 293.8f, 298.2f }) Box("channel kerb", new Vector3(1048f, 0.35f, zz), new Vector3(120f, 0.7f, 0.6f), "Ochre", root);
+            foreach (float x in new[] { 1015f, 1085f }) Box("channel grating", new Vector3(x, 0.75f, 296f), new Vector3(6f, 0.15f, 5f), "Rail", root);
+            if (_flameMat) foreach (float x in new[] { 1000f, 1060f, 1110f }) Fire("smelting channel " + x, new Vector3(x, 0.1f, 296f), 0.7f, _flameMat, _discMat);
             // the vats and furnace blocks are layout pieces; here: the pipe racks, canopies, greebles, vats, fires on the lane, crates
             foreach (float z in new[] { 246f, 322f })
                 for (int i = 0; i < 2; i++)

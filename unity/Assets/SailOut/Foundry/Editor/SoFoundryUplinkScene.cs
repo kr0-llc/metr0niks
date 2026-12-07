@@ -18,6 +18,7 @@ namespace SailOut.Foundry
     {
         public const string ScenePath = SoSceneBuilder.Root + "/Scenes/SailOutFoundryUplink.unity";
         const float FloorDrop = 6f;
+        const string StateDronePrefab = "Assets/SailOut/Enemies/hl_drone.prefab";
         const string OrbPrefab = "Assets/Protofactor/Sci Fi/Sci Fi Characters Mega Pack Vol 1/Sci Fi Robots Vol 1/Orb 01/Prefabs/Orb_01.prefab";
 
         [Serializable] class P3 { public string id; public float x, y, z; }
@@ -55,7 +56,9 @@ namespace SailOut.Foundry
                 { Pos = new Vector3(d.x, 1f, d.z), Kind = d.kind == "overdrive" ? SoMaintDroid.Kind.Overdrive : SoMaintDroid.Kind.Repair, Broken = d.broken }).ToArray();
             var orb = AssetDatabase.LoadAssetAtPath<GameObject>(OrbPrefab);
             var spots = (up.drones ?? new P3[0]).Select(d => new Vector3(d.x, d.y, d.z)).ToArray();
-            if (orb && m.Mech) SoDrones.Install(m.Mech.transform.root.gameObject, spots, orb);
+            // the riot drones wear the State's drone (red armour, hazard bands) in the Foundry; the Undercity keeps Orb_01 (kr0 2026-12-06: the robots read comical)
+            var stateDrone = AssetDatabase.LoadAssetAtPath<GameObject>(StateDronePrefab);
+            if ((stateDrone || orb) && m.Mech) { var dr = SoDrones.Install(m.Mech.transform.root.gameObject, spots, stateDrone ? stateDrone : orb); if (stateDrone) { dr.Scale = 1.35f; foreach (var mb in dr.Template.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(mb); } }
 
             string dir = SoSceneBuilder.Root + "/Ads/Materials";
             var krew = AssetDatabase.FindAssets("t:Material ASSET-107 krew", new[] { dir }).Select(AssetDatabase.GUIDToAssetPath).ToList();

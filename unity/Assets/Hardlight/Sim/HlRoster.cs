@@ -111,11 +111,14 @@ namespace Hardlight.Sim
         public const float RicochetCut = 0.5f;                 // a ricochet bolt deals the stopped shot's damage minus 50%
         public const float RicochetSpeed = 24f, RicochetLife = 4f;   // m/s and seconds: a red bolt you can dodge (a drone orb flies 10 m/s)
         public const float RicochetOut = 1.5f;                 // the bolt leaves the shield this far in front of the body
-        // GDD-D128 (Proposed, kr0 on the Review Desk: "the ricochet bullets look weird they should spray back"): a stopped shot returns as RicochetSpray bolts at fixed
-        // yaw offsets of RicochetSpreadDeg around the shooter direction (3: -12.5, 0, +12.5), the cut damage split into whole numbers (same total), at most RicochetMax alive per boss.
+        // GDD-D128 (kr0 on the Review Desk: "the ricochet bullets look weird they should spray back"): a stopped shot returns as up to RicochetSpray bolts round the
+        // shooter direction, the cut damage split into whole numbers (same total), at most RicochetMax alive per boss.
         public static int RicochetSpray = 3;                   // 1 = the single bolt of GDD-D105; a static so tests and kr0's A/B can flip it
-        public const float RicochetSpreadDeg = 12.5f;
-        public const float RicochetSpreadCos = 0.976296007f, RicochetSpreadSin = 0.216439614f;   // cos and sin of 12.5 degrees, as constants (no trig in the rule)
+        // GDD-D263 (kr0 2026-12-07, "it's like two streams now"): the bolts share a cone of RicochetConeDeg, one even slot each, shifted inside the slot by a hashed
+        // jitter of up to RicochetJitter of the slot per volley, so a stream of stopped shots reads as one spread. A light shot's 2 damage makes 2 bolts, evenly placed.
+        public const float RicochetConeDeg = 30f, RicochetJitter = 0.8f;
+        public const float RicochetMobMul = 1f;               // GDD-D263: a red bolt hits a mob in its line for its own damage x this
+        public const int RicochetMobCap = 2;                   // GDD-D263: mob kills a block's bolts can make; past it they fly through mobs
         public const int RicochetMax = 24;                     // red bolts alive per boss; a shot gets only the bolts that fit, at the cap the stopped shot is absorbed
         public const float CoreTime = 1.5f;                    // GDD-D147: was 2. When the block drops the vents open: core hits count double (BossWeakMul), armour ignored
         public const float LandFromNode = 18f;                 // wave 5: it lands this far from the uplink terminal, on the side away from the activating mech
