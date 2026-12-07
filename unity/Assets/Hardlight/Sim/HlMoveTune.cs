@@ -16,6 +16,7 @@ namespace Hardlight.Sim
         public float MechSpeed = HlTune.MechSpeed, MechAccelTime = HlTune.MechAccelTime, Gravity = HlTune.Gravity;
         public float LegTurn = HlTune.LegTurn, TorsoTurn = HlTune.TorsoTurn;
         public float DashSpeed = HlTune.DashSpeed, DashTime = HlTune.DashTime, DashHeat = HlTune.DashHeat;
+        public float RunTop = HlTune.RunTop, RunFloor = HlTune.RunFloor, RunHeat = HlTune.RunHeat;   // GDD-D279: the held-Shift run
         public float JetVy = HlTune.JetVy, JetTime = HlTune.JetTime, JetGravity = HlTune.JetGravity, JetCooldown = HlTune.JetCooldown, JetHeat = HlTune.JetHeat, JetPush = HlTune.JetPush;
         public float GunRate = HlTune.GunRate, GunDmg = HlTune.GunDmg, GunSpread = HlTune.GunSpread, GunHeat = HlTune.GunHeat;
         public float PileDmg = HlTune.PileDmg, PileReach = HlTune.PileReach;
@@ -61,7 +62,7 @@ namespace Hardlight.Sim
         // MechSpeed is hashed by the raid already (Raid.MechSpeed), so it is left out here.
         public void Hash(ref StateHasher h)
         {
-            h.F(MechAccelTime); h.F(Gravity); h.F(LegTurn); h.F(TorsoTurn); h.F(DashSpeed); h.F(DashTime); h.F(DashHeat);
+            h.F(MechAccelTime); h.F(Gravity); h.F(LegTurn); h.F(TorsoTurn); h.F(DashSpeed); h.F(DashTime); h.F(DashHeat); h.F(RunTop); h.F(RunFloor); h.F(RunHeat);
             h.F(JetVy); h.F(JetTime); h.F(JetGravity); h.F(JetCooldown); h.F(JetHeat); h.F(JetPush);
             h.F(GunRate); h.F(GunDmg); h.F(GunSpread); h.F(GunHeat); h.F(PileDmg); h.F(PileReach);
             h.F(PileMultPerfect); h.F(PileMultGood); h.F(PileMultMiss); h.F(PileKnockPerfect); h.F(PileKnockGood); h.F(PileKnockMiss);
