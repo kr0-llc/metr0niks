@@ -38,7 +38,7 @@ namespace Hardlight.Tests
 
         static bool Active(Component c) => c.gameObject.activeSelf;
 
-        // GDD-D233 (4): every kept vow's face (name, lore, stat rows) fits the Chapel's 700 x 100 card
+        // GDD-D233 (4): every kept vow's face (name, lore, stat rows) fits the Chapel's tall card (kr0 report 77e888aa: SafehouseScreen.CardW x CardH)
         [Test]
         public void EveryVowFace_FitsItsCard()
         {
@@ -105,15 +105,17 @@ namespace Hardlight.Tests
             }
         }
 
+        // kr0 report 77e888aa (2026-12-07): once the vow is answered the Repair card stands alone in the middle of the row, CONTINUE under it
         [Test]
-        public void AfterAnswering_NoGapIsLeftBelowTheVowsLine()
+        public void AfterAnswering_TheRepairCardTakesTheMiddleOfTheRow_AndContinueShows()
         {
             var c = AtSafehouse(); var sh = Open(c);
             Assert.IsNull(sh.DoWalkOn());
-            Assert.IsTrue(Active(sh.VowsLine));
-            float gap = sh.VowsLine.rectTransform.anchoredPosition.y - sh.Info.rectTransform.anchoredPosition.y;
-            Assert.LessOrEqual(gap, 140f, "a gap is left where the vow cards were");
-            Assert.Greater(sh.Continue.GetComponent<RectTransform>().anchoredPosition.y, -200f);
+            Assert.IsTrue(Active(sh.VowsLine)); Assert.IsTrue(Active(sh.Repair)); Assert.IsTrue(Active(sh.Continue)); Assert.IsTrue(Active(sh.Quit));
+            var r = (RectTransform)sh.Repair.transform;
+            Assert.AreEqual(new Vector2(SafehouseScreen.CardXFor(0, 1), SafehouseScreen.CardRowY), r.anchoredPosition, "one card, centred");
+            Assert.AreEqual(0f, SafehouseScreen.CardXFor(0, 1), 1e-3f);
+            Assert.Less(sh.Continue.GetComponent<RectTransform>().anchoredPosition.y, SafehouseScreen.CardRowY - SafehouseScreen.CardH / 2f, "CONTINUE sits under the row");
         }
 
         [Test]
@@ -134,24 +136,53 @@ namespace Hardlight.Tests
             StringAssert.Contains("campaign", sh.Prompt.text);
         }
 
+        // kr0 report 77e888aa (2026-12-07, "have less buttons"): while the vow waits the three vows and WALK ON are the only choices; Repair,
+        // CONTINUE and SAVE & QUIT are not drawn greyed, they are not drawn (the vow comes first, GDD Chapel)
         [Test]
-        public void UntilTheOfferIsAnswered_RepairContinueAndQuitAreDisabled()
+        public void UntilTheOfferIsAnswered_RepairContinueAndQuitAreHidden()
         {
             var sh = Open(AtSafehouse());
             Assert.IsFalse(sh.Repair.interactable); Assert.IsFalse(sh.Continue.interactable); Assert.IsFalse(sh.Quit.interactable);
-            Assert.Less(sh.Continue.GetComponent<Image>().color.r, 0.3f, "CONTINUE is drawn flat grey while it cannot be pressed");
-            foreach (var b in new[] { sh.Repair, sh.Quit })   // 77e888aa: the links dim, they are not boxed
-                Assert.Less(b.GetComponentInChildren<Text>().color.a, 0.5f, b.name + " is dimmed while it cannot be pressed");
+            Assert.IsFalse(Active(sh.Repair)); Assert.IsFalse(Active(sh.Continue)); Assert.IsFalse(Active(sh.Quit));
+            Assert.IsTrue(Active(sh.WalkOn));
+            Assert.AreSame(sh.Cards[0].gameObject, sh.Default, "focus lands on the first vow, not on a hidden CONTINUE");
         }
 
-        // kr0 77e888aa (2026-12-02): "keep it simple like slay the spire. use on hover. have less buttons."
+        // kr0 77e888aa (2026-12-02, 2026-12-07): "keep it simple like slay the spire. use on hover. have less buttons." CONTINUE is the one
+        // button; SAVE & QUIT and WALK ON are text links; Repair is a card like the choices (GDD: Repair as an option card)
         [Test]
-        public void OnlyContinueIsAButtonShape_RepairQuitAndWalkOnAreTextLinks()
+        public void OnlyContinueIsAButton_RepairIsACard_QuitAndWalkOnAreTextLinks()
         {
             var sh = Open(AtSafehouse());
-            foreach (var b in new[] { sh.Repair, sh.Quit, sh.WalkOn }) Assert.AreEqual(0f, b.GetComponent<Image>().color.a, b.name + " is a text link, no panel");
+            Assert.AreEqual(0f, sh.WalkOn.GetComponent<Image>().color.a, "WALK ON is a text link, no panel");
+            Assert.IsNull(sh.DoWalkOn());
+            Assert.AreEqual(0f, sh.Quit.GetComponent<Image>().color.a, "SAVE & QUIT is a text link, no panel");
             Assert.AreEqual(1f, sh.Continue.GetComponent<Image>().color.a);
+            Assert.AreEqual(new Vector2(SafehouseScreen.CardW, SafehouseScreen.CardH), ((RectTransform)sh.Repair.transform).sizeDelta, "Repair is a card of the row");
             Assert.IsFalse(sh.RouteText.gameObject.activeSelf, "less text: the route line is not drawn");
+        }
+
+        // kr0 report 77e888aa: hover (or focus) raises one card and grows it; the others stay in the row; off the card it settles back
+        [Test]
+        public void HoveringACard_RaisesAndGrowsIt_LeavingTheOthers()
+        {
+            var sh = Open(AtSafehouse());
+            sh.HoverCard(1);
+            var a = (RectTransform)sh.Cards[0].transform; var b = (RectTransform)sh.Cards[1].transform;
+            Assert.AreEqual(SafehouseScreen.CardRowY + SafehouseScreen.CardLift, b.anchoredPosition.y, 1e-3f); Assert.AreEqual(SafehouseScreen.CardGrow, b.localScale.x, 1e-4f);
+            Assert.AreEqual(SafehouseScreen.CardRowY, a.anchoredPosition.y, 1e-3f); Assert.AreEqual(1f, a.localScale.x, 1e-4f);
+            Assert.AreEqual(SafehouseScreen.CardXFor(1, 3), b.anchoredPosition.x, 1e-3f, "it rises, it does not slide");
+            sh.HoverCard(-1);
+            Assert.AreEqual(SafehouseScreen.CardRowY, b.anchoredPosition.y, 1e-3f); Assert.AreEqual(1f, b.localScale.x, 1e-4f);
+        }
+
+        // kr0 report 77e888aa: the grown card keeps its bottom edge under the pointer (no flicker between enter and exit at the edge)
+        [Test]
+        public void ARaisedCard_KeepsItsBottomEdgeUnderThePointer()
+        {
+            float restBottom = -SafehouseScreen.CardH / 2f, raisedBottom = SafehouseScreen.CardLift - SafehouseScreen.CardH * SafehouseScreen.CardGrow / 2f;
+            Assert.LessOrEqual(raisedBottom, restBottom);
+            Assert.Less(SafehouseScreen.CardXFor(3, 4) + SafehouseScreen.CardW * SafehouseScreen.CardGrow / 2f, 960f, "four cards, one raised, stay on screen");
         }
 
         [Test]
@@ -185,13 +216,50 @@ namespace Hardlight.Tests
             Assert.AreEqual("YOUR VOWS: none", SafehouseScreen.HeldText(1 << 4));
         }
 
-        // review 2026-11-30 (5): one or two cards sit centred in the three-card band; three fill it
+        // kr0 report 77e888aa: the cards sit side by side in one row, centred on the screen (review 2026-11-30 (5): no empty slot)
         [Test]
-        public void TheVowCards_FillTheThreeCardBand()
+        public void TheVowCards_SitInOneRow_CentredOnTheScreen()
         {
             var sh = Open(AtSafehouse());
-            for (int i = 0; i < 3; i++) Assert.AreEqual(SafehouseScreen.CardYFor(i, 3), ((RectTransform)sh.Cards[i].transform).anchoredPosition.y, 1e-3f);
-            Assert.AreEqual(SafehouseScreen.CardYFor(1, 3), (SafehouseScreen.CardYFor(0, 2) + SafehouseScreen.CardYFor(1, 2)) * 0.5f, 1e-3f, "two would centre on the middle card's place");
+            for (int i = 0; i < 3; i++)
+            {
+                var at = ((RectTransform)sh.Cards[i].transform).anchoredPosition;
+                Assert.AreEqual(SafehouseScreen.CardXFor(i, 3), at.x, 1e-3f); Assert.AreEqual(SafehouseScreen.CardRowY, at.y, 1e-3f);
+            }
+            Assert.AreEqual(0f, SafehouseScreen.CardXFor(1, 3), 1e-3f, "three: the middle one on the centre line");
+            Assert.AreEqual(-SafehouseScreen.CardXFor(1, 2), SafehouseScreen.CardXFor(0, 2), 1e-3f, "two straddle it");
+            Assert.AreEqual(SafehouseScreen.CardW + SafehouseScreen.CardGap, SafehouseScreen.CardXFor(1, 3) - SafehouseScreen.CardXFor(0, 3), 1e-3f);
+        }
+
+        // kr0 report 77e888aa: a closed card says its first two lines (name and price, one line of effect); the rest opens on hover
+        [Test]
+        public void ACardsBrief_IsItsFirstTwoLines()
+        {
+            Assert.AreEqual("A\nB", SafehouseScreen.Brief("A\nB\nC\nD"));
+            Assert.AreEqual("A\nB", SafehouseScreen.Brief("A\nB"));
+            Assert.AreEqual("A", SafehouseScreen.Brief("A"));
+            Assert.AreEqual("", SafehouseScreen.Brief(null));
+        }
+
+        // kr0 report 77e888aa: the op and the step are a small corner tag, with the armour under it (the armour bar is gone)
+        [Test]
+        public void TheCornerTag_NamesTheOpTheStepAndTheArmour()
+        {
+            Assert.AreEqual("OP 1 · UNDERCITY · STEP 2 OF 3\nARMOUR 40 / 100", SafehouseScreen.CornerTag(1, "Undercity", 1, 3, 40, 100));
+        }
+
+        // kr0 report 77e888aa, GDD-D153 (5): the Repair card says its price (FREE at a Chapel, the stall's scrap at the Bazaar, FULL when nothing to mend)
+        // and the armour in its brief; how it mends (or that a short bank pays for part) is its hover detail
+        [Test]
+        public void TheRepairCard_SaysItsPriceAndTheArmour_AndHowItMendsOnHover()
+        {
+            string chapel = StopText.RepairCard(40, 100, 60, 0, false, 2, false);
+            StringAssert.Contains("FREE", SafehouseScreen.Head(chapel)); StringAssert.Contains("Armour 40 / 100", SafehouseScreen.Brief(chapel));
+            StringAssert.Contains("free", chapel.Substring(SafehouseScreen.Brief(chapel).Length));
+            string stall = StopText.RepairCard(40, 100, 60, 30, true, 2, false);
+            StringAssert.Contains("30 scrap", SafehouseScreen.Head(stall)); StringAssert.Contains("2 armour a scrap", stall);
+            StringAssert.Contains("pays for part", StopText.RepairCard(40, 100, 60, 30, true, 2, true));
+            StringAssert.Contains("FULL", SafehouseScreen.Head(StopText.RepairCard(100, 100, 0, 0, true, 2, false)));
         }
 
         // GDD-D233 (4): a card that holds a deal or a weapon shows no vow face (the face is a vow's only)

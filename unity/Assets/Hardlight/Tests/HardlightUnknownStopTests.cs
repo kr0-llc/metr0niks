@@ -98,7 +98,8 @@ namespace Hardlight.Tests
             var c = AtFirstStop(); var g = Game(c);
             var sh = SafehouseScreen.Create(g); sh.Show(true);
             Assert.AreEqual("CHAPEL", sh.Title.text);
-            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf, "the Chapel offers its vows"); Assert.IsTrue(sh.Repair.gameObject.activeSelf);
+            Assert.IsTrue(sh.Cards[0].gameObject.activeSelf, "the Chapel offers its vows"); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "77e888aa: the vow comes first");
+            Assert.IsNull(sh.DoWalkOn()); Assert.IsTrue(sh.Repair.gameObject.activeSelf, "then the Repair card");
         }
 
         [Test] public void TheStopScreen_OnADrawnDefector_TitlesIt_ShowsThreeCards_AndNoRepair()
@@ -112,7 +113,7 @@ namespace Hardlight.Tests
             StringAssert.Contains(StopText.ExpungeName, sh.Cards[0].GetComponentInChildren<UnityEngine.UI.Text>().text);
             StringAssert.Contains(StopText.PlansName, sh.Cards[1].GetComponentInChildren<UnityEngine.UI.Text>().text);
             StringAssert.Contains(StopText.PlansName, sh.Cards[2].GetComponentInChildren<UnityEngine.UI.Text>().text);
-            Assert.IsTrue(sh.WalkOn.gameObject.activeSelf); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "the Defector never repairs");
+            Assert.IsFalse(sh.WalkOn.gameObject.activeSelf, "77e888aa: CONTINUE walks on, no second link"); Assert.IsFalse(sh.Repair.gameObject.activeSelf, "the Defector never repairs");
             Assert.IsTrue(sh.Continue.interactable, "a deal never holds Continue back: leaving walks on");
         }
 
@@ -138,7 +139,7 @@ namespace Hardlight.Tests
             Assert.AreEqual(-1, sh.PendingDeal);
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(1, sh.PendingDeal);
             Assert.AreEqual(500, c.Save.Bank, "nothing paid yet"); Assert.AreEqual(0, c.Progress.Exposed); Assert.AreEqual(0, c.Progress.Crack); Assert.IsTrue(c.DefectorOpen);
-            StringAssert.Contains($"PAY {price} SCRAP", sh.Prompt.text); StringAssert.Contains("again", sh.Prompt.text); StringAssert.Contains("Esc", sh.Prompt.text);
+            StringAssert.Contains($"PAY {price} SCRAP", sh.Prompt.text); StringAssert.Contains("again", sh.Prompt.text); StringAssert.DoesNotContain("Esc", sh.Prompt.text, "77e888aa: no key names in the words");
             Assert.IsNull(sh.DoTake(1)); Assert.AreEqual(-1, sh.PendingDeal);
             Assert.AreEqual(500 - price, c.Save.Bank); Assert.AreEqual(1 << unit, c.Progress.Exposed); Assert.AreEqual(Stops.PlansCrack, c.Progress.Crack);
             StringAssert.Contains("ALERT LEVEL 2", sh.VowsLine.text, "after the buy the line says what it cost");
