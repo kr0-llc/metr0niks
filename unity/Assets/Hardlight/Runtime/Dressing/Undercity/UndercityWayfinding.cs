@@ -97,10 +97,10 @@ namespace Hardlight.Runtime.Dressing
         /// The arrow of a plate (L, R or U as the viewer reads it) in a w by h field centred at centre: a shaft and a head, flat, as lit as the words.
         static void ArrowGlyph(Acc b, string arrow, Vector3 centre, Vector3 right, Vector3 up, Vector3 n, float w, float h, Color col)
         {
-            // drawn as an arrow to the right in a box of 2 by 1 units (shaft x -1..0.1, head to x 1), mirrored for L, turned a quarter for U
-            bool vert = arrow == "U"; float k = vert ? Mathf.Min(h * 0.5f, w) : Mathf.Min(w * 0.5f, h);
-            float sx = arrow == "L" ? -1f : 1f;
-            Vector3 P(float x, float y) { if (vert) { float t = x; x = -y; y = t; } else x *= sx; return centre + right * (x * k) + up * (y * k); }   // (x, y) -> (-y, x) turns right to up
+            // drawn as an arrow to the right in a box of 2 by 1 units (shaft x -1..0.1, head to x 1), turned to the arrow's angle: R 0, UR 45, U 90, UL 135, L 180, DL 225, DR 315 degrees
+            float deg = arrow == "U" ? 90f : arrow == "UR" ? 45f : arrow == "UL" ? 135f : arrow == "L" ? 180f : arrow == "DL" ? 225f : arrow == "DR" ? 315f : 0f, ca = Mathf.Cos(deg * Mathf.Deg2Rad), sa = Mathf.Sin(deg * Mathf.Deg2Rad);
+            bool horizontal = arrow == "L" || arrow == "R"; float k = horizontal ? Mathf.Min(w * 0.5f, h) : Mathf.Min(h * 0.5f, w);
+            Vector3 P(float x, float y) => centre + right * ((x * ca - y * sa) * k) + up * ((x * sa + y * ca) * k);
             const float sh = 0.17f;
             Tri2(b, P(-1f, -sh), P(0.1f, -sh), P(0.1f, sh), n, col); Tri2(b, P(-1f, -sh), P(0.1f, sh), P(-1f, sh), n, col);   // the shaft
             Tri2(b, P(0.1f, -0.5f), P(1f, 0f), P(0.1f, 0.5f), n, col);                                                        // the head

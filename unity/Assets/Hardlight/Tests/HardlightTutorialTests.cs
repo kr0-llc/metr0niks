@@ -259,6 +259,7 @@ namespace Hardlight.Tests
             var w = Walker(r); w.Hp = w.MaxHp = 100000f;
             float before = r.hitEnemy(w, 400f, 0, HitKind.Light, Grade.None);
             r.hitEnemy(w, r.Move.PileDmg, 0, HitKind.Heavy, Grade.Good);
+            w.Stag = 0f;   // GDD-D264: a Good heavy now stuns, and a stunned walker takes the stagger bonus; this test reads the tutorial's light multiplier alone
             float after = r.hitEnemy(w, 400f, 0, HitKind.Light, Grade.None);
             Assert.AreEqual(after * TutTune.LightMul, before, 1f);
         }

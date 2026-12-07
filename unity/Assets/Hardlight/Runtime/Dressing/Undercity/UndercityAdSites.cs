@@ -6,7 +6,7 @@ using Hardlight.Gen.Maps;
 namespace Hardlight.Runtime.Dressing
 {
     /// <summary>The ASSET-117 mount families an `ext.ads` site names, plus the wayfinding `sign` (Undercity ads takeover, slice 2, sub-slice 7a).</summary>
-    public enum AdMount : byte { WallV, WallW, WallU, WallS, RoofW, RoofU, MastV, MastS, CornerV, CornerW, Sign }
+    public enum AdMount : byte { WallV, WallW, WallU, WallS, RoofW, RoofU, MastV, MastS, CornerV, CornerW, Sign, WallT, WallP, Neon, Blade, BladeN }
 
     /// <summary>One authored ad or sign site, read from `ext.ads` of undercity.json (never read by the sim). Metres, voxel axes: x east, y up, z south.
     /// Wall and sign: (X, Z) is the screen's centre along the wall and the wall's plane, Y its bottom, Dir the wall's outward normal (0 +x, 1 -x, 2 +z, 3 -z).
@@ -15,6 +15,9 @@ namespace Hardlight.Runtime.Dressing
     public struct AdSite
     {
         public string Id; public AdMount Mount; public int X, Y, Z, Dir; public string Street, Fac, Word, Bld, Place, Arrow;
+        /// 3b-2: a group (a blade stack, a facade cluster or a mast pole) expands to ordinary boxes that share Group; Gi is the box's index in it (0 the first, the lowest),
+        /// Lift the metres a pole's board stands above a mast's usual 6 m, Dp how far a board stands proud of its wall in decimetres (a cluster's depth, 0 to 15).
+        public string Group; public int Gi, Lift, Dp;
         public override string ToString() => Id + " " + Mount + " (" + X + "," + Y + "," + Z + ") dir " + Dir + " " + Street;
     }
 
@@ -37,7 +40,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 case AdMount.WallV: return 4f; case AdMount.WallW: return 8f; case AdMount.WallU: return 12f; case AdMount.WallS: return 5f;
                 case AdMount.RoofW: return 10f; case AdMount.RoofU: return 16f; case AdMount.MastV: return 3f; case AdMount.MastS: return 4f;
-                case AdMount.CornerV: return 3f; case AdMount.CornerW: return 6f; default: return SignW;
+                case AdMount.CornerV: return 3f; case AdMount.CornerW: return 6f; case AdMount.WallT: return 8f; case AdMount.WallP: return 3f; case AdMount.Neon: return 4f; case AdMount.Blade: return 3f; case AdMount.BladeN: return 1.5f; default: return SignW;
             }
         }
         public static float H(AdMount m)
@@ -46,19 +49,30 @@ namespace Hardlight.Runtime.Dressing
             {
                 case AdMount.WallV: return 8f; case AdMount.WallW: return 4f; case AdMount.WallU: return 3f; case AdMount.WallS: return 5f;
                 case AdMount.RoofW: return 5f; case AdMount.RoofU: return 4f; case AdMount.MastV: return 6f; case AdMount.MastS: return 4f;
-                case AdMount.CornerV: return 6f; case AdMount.CornerW: return 3f; default: return SignH;
+                case AdMount.CornerV: return 6f; case AdMount.CornerW: return 3f; case AdMount.WallT: return 16f; case AdMount.WallP: return 3f; case AdMount.Neon: return 1.5f; case AdMount.Blade: return 8f; case AdMount.BladeN: return 4f; default: return SignH;
             }
         }
         /// A wayfinding plate on a 2 m pillar shaft: 1.8 by 2.6 m (English over Chinese).
         public const float SignW = 1.8f, SignH = 3.2f;
         /// A large site is one of the big wall and roof boards (the 60 m rule counts these): the quad is 24 square metres or more. Masts, corner wraps and signs are small.
-        public static bool IsLarge(AdMount m) => m <= AdMount.RoofU && W(m) * H(m) >= 24f;
-        public static bool IsWall(AdMount m) => m <= AdMount.WallS;
+        public static bool IsLarge(AdMount m) => (m <= AdMount.RoofU || m == AdMount.WallT) && W(m) * H(m) >= 24f;
+        public static bool IsWall(AdMount m) => m <= AdMount.WallS || m == AdMount.WallT || m == AdMount.WallP || m == AdMount.Neon;
+        /// 3b-2: a tower board (wall_t, 8 by 16 m: a group's anchor), a poster (wall_p, 3 by 3 m: the small pieces of a cluster) and the shopfront neon band (neon, 4 by 1.5 m: flush, glow only, 3 to 7 m up).
+        public static bool IsNeon(AdMount m) => m == AdMount.Neon || m == AdMount.BladeN;
+        /// 3b-2 visibility pass: a blade stands perpendicular to its facade, W() metres out over the pavement, facing along the street with a picture on both sides (blade) or glow bars on both (blade_n).
+        /// Its site is the point on the wall (X, Z) and the wall's outward Dir; its footprint on the wall is one cell. A blade that reaches over a lane stands 11 m up, one whose whole reach is over the kerb strip 8 m.
+        public static bool IsBlade(AdMount m) => m == AdMount.Blade || m == AdMount.BladeN;
+        public const float BladeThick = 0.6f;
+        /// How many screens a site draws with the kit: a corner wrap two wings, a blade two faces, a mast two sides (front and back), any other one.
+        public static int Faces(AdMount m) => IsCorner(m) || IsBlade(m) || IsMast(m) ? 2 : 1;
+        /// A site's width along its wall: a blade's footprint is one cell (its W is the reach out over the street).
+        public static float AlongW(AdMount m) => IsBlade(m) ? 1f : W(m);
+        public static bool IsSmall(AdMount m) => W(m) * H(m) < 16f;
         public static bool IsRoof(AdMount m) => m == AdMount.RoofW || m == AdMount.RoofU;
         public static bool IsMast(AdMount m) => m == AdMount.MastV || m == AdMount.MastS;
         public static bool IsCorner(AdMount m) => m == AdMount.CornerV || m == AdMount.CornerW;
 
-        public static readonly string[] MountNames = { "wall_v", "wall_w", "wall_u", "wall_s", "roof_w", "roof_u", "mast_v", "mast_s", "corner_v", "corner_w", "sign" };
+        public static readonly string[] MountNames = { "wall_v", "wall_w", "wall_u", "wall_s", "roof_w", "roof_u", "mast_v", "mast_s", "corner_v", "corner_w", "sign", "wall_t", "wall_p", "neon", "blade", "blade_n" };
         public static bool TryMount(string s, out AdMount m)
         {
             for (int i = 0; i < MountNames.Length; i++) if (MountNames[i] == s) { m = (AdMount)i; return true; }
@@ -69,7 +83,7 @@ namespace Hardlight.Runtime.Dressing
         // ---- the rules (visual plan section 3 and the ASSET-117 anchor rules)
         public const int LaneHalfSlum = 8;             // the 16 m fight lane of a 20 m street
         public const float WallFill = 0.7f;            // a board is at most 70 percent of its wall run
-        public const int BottomLo = 8, BottomHi = 14;  // a wall board's bottom edge over the street: above the shopfront band
+        public const int BottomLo = 8, BottomHi = 14, NeonLo = 3, NeonHi = 7, LaneClear = 11;  // a wall board's bottom edge over the street: above the shopfront band
         public const int EdgeMargin = 1;               // whole cells of wall kept free past each end of the board (the spec's 1.5 m, to whole cells)
         public const float TopKeep = 1.5f;             // metres of wall kept above the board
         public const int MastBodyAir = 13;             // a mast's box of air: 5 cells along, 3 deep, this tall
@@ -79,6 +93,8 @@ namespace Hardlight.Runtime.Dressing
         public const float FaceFactionGap = 40f;   // two different factions on one wall face stand 40 m or more apart (slice 3a)
         public const float FaceGap = 40f;              // no two sites with opposite normals within 40 m across a street
         public const float ServedGap = 120f;           // every arterial has a site at least every 120 m
+        public const float StandOff = 0.6f;            // a wall board's face off its wall: Proud * 0.5 + 0.05 + KitStand
+        public const float KitStand = 0.3f;            // a kit frame stands this much farther off its wall (UndercityAdScreens.KitStand): in the keep-out boxes
         public const float SignGap = 48f;              // a wayfinding sign at least every 48 m under the deck
         public const float RelayRing = 8f, VaultRing = 12f;   // a relay's (its 7 m splice reach and a metre) and a vault's clear radius (the plan: no site inside a relay ring or on a vault spot)
 
@@ -113,15 +129,23 @@ namespace Hardlight.Runtime.Dressing
             foreach (var it in items)
             {
                 string ms = it.Str("mount"); if (!TryMount(ms, out var m)) throw new FormatException("ext.ads: unknown mount '" + ms + "'");
-                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null), Bld = it.Str("bld", null), Place = it.Str("place", null), Arrow = it.Str("arrow", null) };
+                var s = new AdSite { Id = it.Str("id"), Mount = m, X = it.Int("x"), Y = it.Int("y"), Z = it.Int("z"), Dir = it.Int("dir"), Street = it.Str("street"), Fac = it.Str("fac"), Word = it.Str("word", null), Bld = it.Str("bld", null), Place = it.Str("place", null), Arrow = it.Str("arrow", null), Group = it.Str("group", null), Gi = it.Int("gi", 0), Lift = it.Int("lift", 0), Dp = it.Int("dp", 0) };
                 if (!ids.Add(s.Id)) throw new FormatException("ext.ads: duplicate id " + s.Id);
                 if (s.Fac != "state" && s.Fac != "corp") throw new FormatException("ext.ads " + s.Id + ": fac is state or corp");
                 if (IsCorner(m) ? (s.Dir < 4 || s.Dir > 7) : (s.Dir < 0 || s.Dir > 3)) throw new FormatException("ext.ads " + s.Id + ": dir " + s.Dir + " does not fit the mount");
                 if (m == AdMount.Sign && string.IsNullOrEmpty(s.Word)) throw new FormatException("ext.ads " + s.Id + ": a sign names its word");
-                if (m == AdMount.Sign && (string.IsNullOrEmpty(s.Place) || s.Arrow != "L" && s.Arrow != "R" && s.Arrow != "U")) throw new FormatException("ext.ads " + s.Id + ": a sign names its place and an arrow L, R or U");
+                if (m == AdMount.Sign && (string.IsNullOrEmpty(s.Place) || s.Arrow != "L" && s.Arrow != "R" && s.Arrow != "U" && s.Arrow != "UL" && s.Arrow != "UR" && s.Arrow != "DL" && s.Arrow != "DR")) throw new FormatException("ext.ads " + s.Id + ": a sign names its place and an arrow L, R, U, UL, UR, DL or DR");
                 list.Add(s);
             }
             return list;
+        }
+
+        /// The sites of each group, in file order (the first, Gi 0, is the lowest). A site with no group is not in the table.
+        public static Dictionary<string, List<AdSite>> Groups(List<AdSite> all)
+        {
+            var r = new Dictionary<string, List<AdSite>>();
+            foreach (var s in all) if (!string.IsNullOrEmpty(s.Group)) { if (!r.TryGetValue(s.Group, out var l)) r[s.Group] = l = new List<AdSite>(); l.Add(s); }
+            return r;
         }
 
         public static List<AdSite> Signs(List<AdSite> all) { var r = new List<AdSite>(); foreach (var s in all) if (s.Mount == AdMount.Sign) r.Add(s); return r; }
@@ -193,6 +217,15 @@ namespace Hardlight.Runtime.Dressing
             return null;
         }
 
+        /// The unbroken wall run (m) a wall site stands on, at its own rows (0 for any other mount or a site not on a wall).
+        public static int WallRun(VoxelGrid g, in AdSite s)
+        {
+            if (!IsWall(s.Mount) && !IsBlade(s.Mount)) return 0;
+            bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
+            Cells(c, AlongW(s.Mount), out int a0, out int a1);
+            return RunAt(g, s.Dir, plane, (a0 + a1) / 2, s.Y, s.Y + (int)Math.Ceiling(H(s.Mount) - 1e-3f));
+        }
+
         /// The floor top (m) in front of a board: the rows of solid from the grid's row 0 up in the column just out of the wall at the board's middle (a street is 1, the podium 21).
         /// A mast stands on its own footing (its Y). Board heights are counted from this, never from row 0.
         public static int FloorOf(VoxelGrid g, in AdSite s)
@@ -229,8 +262,20 @@ namespace Hardlight.Runtime.Dressing
             {
                 bool sign = s.Mount == AdMount.Sign;
                 bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z;
-                if (!sign) { int over = s.Y - FloorOf(g, s); if (over < BottomLo || over > BottomHi) return "bottom " + over + " m over the floor in front is outside 8 to 14"; }
+                if (s.Mount == AdMount.Neon) { int over = s.Y - FloorOf(g, s); if (over < NeonLo || over > NeonHi) return "a shopfront neon starts " + over + " m over the floor, outside 3 to 7"; }
+                else if (!sign && s.Gi == 0) { int over = s.Y - FloorOf(g, s); if (over < BottomLo || over > BottomHi) return "bottom " + over + " m over the floor in front is outside 8 to 14"; }
                 return WallBoard(g, s.Dir, plane, c, w, s.Y, h, sign, out _, out _);
+            }
+            if (IsBlade(s.Mount))
+            {
+                bool alongZ = DX[s.Dir] != 0; float c = alongZ ? s.Z : s.X; int plane = alongZ ? s.X : s.Z; int over = s.Y - FloorOf(g, s);
+                if (s.Gi == 0 && (over < BottomLo || over > BottomHi)) return "blade bottom " + over + " m over the floor in front is outside 8 to 14";
+                if (TryStreet(s.Street, out var st))
+                {
+                    float off = Math.Abs(plane - st.Axis);
+                    if (off - W(s.Mount) < st.LaneHalf - 1e-3f && over < LaneClear) return "a blade reaching over the lane hangs " + over + " m up (11 m or more)";
+                }
+                return WallBoard(g, s.Dir, plane, c, 1f, s.Y, H(s.Mount), false, out _, out _);
             }
             if (IsCorner(s.Mount))
             {
@@ -267,7 +312,7 @@ namespace Hardlight.Runtime.Dressing
                     {
                         int x = s.X + (nx != 0 ? dp * nx : al), z = s.Z + (nz != 0 ? dp * nz : al);
                         if (!Solid(g, x, s.Y - 1, z)) return "no floor under the mast's box";
-                        for (int y = s.Y; y < s.Y + MastBodyAir; y++) if (Solid(g, x, y, z)) return "the mast's box of air is blocked at " + x + "," + y + "," + z;
+                        for (int y = s.Y; y < s.Y + MastBodyAir + s.Lift; y++) if (Solid(g, x, y, z)) return "the mast's box of air is blocked at " + x + "," + y + "," + z;
                     }
                 return null;
             }
@@ -284,14 +329,15 @@ namespace Hardlight.Runtime.Dressing
             {
                 float w = W(s.Mount), h = H(s.Mount);
                 if (s.Mount == AdMount.Sign) continue;
-                if (IsWall(s.Mount)) list.Add(WallBox(s.Dir, s.X, s.Z, w, s.Y, h, Frame, Pad));
+                if (IsBlade(s.Mount)) list.Add(WallBox(s.Dir, s.X, s.Z, 1f, s.Y, H(s.Mount), W(s.Mount) + 1.2f, 1.5f));
+                else if (IsWall(s.Mount)) list.Add(WallBox(s.Dir, s.X, s.Z, w, s.Y, h, s.Mount == AdMount.Neon ? 0.5f : Frame + KitStand + s.Dp * 0.1f, s.Mount == AdMount.Neon ? 0.5f : Pad));
                 else if (IsCorner(s.Mount))
                 {
                     int sx = (s.Dir == 4 || s.Dir == 5) ? 1 : -1, sz = (s.Dir == 4 || s.Dir == 6) ? 1 : -1;
                     list.Add(WallBox(sz > 0 ? 2 : 3, s.X - sx * w * 0.5f, s.Z, w, s.Y, h, Frame, Pad));   // wing A: normal along z, running back along x
                     list.Add(WallBox(sx > 0 ? 0 : 1, s.X, s.Z - sz * w * 0.5f, w, s.Y, h, Frame, Pad));   // wing B: normal along x, running back along z
                 }
-                else if (IsMast(s.Mount)) list.Add(new[] { s.X + 0.5f - 2.5f, (float)s.Y, s.Z + 0.5f - 2.5f, s.X + 0.5f + 2.5f, s.Y + MastBodyAir, s.Z + 0.5f + 2.5f });
+                else if (IsMast(s.Mount)) list.Add(new[] { s.X + 0.5f - 2.5f, (float)s.Y, s.Z + 0.5f - 2.5f, s.X + 0.5f + 2.5f, s.Y + MastBodyAir + s.Lift, s.Z + 0.5f + 2.5f });
             }
             return list;
         }

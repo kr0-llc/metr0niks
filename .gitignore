@@ -44,3 +44,7 @@ landing/.firebase/
 # Industrial Zone pack (Big Medium Small, kr0's Gumroad purchase): Foundry v2 in SailOut; never in git (license, size)
 unity/Assets/_IndustrialZone
 unity/Assets/_IndustrialZone.meta
+
+# Neon ads frame kit baked from the Neon Ads pack (pack-derived: never in git); Hardlight > Build > Bake Neon Ad Kit after npm run packs:link
+unity/Assets/Hardlight/Resources/NeonAds
+unity/Assets/Hardlight/Resources/NeonAds.meta

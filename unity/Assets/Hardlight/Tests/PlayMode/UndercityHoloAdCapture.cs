@@ -47,6 +47,7 @@ namespace Hardlight.Tests
             yield return null; yield return null;
             var run = Object.FindFirstObjectByType<HlRunner>(); var game = HlGame.Instance;
             game.NewCampaign(); game.ShowGarage(); game.DropIn(); yield return null;
+            { run.Spec = Hardlight.Sim.RaidSpec.Uplink(1); run.Restart(game.Campaign.ToLoadout(), 1, Metr0niks.Core.LevelPlan.For(4242, 1), 4242); yield return null; }   // a new campaign opens on First Light's walled slum: the full Undercity needs an Uplink raid (as UndercityCritiqueCapture)
             run.Raid.WavesOn = false; run.Raid.Enemies.Clear(); run.Raid.Queue.Clear(); run.Paused = true; run.CameraFree = true; Time.timeScale = 0f;
             for (int i = 0; i < 20; i++) yield return null;
             var cam = run.Cam; var rt = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 };
@@ -74,19 +75,21 @@ namespace Hardlight.Tests
                 for (int i = 0; i < 30; i++) yield return null;
             }
 
-            foreach (bool on in new[] { false, true })
+            bool full = System.Environment.GetEnvironmentVariable("UCHA_ONLY64") != "1";   // 3b-2: UCHA_ONLY64=1 shoots only the screen past index 64 (the takeover's reach)
+            foreach (bool on in full ? new[] { false, true } : new[] { true })
             {
+                if (!full) { yield return Set(true); break; }
                 yield return Set(on);
                 foreach (var v in Views) yield return Shot(on ? "after" : "before", v.Name, v.Mech, v.Cam, v.Yaw);
             }
             // after only: a frame at each street projector (the mech 30 m short of it, facing it) and each route mast (28 m in front of its face)
-            foreach (var h in UndercityLandmark.PlanHolos(d))
+            foreach (var h in full ? UndercityLandmark.PlanHolos(d) : new List<UndercityLandmark.Holo>())
             {
                 var m = h.Foot - Vector3.right * 30f; var c = m - Vector3.right * 23.29f + Vector3.up * 23.54f;
                 Debug.Log($"UCHA holo {h.Name} at {h.Foot}");
                 yield return Shot("after", "h-" + h.Name.Replace(' ', '-'), m, c, 90f);
             }
-            foreach (var s in UndercityLandmark.PlanScreens(d))
+            foreach (var s in full ? UndercityLandmark.PlanScreens(d) : new List<UndercityLandmark.Screen>())
             {
                 Debug.Log($"UCHA screen look {s.Look} route {s.Route} market {s.Market} mast {s.Mast} pos {s.Pos} n {s.N} {s.W}x{s.H} cant {s.Cant}");
                 if (!s.Route) continue;
@@ -108,12 +111,36 @@ namespace Hardlight.Tests
                     yield return Shot("takeover-" + name, "s" + s.Look, mm, cc, Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg, 4f);
                 }
             }
-            foreach (var view in new[] { "04", "09", "05" })
+            foreach (var view in full ? new[] { "04", "09", "05" } : new string[0])
             {
                 yield return Take("splice-flash", 0.55f, view); yield return Take("front-1p5s", 5f + 1.5f, view); yield return Take("front-3s", 5f + 3f, view);
                 yield return Take("hold-15s", 5f + 15f, view); yield return Take("hold-45s", 5f + 45f, view); yield return Take("taken", 100f, view);
             }
+            // 3b-2: the takeover reaches a screen past index 64 (KrewTakeover.MaxScreens 256): the first non-mast screen with a look of 66 or more, straight on, before the front, as the front passes and taken
+            {
+                UndercityLandmark.Screen? past = null; float best = 1e9f; var ex = raid.Level.Extract;
+                foreach (var s in UndercityLandmark.PlanScreens(d))   // the front leaves the terminal at 60 m/s: a screen about 150 m out flips 2.5 s in, so the frames catch the pink mid-spread
+                {
+                    if (s.Look < 66 || s.Mast || s.Neon) continue;
+                    UndercityLandmark.Basis(s, out _, out _, out _, out var cc); float dd = Mathf.Abs(Vector2.Distance(new Vector2(cc.x, cc.z), new Vector2(ex[0], ex[2])) - 150f);
+                    if (dd < best) { best = dd; past = s; }
+                }
+                Assert.IsTrue(past.HasValue, "a screen past index 64"); var ps = past.Value;
+                UndercityLandmark.Basis(ps, out _, out _, out _, out var pctr); float dist = Vector2.Distance(new Vector2(pctr.x, pctr.z), new Vector2(ex[0], ex[2])), arr = Mathf.Min(dist / KrewTakeover.FrontSpeed, KrewTakeover.FrontCap);
+                Debug.Log($"UCHA past64 look {ps.Look} of {UndercityLandmark.PlanScreens(d).Count} pos {ps.Pos} n {ps.N} {ps.W}x{ps.H} {dist:0} m from the terminal, front arrives {arr:0.00} s after the activation");
+                var pf = -ps.N; var pm = new Vector3(ps.Pos.x, 1f, ps.Pos.z) + ps.N * 30f; var pc = new Vector3(ps.Pos.x, ps.Pos.y, ps.Pos.z) + ps.N * 24f; float pyaw = Mathf.Atan2(pf.x, pf.z) * Mathf.Rad2Deg;
+                raid.ActivatedAt = -1; raid.Tick = t0; raid.Phase = Hardlight.Sim.ExtractPhase.Waves; for (int i = 0; i < 4; i++) yield return null;
+                yield return Shot("takeover-past64", "s" + ps.Look + "-0-before", pm, pc, pyaw, 4f);
+                raid.ActivatedAt = t0 + 5 * 60; raid.Phase = Hardlight.Sim.ExtractPhase.Boss;
+                foreach (var st in new[] { ("1-front-1s-ahead", arr - 1f), ("2-front-0p2s-in", arr + 0.2f), ("3-front-1p5s-after", arr + 1.5f), ("4-hold", 15f), ("5-taken", 100f - 5f) })
+                {
+                    float secs = 5f + Mathf.Max(0f, st.Item2); raid.Tick = t0 + Mathf.RoundToInt(secs * 60f); raid.Phase = st.Item1.StartsWith("5") ? Hardlight.Sim.ExtractPhase.Choose : Hardlight.Sim.ExtractPhase.Boss; raid.Charge = Mathf.Clamp01((secs - 5f) / 90f);
+                    for (int i = 0; i < 4; i++) yield return null;
+                    yield return Shot("takeover-past64", "s" + ps.Look + "-" + st.Item1, pm, pc, pyaw, 4f);
+                }
+            }
             raid.ActivatedAt = -1; raid.Phase = Hardlight.Sim.ExtractPhase.Waves; raid.Tick = t0;
+            if (!full) { rt.Release(); Time.timeScale = 1f; HlGame.SaveDirOverride = null; yield break; }
             // day: the lit boards and the screens by day
             LookProfile.SetNight(NightMode.Off); for (int i = 0; i < 30; i++) yield return null;
             foreach (var v in Views) if (v.Name.StartsWith("04") || v.Name.StartsWith("09") || v.Name.StartsWith("07b")) yield return Shot("after-day", v.Name, v.Mech, v.Cam, v.Yaw);

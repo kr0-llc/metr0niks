@@ -60,3 +60,4 @@ unity/Assets/Hardlight/Tests/HardlightFirstLightEdgeTests.cs  # does not build o
 unity/Assets/Hardlight/Tests/HardlightVisionPlaceTests.cs  # does not build outside Unity (2026-12-06)
 unity/Assets/Hardlight/Runtime/Feel/Tests/HardlightOverheatFeelTests.cs  # does not build outside Unity (2026-12-07)
 unity/Assets/Hardlight/Tests/HardlightLookProfilesTests.cs  # does not build outside Unity (2026-12-07)
+unity/Assets/Hardlight/Tests/HardlightTraceMarkTests.cs  # does not build outside Unity (2026-12-07)

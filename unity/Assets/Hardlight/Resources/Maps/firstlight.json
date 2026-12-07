@@ -403,16 +403,34 @@
   "ads": [
    { "id": "z87-3w", "mount": "wall_s", "x": 172, "y": 9, "z": 20, "dir": 3, "street": "z87", "bld": "slum", "fac": "corp" },
    { "id": "z195-1w", "mount": "wall_v", "x": 22, "y": 15, "z": 101, "dir": 2, "street": "z195", "bld": "slum", "fac": "corp" },
-   { "id": "z195-2w", "mount": "wall_v", "x": 102, "y": 9, "z": 101, "dir": 2, "street": "z195", "bld": "slum", "fac": "corp" },
    { "id": "z195-3w", "mount": "wall_w", "x": 164, "y": 19, "z": 92, "dir": 2, "street": "z195", "bld": "slum", "fac": "corp" },
    { "id": "z195-4w", "mount": "wall_s", "x": 228, "y": 14, "z": 134, "dir": 3, "street": "z195", "bld": "slum", "fac": "corp" },
    { "id": "z195-5w", "mount": "wall_w", "x": 297, "y": 11, "z": 108, "dir": 2, "street": "z195", "bld": "kerb151", "fac": "corp" },
    { "id": "z301-1w", "mount": "wall_w", "x": 45, "y": 19, "z": 211, "dir": 2, "street": "z301", "bld": "slum", "fac": "corp" },
    { "id": "z301-2m", "mount": "mast_v", "x": 102, "y": 1, "z": 210, "dir": 1, "street": "z301", "bld": "mast", "fac": "corp" },
-   { "id": "z301-5w", "mount": "wall_s", "x": 270, "y": 15, "z": 208, "dir": 2, "street": "z301", "bld": "slum", "fac": "corp" },
    { "id": "mkt-1w", "mount": "wall_v", "x": 167, "y": 21, "z": 144, "dir": 3, "street": "market", "bld": "slum", "fac": "corp" },
    { "id": "cut-1w", "mount": "wall_s", "x": 82, "y": 17, "z": 161, "dir": 0, "street": "cut", "bld": "slum", "fac": "corp" },
-   { "id": "cut-2w", "mount": "wall_s", "x": 108, "y": 11, "z": 207, "dir": 1, "street": "cut", "bld": "slum", "fac": "corp" }
+   { "id": "cut-2w", "mount": "wall_s", "x": 108, "y": 11, "z": 207, "dir": 1, "street": "cut", "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-2-218-1", "mount": "blade", "x": 218, "y": 10, "z": 96, "dir": 2, "street": "z195", "group": "g-z195-2-218", "gi": 0, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-2-218-2", "mount": "blade", "x": 218, "y": 19, "z": 96, "dir": 2, "street": "z195", "group": "g-z195-2-218", "gi": 1, "bld": "slum", "fac": "corp" },
+   { "id": "g-z301-2-167-1", "mount": "blade", "x": 167, "y": 10, "z": 191, "dir": 2, "street": "z301", "group": "g-z301-2-167", "gi": 0, "bld": "slum", "fac": "corp" },
+   { "id": "g-z301-2-167-2", "mount": "blade", "x": 167, "y": 19, "z": 191, "dir": 2, "street": "z301", "group": "g-z301-2-167", "gi": 1, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-2-103-1", "mount": "blade", "x": 103, "y": 10, "z": 101, "dir": 2, "street": "z195", "group": "g-z195-2-103", "gi": 0, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-2-103-2", "mount": "blade", "x": 103, "y": 19, "z": 101, "dir": 2, "street": "z195", "group": "g-z195-2-103", "gi": 1, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-3-20-1", "mount": "blade", "x": 20, "y": 10, "z": 141, "dir": 3, "street": "z195", "group": "g-z195-3-20", "gi": 0, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-3-20-2", "mount": "blade", "x": 20, "y": 19, "z": 141, "dir": 3, "street": "z195", "group": "g-z195-3-20", "gi": 1, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-3-20-3", "mount": "blade", "x": 20, "y": 28, "z": 141, "dir": 3, "street": "z195", "group": "g-z195-3-20", "gi": 2, "bld": "slum", "fac": "corp" },
+   { "id": "g-z195-3-20-4", "mount": "blade", "x": 20, "y": 37, "z": 141, "dir": 3, "street": "z195", "group": "g-z195-3-20", "gi": 3, "bld": "slum", "fac": "corp" },
+   { "id": "g-pole-z195-0-185-1", "mount": "mast_v", "x": 185, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-185", "gi": 0, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-185-2", "mount": "mast_s", "x": 185, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-185", "gi": 1, "lift": 7, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-185-3", "mount": "mast_s", "x": 185, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-185", "gi": 2, "lift": 12, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-185-4", "mount": "mast_s", "x": 185, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-185", "gi": 3, "lift": 17, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-185-5", "mount": "mast_s", "x": 185, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-185", "gi": 4, "lift": 22, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-285-1", "mount": "mast_v", "x": 285, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-285", "gi": 0, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-285-2", "mount": "mast_s", "x": 285, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-285", "gi": 1, "lift": 7, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-285-3", "mount": "mast_s", "x": 285, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-285", "gi": 2, "lift": 12, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-285-4", "mount": "mast_s", "x": 285, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-285", "gi": 3, "lift": 17, "bld": "mast", "fac": "corp" },
+   { "id": "g-pole-z195-0-285-5", "mount": "mast_s", "x": 285, "y": 1, "z": 131, "dir": 0, "street": "z195", "group": "g-pole-z195-0-285", "gi": 4, "lift": 22, "bld": "mast", "fac": "corp" }
   ]
  }
 }

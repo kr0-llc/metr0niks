@@ -68,12 +68,13 @@ namespace Hardlight.Tests
             {
                 if (s.Market) market++; else street++;
                 if (s.Mast) { Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(s.Pos.x), 0, Mathf.FloorToInt(s.Pos.z)), "a mast stands on solid ground"); continue; }
-                var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f);
+                if (s.Blade) continue;   // a blade faces along its street: no wall stands directly behind its face
+                var behind = s.Pos - s.N * (UndercityLandmark.Proud * 0.5f + 0.5f + s.Depth);
                 Assert.AreNotEqual(0, g.Get(Mathf.FloorToInt(behind.x), Mathf.FloorToInt(s.Pos.y), Mathf.FloorToInt(behind.z)), "a solid wall behind " + s.Pos);
                 Assert.LessOrEqual(UndercityLandmark.Proud, 0.6f, "never stands out into the 14 m lane");
-                Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");
+                if (!s.Neon) Assert.GreaterOrEqual(s.Pos.y - s.H * 0.5f, 8f, "above the awnings and the stall signs");   // the shopfront neon band is the one low piece (3 to 7 m, flush)
             }
-            Assert.Greater(street, 30, "the streets"); Assert.Greater(market, 0, "the market"); Assert.LessOrEqual(a.Count, 64, "the hide mask is 64 bits");
+            Assert.Greater(street, 30, "the streets"); Assert.Greater(market, 0, "the market"); Assert.LessOrEqual(a.Count, KrewTakeover.MaxScreens, "the takeover's screen cap");
         }
 
         [Test] public void Screens_AreWarm_NoPinkNoMagentaNoCyan_AndMastsKeepOffTheSquareMiddle()
@@ -121,7 +122,7 @@ namespace Hardlight.Tests
             }
         }
 
-        [Test] public void Mount_AddsNoCollider_TwoDraws_AndNothingOffTheUndercity()
+        [Test] public void Mount_AddsNoCollider_ThreeDraws_AndNothingOffTheUndercity()
         {
             var parent = new GameObject("parent");
             try
@@ -130,9 +131,9 @@ namespace Hardlight.Tests
                 Assert.NotNull(root, "the Undercity mounts it");
                 Assert.IsTrue(UndercityLandmark.Enabled, "the landmark light is on for the reflection system"); Assert.Greater(UndercityLandmark.LightPos.y, 60f, "mid-figure, over the podium"); Assert.AreEqual(UndercityLandmark.StateRed, UndercityLandmark.LightColor);
                 Assert.AreEqual(0, root.GetComponentsInChildren<Collider>(true).Length, "no collision");
-                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 3, "the figure, one mesh of street projectors and one mesh of screens");
+                Assert.LessOrEqual(root.GetComponentsInChildren<MeshRenderer>(true).Length, 4, "the figure, one mesh of street projectors, one mesh of screens and (3b-1) one opaque mesh of every screen's steel frame");
                 var mats = new HashSet<Material>(); foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) mats.Add(r.sharedMaterial);
-                Assert.LessOrEqual(mats.Count, 3);
+                Assert.LessOrEqual(mats.Count, 4);
                 Assert.AreEqual(0, UndercityLandmark.PlanScreens(null).Count);
                 UndercityLandmark.On = false;
                 Assert.IsNull(UndercityLandmark.Mount(parent.transform, D), "off leaves nothing"); Assert.IsFalse(UndercityLandmark.Enabled, "and no light");

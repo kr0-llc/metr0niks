@@ -1,0 +1,19 @@
+r2-bldgOn {'board:back-facing': 2, 'board:edge-on': 6, 'board:nopicture': 1, 'board:occluded': 22, 'board:readable': 1, 'neon:edge-on': 2, 'neon:occluded': 4, 'neon:readable': 1, 'neon:tiny': 1}
+    readable ['corner#212 3.0x6.0 18x38px', 'neon#219 4.0x1.5 54x21px']
+    nopicture ['corner#10 6.0x3.0 98x51px']
+    tiny ['neon#220 4.0x1.5 13x17px']
+a10-bldgOn {'board:edge-on': 4, 'board:occluded': 13, 'board:readable': 8}
+    readable ['wall#38 4.0x8.0 92x255px', 'mast#39 4.0x4.0 32x32px', 'wall#78 3.0x3.0 111x117px', 'mast#152 3.0x6.0 19x36px', 'mast#153 4.0x4.0 25x24px', 'mast#154 4.0x4.0 25x24px', 'mast#155 4.0x4.0 26x25px', 'mast#156 4.0x4.0 26x25px']
+a11-bldgOn {'board:back-facing': 1, 'board:edge-on': 1, 'board:occluded': 12, 'board:readable': 4, 'board:tiny': 7, 'neon:edge-on': 2, 'neon:occluded': 6, 'neon:tiny': 1}
+    readable ['wall#54 4.0x8.0 29x140px', 'mast#192 3.0x6.0 18x34px', 'corner#212 3.0x6.0 56x117px', 'corner#213 3.0x6.0 25x112px']
+    tiny ['mast#34 3.0x6.0 12x46px', 'wall#70 3.0x3.0 19x19px', 'wall#71 3.0x3.0 19x19px', 'wall#72 3.0x3.0 19x20px', 'mast#193 4.0x4.0 24x23px', 'mast#194 4.0x4.0 24x23px', 'mast#195 4.0x4.0 25x23px', 'neon#222 4.0x1.5 23x22px']
+r2-bldgOff {'board:back-facing': 13, 'board:edge-on': 13, 'board:nopicture': 4, 'board:readable': 1, 'board:tiny': 1, 'neon:back-facing': 2, 'neon:edge-on': 4, 'neon:readable': 1, 'neon:tiny': 1}
+    readable ['corner#212 3.0x6.0 18x38px', 'neon#219 4.0x1.5 54x21px']
+    nopicture ['corner#10 6.0x3.0 98x51px', 'wall#28 12.0x3.0 200x51px', 'wall#50 12.0x3.0 44x19px', 'wall#51 8.0x4.0 47x24px']
+    tiny ['wall#35 12.0x3.0 24x14px', 'neon#220 4.0x1.5 13x17px']
+a10-bldgOff {'board:back-facing': 5, 'board:edge-on': 4, 'board:occluded': 8, 'board:readable': 8}
+    readable ['wall#38 4.0x8.0 92x255px', 'mast#39 4.0x4.0 32x32px', 'wall#78 3.0x3.0 111x117px', 'mast#152 3.0x6.0 19x36px', 'mast#153 4.0x4.0 25x24px', 'mast#154 4.0x4.0 25x24px', 'mast#155 4.0x4.0 26x25px', 'mast#156 4.0x4.0 26x25px']
+a11-bldgOff {'board:back-facing': 1, 'board:edge-on': 2, 'board:nopicture': 1, 'board:occluded': 6, 'board:readable': 8, 'board:tiny': 7, 'neon:back-facing': 3, 'neon:edge-on': 2, 'neon:occluded': 3, 'neon:tiny': 1}
+    readable ['wall#54 4.0x8.0 29x140px', 'mast#192 3.0x6.0 18x34px', 'mast#207 3.0x6.0 17x46px', 'mast#208 4.0x4.0 23x32px', 'mast#209 4.0x4.0 24x33px', 'mast#210 4.0x4.0 25x34px', 'corner#212 3.0x6.0 56x117px', 'corner#213 3.0x6.0 25x112px']
+    nopicture ['wall#35 12.0x3.0 99x29px']
+    tiny ['mast#34 3.0x6.0 12x46px', 'wall#70 3.0x3.0 19x19px', 'wall#71 3.0x3.0 19x19px', 'wall#72 3.0x3.0 19x20px', 'mast#193 4.0x4.0 24x23px', 'mast#194 4.0x4.0 24x23px', 'mast#195 4.0x4.0 25x23px', 'neon#222 4.0x1.5 23x22px']

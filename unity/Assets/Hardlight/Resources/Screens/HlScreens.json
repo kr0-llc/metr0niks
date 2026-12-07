@@ -422,7 +422,7 @@
    "glow": "#ff4f9a",
    "en": "CHEW SOMETHING THAT GREW",
    "zh": "嚼點長出來的東西",
-   "draft": true
+   "draft": false
   },
   {
    "id": "v-krew-place",
@@ -437,7 +437,7 @@
    "glow": "#ff4f9a",
    "en": "SET ONE MORE PLACE",
    "zh": "多擺一副碗筷",
-   "draft": true
+   "draft": false
   },
   {
    "id": "w-krew-slurp",
@@ -452,7 +452,7 @@
    "glow": "#ff4f9a",
    "en": "SLURP LOUD. STAY FREE.",
    "zh": "大聲吸麵，保持自由",
-   "draft": true
+   "draft": false
   },
   {
    "id": "w-krew-carrot",
@@ -467,7 +467,7 @@
    "glow": "#ff4f9a",
    "en": "CARROTS ARE NOT A RUMOUR",
    "zh": "紅蘿蔔不是謠言",
-   "draft": true
+   "draft": false
   },
   {
    "id": "s-krew-water",
@@ -482,7 +482,7 @@
    "glow": "#ff4f9a",
    "en": "WATER IT. HIDE IT. EAT IT.",
    "zh": "澆水，藏好，吃掉",
-   "draft": true
+   "draft": false
   },
   {
    "id": "s-krew-smash",
@@ -497,7 +497,7 @@
    "glow": "#ff4f9a",
    "en": "SMASH THE RATION PACK",
    "zh": "砸爛口糧包",
-   "draft": true
+   "draft": false
   }
  ]
 }
