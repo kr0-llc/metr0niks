@@ -8,7 +8,7 @@ namespace Hardlight.Runtime.Feel
 {
     // Drop-pod markers (kr0, 2026-11-02: "more obvious where they are, and their expiration time"). Views only; reads
     // Raid.Pods and the enemy count, listens to PodGone / PodsCleared. For each pod on the floor:
-    //   a 24 m inked light column (Hardlight/PodBeacon, a near pass from 22 to 28 m out plus a dim checker ghost through buildings),
+    //   a 24 m inked light column (Hardlight/PodBeacon, a near pass from 22 to 28 m out plus a dim checker ghost through buildings, the ghost only in Netsight vision),
     //   at most 2 m wide, in the pod colour (GDD-D270: green Field repair, orange Overclock) (quiet beacons, rec 4)
     //   a ground ring at the pickup radius
     //   off screen only: one edge arrow, REPAIR 70 M (HlPodHud); near arrows merge into 2 PODS · 70 M (rec 2; on screen LoopHud tags it)
@@ -267,9 +267,11 @@ namespace Hardlight.Runtime.Feel
             b.Column.localScale = new Vector3(w * (1f - k * 0.7f), h * 0.5f, w * (1f - k * 0.7f));
             SetCol(b, "_Base", b.Pos.y); SetCol(b, "_Height", PodWatch.BeaconHeight);
             SetCol(b, "_Pulse", pulse); SetCol(b, "_Flash", flash);
-            // rec 4: the near pass fades in past 22 to 28 m (a pod by me is its ring); the ghost stays, so a near pod behind a wall still shows.
+            // rec 4: the near pass fades in past 22 to 28 m (a pod by me is its ring); in vision the ghost stays, so a near pod behind a wall still shows.
             // The fizzle plays in full wherever the pod is.
-            b.ColMat.SetFloat("_Fade", b.Fizzle >= 0 ? fade : fade * PodWatch.NearFade(metres)); b.ColGhost.SetFloat("_Fade", fade);
+            // kr0 report 3a767c25: only Netsight vision sees through walls, so the ghosts (the column and ring behind a building) show only while it is on
+            float ghost = Dressing.HlNetsightVision.On ? 1f : 0f;
+            b.ColMat.SetFloat("_Fade", b.Fizzle >= 0 ? fade : fade * PodWatch.NearFade(metres)); b.ColGhost.SetFloat("_Fade", fade * ghost);
             float drift = reduced ? 0f : 1f;   // rec 7: the ladder and the ring dash hold still under F8
             SetCol(b, "_Drift", drift); SetRing(b, "_Drift", drift);
             // the ring: diameter so the printed ring (0.8 of the half-size) sits at the pickup radius; an incoming pod's is smaller and fainter
@@ -279,6 +281,7 @@ namespace Hardlight.Runtime.Feel
             float landScale = b.Landed ? 1f : 0.6f;
             b.Ring.localScale = new Vector3(ringHalf * 2f * grow * landScale, ringHalf * 2f * grow * landScale, 1f);
             SetRing(b, "_Pulse", pulse); SetRing(b, "_Fade", (b.Landed ? 1f : 0.6f) * (1f - k)); SetRing(b, "_Flash", flash);
+            b.RingGhost.SetFloat("_Fade", (b.Landed ? 1f : 0.6f) * (1f - k) * ghost);
         }
     }
 }
