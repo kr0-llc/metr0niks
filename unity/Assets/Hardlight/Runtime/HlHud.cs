@@ -153,7 +153,11 @@ namespace Hardlight.Runtime
         bool Street(Mech m) => MapView.HasValue ? !MapView.Value : StreetVisible(m);
         readonly List<Image> arrows = new List<Image>();
         float gradeT, toastT, comboPop;
-        float bwPulse, prevBw = -1, chipShake, refuseFlash;
+        float bwPulse, bwDrain, prevBw = -1, chipShake, refuseFlash;
+        /// Bandwidth under this throbs pink and faster while a Netsight view drains it (kr0 report 9dabf98f).
+        public const float BwDrainLow = 20f;
+        /// Tests: how far the draining throb is in, 0 to 1.
+        public float BwDraining => bwDrain;
         RectTransform commsRt; int shownEffects = -1, shownArmour = -1, shownHeat = -1;
         int shownCombo = -1, shownScrap = -1, shownBw = -1; bool? shownCoop; string shownAbil;
         public Action OnRestart, OnStart;
@@ -1278,9 +1282,25 @@ namespace Hardlight.Runtime
             float bwv = m.Bw.Value;
             bw.fillAmount = bwv / HlTune.BandwidthMax;
             if (prevBw >= 0 && Hardlight.Runtime.Feel.PowerFx.Gained(prevBw, bwv)) bwPulse = 1f;
+            bool draining = m.InNet && prevBw >= 0 && bwv < prevBw - 1e-5f;
             prevBw = bwv;
             bwPulse = Mathf.MoveTowards(bwPulse, 0, 4f * dt);
-            bw.color = Color.Lerp(PInk.Cyan, Color.white, bwPulse);
+            // kr0 report 9dabf98f: a Netsight view draining the meter shows it: the bar throbs between a dim and a bright cyan and the track swells with it,
+            // faster and in pink under BwDrainLow; reduced effects (F8): a steady colour, no swell
+            bwDrain = Mathf.MoveTowards(bwDrain, draining ? 1f : 0f, (draining ? 8f : 3f) * dt);
+            var bwCol = Color.Lerp(PInk.Cyan, Color.white, bwPulse); var numCol = (Color)PInk.Cyan; float swell = 1f;
+            if (bwDrain > 0f)
+            {
+                bool low = bwv < BwDrainLow, calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+                float wave = calm ? 0.5f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * (low ? 16f : 9f));
+                var hot = low ? (Color)PInk.Pink : new Color(0.8f, 1f, 1f);
+                var dim = new Color(PInk.Cyan.r * 0.45f, PInk.Cyan.g * 0.45f, PInk.Cyan.b * 0.45f, 1f);
+                bwCol = Color.Lerp(bwCol, Color.Lerp(dim, hot, wave), bwDrain);
+                numCol = Color.Lerp(numCol, Color.Lerp(PInk.Cyan, hot, wave), bwDrain);
+                if (!calm) swell = 1f + bwDrain * (low ? 0.3f : 0.18f) * wave;
+            }
+            bw.color = bwCol; bwNum.color = numCol;
+            bw.rectTransform.parent.localScale = new Vector3(1f, swell, 1f);
             if ((int)bwv != shownBw) { shownBw = (int)bwv; bwNum.text = HudText.Num(shownBw); }
             // a tick at each open slot's cost with its cast key under it; it lights when the meter covers it, so a cast can be planned without the map
             var hand = m.Loadout.Hand; if (!Loadout.HandValid(hand)) hand = Loadout.MigrateHand(hand);
