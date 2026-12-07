@@ -197,6 +197,23 @@ namespace SailOut.Foundry
                 foreach (float z in Spaced(r.yMin + 12f, r.yMax - 12f, 22f)) Box("truss post", new Vector3(x, top - 5.3f, z), new Vector3(0.6f, 7.4f, 0.6f), "Rail", root);
             }
             foreach (float z in new[] { cz - 62f, cz, cz + 62f }) { var st = Box("skylight", new Vector3(r.center.x, top - 0.15f, z), new Vector3(r.width - 30f, 0.25f, 3.5f), "Rail", root); st.GetComponent<Renderer>().sharedMaterial = sky; }
+            // ---- round 6 (kr0 2026-12-07, the downloaded finish sets): the rusty pipe-rack assemblies (rack plus frames) high along both long walls,
+            // and cable runs under the roof: catenaries strung truss to truss and cable drops off the bottom chords. The sets are Z-up: Finishes turn.
+            const string Fin = "Assets/_IndustrialZone/Finishes/Meshes/";
+            var up = Quaternion.Euler(90f, 0f, 0f); int asm = 0;
+            foreach (float zw in new[] { r.yMin + e.t + 13f, r.yMax - e.t - 13f })
+                foreach (float x in Spaced(r.xMin + 55f, r.xMax - 55f, 100f))
+                    if (Put(Fin + (asm++ % 2 == 0 ? "Mega_pipes_07-08_rusty" : "Mega_pipes_09-10_rusty") + ".fbx", "upper wall pipe assembly", new Vector3(x, top - 25f, zw), zw < r.center.y ? 0f : 180f, 0f, root, up)) n[0]++;
+            var trussX = Spaced(r.xMin + 22f, r.xMax - 22f, 24f).ToList(); int w = 0;
+            for (int i = 0; i + 1 < trussX.Count; i++)
+                foreach (float z in Spaced(r.yMin + 34f, r.yMax - 34f, 46f))
+                {
+                    float mx = (trussX[i] + trussX[i + 1]) * 0.5f, zz = z + ((i % 3) - 1) * 6f;
+                    if ((i + w) % 2 == 0) { if (Put(Fin + "Wires_04.fbx", "roof cable run", new Vector3(mx, top - 9.6f - 6f, zz), 0f, 0f, root)) n[0]++; }
+                    else if (Put(Fin + ((w % 2 == 0) ? "Wires_05" : "Wires_07") + ".fbx", "roof cable drop", new Vector3(trussX[i], top - 9.6f - 7.4f, zz), (w * 70f) % 360f, 0f, root, up)) n[0]++;
+                    w++;
+                }
+            Debug.Log($"[Foundry] proving hall round 6: {asm} pipe assemblies, {w} cable runs and drops under the roof");
             // (the hull plates under the bridge cranes are drop hazards now: FoundryHazards.cs)
             // chains and hooks hanging from the pipe racks over the gallery
             foreach (float x in Spaced(r.xMin + 60f, r.xMax - 60f, 40f)) { Box("chain", new Vector3(x, 46f, 443f), new Vector3(0.3f, 30f, 0.3f), "Rail", root); Box("hook", new Vector3(x, 30.5f, 443f), new Vector3(1.6f, 1.2f, 0.5f), "Rust", root); }

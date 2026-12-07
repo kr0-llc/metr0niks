@@ -382,6 +382,34 @@ namespace SailOut.Foundry
         // turned `rot` degrees counter-clockwise on the map. A solid box only when it stands on the ground and no deck or ramp runs through it.
         const float PitReliefY = 0.3f;   // Ground_04_a is 31 m tall relief: squashed to 9 m so it stays inside the 15 m pit
         static readonly HashSet<string> NoSolid = new HashSet<string> { "Mega_factory_assembly_02", "Grain_terminal_assembly", "Ground_04_a", "Grain_terminal_01" };   // open frames (the colossus jig scaffold too)
+        // the downloaded finish sets come Z-up next to the Blender exports: turn each finish so its box matches the base piece's (size and pivot)
+        static readonly Dictionary<string, Quaternion> FinishTurns = new Dictionary<string, Quaternion>();
+        static void FinishTurn(GameObject inst, string baseName)
+        {
+            if (!FinishTurns.TryGetValue(baseName, out var fix))
+            {
+                fix = Quaternion.identity;
+                var guid = AssetDatabase.FindAssets(baseName + " t:Model").Select(AssetDatabase.GUIDToAssetPath).FirstOrDefault(a => !a.Contains("/Finishes/") && System.IO.Path.GetFileNameWithoutExtension(a) == baseName);
+                if (guid != null)
+                {
+                    Bounds LB(GameObject g) { var rs = g.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); return bb; }
+                    var orig = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(guid)); orig.transform.position = Vector3.zero; orig.transform.rotation = Quaternion.identity;
+                    var ob = LB(orig); Object.DestroyImmediate(orig);
+                    var tmp = Object.Instantiate(inst); tmp.transform.position = Vector3.zero; float best = float.MaxValue;
+                    foreach (var ex in new[] { 0, 90, 180, 270 }) foreach (var ey in new[] { 0, 90, 180, 270 }) foreach (var ez in new[] { 0, 90, 180, 270 })
+                    {
+                        var q = Quaternion.Euler(ex, ey, ez); tmp.transform.rotation = q; var b = LB(tmp);
+                        float d = (b.size - ob.size).sqrMagnitude * 4f + (b.min - ob.min).sqrMagnitude + (b.max - ob.max).sqrMagnitude;
+                        if (d < best) { best = d; fix = q; }
+                    }
+                    Object.DestroyImmediate(tmp);
+                    Debug.Log($"FinishTurn {baseName}: {fix.eulerAngles} err {best:0.0}");
+                }
+                FinishTurns[baseName] = fix;
+            }
+            inst.transform.localRotation = Quaternion.Euler(0f, PieceYaw, 0f) * fix;
+        }
+
         static GameObject PlacePiece(LPiece p, Transform parent, List<Rect> blockers, out bool solid, out string why)
         {
             solid = false; why = null;
@@ -391,8 +419,9 @@ namespace SailOut.Foundry
             var holder = new GameObject("piece " + p.piece + (string.IsNullOrEmpty(p.role) ? "" : " - " + p.role)); holder.transform.SetParent(parent);
             holder.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.identity);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, holder.transform);
-            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.Euler(0f, pf ? 0f : PieceYaw, 0f); inst.transform.localScale = p.piece == "Ground_04_a" ? new Vector3(1f, PitReliefY, 1f) : Vector3.one;
+            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.Euler(0f, pf ? 0f : PieceYaw, 0f); inst.transform.localScale = p.piece == "Ground_04_a" ? new Vector3(1f, PitReliefY, 1f) : p.path.Contains("/Finishes/") ? fbx.transform.localScale : Vector3.one;
             if (p.path.StartsWith("SailOut/Enemies/")) StripToStatue(inst);
+            if (p.path.Contains("/Finishes/") && p.piece.EndsWith("_chrome")) FinishTurn(inst, p.piece.Substring(0, p.piece.Length - 7));
             var rs = inst.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
             if (rs.Length == 0) { why = "no renderers"; Object.DestroyImmediate(holder); return null; }
             Bounds B() { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); return bb; }

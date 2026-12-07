@@ -72,6 +72,8 @@ for _f, _key in (("buildings.json", "HERO"), ("set.json", "SET")):
         CENSUS[(_key, _r["name"])] = _r["size"]
 def census(path):
     stem = os.path.splitext(os.path.basename(path))[0]
+    for fin in ("_chrome", "_rusty"): stem = stem[:-len(fin)] if stem.endswith(fin) else stem   # the FBX set's finishes share the census sizes
+    if "/Finishes/" in path: return CENSUS.get(("HERO", stem)) or CENSUS.get(("SET", stem))
     key = "HERO" if "/HERO_" in path else "SET"
     return CENSUS.get((key, stem)) or CENSUS.get((key, stem.rstrip("_")))
 def piece(name, x, z, fw, fd, zone, rot=0, y=0, role="", tint=None):
@@ -110,6 +112,10 @@ piece("Crates_01", 120, 200, 8, 8, "rail_depot"); piece("Barrels_B_01", 130, 205
 # and Steel_refinery_04 (264k) made the canyon 48 M triangles in round 1 of this cut
 TALL = [("Mega_factory_05", 73), ("Mega_factory_02", 58), ("Steel_refinery_07", 32), ("Mega_factory_04", 88), ("Mega_factory_07", 17), ("Pipe_warehouse", 21),
         ("Mega_factory_02", 58), ("Mega_factory_04", 88), ("Mega_factory_07", 17)]
+# round 6: where the same lining part repeats, every other one wears the FBX set's chrome finish (unity/Assets/_IndustrialZone/Finishes, in the packs master copy)
+CHROME = {"Mega_factory_02", "Mega_factory_04", "Mega_factory_05", "Mega_factory_07", "Steel_refinery_07", "Pipe_warehouse"}
+for _n in CHROME: PATHS[_n + "_chrome"] = "_IndustrialZone/Finishes/Meshes/" + _n + "_chrome.fbx"
+_finish_count = {}
 def wall_row(a0, a1, kerb, side, zone, along="x", start=0, gaps=(), maxdepth=50, sink=10, role="street wall"):
     """Pack TALL parts from a0 to a1 (along x or z), flush to `kerb` on `side` (+1: the parts stand at larger coordinates). Parts taller than 60 m sink `sink` m."""
     t = a0; i = start; n = 0
@@ -124,7 +130,11 @@ def wall_row(a0, a1, kerb, side, zone, along="x", start=0, gaps=(), maxdepth=50,
                 if depth > maxdepth or run > a1 - t or any(t < g1 and t + run > g0 for g0, g1 in gaps): continue
             c = t + run / 2; off = kerb + side * (depth / 2 + 0.5)
             x, z = (c, off) if along == "x" else (off, c)
-            piece(name, round(x, 1), round(z, 1), 0, 0, zone, rot=rot, y=-sink if h > 60 else 0, role=role)
+            nm = name
+            if name in CHROME:
+                _finish_count[name] = _finish_count.get(name, 0) + 1
+                if _finish_count[name] % 2 == 0: nm = name + "_chrome"
+            piece(nm, round(x, 1), round(z, 1), 0, 0, zone, rot=rot, y=-sink if h > 60 else 0, role=role)
             t += run + 2; i += k + 1; n += 1; placed = True; break
         if not placed: t += 4
     return n

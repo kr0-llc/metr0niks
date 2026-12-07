@@ -22,6 +22,33 @@ namespace SailOut.Foundry
 
         public const float FloorTop = 0.03f;   // the tiles' top face: over the generated ground (0), under the hazards' discs and stripes (0.05 and up)
         class FloorTile { public Mesh Mesh; public Material[] Mats; public Vector2 Size; public string Name; }
+        [Serializable] class LLayoutHalls { public LEnclosure[] enclosures; }
+
+        // a floor-only URP Lit copy of a pack material: its base, normal, metal and rough maps, plus the 4K concrete floor normal tiled every 4 m as a detail normal, so
+        // the floor stays crisp at the pilot's feet (the bakes are 4K over a 215 m piece: about 19 px a metre)
+        static readonly Dictionary<Material, Material> floorMats = new Dictionary<Material, Material>();
+        static Material FloorMat(Material src)
+        {
+            if (!src) return src;
+            if (floorMats.TryGetValue(src, out var m)) return m;
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "Fv2_floor_" + src.name };
+            Texture T(params string[] props) { foreach (var p in props) if (src.HasProperty(p) && src.GetTexture(p)) return src.GetTexture(p); return null; }
+            var baseMap = T("_BaseMap", "_MainTex"); if (baseMap) m.SetTexture("_BaseMap", baseMap);
+            var nm = T("_BumpMap"); if (nm) { m.SetTexture("_BumpMap", nm); m.EnableKeyword("_NORMALMAP"); }
+            var mg = T("_MetallicGlossMap"); if (mg) { m.SetTexture("_MetallicGlossMap", mg); m.EnableKeyword("_METALLICSPECGLOSSMAP"); }
+            if (src.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", src.GetTextureScale("_BaseMap")); else if (src.HasProperty("_MainTex")) m.SetTextureScale("_BaseMap", src.GetTextureScale("_MainTex"));
+            m.SetColor("_BaseColor", src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white);
+            m.SetFloat("_Smoothness", src.HasProperty("_Smoothness") ? src.GetFloat("_Smoothness") : 0.3f); m.SetFloat("_Metallic", src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0f);
+            if (src.HasProperty("_Surface") && src.GetFloat("_Surface") > 0.5f || src.name.ToLowerInvariant().Contains("decal"))
+            {   // the painted decals stay cut out over the concrete
+                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON");
+                var alpha = T("_AlphaMap", "_MaskMap"); if (alpha) m.SetTexture("_BaseMap", baseMap);
+            }
+            var detail = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_IndustrialZone/Textures/Concrete_floor_normal.jpg");
+            if (detail) { m.SetTexture("_DetailNormalMap", detail); m.SetFloat("_DetailNormalMapScale", 0.55f); m.SetTextureScale("_DetailAlbedoMap", new Vector2(64f, 64f)); m.EnableKeyword("_DETAIL_MULX2"); }
+            AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(MatDir + "/" + m.name.Replace(' ', '_') + ".mat"));   // the finish sets reuse material names: never overwrite another set's
+            floorMats[src] = m; return m;
+        }
 
         // one vertex while clipping: position, normal, uv
         struct CV { public Vector3 P, N; public Vector2 U; }
@@ -43,10 +70,10 @@ namespace SailOut.Foundry
         // it is clipped at the window's two edges (a true plane clip: the top face is a few long triangles), and a window is kept when at least 90 % of it is top face
         public static float FlatMin = 0.8f, MaxRise = 1.6f;   // a window is a tile when this share of it is top face and nothing on it stands taller than this
         public static readonly List<string> CutLog = new List<string>();
-        static List<FloorTile> CutTiles(string piece, float w)
+        static List<FloorTile> CutTiles(string piece, float w, string path = null)
         {
             var tiles = new List<FloorTile>();
-            var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_IndustrialZone/Meshes/HERO_Ground_Assts_2K/" + piece + ".fbx"); if (!go) return tiles;
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(path ?? "Assets/_IndustrialZone/Meshes/HERO_Ground_Assts_2K/" + piece + ".fbx"); if (!go) return tiles;
             var mf = go.GetComponentInChildren<MeshFilter>(true); var mr = mf.GetComponent<MeshRenderer>(); var src = mf.sharedMesh;
             var M = mf.transform.localToWorldMatrix; var v = src.vertices.Select(p => M.MultiplyPoint3x4(p)).ToArray();
             var nrm = src.normals.Select(n => M.MultiplyVector(n).normalized).ToArray(); var uv = src.uv.Length > 0 ? src.uv : new Vector2[v.Length];
@@ -123,28 +150,52 @@ namespace SailOut.Foundry
             var f = JsonUtility.FromJson<LFloorsHost>(json).floors;
             if (f == null || !f.pave || f.rects == null) return "pack floors off";
             foreach (var m in AssetDatabase.FindAssets("t:Mesh", new[] { MatDir }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.Contains("FloorTile_")).ToList()) AssetDatabase.DeleteAsset(m);
+            foreach (var m in AssetDatabase.FindAssets("t:Material", new[] { MatDir }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.Contains("Fv2_floor_")).ToList()) AssetDatabase.DeleteAsset(m);
+            floorMats.Clear();
             float cell = f.cell > 0f ? f.cell : 36f;
-            var tiles = CutTiles("Ground_05", cell);
-            if (tiles.Count == 0) return "pack floors: no flat window found in Ground_05";
-            var rng = new System.Random(20261207); int n = 0; long tris = 0; float paved = 0f, total = 0f;
+            // three finishes (round 6): the Blender set's Ground_05 (cleaner, by the north gate), the FBX set's rusty one (the streets) and its chrome one (worn steel
+            // plate in the halls and on the Warden's floor); each with floor-only material copies carrying a 4K concrete detail normal for the close view
+            var sets = new Dictionary<string, List<FloorTile>>
+            {
+                ["clean"] = CutTiles("Ground_05", cell),
+                ["rusty"] = CutTiles("Ground_05_rusty", cell, "Assets/_IndustrialZone/Finishes/Meshes/Ground_05_rusty.fbx"),
+                ["steel"] = CutTiles("Ground_05_chrome", cell, "Assets/_IndustrialZone/Finishes/Meshes/Ground_05_chrome.fbx"),
+            };
+            foreach (var k in sets.Keys.ToList()) if (sets[k].Count == 0) sets.Remove(k);
+            if (sets.Count == 0) return "pack floors: no flat window found";
+            foreach (var l in sets.Values) foreach (var t in l) t.Mats = t.Mats.Select(FloorMat).ToArray();
+            var halls = JsonUtility.FromJson<LLayoutHalls>(json).enclosures.Where(e => e.kind == "hall").Select(e => R4(e.rect)).ToList();
+            string Finish(float x, float z)
+            {
+                if (halls.Any(h => h.Contains(new Vector2(x, z)))) return sets.ContainsKey("steel") ? "steel" : sets.Keys.First();
+                if (Vector2.Distance(new Vector2(x, z), new Vector2(750f, 660f)) < 110f && sets.ContainsKey("clean")) return "clean";
+                return sets.ContainsKey("rusty") ? "rusty" : sets.Keys.First();
+            }
+            var rng = new System.Random(20261207); int n = 0; long tris = 0; float paved = 0f, total = 0f; var used = new Dictionary<string, int>();
+            var th = sets.Values.First()[0].Size;
             foreach (var r in f.rects)
             {
-                var th = tiles[0].Size;
-                for (float x = r.x0; x < r.x1 - 0.5f; x += th.x)
-                    for (float z = r.z0; z < r.z1 - 0.5f; z += th.y)
+                int row = 0;
+                for (float z = r.z0; z < r.z1 - 0.5f; z += th.y, row++)
+                {
+                    float stagger = (row % 2 == 1) ? th.x * 0.5f : 0f;   // odd rows half a tile along: no straight seams from above
+                    for (float x = r.x0 - stagger; x < r.x1 - 0.5f; x += th.x)
                     {
                         float cx = x + th.x * 0.5f, cz = z + th.y * 0.5f;
                         total += th.x * th.y;
                         if (f.skip != null && f.skip.Any(k => cx > k.x0 && cx < k.x1 && cz > k.z0 && cz < k.z1)) continue;
-                        var t = tiles[rng.Next(tiles.Count)]; bool turn = rng.Next(2) == 1;
-                        var go = new GameObject("floor tile " + n); go.transform.SetParent(parent);
-                        go.transform.SetPositionAndRotation(new Vector3(cx, FloorTop, cz), Quaternion.Euler(0f, turn ? 180f : 0f, 0f));
+                        var fin = Finish(cx, cz); var list = sets[fin]; var t = list[rng.Next(list.Count)];
+                        bool turn = rng.Next(2) == 1, mirror = rng.Next(2) == 1;
+                        var go = new GameObject("floor tile " + n + " " + fin); go.transform.SetParent(parent);
+                        go.transform.SetPositionAndRotation(new Vector3(cx, FloorTop, cz), Quaternion.Euler(0f, turn ? 180f : 0f, 0f)); go.transform.localScale = new Vector3(mirror ? -1f : 1f, 1f, 1f);
                         go.AddComponent<MeshFilter>().sharedMesh = t.Mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = t.Mats; mr.shadowCastingMode = ShadowCastingMode.Off;
-                        n++; tris += t.Mesh.triangles.Length / 3; paved += th.x * th.y;
+                        n++; tris += t.Mesh.triangles.Length / 3; paved += th.x * th.y; used[fin] = (used.TryGetValue(fin, out var u) ? u : 0) + 1;
                     }
+                }
             }
+            var tilesAll = sets.Values.SelectMany(l => l).ToList();
             pavedShare = total > 0f ? paved / total : 0f;
-            return $"pack floors: {tiles.Count} flat windows cut from Ground_05 ({string.Join("/", tiles.Select(t => (t.Mesh.triangles.Length / 3 / 1000f).ToString("0.0") + "k"))} tris), {n} tiles laid ({tris / 1000000f:0.0} M tris, {tiles.Average(t => t.Mats.Length):0.0} materials a tile), {pavedShare * 100f:0} % of the floor areas paved";
+            return $"pack floors: {string.Join(", ", sets.Select(kv => kv.Value.Count + " " + kv.Key + " windows"))}; {n} tiles laid ({string.Join(", ", used.Select(kv => kv.Value + " " + kv.Key))}; {tris / 1000000f:0.0} M tris, {tilesAll.Average(t => t.Mats.Length):0.0} materials a tile), staggered rows, mirrored and turned at random; {pavedShare * 100f:0} % of the floor areas paved";
         }
     }
 }

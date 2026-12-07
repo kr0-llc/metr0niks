@@ -26,12 +26,12 @@ namespace SailOut.Foundry
         static GameObject Prefab(string assetPath) => AssetDatabase.LoadAssetAtPath<GameObject>(assetPath.StartsWith("Assets/") ? assetPath : "Assets/" + assetPath);
 
         // an instance of a prefab standing on the ground at (x, y, z) turned yaw degrees, scaled (0 = natural), centred on its bounds; null when missing
-        static GameObject Put(string assetPath, string name, Vector3 at, float yawDeg, float scale, Transform parent)
+        static GameObject Put(string assetPath, string name, Vector3 at, float yawDeg, float scale, Transform parent, Quaternion? turn = null)
         {
             var fbx = Prefab(assetPath); if (!fbx) return null;
             var holder = new GameObject(name); holder.transform.SetParent(parent); holder.transform.position = at;
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, holder.transform);
-            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one * (scale > 0f ? scale : 1f);
+            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = turn ?? Quaternion.identity; inst.transform.localScale = (assetPath.Contains("/Finishes/") ? fbx.transform.localScale : Vector3.one) * (scale > 0f ? scale : 1f);   // the finish sets carry x100 on their root
             var rs = inst.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
             if (rs.Length > 0)
             {
