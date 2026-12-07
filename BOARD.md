@@ -102,6 +102,7 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 
 ## Known issues
 
+- **Protocol pins drift** (2026-12-07): 8 tests pin `AreEqual(N, HlBuild.Protocol)` and each bump updated only its own, which made 6 of the gate's reds (fixed to 143 in `be9982aba`). On any bump, `grep -rn "HlBuild.Protocol" unity/Assets/Hardlight/Tests` and move every pin.
 - **Main-tip gate red at `095569b83`** (First Light GDD fold): Unity HardlightReportReceiptTests, HardlightUiBuildTests, HardlightTipTests, HardlightStepHoloTests; sim HardlightCoopTests. Later tips changed only SailOut, so nothing has re-run these. Owner: QA thread. Rule (kr0 2026-12-01): a red is fixed or deleted with a reason, never kept.
 - `HardlightCoopTests.FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget` about 4.5x over budget (moved to Nightly): a sim cost regression in the co-op catch-up path; profile which system grew.
 - Co-op rejoin after a guest crash: fix on main (91e0e1131, ghost allowance and Retry on RoomFull), not yet confirmed by the `smoke.sh --lan --chaos` run.
