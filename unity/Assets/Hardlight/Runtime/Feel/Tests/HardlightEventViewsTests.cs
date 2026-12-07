@@ -278,7 +278,8 @@ namespace Hardlight.Tests
             foreach (var e in evs) fx.OnSim(e, r);
             Assert.AreEqual(3, fx.Active); Assert.AreEqual(1, fx.Volleys, "one plate burst for the three bolts");
             var yaws = new List<float>(); foreach (var e in evs) yaws.Add(SprayFeel.Yaw(e)); yaws.Sort();
-            Assert.AreEqual(HlRoster.RicochetSpreadDeg, yaws[1] - yaws[0], 0.2f); Assert.AreEqual(HlRoster.RicochetSpreadDeg, yaws[2] - yaws[1], 0.2f);
+            Assert.Greater(yaws[1] - yaws[0], 0.5f); Assert.Greater(yaws[2] - yaws[1], 0.5f);   // GDD-D263: one jittered spread inside the cone
+            Assert.LessOrEqual(yaws[2] - yaws[0], HlRoster.RicochetConeDeg + 0.2f);
             var dirs = new HashSet<Vector3>(); for (int i = 0; i < 3; i++) dirs.Add(fx.DirOf(i)); Assert.AreEqual(3, dirs.Count, "three different directions");
             Assert.AreNotEqual(Sfx.None, FeelCues.For(evs[0]).Sound); Assert.Greater(FeelCues.For(evs[0]).Gap, 0f, "one zing a volley");
             long before = GC.GetAllocatedBytesForCurrentThread();

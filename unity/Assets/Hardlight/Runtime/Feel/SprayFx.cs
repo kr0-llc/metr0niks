@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 
 namespace Hardlight.Runtime.Feel
 {
-    // The ricochet spray (GDD-D128, kr0 2026-11-16: "the ricochet bullets look weird they should spray back"). One Ricochet event per bolt now (three per stopped
-    // shot at -12.5, 0 and +12.5 degrees round the line to the shooter): the shot arriving is a glint and a spark burst on the shield plates (once per volley), each
+    // The ricochet spray (GDD-D128, kr0 2026-11-16: "the ricochet bullets look weird they should spray back"). One Ricochet event per bolt (up to three per stopped
+    // shot, jittered inside a 30 degree cone round the line to the shooter, GDD-D263): the shot arriving is a glint and a spark burst on the shield plates (once per volley), each
     // bolt a short trail fanning out of the plate, and a spark burst on the ground where it dies. Views only; the bolt itself is the sim's orb. Government red.
     // Capped like the sim: at most HlRoster.RicochetMax (24) trails, one pooled line each; reduced effects drop the trails and halve the sparks.
 

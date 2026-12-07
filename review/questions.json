@@ -3275,13 +3275,41 @@
         "art/specs/ASSET-107-sailout-lore-ads.md"
       ],
       "images": [
-        "art/drafts/ASSET-107/r2/ASSET-107-v-krew-food.png",
-        "art/drafts/ASSET-107/r2/ASSET-107-w-state-restored.png"
+        "art/sailout/canon/ads/ASSET-107-v-krew-food.png",
+        "art/sailout/canon/ads/ASSET-107-w-state-restored.png"
       ],
       "from": "art-director",
       "added": "2026-12-05",
       "status": "answered",
-      "answer": "Keep both. kr0: \"add more variety of these about eating real food. that's a thing the krew wants to do.\" (Review Desk 2026-12-07)"
+      "answered": "2026-12-07",
+      "answer": "kr0 (Review Desk 2026-12-07): Keep both. Both moved to art/sailout/canon/ads/. Note: add more variety of these about eating real food, that's a thing the krew wants to do (six more on q-asset-107-r3-real-food). The Chinese lines still need a native reader."
+    },
+    {
+      "id": "q-asset-107-r3-real-food",
+      "kind": "question",
+      "title": "ASSET-107 r3: six more EAT REAL FOOD Krew faces — keep which?",
+      "ask": "You kept EAT REAL FOOD and asked for more variety about eating real food. Six new Krew faces (the critic's picks, pink and cyan on black static, one big shape each, English and traditional Chinese): CHEW SOMETHING THAT GREW (Wide, an apple), SET ONE MORE PLACE (Vertical, a steaming bowl at an empty chair), SLURP LOUD. STAY FREE. (Wide, one noodle across the screen), CARROTS ARE NOT A RUMOUR (Wide), WATER IT. HIDE IT. EAT IT. (Square, a watering can and a sprout), SMASH THE RATION PACK (Square, a fist on the defaced pack). They already play in the Undercity screen takeover as drafts. Keep which, or fix? Every Chinese line needs a native reader (the first was re-translated: 嚼點長出來的東西).",
+      "options": [
+        "Keep all six",
+        "Keep some (note which)",
+        "Fix (note what)",
+        "Drop them all"
+      ],
+      "links": [
+        "art/specs/ASSET-107-sailout-lore-ads.md",
+        "content/text/_proposed/2026-12-07-krew-real-food.yaml"
+      ],
+      "images": [
+        "art/drafts/ASSET-107/r3/ASSET-107-w-krew-chew.png",
+        "art/drafts/ASSET-107/r3/ASSET-107-v-krew-place.png",
+        "art/drafts/ASSET-107/r3/ASSET-107-w-krew-slurp.png",
+        "art/drafts/ASSET-107/r3/ASSET-107-w-krew-carrot.png",
+        "art/drafts/ASSET-107/r3/ASSET-107-s-krew-water.png",
+        "art/drafts/ASSET-107/r3/ASSET-107-s-krew-smash.png"
+      ],
+      "from": "art-director",
+      "added": "2026-12-07",
+      "status": "open"
     }
   ]
 }

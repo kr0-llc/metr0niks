@@ -1,8 +1,8 @@
 {
  "asset": "ASSET-107",
  "atlas": 2048,
- "scale": 0.3125,
- "note": "Packed by tools/sailout-ads/pack_hardlight.py. rect = x, y, w, h in uv (v up). State and megacorp faces carry the commerce-safe remap; draft true = an ASSET-107 r2 draft (art/drafts/ASSET-107/r2/), not canon; Chinese lines wait for a native reader.",
+ "scale": 0.28125,
+ "note": "Packed by tools/sailout-ads/pack_hardlight.py. rect = x, y, w, h in uv (v up). State and megacorp faces carry the commerce-safe remap; draft true = an ASSET-107 r2 or r3 draft (art/drafts/ASSET-107/), not canon; Chinese lines wait for a native reader.",
  "faces": [
   {
    "id": "v-state-unity",
@@ -10,9 +10,9 @@
    "shape": "Vertical",
    "rect": [
     0.001953,
-    0.763672,
-    0.117188,
-    0.234375
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#e0283c",
    "en": "UNITY IS MANDATORY",
@@ -24,10 +24,10 @@
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.123047,
-    0.763672,
-    0.117188,
-    0.234375
+    0.111328,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#e0283c",
    "en": "LABOR IS GLORY",
@@ -39,10 +39,10 @@
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.244141,
-    0.763672,
-    0.117188,
-    0.234375
+    0.220703,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#e0283c",
    "en": "THE STATE LOVES YOU",
@@ -54,10 +54,10 @@
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.365234,
-    0.763672,
-    0.117188,
-    0.234375
+    0.330078,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#e0283c",
    "en": "QUEUE CALMLY, LIVE LONGER",
@@ -69,10 +69,10 @@
    "family": "megacorp",
    "shape": "Vertical",
    "rect": [
-    0.486328,
-    0.763672,
-    0.117188,
-    0.234375
+    0.439453,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#ffb526",
    "en": "NUTRIENT+ PURE NUTRITION. TOTAL VITALITY.",
@@ -84,10 +84,10 @@
    "family": "megacorp",
    "shape": "Vertical",
    "rect": [
-    0.607422,
-    0.763672,
-    0.117188,
-    0.234375
+    0.548828,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#ffb526",
    "en": "CERTIFIED CARE.",
@@ -99,10 +99,10 @@
    "family": "megacorp",
    "shape": "Vertical",
    "rect": [
-    0.728516,
-    0.763672,
-    0.117188,
-    0.234375
+    0.658203,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#ffb526",
    "en": "EFFICIENT. SILENT. LOYAL.",
@@ -114,10 +114,10 @@
    "family": "krew",
    "shape": "Vertical",
    "rect": [
-    0.849609,
-    0.763672,
-    0.117188,
-    0.234375
+    0.767578,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#ff4f9a",
    "en": "THINGS ARE NOT OK",
@@ -129,10 +129,10 @@
    "family": "state",
    "shape": "Wide",
    "rect": [
-    0.322266,
-    0.404297,
-    0.234375,
-    0.117188
+    0.435547,
+    0.462891,
+    0.210938,
+    0.105469
    ],
    "glow": "#e0283c",
    "en": "MANY HANDS, ONE BUILD",
@@ -144,10 +144,10 @@
    "family": "state",
    "shape": "Wide",
    "rect": [
-    0.560547,
-    0.404297,
-    0.234375,
-    0.117188
+    0.650391,
+    0.462891,
+    0.210938,
+    0.105469
    ],
    "glow": "#e0283c",
    "en": "SMILE, YOU ARE SAFE",
@@ -160,9 +160,9 @@
    "shape": "Wide",
    "rect": [
     0.001953,
-    0.244141,
-    0.234375,
-    0.117188
+    0.318359,
+    0.210938,
+    0.105469
    ],
    "glow": "#e0283c",
    "en": "REPORT A NEIGHBOUR, EARN A HUG",
@@ -174,10 +174,10 @@
    "family": "megacorp",
    "shape": "Wide",
    "rect": [
-    0.240234,
-    0.244141,
-    0.234375,
-    0.117188
+    0.216797,
+    0.318359,
+    0.210938,
+    0.105469
    ],
    "glow": "#ffb526",
    "en": "YOUR FAMILY'S FUTURE SECURED.",
@@ -189,10 +189,10 @@
    "family": "megacorp",
    "shape": "Wide",
    "rect": [
-    0.478516,
-    0.244141,
-    0.234375,
-    0.117188
+    0.431641,
+    0.318359,
+    0.210938,
+    0.105469
    ],
    "glow": "#d23cff",
    "en": "EMOTION CONTROL.",
@@ -204,10 +204,10 @@
    "family": "krew",
    "shape": "Wide",
    "rect": [
-    0.716797,
-    0.244141,
-    0.234375,
-    0.117188
+    0.646484,
+    0.318359,
+    0.210938,
+    0.105469
    ],
    "glow": "#ff4f9a",
    "en": "UPLINK HACKED",
@@ -219,10 +219,10 @@
    "family": "state",
    "shape": "UltraWide",
    "rect": [
-    0.240234,
-    0.162109,
-    0.3125,
-    0.078125
+    0.001953,
+    0.134766,
+    0.28125,
+    0.070312
    ],
    "glow": "#e0283c",
    "en": "MANY FACES, ONE STATE",
@@ -234,10 +234,10 @@
    "family": "state",
    "shape": "UltraWide",
    "rect": [
-    0.556641,
-    0.162109,
-    0.3125,
-    0.078125
+    0.287109,
+    0.134766,
+    0.28125,
+    0.070312
    ],
    "glow": "#e0283c",
    "en": "SAFETY IS EVERYONE'S DUTY",
@@ -249,10 +249,10 @@
    "family": "megacorp",
    "shape": "UltraWide",
    "rect": [
-    0.001953,
-    0.041016,
-    0.3125,
-    0.078125
+    0.572266,
+    0.134766,
+    0.28125,
+    0.070312
    ],
    "glow": "#ffb526",
    "en": "NUTRIENT+ ALL YOU NEED",
@@ -264,10 +264,10 @@
    "family": "megacorp",
    "shape": "UltraWide",
    "rect": [
-    0.318359,
-    0.041016,
-    0.3125,
-    0.078125
+    0.001953,
+    0.060547,
+    0.28125,
+    0.070312
    ],
    "glow": "#ffb526",
    "en": "TOTAL VIGILANCE. ALWAYS HOME.",
@@ -279,10 +279,10 @@
    "family": "state",
    "shape": "Square",
    "rect": [
-    0.365234,
-    0.603516,
-    0.15625,
-    0.15625
+    0.330078,
+    0.642578,
+    0.140625,
+    0.140625
    ],
    "glow": "#e0283c",
    "en": "A TIDY STREET IS A HAPPY STREET",
@@ -294,10 +294,10 @@
    "family": "state",
    "shape": "Square",
    "rect": [
-    0.525391,
-    0.603516,
-    0.15625,
-    0.15625
+    0.474609,
+    0.642578,
+    0.140625,
+    0.140625
    ],
    "glow": "#e0283c",
    "en": "ONE HEART, ONE MECHANISM",
@@ -309,10 +309,10 @@
    "family": "megacorp",
    "shape": "Square",
    "rect": [
-    0.685547,
-    0.603516,
-    0.15625,
-    0.15625
+    0.619141,
+    0.642578,
+    0.140625,
+    0.140625
    ],
    "glow": "#d23cff",
    "en": "CERTIFIED HAPPY.",
@@ -324,10 +324,10 @@
    "family": "krew",
    "shape": "Square",
    "rect": [
-    0.001953,
-    0.365234,
-    0.15625,
-    0.15625
+    0.763672,
+    0.642578,
+    0.140625,
+    0.140625
    ],
    "glow": "#ff4f9a",
    "en": "BE FREE",
@@ -339,15 +339,15 @@
    "family": "krew",
    "shape": "Vertical",
    "rect": [
-    0.001953,
-    0.525391,
-    0.117188,
-    0.234375
+    0.876953,
+    0.787109,
+    0.105469,
+    0.210938
    ],
    "glow": "#ff4f9a",
    "en": "EAT REAL FOOD",
    "zh": "吃真正的食物",
-   "draft": true
+   "draft": false
   },
   {
    "id": "w-state-restored",
@@ -355,24 +355,24 @@
    "shape": "Wide",
    "rect": [
     0.001953,
-    0.123047,
-    0.234375,
-    0.117188
+    0.208984,
+    0.210938,
+    0.105469
    ],
    "glow": "#e0283c",
    "en": "SIGNAL RESTORED",
    "zh": "訊號已恢復",
-   "draft": true
+   "draft": false
   },
   {
    "id": "v-state-restored",
    "family": "state",
    "shape": "Vertical",
    "rect": [
-    0.123047,
-    0.525391,
-    0.117188,
-    0.234375
+    0.001953,
+    0.572266,
+    0.105469,
+    0.210938
    ],
    "glow": "#e0283c",
    "en": "SIGNAL RESTORED",
@@ -384,10 +384,10 @@
    "family": "state",
    "shape": "Square",
    "rect": [
-    0.162109,
-    0.365234,
-    0.15625,
-    0.15625
+    0.001953,
+    0.427734,
+    0.140625,
+    0.140625
    ],
    "glow": "#e0283c",
    "en": "SIGNAL RESTORED",
@@ -399,14 +399,104 @@
    "family": "krew",
    "shape": "Vertical",
    "rect": [
-    0.244141,
-    0.525391,
-    0.117188,
-    0.234375
+    0.111328,
+    0.572266,
+    0.105469,
+    0.210938
    ],
    "glow": "#ff4f9a",
    "en": "UPLINK HACKED",
    "zh": "上行鏈路已破解",
+   "draft": true
+  },
+  {
+   "id": "w-krew-chew",
+   "family": "krew",
+   "shape": "Wide",
+   "rect": [
+    0.216797,
+    0.208984,
+    0.210938,
+    0.105469
+   ],
+   "glow": "#ff4f9a",
+   "en": "CHEW SOMETHING THAT GREW",
+   "zh": "嚼點長出來的東西",
+   "draft": true
+  },
+  {
+   "id": "v-krew-place",
+   "family": "krew",
+   "shape": "Vertical",
+   "rect": [
+    0.220703,
+    0.572266,
+    0.105469,
+    0.210938
+   ],
+   "glow": "#ff4f9a",
+   "en": "SET ONE MORE PLACE",
+   "zh": "多擺一副碗筷",
+   "draft": true
+  },
+  {
+   "id": "w-krew-slurp",
+   "family": "krew",
+   "shape": "Wide",
+   "rect": [
+    0.431641,
+    0.208984,
+    0.210938,
+    0.105469
+   ],
+   "glow": "#ff4f9a",
+   "en": "SLURP LOUD. STAY FREE.",
+   "zh": "大聲吸麵，保持自由",
+   "draft": true
+  },
+  {
+   "id": "w-krew-carrot",
+   "family": "krew",
+   "shape": "Wide",
+   "rect": [
+    0.646484,
+    0.208984,
+    0.210938,
+    0.105469
+   ],
+   "glow": "#ff4f9a",
+   "en": "CARROTS ARE NOT A RUMOUR",
+   "zh": "紅蘿蔔不是謠言",
+   "draft": true
+  },
+  {
+   "id": "s-krew-water",
+   "family": "krew",
+   "shape": "Square",
+   "rect": [
+    0.146484,
+    0.427734,
+    0.140625,
+    0.140625
+   ],
+   "glow": "#ff4f9a",
+   "en": "WATER IT. HIDE IT. EAT IT.",
+   "zh": "澆水，藏好，吃掉",
+   "draft": true
+  },
+  {
+   "id": "s-krew-smash",
+   "family": "krew",
+   "shape": "Square",
+   "rect": [
+    0.291016,
+    0.427734,
+    0.140625,
+    0.140625
+   ],
+   "glow": "#ff4f9a",
+   "en": "SMASH THE RATION PACK",
+   "zh": "砸爛口糧包",
    "draft": true
   }
  ]

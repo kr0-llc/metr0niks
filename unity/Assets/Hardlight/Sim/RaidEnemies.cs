@@ -421,6 +421,29 @@ namespace Hardlight.Sim
             return f <= 0 ? 0 : f >= 1 ? 1 : f;
         }
 
+        // GDD-D263 (kr0 accepted 2026-12-07): a red bolt off the Juggernaut's shield hits the first non-boss mob it flies through (never the boss that fired it, a
+        // Warden part or a fixed prop) for its Dmg x RicochetMobMul as an Impact and stops there (no pierce). The kill is the shooter's (its scrap and Bandwidth as a gun
+        // kill; a called unit still pays nothing, EX-2). A block's bolts kill at most RicochetMobCap mobs; past that they fly through mobs (no point-blank room clear).
+        bool boltHitsMob(in Orb o)
+        {
+            Enemy boss = null;
+            foreach (var b in Enemies) if (b.Id == o.From) { boss = b; break; }
+            if (boss != null && boss.BoltKills >= HlRoster.RicochetMobCap) return false;
+            for (int k = 0; k < Enemies.Count; k++)
+            {
+                var e = Enemies[k];
+                if (!e.Alive || e.Dropping || e.Fixed || e.Kind == EnemyKind.Boss || e.Kind == EnemyKind.Part || e.Id == o.From) continue;
+                float dx = o.X - e.X, dy = o.Y - e.CentreY, dz = o.Z - e.Z, r = HitRadius(e);
+                if (dx * dx + dy * dy + dz * dz >= r * r) continue;
+                int by = o.Shooter - 1;
+                if (by >= 0 && by < Mechs.Count) e.LastBy = by;   // the kill credit; the hit itself carries no pilot, so Overclock and power are not applied twice
+                hitEnemy(e, o.Dmg * HlRoster.RicochetMobMul, -1, HitKind.Impact, Grade.None);
+                if (!e.Alive && boss != null) boss.BoltKills++;
+                return true;
+            }
+            return false;
+        }
+
         void updateOrbs(float dt)
         {
             for (int i = Orbs.Count - 1; i >= 0; i--)
@@ -444,6 +467,7 @@ namespace Hardlight.Sim
                         float dx = o.X - q.X, dz = o.Z - q.Z, dy = o.Y - (q.Y + Move.ChestY);
                         if (dx * dx + dz * dz < Move.OrbHitR * Move.OrbHitR && Math.Abs(dy) < Move.OrbHitHalfH) { hitMech(q, OrbDamage(o), 0, o.X, o.Y, o.Z); dead = true; break; }   // a drone orb or a ricochet bolt (GDD-D105): mechs only
                     }
+                if (!dead && o.Shooter > 0) dead = boltHitsMob(o);   // GDD-D263: a ricochet bolt also hurts the State's mobs in its line
                 if (!dead && Truck != null && orbHitsTruck(o)) dead = true;
                 if (dead) Orbs.RemoveAt(i); else Orbs[i] = o;
             }
