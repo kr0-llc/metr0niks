@@ -10,7 +10,7 @@ The Juggernaut boss as the game draws it by default (GDD-D268, kr0 2026-12-05: n
 | Idle | `Robot_V5_clips_GLB.zip` (20 clips, packed 2026-12-04): only `Juggernaut_V3_Idle_Maya.glb` is new, sha256 `4c8e8cf4546c79858e391be6d5ba2e1c87007a456a0f7e560f0d66dc92077328`; the other 19 are byte-identical to `Robot_V5.zip`'s (checked 2026-12-05) |
 | Licence | kr0 holds it (2026-12-06). Condition: the modeler, Stumoya, is on the credits (in-game roll and the landing credits page) |
 | Built | 2026-12-05 by `build-v5.py` (Blender 5.3, headless; no script from the zip was run), rebuilt the same day with the Idle |
-| Output | `juggernaut-v5.glb`, 9.3 MB, sha256 `98f3e7b44332939bd7b7b32a5e52e207b86986c5326d363ff518f2c02811de3e` |
+| Output | `juggernaut-v5.glb`, 9.4 MB, sha256 `a2898ea6c074d897d1eb209d0b1d142d435fd1c38fe0b444b44412b520c4a011` (21 clips, 2026-12-07; the 20-clip build was `98f3e7b4…`) |
 
 ## What the build does
 
@@ -30,14 +30,20 @@ Clip files after the out dir come from another Maya export (the Idle): clean nam
 
 ## Clips (24 fps, in place)
 
-Block 47 f, Charge 48, CoreOpen 55, Death 95, Enrage 63, GrabThrow 70, GroundSmash 59, HeavyPunch 47, Idle 96 (loop, 4.0 s), Jump 51, Land 51, LightPunch 31, PillarSlam 71, Roar 59, RubbleHurl 71, Run 22 (loop), ShoulderBash 71, ShutOff 107, Stagger 55, Walk 38 (loop).
+Block 47 f, Charge 48, CoreOpen 55, Death 95, Enrage 63, Gallop 18 (loop, ours), GrabThrow 70, GroundSmash 59, HeavyPunch 47, Idle 96 (loop, 4.0 s), Jump 51, Land 51, LightPunch 31, PillarSlam 71, Roar 59, RubbleHurl 71, Run 22 (loop), ShoulderBash 71, ShutOff 107, Stagger 55, Walk 38 (loop).
 
 Idle check (2026-12-05): against the modeler's Idle file the body's box matches at 0, 25, 50, 75 and 100% of the clip and the claws within 0.0006 units; first and last frames are identical (a clean loop); the largest step of any vertex between frames is 0.0047 units (no pop); both feet stay put and the soles at 0. `captures/idle-vs-source.png` (ours left, the modeler's right), in game `captures/idle-front.jpg` and `idle-side.jpg`.
+
+## Gallop (ours, 2026-12-07, kr0 report e726febb)
+
+The modeler delivered no Gallop, so `gallop-v5.py` generates one and `build-v5.py` adds it to the GLB (21 clips; the other 20 are byte-identical in the GLB's sampled data to the 20-clip build, checked channel by channel; two builds give the same file). It is **ours, not the modeler's**. A two-arm knuckle gallop (canon `anim-lope-v1` read for the V5's two equal arms): torso pitched about 45 degrees (pelvis 22 +- 8, chest 23 +- 4 on top), both hands reach and plant the knuckles (claws curled into a fist, palm back), the body vaults over them while the legs gather and push, a short flight, the head counter-pitched to look forward. 18 frames at 24 fps (0.75 s), keys 0..18 with the last equal to the first, in place, its ground speed 8.4 m/s at the boss's 16.25 m (RunRef).
+
+How: each of the 37 parts rides one joint at an offset constant across the modeler's 19 clips (measured at build, the Idle left out for its own bind; the two waist skirts hinge, so they take a third of the thigh's swing). The script poses the parts with two-bone IK on the arm and leg pivots about the hinge axes the modeler's clips use, derives every joint from its part, then a contact pass reads the evaluated mesh: planted knuckles and soles at y = 0 (0.00 drift along the ground track; the feet roll onto the toe cap over the heel peel), swinging ones at least 2 units clear. `captures/gallop-contact.png`: 8 frames, profile and three-quarter; in game `captures/gallop-side.jpg`, `gallop-3q.jpg`, `charge.jpg`, `gallop-strip.jpg`.
 
 ## Gaps (still to ask the modeler)
 
 - ~~Idle~~: delivered 2026-12-04 (`Robot_V5_clips_GLB.zip`), in game since 2026-12-05.
-- **Gallop, Leap**: not produced (the zip's README). **Land**: the zip's Land is the same pre-smoothing export; the smoothed Land (v008) waits on the modeler's sign-off.
+- ~~Gallop~~: ours since 2026-12-07 (above). **Leap**: not produced (the zip's README). **Land**: the zip's Land is the same pre-smoothing export; the smoothed Land (v008) waits on the modeler's sign-off.
 - **Shield plates** for the block: none; the game keeps a stand-in.
 - **Opening vents** (the phase glow) and the knuckle plant: none.
 - The base colour is very dark (baked shading); it needs the FLAT pass for the ink look.

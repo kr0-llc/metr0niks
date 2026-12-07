@@ -1,4 +1,4 @@
-# Robot V5 -> one GLB: one skinned mesh, 19 clips. Each rigid part gets its own root bone PART_<name>; every clip is baked
+# Robot V5 -> one GLB: one skinned mesh, 21 clips (the modeler's 20 and our generated Gallop, gallop-v5.py). Each rigid part gets its own root bone PART_<name>; every clip is baked
 # per frame from the clip file's evaluated scene (part world matrices; the original bones for the skinned hands).
 import bpy, sys, os, glob, re, hashlib
 from mathutils import Matrix, Vector
@@ -146,6 +146,11 @@ for f in sorted(glob.glob(os.path.join(src, 'clips', 'Juggernaut_V3_*_Maya.glb')
     acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')]))
 for f in extra:
     acts.append(bake(f, os.path.basename(f)[len('Juggernaut_V3_'):-len('_Maya.glb')], foreign=True))
+# Gallop: ours, generated (the modeler delivered none; kr0 report e726febb): measured on the modeler's own clips, not the Idle (its own bind)
+import importlib.util
+_spec = importlib.util.spec_from_file_location('gallop_v5', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gallop-v5.py'))
+_gallop = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_gallop)
+acts.append(_gallop.make_gallop(arm, body, AW, [a for a in acts if a.name != 'Idle']))
 acts.sort(key=lambda a: a.name)
 arm.animation_data.action = None
 for a in acts:
