@@ -77,8 +77,10 @@ namespace Hardlight.Tests
             ("a12-x440-relay-east", Lens.Free, new Vector3(452f, 1f, 326f), 144f, new Vector3(452f, 6f, 326f), 12f, 70f),   // slice 3a: the megablocks relay looking north-east, the UPLINK plate on the block's south face and the cue's chevrons east along the z 301 street
             ("a13-x440-relay-topdown", Lens.Free, new Vector3(470f, 1f, 318f), 180f, new Vector3(470f, 42f, 346f), 56f, 55f),   // slice 3a review: the UPLINK plate and the cue from the top-down play camera's angle
             ("a14-ad-copy-x440", Lens.Free, new Vector3(452f, 1f, 76f), 270f, new Vector3(458f, 10f, 76f), 4f, 60f),   // slice 3a review: an ad board's word band carries ad copy (x4-1w)
-            ("b1-blade-stack-x440", Lens.Free, new Vector3(456f, 1f, 325f), 90f, new Vector3(450f, 8f, 325f), -20f, 80f),   // slice 3b-2 density pass: the stack on the megablock wall at x 491 (g-x440-1-325), looking east across x 440
-            ("b2-stack-z195", Lens.Free, new Vector3(405f, 1f, 205f), 180f, new Vector3(405f, 8f, 214f), -20f, 80f),   // the stack on the z 195 street's north wall (g-z195-2-403), looking up the face
+            ("b1-blade-stack-x440-north", Lens.Shoulder, new Vector3(452f, 1f, 140f), 0f, default, 0f, 0f),   // slice 3c: the blade stack g-x440-0-175 (x 439, z 175) seen at street level from the north end, the chase lens
+            ("b1b-blade-stack-x440-south", Lens.Shoulder, new Vector3(452f, 1f, 215f), 180f, default, 0f, 0f),   // the same stack from the south end: its other face
+            ("b2-blade-stack-z195-west", Lens.Shoulder, new Vector3(365f, 1f, 205f), 90f, default, 0f, 0f),   // the blade stack g-z195-2-402 (x 402, z 184) from the west end of the z 195 street
+            ("b2b-blade-stack-z195-east", Lens.Shoulder, new Vector3(440f, 1f, 205f), 270f, default, 0f, 0f),   // and from the east end
             ("b3-pole-x440", Lens.Free, new Vector3(463f, 1f, 165f), 180f, new Vector3(463f, 8f, 172f), -18f, 80f),   // the five-board pole at the x 440 kerb (g-pole-x440-2-138)
             ("c9-under-deck-signs", Lens.Eye, new Vector3(337f, 1f, 130f), 14f, new Vector3(337f, 4.55f, 138f), 2f, 60f),   // the State's wayfinding plates on the pillars, the metro and the podium
         };

@@ -222,6 +222,23 @@ namespace Hardlight.Tests
             Assert.Greater(back, 60, "every mast board and blade has a back");
         }
 
+        [Test] public void EachFaceOfATwoSidedBoardCarriesItsOwnOutwardNormal_SoTheShaderShowsItOnlyFromItsSide()
+        {
+            var plan = UndercityAdScreens.Plan(D, All); var m = UndercityLandmark.ScreenPicsMesh(plan, null, null, null, null);
+            var k = new List<Vector4>(); m.GetUVs(1, k); var v = m.vertices; var nrm = m.normals; int pairs = 0;
+            // each pictured screen owns one run of four picture vertices, in plan order
+            var starts = new List<int>(); for (int i = 0; i < k.Count; i++) if (k[i].x > 0.5f && k[i].x < 1.5f && (i == 0 || !(k[i - 1].x > 0.5f && k[i - 1].x < 1.5f))) starts.Add(i);
+            int s0 = 0;
+            for (int p = 0; p < plan.Count; p++)
+            {
+                if (plan[p].Neon) continue; var sc = plan[p]; UndercityLandmark.Basis(sc, out _, out _, out var nf, out var ctr);
+                int vi = starts[s0++]; Assert.Less(Vector3.Distance(nrm[vi], nf), 1e-3f, "screen " + p + " (look " + sc.Look + "): its picture's mesh normal is its face's outward normal");
+                Assert.Greater(Vector3.Dot(v[vi] - ctr, nf), 0f, "the picture stands in front of the face centre by its lift");
+                if (sc.Back) { var f = plan[p - 1]; UndercityLandmark.Basis(f, out _, out _, out var nfF, out var ctrF); Assert.Less(Vector3.Dot(nf, nfF), -0.99f); Assert.Less(Vector3.Dot(ctr - ctrF, nfF), 0f, "the back face lies behind the front's plane"); pairs++; }
+            }
+            Assert.Greater(pairs, 60);
+        }
+
         [Test] public void TheStripTakesTheFactionColour_NeverCyanNorTheKrewPink()
         {
             var pink = HlPinkHue();

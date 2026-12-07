@@ -405,6 +405,49 @@ namespace Hardlight.Tests
             Assert.GreaterOrEqual(n, 40, "most arterial wall_v sites and the stacks are blades");
         }
 
+        /// The solid a site fills in the world (x0, y0, z0, x1, y1, z1): a wall board its width and its 0.6 m standoff plus depth, a blade its one-cell footprint and reach, a mast board its
+        /// width across the street and 1.2 m along it (with the shaft), a corner's wings are left to the corner rules.
+        static float[] Solid(in AdSite s)
+        {
+            float w = UndercityAdSites.W(s.Mount), h = UndercityAdSites.H(s.Mount); const float e = 0.05f;
+            if (UndercityAdSites.IsMast(s.Mount))
+            {
+                float cx = s.X + 0.5f, cz = s.Z + 0.5f; bool alongX = UndercityAdSites.DX[s.Dir] != 0; float hx = alongX ? 0.6f : w * 0.5f, hz = alongX ? w * 0.5f : 0.6f, y0 = s.Y + 6f + s.Lift;   // UndercityAdScreens.MastBottom
+                return new[] { cx - hx + e, y0 + e, cz - hz + e, cx + hx - e, y0 + h - e, cz + hz - e };
+            }
+            if (UndercityAdSites.IsCorner(s.Mount) || s.Mount == AdMount.Sign) return null;
+            float nx = UndercityAdSites.DX[s.Dir], nz = UndercityAdSites.DZ[s.Dir]; bool az = nx != 0; float al = az ? s.Z : s.X;
+            float depth = UndercityAdSites.IsBlade(s.Mount) ? w + 0.6f : (s.Mount == AdMount.Neon ? 0.3f : UndercityAdSites.StandOff + s.Dp * 0.1f), half = UndercityAdSites.IsBlade(s.Mount) ? 0.35f : w * 0.5f;
+            float x0 = az ? Math.Min(s.X, s.X + nx * depth) : al - half, x1 = az ? Math.Max(s.X, s.X + nx * depth) : al + half, z0 = az ? al - half : Math.Min(s.Z, s.Z + nz * depth), z1 = az ? al + half : Math.Max(s.Z, s.Z + nz * depth);
+            return new[] { x0 + e, s.Y + e, z0 + e, x1 - e, s.Y + h - e, z1 - e };
+        }
+
+        [Test] public void NoTwoSitesOfDifferentGroupsOverlapInSpace_BladeReachAndMastBoardsIncluded()
+        {
+            var a = Ads; var box = new float[a.Count][]; for (int i = 0; i < a.Count; i++) box[i] = Solid(a[i]);
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (box[i] == null) continue;
+                for (int j = i + 1; j < a.Count; j++)
+                {
+                    if (box[j] == null || (a[i].Group != null && a[i].Group == a[j].Group)) continue;
+                    var p = box[i]; var q = box[j];
+                    Assert.IsFalse(p[0] < q[3] && q[0] < p[3] && p[1] < q[4] && q[1] < p[4] && p[2] < q[5] && q[2] < p[5], a[i].Id + " and " + a[j].Id + " overlap in space");
+                }
+            }
+        }
+
+        [Test] public void NeonBladesHangOverTheKerbOfTheirStreet_WithinTwelveMetresOfItsCentreLine()
+        {
+            int n = 0;
+            foreach (var s in Ads)
+            {
+                if (s.Mount != AdMount.BladeN) continue; n++; Assert.IsTrue(UndercityAdSites.TryStreet(s.Street, out var st), s.Id); bool az = UndercityAdSites.DX[s.Dir] != 0;
+                Assert.LessOrEqual(Math.Abs((az ? s.X : s.Z) - st.Axis), 12f, s.Id + " is a forecourt away from the street's kerb");
+            }
+            Assert.GreaterOrEqual(n, 3);
+        }
+
         [Test] public void EveryShopfrontNeonIsFlushLowAndGlowOnly()
         {
             int n = 0;
