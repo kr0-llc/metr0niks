@@ -16,19 +16,18 @@ namespace Hardlight.Runtime.Feel
         public const float NearFrom = 22f, NearFull = 28f, MergePx = 80f;  // the near pass fades in past 22 to 28 m; pointers closer than 80 px (at 1080 p) merge
           // a pod within 24 px of the edge still counts as seen
         // px at 1080 p. The top-left keep-outs come from the cards' own rects, so a layout move cannot drift from them (juice review S2):
-        // the stack (bars, cast list, effects chips, comms card; the comms card is the widest and the lowest piece: CommsCard.At is its lowest place, UI S4) and, right of the vitals, the
-        // co-op partner card. An arrow inside one drops below it with ArrowRoom to spare (about half an arrow).
+        // the scrap plate and the comms card under it (GDD-D272; the comms card is the widest and the lowest piece). An arrow inside drops below it
+        // with ArrowRoom to spare (about half an arrow). The co-op partner card is gone (GDD-D272, review S7), so it keeps nothing out.
         public const float HudBottom = 240f, ArrowRoom = 32f;
         public static readonly float HudTopLeftW = Ui.CommsCard.At.x + Ui.CommsCard.Width + 20f;
         public static readonly float HudTopLeftH = -Ui.CommsCard.At.y + Ui.CommsCard.Height + ArrowRoom;
-        public static readonly float PartnerL = Ui.PartnerCard.At.x - 14f, PartnerR = Ui.PartnerCard.At.x + Ui.PartnerCard.Size.x + 14f;
-        public static readonly float PartnerH = -Ui.PartnerCard.At.y + Ui.PartnerCard.Size.y + ArrowRoom;
         // GDD-D253: the vitals and cast strip bottom left, the minimap radar bottom right: an arrow low on the screen beside them rises over them
-        public static readonly float BottomLeftW = HlHud.VitalsX + HlHud.VitalsW + 14f, BottomLeftH = HlHud.VitalsBottom + HlHud.VitalsH + ArrowRoom;
+        public static readonly float BottomLeftW = HlHud.VitalsX + HlHud.VitalsW + 14f, BottomLeftH = Mathf.Max(HlHud.VitalsBottom + HlHud.VitalsH, Ui.EffectChips.RectOf(Ui.EffectChips.Capacity - 1).yMax) + ArrowRoom;   // GDD-D272: the effect chips over the bars
         public static readonly float RadarW = Ui.MinimapRadar.Margin + Ui.MinimapRadar.Size + 14f, RadarH = Ui.MinimapRadar.Margin + Ui.MinimapRadar.Size + ArrowRoom;
-        // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
-        public static readonly float ScrapL = Mathf.Max(HlHud.ScrapW, Ui.CrackdownStrip.W) + 40f + 14f;              // px in from the right edge
-        public static readonly float ScrapTopY = Ui.CrackdownStrip.Top - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top (the Crackdown strip sits above the count, GDD-D137)
+        // the right column (GDD-D272: the Alert Level panel over the OBJECTIVES box): an arrow on the right edge inside its band drops under it,
+        // ArrowRoom clear (the names keep their Scrap prefix: the column was the scrap count's before HUD layout A)
+        public static readonly float ScrapL = Ui.CrackdownStrip.W + 40f + 14f;                                         // px in from the right edge
+        public static readonly float ScrapTopY = Ui.CrackdownStrip.Top - ArrowRoom, ScrapFootY = HlHud.RightColumnFoot + ArrowRoom;   // px down from the top
         public const float MechZoneTop = 0.5f, MechZoneHalf = 0.22f;   // the screen band the mech stands in: lower half, 22% of the width either side of the middle
         public const float LabelDrop = 72f;                      // px at 1080 p: a top arrow's label sits 52 px under it, 40 px tall
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
@@ -205,7 +204,6 @@ namespace Hardlight.Runtime.Feel
             // kr0 2026-11-23 (1fd59c3a): the mech stands low and near the middle; a pointer for a pod behind or below slides out to the side of it
             if (!onScreen && pos.y < h * MechZoneTop && Mathf.Abs(pos.x - c.x) < w * MechZoneHalf) pos.x = c.x + (d.x < 0f ? -1f : 1f) * w * MechZoneHalf;
             if (!onScreen && pos.x < HudTopLeftW * k && pos.y > h - HudTopLeftH * k) pos.y = h - HudTopLeftH * k;   // and below the top-left stack
-            if (!onScreen && pos.x > PartnerL * k && pos.x < PartnerR * k && pos.y > h - PartnerH * k) pos.y = h - PartnerH * k;   // and below the partner card (co-op; harmless solo)
             if (!onScreen && pos.x > w - ScrapL * k && pos.y < h - ScrapTopY * k && pos.y > h - ScrapFootY * k) pos.y = h - ScrapFootY * k;   // and off the scrap count
             if (!onScreen && pos.x < BottomLeftW * k && pos.y < BottomLeftH * k) pos.y = BottomLeftH * k;     // and over the vitals (GDD-D253)
             if (!onScreen && pos.x > w - RadarW * k && pos.y < RadarH * k) pos.y = RadarH * k;               // and over the minimap radar (GDD-D253)

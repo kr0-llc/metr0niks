@@ -297,7 +297,7 @@ namespace Hardlight.Tests
         [Test] public void EachMomentTip_HasItsEvent()
         {
             var s = New(); Feed(s, HlEv.Overheat); StringAssert.Contains("Heat 100", s.Current);
-            s = New(); Feed(s, HlEv.CrateDropped); StringAssert.Contains("crate", s.Current);
+            s = New(); Feed(s, HlEv.CrateDropped); Assert.IsNull(s.CurrentId, "kr0 report 96e99329: a dropped crate shows no \"walk into it\" tip");
             s = New(); s.EliteSeen(); StringAssert.Contains("Elite", s.Current);
         }
 
@@ -309,8 +309,8 @@ namespace Hardlight.Tests
         [Test] public void ResetSeen_LetsTheTipsShowAgain()
         {
             var s = New(seen: new[] { "overheat" }); Feed(s, HlEv.Overheat); Assert.IsNull(s.CurrentId);
-            s.ResetSeen(); Feed(s, HlEv.CrateDropped); Feed(s, HlEv.CrateDropped); Assert.AreEqual(TipId.Crate, s.CurrentId);
-            var n = New(seen: new[] { "crate" }); n.ResetSeen(); Feed(n, HlEv.CrateDropped); Assert.AreEqual(TipId.Crate, n.CurrentId);
+            s.ResetSeen(); s.Moment_ForTest(TipId.Crate); s.Moment_ForTest(TipId.Crate); Assert.AreEqual(TipId.Crate, s.CurrentId);
+            var n = New(seen: new[] { "crate" }); n.ResetSeen(); n.Moment_ForTest(TipId.Crate); Assert.AreEqual(TipId.Crate, n.CurrentId);
         }
 
         // ---- the wiggle

@@ -15,27 +15,18 @@ namespace Hardlight.Runtime.Mission
     {
         /// The box is the Strike's objective panel (StrikeHud.W, H, Top: one source for both strips, and for K25's play-frame tests).
         public const float BoxW = StrikeHud.W, BoxH = StrikeHud.H, BoxTop = StrikeHud.Top;   // canvas units (1920 x 1080 base); between y 16 and 150 from the top
-        public const float BarkTop = 156f;                                         // the "TRUCK UNDER FIRE" bark sits just under the box
+        public const float BarkTop = 210f;                                         // the "TRUCK UNDER FIRE" bark: under the race clock and the toast lane (GDD-D272)
         public const float HitWindow = 2f, FarMetres = 30f, BarkEvery = 6f;        // a hit this recent, every living mech this far, at most this often
         public const float ToastSeconds = 2f, FlashSeconds = 0.25f, LowArmour = 0.3f;
         public const float PulseHz = 1.5f;                                         // the current stamp pulses (under 2 Hz)
         public const int Stamps = 10;
 
-        /// The box in canvas units, bottom-left origin (the HlHud.VitalsRect convention). `coop` steps it right of the partner card.
+        /// The old plate's box in canvas units, bottom-left origin (the HlHud.VitalsRect convention). GDD-D272: the plate is down (the OBJECTIVES
+        /// box says the stop, the chip, the progress and the truck); the rect stays for the play-frame tests, centred, co-op or not (no partner card).
         public static Rect BoxRect(Vector2 canvas, bool coop)
         {
-            float cx = canvas.x * 0.5f + (coop ? HudText.CoopWaveShift : 0f), w = BoxW;
-            if (coop)
-            {
-                // clear of the partner card on the left and the scrap and Crackdown stack on the right (HUD declutter 04ac7b98): at 16:9 and 16:10 the
-                // 760 wide box no longer fits between them, so it shrinks to the gap (MissionHud scales the strip by BoxScale)
-                float left = PartnerCard.At.x + PartnerCard.Size.x + 16f;
-                float right = canvas.x - 40f - Mathf.Max(HlHud.ScrapW, Ui.CrackdownStrip.W) - 16f;
-                w = Mathf.Clamp(right - left, BoxW * 0.6f, BoxW);
-                cx = Mathf.Max(cx, left + w * 0.5f);
-                if (cx + w * 0.5f > right) cx = Mathf.Max(left + w * 0.5f, right - w * 0.5f);
-            }
-            return new Rect(cx - w * 0.5f, canvas.y - BoxTop - BoxH * (w / BoxW), w, BoxH * (w / BoxW));
+            float cx = canvas.x * 0.5f, w = BoxW;
+            return new Rect(cx - w * 0.5f, canvas.y - BoxTop - BoxH, w, BoxH);
         }
 
         /// The strip's scale: 1 unless the co-op gap squeezes it (BoxRect).
@@ -55,14 +46,14 @@ namespace Hardlight.Runtime.Mission
         /// Why the truck is held, in the words of what to do about it. `valvesLeft` only matters for why 4 (the spill): valves first, then the crust.
         public static string Chip(bool rolling, int why, StopKind kind, bool garrisonAlive, int valvesLeft = 1)
         {
-            if (rolling) return "ROLLING · STAY WITH THE TRUCK";
+            if (rolling) return "ROLLING · STAY CLOSE";   // GDD-D272: box lines are 28 characters at most
             switch (why)
             {
-                case 0: return "NO PILOT NEAR · GET IN THE RING";   // the local pilot's own chip says GET BACK TO THE TRUCK with metres (Chip(r, m))
-                case 2: return "BLOCKED · SHOOT THE BARRICADE";
+                case 0: return "GET IN THE RING";   // the local pilot's own chip says GET BACK TO THE TRUCK with metres (Chip(r, m))
+                case 2: return "SHOOT THE BARRICADE";
                 case 3: return "CONTESTED · CLEAR THE RING";
                 case 4: return valvesLeft > 0 ? "SLAG · SHOOT THE VALVES" : "CRUST FORMING";
-                case 5: return garrisonAlive ? "GATE SHUT · CLEAR THE GUARDS" : "HOLD E AT THE CONSOLE";
+                case 5: return garrisonAlive ? "GATE SHUT · CLEAR THE GUARDS" : "WORK THE CONSOLE";   // GDD-D272: no key names in the box (the key pill says E)
                 case 6: return "CLAMPED · SHOOT IT OFF";   // GDD-D161
                 default: return ForKind(kind);
             }
@@ -73,9 +64,9 @@ namespace Hardlight.Runtime.Mission
         {
             switch (kind)
             {
-                case StopKind.Depot: return "HOLD E AT THE CAB";
+                case StopKind.Depot: return "WORK THE CAB";
                 case StopKind.Capture: return "HOLD THE RING";
-                case StopKind.CraneGate: case StopKind.QuayGate: return "HOLD E AT THE CONSOLE";
+                case StopKind.CraneGate: case StopKind.QuayGate: return "WORK THE CONSOLE";
                 case StopKind.RailCrossing: return "HOLD THE SIGNAL BOX";
                 case StopKind.Checkpoint: return ConvoyRaceText.CheckpointChip;   // GDD-D183: checkpoint 2 (the fork is gone, no lane chip)
                 case StopKind.PlateStore: return "DEFEND THE LIFT";
@@ -204,7 +195,7 @@ namespace Hardlight.Runtime.Mission
 
         // ---- the Convoy race (GDD-D161, Slice A): a minimal functional read-out; the juicer's ConvoyRaceHud replaces it
 
-        public const float RaceTop = 196f;   // the clock line sits under the bark
+        public const float RaceTop = 40f;   // GDD-D272: the clock sits top centre (the plate is gone); the toast lane drops under it (HlHud.ToastY)
 
         /// The clock: "m:ss" (whole seconds, rounded up so 0:00 is overtime), or OVERTIME.
         public static string RaceClock(bool overtime, float seconds)
@@ -294,6 +285,10 @@ namespace Hardlight.Runtime.Mission
                 stamp[i] = HlUi.Img(strip, "stamp " + i, HlUi.Fill, StatePalette.Grey, Vector2.zero, new Vector2(14f, 14f), mid); stampShown[i] = -1;
             }
             marker = HlUi.Img(strip, "truck marker", HlUi.Fill, ConvoyLook.Cyan, Vector2.zero, new Vector2(6f, 24f), mid);
+            // GDD-D272 (HUD layout A): the gunmetal plate (title, chip, bars, route strip) stays built for the tests' readers but never shows; the
+            // OBJECTIVES box carries it. The CHECKPOINT toast moves out to the canvas, under the race clock.
+            toast.rectTransform.SetParent(canvas.transform, false); Top(toast.rectTransform, 0f, MissionHudText.RaceTop + 70f);
+            root.gameObject.SetActive(false);
             barkRoot = HlUi.Node(canvas.transform, "bark"); barkRoot.anchorMin = barkRoot.anchorMax = barkRoot.pivot = new Vector2(0.5f, 1f); barkRoot.sizeDelta = new Vector2(500f, 44f);
             barkRoot.anchoredPosition = new Vector2(0f, -MissionHudText.BarkTop);
             barkText = HlUi.Label(barkRoot, "TRUCK UNDER FIRE", 34, Feel.HlPalette.GovGlow, Vector2.zero, new Vector2(500f, 44f), TextAnchor.MiddleCenter, true, 2.5f);

@@ -385,10 +385,10 @@ namespace Hardlight.Tests
             yield return ("street", street);
             var tip = street; tip.Tip = true; tip.TipAt = new Vector2(0f, -170f - TipCard.Height * 0.5f); yield return ("tip card", tip);
             var tipHigh = street; tipHigh.Tip = true; tipHigh.TipAt = new Vector2(0f, 90f + TipCard.Height * 0.5f + 60f); yield return ("tip card above", tipHigh);
-            var ext = street; ext.Extract = true; yield return ("extraction strip", ext);
+            var box = street; box.Box = ObjectivesBox.MaxH; yield return ("objectives box", box);   // GDD-D272: the box took the Uplink strip's place
             var talk = street; talk.Comms = true; talk.Effects = EffectChips.Capacity; yield return ("comms and effects", talk);
-            var coop = street; coop.Partner = true; yield return ("co-op partner card", coop);
-            var all = street; all.Tip = true; all.Comms = true; all.Effects = EffectChips.Capacity; all.Partner = true; all.TipAt = tip.TipAt; all.Extract = true; yield return ("all", all);
+            var coop = street; coop.Coop = true; yield return ("co-op", coop);   // GDD-D272: no partner card
+            var all = street; all.Tip = true; all.Comms = true; all.Effects = EffectChips.Capacity; all.Coop = true; all.TipAt = tip.TipAt; all.Box = ObjectivesBox.MaxH; yield return ("all", all);
         }
 
         static readonly Vector2[] Canvases = { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f), new Vector2(2520f, 1080f) };   // 16:9, 16:10, 21:9 (CanvasScaler Expand)
@@ -616,7 +616,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheBossBanner_ShowsOncePerBoss_AsItLands_ForOneAndAHalfSeconds()
+        public void TheBossBanner_ShowsOncePerBoss_AsItLands_ForItsSeconds()
         {
             using (var rig = new BossRig())
             {
@@ -626,7 +626,7 @@ namespace Hardlight.Tests
                 Assert.IsTrue(rig.Hud.BannerShown); Assert.AreEqual("JUGGERNAUT", rig.Hud.BannerText); Assert.AreEqual(1, rig.Hud.BannerCount);
                 Assert.IsTrue(HlPalette.IsGovernmentRed(BossBanner.Colour), "lettered in State red");
                 int frames = 0; while (rig.Hud.BannerShown && frames < 40) { rig.Tick(); frames++; }
-                Assert.AreEqual(BossBanner.Seconds, frames * rig.Hud.TipDt, rig.Hud.TipDt + 1e-4f, "up for 1.5 s");
+                Assert.AreEqual(BossBanner.Seconds, frames * rig.Hud.TipDt, rig.Hud.TipDt + 1e-4f, "up for BossBanner.Seconds (2.5 s since kr0 report 96e99329)");
                 for (int i = 0; i < 12; i++) rig.Tick();
                 Assert.IsFalse(rig.Hud.BannerShown); Assert.AreEqual(1, rig.Hud.BannerCount, "once per boss");
                 b.Alive = false; rig.Boss(901); rig.Tick();
@@ -637,9 +637,9 @@ namespace Hardlight.Tests
         [Test]
         public void ReducedEffects_TheBannerFadesInAndOut_AndNeverScales()
         {
-            Assert.AreEqual(0f, BossBanner.Alpha(0f, true)); Assert.AreEqual(1f, BossBanner.Alpha(0.75f, true)); Assert.Less(BossBanner.Alpha(1.45f, true), 1f);
+            Assert.AreEqual(0f, BossBanner.Alpha(0f, true)); Assert.AreEqual(1f, BossBanner.Alpha(0.75f, true)); Assert.Less(BossBanner.Alpha(BossBanner.Seconds - 0.05f, true), 1f, "it fades out at the end (Seconds 2.5 since kr0 report 96e99329)");
             Assert.AreEqual(1f, BossBanner.Alpha(0f, false), "full at once: the slam is the juicer's");
-            Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, true)); Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, false), "gone at 1.5 s");
+            Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, true)); Assert.AreEqual(0f, BossBanner.Alpha(BossBanner.Seconds, false), "gone at BossBanner.Seconds");
             using (var rig = new BossRig())
             {
                 try
@@ -666,7 +666,7 @@ namespace Hardlight.Tests
                 var b = rig.Boss(900); b.Z = m.Z - 80f;   // behind the lens: no head-to-core column on screen
                 rig.Tick(); rig.Tick();
                 Assert.IsNull(rig.Hud.StripText, "the boss fight writes no strip line");
-                Assert.IsFalse(rig.Hud.transform.Find("Combat/Extract").gameObject.activeSelf, "the Uplink card stays down");
+                Assert.IsNull(rig.Hud.transform.Find("Combat/Extract"), "GDD-D272: the Uplink card is gone");
                 Assert.IsNull(rig.Hud.WaveText, "the top line hides");
                 var canvas = ((RectTransform)rig.Hud.transform).rect.size;
                 if (canvas.x < 1900f || canvas.y < 1000f) Assert.Inconclusive("the batch screen gave the HUD canvas " + canvas + ": too small to lay out the bar");

@@ -67,7 +67,9 @@ namespace Hardlight.Tests
                 Assert.Less(y + HlHud.ToastH * 0.5f, 1080f);
             }
             Assert.Less(clockTop, HlHud.ToastY(true));
-            Assert.AreEqual(192f, HlHud.ToastY(false), "no clock: the toast stays where it was");
+            Assert.AreEqual(60f, HlHud.ToastY(false), "GDD-D272: no clock, no boss bar: the calls lane at top 60");
+            Assert.AreEqual(212f, HlHud.ToastY(false, true), "under the docked boss bar: 212");
+            Assert.GreaterOrEqual(MissionHudText.BarkTop, HlHud.ToastY(true) + HlHud.ToastH * 0.5f, "the TRUCK UNDER FIRE bark under the toast");
         }
 
         [Test] public void ADevSpecSetInTheLobby_WinsOverTheRoomOp_UntilTheRaidTakesIt()

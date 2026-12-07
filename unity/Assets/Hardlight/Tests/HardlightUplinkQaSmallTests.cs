@@ -75,12 +75,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, HlHud.Shooters(r, m, ids), "a Juggernaut bolt is the boss's, not a drone's");
         }
 
-        [Test]
-        public void TheStrip_DimsLessThanTheCard()
-        {
-            float a = 1f; for (int i = 0; i < 120; i++) a = HudCover.Step(a, true, 1f / 60f, HudCover.StripFaded);
-            Assert.AreEqual(HudCover.StripFaded, a, 1e-4f);
-            Assert.Greater(HudCover.StripFaded, HudCover.Faded);
-        }
+        // GDD-D272 (HUD layout A): the F9 strip dim test went with the strip (HudCover.StripFaded is gone); F10 lives in HardlightObjectivesBoxTests.
     }
 }

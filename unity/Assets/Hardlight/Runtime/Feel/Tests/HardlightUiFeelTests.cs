@@ -152,9 +152,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void BannerIsOffTheCrosshairByOneSecond()
+        public void BannerIsOffTheCrosshairByTwoSeconds()   // kr0 report 96e99329: the name holds about a second longer (was off by 1 s)
         {
-            Assert.LessOrEqual(HudMotion.BannerGone, 1f);
+            Assert.LessOrEqual(HudMotion.BannerGone, 2f);
+            Assert.GreaterOrEqual(HudMotion.BannerGone, 1.9f, "about a second longer than the old 1 s");
+            Assert.Less(HudMotion.BannerGone, BossBanner.Seconds, "the slide is done inside HlHud's own clock");
             float slide = HudMotion.BannerSlide(HudMotion.BannerGone, false);
             Assert.GreaterOrEqual(slide - 2700f * 0.5f, 0f, "the 2700 px band's left edge is right of the screen centre");
         }
@@ -331,16 +333,17 @@ namespace Hardlight.Tests
         public void PodArrowUpLeftSitsBelowTheTopLeftStack()
         {
             Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(-400, 1500, 30), 1920, 1080, 190, out var pos, out _));
-            Assert.LessOrEqual(pos.y, 1080f - 488f - 30f, "the column ends at y 488 (Comms, GDD-D253); the arrow keeps half its size clear");
+            float foot = -Hardlight.Runtime.Ui.CommsCard.At.y + Hardlight.Runtime.Ui.CommsCard.Height;   // GDD-D272: scrap, then the comms card under it (foot 228)
+            Assert.LessOrEqual(pos.y, 1080f - foot - 30f, "the top-left stack ends at the comms card's foot; the arrow keeps half its size clear");
         }
 
         [Test]
-        public void PodArrowOnTopEdgeSitsBelowThePartnerCard()
+        public void PodArrowOnTopEdge_OverTheTopLeft_SitsBelowTheStack()   // GDD-D272: the partner card is gone (review S7); the scrap and comms stack keeps it out
         {
-            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(-1680, 1940, 30), 1920, 1080, 190, out var pos, out _));   // it meets the top edge at x 300, over the card (top left since GDD-D253)
-            Assert.Greater(pos.x, Hardlight.Runtime.Ui.PartnerCard.At.x, "the arrow lands under the co-op card's span");
-            float cardFoot = -Hardlight.Runtime.Ui.PartnerCard.At.y + Hardlight.Runtime.Ui.PartnerCard.Size.y;
-            Assert.LessOrEqual(pos.y, 1080f - cardFoot - 30f, "half an arrow clear of the card's foot");
+            Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(-1680, 1940, 30), 1920, 1080, 190, out var pos, out _));   // it meets the top edge at about x 300
+            Assert.Less(pos.x, PodWatch.HudTopLeftW, "the fixture lands over the top-left stack");
+            float foot = -Hardlight.Runtime.Ui.CommsCard.At.y + Hardlight.Runtime.Ui.CommsCard.Height;
+            Assert.LessOrEqual(pos.y, 1080f - foot - 30f, "half an arrow clear of the comms card's foot");
         }
 
         [Test]
@@ -504,11 +507,11 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void PodArrowOnTheRightEdgeSitsOffTheScrap()
+        public void PodArrowOnTheRightEdgeSitsOffTheRightColumn()   // GDD-D272: the Alert Level panel over the OBJECTIVES box
         {
             Assert.IsTrue(PodWatch.EdgeArrow(new Vector3(2500, 970, 30), 1920, 1080, 190, out var pos, out _));
-            Assume.That(pos.x, Is.GreaterThan(1920f - 40f - HlHud.ScrapW), "the arrow is on the scrap's span");
-            Assert.LessOrEqual(pos.y, 1080f - (HlHud.ScrapTop + HlHud.ScrapH) - 30f, "half an arrow clear of the scrap's foot");
+            Assume.That(pos.x, Is.GreaterThan(1920f - 40f - CrackdownStrip.W), "the arrow is on the column's span");
+            Assert.LessOrEqual(pos.y, 1080f - HlHud.RightColumnFoot - 30f, "half an arrow clear of the column's foot");
         }
     }
 }

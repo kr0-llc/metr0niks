@@ -9,7 +9,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const float TrainingStall = 10f;   // a beat's hint shows this long into the beat, if its verb is still undone
 
-        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight, T }
+        public enum Cap : byte { W, A, S, D, Space, Shift, Lmb, Rmb, Netsight, T, Use, Extract }   // Use, Extract: GDD-D272's key pill (KeyMap Act.Use, Act.Extract)
 
         public static readonly Cap[] Move = { Cap.W, Cap.A, Cap.S, Cap.D };
         public static readonly Cap[] Jet = { Cap.Space }, Dash = { Cap.Shift }, JetDash = { Cap.Space, Cap.Shift };
@@ -31,7 +31,7 @@ namespace Hardlight.Runtime.Ui
 
         public static string Label(Cap c)
         {
-            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; case Cap.T: return "T"; default: return c.ToString(); }
+            switch (c) { case Cap.Space: return "SPACE"; case Cap.Shift: return "SHIFT"; case Cap.Lmb: return "LMB"; case Cap.Rmb: return "RMB"; case Cap.Netsight: return "TAB"; case Cap.T: return "T"; case Cap.Use: return "E"; case Cap.Extract: return "ENTER"; default: return c.ToString(); }
         }
 
         /// <summary>The words under the caps (no key names: the icons carry them).</summary>
@@ -63,6 +63,12 @@ namespace Hardlight.Runtime.Ui
         public static readonly Cap[] Camera = { Cap.T };
         public const string CameraWords = "CAMERA VIEW";
         public static bool CameraHint(Raid r) => r != null && r.FlOn && r.TutActive && r.TutStage == TutStep.Move && r.TutT < CameraHintSecs && r.State == RaidState.Playing;
+
+        /// <summary>GDD-D272 (HUD layout A): the box says EXTRACT and the key pill carries the key. While the Uplink's extract prompt runs (Raid.Choosing)
+        /// the pill shows the extract cap (the HUD draws the pilot's own binding) with these words; the pill still waits for a free lane (QA F7).</summary>
+        public static readonly Cap[] ExtractCaps = { Cap.Extract };
+        public const string ExtractWords = "EXTRACT";
+        public static bool ExtractHint(Raid r, Mech m) => r != null && m != null && r.Choosing && r.State == RaidState.Playing && !m.Dead && !m.InMap;
 
         public static TipId? TrainingTip(Raid r)
         {

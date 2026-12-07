@@ -148,14 +148,14 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Comms_SayHoldE_TheFirstTimeIStandInReach()
+        public void Comms_SpeakTheFirstTimeIStandInReach_NamingNoKey()   // GDD-D272: the comms line names no key (the hold prompt does)
         {
             var r = AtApproach(); var p = new CommsPicker();
             Assert.AreEqual(CommsBeat.None, p.Watch(r, r.Mechs[0]), "out of reach");
             ToTerminal(r, 0);
             Assert.AreEqual(CommsBeat.InReach, p.Watch(r, r.Mechs[0]));
             Assert.AreEqual(CommsBeat.None, p.Watch(r, r.Mechs[0]), "once");
-            StringAssert.StartsWith("Hold E", CommsLines.For(CommsBeat.InReach));
+            Assert.AreEqual("Patch us in.", CommsLines.For(CommsBeat.InReach));
         }
 
         [Test]

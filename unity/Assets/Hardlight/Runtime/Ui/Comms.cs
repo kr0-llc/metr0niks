@@ -92,7 +92,7 @@ namespace Hardlight.Runtime.Ui
     {
         public const string Tag = "COMMS";
         public const string GetToUplink = "Get to the Upl1nk...";
-        public const string InReach = "Hold E. Patch us in.";
+        public const string InReach = "Patch us in.";   // GDD-D272: no key names in the Krew's words (the key pill shows the key)
         public const string Activated = "We are in. Something heavy is inbound.";   // was "Upl1nk is ours": the node is not the Krew's until the boss falls (place.extraction-point)
         public const string Grown = "Hold the field.";
         public const string ChargeDone = "Signal is clean. Go.";
@@ -107,9 +107,9 @@ namespace Hardlight.Runtime.Ui
         public const string ConvoyDelivered = "Good job out there. Spooky was right about you.";   // the Delivered slot in kr0's words (content/text/bark/2026-11-23-convoy-radio.yaml, desk 2026-12-01)
         public const string SabotageStart = "Charge every site. Then clear out.";
         public const string ChargeSet = "Charge is set. Back off before it blows.";
-        public const string PickupLit = "Pickup is lit. Get there and hold E.";
+        public const string PickupLit = "Pickup is lit. Get there and hold.";
         // GDD-D171 (kr0 2026-11-22: "the Krew should give pointers like dash to shake them off you")
-        public const string TicksInbound = "Ticks inbound. Hold right mouse, let go on the ring. A heavy smashes them.";
+        public const string TicksInbound = "Ticks inbound. Charge the heavy, let go on the ring. A heavy smashes them.";
         public const string LibCamsNudge = "Three State cameras watch this block. Look up, find them on the map, shoot them out.";
         public const string VaultRemind = "Find a vault with Netsight. They have repair pods.";
         public const string TickLatched = "Tick on your hull. Dash. Now.";
@@ -579,10 +579,10 @@ namespace Hardlight.Runtime.Ui
         public const float Width = 640f, Height = 104f;
         public const int SortOrder = 28;
         public const float PortraitSize = 88f, Inset = 8f, TextX = Inset + PortraitSize + 14f, SlideIn = 28f;
-        /// Where the card sits (GDD-D253 moved the bars and the cast list bottom left): the top-left column under the co-op partner card (to -180)
-        /// and both active-effects chips (EffectChips, to -304), and under the boss bar's home band (BossBarPlace.TopFromTop + BarH, to -374) which
-        /// its 640 px width would reach; the keep-outs (PodWatch) use it. One place now, whatever the chips (TopFor).
-        public static readonly Vector2 At = new Vector2(40f, -384f);
+        /// Where the card sits (GDD-D272, HUD layout A): top left under the scrap plate (its foot 102 px down, 22 px clear), the effect chips gone
+        /// to the bottom left; the keep-outs (PodWatch, HudKeepOut) use it. One place, whatever the chips (TopFor). While a boss is up it shrinks
+        /// to BossScale (448 x 73), clear of the Juggernaut bar docked top centre.
+        public static readonly Vector2 At = new Vector2(40f, -124f);
         /// The card's top for the effect chips that are up (UI S4: with one effect the top-left stack ends above y 560).
         /// QA U2: while a boss is up the card shrinks to this (about 450 x 73, top left kept) so it stops covering the ground warnings in the left middle.
         public const float BossScale = 0.7f;
@@ -710,6 +710,11 @@ namespace Hardlight.Runtime.Ui
         /// The card's offset left of its place while it slides in (0 under reduced effects, and once open).
         public static float Slide(float alpha, bool reduced) => reduced ? 0f : SlideIn * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(alpha)));
 
+        /// <summary>GDD-D272 juicer hook (CommsSlideFeel): set true and the card keeps its built-in slide off (the juicer moves Root itself).</summary>
+        public bool ExternalSlide;
+        /// <summary>GDD-D272 juicer hook: +1 each time a new line starts on the card (a beat or a race line).</summary>
+        public int LineSerial { get; private set; }
+
         /// Returns true on the frame a new line starts (the HUD plays the radio click). canCast: the HUD's TAB light (a power is affordable).
         public bool Tick(Raid r, Mech m, float dt, bool reduced, bool canCast = false)
         {
@@ -732,6 +737,7 @@ namespace Hardlight.Runtime.Ui
             else if (extOn) { extShown += dt; if (extShown >= extLife) extOn = false; }
             int key = now != CommsBeat.None ? (int)now : extOn ? 1000 + extSerial : 0;
             bool started = key != 0 && key != lineKey;   // a beat Feed started between frames counts as new on this frame
+            if (started) LineSerial++;
             if (key != lineKey) { lineKey = key; lineFor = now; line = now != CommsBeat.None ? Queue.Lines(now) : extOn ? extLine : null; }
             state.Step(line, false, started ? 0f : dt, reduced);
             bool on = line != null && state.Visible;
@@ -754,7 +760,7 @@ namespace Hardlight.Runtime.Ui
             }
             var sc = state.Reduced ? Vector2.one : TipCardState.WipeScale(state.Alpha);
             root.localScale = new Vector3(sc.x * Size, sc.y * Size, 1f);
-            root.anchoredPosition = new Vector2(At.x - Slide(state.Alpha, state.Reduced), Top);
+            if (!ExternalSlide) root.anchoredPosition = new Vector2(At.x - Slide(state.Alpha, state.Reduced), Top);
             bool open = state.Alpha >= 1f;
             if (text.enabled != open) text.enabled = open;
             var shown = frames[Mathf.Clamp(state.Typed, 0, line.Length)];

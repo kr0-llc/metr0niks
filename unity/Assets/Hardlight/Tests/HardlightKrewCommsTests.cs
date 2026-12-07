@@ -243,8 +243,11 @@ namespace Hardlight.Tests
             var landed = ev.Find(e => e.Type == HlEv.EnemyLanded && e.B == (int)EnemyKind.Boss);
             Assert.AreEqual(CommsBeat.None, p.Note(landed), "never twice");
             var krew = KrewLines.Parse(Resources.Load<TextAsset>(KrewLines.ResourcePath).text);
-            Assert.AreEqual("Focus on the boss only! Target his weak point and all the rest will die with him!", krew.Variant(CommsBeat.BossFocus, 0));
+            Assert.AreEqual("Focus the big one! Crack its weak point and the rest drop with it.", krew.Variant(CommsBeat.BossFocus, 0));   // kr0 2026-12-07 (GDD-D272): reworded, no "boss" in player text
             Assert.AreEqual(1, krew.VariantCount(CommsBeat.BossFocus), "the one line, no others");
+            var said = krew.Variant(CommsBeat.BossFocus, 0);
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(said, @"(?i)\bboss\b"), "no boss word, any case: " + said);
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(said, @"\b(E|ENTER|TAB|RMB|LMB|SHIFT|SPACE)\b|HOLD E|▸"), "no key name: " + said);
         }
 
         [Test]
@@ -328,17 +331,19 @@ namespace Hardlight.Tests
                 ("vitals", HlHud.VitalsRect(canvas)),
                 ("cast strip", HlHud.CastRect()),
                 ("minimap radar", MinimapRadar.RectIn(canvas)),
-                ("partner card", new Rect(PartnerCard.At.x, canvas.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y)),
-                ("beat band: the Uplink strip", HlHud.BeatBandFor(canvas, -1f, false, true)),
-                ("beat band: the boss bar and the top line", HlHud.BeatBandFor(canvas, BossBarPlace.TopY(canvas), true, false)),
-                ("the top line", new Rect(canvas.x * 0.5f - HlHud.ExtractW * 0.5f, canvas.y - HlHud.TopLineY - HlHud.TopLineH * 0.5f, HlHud.ExtractW, HlHud.TopLineH)),
+                ("calls band", HlHud.BeatBandFor(canvas, -1f)),                                   // GDD-D272: no partner card, no top line, no Uplink strip
+                ("scrap plate", HlHud.ScrapRect(canvas)),
+                ("right column", HlHud.AlertRect(canvas)), ("objectives box", ObjectivesBox.RectIn(canvas, ObjectivesBox.MaxH)),
             };
+            var bossBar = BossBarPlace.BarAt(BossBarPlace.TopY(canvas, true), canvas);   // QA U2: the card shrinks to BossScale while a boss is up
+            var small = new Rect(CommsCard.At.x, canvas.y + CommsCard.At.y - CommsCard.Height * CommsCard.BossScale, CommsCard.Width * CommsCard.BossScale, CommsCard.Height * CommsCard.BossScale);
+            Assert.IsFalse(small.Overlaps(bossBar), "the boss-up card clears the docked boss bar");
             for (int ef = 0; ef <= EffectChips.Capacity; ef++)
             {
                 var card = new Rect(CommsCard.At.x - CommsCard.SlideIn, canvas.y + CommsCard.TopFor(ef) - CommsCard.Height, CommsCard.Width + CommsCard.SlideIn, CommsCard.Height);
                 Assert.GreaterOrEqual(card.xMin, 0f, "on screen");
                 foreach (var (n, k) in keep) Assert.IsFalse(card.Overlaps(k), $"{ef} effects: the comms card overlaps the {n}");
-                for (int i = 0; i < ef; i++) { var e = EffectChips.RectOf(i); Assert.IsFalse(card.Overlaps(new Rect(e.x, canvas.y + e.y, e.width, e.height)), $"{ef} effects: chip {i}"); }
+                for (int i = 0; i < ef; i++) Assert.IsFalse(card.Overlaps(EffectChips.RectOf(i)), $"{ef} effects: chip {i}");   // GDD-D272: the chips bottom left (bottom-left origin)
             }
             Assert.GreaterOrEqual(PodWatch.HudTopLeftH, -CommsCard.At.y + CommsCard.Height, "the pod arrows keep out of the taller card");
         }

@@ -32,8 +32,8 @@ namespace Hardlight.Runtime.Ui
         /// <summary>GDD-D228 (5): the arrival toast of a splice's response in an Uplink raid.</summary>
         public const string ResponseInbound = "RESPONSE INBOUND";
         public const string HoldBlock = "HOLD THE BLOCK", ClearWave = "CLEAR THE WAVE", StateIn = "STATE IN THE ZONE", GetIn = "GET IN THE ZONE",
-            BreakCams = "BREAK THE CAMERAS", Liberated = "LIBERATED · EXTRACT ▸ ENTER";
-        public const string Splice = "SPLICE THE RELAYS", Hack = "HACK THE UPLINK", HoldZone = "HOLD THE ZONE", ExtractEnter = "EXTRACT ▸ ENTER",
+            BreakCams = "BREAK THE CAMERAS", Liberated = "LIBERATED · EXTRACT";   // GDD-D272: no key names in objective lines (the key pill shows the key)
+        public const string Splice = "SPLICE THE RELAYS", Hack = "HACK THE UPLINK", HoldZone = "HOLD THE ZONE", ExtractEnter = "EXTRACT",   // GDD-D272: was "EXTRACT ▸ ENTER"; the key is on the key pill
             GetReady = "GET READY";
         // GDD-D213, kr0 2026-12-02 (desk 608bd4da, 7dede434): First Light's card is a quest line, two or three words, no key names
         // (the small icon hint names the key only when the pilot stalls, GDD-D245)
@@ -190,7 +190,7 @@ namespace Hardlight.Runtime.Ui
                 case ExtractPhase.Charge:
                     if (r.ChargedHold) return null;
                     return r.InsideCount() == 0 ? GetIn : HoldZone;
-                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractHud.ExtractingText(r) : ExtractHud.ExtractHoldText;   // GDD-D265: the quiet Uplink ending
+                case ExtractPhase.Secure: return r.ExtractLingerAt >= 0 ? ExtractHud.ExtractingText(r) : ExtractHud.ExtractAt;   // GDD-D265: the quiet Uplink ending; the box names no key, HOLD E stays on the terminal prompt (GDD-D272)
                 default:
                     if (r.RelaysShown) return Splice;
                     return r.Wave <= 0 ? GetReady : ClearWave;   // the old counted waves (no splice responses): no counter, the line only

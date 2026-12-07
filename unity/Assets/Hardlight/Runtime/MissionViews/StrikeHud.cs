@@ -181,15 +181,9 @@ namespace Hardlight.Runtime.Mission
         public bool ArrowShown => arrow != null && arrowRect.gameObject.activeSelf;
         public string ArrowText => arrowLabel != null ? arrowLabel.text : "";
 
-        /// <summary>The strip's rectangle in a canvas of this size (bottom-left origin, y up), shifted right in co-op by HudText.CoopWaveShift.</summary>
-        public static Rect BoxRect(Vector2 canvas, bool coop) => MissionHudText.BoxRect(canvas, coop);   // one source for both strips: in co-op it steps right of the partner card and shrinks to the gap before the scrap and Crackdown stack (the 320 wide plate, kr0 2026-11-23)
-
-        /// <summary>The co-op step right: at least HudText.CoopWaveShift, and enough to clear the partner card (it is 300 wide beside the vitals).</summary>
-        public static float CoopShift(Vector2 canvas)
-        {
-            float left = canvas.x * 0.5f - W * 0.5f, partnerRight = PartnerCard.At.x + PartnerCard.Size.x + 8f;
-            return Mathf.Max(HudText.CoopWaveShift, partnerRight - left);
-        }
+        /// <summary>The old strip's rectangle in a canvas of this size (bottom-left origin, y up): top centre, co-op or not (GDD-D272: no partner
+        /// card to step round; the plate no longer shows, the toast line rides it).</summary>
+        public static Rect BoxRect(Vector2 canvas, bool coop) => MissionHudText.BoxRect(canvas, coop);
 
         /// <summary>Where an arrow pins for a target at this viewport point, relative to the canvas centre; false in inView (the arrow stays hidden when the target is on screen).</summary>
         public static Vector2 EdgePoint(Vector3 vp, Vector2 size, out bool inView, out float angle)
@@ -265,6 +259,10 @@ namespace Hardlight.Runtime.Mission
             arrowLabel = HlUi.Label(root, "", 34, StrikeLook.Bone, Vector2.zero, new Vector2(240f, 40f), TextAnchor.MiddleCenter, true, 2.5f);
             arrowRect.gameObject.SetActive(false); arrowLabel.gameObject.SetActive(false);
             box.gameObject.SetActive(false);
+            // GDD-D272 (HUD layout A): the OBJECTIVES box says the line and the sites; the plate, title and pips stay built for the tests' readers but
+            // never show. The box node stays up for the toast line.
+            box.GetComponent<Image>().enabled = false; title.enabled = false;
+            for (int i = 0; i < 3; i++) { pipBack[i].enabled = false; pipLine[i].enabled = false; pipText[i].enabled = false; }
         }
 
         public void Clear()

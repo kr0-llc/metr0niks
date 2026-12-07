@@ -133,14 +133,14 @@ namespace Hardlight.Tests
             Assert.AreEqual(860f / 1920f, b.x, 1e-5f); Assert.AreEqual(1060f / 1080f, b.w, 1e-5f);
         }
 
-        [Test] public void Hud_TheStripSitsOnItsPlate_UnderTheLine()
+        [Test] public void Hud_NoStripPlate_AndTheShadersStripBoxStaysZero()   // GDD-D272: the OBJECTIVES box replaced the strip and its plate
         {
             var r = Lib();
             using (var rig = new Rig(r))
             {
                 rig.Tick();
-                Assert.IsNotNull(rig.Hud.ObjectiveLine); Assert.IsTrue(rig.Hud.StripPlateShown);
-                Assert.AreEqual(Shader.GetGlobalVector(ObjectiveStrip.StripBoxId), ObjectiveStrip.StripBox(rig.Hud.StripPlateRect, ((RectTransform)rig.Hud.transform).rect.size));
+                Assert.IsNotNull(rig.Hud.ObjectiveLine, "the box says the step"); Assert.IsFalse(rig.Hud.StripPlateShown);
+                Assert.AreEqual(Vector4.zero, Shader.GetGlobalVector(ObjectiveStrip.StripBoxId), "no strip: P3's holograms dim nothing");
             }
         }
 

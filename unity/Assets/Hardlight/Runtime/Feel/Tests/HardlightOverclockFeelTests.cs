@@ -233,26 +233,25 @@ namespace Hardlight.Tests
             StringAssert.Contains("NO HEAT", EffectChips.Line(MechEffect.Overclock, p));   // GDD-D189
         }
 
-        // ---- the layout: the chips clear every other top-left piece, at 1920x1080 and 1280x720
-
-        static Rect TopLeft(Vector2 pos, Vector2 size) => new Rect(pos.x, pos.y - size.y, size.x, size.y);
+        // ---- the layout (GDD-D272): the chips sit bottom left over the vitals, clear of the bars and the comms card, at 1920x1080 and 1280x720
 
         [Test]
-        public void TheChips_DoNotOverlapTheVitals_TheComms_OrThePartnerCard_At1080pAnd720p()
+        public void TheChips_DoNotOverlapTheVitals_OrTheComms_At1080pAnd720p()
         {
-            var vitals = new Rect(HlHud.VitalsX, HlHud.VitalsBottom - 1080f, HlHud.VitalsW, HlHud.VitalsH);   // GDD-D253: bottom left (here in top-left coordinates)
-            var comms = TopLeft(CommsCard.At, new Vector2(CommsCard.Width, CommsCard.Height));
-            var partner = TopLeft(PartnerCard.At, PartnerCard.Size);                   // UI S4: the real co-op card, right of the bars
+            var c = new Vector2(1920f, 1080f);
+            var vitals = HlHud.VitalsRect(c);                                                                  // bottom-left origin
+            var comms = HlHud.CommsRect(c);
             foreach (var wh in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
             {
                 float k = wh.y / 1080f;
                 for (int slot = 0; slot < EffectChips.Capacity; slot++)
                 {
                     var chip = Scaled(EffectChips.RectOf(slot), k);
-                    foreach (var other in new[] { vitals, comms, partner }) Assert.IsFalse(chip.Overlaps(Scaled(other, k)), wh + " chip " + slot + " hits " + other);
+                    foreach (var other in new[] { vitals, comms }) Assert.IsFalse(chip.Overlaps(Scaled(other, k)), wh + " chip " + slot + " hits " + other);
+                    Assert.GreaterOrEqual(chip.yMin, Scaled(vitals, k).yMax - 0.01f, "over the bars' top");
+                    Assert.Less(chip.yMax, 450f * k, "low on the left");
                     Assert.Less(chip.xMax, wh.x * 0.5f, "left of the centre");
                 }
-                Assert.IsFalse(Scaled(comms, k).Overlaps(Scaled(partner, k)), wh + " comms clear of the partner card");
             }
         }
 
@@ -264,11 +263,17 @@ namespace Hardlight.Tests
             var hud = HlHud.Create();
             try
             {
+                // each piece in canvas units (bottom-left origin) from its anchor, pivot and size on a 1920 x 1080 canvas
+                Rect InCanvas(RectTransform rt)
+                {
+                    var size = rt.sizeDelta; var at = Vector2.Scale(rt.anchorMin, new Vector2(1920f, 1080f)) + rt.anchoredPosition - Vector2.Scale(rt.pivot, size);
+                    return new Rect(at, size);
+                }
                 var rects = new Dictionary<string, Rect>();
                 foreach (var path in new[] { "Combat/P1", "Combat/Effect1", "Combat/Effect2", "Combat/Comms" })
                 {
                     var rt = hud.transform.Find(path) as RectTransform;
-                    if (rt != null) rects[path] = TopLeft(rt.anchoredPosition, rt.sizeDelta);
+                    if (rt != null) rects[path] = InCanvas(rt);
                 }
                 Assert.AreEqual(4, rects.Count, "found the vitals, both chips and the comms: " + string.Join(",", rects.Keys));
                 foreach (var a in rects) foreach (var b in rects) if (a.Key != b.Key) Assert.IsFalse(a.Value.Overlaps(b.Value), a.Key + " overlaps " + b.Key);

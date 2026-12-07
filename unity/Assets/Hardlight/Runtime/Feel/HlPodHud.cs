@@ -33,7 +33,12 @@ namespace Hardlight.Runtime.Feel
         Sprite tri;
         /// <summary>The "N PODS LOST" line's centre, px from the canvas top: under the combo column (its drain bar at -128 and STILL line at -162 from
         /// ComboY), not on it (QA 2026-11-30: it printed over COMBO X4).</summary>
-        public static float LostY => HlHud.ComboY - 215f;
+        /// Review M5 (GDD-D272): it follows the live combo, which rides the OBJECTIVES box's foot, and never drops onto the Krew Ears radar
+        /// (bottom right): its centre stays LostRadarGap + half its height above the radar's top. LostY: at the box's live foot (its top with no box).
+        public const float LostDrop = 215f, LostHalf = 22f, LostRadarGap = 12f;
+        public const float RadarTopFromTop = 1080f - Ui.MinimapRadar.Margin - Ui.MinimapRadar.Size;   // 749 at the 1080 reference (Expand keeps the canvas at least 1080 tall)
+        public static float LostYFor(float boxBottom) => Mathf.Max(HlHud.ComboYFor(boxBottom) - LostDrop, -(RadarTopFromTop - LostRadarGap - LostHalf));
+        public static float LostY => LostYFor(Ui.HudKeepOut.LiveBoxBottom > 0f ? Ui.HudKeepOut.LiveBoxBottom : Ui.ObjectivesBox.Top);
         public bool LostShown => lostT > 0;
         public string LineText => line != null ? line.text : "";
 
@@ -222,6 +227,8 @@ namespace Hardlight.Runtime.Feel
         {
             lost.enabled = lostShadow.enabled = shown;
             if (lostT <= 0) return;
+            float y = LostY;   // review M5: the line follows the combo as the box grows or shrinks
+            if (!Mathf.Approximately(lost.rectTransform.anchoredPosition.y, y)) { lost.rectTransform.anchoredPosition = new Vector2(-44f, y); lostShadow.rectTransform.anchoredPosition = new Vector2(-42f, y - 2f); }
             lostT -= dt;
             if (lostT <= 0) { lost.text = lostShadow.text = ""; return; }
             float a = Mathf.Clamp01(lostT / 1f);

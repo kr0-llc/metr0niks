@@ -79,8 +79,8 @@ namespace Hardlight.Runtime.Ui
         {
             this.screen = screen; this.host = host;
             labels = HlUi.Node(host.parent, "relay labels");   // made after the markers layer, so it draws over the drone and walker icons
-            // beside VAULTS LEFT (right edge, -40, -322, 210 wide): to its left
-            var card = HlUi.Img(edge, "relay count", panel, NetsightScreen.Paper, new Vector2(-262, -322), new Vector2(230, 56), new Vector2(1, 1));
+            // beside VAULTS LEFT (bottom right over the compass, 210 wide; GDD-D272): to its left
+            var card = HlUi.Img(edge, "relay count", panel, NetsightScreen.Paper, NetsightScreen.CountAt + new Vector2(-222f, 0f), new Vector2(230, 56), new Vector2(1, 0));
             countCard = card.rectTransform;
             countText = HlUi.Label(countCard, "", 30, NetsightScreen.Ink, Vector2.zero, new Vector2(220, 50), TextAnchor.MiddleCenter, true);
             countText.horizontalOverflow = HorizontalWrapMode.Overflow;

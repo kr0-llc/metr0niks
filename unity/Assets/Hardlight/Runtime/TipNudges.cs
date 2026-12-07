@@ -112,6 +112,8 @@ namespace Hardlight.Runtime
         // ---- feeds: the HUD calls these
 
         public void EliteSeen() => Moment(TipId.Elite);
+        /// <summary>Tests: start a moment tip by id (the crate's tip has no live trigger since kr0 report 96e99329; the card's tests still use it as "a moment tip").</summary>
+        public void Moment_ForTest(TipId id) => Moment(id);
 
         public void Feed(in HlEvent e)
         {
@@ -124,7 +126,7 @@ namespace Hardlight.Runtime
                 case HlEv.PowerCast: if (e.A == me) Use(e.B == (int)Power.Trace ? TipId.Trace : TipId.NetsightCast); break;
                 case HlEv.MechHit: if (e.A == me) hurtT = HurtQuiet; break;
                 case HlEv.Overheat: if (e.A == me) Moment(TipId.Overheat); break;
-                case HlEv.CrateDropped: Moment(TipId.Crate); break;
+                // kr0 report 96e99329 (2026-12-07): no "walk into the crate" tip on CrateDropped; the crate's beam and pickup say it (TipId.Crate stays for old saves' seen list)
             }
         }
 

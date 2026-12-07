@@ -50,18 +50,26 @@ namespace Hardlight.Tests
         [Test] public void Chip_EveryWhyAndEveryKind()
         {
             Assert.That(MissionHudText.Chip(true, 1, StopKind.Capture, false), Does.StartWith("ROLLING"));
-            Assert.That(MissionHudText.Chip(false, 0, StopKind.Capture, false), Is.EqualTo("NO PILOT NEAR · GET IN THE RING"));
-            Assert.That(MissionHudText.Chip(false, 2, StopKind.Capture, false), Is.EqualTo("BLOCKED · SHOOT THE BARRICADE"));
+            Assert.That(MissionHudText.Chip(false, 0, StopKind.Capture, false), Is.EqualTo("GET IN THE RING"));
+            Assert.That(MissionHudText.Chip(false, 2, StopKind.Capture, false), Is.EqualTo("SHOOT THE BARRICADE"));
             Assert.That(MissionHudText.Chip(false, 3, StopKind.Capture, false), Is.EqualTo("CONTESTED · CLEAR THE RING"));
             Assert.That(MissionHudText.Chip(false, 4, StopKind.SlagSpill, false, 3), Is.EqualTo("SLAG · SHOOT THE VALVES"));
             Assert.That(MissionHudText.Chip(false, 4, StopKind.SlagSpill, false, 0), Is.EqualTo("CRUST FORMING"));
             Assert.That(MissionHudText.Chip(false, 5, StopKind.CraneGate, true), Is.EqualTo("GATE SHUT · CLEAR THE GUARDS"));
-            Assert.That(MissionHudText.Chip(false, 5, StopKind.CraneGate, false), Is.EqualTo("HOLD E AT THE CONSOLE"), "no guards left: the console is the work");
+            Assert.That(MissionHudText.Chip(false, 5, StopKind.CraneGate, false), Is.EqualTo("WORK THE CONSOLE"), "no guards left: the console is the work");
             var seen = new HashSet<string>();
             foreach (StopKind k in System.Enum.GetValues(typeof(StopKind)))
             {
                 string c = MissionHudText.Chip(false, 1, k, false); Assert.That(c, Is.Not.Empty, k.ToString()); seen.Add(c);
                 Assert.That(c.ToLowerInvariant(), Does.Not.Contain("overtime"));
+                Assert.LessOrEqual(c.Length, 28, "GDD-D272: a box line is 28 characters at most: " + c);
+                Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(c, @"\b(HOLD E|PRESS|RMB|LMB|TAB|SHIFT|SPACE)\b"), "GDD-D272: no key name in a box line: " + c);
+            }
+            for (int why = 0; why <= 6; why++) foreach (bool g in new[] { true, false }) foreach (int v in new[] { 0, 2 })
+            {
+                string c = MissionHudText.Chip(why == 1, why, StopKind.Capture, g, v);
+                Assert.LessOrEqual(c.Length, 28, "GDD-D272 (kr0 report: box lines fit): " + c);
+                Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(c, @"\bHOLD E\b"), "no key name: " + c);
             }
             Assert.That(seen, Does.Contain("HOLD THE RING")); Assert.That(seen, Does.Contain("DEFEND THE LIFT")); Assert.That(seen, Does.Contain("REFUELLING")); Assert.That(seen, Does.Contain("UNLOADING"));
         }
@@ -339,8 +347,10 @@ namespace Hardlight.Tests
                 Assert.That(box.yMax, Is.LessThanOrEqualTo(h - 16f + 0.01f).And.GreaterThanOrEqualTo(h - 150f - 0.01f), "between y 16 and 150 from the top");
                 Assert.That(box.yMin, Is.GreaterThanOrEqualTo(h - 150f - 0.01f));
                 var busy = new List<Rect>();
-                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Partner = coop, Comms = true }, busy);
+                // GDD-D272: the plate no longer draws (the OBJECTIVES box carries it); its rect still clears both columns, co-op or not
+                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Coop = coop, Box = Hardlight.Runtime.Ui.ObjectivesBox.MaxH }, busy);
                 foreach (var b in busy) Assert.That(box.Overlaps(b), Is.False, "the mission strip clears " + b + " at " + w + "x" + h + (coop ? " co-op" : ""));
+                Assert.That(box.center.x, Is.EqualTo(w * 0.5f).Within(0.01f), "centred, co-op or not (no partner card)");
                 Assert.That(box.Overlaps(HlHud.VitalsRect(canvas)), Is.False);
             }
         }

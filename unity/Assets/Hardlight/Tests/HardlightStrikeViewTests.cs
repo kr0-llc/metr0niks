@@ -9,6 +9,7 @@ using Hardlight.Sim;
 using Metr0niks.Core;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Hardlight.Tests
 {
@@ -497,16 +498,17 @@ namespace Hardlight.Tests
 
         static readonly Vector2[] Canvases = { new Vector2(1920, 1080), new Vector2(1920, 1200), new Vector2(2520, 1080) };   // 16:9, 16:10, 21:9 (Expand keeps 1080 high)
 
-        [Test] public void TheStrip_ClearsTheOtherHudPieces_At16x9_16x10_And21x9()
+        [Test] public void TheStrip_ClearsTheOtherHudPieces_At16x9_16x10_And21x9()   // GDD-D272: the plate is hidden; its rect (the toast's band) clears the columns
         {
             var rects = new List<Rect>();
             foreach (var canvas in Canvases)
                 foreach (bool coop in new[] { false, true })
                 {
-                    var up = new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, Partner = coop, Effects = 0 };
+                    var up = new HlHud.HudUp { Vitals = true, Scrap = true, Coop = coop, Box = Hardlight.Runtime.Ui.ObjectivesBox.MaxH, Effects = 0 };
                     HlHud.BusyFor(canvas, up, rects);
                     var box = StrikeHud.BoxRect(canvas, coop);
-                    if (!coop) Assert.AreEqual(StrikeHud.W, box.width); else Assert.That(box.width, Is.InRange(StrikeHud.W * 0.6f, StrikeHud.W), "in co-op it may shrink to the gap between the partner card and the Crackdown plate (it overlapped the 320 wide plate at 16:9 and 16:10)");
+                    Assert.AreEqual(StrikeHud.W, box.width, "no co-op squeeze (no partner card)");
+                    Assert.AreEqual(canvas.x * 0.5f, box.center.x, 0.01f, "centred");
                     Assert.AreEqual(canvas.y - 16f, box.yMax, 0.01f, "the box starts 16 from the top");
                     Assert.GreaterOrEqual(canvas.y - box.yMin, 134f); Assert.LessOrEqual(canvas.y - box.yMin, 150f, "and ends by 150 from the top");
                     foreach (var o in rects) Assert.IsFalse(box.Overlaps(o), "the strip overlaps " + o + " at " + canvas + (coop ? " co-op" : ""));
@@ -514,9 +516,19 @@ namespace Hardlight.Tests
                 }
         }
 
-        [Test] public void TheStrip_StepsRightInCoop()
+        [Test] public void ThePlate_TitleAndPips_NeverDraw_TheToastDoes()   // GDD-D272 item 11
         {
-            Assert.GreaterOrEqual(StrikeHud.BoxRect(Canvases[0], true).x - StrikeHud.BoxRect(Canvases[0], false).x, HudText.CoopWaveShift);
+            var hud = StrikeHud.Create(null);
+            try
+            {
+                var box = hud.transform.Find("strike box");
+                Assert.IsNotNull(box);
+                Assert.IsFalse(box.GetComponent<Image>().enabled, "no plate");
+                foreach (var t in box.GetComponentsInChildren<Text>(true))
+                    if (t.fontSize == 30) Assert.IsTrue(t.enabled, "the toast line stays");
+                    else Assert.IsFalse(t.enabled, "title and pips hidden: " + t.text);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(hud.gameObject); }
         }
 
         // ---- the whole run, and the other kinds

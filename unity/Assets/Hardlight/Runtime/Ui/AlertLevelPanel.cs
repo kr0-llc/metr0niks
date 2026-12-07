@@ -162,10 +162,16 @@ namespace Hardlight.Runtime.Ui
         static RectTransform TopLeft(RectTransform rt, float x, float y) { rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1); rt.anchoredPosition = new Vector2(x, y); return rt; }
 
         /// <summary>Builds the panel above the scrap count (scrapRoot: top-right anchored), its top CrackdownStrip.Head above the scrap's top.</summary>
-        public static AlertLevelPanel Build(RectTransform scrapRoot, Font shout)
+        public static AlertLevelPanel Build(RectTransform scrapRoot, Font shout) => Build(scrapRoot, shout, new Vector2(0, CrackdownStrip.Head));
+
+        /// <summary>GDD-D272: the HUD builds the panel on its combat root, top right at (-40, -CrackdownStrip.Top): the head of the right column.</summary>
+        public static readonly Vector2 HudAt = new Vector2(-40f, -CrackdownStrip.Top);
+
+        /// <summary>Builds the panel under parent, its top-right corner at `at` (anchored top right).</summary>
+        public static AlertLevelPanel Build(RectTransform parent, Font shout, Vector2 at)
         {
             float w = CrackdownStrip.W, p = CrackdownStrip.Pad, inner = w - 2f * p;
-            var bg = HlUi.Img(scrapRoot, "AlertLevel", null, CrackdownStrip.Plate, new Vector2(0, CrackdownStrip.Head), new Vector2(w, CrackdownStrip.PlateH), new Vector2(1, 1));
+            var bg = HlUi.Img(parent, "AlertLevel", null, CrackdownStrip.Plate, at, new Vector2(w, CrackdownStrip.PlateH), new Vector2(1, 1));
             var rt = bg.rectTransform;
             Text T(Transform parent, string s, int size, Color c, Vector2 box, TextAnchor a, float outline)
             {

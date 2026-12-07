@@ -95,7 +95,7 @@ namespace Hardlight.Tests
             using (var rig = new Rig())
             {
                 TipSettings.Show = false; int before = TipSettings.SeenSet().Count;
-                rig.Settle(); rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(TipNudges.IdleMove + 1f); rig.Settle();
+                rig.Settle(); rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(TipNudges.IdleMove + 1f); rig.Settle();
                 Assert.IsFalse(rig.Hud.TipDrawn);
                 Assert.AreEqual(before, TipSettings.SeenSet().Count);
             }
@@ -107,11 +107,11 @@ namespace Hardlight.Tests
             using (var rig = new Rig())
             {
                 rig.Settle(); Assert.IsFalse(rig.Hud.TipDrawn, "no moment yet");
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Settle();
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Settle();
                 Assert.IsTrue(rig.Hud.TipDrawn, "drawn; now=" + rig.Hud.TipNow); StringAssert.Contains("walk into it", rig.Hud.TipShown);
                 for (int i = 0; i < 400; i++) rig.Tick(0.05f);   // runs out
                 Assert.IsFalse(rig.Hud.TipDrawn);
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Settle();
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Settle();
                 Assert.IsFalse(rig.Hud.TipDrawn, "a tip shows once");
                 Assert.IsTrue(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "seen");
             }
@@ -122,7 +122,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Settle(); Assert.IsTrue(rig.Hud.TipDrawn);
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Settle(); Assert.IsTrue(rig.Hud.TipDrawn);
                 rig.Raid.Mechs[0].InMap = true; rig.Tick();
                 Assert.IsFalse(rig.Hud.TipDrawn, "the Netsight map owns the screen");
                 rig.Raid.Mechs[0].InMap = false; rig.Settle();
@@ -188,7 +188,7 @@ namespace Hardlight.Tests
             using (var rig = new Rig())
             {
                 rig.Tick(0.1f);
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.2f);
                 Assert.IsTrue(rig.Hud.TipDrawn);
                 Assert.IsTrue(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "marked once drawn");
             }
@@ -199,7 +199,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
+                rig.Tick(0.1f); rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.2f);
                 Assert.IsTrue(rig.Hud.TipDrawn);
                 rig.Raid.Mechs[0].InMap = true; rig.Tick(10f);
                 rig.Raid.Mechs[0].InMap = false; rig.Tick(0.2f);
@@ -214,7 +214,7 @@ namespace Hardlight.Tests
             {
                 rig.Tick(0.1f);
                 rig.Raid.Mechs[0].InMap = true; rig.Tick(0.1f);
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(10f);
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(10f);
                 Assert.IsFalse(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "nobody could read it");
                 StringAssert.Contains("walk into it", rig.Hud.TipNow);
                 rig.Raid.Mechs[0].InMap = false; rig.Tick(0.2f);
@@ -227,7 +227,7 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f); Assert.IsTrue(rig.Hud.TipDrawn);
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.2f); Assert.IsTrue(rig.Hud.TipDrawn);
                 rig.Hud.KeysLive = false; rig.Tick(30f);
                 Assert.IsTrue(rig.Hud.TipDrawn, "paused with the card up: still there");
                 Assert.AreEqual(TipId.Crate, rig.Hud.Tips.CurrentId);
@@ -245,7 +245,7 @@ namespace Hardlight.Tests
                 var next = new Raid(HlTune.Seed, 1, false, HlTune.Seed, HlTune.MechSpeed, new[] { Loadout.Starter() }, 1, null);
                 rig.Hud.TipsFor(next, 0);
                 Assert.AreNotSame(old, rig.Hud.Tips);
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped));
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate);
                 StringAssert.Contains("walk into it", rig.Hud.TipNow, "the event reached the new raid's nudges at once");
             }
         }
@@ -255,13 +255,13 @@ namespace Hardlight.Tests
         {
             using (var rig = new Rig())
             {
-                rig.Tick(0.1f); rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
+                rig.Tick(0.1f); rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.2f);
                 rig.Tick(8f + TipNudges.Gap); Assert.IsNull(rig.Hud.Tips.CurrentId);
                 rig.Raid.Mechs[0].X += 5f; rig.Tick(0.1f);   // the pilot walks: the reset brings back the nudges, but never one for a feature used
                 Assert.IsTrue(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "shown once: seen");
                 TipSettings.ResetSeen(); rig.Tick(0.1f);
                 Assert.IsFalse(TipSettings.Seen(TipNudges.IdName(TipId.Crate)), "the reset clears it");
-                rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.2f);
+                rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.2f);
                 Assert.AreNotEqual(TipId.Crate, rig.Hud.Tips.CurrentId, "this raid's trigger is spent");   // GDD-D267: the Netsight nudge may come (the meter starts at 50)
             }
         }
@@ -334,7 +334,7 @@ namespace Hardlight.Tests
                 try
                 {
                     FeelSettings.Reduced = false;
-                    rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.1f);
+                    rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.1f);
                     Assert.IsTrue(rig.Hud.TipDrawn);
                     rig.Settle();
                     Assert.AreEqual(rig.Hud.TipShown, rig.Hud.TipText, "typing finished");
@@ -365,7 +365,7 @@ namespace Hardlight.Tests
                 var rects = new List<Rect>();
                 var v = HlHud.VitalsRect(new Vector2(wh.x / k, 1080f));
                 rects.Add(new Rect(v.x * k, v.y * k, v.width * k, v.height * k));                                   // vitals, R, Q and TAB caps inside
-                rects.Add(new Rect(wh.x - 340f * k, HlHud.ScrapY * k, 300f * k, 80f * k));                          // Scrap
+                var sc = HlHud.ScrapRect(new Vector2(wh.x / k, 1080f)); rects.Add(new Rect(sc.x * k, sc.y * k, sc.width * k, sc.height * k));   // Scrap (GDD-D272: top left)
                 var c = HlHud.CastRect(); rects.Add(new Rect(c.x * k, c.y * k, c.width * k, c.height * k));            // the cast strip (GDD-D253)
                 var rr = MinimapRadar.RectIn(new Vector2(wh.x / k, 1080f)); rects.Add(new Rect(rr.x * k, rr.y * k, rr.width * k, rr.height * k));   // the radar
                 foreach (var r in rects) Assert.IsFalse(chip.Overlaps(r), wh + " chip " + chip + " hits " + r);
@@ -424,7 +424,7 @@ namespace Hardlight.Tests
                 try
                 {
                     FeelSettings.Reduced = true;
-                    rig.Hud.OnEvent(Ev(HlEv.CrateDropped)); rig.Tick(0.05f);
+                    rig.Hud.Tips.Moment_ForTest(TipId.Crate); rig.Tick(0.05f);
                     Assert.IsTrue(rig.Hud.TipDrawn);
                     Assert.AreEqual(rig.Hud.TipShown, rig.Hud.TipText, "full text at once");
                 }

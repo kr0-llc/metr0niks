@@ -7,17 +7,19 @@ using PInk = Hardlight.InkKit.Ink;
 
 namespace Hardlight.Runtime.Ui
 {
-    // The active-effects row under the vitals (GDD-D107, kr0 2026-11-13: "show active effects with the vitals"). One chip per entry of
+    // The active-effects row over the vitals, bottom left (GDD-D107; GDD-D272 moved it out of the top left, kr0 2026-11-13: "show active effects with the vitals"). One chip per entry of
     // Raid.Effects: the effect's name, its seconds left, a draining bar and a tiny line saying what it does. Generic: a new MechEffect adds a
     // case to the three lookups below and nothing else. Views only; reads Raid.Effects each frame into one reused list.
     public static class EffectChips
     {
         public const int LineSize = 22;                                      // the what-it-does line: the 22 px floor at 1080 (release pass 2026-11-18)
         public const int Capacity = 2;                                       // chips that fit above the comms card; raise it only with CommsCard.At
-        public const float X = 40f, Top = -196f, Width = 470f, Height = 52f, Gap = 2f;   // canvas units, top-left anchor: the top-left column under the co-op partner card (to -180; GDD-D253 moved the bars bottom left)
+        // GDD-D272 (HUD layout A): the chips moved out of the top left (scrap and the comms card live there now) to the bottom left, stacked
+        // upward over the vitals: slot 0's foot at Bottom, slot 1 Height + Gap over it. Canvas units, bottom-left anchor.
+        public const float X = 40f, Bottom = 300f, Width = 470f, Height = 52f, Gap = 10f;
 
-        /// The chip's rectangle in canvas units (origin top left, y up, so Top is negative).
-        public static Rect RectOf(int slot) => new Rect(X, Top - slot * (Height + Gap) - Height, Width, Height);
+        /// The chip's rectangle in canvas units (origin bottom left, y up).
+        public static Rect RectOf(int slot) => new Rect(X, Bottom + slot * (Height + Gap), Width, Height);
 
         public static string Label(MechEffect k) { switch (k) { case MechEffect.Overclock: return "OVERCLOCK"; default: return k.ToString().ToUpperInvariant(); } }
         public static Color Colour(MechEffect k) { switch (k) { case MechEffect.Overclock: return PInk.Pink; default: return PInk.Cyan; } }
@@ -72,7 +74,7 @@ namespace Hardlight.Runtime.Ui
         {
             var r = EffectChips.RectOf(slot);
             var c = new Chip();
-            var bg = HlUi.Img(parent, "Effect" + (slot + 1), HlUi.Panel, HlUi.Paper, new Vector2(r.x, r.yMax), r.size, new Vector2(0, 1));
+            var bg = HlUi.Img(parent, "Effect" + (slot + 1), HlUi.Panel, HlUi.Paper, new Vector2(r.x, r.y), r.size, new Vector2(0, 0));   // GDD-D272: bottom left
             c.Root = bg.rectTransform;
             // release pass 2026-11-18 (playtester run 2, finding 12: the title sat on its own fill bar): name and seconds on the top row, the
             // what-it-does line under them, the draining bar along the chip's foot, nothing on top of anything
@@ -95,9 +97,10 @@ namespace Hardlight.Runtime.Ui
         }
 
         /// Reads the mech's effects and shows one chip each (hidden when empty). No garbage after the first sight of each tenth.
-        public void Tick(Raid raid, Mech m, float time, bool reduced)
+        /// shown false (the Netsight map is open, review S3): every chip hides, as the rest of the street HUD does.
+        public void Tick(Raid raid, Mech m, float time, bool reduced, bool shown = true)
         {
-            int n = raid.Effects(m, list);
+            int n = shown ? raid.Effects(m, list) : 0;
             if (raid.Rules != linesFor) { linesFor = raid.Rules; System.Array.Clear(lines, 0, lines.Length); }
             if (n > chips.Length) n = chips.Length;
             for (int i = 0; i < chips.Length; i++)

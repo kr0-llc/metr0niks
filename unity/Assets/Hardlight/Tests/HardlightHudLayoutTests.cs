@@ -192,32 +192,72 @@ namespace Hardlight.Tests
         [Test]
         public void Hud_TopLeftColumnAndBottomLeftBlockBound()
         {
-            var l = With("mortar"); l.Hand = new byte[] { 1, 4, 5 };   // five list rows: 1 2 3 R Q (a third slot holding Supply)
+            var l = With("mortar"); l.Hand = new byte[] { 1, 4, 5 };   // five tiles: 1 2 3 R Q (a third slot holding Supply), RMB when a heavy is fitted
             using (var rig = new Rig(l))
             {
                 var m = rig.Raid.Mechs[0]; m.Overclock = 5f; rig.Tick(); rig.Tick();
-                Assert.AreEqual(5, rig.Hud.CastList().Count, "five rows up");
+                int heavy = m.Loadout.Fitted[(int)Slot.ArmL] != null ? 1 : 0;
+                Assert.AreEqual(5 + heavy, rig.Hud.CastList().Count, "five tiles up (six with the heavy)");
                 Assert.IsTrue(rig.Hud.Effects.ChipActive(0), "an effect is up");
                 var root = (RectTransform)rig.Hud.transform;
                 foreach (var canvas in Canvases)
                 {
-                    // GDD-D253: the top-left column (effects, comms) ends by HudTopLeftH; the bars and the cast strip sit bottom left, one row
-                    var top = At(rig.Piece("Combat/Effect1"), root, canvas); var comms = At(rig.Piece("Combat/Comms"), root, canvas);
-                    Assert.LessOrEqual(canvas.y - Mathf.Min(top.yMin, comms.yMin), HlHud.HudTopLeftH, $"{canvas}: the column ends at y {canvas.y - comms.yMin}");
-                    Assert.IsFalse(comms.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas), canvas)), $"{canvas}: the comms card clears the boss bar's home");
+                    // GDD-D272: the top-left column is the scrap plate over the comms card, ending by HudTopLeftH (238)
+                    var scrap = At(rig.Hud.ScrapRoot, root, canvas); var comms = At(rig.Piece("Combat/Comms"), root, canvas);
+                    Assert.LessOrEqual(canvas.y - comms.yMin, HlHud.HudTopLeftH, $"{canvas}: the column ends at y {canvas.y - comms.yMin}");
+                    Assert.GreaterOrEqual(scrap.yMin - comms.yMax, 20f - 0.5f, $"{canvas}: the comms card 20 px or more under the scrap plate");
+                    var small = new Rect(comms.xMin, comms.yMax - CommsCard.Height * CommsCard.BossScale, CommsCard.Width * CommsCard.BossScale, CommsCard.Height * CommsCard.BossScale);   // QA U2: a boss up shrinks it
+                    Assert.IsFalse(small.Overlaps(BossBarPlace.BarAt(BossBarPlace.TopY(canvas, true), canvas)), $"{canvas}: the comms card (boss-up size) clears the docked boss bar");
+                    Assert.IsFalse(comms.Overlaps(ObjectivesBox.RectIn(canvas, ObjectivesBox.MaxH)), $"{canvas}: and the OBJECTIVES box");
+                    // GDD-D272: the effect chips bottom left, over the bars
                     var vitals = At(rig.Piece("Combat/P1"), root, canvas);
+                    var e1 = At(rig.Piece("Combat/Effect1"), root, canvas);
+                    Assert.GreaterOrEqual(e1.yMin, vitals.yMax - 0.5f, $"{canvas}: the chip over the bars' top"); Assert.Less(e1.yMax, 450f, $"{canvas}: low on the left");
                     Assert.AreEqual(HlHud.VitalsBottom, vitals.yMin, 0.5f, $"{canvas}: the bars bottom left"); Assert.AreEqual(HlHud.VitalsX, vitals.xMin, 0.5f);
                     var chip = HlPodHud.ChipRect(canvas.x, 1080f);
                     for (int i = 0; i < HlHud.CastRows; i++)
                     {
+                        if (!rig.Hud.CastRow(i).gameObject.activeSelf) continue;
                         var r = At(rig.Hud.CastRow(i), root, canvas);
-                        Assert.Less(r.yMax, vitals.yMin, $"{canvas}: cast row {i} under the bars");
+                        Assert.Less(r.yMax, vitals.yMin, $"{canvas}: tile {i} under the bars");
                         Assert.AreEqual(HlHud.CastBottom, r.yMin, 0.5f, $"{canvas}: one row");
-                        Assert.Greater(r.yMin, chip.yMax, $"{canvas}: above the bottom-centre pod chip");
-                        Assert.LessOrEqual(r.xMin, HlHud.VitalsX + HlHud.CastStripW, $"{canvas}: inside the strip's band");
+                        Assert.IsFalse(r.Overlaps(chip), $"{canvas}: clear of the bottom-centre pod chip");
+                        Assert.LessOrEqual(r.xMax, HlHud.VitalsX + HlHud.CastStripW + 0.5f, $"{canvas}: inside the tiles' band");
                     }
                     Assert.IsFalse(vitals.Overlaps(MinimapRadar.RectIn(canvas)), $"{canvas}: the bars clear the radar");
                 }
+            }
+        }
+
+        [Test]
+        public void Hud_PowerTiles_64Px_OneRow_LeftToRight_NumberWhileCooling()   // GDD-D272 item 9
+        {
+            using (var rig = new Rig(With("mortar")))
+            {
+                var m = rig.Raid.Mechs[0]; m.Bw.Value = HlTune.BandwidthMax; rig.Tick(); rig.Tick();
+                int n = rig.Hud.TilesShown; Assert.GreaterOrEqual(n, 4, "1 2 R Q at least");
+                float x = -1f;
+                for (int k = 0; k < n; k++)
+                {
+                    var t = rig.Hud.Tile(k); Assert.IsNotNull(t, "tile " + k);
+                    var tile = (RectTransform)t.Find("Tile"); Assert.AreEqual(HlHud.TileD, tile.sizeDelta.x, 0.01f, "64 px");
+                    Assert.AreEqual(HlHud.CastBottom, t.anchoredPosition.y, 0.01f, "one row");
+                    Assert.Greater(t.anchoredPosition.x, x, "left to right"); x = t.anchoredPosition.x;
+                }
+                for (int k = 0; k < n; k++)   // capture 2026-12-07: BLACKOUT was clipped to LACKOU; every name fits the tile
+                    if (rig.Hud.TileName(k) != null) Assert.LessOrEqual(rig.Hud.TileWordWidth(k), HlHud.TileD - 6f, rig.Hud.TileName(k) + " fits its tile");
+                foreach (var w in new[] { "BLACKOUT", "OVERCLOCK", "SUPPLY" }) Assert.LessOrEqual(HlHud.TileWordSize(w), w.Length > 6 ? 15 : 17, w);
+                Assert.AreEqual(HlHud.TileBottom, HlHud.CastBottom + HlHud.CastH - HlHud.TileD, 0.01f, "the tiles' foot at 56");
+                Assert.Less(HlHud.CastBottom + HlHud.CastH, HlHud.VitalsBottom, "under the vitals' foot (138)");
+                // [R] TRACE cooling: a dark tile with the seconds, no name
+                m.PingCd = 3.2f; rig.Tick();
+                Assert.AreEqual("4", rig.Hud.TileNumber(3), "the seconds left, rounded up"); Assert.IsNull(rig.Hud.TileName(3), "no name while it cools");
+                Assert.AreEqual(HlHud.TileDark, rig.Hud.TileColour(3));
+                m.PingCd = 0f; rig.Tick();
+                Assert.IsNull(rig.Hud.TileNumber(3)); Assert.AreEqual("TRACE", rig.Hud.TileName(3)); Assert.AreEqual(HlHud.TileReady, rig.Hud.TileColour(3), "ready: cyan");
+                // a hand power short of Bandwidth: dark with its cost
+                m.Bw.Value = 0f; rig.Tick();
+                Assert.IsNotNull(rig.Hud.TileNumber(0), "the cost while it cannot cast"); Assert.AreEqual(HlHud.TileDark, rig.Hud.TileColour(0));
             }
         }
 
@@ -230,12 +270,14 @@ namespace Hardlight.Tests
                 float c0 = Bandwidth.Cost((Power)l.Hand[0], l.NetMkOf(l.Hand[0]), m.Stats.Uplink);
                 m.Bw.Value = c0; rig.Tick();
                 var list = rig.Hud.CastList();
-                Assert.AreEqual(new[] { "1", "2", "R", "Q" }, list.Select(x => x.key).ToArray(), "the open slots, Trace, the shoulder (Q kept: kr0's default)");
-                Assert.AreEqual(HudText.CastWords(NetsightView.Name((Power)l.Hand[0]).ToUpperInvariant(), c0), list[0].words, "[1] BLACKOUT 40");
+                var keys = list.Select(x => x.key).Where(k => k != "RMB").ToArray();   // RMB: the heavy's tile when an arm-left heavy is fitted
+                Assert.AreEqual(new[] { "1", "2", "R", "Q" }, keys, "the open slots, Trace, the shoulder (Q kept: kr0's default)");
+                Assert.AreEqual(NetsightView.Name((Power)l.Hand[0]).ToUpperInvariant(), list[0].words, "GDD-D272: a ready tile shows the power's name");
                 Assert.IsFalse(list[0].dim, "covered: lit");
                 float c1 = Bandwidth.Cost((Power)l.Hand[1], l.NetMkOf(l.Hand[1]), m.Stats.Uplink);
-                Assert.AreEqual(c1 > c0, list[1].dim, "a row under its cost is dim");
+                Assert.AreEqual(c1 > c0, list[1].dim, "a tile under its cost is dark");
                 m.Bw.Value = 0f; rig.Tick(); Assert.IsTrue(rig.Hud.CastList()[0].dim);
+                Assert.AreEqual(Mathf.RoundToInt(c0).ToString(), rig.Hud.CastList()[0].words, "GDD-D272: short of Bandwidth the tile shows its cost");
             }
             using (var rig = new Rig())
             {
@@ -246,7 +288,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Hud_ScrapTopRight()
+        public void Hud_ScrapTopLeft()   // GDD-D272 item 5
         {
             using (var rig = new Rig())
             {
@@ -257,23 +299,27 @@ namespace Hardlight.Tests
                 foreach (var canvas in Canvases)
                 {
                     var r = At(rig.Hud.ScrapRoot, root, canvas);
-                    Assert.Greater(r.xMin, canvas.x * 0.75f, $"{canvas}: right"); Assert.Greater(r.yMin, canvas.y * 0.6f, $"{canvas}: top");
+                    Assert.AreEqual(40f, r.xMin, 0.5f, $"{canvas}: x 40"); Assert.AreEqual(270f, r.xMax, 0.5f, $"{canvas}: to 270");
+                    Assert.AreEqual(30f, canvas.y - r.yMax, 0.5f, $"{canvas}: top 30"); Assert.AreEqual(102f, canvas.y - r.yMin, 0.5f, $"{canvas}: foot 102");
                 }
             }
         }
 
         [Test]
-        public void Hud_ComboSitsUnderTheCrackdownAndScrap()
+        public void Hud_ComboSitsUnderTheObjectivesBox()   // GDD-D272 item 5
         {
             using (var rig = new Rig())
             {
                 rig.Raid.Mechs[0].Combo = 3; rig.Tick();
                 var root = (RectTransform)rig.Hud.transform;
+                float foot = rig.Hud.Objectives.BottomNow;
+                Assert.AreEqual(HlHud.ComboYFor(foot), rig.Hud.ComboRoot.anchoredPosition.y, 0.5f, "the combo rides the box's foot");
                 foreach (var canvas in Canvases)
                 {
-                    var scrap = At(rig.Hud.ScrapRoot, root, canvas); var combo = At(rig.Hud.ComboRoot, root, canvas);
+                    var combo = At(rig.Hud.ComboRoot, root, canvas);
                     // the combo root is a point (zero size) at the word's middle; the COMBO word rises ComboHead above it (the 4 degree tilt moves it a few px, hence the margin)
-                    Assert.LessOrEqual(combo.yMax + HlHud.ComboHead, scrap.yMin - HlHud.ComboGap + 4f, $"{canvas}: the combo block starts below the scrap plate");
+                    Assert.LessOrEqual(combo.yMax + HlHud.ComboHead, canvas.y - foot - HlHud.ComboGap + 4f, $"{canvas}: the combo block starts below the box");
+                    Assert.Greater(combo.xMin, canvas.x * 0.75f, $"{canvas}: on the right");
                 }
             }
         }
@@ -286,8 +332,8 @@ namespace Hardlight.Tests
                 var r = rig.Raid; r.DevSetStage(5); r.Phase = ExtractPhase.Boss;
                 r.Enemies.Add(new Enemy { Id = 900, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = r.Mechs[0].X, Z = r.Mechs[0].Z + 40, R = 4, H = 12 });
                 rig.Tick();
-                Assert.IsNull(rig.Hud.WaveText, "the top line hides while the boss bar is up");
-                Assert.IsNull(rig.Hud.StripText, "the boss fight writes no line (kr0 2026-12-02)");
+                Assert.IsNull(rig.Hud.WaveText, "GDD-D272: no top line");
+                Assert.IsNull(rig.Hud.StripText, "the boss fight writes no strip line (kr0 2026-12-02)");
                 Assert.AreEqual("JUGGERNAUT", rig.Hud.BossLabel);
                 // review S5: the bar docks near the top (canon hud-v1)
                 var c = new Vector2(1920f, 1080f);
@@ -301,31 +347,20 @@ namespace Hardlight.Tests
             Assert.AreEqual("UPLINK CHARGED · KILL THE ELITE", ExtractHud.ChargedElite, "NC-1: the Elite variant");
         }
 
-        // Review R2-M1: in co-op the partner card takes the docked band (16:9, 16:10), so the bar goes to the old home under it, never to the bottom.
+        // GDD-D272: the boss bar always docks at the top (BossBarPlace.DockTop), co-op or not; the columns stay out of its band.
         [Test]
-        public void Hud_CoopBossBar_StaysNearTheTop_ClearOfThePartnerCard()
+        public void Hud_BossBar_DocksAtTheTop_ClearOfTheColumns()
         {
             foreach (var canvas in new[] { new Vector2(1920f, 1080f), new Vector2(1920f, 1200f) })
             {
                 var busy = new List<Rect>();
-                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Partner = true }, busy);
-                var partner = new Rect(PartnerCard.At.x, canvas.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
-                // GDD-D253 moved the card to the top-left corner, clear of the docked band too; the bar still stays near the top and off the card
-                float y = BossBarPlace.Choose(BossBarPlace.TopY(canvas, true), new Rect(), canvas, busy, true);
+                HlHud.BusyFor(canvas, new HlHud.HudUp { Vitals = true, Scrap = true, Comms = true, CommsScale = CommsCard.BossScale, Box = ObjectivesBox.MaxH, Coop = true }, busy);
+                float y = BossBarPlace.Home(canvas, busy, true);
+                Assert.AreEqual(BossBarPlace.TopY(canvas, true), y, 1e-3f, canvas + ": a comms line at boss scale leaves the bar on its dock (review M2)");
                 var bar = BossBarPlace.BarAt(y, canvas);
-                Assert.LessOrEqual(canvas.y - bar.yMax, 230f, canvas + ": the bar's top within 230 px of the top");
                 Assert.Greater(bar.yMin, canvas.y * 0.5f, canvas + ": never below the middle");
-                Assert.IsFalse(bar.Overlaps(partner), canvas + ": clear of the partner card");
-            }
-            using (var rig = new Rig(null, 2))
-            {   // the live 2-player HUD: the partner card is one of the busy rects it hands to Choose
-                var r = rig.Raid; var m = r.Mechs[0]; r.Phase = ExtractPhase.Boss;
-                r.Enemies.Add(new Enemy { Id = 901, Kind = EnemyKind.Boss, Hp = 100, MaxHp = 100, X = m.X, Z = m.Z - 80, R = 4, H = 12 });   // behind the lens: no column
-                rig.Hud.SetLocalSlot(0); rig.Tick(); rig.Tick();
-                var size = ((RectTransform)rig.Hud.transform).rect.size;
-                if (size.x < 1900f || size.y < 1000f) return;   // the batch screen's canvas is too small to lay out: the pure check above holds
-                var partner = new Rect(PartnerCard.At.x, size.y + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
-                Assert.LessOrEqual(size.y - rig.Hud.BossBarRect.yMax, 230f); Assert.IsFalse(rig.Hud.BossBarRect.Overlaps(partner));
+                Assert.IsFalse(bar.Overlaps(HlHud.ScrapRect(canvas)), canvas + ": clear of the scrap plate");
+                Assert.IsFalse(bar.Overlaps(ObjectivesBox.RectIn(canvas, ObjectivesBox.MaxH)), canvas + ": clear of the box");
             }
         }
 
@@ -352,13 +387,18 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void InCoop_ThePartnerCard_HeadsTheTopLeftColumn()
+        public void InCoop_NoPartnerCard_ButTheArrowAndTheReviveRow()   // GDD-D272 item 8 (kr0 2026-12-07: "we don't need this")
         {
-            Assert.AreEqual(HlHud.VitalsX, PartnerCard.At.x, "GDD-D253: top left, where the bars were");
-            Assert.AreEqual(-30f, PartnerCard.At.y);
-            Assert.Greater(PartnerCard.At.y - PartnerCard.Size.y, EffectChips.Top, "the effect chips start under its bottom edge (y up: under is more negative)");
-            var card = new Rect(PartnerCard.At.x, 1080f + PartnerCard.At.y - PartnerCard.Size.y, PartnerCard.Size.x, PartnerCard.Size.y);
-            Assert.IsFalse(card.Overlaps(HlHud.VitalsRect(new Vector2(1920f, 1080f))), "clear of the bars");
+            using (var rig = new Rig(null, 2))
+            {
+                rig.Hud.SetLocalSlot(0); rig.Tick(); rig.Tick();
+                Assert.IsNotNull(rig.Hud.Partner, "the partner's arrow, tag and banner still run");
+                Assert.IsFalse(rig.Hud.Partner.CardShown, "no partner card");
+                rig.Raid.Mechs[1].Dead = true; rig.Hud.Partner.Names = new[] { "kr0", "Spooky" }; rig.Tick();
+                Assert.IsFalse(rig.Hud.Partner.CardShown, "not even with the partner down");
+                Assert.AreEqual(RowKind.State, rig.Hud.Objectives.Kind(0), "a down partner is the box's top row");
+                Assert.AreEqual("REVIVE SPOOKY", rig.Hud.Objectives.RowText(0));
+            }
         }
 
         [Test]
@@ -403,9 +443,11 @@ namespace Hardlight.Tests
         // ---- the words (a scan with a self-test, like the Ping one in HardlightBandwidthGainTests)
 
         static readonly string[] Scanned = { "Runtime/HlHud.cs", "Runtime/Ui/LoopHud.cs", "Runtime/Ui/Comms.cs", "Runtime/Ui/PartnerCard.cs", "Runtime/Ui/EffectsRow.cs",
-            "Runtime/Ui/NetsightScreen.cs", "Runtime/Ui/NetsightDash.cs", "Runtime/Ui/PlayerWords.cs", "Runtime/NetsightView.cs", "Runtime/TipNudges.cs", "Runtime/FirstRaidTip.cs" };
+            "Runtime/Ui/NetsightScreen.cs", "Runtime/Ui/NetsightDash.cs", "Runtime/Ui/PlayerWords.cs", "Runtime/NetsightView.cs", "Runtime/TipNudges.cs", "Runtime/FirstRaidTip.cs",
+            "Runtime/Ui/ObjectivesBox.cs", "Runtime/MissionHud.cs", "Runtime/MissionViews/StrikeHud.cs" };   // GDD-D272: the box and the mission strips it reads
         // the boss's words are checked where the beats, the banner and the bar are made
-        static readonly string[] BossScanned = { "Runtime/HlHud.cs", "Runtime/Ui/PlayerWords.cs" };
+        static readonly string[] BossScanned = { "Runtime/HlHud.cs", "Runtime/Ui/PlayerWords.cs", "Runtime/Ui/ObjectivesBox.cs", "Runtime/MissionHud.cs", "Runtime/MissionViews/StrikeHud.cs",
+            "Runtime/Ui/Comms.cs", "Resources/Text/krew-comms.json" };   // GDD-D272 item 14
 
         /// True when a player string uses an old name for the objective's beats: EXTRACTION, ZONE CHARGED, EXTRACTING, "uplink node" (any case),
         /// or the leet "Upl1nk" with a bare 1 (the 1 must carry the crew pink, LORE-D8).
@@ -515,13 +557,13 @@ namespace Hardlight.Tests
             r.Phase = ExtractPhase.Choose; Assert.AreEqual(ExtractHud.Ready, NetsightView.ExtractLabel(r, r.Mechs[0]));
         }
 
-        // quiet beacons rec 2: no pod tag or arrow over the beat band (the boss bar and beat, else the Uplink strip card; "HOLD TREPAIRE")
+        // quiet beacons rec 2: no pod tag or arrow over the beat band (the docked boss bar, else the calls band; "HOLD TREPAIRE")
         [Test]
         public void PodTagsAndArrows_StayOutOfTheBeatBand()
         {
             var canvas = new Vector2(1920, 1080);   // the HUD canvas at any 16:9 size (CanvasScaler, match 0.5)
             foreach (var px in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
-                foreach (var band in new[] { HlHud.BeatBandFor(canvas, Hardlight.Runtime.Ui.BossBarPlace.TopY(canvas, false), false, false), HlHud.BeatBandFor(canvas, Hardlight.Runtime.Ui.BossBarPlace.TopY(canvas, true), true, false), HlHud.BeatBandFor(canvas, -1f, false, true) })
+                foreach (var band in new[] { HlHud.BeatBandFor(canvas, Hardlight.Runtime.Ui.BossBarPlace.TopY(canvas, true)), HlHud.BeatBandFor(canvas, -1f) })   // GDD-D272: the docked boss bar, else the calls band
                 {
                     Assert.Greater(band.width, 0f);
                     // a tag dropped on the band's middle moves off it
@@ -607,7 +649,7 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void TheAlertLevelPanel_SitsAboveTheScrapCount_InItsKeepOutBox_ClearOfTheObjectiveStrip()
+        public void TheAlertLevelPanel_HeadsTheRightColumn_OverTheObjectivesBox()   // GDD-D272 item 4
         {
             using (var rig = new Rig())
             {
@@ -615,15 +657,15 @@ namespace Hardlight.Tests
                 var root = (RectTransform)rig.Hud.transform; var busy = new List<Rect>();
                 foreach (var canvas in Canvases)
                 {
-                    var scrap = At(rig.Hud.ScrapRoot, root, canvas); var panel = At(rig.Hud.AlertLevel.Root, root, canvas);
-                    Assert.GreaterOrEqual(panel.yMin, scrap.yMax + 8f, $"{canvas}: kr0 2026-11-23: the Alert Level on top, the scrap count under it");
+                    var panel = At(rig.Hud.AlertLevel.Root, root, canvas);
+                    Assert.AreEqual(canvas.x - 440f, panel.xMin, 0.5f, $"{canvas}: x 1480 at 1920"); Assert.AreEqual(canvas.x - 40f, panel.xMax, 0.5f, $"{canvas}: to 1880");
+                    Assert.AreEqual(30f, canvas.y - panel.yMax, 0.5f, $"{canvas}: top 30"); Assert.AreEqual(30f + CrackdownStrip.PlateH, canvas.y - panel.yMin, 0.5f, $"{canvas}: its foot");
                     busy.Clear(); HlHud.BusyFor(canvas, new HlHud.HudUp { Scrap = true }, busy);
-                    var box = busy[0];
-                    Assert.GreaterOrEqual(panel.xMin, box.xMin - 0.5f, $"{canvas}: inside the scrap's keep-out box"); Assert.LessOrEqual(panel.xMax, box.xMax + 0.5f, $"{canvas}");
-                    Assert.LessOrEqual(panel.yMax, box.yMax + 0.5f, $"{canvas}: the box reaches the plate's top"); Assert.GreaterOrEqual(scrap.yMin, box.yMin - 0.5f, $"{canvas}: and the scrap count's foot");
-                    Assert.Greater(panel.yMin, canvas.y * 0.5f, $"{canvas}: still in the top half");
-                    foreach (bool coop in new[] { false, true })
-                        Assert.IsFalse(Hardlight.Runtime.Ui.ObjectiveStrip.Area(canvas, coop).Overlaps(panel), $"{canvas} co-op {coop}: clear of the objective strip");
+                    Assert.AreEqual(HlHud.AlertRect(canvas), busy[1], $"{canvas}: the Alert Level panel's keep-out");
+                    var box = ObjectivesBox.RectIn(canvas, ObjectivesBox.MaxH);
+                    Assert.AreEqual(panel.xMin, box.xMin, 0.5f, $"{canvas}: the box as wide as the panel"); Assert.AreEqual(panel.xMax, box.xMax, 0.5f);
+                    Assert.GreaterOrEqual(panel.yMin - box.yMax, CrackdownStrip.Gap - 0.5f, $"{canvas}: the box under the panel");
+                    Assert.IsFalse(BossBarPlace.BarAt(BossBarPlace.TopY(canvas, true), canvas).Overlaps(panel), $"{canvas}: clear of the docked boss bar");
                 }
             }
         }
