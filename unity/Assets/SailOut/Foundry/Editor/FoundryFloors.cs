@@ -37,14 +37,17 @@ namespace SailOut.Foundry
             var nm = T("_BumpMap"); if (nm) { m.SetTexture("_BumpMap", nm); m.EnableKeyword("_NORMALMAP"); }
             var mg = T("_MetallicGlossMap"); if (mg) { m.SetTexture("_MetallicGlossMap", mg); m.EnableKeyword("_METALLICSPECGLOSSMAP"); }
             if (src.HasProperty("_BaseMap")) m.SetTextureScale("_BaseMap", src.GetTextureScale("_BaseMap")); else if (src.HasProperty("_MainTex")) m.SetTextureScale("_BaseMap", src.GetTextureScale("_MainTex"));
-            m.SetColor("_BaseColor", src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white);
-            m.SetFloat("_Smoothness", src.HasProperty("_Smoothness") ? src.GetFloat("_Smoothness") : 0.3f); m.SetFloat("_Metallic", src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0f);
+            var tint = src.HasProperty("_BaseColor") ? src.GetColor("_BaseColor") : src.HasProperty("_Color") ? src.GetColor("_Color") : Color.white;
+            m.SetColor("_BaseColor", new Color(Mathf.Max(tint.r, 0.75f), Mathf.Max(tint.g, 0.75f), Mathf.Max(tint.b, 0.75f), tint.a));   // fix pass: the finish set's Ground_05_a is tinted 0.2 (near black at night); a floor stays readable
+            m.SetFloat("_Smoothness", src.HasProperty("_Smoothness") ? src.GetFloat("_Smoothness") : 0.3f); m.SetFloat("_Metallic", Mathf.Min(src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0f, 0.2f));   // rust and concrete are not metal
             if (src.HasProperty("_Surface") && src.GetFloat("_Surface") > 0.5f || src.name.ToLowerInvariant().Contains("decal"))
             {   // the painted decals stay cut out over the concrete
                 m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f); m.EnableKeyword("_ALPHATEST_ON");
                 var alpha = T("_AlphaMap", "_MaskMap"); if (alpha) m.SetTexture("_BaseMap", baseMap);
             }
-            var detail = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_IndustrialZone/Textures/Concrete_floor_normal.jpg");
+            const string detailPath = "Assets/_IndustrialZone/Textures/Concrete_floor_normal.jpg";
+            if (AssetImporter.GetAtPath(detailPath) is TextureImporter di && di.textureType != TextureImporterType.NormalMap) { di.textureType = TextureImporterType.NormalMap; di.SaveAndReimport(); }   // imported as colour it bent every normal and darkened the floor
+            var detail = AssetDatabase.LoadAssetAtPath<Texture2D>(detailPath);
             if (detail) { m.SetTexture("_DetailNormalMap", detail); m.SetFloat("_DetailNormalMapScale", 0.55f); m.SetTextureScale("_DetailAlbedoMap", new Vector2(64f, 64f)); m.EnableKeyword("_DETAIL_MULX2"); }
             AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(MatDir + "/" + m.name.Replace(' ', '_') + ".mat"));   // the finish sets reuse material names: never overwrite another set's
             floorMats[src] = m; return m;
@@ -153,7 +156,7 @@ namespace SailOut.Foundry
             foreach (var m in AssetDatabase.FindAssets("t:Material", new[] { MatDir }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.Contains("Fv2_floor_")).ToList()) AssetDatabase.DeleteAsset(m);
             floorMats.Clear();
             float cell = f.cell > 0f ? f.cell : 36f;
-            // three finishes (round 6): the Blender set's Ground_05 (cleaner, by the north gate), the FBX set's rusty one (the streets) and its chrome one (worn steel
+            // three finishes (round 6): the Blender set's Ground_05 (cleaner, by the north gate), the FBX set's rusty one (patches in the streets) and its chrome one (worn steel
             // plate in the halls and on the Warden's floor); each with floor-only material copies carrying a 4K concrete detail normal for the close view
             var sets = new Dictionary<string, List<FloorTile>>
             {
@@ -164,12 +167,17 @@ namespace SailOut.Foundry
             foreach (var k in sets.Keys.ToList()) if (sets[k].Count == 0) sets.Remove(k);
             if (sets.Count == 0) return "pack floors: no flat window found";
             foreach (var l in sets.Values) foreach (var t in l) t.Mats = t.Mats.Select(FloorMat).ToArray();
+            // fix pass: the rusty set's ground is a dark plate (Ground_05_a); outdoors it takes the clean set's concrete ground, so only its rust panels read as rust
+            var concrete = sets.TryGetValue("clean", out var cl) ? cl.SelectMany(t => t.Mats).FirstOrDefault(m => m && m.name.Contains("Concrete_ground")) : null;
+            if (concrete && sets.TryGetValue("rusty", out var ru)) foreach (var t in ru) t.Mats = t.Mats.Select(m => m && m.name.Contains("Ground_05_a") ? concrete : m).ToArray();
             var halls = JsonUtility.FromJson<LLayoutHalls>(json).enclosures.Where(e => e.kind == "hall").Select(e => R4(e.rect)).ToList();
             string Finish(float x, float z)
             {
                 if (halls.Any(h => h.Contains(new Vector2(x, z)))) return sets.ContainsKey("steel") ? "steel" : sets.Keys.First();
                 if (Vector2.Distance(new Vector2(x, z), new Vector2(750f, 660f)) < 110f && sets.ContainsKey("clean")) return "clean";
-                return sets.ContainsKey("rusty") ? "rusty" : sets.Keys.First();
+                // fix pass: rust is a patch, not the street. Concrete (the cleaner set, as r5) is the outdoor ground; rusty plate in noise patches (~a quarter)
+                if (sets.ContainsKey("rusty") && Mathf.PerlinNoise(x * 0.006f + 13.1f, z * 0.006f + 7.7f) > 0.6f) return "rusty";
+                return sets.ContainsKey("clean") ? "clean" : sets.Keys.First();
             }
             var rng = new System.Random(20261207); int n = 0; long tris = 0; float paved = 0f, total = 0f; var used = new Dictionary<string, int>();
             var th = sets.Values.First()[0].Size;
