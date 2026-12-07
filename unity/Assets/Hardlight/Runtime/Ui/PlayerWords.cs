@@ -120,7 +120,7 @@ namespace Hardlight.Runtime.Ui
 
         // ---- the garage finish (BOARD.md "Garage finish: plan", kr0 2026-11-20): the frame tease, the card words, the success line
         public static string FrameHead => Loc.T("pw.frame"); public static string YourFrame => Loc.T("pw.yourframe"); public static string ComingSoon => Loc.T("pw.comingsoon");   // kr0 2026-11-20: match ASSET-082 r2 P2
-        public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT";
+        public const string BreakerCaps = "BREAKER", LongshotCaps = "LONGSHOT", BellECaps = "BELL-E";
         public static string CollectionCaps => Loc.T("pw.collection");
         /// QA B1/B2: with no op picked, DROP IN opens the city map (or the rest stop), and Dao's card says so.
         public static string CityMapCaps => Loc.T("pw.citymap"); public static string UnknownStopCaps => Loc.T("pw.unknownstop");   // q-d1-polish-calls (kr0 2026-11-30): REST STOP was a retired word

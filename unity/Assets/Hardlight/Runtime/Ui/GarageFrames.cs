@@ -9,11 +9,12 @@ using PInk = Hardlight.InkKit.Ink;
 namespace Hardlight.Runtime.Ui
 {
     /// One frame in the garage's frame list: its id, the name it prints, its art in Resources (the canon turnaround sheet), whether a pilot
-    /// can pick it, and the crop of the sheet the card shows (the front pose, the sheet's first figure).
+    /// can pick it, and the crop of the sheet the card shows (the front pose, the sheet's first figure). A Model card has no sheet: it shows
+    /// a turning 3D preview of the frame instead (GarageFramePreview; Bell-E, kr0 2026-12-07).
     public readonly struct FrameCard
     {
-        public readonly string Id, Name, ArtPath; public readonly bool Available; public readonly Rect Uv;
-        public FrameCard(string id, string name, string artPath, bool available, Rect uv) { Id = id; Name = name; ArtPath = artPath; Available = available; Uv = uv; }
+        public readonly string Id, Name, ArtPath; public readonly bool Available, Model; public readonly Rect Uv;
+        public FrameCard(string id, string name, string artPath, bool available, Rect uv, bool model = false) { Id = id; Name = name; ArtPath = artPath; Available = available; Uv = uv; Model = model; }
     }
 
     // The garage's frame choice (BOARD.md "Garage finish: plan" (a); kr0 2026-11-20: "tease also the other frame choice"; kr0 2026-11-23,
@@ -22,10 +23,11 @@ namespace Hardlight.Runtime.Ui
     // swaps the data column to a scroll of frame cards: the Breaker (YOUR FRAME, pink rim) and the Longshot, its canon art greyed under a
     // hatch with a COMING SOON stamp. Frames stay unbuilt (GDD Campaign, "Frames and a simple kit", Planned): the cards are not
     // Selectables, so Tab and the arrows never reach them, and a click on the Longshot is a soft deny (the UI click, quiet and low) that
-    // changes nothing. Views only: it never reads or writes the campaign.
+    // changes nothing. Bell-E (kr0 2026-12-07) is the second coming-soon frame: the same greyed card, hatch and stamp, over a turning 3D
+    // preview of its model instead of a sheet. Views only: it never reads or writes the campaign.
     public sealed class GarageFrames : MonoBehaviour
     {
-        public const string Folder = "Ui/Garage/Frames/", Breaker = "breaker", Longshot = "longshot";
+        public const string Folder = "Ui/Garage/Frames/", Breaker = "breaker", Longshot = "longshot", BellE = "bell-e";
         /// The FRAME tile's place at 1080p: the top of the left rail (the width of two slot tiles), clear of the mech and the scrap chip.
         public const float X = -760f, TileW = 322f, TileH = 172f, TileY = 289f;
         /// A frame card in the data column's list: its width and height, and the gap between cards.
@@ -35,6 +37,7 @@ namespace Hardlight.Runtime.Ui
         {
             new FrameCard(Breaker, PlayerWords.BreakerCaps, Folder + Breaker, true, new Rect(0.005f, 0.04f, 0.25f, 0.92f)),
             new FrameCard(Longshot, PlayerWords.LongshotCaps, Folder + Longshot, false, new Rect(0.025f, 0.04f, 0.245f, 0.92f)),
+            new FrameCard(BellE, PlayerWords.BellECaps, null, false, new Rect(0f, 0f, 1f, 1f), model: true),
         };
 
         /// The frames the list shows, in order. Only the Breaker is available until frames are built.
@@ -45,6 +48,7 @@ namespace Hardlight.Runtime.Ui
         /// The frame's sheet (cached; null when the file is missing: the card shows the hatch).
         public static Texture2D Art(FrameCard c)
         {
+            if (c.Model) return null;
             if (art.TryGetValue(c.Id, out var t) && t != null) return t;
             t = Resources.Load<Texture2D>(c.ArtPath); art[c.Id] = t;
             return t;
@@ -152,8 +156,9 @@ namespace Hardlight.Runtime.Ui
             var rim = HlUi.Img(bg.rectTransform, "Rim", HlUi.Border, c.Available ? PInk.Pink : LockedRim, Vector2.zero, new Vector2(ListCardW, ListCardH), mid);   // a muted grey frame on a locked card
             rim.name = "Rim"; rim.raycastTarget = false;
 
-            // the art: the sheet's front pose at its own aspect on the left, or the hatch when the file is missing
-            var tex = Art(c);
+            // the art: the sheet's front pose at its own aspect on the left, a 3D preview for a model card, or the hatch when the file is missing
+            Texture tex = Art(c);
+            if (c.Model) { var pv = new GarageFramePreview(c.Id, GreyCard); previews[c.Id] = pv; tex = pv.Texture; }
             float aspect = tex != null ? c.Uv.width * tex.width / Mathf.Max(1f, c.Uv.height * tex.height) : 0.64f;
             float artH = ListCardH - 36f; var size = new Vector2(artH * aspect, artH);
             float artX = -ListCardW / 2f + 24f + size.x / 2f;
@@ -178,7 +183,7 @@ namespace Hardlight.Runtime.Ui
             // not yet available: the art under ink hatch lines and a stamp across it; the click is a soft deny
             var veil = HlUi.Img(bg.rectTransform, "Veil", Lines(), Color.white, new Vector2(artX, 0), size, mid);
             veil.type = Image.Type.Tiled; veil.raycastTarget = false;
-            var stamp = stampImg = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, StampPink, new Vector2(artX, -10f), new Vector2(size.x + 24f, 44), mid);   // a pink COMING SOON stamp across the art
+            var stamp = stamps[c.Id] = HlUi.Img(bg.rectTransform, "Stamp", HlUi.Panel, StampPink, new Vector2(artX, -10f), new Vector2(size.x + 24f, 44), mid);   // a pink COMING SOON stamp across the art
             stamp.rectTransform.localRotation = Quaternion.Euler(0, 0, -14f); stamp.raycastTarget = false;
             HlUi.Img(stamp.rectTransform, "StampRim", HlUi.Border, PInk.Pink, Vector2.zero, new Vector2(size.x + 24f, 44), mid).raycastTarget = false;
             var words = HlUi.Label(stamp.rectTransform, PlayerWords.ComingSoon, 22, PInk.Pink, Vector2.zero, new Vector2(size.x + 20f, 42), TextAnchor.MiddleCenter, true);
@@ -188,14 +193,23 @@ namespace Hardlight.Runtime.Ui
 
         // round 4 GF-6: the refused card shakes (DenyShake px, DenyTime s) and its stamp flashes pink; reduced effects: the flash only
         public const float DenyShake = 6f, DenyTime = 0.25f;
+        readonly Dictionary<string, Image> stamps = new Dictionary<string, Image>();
         Image stampImg; float denyT = -1f; string denyId; readonly Dictionary<string, float> baseX = new Dictionary<string, float>();   // each card's own x (the shake adds to it)
         /// The shake's x offset at t seconds into a deny (0 before and after, and with reduced effects).
         public static float ShakeAt(float t, bool reduced) => reduced || t < 0f || t >= DenyTime ? 0f : DenyShake * Mathf.Sin(t * 70f) * (1f - t / DenyTime);
 
         float BaseX(string id) => baseX.TryGetValue(id ?? "", out var x) ? x : 0f;
 
+        readonly Dictionary<string, GarageFramePreview> previews = new Dictionary<string, GarageFramePreview>();
+        /// A model card's 3D preview (null for a sheet card).
+        public GarageFramePreview Preview(string id) => previews.TryGetValue(id, out var p) ? p : null;
+
+        void OnDestroy() { foreach (var p in previews.Values) p.Dispose(); previews.Clear(); }
+
         void Update()
         {
+            bool open = List != null && List.gameObject.activeInHierarchy;
+            foreach (var p in previews.Values) p.SetLive(open, Time.unscaledDeltaTime);
             if (denyT < 0f) return;
             denyT += Time.unscaledDeltaTime;
             var cr = Card(denyId); bool reduced = FeelSettings.Reduced;
@@ -210,13 +224,15 @@ namespace Hardlight.Runtime.Ui
             if (Available(id)) return false;
             Denies++;
             UiSfx.Play(Sfx.Denied, 0.35f, 0.75f);   // round 4 GF-6: a soft low deny tone, never the buy click
+            if (stampImg != null && stampImg != (stamps.TryGetValue(id, out var si) ? si : null)) stampImg.color = StampPink;
+            stamps.TryGetValue(id, out stampImg);
             denyT = 0f; denyId = id;
             OnDenied?.Invoke(id);
             return true;
         }
     }
 
-    /// The Longshot card's click catcher: not a Selectable (keys never reach it, and it never lights up like a button).
+    /// A coming-soon card's click catcher: not a Selectable (keys never reach it, and it never lights up like a button).
     public sealed class FrameDeny : MonoBehaviour, IPointerClickHandler
     {
         GarageFrames owner; string id;
