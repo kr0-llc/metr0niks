@@ -121,7 +121,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheSideBeats_ComeFromTheirEvents_OncePerRaid()
         {
-            var p = new CommsPicker { LocalIdx = 0 };
+            var p = new CommsPicker { LocalIdx = 0 }.FreshDevice();
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.Overheat, 1)), "the partner's overheat is not mine");
             Assert.AreEqual(CommsBeat.Overheat, p.Note(Ev(HlEv.Overheat, 0)));
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.Overheat, 0)), "once");
@@ -129,6 +129,59 @@ namespace Hardlight.Tests
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 6, (int)EnemyKind.Walker, 1f)), "kr0 2026-12-03: no Elite line");
             Assert.AreEqual(CommsBeat.CrateOpened, p.Note(Ev(HlEv.CratePicked)));
             Assert.AreEqual(CommsBeat.None, p.Note(Ev(HlEv.EnemySpawn, 9, (int)EnemyKind.Boss)), "no raid to look the boss up in: say nothing");
+        }
+
+        // kr0 reports fa251ad2 and 8adc17c1 (2026-12-07): Spooky J's tick and overheat lines are onboarding: the first time on the device,
+        // then only now and then (about one raid in RareOdds, from the raid seed), never twice a raid
+        [Test]
+        public void SpookysTickAndOverheatLines_AreOnboarding_ThenRare()
+        {
+            var device = new HashSet<string>(); var raid = new Raid(5, 1, false);
+            foreach (var b in new[] { CommsBeat.Overheat, CommsBeat.TicksInbound, CommsBeat.TickLatched })
+            {
+                HlEvent e = b == CommsBeat.Overheat ? Ev(HlEv.Overheat, 0) : b == CommsBeat.TicksInbound ? Ev(HlEv.EnemySpawn, 7, (int)EnemyKind.Tick) : Ev(HlEv.TickLatched, 3, 0);
+                var first = new CommsPicker { LocalIdx = 0, SeenOnDevice = device.Contains, MarkOnDevice = id => device.Add(id) };
+                Assert.AreEqual(b, first.Note(e), b + ": the first time on this device");
+                Assert.AreEqual(CommsBeat.None, first.Note(e), b + ": once a raid");
+                int said = 0, raids = 200;
+                for (int seed = 0; seed < raids; seed++)
+                {
+                    raid.Seed = seed;
+                    var p = new CommsPicker { LocalIdx = 0, Raid = raid, SeenOnDevice = device.Contains, MarkOnDevice = id => device.Add(id) };
+                    var got = p.Note(e);
+                    Assert.AreEqual(CommsPicker.Rare(seed, b) ? b : CommsBeat.None, got, b + " seed " + seed);
+                    if (got != CommsBeat.None) said++;
+                    Assert.AreEqual(CommsBeat.None, p.Note(e), b + ": never twice a raid");
+                }
+                Assert.Greater(said, raids / CommsPicker.RareOdds / 2, b + ": it still comes back now and then");
+                Assert.Less(said, raids / 2, b + ": but not every raid");
+            }
+        }
+
+        // kr0 report 315d3307 (2026-12-07): no transmission over the boss's name banner; Spooky J's boss hint about 20 s after the banner goes
+        [Test]
+        public void TheBossHint_Waits20sPastTheBanner()
+        {
+            Assert.AreEqual(BossBanner.Seconds + 20f, CommsCard.BossFocusDelay, 0.01f);
+        }
+
+        [Test]
+        public void TheCard_IsHidden_AndItsLineWaits_WhileHushed()
+        {
+            using (var hud = WithLines(SideLines))
+            {
+                var r = new Raid(5, 1, false);
+                var c = hud.H.Comms;
+                c.Tick(r, r.Mechs[0], 0.016f, true);
+                c.Queue.Push(CommsBeat.Overheat, true);
+                c.Hush = true;
+                for (int i = 0; i < 300; i++) Assert.IsFalse(c.Tick(r, r.Mechs[0], 0.016f, true), "nothing starts under the banner");
+                Assert.IsFalse(c.Visible, "the card is hidden");
+                Assert.AreEqual(CommsBeat.Overheat, c.Queue.Current, "its line waits, not dropped");
+                c.Hush = false;
+                for (int i = 0; i < 30; i++) c.Tick(r, r.Mechs[0], 0.016f, true);
+                Assert.IsTrue(c.Visible, "it comes back once the banner is gone");
+            }
         }
 
         // playtest 2026-11-21: Convoy and Sabotage had no Krew line; each now says its job once, in the Krew's words or the fallback
@@ -328,7 +381,7 @@ namespace Hardlight.Tests
             "{\"event\":\"EliteInbound\",\"speaker\":\"dao\",\"variants\":[\"Elite walker. Strip it.\"]}," +
             "{\"event\":\"CrateOpened\",\"speaker\":\"dao\",\"variants\":[\"I will buy that.\"]}]}";
 
-        static Hud WithLines(string json) { var h = new Hud(); h.H.Comms.Lines = KrewLines.Parse(json); return h; }
+        static Hud WithLines(string json) { var h = new Hud(); h.H.Comms.Lines = KrewLines.Parse(json); h.H.Comms.Picker.FreshDevice(); return h; }
 
         [Test]
         public void WhenTheKrewSaysOverheat_TheOverheatToastStaysQuiet()

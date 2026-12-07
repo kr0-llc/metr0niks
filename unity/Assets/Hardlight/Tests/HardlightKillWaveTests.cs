@@ -117,7 +117,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheFirstTickSpawn_IsTheKrewsDashTip_Once()
         {
-            var p = new CommsPicker();
+            var p = new CommsPicker().FreshDevice();
             var e = new HlEvent { Type = HlEv.EnemySpawn, A = 7, B = (int)EnemyKind.Tick };
             Assert.AreEqual(CommsBeat.TicksInbound, p.Note(e));
             Assert.AreEqual(CommsBeat.None, p.Note(e), "said once a raid");
@@ -128,7 +128,7 @@ namespace Hardlight.Tests
         [Test]
         public void ATickOnTheLocalHull_IsTheKrewsDashCall_OnlyForThatPilot()
         {
-            var p = new CommsPicker { LocalIdx = 0 };
+            var p = new CommsPicker { LocalIdx = 0 }.FreshDevice();
             Assert.AreEqual(CommsBeat.None, p.Note(new HlEvent { Type = HlEv.TickLatched, A = 3, B = 1 }), "a partner's tick is theirs");
             Assert.AreEqual(CommsBeat.TickLatched, p.Note(new HlEvent { Type = HlEv.TickLatched, A = 3, B = 0 }));
         }
@@ -136,7 +136,7 @@ namespace Hardlight.Tests
         [Test]
         public void TicksLatchingThePilot_WarnOnlyOnce()
         {
-            var p = new CommsPicker { LocalIdx = 0 };
+            var p = new CommsPicker { LocalIdx = 0 }.FreshDevice();
             var mine = new HlEvent { Type = HlEv.TickLatched, A = 3, B = 0 };
             Assert.AreEqual(CommsBeat.TickLatched, p.Note(mine));
             for (int i = 0; i < 12; i++) Assert.AreEqual(CommsBeat.None, p.Note(mine), "kr0 2026-12-02: never again");

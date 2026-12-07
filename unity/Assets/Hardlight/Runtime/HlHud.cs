@@ -139,7 +139,7 @@ namespace Hardlight.Runtime
         public const float LockMarkTime = 0.6f;
         public bool LockMarkShown => lockMark != null && lockMark.gameObject.activeSelf;
         // the boss banner (canon uplink-boss-banner-v1, lettered JUGGERNAUT): a cream band across the screen as the boss lands, BossBanner.Seconds
-        RectTransform bannerRoot; Text bannerText; CanvasGroup bannerGroup; float bannerT = -1f; int bannerFor; Raid bannerRaid;
+        RectTransform bannerRoot; Text bannerText; CanvasGroup bannerGroup; float bannerT = -1f, bannerHush; int bannerFor; Raid bannerRaid;
         public bool BannerShown => bannerRoot.gameObject.activeSelf;
         public string BannerText => bannerText.text;
         public float BannerAlpha => bannerGroup.alpha;
@@ -1615,9 +1615,11 @@ namespace Hardlight.Runtime
         // unseen. Reduced effects: it fades in and out (BossBanner.Alpha), never scales; the slam is the juicer's.
         void TickBanner(Raid r, bool street, float udt)
         {
-            if (!ReferenceEquals(r, bannerRaid)) { bannerRaid = r; bannerFor = 0; bannerT = -1f; }
+            if (!ReferenceEquals(r, bannerRaid)) { bannerRaid = r; bannerFor = 0; bannerT = -1f; bannerHush = 0f; }
             if (BossBanner.Due(r, bannerFor, out int id)) { bannerFor = id; bannerT = 0f; BannerCount++; bannerText.text = BossBanner.WordFor(r, id); }
-            else if (bannerT >= 0f) { bannerT += udt; if (bannerT >= BossBanner.Seconds) bannerT = -1f; }
+            else if (bannerT >= 0f) { bannerT += udt; if (bannerT >= BossBanner.Seconds) { bannerT = -1f; bannerHush = BossBanner.CommsQuietAfter; } }
+            else if (bannerHush > 0f) bannerHush -= udt;
+            comms.Hush = bannerT >= 0f || bannerHush > 0f;   // kr0 report 315d3307: no Krew line over the boss's name banner
             bool on = bannerT >= 0f && street;
             SetShown(bannerRoot, on);
             if (!on) return;
@@ -2249,6 +2251,8 @@ namespace Hardlight.Runtime
             return Word;
         }
         public const float Seconds = 1.5f, FadeIn = 0.15f, FadeOut = 0.3f;
+        /// kr0 report 315d3307: the Krew card stays quiet while the banner is up and this long after it (the boss's landing is its own moment).
+        public const float CommsQuietAfter = 1.5f;
         public static Color Colour => Hardlight.Runtime.Feel.HlPalette.GovRed;
 
         /// A boss is down on the street (alive, no longer dropping) that the banner has not shown yet: id is its enemy id.
