@@ -127,6 +127,7 @@ namespace SailOut.Foundry
                 // ---- the pack's dressing, per enclosure
                 if (e.id == "war_works_hall") DressWarHall(e, r, root, props, top);
                 else if (e.id == "casting_hall") DressCastingHall(e, r, root, props, top);
+                else if (e.id == "proving_hall") DressProvingHall(e, r, root, props, top);
                 else if (e.kind == "gallery") DressGallery(e, r, root, props, top, Wp, yaw);
                 totalBoxes += boxes; totalProps += props[0]; totalLamps += lamps;
                 notes.Add($"{e.id}: {boxes} wall/roof/trim boxes, {(e.doors ?? new LDoor[0]).Length} doors, {lamps} lights, {props[0]} pack props");
@@ -166,6 +167,41 @@ namespace SailOut.Foundry
             {
                 if (e.doors.Any(d => d.side == "n" && x > d.from - 8f && x < d.to + 8f) == false) Prop(IzM + "Greeble_A/Greeble_A_02.fbx", "outer greeble", new Vector3(x, 22f, r.yMax + 1.3f), 0f, root, false, n);
                 if (e.doors.Any(d => d.side == "s" && x > d.from - 8f && x < d.to + 8f) == false) Prop(IzM + "Vents/Vents_04.fbx", "outer vent", new Vector3(x, 8f, r.yMin - 1.3f), 180f, root, false, n);
+            }
+        }
+
+        // the proving hall (kr0 2026-12-06: epic scale, the pack's parts): three rows of pipe racks under the 80 m roof, two bands of greebles up the long walls,
+        // 18 m vats and boilers down the service lanes behind the cradles, vents on the outer faces, stores by the south doors. Everything from the rect, nothing by hand.
+        static void DressProvingHall(LEnclosure e, Rect r, Transform root, int[] n, float top)
+        {
+            float cx = r.center.x, cz = r.center.y; int k = 0;
+            foreach (float z in new[] { r.yMin + 30f, cz, r.yMax - 30f })
+                foreach (float x in Spaced(r.xMin + 50f, r.xMax - 50f, 80f))
+                {
+                    bool a = k++ % 2 == 0; float h = a ? 9.5f : 11.7f;
+                    Prop(IzB + (a ? "Mega_pipes_07" : "Mega_pipes_09") + ".fbx", "ceiling pipe rack", new Vector3(x, top - 0.2f - h, z), 0f, root, false, n);
+                }
+            foreach (float y in new[] { 19f, 46f })
+                foreach (float x in Spaced(r.xMin + 20f, r.xMax - 20f, 30f))
+                {
+                    if (!e.doors.Any(d => d.side == "n" && x > d.from - 8f && x < d.to + 8f && y < d.y + d.h + 4f)) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x, y, r.yMax - e.t - 0.6f), 0f, root, false, n);
+                    if (!e.doors.Any(d => d.side == "s" && x > d.from - 8f && x < d.to + 8f && y < d.y + d.h + 4f)) Prop(IzM + "Greeble_A/Greeble_A_01.fbx", "wall greeble", new Vector3(x + 15f, y, r.yMin + e.t + 0.6f), 0f, root, false, n);
+                }
+            foreach (float z in Spaced(cz - 60f, cz + 60f, 30f))
+            {
+                bool vat = Mathf.Abs(z - cz) > 20f;
+                foreach (float x in new[] { r.xMin + e.t + 7f, r.xMax - e.t - 7f })
+                    Prop(vat ? IzG + "Evaporator_02.fbx" : IzM + "Greeble_B/Greeble_B_02.fbx", vat ? "vat" : "boiler", new Vector3(x, 0f, z), vat ? 0f : 90f, root, true, n);
+            }
+            foreach (float x in Spaced(r.xMin + 25f, r.xMax - 25f, 50f))
+            {
+                if (!e.doors.Any(d => d.side == "n" && x > d.from - 8f && x < d.to + 8f)) Prop(IzM + "Greeble_A/Greeble_A_02.fbx", "outer greeble", new Vector3(x, 30f, r.yMax + 1.3f), 0f, root, false, n);
+                Prop(IzM + "Vents/Vents_04.fbx", "outer vent", new Vector3(x, 50f, r.yMax + 1.3f), 0f, root, false, n);
+            }
+            foreach (float x in new[] { r.xMin + 60f, r.xMin + 170f })
+            {
+                Prop(IzM + "Crates/Crates_01.fbx", "crates", new Vector3(x, 0f, r.yMin + e.t + 5f), 15f, root, true, n);
+                Prop(IzM + "Barrels_B/Barrels_B_01.fbx", "barrels", new Vector3(x + 9f, 0f, r.yMin + e.t + 5f), 0f, root, true, n);
             }
         }
 

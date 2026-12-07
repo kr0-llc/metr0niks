@@ -115,7 +115,7 @@ namespace SailOut.Foundry
                 var txt = s.station.ToUpperInvariant();
                 Sign(txt, new Vector3(s.x, 24f, s.z - 22f), 0f, amber, 0.55f, parent);   // one sign, facing the south gantry and the lane (a TextMesh reads mirrored from behind)
             }
-            Sign("STATE ARSENAL NO. 1", new Vector3(720f, 52f, hall.yMax + 2f), 0f, redInk, 2.2f, parent);
+            Sign("STATE ARSENAL NO. 1", new Vector3(617f, 52f, hall.yMax + 2f), 0f, redInk, 2.2f, parent);
             notes.Add(stations.Length + " bays with signs");
 
             // (3) station 1: the frame on its jig (AssaultMech is one skinned mesh with its weapons, so it cannot be stripped: the jig is a gantry round it)
@@ -152,10 +152,10 @@ namespace SailOut.Foundry
             // (7) station 6: finished machines in rows out of the north doors, onto the Warden's floor (the floor's own ring is in the layout)
             int rolled = 0; string[] roll = { "QuadrapedMechAllWeapons_Army", "QuadrapedMech_Army", "QuadrapedMechAllWeapons_Army" };
             float rscale = PfScale.TryGetValue("QuadrapedMech_DesertDamo", out var rs2) ? rs2 : wscale;
-            for (int d = 0; d < HallDoors.Length; d += 2)
+            for (int d = 1; d < HallDoors.Length; d++)   // the two doors that open into the proving hall; each row stands in the door's east half so the west half is the way through
                 for (int row = 0; row < 2; row++)
                 {
-                    float x = (HallDoors[d].x + HallDoors[d].y) * 0.5f; float z = hall.yMax + 22f + row * 22f;
+                    float x = (HallDoors[d].x + HallDoors[d].y) * 0.5f + 11f; float z = hall.yMax + 22f + row * 22f;
                     if (Put(PfQuad + roll[(d + row) % roll.Length] + ".prefab", "rollout " + d + "." + row, new Vector3(x, 0f, z), 0f, rscale, parent)) rolled++;
                 }
             notes.Add(rolled + " machines rolling out");

@@ -16,7 +16,7 @@ ROOT = os.path.join(HERE, '..', '..')
 OUT = os.path.join(ROOT, 'unity', 'Assets', 'SailOut', 'Foundry', 'FoundryV2Layout.json')
 PNG = os.path.join(ROOT, 'art', 'hardlight', 'playtest', '2026-12-01-foundry2-greybox', 'v2-topdown.png')
 W, D = 1200, 900
-WARDEN = {"x": 720, "z": 520, "r": 63}
+WARDEN = {"x": 860, "z": 517, "r": 63}   # kr0 2026-12-06: the floor is inside the proving hall, north of the line hall and east of the conveyor
 MAXSLOPE = 30.0
 
 decks, ramps, pieces, zones = [], [], [], {}
@@ -69,7 +69,7 @@ Z("rail_depot", 0, 0, 180, 220, "insertion; tank cars, sidings, lights; ground")
 Z("pipe_canyon", 150, 110, 660, 180, "pack buildings both sides, pipe racks; catwalks at 8, crossings at 16, stairs every 120 m")
 Z("refinery_quarter", 280, 240, 440, 440, "stove platforms and casting deck at 8, furnace gallery at 16")
 Z("war_works", 540, 290, 900, 420, "assembly hall: six-station line of ProtoFactor war machines; gantries at 8 and 16 along both long walls")
-Z("wardens_floor", 657, 457, 783, 583, "clear disc r63 at (720,520); finished machines parked round the rim; perch decks at 8, crane walk at 16")
+Z("wardens_floor", 690, 414, 1030, 620, "the proving hall: clear disc r63 at (860,517); stepped cradles east and west the Warden climbs (8, 16, 24), colossus hulls in the corners, perch decks at 8, crane walk at 16")
 Z("conveyor_bridge", 420, 410, 740, 740, "raised 16 m route from the refinery (440,430) to the reactor (700,700)")
 Z("reactor", 900, 600, 1180, 880, "cooling towers, generators; roofs at 8")
 Z("tank_farm", 60, 560, 260, 740, "clarifier basins under an 8 m catwalk")
@@ -137,18 +137,34 @@ war_works_hall = {"rect": [544, 297, 896, 413], "line": [570, 355, 870, 355], "d
 
 # ---- Warden's floor: clear disc, finished machines parked round the rim, perches at 8 outside the disc, a 16 m crane walk
 cx, cz = WARDEN["x"], WARDEN["z"]
-for a in (0, 20, 90, 160, 180, 200, 270, 340):
-    r = 80
+for a in (60, 80, 100, 120, 240, 260, 280, 300):
+    r = 76
     piece("ProtoFactor_Quadruped", round(cx + r * math.cos(math.radians(a))), round(cz + r * math.sin(math.radians(a))), 12, 12, "wardens_floor", rot=a, role="finished machine, Army tint", tint="army")
-piece("Crane", 720, 612, 40, 12, "wardens_floor", rot=0, role="rim crane")
-piece("Crane", 640, 520, 12, 40, "wardens_floor", rot=0, role="rim crane")
+piece("Crane", cx, cz + 92, 40, 12, "wardens_floor", rot=0, role="rim crane")
+piece("Crane", cx, cz - 88, 40, 12, "wardens_floor", rot=0, role="rim crane")
 for i, (dx, dz) in enumerate(((-62, -62), (62, -62), (-62, 62), (62, 62))):
     px, pz = cx + dx, cz + dz
     deck("perch_%d" % i, px - 7, pz - 7, px + 7, pz + 7, 8, "wardens_floor")
     ox = -1 if dx < 0 else 1
     ramp("perch_stair_%d" % i, "stairs", (px + ox * 23, pz, 0), (px + ox * 7, pz, 8), 4, "wardens_floor")
-deck("crane_walk", 650, 592, 790, 600, 16, "wardens_floor")
-ramp("crane_walk_stair", "stairs", (655, 584, 8), (655, 600, 16), 4, "wardens_floor")
+deck("crane_walk", cx - 70, cz + 72, cx + 70, cz + 80, 16, "wardens_floor")
+ramp("crane_walk_stair", "stairs", (cx - 65, cz + 64, 8), (cx - 65, cz + 80, 16), 4, "wardens_floor")
+# the cradles (kr0 2026-12-06: "a large area where the warden can play and climb on things. think epic scale"): a stepped stack of assembly decks against the
+# west and the east wall, 80 x 95 m at 8, 55 x 65 m at 16, 30 x 41 m at 24. Each step is 8 m, a third of the Warden's height, and every tier holds its 32 x 24 m
+# footprint; Bell-E takes the stairs or a jet-jump per tier. Outside the disc, so the floor itself stays clear.
+for side, sgn in (("w", -1), ("e", 1)):
+    wall = cx + sgn * 155                                # the hall's side wall (inner face a little in)
+    def span(depth): return (min(wall, wall - sgn * depth), max(wall, wall - sgn * depth))
+    for tier, (depth, hz, y) in enumerate(((80, 47.5, 8), (55, 32.5, 16), (30, 20.5, 24))):
+        x0, x1 = span(depth); x0, x1 = (x0 + 15, x1) if sgn < 0 else (x0, x1 - 15)   # 15 m off the wall: a service lane behind the stack
+        deck("cradle_%s_%d" % (side, y), round(x0), round(cz - hz), round(x1), round(cz + hz), y, "wardens_floor")
+    front1, front2, front3 = wall - sgn * 80, wall - sgn * 55, wall - sgn * 30
+    ramp("cradle_%s_stair8" % side, "stairs", (front1 + sgn * 35, cz - 63.5, 0), (front1 + sgn * 35, cz - 47.5, 8), 6, "wardens_floor")
+    ramp("cradle_%s_stair16" % side, "stairs", (front2 - sgn * 16, cz - 15, 8), (front2, cz - 15, 16), 6, "wardens_floor")
+    ramp("cradle_%s_stair24" % side, "stairs", (front3 - sgn * 16, cz + 10, 16), (front3, cz + 10, 24), 6, "wardens_floor")
+# colossus hulls: two 30 m war machines standing in the hall's east corners (the west corners are the north gate's and the south doors' aprons)
+for (hx, hz_, a) in ((cx + 130, cz + 80, 160), (cx + 130, cz - 78, 200)):
+    piece("ProtoFactor_Quadruped", hx, hz_, 30, 30, "wardens_floor", rot=a, role="colossus hull, Army tint", tint="army")
 
 # ---- conveyor bridge (oriented rect at 16 m) from (440,430) to (700,700), a ramp at each end
 sx, sz, ex, ez = 440, 430, 700, 700
@@ -209,6 +225,11 @@ def lamp(x, y, z, rng, inten, col="ffd9a0"): return {"x": round(x, 1), "y": y, "
 wl = [lamp(x, 31, z, 60, 900) for z in (330, 380) for x in (590, 655, 720, 785, 850)] + [lamp(x, 20, z, 45, 400) for z in (308, 402) for x in (610, 730, 850)]
 enclosure("war_works_hall", "hall", "war_works", (544, 297, 896, 413), 0, 0, 38, 1.6,
           [door("n", 600, 640, 16), door("n", 700, 740, 16), door("n", 800, 840, 16), door("w", 335, 375, 14), door("e", 335, 375, 14), door("s", 610, 650, 12), door("s", 790, 830, 12)], wl)
+# the proving hall (kr0 2026-12-06): the Warden's floor under one roof, 340 x 206 m and 80 m high, joined to the line hall by its two east north doors;
+# a 60 x 40 m gate in the north wall faces the conveyor's east ramp
+pl = [lamp(x, 72, z, 120, 2600) for z in (450, 517, 585) for x in (735, 797, 860, 923, 985)] + [lamp(x, 30, 517, 60, 700, "ff5a2a") for x in (722, 998)]
+enclosure("proving_hall", "hall", "wardens_floor", (690, 414, 1030, 620), 0, 0, 80, 1.6,
+          [door("s", 700, 740, 16), door("s", 800, 840, 16), door("n", 720, 780, 40)], pl)
 # casting hall
 cl = [lamp(x, 30, z, 60, 900) for z in (255, 285, 335) for x in (995, 1045, 1095)] + [lamp(x, 12, 335, 40, 400) for x in (1000, 1050, 1100)] + [lamp(x, 22, 306, 40, 350) for x in (1010, 1060, 1095)]
 enclosure("casting_hall", "hall", "casting_hall", (950, 235, 1140, 355), 0, 0, 36, 1.6,
@@ -226,14 +247,9 @@ enclosure("conveyor_gallery", "gallery", "conveyor_bridge", (gx0, round(mz - hal
           [door("w", round(mz - 4.5, 1), round(mz + 4.5, 1), 6, 1.2), door("e", round(mz - 4.5, 1), round(mz + 4.5, 1), 6, 1.2)], gl, "conveyor_bridge")
 
 # ---- Convoy, relays, Sabotage
-convoy = {"depot": [90, 0, 145], "route": [[90, 0, 145], [660, 0, 145], [520, 0, 145], [520, 0, 470], [1000, 0, 470]], "dock": [1000, 0, 470],
-          "note": "depot east through the canyon to (660,145), then the route doubles to the hall's west side: see legs", "legs": [
-              {"from": [90, 145], "to": [660, 145], "name": "canyon"}, {"from": [520, 145], "to": [520, 470], "name": "hall west side"},
-              {"from": [520, 470], "to": [1000, 470], "name": "the floor's south rim"}]}
-# the plan's route is one polyline: depot, canyon east, north along x 520 to z 470, east to the dock. (660,145) and (520,145) are joined by the canyon lane
-convoy["route"] = [[90, 0, 145], [520, 0, 145], [520, 0, 470], [1000, 0, 470]]
-convoy["note"] = "depot (90,145) east through the canyon, north along the hall's west side (x 520) to (520,470), east along the floor's south rim to the dock (1000,470)"
-sabotage = [{"id": "tank-farm", "x": 120, "y": 0, "z": 720, "r": 20}, {"id": "stove-platform", "x": 320, "y": 8, "z": 280, "r": 20}, {"id": "reactor", "x": 1040, "y": 0, "z": 690, "r": 20}]
+# kr0 2026-12-06: the Uplink is this district's only mission for now. The Convoy and Sabotage data is gone from the layout; the canyon lane stays a lane (LANES).
+LANES = [((90, 145), (660, 145), 14)]
+convoy = {"route": []}; sabotage = []
 
 def corners(x0, z0, x1, z1, ang):
     c = ((x0 + x1) / 2, (z0 + z1) / 2); a = math.radians(ang); out = []
@@ -262,12 +278,12 @@ UPLINK_ROUTE = [  # polylines a mech walks: kept clear of new pieces (half width
     [(INSERT["x"], INSERT["z"]), (250, 145), (250, 280), (274, 280)],                              # canyon mouth, north to the stove stair
     [(446, 290), (490, 290), (490, 355), (544, 355)],                                             # casting stair to the hall's west door
     [(490, 355), (round(sx - RL * ux), round(sz - RL * uz))],                                     # to the conveyor ramp foot
-    [(round(ex + RL * ux), round(ez + RL * uz)), (TERMINAL["x"], TERMINAL["z"] + WARDEN["r"])],   # bridge east foot down to the Warden's floor
-    [(720, 413), (720, 457)],                                                                     # the hall's north door to the floor
+    [(round(ex + RL * ux), round(ez + RL * uz)), (750, 650), (750, 560), (TERMINAL["x"] - WARDEN["r"], TERMINAL["z"])],   # bridge east foot, the north gate, the floor
+    [(720, 355), (808, 355), (808, 450)],                                                         # relay 3 on the line, the east north door, the floor
 ]
 UPLINK_HALF = 12
-BAND = (150, 60, 930, 730)          # where the fill goes (x0, z0, x1, z1)
-STREET_X = list(range(190, 930, 85)); STREET_Z = list(range(230, 730, 85)); STREET_HALF = 10
+BAND = (150, 60, 1060, 730)          # where the fill goes (x0, z0, x1, z1)
+STREET_X = list(range(190, 1060, 85)); STREET_Z = list(range(230, 730, 85)); STREET_HALF = 10
 # (piece, w along x, d along z, height, k triangles, weight): the pack's mid parts, cheap ones weighted up (census sizes, art/hardlight/kit/iz/census)
 FILL = [("Warehouse_03", 18.4, 20.2, 8.6, 13, 3), ("Warehouse_04", 37.0, 37.0, 8.6, 19, 2), ("Warehouse_05", 14.0, 11.5, 5.9, 6, 2), ("Warehouse_06", 14.4, 14.4, 5.9, 8, 2),
         ("Generator_A_04", 26.5, 26.9, 19.5, 31, 3), ("Steel_refinery_08", 31.3, 28.7, 14.0, 33, 3), ("Mega_pipes_05", 20.0, 22.5, 12.7, 32, 2), ("Greeble_large", 38.1, 19.0, 7.0, 46, 2),
@@ -317,6 +333,7 @@ def _segments():
         for a, b in zip(line, line[1:]): segs.append((a, b, UPLINK_HALF))
     rt = [(q[0], q[2]) for q in convoy["route"]]
     for a, b in zip(rt, rt[1:]): segs.append((a, b, 14))
+    for a, b, half in LANES: segs.append((a, b, half))
     for x in STREET_X: segs.append(((x, BAND[1]), (x, BAND[3]), STREET_HALF))
     for z in STREET_Z: segs.append(((BAND[0], z), (BAND[2], z), STREET_HALF))
     return segs
@@ -430,9 +447,9 @@ screens = [{"x": round(WARDEN["x"] + 46 * math.cos(math.radians(a)), 1), "z": ro
 uplink = {"insert": INSERT, "terminal": TERMINAL, "relays": relays, "route": UPLINK_ROUTE, "drones": drone_spots, "droids": droids, "screens": screens, "lamps": uplink_lamps,
           "note": "the Uplink cut: insertion at the canyon mouth, relays on the stove deck (8), the conveyor bridge top (16) and the war works floor; terminal on the Warden's floor"}
 spec = {"_doc": "Foundry v2 layout for SailOut (plan section 3.10). Written only by tools/maps/foundry_v2_compose.py; do not edit by hand.", "format": 1,
-        "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "pit": -15},
+        "bounds": {"W": W, "D": D}, "units": "metres, x east, z north, y up, origin south-west", "tiers": {"ground": 0, "deck": 8, "high_deck": 16, "top_deck": 24, "pit": -15},
         "zones": zones, "enclosures": enclosures, "decks": decks, "ramps": ramps, "warden": WARDEN, "warWorks": {"hall": war_works_hall, "stations": war_line},
-        "convoy": convoy, "insert": INSERT, "relays": relays, "sabotage": sabotage, "uplink": uplink, "pieces": pieces}
+        "missions": ["uplink"], "insert": INSERT, "relays": relays, "uplink": uplink, "pieces": pieces}
 
 # ---------------------------------------------------------------------------------------------------------------------------- check
 # ---------------------------------------------------------------------------------------------------------------------------- enclosure checks
@@ -485,10 +502,14 @@ def check_enclosures(errs):
             else: ap = (x0 - 4, mid, 8, d["to"] - d["from"])
             amx, amz = to_map(ap[0], ap[1])
             for p in pieces:
-                if p["zone"] == "skyline": continue
+                if p["zone"] == "skyline" or p["piece"] == "Mega_factory_assembly_02": continue   # the line hall's shell is an open frame (no collider)
                 if abs(p["x"] - amx) < (ap[2] + p["fp"][0]) / 2 and abs(p["z"] - amz) < (ap[3] + p["fp"][1]) / 2: errs.append("piece %s at (%s,%s) blocks %s door %s %s-%s" % (p["piece"], p["x"], p["z"], n, d["side"], d["from"], d["to"]))
         # Warden disc stays clear of every wall
-        if orect_dist(WARDEN["x"], WARDEN["z"], (cx, cz, x1 - x0, z1 - z0, e["ang"])) < WARDEN["r"] + 5: errs.append("enclosure %s is within 5 m of the Warden disc" % n)
+        if n == "proving_hall":
+            if not (x0 + e["t"] + 30 <= WARDEN["x"] - WARDEN["r"] and WARDEN["x"] + WARDEN["r"] <= x1 - e["t"] - 30 and z0 + e["t"] + 30 <= WARDEN["z"] - WARDEN["r"] and WARDEN["z"] + WARDEN["r"] <= z1 - e["t"] - 30):
+                errs.append("the Warden disc has under 30 m to a wall of the proving hall")
+            if e["h"] < 60: errs.append("the proving hall is under 60 m high")
+        elif orect_dist(WARDEN["x"], WARDEN["z"], (cx, cz, x1 - x0, z1 - z0, e["ang"])) < WARDEN["r"] + 5: errs.append("enclosure %s is within 5 m of the Warden disc" % n)
         # decks: each one is wholly inside (clear of the walls) or wholly outside; the gallery's own deck runs through its end doors
         has = set()
         for d in decks:
@@ -526,7 +547,7 @@ def check_enclosures(errs):
                 if e_in_rect(e, *q): errs.append("the Convoy lane runs through enclosure %s" % n); break
     for i, a in enumerate(enclosures):
         for b in enclosures[i + 1:]:
-            pa = corners(*a["rect"], a["ang"]); pb = [e_local(a, *c) for c in corners(*b["rect"], b["ang"])]
+            pb = [e_local(a, *c) for c in corners(*b["rect"], b["ang"])]
             if any(e_in_rect(a, *q) for q in pb): errs.append("enclosures %s and %s overlap" % (a["id"], b["id"]))
     # an indoor route: the gallery is 300 m or more under a roof and both its ramps start on the ground
     for e in enclosures:
@@ -599,7 +620,7 @@ def png():
     from PIL import Image, ImageDraw
     S = 1.4; H = int(D * S); im = Image.new("RGB", (int(W * S) + 150, H), (22, 24, 28)); dr = ImageDraw.Draw(im)
     P = lambda x, z: (x * S, H - z * S)
-    col = {-15: (122, 59, 46), 0: (85, 85, 85), 8: (217, 164, 65), 16: (95, 180, 216)}
+    col = {-15: (122, 59, 46), 0: (85, 85, 85), 8: (217, 164, 65), 16: (95, 180, 216), 24: (150, 120, 220)}
     for n, zn in zones.items():
         if n != "skyline":
             x0, z0, x1, z1 = zn["rect"]; dr.rectangle([P(x0, z1), P(x1, z0)], outline=(110, 110, 110)); dr.text((P(x0, z1)[0] + 3, P(x0, z1)[1] + 2), n, fill=(170, 170, 170))
@@ -611,7 +632,6 @@ def png():
     for e in enclosures: dr.polygon([P(*c) for c in corners(*e["rect"], e["ang"])], outline=(255, 140, 60), width=3); dr.text(P(e["rect"][0] + 4, e["rect"][3] - 4), "enclosed: " + e["id"], fill=(255, 170, 90))
     wx, wz, wr = WARDEN["x"], WARDEN["z"], WARDEN["r"]; dr.ellipse([P(wx - wr, wz + wr), P(wx + wr, wz - wr)], fill=(107, 35, 48), outline=(255, 79, 154), width=3); dr.text(P(wx - 15, wz), "Warden", fill=(255, 255, 255))
     for s in war_line: x, y = P(s["x"], s["z"]); dr.rectangle([x - 4, y - 4, x + 4, y + 4], fill=(255, 106, 61))
-    rt = [P(p[0], p[2]) for p in convoy["route"]]; dr.line(rt, fill=(127, 224, 127), width=4); dr.ellipse([rt[0][0] - 6, rt[0][1] - 6, rt[0][0] + 6, rt[0][1] + 6], fill=(127, 224, 127)); dr.text((rt[-1][0] - 20, rt[-1][1] - 18), "dock", fill=(127, 224, 127))
     for line in UPLINK_ROUTE: dr.line([P(*q) for q in line], fill=(80, 220, 255), width=2)
     for q in uplink["drones"]: x, y = P(q["x"], q["z"]); dr.ellipse([x - 3, y - 3, x + 3, y + 3], outline=(255, 70, 70))
     for q in uplink["screens"]: x, y = P(q["x"], q["z"]); dr.rectangle([x - 3, y - 3, x + 3, y + 3], fill=(255, 60, 60))
@@ -619,7 +639,7 @@ def png():
     for s in sabotage: dr.ellipse([P(s["x"] - s["r"], s["z"] + s["r"]), P(s["x"] + s["r"], s["z"] - s["r"])], outline=(255, 79, 154), width=3)
     x, y = P(spec["insert"]["x"], spec["insert"]["z"]); dr.text((x + 8, y - 6), "insert", fill=(255, 79, 154))
     lx = int(W * S) + 10
-    for i, (c, l) in enumerate(((col[-15], "-15 pit"), (col[8], "8 m deck"), (col[16], "16 m high deck"), ((235, 235, 235), "stairs"), ((255, 255, 150), "ramp"), ((127, 224, 127), "Convoy"), ((255, 255, 255), "relay"), ((255, 79, 154), "sabotage zone"))):
+    for i, (c, l) in enumerate(((col[-15], "-15 pit"), (col[8], "8 m deck"), (col[16], "16 m high deck"), ((235, 235, 235), "stairs"), ((255, 255, 150), "ramp"), ((150, 120, 220), "24 m top deck"), ((80, 220, 255), "Uplink route"), ((255, 255, 255), "relay"), ((255, 60, 60), "State screen"))):
         dr.rectangle([lx, 20 + i * 22, lx + 14, 34 + i * 22], fill=c); dr.text((lx + 20, 21 + i * 22), l, fill=(220, 220, 220))
     dr.text((lx, H - 20), "Foundry v2, 1200 x 900 m", fill=(220, 220, 220))
     os.makedirs(os.path.dirname(PNG), exist_ok=True); im.save(PNG)

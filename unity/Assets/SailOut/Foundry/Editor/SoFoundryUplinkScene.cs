@@ -1,7 +1,7 @@
 // SailOut: the Uplink run on Foundry v2 (kr0 2026-12-06: finish the SailOut Foundry and play the Uplink on it; plan
 // https://claude.ai/artifact/RZsDtbvvgo8R3NeYmeucGa). A copy of the explorer scene with Foundry v2 as its only level and SoUplinkMission fed from the
 // layout's `uplink` block (tools/maps/foundry_v2_compose.py): relays on the stove deck, the conveyor bridge and the war works floor, the terminal on the
-// Warden's floor, riot drone stream spots on the streets, maintenance droids. Boss: the Juggernaut stands in until the Warden is ported to SailOut.
+// Warden's floor in the proving hall, riot drone stream spots on the streets, maintenance droids. Boss: the Juggernaut stands in until the Warden is ported to SailOut.
 // Menu: Metr0niks/SailOut/Build Foundry Uplink Scene (after SailOut/Build Foundry v2). Batch entry: Build(). Writes Scenes/SailOutFoundryUplink.unity.
 using System;
 using System.IO;

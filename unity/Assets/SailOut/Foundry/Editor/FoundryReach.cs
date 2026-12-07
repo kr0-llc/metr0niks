@@ -142,7 +142,8 @@ namespace SailOut.Foundry
                 }
                 if (found) ok++; else { bad++; sb.AppendLine("FAIL " + d.id + " y" + d.y + ":" + (tried == "" ? " no flight and no touching deck" : tried)); }
             }
-            var legs = new[] { (new Vector3(90, 0.3f, 145), new Vector3(520, 0, 145)), (new Vector3(520, 0.3f, 145), new Vector3(520, 0, 470)), (new Vector3(520, 0.3f, 470), new Vector3(1000, 0, 470)), (new Vector3(520, 0.3f, 470), new Vector3(720, 0, 520)) };
+            // the Uplink route (layout uplink.route): insertion to the stove stair, casting stair to the line hall, the line to the floor, the bridge foot through the north gate to the floor
+            var legs = new[] { (new Vector3(140, 0.3f, 145), new Vector3(270, 0, 280)), (new Vector3(450, 0.3f, 290), new Vector3(560, 0, 355)), (new Vector3(720, 0.3f, 355), new Vector3(808, 0, 450)), (new Vector3(721, 0.3f, 724), new Vector3(797, 0, 517)) };
             foreach (var (a, b) in legs)
             {
                 var path = SailOut.EditorTools.SoRoute.Walk(a, b, 4f, 40000, out int ex);

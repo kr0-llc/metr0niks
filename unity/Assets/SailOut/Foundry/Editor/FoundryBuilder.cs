@@ -62,7 +62,7 @@ namespace SailOut.Foundry
 
         // ---- the layout file (written only by tools/maps/foundry_v2_compose.py); the route is its convoy.route (nested arrays, which JsonUtility cannot read)
         public const string LayoutFile = "Assets/SailOut/Foundry/FoundryV2Layout.json";
-        static readonly Vector2[] Route = { new Vector2(90, 145), new Vector2(520, 145), new Vector2(520, 470), new Vector2(1000, 470) };
+        static readonly Vector2[] Route = { new Vector2(90, 145), new Vector2(660, 145) };   // the canyon lane (kr0 2026-12-06: Uplink only, the Convoy road is gone); the Uplink route has its own masts (FoundryUplink.cs)
         const float DeckThick = 1.2f, StepRise = 0.4f, GroundThick = 2f;
 
         [Serializable] class LBounds { public float W, D; }
@@ -492,7 +492,7 @@ namespace SailOut.Foundry
             var red = Hex("ff2a1a");
             for (int i = 0; i < 6; i++) Lamp("hall sodium " + (i + 1), 595f + 50f * i, 26f, 355f, SodiumColour, 90f, 700f);
             foreach (var x in new[] { 745f, 795f }) Lamp("hall red " + x, x, 14f, 372f, red, 50f, 450f);
-            foreach (var d in new[] { new Vector2(660, 470), new Vector2(780, 470), new Vector2(660, 570), new Vector2(780, 570) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
+            foreach (var d in new[] { new Vector2(800, 467), new Vector2(920, 467), new Vector2(800, 567), new Vector2(920, 567) }) Lamp("warden rim " + d, d.x, 16f, d.y, SodiumColour, 80f, 600f);
             foreach (var d in new[] { new Vector2(120, 643), new Vector2(570, 565), new Vector2(1040, 780) }) Lamp("deck lamp " + d, d.x, 14f, d.y, SodiumColour, 60f, 350f);
             // molten fire groups: stove platform, furnace, both cooling towers, the slag pit
             var flameMat = ParticleMat("Flame", true); var discMat = EmissiveMat("MoltenPool", MoltenColour, 3.5f); _flameMat = flameMat; _discMat = discMat;
