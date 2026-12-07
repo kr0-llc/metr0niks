@@ -114,7 +114,7 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 - **Protocol pins drift** (2026-12-07): 8 tests pin `AreEqual(N, HlBuild.Protocol)` and each bump updated only its own, which made 6 of the gate's reds (fixed to 143 in `be9982aba`). On any bump, `grep -rn "HlBuild.Protocol" unity/Assets/Hardlight/Tests` and move every pin.
 - **Main-tip gate:** HardlightTipCardTests and HardlightDaoGreetingTests fixed 2026-12-07 (tip ids only; Dao's First Light line under 100 characters), both green in Unity.
 - `HardlightCoopTests.FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget` about 4.5x over budget (moved to Nightly): a sim cost regression in the co-op catch-up path; profile which system grew.
-- Co-op rejoin after a guest crash: fix on main (91e0e1131, ghost allowance and Retry on RoomFull), not yet confirmed by the `smoke.sh --lan --chaos` run.
+- Co-op rejoin after a guest crash: confirmed fixed by `smoke.sh --lan --chaos` on c6223e89a (2026-12-07, rejoined guest same hash to tick 1800).
 - Drop-in freeze about 5 s on the preflight (kr0 accepted it for the Dec 3 release; [notes](release/hardlight-2026-12-03-notes.md)); re-measure on the next cut.
 - Mono vs .NET 8 sim hash: only Level1Solo matches ([TDD-D36](decisions/tdd-decisions.md)); goldens are .NET 8 values.
 - NetPlayTests: 2 report-to-garage failures. Second Play without a domain reload throws on the cached `HlUi.Strip` sprite. `SignAtlas_EntriesAreUpright` fails only in -nographics batch.

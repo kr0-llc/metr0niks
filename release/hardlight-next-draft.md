@@ -53,7 +53,7 @@ Status 2026-12-07 23:35Z. Release candidate: build `2026-12-07.c6223e89a` (proto
 | 6b | Flat Kit linked in the build worktree (Bold is the default look) | ○ check at build: `npm run packs:link` covers FlatKit |
 | 7 | Preflight on the release commit, hash pin | ✗ NO-GO on size only: build folder 1098 MB vs 750 (Dec 3: 639 MB; +360 MB Bell-E pack textures, +57 MB glb, +21 MB droid textures; Windows zip 563 MB). Everything else passes: boot 9.1 s, drop-in 5.35 s, raid build 694 ms, worst frame 12.3 ms, 0 hitches, 0 errors. Linux tick-3600 pin re-recorded: 8116949744747994807. kr0 to pick: ship, cap Bell-E textures, or portrait only |
 | 8 | Load time | ✓ the Dec 3 drop-in freeze is gone (worst frame 12 ms). The READ ME still says about 20 s: now about 5 s |
-| 9 | Co-op smoke `smoke.sh --lan --chaos` on the release commit | ○ at cut |
+| 9 | Co-op smoke `smoke.sh --lan --chaos` | ✓ passed on c6223e89a: equal StateHash to tick 1200, guest killed and rejoined (same hash to 1800), host-left |
 | 10 | READ ME FIRST controls (Tab vision, M map, Chase default, F2, hold E to extract) | ✓ updated in `tools/playtest/TESTERS-HARDLIGHT.md` |
 | 11 | Landing page text | ✓ no change needed (no controls or version text); deploy only if the devlog links from it |
 | 12 | itch page text and devlog | ○ player notes above, kr0 to read |
