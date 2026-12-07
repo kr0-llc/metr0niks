@@ -1016,7 +1016,6 @@ namespace Hardlight.Tests
             foreach (var c in GarageFrames.Cards())
             {
                 var pic = f.Picture(c.Id);
-                if (c.Model) { Assert.AreSame(f.Preview(c.Id).Texture, pic.texture, c.Id + ": the card shows its 3D preview"); continue; }
                 Assert.IsNotNull(GarageFrames.Art(c), c.Id + ": the canon turnaround is in Resources");
                 Assert.AreEqual(GarageFrames.Art(c), pic.texture, c.Id + ": the card shows its frame art, not the hatch");
                 Assert.AreEqual(c.Uv, pic.uvRect, c.Id + ": cropped to the front pose");
@@ -1027,7 +1026,8 @@ namespace Hardlight.Tests
             Assert.AreEqual(PlayerWords.ComingSoon, Texts(longshot).First(t => t.name == "NotYet").text);
             Assert.AreEqual(Color.white, f.Picture(GarageFrames.Breaker).color, "the Breaker in full colour");
             Assert.IsTrue(Texts(f.Card(GarageFrames.Breaker)).Any(t => t.text == PlayerWords.YourFrame));
-            Assert.IsEmpty(f.List.GetComponentsInChildren<Selectable>(true), "no frame card is a button: Tab and the arrows never reach it");
+            Assert.IsTrue(f.List.GetComponentsInChildren<Selectable>(true).All(x => x == f.Equip), "no frame card is a button: Tab and the arrows never reach it");
+            Assert.IsFalse(f.Equip.interactable, "EQUIP is never live while frames are unbuilt");
             Assert.AreEqual(1, f.GetComponentsInChildren<Selectable>(true).Length, "the FRAME tile is the one button, like a slot tile");
             s.OpenTab(GarageScreen.Tab.Powers); Assert.IsFalse(f.gameObject.activeInHierarchy, "PARTS only");
         }
@@ -1056,38 +1056,36 @@ namespace Hardlight.Tests
         // kr0 2026-12-07: Bell-E is a coming-soon frame like the Longshot (greyed, hatched, stamped, a soft deny), with a 3D model preview
         // on its card instead of a sheet: the pack's model when the FRAME pack is linked, a plain stand-in when it is not.
         [Test]
-        public void Garage_BellE_IsComingSoon_WithA3DPreview_AndCannotBeEquipped()
+        public void Garage_BellE_IsComingSoon_ClickShowsItsModelInTheBay_EquipStaysDisabled()
         {
             var s = Garage(); var f = s.Frames;
             var c = GarageFrames.Cards().First(x => x.Id == GarageFrames.BellE);
-            Assert.IsTrue(c.Model); Assert.IsFalse(c.Available); Assert.IsFalse(GarageFrames.Available(GarageFrames.BellE), "equip is off");
+            Assert.IsTrue(c.Model); Assert.IsFalse(c.Available); Assert.IsFalse(GarageFrames.Available(GarageFrames.BellE), "it cannot be equipped");
             var card = f.Card(GarageFrames.BellE);
             Assert.IsNotNull(card, "Bell-E has a card in the frame list");
             Assert.AreEqual(PlayerWords.BellECaps, Texts(card).First(t => t.name == "Name").text);
+            Assert.IsNotNull(GarageFrames.Art(c), "a static concept portrait like the other frames");
+            Assert.AreEqual(GarageFrames.Art(c), f.Picture(GarageFrames.BellE).texture);
             Assert.AreEqual(GarageFrames.Greyed, f.Picture(GarageFrames.BellE).color, "greyed");
             Assert.IsNotNull(card.Find("Veil"), "under the hatch");
             Assert.AreEqual(PlayerWords.ComingSoon, Texts(card).First(t => t.name == "NotYet").text);
-            Assert.IsNotNull(card.GetComponent<FrameDeny>(), "a click is a soft deny");
             Assert.IsFalse(Texts(card).Any(t => t.text.ToUpperInvariant().Contains("BOSS")), "no BOSS in player text");
 
-            var pv = f.Preview(GarageFrames.BellE);
-            Assert.IsNotNull(pv); Assert.IsNull(pv.Rig, "no rig until the list is open");
-            try
-            {
-                pv.SetLive(true, 0.5f);
-                Assert.IsNotNull(pv.Rig); Assert.IsTrue(pv.Cam.enabled, "renders while the list shows");
-                Assert.AreSame(pv.Texture, pv.Cam.targetTexture);
-                Assert.AreEqual(1 << GarageFramePreview.Layer, pv.Cam.cullingMask, "its own layer only");
-                Assert.IsTrue(pv.Model.GetComponentsInChildren<Renderer>().Length > 0, "a model or the stand-in");
-                Assert.IsTrue(pv.Model.GetComponentsInChildren<Transform>().All(t => t.gameObject.layer == GarageFramePreview.Layer));
-                Assert.AreEqual(FrameModels.For(GarageFrames.BellE) != null, pv.FromPack, "the pack's model when linked, else the stand-in");
-                pv.SetLive(false, 0f); Assert.IsFalse(pv.Cam.enabled, "no camera while the list is shut");
-            }
-            finally { pv.Dispose(); }
-
-            string code = g.ResumeCode();
-            Assert.IsTrue(f.Click(GarageFrames.BellE), "refused");
+            f.Tile.onClick.Invoke();
+            string code = g.ResumeCode(); string shown = null; f.OnShowFrame += id => shown = id;
+            card.GetComponent<FrameDeny>().OnPointerClick(new UnityEngine.EventSystems.PointerEventData(null));
+            Assert.AreEqual(GarageFrames.BellE, f.Shown); Assert.AreEqual(GarageFrames.BellE, shown, "the bay is told to show Bell-E");
+            Assert.AreEqual(0, f.Denies, "a preview, not a refusal");
+            Assert.IsFalse(f.Equip.interactable, "EQUIP is disabled");
+            Assert.AreEqual(PlayerWords.Equip, f.Equip.GetComponentInChildren<Text>().text);
+            Assert.AreEqual(Hardlight.InkKit.Ink.Pink, card.Find("Rim").GetComponent<Image>().color, "the shown frame's card is the picked one");
             Assert.AreEqual(code, g.ResumeCode(), "the campaign code is byte-identical");
+
+            f.Click(GarageFrames.Breaker);
+            Assert.AreEqual(GarageFrames.Breaker, f.Shown); Assert.AreEqual(GarageFrames.Breaker, shown, "the Breaker card brings the Breaker back");
+            Assert.AreEqual(PlayerWords.Equipped, f.Equip.GetComponentInChildren<Text>().text);
+            f.Click(GarageFrames.BellE); s.Rail.GetChild(1).GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(GarageFrames.Breaker, f.Shown, "closing the frame list puts the Breaker back");
         }
 
         [Test]

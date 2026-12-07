@@ -83,7 +83,7 @@ namespace Hardlight.Runtime.Garage
                 foreach (var m in Resources.FindObjectsOfTypeAll<Material>()) if (!pre.Contains(m) && IsPrivate(m)) mine.Add(m);
                 ownMats[key] = mine;
             }
-            b.gameObject.SetActive(true);
+            b.gameObject.SetActive(Frame == null);   // a coming-soon frame's model holds the bay until it is put away
             Mech = b; Key = key;
             recent.Remove(key); recent.Add(key);
             while (recent.Count > MaxCached) Evict(recent[0]);
@@ -127,8 +127,44 @@ namespace Hardlight.Runtime.Garage
 
         static void Kill(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
+        // ---- a coming-soon frame in the bay (kr0 2026-12-07: Bell-E "should show up in the center of the garage and be rotatable")
+        /// The coming-soon frame's model on the turntable (null while the Breaker shows).
+        public GameObject Frame { get; private set; }
+        public string FrameId { get; private set; }
+        /// True when the frame model is the paid pack's, false for the stand-in.
+        public bool FrameFromPack { get; private set; }
+
+        /// Puts a coming-soon frame's model on the turntable in the Breaker's place (scaled to the Breaker's height, feet on the pad), or with
+        /// null takes it away and shows the Breaker again. The turntable's drag turns it like the Breaker. It never touches the loadout.
+        public void ShowFrame(string id)
+        {
+            if (id == FrameId && (id == null || Frame != null)) return;
+            if (Frame != null) { Kill(Frame); Frame = null; }
+            FrameId = id;
+            if (id == null) { if (Mech != null) Mech.gameObject.SetActive(true); return; }
+            float h = BreakerShownHeight();
+            if (Mech != null) Mech.gameObject.SetActive(false);
+            var m = Ui.GarageFramePreview.Build(id, out bool pack); FrameFromPack = pack;
+            m.transform.SetParent(Turntable, false); m.transform.localPosition = Vector3.zero; m.transform.localRotation = Quaternion.identity;
+            var b = Ui.GarageFramePreview.Bounds(m);
+            float s = h / Mathf.Max(0.1f, b.size.y);
+            m.transform.localScale = m.transform.localScale * s;
+            b = Ui.GarageFramePreview.Bounds(m);
+            var off = Turntable.InverseTransformVector(new Vector3(Turntable.position.x - b.center.x, 0f, Turntable.position.z - b.center.z));
+            m.transform.localPosition = new Vector3(off.x, PadLift + (Turntable.position.y - b.min.y) / Mathf.Max(1e-4f, Turntable.lossyScale.y), off.z);   // centred, feet on the pad
+            Frame = m;
+        }
+
+        /// The Breaker's height as the bay shows it (its renderers' bounds), or its build height when none is built.
+        float BreakerShownHeight()
+        {
+            if (Mech != null) { bool was = Mech.gameObject.activeSelf; Mech.gameObject.SetActive(true); var b = Ui.GarageFramePreview.Bounds(Mech.gameObject); Mech.gameObject.SetActive(was); if (b.size.y > 0.5f) return b.size.y; }
+            return 4.05f * ActorViews.MechScale;
+        }
+
         void OnDestroy()
         {
+            if (Frame != null) Kill(Frame);
             foreach (var b in built.Values) if (b != null) Dispose(b.gameObject);
             foreach (var l in ownMats.Values) foreach (var m in l) if (m != null) Kill(m);
             built.Clear(); recent.Clear(); ownMats.Clear();

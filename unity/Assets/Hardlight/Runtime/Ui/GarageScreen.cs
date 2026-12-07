@@ -240,6 +240,7 @@ namespace Hardlight.Runtime.Ui
             BuildHolo(root);
             frames = GarageFrames.Build(root);   // the FRAME tile above the slot rail and its list in the column (3979c72b)
             frames.OnPick += PickFrame;
+            frames.OnShowFrame += id => { if (game != null && game.GarageMech != null) game.GarageMech.ShowFrame(id == GarageFrames.Breaker ? null : id); };   // kr0 2026-12-07: Bell-E's model in the bay
 
             // r4: the loadout keys, under the rail on PARTS
             keyLine = HlUi.Label(root, PlayerWords.GarageKeys, MinText, TermCyanSoft, new Vector2(-290, -500), new Vector2(700, 30), TextAnchor.MiddleCenter, false, 1.5f);   // r4 pass 2: on every tab, under the bay
@@ -803,6 +804,7 @@ namespace Hardlight.Runtime.Ui
             gameObject.SetActive(on);
             Garage.GarageFeeds.SetLive(false);   // r3: the feeds are painted portraits now; the 3D feed cameras stay off
             if (on) ApplyBackdrop(); else BayPlate(false);
+            if (!on && frames != null) frames.ShowFrame(GarageFrames.Breaker);   // leaving the garage puts the Breaker back in the bay
         }
 
         /// Shows the canon plate behind the screen when it is the picked backdrop (the 3D bay keeps rendering under it; the plate covers it).
@@ -853,7 +855,7 @@ namespace Hardlight.Runtime.Ui
             Panel.gameObject.SetActive(Current == Tab.Parts && !frameMode);
             if (Rail != null) Rail.gameObject.SetActive(Current == Tab.Parts);
             if (keyLine != null) keyLine.text = Current == Tab.Parts ? PlayerWords.GarageKeys : PlayerWords.GarageKeysPowers;   // the slot tiles and their leader lines belong to PARTS
-            if (frames != null) { frames.gameObject.SetActive(Current == Tab.Parts); frames.List.gameObject.SetActive(Current == Tab.Parts && frameMode); }   // the FRAME tile belongs to PARTS; its list takes the column while it is the picked slot
+            if (frames != null) { frames.gameObject.SetActive(Current == Tab.Parts); frames.List.gameObject.SetActive(Current == Tab.Parts && frameMode); if (!(Current == Tab.Parts && frameMode)) frames.ShowFrame(GarageFrames.Breaker); }   // a coming-soon model shows only while the frame list is open   // the FRAME tile belongs to PARTS; its list takes the column while it is the picked slot
             handPanel.gameObject.SetActive(Current == Tab.Powers);
             if (slotPanel != null) slotPanel.gameObject.SetActive(Current == Tab.Powers);   // 3fcfcd51: the four slots, left
         }
