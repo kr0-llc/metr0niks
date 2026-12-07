@@ -60,6 +60,9 @@ namespace Hardlight.Runtime.Dressing
         /// Test seam: pretend the kit is absent (or not) and forget that the error was logged.
         public static void SetMissingForTests(bool missing) { forceMissing = missing; logged = false; }
 
+        /// Test seam: the missing-kit error counts as already logged, so a test that only plans screens on a runner with no baked kit is not failed by it (the kit tests Expect it themselves).
+        public static void MarkLoggedForTests() { logged = true; }
+
         /// The kit when it is in the project (Resources), else null. No assert: the sim-free tests and the build preflight ask this.
         public static NeonAdKit TryLoad() => loaded != null ? loaded : loaded = Resources.Load<NeonAdKit>(Resource);
 

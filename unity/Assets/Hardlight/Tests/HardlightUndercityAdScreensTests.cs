@@ -15,6 +15,7 @@ namespace Hardlight.Tests
         static District D => district ??= new District(4, new List<HlEvent>());
         static List<AdSite> All => sites ??= UndercityAdSites.Read(AuthoredMap.LoadCached("undercity"));
 
+        [SetUp] public void Up() { if (!NeonAdKit.Whole(NeonAdKit.TryLoad())) NeonAdKit.MarkLoggedForTests(); }   // no baked kit on this runner: the plan logs its one missing-kit error and uses plain frames
         [TearDown] public void Down() { UndercityStateView.Clear(); }
 
         [Test] public void EachWallAndMastSiteIsOneScreenAndACornerWrapIsTwo()

@@ -84,8 +84,7 @@ namespace Hardlight.Runtime.Dressing
                     var pos = new Vector3(s.X + 0.5f, s.Y + MastBottom + s.Lift + h * 0.5f, s.Z + 0.5f);
                     var sc = new UndercityLandmark.Screen { Pos = pos, N = n, W = w, H = h, Chunk = 0, Mast = true, MastFoot = s.Y, Gi = s.Gi, Look = look++, Cant = UndercityLandmark.MastCant, Market = s.Street == "market", State = s.Fac == "state", Piece = kit ? NeonAdKit.IdFor(s.Mount) : null };
                     list.Add(sc);
-                    if (kit)
-                    {   // two-sided: the same board back to back on the other side of the frame (no new frame, no new look)
+                    {   // two-sided with or without the kit (Faces(mast) = 2): the same board back to back on the other side of the frame (no new frame, no new look)
                         var back = sc; back.Back = true; back.Shared = true; back.Piece = null; back.N = -n; back.Pos = pos - n * (BladeHalf * 2f + 0.02f); back.Cant = -sc.Cant;
                         list.Add(back);
                     }

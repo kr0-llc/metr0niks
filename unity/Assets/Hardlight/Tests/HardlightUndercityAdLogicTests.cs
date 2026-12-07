@@ -14,7 +14,7 @@ namespace Hardlight.Tests
         static District district;
         static District D => district ??= new District(4, new List<HlEvent>());
 
-        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
+        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; if (!NeonAdKit.Whole(NeonAdKit.TryLoad())) NeonAdKit.MarkLoggedForTests(); }   // no baked kit on this runner: the plan logs its one missing-kit error and uses plain frames
         [TearDown] public void Down() { LookProfile.SetAll(true); UndercityLandmark.On = true; }
 
         // 7b (ads takeover slice 2): PlanScreens is the map's hand-placed sites (ext.ads), not a search of the grid; the placement rules are HardlightUndercityAdSitesTests (sim tier).
