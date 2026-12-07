@@ -103,8 +103,10 @@ piece("Crates_01", 120, 200, 8, 8, "rail_depot"); piece("Barrels_B_01", 130, 205
 
 # ---- pipe canyon: pack buildings both sides, catwalks at 8 (segments with a stair in each gap), 16 m crossings between them
 # (plan 3.0: a deep slot, walls 30 to 50 m and more on both sides). wall_row packs tall pack parts flush to a kerb line, long side along the street.
-TALL = [("Mega_factory_05", 73), ("Generator_A_01", 38), ("Mega_factory_02", 58), ("Steel_refinery_07", 32), ("Mega_factory_04", 88), ("Generator_A_02", 36),
-        ("Steel_refinery_04", 45), ("Pipe_warehouse", 21), ("Mega_factory_07", 17)]
+# light picks only (census triangles: Mega_factory_02 56k, _04 85k, _07 59k, _05 144k, Steel_refinery_07 94k, Pipe_warehouse 88k); the generators (196k to 369k)
+# and Steel_refinery_04 (264k) made the canyon 48 M triangles in round 1 of this cut
+TALL = [("Mega_factory_05", 73), ("Mega_factory_02", 58), ("Steel_refinery_07", 32), ("Mega_factory_04", 88), ("Mega_factory_07", 17), ("Pipe_warehouse", 21),
+        ("Mega_factory_02", 58), ("Mega_factory_04", 88), ("Mega_factory_07", 17)]
 def wall_row(a0, a1, kerb, side, zone, along="x", start=0, gaps=(), maxdepth=50, sink=10, role="street wall"):
     """Pack TALL parts from a0 to a1 (along x or z), flush to `kerb` on `side` (+1: the parts stand at larger coordinates). Parts taller than 60 m sink `sink` m."""
     t = a0; i = start; n = 0
@@ -186,7 +188,7 @@ for side, sgn in (("w", -1), ("e", 1)):
     sx8 = cx + sgn * 100
     ramp("stack_%s_stair8" % side, "stairs", (sx8, 446, 0), (sx8, 462, 8), 4, "wardens_floor")
     ramp("stack_%s_stair16" % side, "stairs", (cx + sgn * 104, 480, 8), (cx + sgn * 120, 480, 16), 4, "wardens_floor")
-    ramp("stack_%s_stair24" % side, "stairs", (cx + sgn * 138, 561, 16), (cx + sgn * 138, 545, 24), 4, "wardens_floor")
+    ramp("stack_%s_stair24" % side, "stairs", (cx + sgn * 126, 561, 16), (cx + sgn * 126, 545, 24), 4, "wardens_floor")   # off the block's centre line
     bx = cx + sgn * 139
     deck("stack_%s_bridge16" % side, bx - 6, 449, bx + 6, 464, 16, "wardens_floor")
 deck("south_gallery16", cx - 145, 437, cx + 145, 449, 16, "wardens_floor")

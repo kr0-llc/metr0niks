@@ -1631,12 +1631,12 @@
    "kind": "stairs",
    "zone": "wardens_floor",
    "from": [
-    722,
+    734,
     561,
     16
    ],
    "to": [
-    722,
+    734,
     545,
     24
    ],
@@ -1679,12 +1679,12 @@
    "kind": "stairs",
    "zone": "wardens_floor",
    "from": [
-    998,
+    986,
     561,
     16
    ],
    "to": [
-    998,
+    986,
     545,
     24
    ],
@@ -2691,25 +2691,10 @@
    "role": "canyon wall south"
   },
   {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
-   "zone": "pipe_canyon",
-   "x": 56.0,
-   "z": 95.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "canyon wall south"
-  },
-  {
    "piece": "Mega_factory_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "pipe_canyon",
-   "x": 82.8,
+   "x": 49.0,
    "z": 92.7,
    "y": 0,
    "rot": 0,
@@ -2724,7 +2709,7 @@
    "piece": "Steel_refinery_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
    "zone": "pipe_canyon",
-   "x": 107.4,
+   "x": 73.7,
    "z": 89.3,
    "y": 0,
    "rot": 0,
@@ -2739,7 +2724,7 @@
    "piece": "Mega_factory_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
    "zone": "pipe_canyon",
-   "x": 131.7,
+   "x": 98.0,
    "z": 82.3,
    "y": -10,
    "rot": 0,
@@ -2751,40 +2736,25 @@
    "role": "canyon wall south"
   },
   {
-   "piece": "Generator_A_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_02.fbx",
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "pipe_canyon",
-   "x": 158.5,
-   "z": 93.3,
+   "x": 125.1,
+   "z": 98.2,
    "y": 0,
    "rot": 0,
    "fp": [
-    32.2,
-    24.4
+    32.9,
+    14.6
    ],
-   "h": 35.6,
-   "role": "canyon wall south"
-  },
-  {
-   "piece": "Steel_refinery_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 182.1,
-   "z": 91.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.1,
-    29.0
-   ],
-   "h": 45.1,
+   "h": 16.6,
    "role": "canyon wall south"
   },
   {
    "piece": "Pipe_warehouse",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
    "zone": "pipe_canyon",
-   "x": 203.9,
+   "x": 157.7,
    "z": 96.1,
    "y": 0,
    "rot": 0,
@@ -2796,10 +2766,40 @@
    "role": "canyon wall south"
   },
   {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 182.8,
+   "z": 92.7,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall south"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 202.3,
+   "z": 82.3,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "canyon wall south"
+  },
+  {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "pipe_canyon",
-   "x": 236.5,
+   "x": 229.4,
    "z": 98.2,
    "y": 0,
    "rot": 0,
@@ -2814,7 +2814,7 @@
    "piece": "Mega_factory_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_05.fbx",
    "zone": "pipe_canyon",
-   "x": 270.0,
+   "x": 262.9,
    "z": 83.6,
    "y": -10,
    "rot": 0,
@@ -2826,25 +2826,10 @@
    "role": "canyon wall south"
   },
   {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
-   "zone": "pipe_canyon",
-   "x": 302.9,
-   "z": 95.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "canyon wall south"
-  },
-  {
    "piece": "Mega_factory_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "pipe_canyon",
-   "x": 329.7,
+   "x": 288.9,
    "z": 92.7,
    "y": 0,
    "rot": 0,
@@ -2859,7 +2844,7 @@
    "piece": "Steel_refinery_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
    "zone": "pipe_canyon",
-   "x": 354.3,
+   "x": 313.5,
    "z": 89.3,
    "y": 0,
    "rot": 0,
@@ -2874,7 +2859,7 @@
    "piece": "Mega_factory_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
    "zone": "pipe_canyon",
-   "x": 378.7,
+   "x": 337.9,
    "z": 82.3,
    "y": -10,
    "rot": 0,
@@ -2886,40 +2871,25 @@
    "role": "canyon wall south"
   },
   {
-   "piece": "Generator_A_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_02.fbx",
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "pipe_canyon",
-   "x": 405.4,
-   "z": 93.3,
+   "x": 364.9,
+   "z": 98.2,
    "y": 0,
    "rot": 0,
    "fp": [
-    32.2,
-    24.4
+    32.9,
+    14.6
    ],
-   "h": 35.6,
-   "role": "canyon wall south"
-  },
-  {
-   "piece": "Steel_refinery_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 429.0,
-   "z": 91.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.1,
-    29.0
-   ],
-   "h": 45.1,
+   "h": 16.6,
    "role": "canyon wall south"
   },
   {
    "piece": "Pipe_warehouse",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
    "zone": "pipe_canyon",
-   "x": 450.8,
+   "x": 397.6,
    "z": 96.1,
    "y": 0,
    "rot": 0,
@@ -2931,10 +2901,40 @@
    "role": "canyon wall south"
   },
   {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 422.7,
+   "z": 92.7,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall south"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 442.2,
+   "z": 82.3,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "canyon wall south"
+  },
+  {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "pipe_canyon",
-   "x": 483.4,
+   "x": 469.2,
    "z": 98.2,
    "y": 0,
    "rot": 0,
@@ -2949,7 +2949,7 @@
    "piece": "Mega_factory_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_05.fbx",
    "zone": "pipe_canyon",
-   "x": 516.9,
+   "x": 502.8,
    "z": 83.6,
    "y": -10,
    "rot": 0,
@@ -2961,25 +2961,10 @@
    "role": "canyon wall south"
   },
   {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
-   "zone": "pipe_canyon",
-   "x": 549.9,
-   "z": 95.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "canyon wall south"
-  },
-  {
    "piece": "Mega_factory_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "pipe_canyon",
-   "x": 576.6,
+   "x": 528.7,
    "z": 92.7,
    "y": 0,
    "rot": 0,
@@ -2994,7 +2979,7 @@
    "piece": "Steel_refinery_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
    "zone": "pipe_canyon",
-   "x": 601.2,
+   "x": 553.3,
    "z": 89.3,
    "y": 0,
    "rot": 0,
@@ -3009,7 +2994,7 @@
    "piece": "Mega_factory_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
    "zone": "pipe_canyon",
-   "x": 625.6,
+   "x": 577.7,
    "z": 82.3,
    "y": -10,
    "rot": 0,
@@ -3021,71 +3006,11 @@
    "role": "canyon wall south"
   },
   {
-   "piece": "Mega_factory_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 16.6,
-   "z": 207.7,
-   "y": -10,
-   "rot": 0,
-   "fp": [
-    17.3,
-    46.3
-   ],
-   "h": 87.9,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Generator_A_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_02.fbx",
-   "zone": "pipe_canyon",
-   "x": 43.4,
-   "z": 196.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    32.2,
-    24.4
-   ],
-   "h": 35.6,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Steel_refinery_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 67.0,
-   "z": 199.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.1,
-    29.0
-   ],
-   "h": 45.1,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Pipe_warehouse",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
-   "zone": "pipe_canyon",
-   "x": 88.8,
-   "z": 193.9,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    28.4,
-    18.8
-   ],
-   "h": 21.4,
-   "role": "canyon wall north"
-  },
-  {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "pipe_canyon",
-   "x": 121.4,
-   "z": 191.8,
+   "x": 604.8,
+   "z": 98.2,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -3093,261 +3018,351 @@
     14.6
    ],
    "h": 16.6,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Mega_factory_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_05.fbx",
-   "zone": "pipe_canyon",
-   "x": 154.9,
-   "z": 206.4,
-   "y": -10,
-   "rot": 0,
-   "fp": [
-    30.2,
-    43.9
-   ],
-   "h": 72.9,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
-   "zone": "pipe_canyon",
-   "x": 187.8,
-   "z": 194.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
-   "zone": "pipe_canyon",
-   "x": 214.6,
-   "z": 197.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    17.8,
-    25.7
-   ],
-   "h": 58.3,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
-   "zone": "pipe_canyon",
-   "x": 286.7,
-   "z": 200.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    27.5,
-    32.5
-   ],
-   "h": 31.8,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Mega_factory_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 311.1,
-   "z": 207.7,
-   "y": -10,
-   "rot": 0,
-   "fp": [
-    17.3,
-    46.3
-   ],
-   "h": 87.9,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Generator_A_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_02.fbx",
-   "zone": "pipe_canyon",
-   "x": 337.8,
-   "z": 196.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    32.2,
-    24.4
-   ],
-   "h": 35.6,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Steel_refinery_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 361.5,
-   "z": 199.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.1,
-    29.0
-   ],
-   "h": 45.1,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Pipe_warehouse",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
-   "zone": "pipe_canyon",
-   "x": 383.2,
-   "z": 193.9,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    28.4,
-    18.8
-   ],
-   "h": 21.4,
-   "role": "canyon wall north"
+   "role": "canyon wall south"
   },
   {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "pipe_canyon",
-   "x": 415.9,
-   "z": 191.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    32.9,
-    14.6
-   ],
-   "h": 16.6,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Mega_factory_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_05.fbx",
-   "zone": "pipe_canyon",
-   "x": 449.4,
-   "z": 206.4,
-   "y": -10,
-   "rot": 0,
-   "fp": [
-    30.2,
-    43.9
-   ],
-   "h": 72.9,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
-   "zone": "pipe_canyon",
-   "x": 482.3,
-   "z": 194.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
-   "zone": "pipe_canyon",
-   "x": 509.0,
-   "z": 197.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    17.8,
-    25.7
-   ],
-   "h": 58.3,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
-   "zone": "pipe_canyon",
-   "x": 533.7,
-   "z": 200.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    27.5,
-    32.5
-   ],
-   "h": 31.8,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Mega_factory_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 558.0,
-   "z": 207.7,
-   "y": -10,
-   "rot": 0,
-   "fp": [
-    17.3,
-    46.3
-   ],
-   "h": 87.9,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Generator_A_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_02.fbx",
-   "zone": "pipe_canyon",
-   "x": 584.8,
-   "z": 196.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    32.2,
-    24.4
-   ],
-   "h": 35.6,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Steel_refinery_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_04.fbx",
-   "zone": "pipe_canyon",
-   "x": 608.4,
-   "z": 199.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.1,
-    29.0
-   ],
-   "h": 45.1,
-   "role": "canyon wall north"
-  },
-  {
-   "piece": "Pipe_warehouse",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
-   "zone": "pipe_canyon",
-   "x": 625.3,
-   "z": 198.7,
+   "x": 630.5,
+   "z": 89.1,
    "y": 0,
    "rot": 90,
    "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "canyon wall south"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 24.4,
+   "z": 191.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "pipe_canyon",
+   "x": 57.1,
+   "z": 193.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
     28.4,
     18.8
    ],
    "h": 21.4,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 82.2,
+   "z": 197.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 101.7,
+   "z": 207.7,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 128.8,
+   "z": 191.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_05.fbx",
+   "zone": "pipe_canyon",
+   "x": 162.3,
+   "z": 206.4,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    30.2,
+    43.9
+   ],
+   "h": 72.9,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 188.2,
+   "z": 197.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 212.8,
+   "z": 200.7,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    27.5,
+    32.5
+   ],
+   "h": 31.8,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 281.6,
+   "z": 207.7,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 308.7,
+   "z": 191.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "pipe_canyon",
+   "x": 341.3,
+   "z": 193.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    28.4,
+    18.8
+   ],
+   "h": 21.4,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 366.4,
+   "z": 197.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 386.0,
+   "z": 207.7,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 413.0,
+   "z": 191.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_05.fbx",
+   "zone": "pipe_canyon",
+   "x": 446.5,
+   "z": 206.4,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    30.2,
+    43.9
+   ],
+   "h": 72.9,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 472.5,
+   "z": 197.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 497.1,
+   "z": 200.7,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    27.5,
+    32.5
+   ],
+   "h": 31.8,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 521.5,
+   "z": 207.7,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "pipe_canyon",
+   "x": 548.5,
+   "z": 191.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "pipe_canyon",
+   "x": 581.2,
+   "z": 193.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    28.4,
+    18.8
+   ],
+   "h": 21.4,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "pipe_canyon",
+   "x": 606.3,
+   "z": 197.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "canyon wall north"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "pipe_canyon",
+   "x": 625.8,
+   "z": 207.7,
+   "y": -10,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
    "role": "canyon wall north"
   },
   {
@@ -3838,25 +3853,10 @@
    "role": "wall lining"
   },
   {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
-   "zone": "wardens_floor",
-   "x": 860.8,
-   "z": 426.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    17.8,
-    25.7
-   ],
-   "h": 58.3,
-   "role": "wall lining"
-  },
-  {
    "piece": "Mega_factory_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
    "zone": "wardens_floor",
-   "x": 898.8,
+   "x": 871.1,
    "z": 425.7,
    "y": -10,
    "rot": 90,
@@ -3868,25 +3868,10 @@
    "role": "wall lining"
   },
   {
-   "piece": "Steel_refinery_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_04.fbx",
-   "zone": "wardens_floor",
-   "x": 938.5,
-   "z": 422.6,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    11.1,
-    29.0
-   ],
-   "h": 45.1,
-   "role": "wall lining"
-  },
-  {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "wardens_floor",
-   "x": 971.4,
+   "x": 912.7,
    "z": 424.4,
    "y": 0,
    "rot": 0,
@@ -3901,7 +3886,7 @@
    "piece": "Mega_factory_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "wardens_floor",
-   "x": 1002.7,
+   "x": 944.0,
    "z": 426.0,
    "y": 0,
    "rot": 90,
@@ -3916,8 +3901,8 @@
    "piece": "Mega_factory_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
    "zone": "wardens_floor",
-   "x": 997.1,
-   "z": 607.7,
+   "x": 982.0,
+   "z": 425.7,
    "y": -10,
    "rot": 90,
    "fp": [
@@ -3925,6 +3910,36 @@
     46.3
    ],
    "h": 87.9,
+   "role": "wall lining"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "wardens_floor",
+   "x": 990.4,
+   "z": 609.0,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "wall lining"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "wardens_floor",
+   "x": 1017.7,
+   "z": 603.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
    "role": "wall lining"
   },
   {
@@ -4501,6 +4516,21 @@
    "role": "stores"
   },
   {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 161,
+   "z": 69,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "fill h6"
+  },
+  {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
@@ -4680,131 +4710,86 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "piece": "Steel_refinery_08",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
    "zone": "uplink_fill",
-   "x": 235.4,
-   "z": 75.7,
+   "x": 217.4,
+   "z": 257.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    31.3,
+    28.7
+   ],
+   "h": 14.0,
+   "role": "frontage h14"
+  },
+  {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "uplink_fill",
+   "x": 215.5,
+   "z": 294.1,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    28.4,
+    18.8
+   ],
+   "h": 21.4,
+   "role": "frontage h21"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 249.5,
+   "z": 299.3,
    "y": 0,
    "rot": 90,
    "fp": [
     8.4,
     17.3
    ],
-   "h": 12.9,
-   "role": "frontage h13"
+   "h": 18.0,
+   "role": "frontage h18"
   },
   {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
    "zone": "uplink_fill",
-   "x": 212.3,
-   "z": 254.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    17.8,
-    25.7
-   ],
-   "h": 58.3,
-   "role": "frontage h58"
-  },
-  {
-   "piece": "Mega_factory_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
-   "zone": "uplink_fill",
-   "x": 219.4,
-   "z": 296.2,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    32.9,
-    14.6
-   ],
-   "h": 16.6,
-   "role": "frontage h17"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 207.2,
-   "z": 278.9,
+   "x": 211.0,
+   "z": 340.7,
    "y": 0,
    "rot": 90,
    "fp": [
-    14.0,
-    11.5
+    28.4,
+    18.8
    ],
-   "h": 5.9,
-   "role": "frontage h6"
+   "h": 21.4,
+   "role": "frontage h21"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "piece": "Steel_refinery_08",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
    "zone": "uplink_fill",
-   "x": 230,
-   "z": 252,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "fill h6"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 229,
-   "z": 277,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "fill h6"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 213.3,
-   "z": 336.6,
+   "x": 238.8,
+   "z": 340.9,
    "y": 0,
    "rot": 0,
    "fp": [
-    18.4,
-    20.2
+    31.3,
+    28.7
    ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Generator_B_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
-   "zone": "uplink_fill",
-   "x": 239.3,
-   "z": 330.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    24.3,
-    7.6
-   ],
-   "h": 9.8,
-   "role": "frontage h10"
+   "h": 14.0,
+   "role": "frontage h14"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 258.7,
-   "z": 335.1,
+   "x": 206.0,
+   "z": 379.9,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -4818,7 +4803,7 @@
    "piece": "Greeble_large",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Greeble_large.fbx",
    "zone": "uplink_fill",
-   "x": 220.4,
+   "x": 231.9,
    "z": 379.0,
    "y": 0,
    "rot": 0,
@@ -4830,11 +4815,25 @@
    "role": "frontage h7"
   },
   {
+   "piece": "Antenna_",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
+   "zone": "uplink_fill",
+   "x": 258.7,
+   "z": 367.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    9.6,
+    15.0
+   ],
+   "role": "frontage h50"
+  },
+  {
    "piece": "Mega_factory_01",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_01.fbx",
    "zone": "uplink_fill",
-   "x": 251.9,
-   "z": 374.9,
+   "x": 213.8,
+   "z": 425.1,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -4845,86 +4844,11 @@
    "role": "frontage h126"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 208.5,
-   "z": 356.4,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 230,
-   "z": 357,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "fill h6"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 248,
-   "z": 345,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "fill h18"
-  },
-  {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
-   "zone": "uplink_fill",
-   "x": 218.9,
-   "z": 425.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    27.5,
-    32.5
-   ],
-   "h": 31.8,
-   "role": "frontage h32"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 245.0,
-   "z": 420.1,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
    "piece": "Pipe_warehouse",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
    "zone": "uplink_fill",
-   "x": 211.6,
-   "z": 459.3,
+   "x": 238.4,
+   "z": 425.7,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -4935,11 +4859,236 @@
    "role": "frontage h21"
   },
   {
+   "piece": "Clarifier_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "zone": "uplink_fill",
+   "x": 211.0,
+   "z": 467.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    18.1,
+    12.4
+   ],
+   "h": 23.4,
+   "role": "frontage h24"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 231.2,
+   "z": 466.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 248.7,
+   "z": 467.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 259.7,
+   "z": 431.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 251.3,
+   "z": 450.0,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 229,
+   "z": 451,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "fill h6"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 211,
+   "z": 449,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "fill h6"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "uplink_fill",
+   "x": 217.6,
+   "z": 512.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    27.5,
+    32.5
+   ],
+   "h": 31.8,
+   "role": "frontage h32"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 246.2,
+   "z": 500.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 230.3,
-   "z": 464.9,
+   "x": 210.2,
+   "z": 542.8,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
+   "zone": "uplink_fill",
+   "x": 250.2,
+   "z": 522.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    26.5,
+    26.9
+   ],
+   "h": 19.5,
+   "role": "frontage h20"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 339.9,
+   "z": 213.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 296.9,
+   "z": 467.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 315.6,
+   "z": 469.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "uplink_fill",
+   "x": 336.6,
+   "z": 460.6,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "frontage h58"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 290.7,
+   "z": 423.2,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -4950,11 +5099,295 @@
    "role": "frontage h18"
   },
   {
+   "piece": "Generator_A_01",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
+   "zone": "uplink_fill",
+   "x": 302.4,
+   "z": 444.0,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    31.7,
+    20.0
+   ],
+   "h": 38.1,
+   "role": "frontage h38"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 339.9,
+   "z": 441.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "uplink_fill",
+   "x": 301.9,
+   "z": 512.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    27.5,
+    32.5
+   ],
+   "h": 31.8,
+   "role": "frontage h32"
+  },
+  {
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
+   "zone": "uplink_fill",
+   "x": 332.5,
+   "z": 509.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    26.5,
+    26.9
+   ],
+   "h": 19.5,
+   "role": "frontage h20"
+  },
+  {
+   "piece": "Antenna_",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
+   "zone": "uplink_fill",
+   "x": 294.5,
+   "z": 553.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    9.6,
+    15.0
+   ],
+   "role": "frontage h50"
+  },
+  {
+   "piece": "Clarifier_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "zone": "uplink_fill",
+   "x": 313.9,
+   "z": 552.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    18.1,
+    12.4
+   ],
+   "h": 23.4,
+   "role": "frontage h24"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 334.8,
+   "z": 554.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 295.1,
+   "z": 537.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Clarifier_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "zone": "uplink_fill",
+   "x": 342.3,
+   "z": 536.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.1,
+    12.4
+   ],
+   "h": 23.4,
+   "role": "frontage h24"
+  },
+  {
+   "piece": "Clarifier_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "zone": "uplink_fill",
+   "x": 324,
+   "z": 535,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.1,
+    12.4
+   ],
+   "h": 23.4,
+   "role": "fill h24"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 290.7,
+   "z": 590.1,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
+  },
+  {
    "piece": "Warehouse_06",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 244.2,
-   "z": 466.3,
+   "x": 307.6,
+   "z": 588.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "uplink_fill",
+   "x": 326.1,
+   "z": 598.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "frontage h17"
+  },
+  {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "uplink_fill",
+   "x": 299.4,
+   "z": 629.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    28.4,
+    18.8
+   ],
+   "h": 21.4,
+   "role": "frontage h21"
+  },
+  {
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
+   "zone": "uplink_fill",
+   "x": 323.5,
+   "z": 633.4,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    18.4,
+    20.2
+   ],
+   "h": 8.6,
+   "role": "frontage h9"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 344.7,
+   "z": 596.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 344.7,
+   "z": 626.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 300,
+   "z": 605,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "fill h13"
+  },
+  {
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
+   "zone": "uplink_fill",
+   "x": 299.6,
+   "z": 680.0,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    26.5,
+    26.9
+   ],
+   "h": 19.5,
+   "role": "frontage h20"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 323.5,
+   "z": 673.7,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -4968,8 +5401,8 @@
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 258.6,
-   "z": 464.9,
+   "x": 292.9,
+   "z": 709.9,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -4980,26 +5413,11 @@
    "role": "frontage h13"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 257.8,
-   "z": 426.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
    "piece": "Generator_B_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
    "zone": "uplink_fill",
-   "x": 251.3,
-   "z": 440.4,
+   "x": 314.7,
+   "z": 714.7,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -5013,486 +5431,7 @@
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 211.5,
-   "z": 500.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 230.7,
-   "z": 503.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Antenna_",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
-   "zone": "uplink_fill",
-   "x": 248.0,
-   "z": 501.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    9.6,
-    15.0
-   ],
-   "role": "frontage h50"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 205.7,
-   "z": 519.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 208.5,
-   "z": 538.9,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 254.8,
-   "z": 513.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
-   "zone": "uplink_fill",
-   "x": 252.2,
-   "z": 531.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    20.0,
-    22.5
-   ],
-   "h": 12.7,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 226,
-   "z": 540,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "fill h6"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 221,
-   "z": 522,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "fill h6"
-  },
-  {
-   "piece": "Pipe_warehouse",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
-   "zone": "uplink_fill",
-   "x": 301.5,
-   "z": 464.1,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    28.4,
-    18.8
-   ],
-   "h": 21.4,
-   "role": "frontage h21"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 328.0,
-   "z": 464.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 290.7,
-   "z": 423.1,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 295.1,
-   "z": 441.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 341.3,
-   "z": 443.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Generator_B_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
-   "zone": "uplink_fill",
-   "x": 319,
-   "z": 448,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    24.3,
-    7.6
-   ],
-   "h": 9.8,
-   "role": "fill h10"
-  },
-  {
-   "piece": "Mega_factory_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_01.fbx",
-   "zone": "uplink_fill",
-   "x": 297.2,
-   "z": 510.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    27.3,
-    18.8
-   ],
-   "h": 125.6,
-   "role": "frontage h126"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 319.2,
-   "z": 500.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 340.0,
-   "z": 505.1,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 293.3,
-   "z": 551.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 310.0,
-   "z": 551.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
-   "zone": "uplink_fill",
-   "x": 330.2,
-   "z": 548.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    20.0,
-    22.5
-   ],
-   "h": 12.7,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
-   "zone": "uplink_fill",
-   "x": 295.6,
-   "z": 533.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    18.1,
-    12.4
-   ],
-   "h": 23.4,
-   "role": "frontage h24"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 338.4,
-   "z": 526.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
-   "zone": "uplink_fill",
-   "x": 302.0,
-   "z": 597.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    27.5,
-    32.5
-   ],
-   "h": 31.8,
-   "role": "frontage h32"
-  },
-  {
-   "piece": "Pipe_warehouse",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
-   "zone": "uplink_fill",
-   "x": 334.5,
-   "z": 590.9,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    28.4,
-    18.8
-   ],
-   "h": 21.4,
-   "role": "frontage h21"
-  },
-  {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
-   "zone": "uplink_fill",
-   "x": 299.4,
-   "z": 632.2,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    20.0,
-    22.5
-   ],
-   "h": 12.7,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
-   "zone": "uplink_fill",
-   "x": 329.7,
-   "z": 633.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "frontage h38"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 341.3,
-   "z": 612.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 324,
-   "z": 612,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "fill h18"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 292.5,
-   "z": 673.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Mega_factory_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_01.fbx",
-   "zone": "uplink_fill",
-   "x": 312.7,
-   "z": 680.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    27.3,
-    18.8
-   ],
-   "h": 125.6,
-   "role": "frontage h126"
-  },
-  {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
-   "zone": "uplink_fill",
-   "x": 335.8,
-   "z": 676.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    20.0,
-    22.5
-   ],
-   "h": 12.7,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 293.6,
+   "x": 334.7,
    "z": 709.9,
    "y": 0,
    "rot": 0,
@@ -5500,30 +5439,15 @@
     8.4,
     17.3
    ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
-   "zone": "uplink_fill",
-   "x": 314.6,
-   "z": 709.6,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    17.8,
-    25.7
-   ],
-   "h": 58.3,
-   "role": "frontage h58"
+   "h": 12.9,
+   "role": "frontage h13"
   },
   {
    "piece": "Warehouse_06",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 337.7,
-   "z": 711.3,
+   "x": 341.3,
+   "z": 676.3,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -5538,7 +5462,7 @@
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
    "x": 339.9,
-   "z": 695.7,
+   "z": 690.6,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -5552,7 +5476,7 @@
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 415.4,
+   "x": 409.5,
    "z": 212.8,
    "y": 0,
    "rot": 0,
@@ -5578,10 +5502,25 @@
    "role": "fill h50"
   },
   {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "uplink_fill",
+   "x": 387.1,
+   "z": 464.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "frontage h58"
+  },
+  {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 378.8,
+   "x": 409.1,
    "z": 466.5,
    "y": 0,
    "rot": 90,
@@ -5593,43 +5532,28 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 404.8,
-   "z": 459.8,
+   "x": 425.2,
+   "z": 466.5,
    "y": 0,
    "rot": 90,
    "fp": [
-    27.5,
-    32.5
+    14.0,
+    11.5
    ],
-   "h": 31.8,
-   "role": "frontage h32"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 380.1,
-   "z": 439.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
+   "h": 5.9,
+   "role": "frontage h6"
   },
   {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "uplink_fill",
-   "x": 380.3,
-   "z": 513.0,
+   "x": 387.9,
+   "z": 439.4,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     32.9,
     14.6
@@ -5638,28 +5562,58 @@
    "role": "frontage h17"
   },
   {
-   "piece": "Generator_B_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "piece": "Mega_pipes_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
    "zone": "uplink_fill",
-   "x": 396.6,
-   "z": 508.6,
+   "x": 384.0,
+   "z": 507.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    20.0,
+    22.5
+   ],
+   "h": 12.7,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 403.2,
+   "z": 503.5,
    "y": 0,
    "rot": 90,
    "fp": [
-    24.3,
-    7.6
+    14.0,
+    11.5
    ],
-   "h": 9.8,
-   "role": "frontage h10"
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 377.0,
+   "z": 551.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 376.4,
-   "z": 549.9,
+   "x": 394.0,
+   "z": 554.3,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     8.4,
     17.3
@@ -5668,71 +5622,11 @@
    "role": "frontage h18"
   },
   {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 394.8,
-   "z": 554.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
-   "zone": "uplink_fill",
-   "x": 387.8,
-   "z": 595.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    27.5,
-    32.5
-   ],
-   "h": 31.8,
-   "role": "frontage h32"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 418.8,
-   "z": 590.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 382.3,
-   "z": 634.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 402.6,
-   "z": 637.8,
+   "x": 378.5,
+   "z": 528.6,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -5743,86 +5637,26 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 422.8,
-   "z": 636.3,
+   "x": 380.6,
+   "z": 588.5,
    "y": 0,
    "rot": 90,
    "fp": [
-    14.4,
-    14.4
+    14.0,
+    11.5
    ],
    "h": 5.9,
    "role": "frontage h6"
   },
   {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 424.9,
-   "z": 611.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Mega_factory_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
-   "zone": "uplink_fill",
-   "x": 390.1,
-   "z": 673.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    32.9,
-    14.6
-   ],
-   "h": 16.6,
-   "role": "frontage h17"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 417.6,
-   "z": 670.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Generator_B_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
-   "zone": "uplink_fill",
-   "x": 387.0,
-   "z": 714.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    24.3,
-    7.6
-   ],
-   "h": 9.8,
-   "role": "frontage h10"
-  },
-  {
    "piece": "Mega_pipes_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
    "zone": "uplink_fill",
-   "x": 416.1,
-   "z": 708.5,
+   "x": 401.1,
+   "z": 591.5,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -5833,162 +5667,13 @@
    "role": "frontage h13"
   },
   {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 378.7,
-   "z": 692.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 426.5,
-   "z": 684.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 469.6,
-   "z": 250.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Generator_A_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
-   "zone": "uplink_fill",
-   "x": 496.8,
-   "z": 254.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    26.5,
-    26.9
-   ],
-   "h": 19.5,
-   "role": "frontage h20"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 509.9,
-   "z": 276.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 511.5,
-   "z": 291.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 463.3,
-   "z": 332.2,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 511.6,
-   "z": 333.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 492.2,
-   "z": 381.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Antenna_",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
-   "zone": "uplink_fill",
-   "x": 508.5,
-   "z": 383.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    9.6,
-    15.0
-   ],
-   "role": "frontage h50"
-  },
-  {
    "piece": "Clarifier_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
    "zone": "uplink_fill",
-   "x": 475.0,
-   "z": 417.7,
+   "x": 422.5,
+   "z": 590.5,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     18.1,
     12.4
@@ -6000,10 +5685,10 @@
    "piece": "Warehouse_03",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
    "zone": "uplink_fill",
-   "x": 496.2,
-   "z": 420.7,
+   "x": 382.0,
+   "z": 633.4,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     18.4,
     20.2
@@ -6012,28 +5697,28 @@
    "role": "frontage h9"
   },
   {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "uplink_fill",
-   "x": 514.3,
-   "z": 420.7,
+   "x": 409.4,
+   "z": 634.6,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
-    8.4,
-    17.3
+    17.8,
+    25.7
    ],
-   "h": 12.9,
-   "role": "frontage h13"
+   "h": 58.3,
+   "role": "frontage h58"
   },
   {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 512.8,
-   "z": 444.5,
+   "x": 378.5,
+   "z": 606.3,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     14.0,
     11.5
@@ -6045,10 +5730,10 @@
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 461.8,
-   "z": 634.9,
+   "x": 424.9,
+   "z": 609.4,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     8.4,
     17.3
@@ -6057,86 +5742,11 @@
    "role": "frontage h18"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 475.1,
-   "z": 637.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 467.3,
-   "z": 670.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 486.2,
-   "z": 673.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 503.7,
-   "z": 673.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
-   "zone": "uplink_fill",
-   "x": 468.1,
-   "z": 708.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    20.0,
-    22.5
-   ],
-   "h": 12.7,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 487.2,
-   "z": 709.9,
+   "x": 429.3,
+   "z": 627.8,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -6145,13 +5755,43 @@
    ],
    "h": 12.9,
    "role": "frontage h13"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 406,
+   "z": 614,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "fill h13"
+  },
+  {
+   "piece": "Steel_refinery_08",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
+   "zone": "uplink_fill",
+   "x": 388.5,
+   "z": 680.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    31.3,
+    28.7
+   ],
+   "h": 14.0,
+   "role": "frontage h14"
   },
   {
    "piece": "Pipe_warehouse",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
    "zone": "uplink_fill",
-   "x": 506.0,
-   "z": 704.3,
+   "x": 416.6,
+   "z": 680.7,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -6162,55 +5802,70 @@
    "role": "frontage h21"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "uplink_fill",
-   "x": 462.2,
-   "z": 687.8,
+   "x": 384.8,
+   "z": 709.6,
    "y": 0,
    "rot": 90,
    "fp": [
-    14.0,
-    11.5
+    17.8,
+    25.7
    ],
-   "h": 5.9,
-   "role": "frontage h6"
+   "h": 58.3,
+   "role": "frontage h58"
   },
   {
-   "piece": "Generator_B_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
    "zone": "uplink_fill",
-   "x": 548.0,
-   "z": 253.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    24.3,
-    7.6
-   ],
-   "h": 9.8,
-   "role": "frontage h10"
-  },
-  {
-   "piece": "Mega_factory_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_01.fbx",
-   "zone": "uplink_fill",
-   "x": 571.0,
-   "z": 250.9,
+   "x": 418.4,
+   "z": 708.4,
    "y": 0,
    "rot": 0,
    "fp": [
-    27.3,
-    18.8
+    18.4,
+    20.2
    ],
-   "h": 125.6,
-   "role": "frontage h126"
+   "h": 8.6,
+   "role": "frontage h9"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "uplink_fill",
+   "x": 473.4,
+   "z": 257.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    27.5,
+    32.5
+   ],
+   "h": 31.8,
+   "role": "frontage h32"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "uplink_fill",
+   "x": 496.5,
+   "z": 257.9,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "frontage h17"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 593.0,
+   "x": 513.2,
    "z": 250.2,
    "y": 0,
    "rot": 0,
@@ -6225,8 +5880,277 @@
    "piece": "Warehouse_06",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
+   "x": 511.6,
+   "z": 296.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 512,
+   "z": 276,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "fill h18"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 463.4,
+   "z": 333.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 492.5,
+   "z": 384.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 511.1,
+   "z": 379.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 472.3,
+   "z": 417.2,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "zone": "uplink_fill",
+   "x": 500.8,
+   "z": 418.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    32.9,
+    14.6
+   ],
+   "h": 16.6,
+   "role": "frontage h17"
+  },
+  {
+   "piece": "Mega_pipes_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
+   "zone": "uplink_fill",
+   "x": 507.2,
+   "z": 442.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    20.0,
+    22.5
+   ],
+   "h": 12.7,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 488,
+   "z": 436,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "fill h6"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 466.3,
+   "z": 636.3,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Mega_pipes_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
+   "zone": "uplink_fill",
+   "x": 469.2,
+   "z": 676.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    20.0,
+    22.5
+   ],
+   "h": 12.7,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
+   "zone": "uplink_fill",
+   "x": 497.1,
+   "z": 679.8,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    26.5,
+    26.9
+   ],
+   "h": 19.5,
+   "role": "frontage h20"
+  },
+  {
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
+   "zone": "uplink_fill",
+   "x": 469.6,
+   "z": 709.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.4,
+    20.2
+   ],
+   "h": 8.6,
+   "role": "frontage h9"
+  },
+  {
+   "piece": "Mega_pipes_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
+   "zone": "uplink_fill",
+   "x": 494.1,
+   "z": 707.2,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    20.0,
+    22.5
+   ],
+   "h": 12.7,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 512.9,
+   "z": 711.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 546.8,
+   "z": 250.2,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Greeble_large",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Greeble_large.fbx",
+   "zone": "uplink_fill",
+   "x": 575.9,
+   "z": 251.0,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    38.1,
+    19.0
+   ],
+   "h": 7.0,
+   "role": "frontage h7"
+  },
+  {
+   "piece": "Antenna_",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
+   "zone": "uplink_fill",
+   "x": 549.0,
+   "z": 271.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    9.6,
+    15.0
+   ],
+   "role": "frontage h50"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
    "x": 596.3,
-   "z": 269.2,
+   "z": 272.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -6251,43 +6175,28 @@
    "role": "fill h50"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
    "zone": "uplink_fill",
-   "x": 548.2,
-   "z": 466.5,
+   "x": 558.0,
+   "z": 459.8,
    "y": 0,
    "rot": 90,
    "fp": [
-    14.0,
-    11.5
+    27.5,
+    32.5
    ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Steel_refinery_08",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
-   "zone": "uplink_fill",
-   "x": 573.7,
-   "z": 459.1,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.3,
-    28.7
-   ],
-   "h": 14.0,
-   "role": "frontage h14"
+   "h": 31.8,
+   "role": "frontage h32"
   },
   {
    "piece": "Warehouse_06",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 548.7,
-   "z": 439.6,
+   "x": 585.0,
+   "z": 466.3,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     14.4,
     14.4
@@ -6296,33 +6205,34 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Antenna_",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
    "zone": "uplink_fill",
-   "x": 596.0,
-   "z": 436.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    9.6,
-    15.0
-   ],
-   "role": "frontage h50"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 599.3,
-   "z": 454.7,
+   "x": 553.6,
+   "z": 435.9,
    "y": 0,
    "rot": 0,
    "fp": [
-    8.4,
-    17.3
+    24.3,
+    7.6
    ],
-   "h": 12.9,
-   "role": "frontage h13"
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
+   "zone": "uplink_fill",
+   "x": 593.4,
+   "z": 441.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.4,
+    20.2
+   ],
+   "h": 8.6,
+   "role": "frontage h9"
   },
   {
    "piece": "Warehouse_05",
@@ -6400,73 +6310,13 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 647.1,
-   "z": 78.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
-   "zone": "uplink_fill",
-   "x": 663.1,
-   "z": 80.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.1,
-    12.4
-   ],
-   "h": 23.4,
-   "role": "frontage h24"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 678.3,
-   "z": 78.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
-   "zone": "uplink_fill",
-   "x": 651.0,
-   "z": 209.4,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.1,
-    12.4
-   ],
-   "h": 23.4,
-   "role": "frontage h24"
-  },
-  {
    "piece": "Mega_factory_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "uplink_fill",
-   "x": 669.1,
-   "z": 205.7,
+   "x": 660.2,
+   "z": 80.4,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     17.8,
     25.7
@@ -6475,94 +6325,79 @@
    "role": "frontage h58"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "piece": "Mega_factory_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "uplink_fill",
-   "x": 681.5,
-   "z": 95.4,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 684.3,
-   "z": 143.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 682.8,
-   "z": 162.5,
+   "x": 648.8,
+   "z": 202.1,
    "y": 0,
    "rot": 90,
    "fp": [
-    14.0,
-    11.5
+    32.9,
+    14.6
    ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 684.3,
-   "z": 182.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 684.3,
-   "z": 207.9,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
+   "h": 16.6,
+   "role": "frontage h17"
   },
   {
    "piece": "Mega_factory_01",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_01.fbx",
    "zone": "uplink_fill",
-   "x": 657,
-   "z": 177,
+   "x": 668.5,
+   "z": 204.8,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     27.3,
     18.8
    ],
    "h": 125.6,
-   "role": "fill h126"
+   "role": "frontage h126"
+  },
+  {
+   "piece": "Clarifier_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "zone": "uplink_fill",
+   "x": 682.3,
+   "z": 83.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.1,
+    12.4
+   ],
+   "h": 23.4,
+   "role": "frontage h24"
+  },
+  {
+   "piece": "Mega_factory_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
+   "zone": "uplink_fill",
+   "x": 679.9,
+   "z": 155.1,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    17.3,
+    46.3
+   ],
+   "h": 87.9,
+   "role": "frontage h88"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 684.3,
+   "z": 189.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
   },
   {
    "piece": "Mega_pipes_05",
@@ -6583,83 +6418,23 @@
    "piece": "Warehouse_03",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
    "zone": "uplink_fill",
-   "x": 639.1,
-   "z": 251.6,
+   "x": 655,
+   "z": 171,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     18.4,
     20.2
    ],
    "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Evaporator_02",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
-   "zone": "uplink_fill",
-   "x": 658.1,
-   "z": 250.2,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 18.0,
-   "role": "frontage h18"
-  },
-  {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
-   "zone": "uplink_fill",
-   "x": 675.4,
-   "z": 254.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    17.8,
-    25.7
-   ],
-   "h": 58.3,
-   "role": "frontage h58"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 633.5,
-   "z": 274.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Steel_refinery_08",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
-   "zone": "uplink_fill",
-   "x": 641.4,
-   "z": 457.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    31.3,
-    28.7
-   ],
-   "h": 14.0,
-   "role": "frontage h14"
+   "role": "fill h9"
   },
   {
    "piece": "Warehouse_06",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 665.2,
-   "z": 466.3,
+   "x": 634.6,
+   "z": 248.7,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -6670,11 +6445,26 @@
    "role": "frontage h6"
   },
   {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "uplink_fill",
+   "x": 661.5,
+   "z": 250.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    28.4,
+    18.8
+   ],
+   "h": 21.4,
+   "role": "frontage h21"
+  },
+  {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 647,
-   "z": 434,
+   "x": 633.5,
+   "z": 266.6,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -6682,7 +6472,67 @@
     11.5
    ],
    "h": 5.9,
-   "role": "fill h6"
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 684.3,
+   "z": 256.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 676.4,
+   "z": 273.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Generator_A_01",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
+   "zone": "uplink_fill",
+   "x": 644.5,
+   "z": 463.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    31.7,
+    20.0
+   ],
+   "h": 38.1,
+   "role": "frontage h38"
+  },
+  {
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "zone": "uplink_fill",
+   "x": 639.4,
+   "z": 440.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    17.8,
+    25.7
+   ],
+   "h": 58.3,
+   "role": "frontage h58"
   },
   {
    "piece": "Evaporator_02",
@@ -6700,13 +6550,28 @@
    "role": "fill h18"
   },
   {
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
+   "zone": "uplink_fill",
+   "x": 637.1,
+   "z": 510.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    28.4,
+    18.8
+   ],
+   "h": 21.4,
+   "role": "frontage h21"
+  },
+  {
    "piece": "Warehouse_03",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
    "zone": "uplink_fill",
-   "x": 636.6,
-   "z": 506.6,
+   "x": 659.4,
+   "z": 505.7,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     18.4,
     20.2
@@ -6715,73 +6580,43 @@
    "role": "frontage h9"
   },
   {
-   "piece": "Mega_factory_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "piece": "Greeble_large",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Greeble_large.fbx",
    "zone": "uplink_fill",
-   "x": 656.3,
-   "z": 513.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    32.9,
-    14.6
-   ],
-   "h": 16.6,
-   "role": "frontage h17"
-  },
-  {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
-   "zone": "uplink_fill",
-   "x": 633.5,
-   "z": 549.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.1,
-    12.4
-   ],
-   "h": 23.4,
-   "role": "frontage h24"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 651.0,
-   "z": 548.4,
+   "x": 647.9,
+   "z": 549.0,
    "y": 0,
    "rot": 0,
    "fp": [
-    18.4,
-    20.2
+    38.1,
+    19.0
    ],
-   "h": 8.6,
-   "role": "frontage h9"
+   "h": 7.0,
+   "role": "frontage h7"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 641,
+   "z": 533,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "fill h10"
   },
   {
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 635.1,
-   "z": 527.7,
+   "x": 665,
+   "z": 532,
    "y": 0,
    "rot": 90,
-   "fp": [
-    8.4,
-    17.3
-   ],
-   "h": 12.9,
-   "role": "frontage h13"
-  },
-  {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
-   "zone": "uplink_fill",
-   "x": 670,
-   "z": 512,
-   "y": 0,
-   "rot": 0,
    "fp": [
     8.4,
     17.3
@@ -6790,40 +6625,55 @@
    "role": "fill h13"
   },
   {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 639.0,
-   "z": 590.5,
+   "x": 635.7,
+   "z": 588.5,
    "y": 0,
    "rot": 90,
    "fp": [
-    18.1,
-    12.4
+    14.0,
+    11.5
    ],
-   "h": 23.4,
-   "role": "frontage h24"
+   "h": 5.9,
+   "role": "frontage h6"
   },
   {
-   "piece": "Mega_factory_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "piece": "Mega_factory_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "uplink_fill",
-   "x": 657.6,
-   "z": 598.0,
+   "x": 658.0,
+   "z": 590.4,
    "y": 0,
    "rot": 90,
    "fp": [
-    32.9,
-    14.6
+    17.8,
+    25.7
    ],
-   "h": 16.6,
-   "role": "frontage h17"
+   "h": 58.3,
+   "role": "frontage h58"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 663,
+   "z": 616,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "fill h13"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 643.9,
+   "x": 642.2,
    "z": 714.3,
    "y": 0,
    "rot": 90,
@@ -6835,13 +6685,58 @@
    "role": "frontage h18"
   },
   {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 658.2,
+   "z": 706.4,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 672,
+   "z": 717,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "fill h6"
+  },
+  {
+   "piece": "Greeble_large",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Greeble_large.fbx",
+   "zone": "uplink_fill",
+   "x": 733.7,
+   "z": 209.0,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    38.1,
+    19.0
+   ],
+   "h": 7.0,
+   "role": "frontage h7"
+  },
+  {
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 667.0,
-   "z": 714.3,
+   "x": 760.0,
+   "z": 209.8,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     8.4,
     17.3
@@ -6850,43 +6745,28 @@
    "role": "frontage h13"
   },
   {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
    "zone": "uplink_fill",
-   "x": 719.1,
-   "z": 212.8,
+   "x": 724.7,
+   "z": 254.9,
    "y": 0,
    "rot": 0,
    "fp": [
-    14.0,
-    11.5
+    26.5,
+    26.9
    ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 736.8,
-   "z": 212.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
+   "h": 19.5,
+   "role": "frontage h20"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 759.4,
-   "z": 209.8,
+   "x": 752.4,
+   "z": 245.7,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     8.4,
     17.3
@@ -6895,56 +6775,41 @@
    "role": "frontage h18"
   },
   {
-   "piece": "Generator_A_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
+   "piece": "Pipe_warehouse",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Pipe_warehouse.fbx",
    "zone": "uplink_fill",
-   "x": 723.9,
-   "z": 257.4,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    31.7,
-    20.0
-   ],
-   "h": 38.1,
-   "role": "frontage h38"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 744.6,
-   "z": 248.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 762.9,
-   "z": 247.2,
+   "x": 759.3,
+   "z": 265.0,
    "y": 0,
    "rot": 0,
    "fp": [
-    14.0,
-    11.5
+    28.4,
+    18.8
    ],
-   "h": 5.9,
-   "role": "frontage h6"
+   "h": 21.4,
+   "role": "frontage h21"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 720,
+   "z": 275,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "fill h18"
   },
   {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 767.8,
-   "z": 263.4,
+   "x": 767.0,
+   "z": 673.5,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -6955,31 +6820,16 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 750,
-   "z": 272,
+   "x": 750.4,
+   "z": 711.3,
    "y": 0,
    "rot": 0,
    "fp": [
-    18.1,
-    12.4
-   ],
-   "h": 23.4,
-   "role": "fill h24"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 750.0,
-   "z": 712.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
+    14.4,
+    14.4
    ],
    "h": 5.9,
    "role": "frontage h6"
@@ -6988,7 +6838,7 @@
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 765.7,
+   "x": 764.0,
    "z": 709.9,
    "y": 0,
    "rot": 0,
@@ -7000,34 +6850,19 @@
    "role": "frontage h13"
   },
   {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 766.3,
-   "z": 675.5,
+   "x": 764.9,
+   "z": 688.7,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
-    14.4,
-    14.4
+    8.4,
+    17.3
    ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
-   "zone": "uplink_fill",
-   "x": 764,
-   "z": 691,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.0,
-    11.5
-   ],
-   "h": 5.9,
-   "role": "fill h6"
+   "h": 18.0,
+   "role": "frontage h18"
   },
   {
    "piece": "Warehouse_05",
@@ -7048,7 +6883,7 @@
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 802.8,
+   "x": 800.3,
    "z": 209.8,
    "y": 0,
    "rot": 0,
@@ -7060,10 +6895,25 @@
    "role": "frontage h13"
   },
   {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 814.3,
+   "z": 212.8,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "uplink_fill",
-   "x": 829.4,
+   "x": 842.1,
    "z": 211.2,
    "y": 0,
    "rot": 0,
@@ -7075,25 +6925,10 @@
    "role": "frontage h17"
   },
   {
-   "piece": "Steel_refinery_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
-   "zone": "uplink_fill",
-   "x": 813.6,
-   "z": 257.8,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    27.5,
-    32.5
-   ],
-   "h": 31.8,
-   "role": "frontage h32"
-  },
-  {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 840.6,
+   "x": 805.0,
    "z": 245.7,
    "y": 0,
    "rot": 90,
@@ -7105,28 +6940,73 @@
    "role": "frontage h18"
   },
   {
-   "piece": "Mega_factory_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 845.6,
-   "z": 265.2,
+   "x": 826.7,
+   "z": 245.7,
    "y": 0,
    "rot": 90,
    "fp": [
-    17.8,
-    25.7
+    8.4,
+    17.3
    ],
-   "h": 58.3,
-   "role": "frontage h58"
+   "h": 18.0,
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 843.1,
+   "z": 253.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
+   "zone": "uplink_fill",
+   "x": 809.8,
+   "z": 266.6,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    26.5,
+    26.9
+   ],
+   "h": 19.5,
+   "role": "frontage h20"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 854.3,
+   "z": 250.6,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 830.1,
-   "z": 639.3,
+   "x": 854.3,
+   "z": 271.8,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     8.4,
     17.3
@@ -7150,28 +7030,73 @@
    "role": "frontage h18"
   },
   {
-   "piece": "Greeble_large",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Greeble_large.fbx",
+   "piece": "Mega_pipes_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
    "zone": "uplink_fill",
-   "x": 818.5,
-   "z": 676.0,
+   "x": 811.1,
+   "z": 676.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    20.0,
+    22.5
+   ],
+   "h": 12.7,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Generator_A_04",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
+   "zone": "uplink_fill",
+   "x": 840.6,
+   "z": 679.8,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    26.5,
+    26.9
+   ],
+   "h": 19.5,
+   "role": "frontage h20"
+  },
+  {
+   "piece": "Clarifier_02",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
+   "zone": "uplink_fill",
+   "x": 803.3,
+   "z": 709.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.1,
+    12.4
+   ],
+   "h": 23.4,
+   "role": "frontage h24"
+  },
+  {
+   "piece": "Generator_A_01",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_01.fbx",
+   "zone": "uplink_fill",
+   "x": 829.1,
+   "z": 708.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    38.1,
-    19.0
+    31.7,
+    20.0
    ],
-   "h": 7.0,
-   "role": "frontage h7"
+   "h": 38.1,
+   "role": "frontage h38"
   },
   {
    "piece": "Evaporator_01",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
-   "x": 851.4,
-   "z": 675.1,
+   "x": 933.9,
+   "z": 75.7,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     8.4,
     17.3
@@ -7180,40 +7105,25 @@
    "role": "frontage h13"
   },
   {
-   "piece": "Generator_A_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_03.fbx",
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 816.7,
-   "z": 707.8,
+   "x": 891.6,
+   "z": 214.3,
    "y": 0,
    "rot": 90,
    "fp": [
-    21.4,
-    37.1
+    8.4,
+    17.3
    ],
-   "h": 28.3,
-   "role": "frontage h28"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 849.1,
-   "z": 708.4,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
+   "h": 18.0,
+   "role": "frontage h18"
   },
   {
    "piece": "Greeble_large",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Greeble_large.fbx",
    "zone": "uplink_fill",
-   "x": 903.8,
+   "x": 924.3,
    "z": 209.0,
    "y": 0,
    "rot": 0,
@@ -7225,41 +7135,26 @@
    "role": "frontage h7"
   },
   {
-   "piece": "Mega_factory_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 934.4,
-   "z": 202.1,
+   "x": 934.9,
+   "z": 88.9,
    "y": 0,
    "rot": 90,
    "fp": [
-    32.9,
-    14.6
+    8.4,
+    17.3
    ],
-   "h": 16.6,
-   "role": "frontage h17"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 934.3,
-   "z": 83.0,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
+   "h": 18.0,
+   "role": "frontage h18"
   },
   {
    "piece": "Mega_factory_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_04.fbx",
    "zone": "uplink_fill",
    "x": 934.9,
-   "z": 150.4,
+   "z": 157.0,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -7270,25 +7165,25 @@
    "role": "frontage h88"
   },
   {
-   "piece": "Mega_factory_01",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_01.fbx",
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 892.9,
-   "z": 255.2,
+   "x": 936.5,
+   "z": 189.9,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
-    27.3,
-    18.8
+    14.0,
+    11.5
    ],
-   "h": 125.6,
-   "role": "frontage h126"
+   "h": 5.9,
+   "role": "frontage h6"
   },
   {
    "piece": "Mega_pipes_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
    "zone": "uplink_fill",
-   "x": 914.6,
+   "x": 894.5,
    "z": 252.8,
    "y": 0,
    "rot": 0,
@@ -7300,55 +7195,70 @@
    "role": "frontage h13"
   },
   {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 922.2,
-   "z": 299.3,
+   "x": 917.2,
+   "z": 248.7,
    "y": 0,
    "rot": 90,
    "fp": [
-    8.4,
-    17.3
+    14.4,
+    14.4
    ],
-   "h": 12.9,
-   "role": "frontage h13"
+   "h": 5.9,
+   "role": "frontage h6"
   },
   {
-   "piece": "Evaporator_01",
-   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
    "zone": "uplink_fill",
-   "x": 890.1,
-   "z": 276.9,
+   "x": 921.3,
+   "z": 296.3,
    "y": 0,
    "rot": 90,
    "fp": [
-    8.4,
-    17.3
+    14.4,
+    14.4
    ],
-   "h": 12.9,
-   "role": "frontage h13"
+   "h": 5.9,
+   "role": "frontage h6"
   },
   {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 919,
-   "z": 282,
+   "x": 890.1,
+   "z": 272.4,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     8.4,
     17.3
    ],
    "h": 18.0,
-   "role": "fill h18"
+   "role": "frontage h18"
+  },
+  {
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
+   "zone": "uplink_fill",
+   "x": 922,
+   "z": 270,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    18.4,
+    20.2
+   ],
+   "h": 8.6,
+   "role": "fill h9"
   },
   {
    "piece": "Clarifier_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
    "zone": "uplink_fill",
-   "x": 921.4,
+   "x": 923.3,
    "z": 332.7,
    "y": 0,
    "rot": 0,
@@ -7360,26 +7270,26 @@
    "role": "frontage h24"
   },
   {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
    "zone": "uplink_fill",
-   "x": 923.8,
-   "z": 377.2,
+   "x": 922.5,
+   "z": 378.4,
    "y": 0,
    "rot": 0,
    "fp": [
-    20.0,
-    22.5
+    18.4,
+    20.2
    ],
-   "h": 12.7,
-   "role": "frontage h13"
+   "h": 8.6,
+   "role": "frontage h9"
   },
   {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 926,
-   "z": 350,
+   "x": 921,
+   "z": 358,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -7390,11 +7300,26 @@
    "role": "fill h6"
   },
   {
+   "piece": "Generator_B_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_B_05.fbx",
+   "zone": "uplink_fill",
+   "x": 885.3,
+   "z": 684.9,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    24.3,
+    7.6
+   ],
+   "h": 9.8,
+   "role": "frontage h10"
+  },
+  {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 885.7,
-   "z": 689.0,
+   "x": 971.8,
+   "z": 80.2,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -7405,11 +7330,41 @@
    "role": "frontage h18"
   },
   {
+   "piece": "Steel_refinery_08",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
+   "zone": "uplink_fill",
+   "x": 992.6,
+   "z": 87.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    31.3,
+    28.7
+   ],
+   "h": 14.0,
+   "role": "frontage h14"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 1018.7,
+   "z": 77.2,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
    "piece": "Generator_A_04",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
    "zone": "uplink_fill",
-   "x": 982.2,
-   "z": 85.0,
+   "x": 982.8,
+   "z": 205.1,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -7423,10 +7378,10 @@
    "piece": "Mega_factory_02",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_02.fbx",
    "zone": "uplink_fill",
-   "x": 1006.4,
-   "z": 84.3,
+   "x": 1011.0,
+   "z": 209.6,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     17.8,
     25.7
@@ -7435,86 +7390,11 @@
    "role": "frontage h58"
   },
   {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 979.0,
-   "z": 209.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Mega_factory_07",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
-   "zone": "uplink_fill",
-   "x": 1001.5,
-   "z": 202.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    32.9,
-    14.6
-   ],
-   "h": 16.6,
-   "role": "frontage h17"
-  },
-  {
-   "piece": "Warehouse_03",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
-   "zone": "uplink_fill",
-   "x": 976.6,
-   "z": 110.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    18.4,
-    20.2
-   ],
-   "h": 8.6,
-   "role": "frontage h9"
-  },
-  {
-   "piece": "Steel_refinery_08",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_08.fbx",
-   "zone": "uplink_fill",
-   "x": 982.1,
-   "z": 138.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    31.3,
-    28.7
-   ],
-   "h": 14.0,
-   "role": "frontage h14"
-  },
-  {
-   "piece": "Mega_pipes_05",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_pipes_05.fbx",
-   "zone": "uplink_fill",
-   "x": 977.8,
-   "z": 167.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    20.0,
-    22.5
-   ],
-   "h": 12.7,
-   "role": "frontage h13"
-  },
-  {
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 1024.3,
-   "z": 83.6,
+   "x": 970.7,
+   "z": 117.2,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -7525,79 +7405,124 @@
    "role": "frontage h18"
   },
   {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 1021.3,
-   "z": 107.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Clarifier_02",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Clarifier_02.fbx",
-   "zone": "uplink_fill",
-   "x": 1019.5,
-   "z": 125.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    18.1,
-    12.4
-   ],
-   "h": 23.4,
-   "role": "frontage h24"
-  },
-  {
-   "piece": "Generator_A_04",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Generator_A_04.fbx",
-   "zone": "uplink_fill",
-   "x": 1015.0,
-   "z": 147.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    26.5,
-    26.9
-   ],
-   "h": 19.5,
-   "role": "frontage h20"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 1021.3,
-   "z": 171.7,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
    "piece": "Mega_factory_07",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Mega_factory_07.fbx",
    "zone": "uplink_fill",
-   "x": 1021.2,
-   "z": 197.8,
+   "x": 983.0,
+   "z": 135.3,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     32.9,
     14.6
    ],
    "h": 16.6,
    "role": "frontage h17"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 970.7,
+   "z": 156.1,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
+  },
+  {
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
+   "zone": "uplink_fill",
+   "x": 975.7,
+   "z": 179.2,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    18.4,
+    20.2
+   ],
+   "h": 8.6,
+   "role": "frontage h9"
+  },
+  {
+   "piece": "Warehouse_06",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
+   "zone": "uplink_fill",
+   "x": 1021.3,
+   "z": 96.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    14.4,
+    14.4
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Warehouse_03",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_03.fbx",
+   "zone": "uplink_fill",
+   "x": 1019.3,
+   "z": 118.6,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    18.4,
+    20.2
+   ],
+   "h": 8.6,
+   "role": "frontage h9"
+  },
+  {
+   "piece": "Warehouse_05",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
+   "zone": "uplink_fill",
+   "x": 1021.5,
+   "z": 140.4,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    14.0,
+    11.5
+   ],
+   "h": 5.9,
+   "role": "frontage h6"
+  },
+  {
+   "piece": "Steel_refinery_07",
+   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Steel_refinery_07.fbx",
+   "zone": "uplink_fill",
+   "x": 1012.2,
+   "z": 162.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    27.5,
+    32.5
+   ],
+   "h": 31.8,
+   "role": "frontage h32"
+  },
+  {
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 1019.9,
+   "z": 185.4,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 12.9,
+   "role": "frontage h13"
   },
   {
    "piece": "Warehouse_05",
@@ -7618,8 +7543,8 @@
    "piece": "Evaporator_02",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
    "zone": "uplink_fill",
-   "x": 1000,
-   "z": 179,
+   "x": 978.4,
+   "z": 384.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -7627,43 +7552,13 @@
     17.3
    ],
    "h": 18.0,
-   "role": "fill h18"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 974.6,
-   "z": 381.3,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
-  },
-  {
-   "piece": "Warehouse_06",
-   "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_06.fbx",
-   "zone": "uplink_fill",
-   "x": 992.6,
-   "z": 381.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    14.4,
-    14.4
-   ],
-   "h": 5.9,
-   "role": "frontage h6"
+   "role": "frontage h18"
   },
   {
    "piece": "Warehouse_05",
    "path": "_IndustrialZone/Meshes/HERO_Buildings_Parts_2K/Warehouse_05.fbx",
    "zone": "uplink_fill",
-   "x": 1010.6,
+   "x": 997.0,
    "z": 381.5,
    "y": 0,
    "rot": 90,
@@ -7675,431 +7570,26 @@
    "role": "frontage h6"
   },
   {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 160.4,
+   "piece": "Evaporator_01",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
+   "zone": "uplink_fill",
+   "x": 1010.6,
+   "z": 379.9,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
-    8.5,
-    3.2
+    8.4,
+    17.3
    ],
-   "h": 3.4,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 230.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_01",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 249.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    13.6,
-    1.0
-   ],
-   "h": 9.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 197.5,
-   "z": 268.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
+   "h": 12.9,
+   "role": "frontage h13"
   },
   {
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
    "x": 182.5,
-   "z": 310.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_02",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 345.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    12.7,
-    1.0
-   ],
-   "h": 6.6,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 362.4,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 197.5,
-   "z": 406.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 197.5,
-   "z": 428.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 452.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    11.6,
-    6.3
-   ],
-   "h": 6.8,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 197.5,
-   "z": 493.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 197.5,
-   "z": 514.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 182.5,
-   "z": 536.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_01",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
-   "zone": "uplink_props",
-   "x": 267.5,
-   "z": 233.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    13.6,
-    1.0
-   ],
-   "h": 9.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 267.5,
-   "z": 258.6,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 267.5,
-   "z": 298.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_01",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 340.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    13.6,
-    1.0
-   ],
-   "h": 9.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 362.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 267.5,
-   "z": 382.4,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 404.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 267.5,
-   "z": 426.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 511.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 595.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 659.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 282.5,
-   "z": 697.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 352.5,
-   "z": 132.4,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 367.5,
-   "z": 158.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 367.5,
-   "z": 240.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 367.5,
-   "z": 439.8,
+   "z": 71.8,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8113,8 +7603,8 @@
    "piece": "Greeble_A_02",
    "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
    "zone": "uplink_props",
-   "x": 352.5,
-   "z": 457.7,
+   "x": 182.5,
+   "z": 251.0,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8128,8 +7618,263 @@
    "piece": "Vents_04",
    "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 352.5,
-   "z": 475.2,
+   "x": 182.5,
+   "z": 275.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrier_02",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
+   "zone": "uplink_props",
+   "x": 182.5,
+   "z": 312.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    12.7,
+    1.0
+   ],
+   "h": 6.6,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 182.5,
+   "z": 356.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.5,
+    3.2
+   ],
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_A_02",
+   "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
+   "zone": "uplink_props",
+   "x": 182.5,
+   "z": 378.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    11.4,
+    2.5
+   ],
+   "h": 7.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_02",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 197.5,
+   "z": 400.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    11.6,
+    6.3
+   ],
+   "h": 6.8,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 182.5,
+   "z": 416.9,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 182.5,
+   "z": 442.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.5,
+    3.2
+   ],
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 197.5,
+   "z": 499.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 182.5,
+   "z": 519.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 197.5,
+   "z": 538.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_02",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 267.5,
+   "z": 139.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    11.6,
+    6.3
+   ],
+   "h": 6.8,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 267.5,
+   "z": 314.4,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_A_02",
+   "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
+   "zone": "uplink_props",
+   "x": 267.5,
+   "z": 334.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    11.4,
+    2.5
+   ],
+   "h": 7.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 282.5,
+   "z": 376.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_A_02",
+   "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
+   "zone": "uplink_props",
+   "x": 267.5,
+   "z": 395.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    11.4,
+    2.5
+   ],
+   "h": 7.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 282.5,
+   "z": 417.4,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 267.5,
+   "z": 438.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 267.5,
+   "z": 458.1,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8143,8 +7888,8 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 367.5,
-   "z": 516.8,
+   "x": 282.5,
+   "z": 479.4,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8155,131 +7900,11 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrier_01",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
-   "zone": "uplink_props",
-   "x": 352.5,
-   "z": 557.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    13.6,
-    1.0
-   ],
-   "h": 9.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 367.5,
-   "z": 576.6,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 367.5,
-   "z": 644.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 367.5,
-   "z": 724.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 437.5,
-   "z": 156.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    8.5,
-    3.2
-   ],
-   "h": 3.4,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 452.5,
-   "z": 245.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 437.5,
-   "z": 362.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 452.5,
-   "z": 382.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 437.5,
-   "z": 402.7,
+   "x": 282.5,
+   "z": 504.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8293,8 +7918,8 @@
    "piece": "Barrels_B_02",
    "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
    "zone": "uplink_props",
-   "x": 437.5,
-   "z": 467.6,
+   "x": 367.5,
+   "z": 137.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8308,23 +7933,8 @@
    "piece": "Pipe_support_03",
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
-   "x": 437.5,
-   "z": 641.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 452.5,
-   "z": 705.7,
+   "x": 352.5,
+   "z": 161.2,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8338,8 +7948,8 @@
    "piece": "Barrels_B_02",
    "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
    "zone": "uplink_props",
-   "x": 522.5,
-   "z": 145.4,
+   "x": 367.5,
+   "z": 476.1,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8350,41 +7960,11 @@
    "role": "street prop"
   },
   {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 522.5,
-   "z": 232.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_02",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
-   "zone": "uplink_props",
-   "x": 522.5,
-   "z": 254.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    12.7,
-    1.0
-   ],
-   "h": 6.6,
-   "role": "street prop"
-  },
-  {
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 522.5,
-   "z": 365.5,
+   "x": 352.5,
+   "z": 495.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8395,26 +7975,71 @@
    "role": "street prop"
   },
   {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
    "zone": "uplink_props",
-   "x": 522.5,
-   "z": 407.3,
+   "x": 367.5,
+   "z": 565.4,
    "y": 0,
    "rot": 90,
    "fp": [
-    1.3,
-    3.1
+    8.5,
+    3.2
    ],
-   "h": 5.1,
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 352.5,
+   "z": 587.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 367.5,
+   "z": 656.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 367.5,
+   "z": 682.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
    "role": "street prop"
   },
   {
    "piece": "Pipe_support_03",
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
-   "x": 537.5,
-   "z": 465.2,
+   "x": 352.5,
+   "z": 704.0,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8428,8 +8053,8 @@
    "piece": "Barrier_01",
    "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
    "zone": "uplink_props",
-   "x": 537.5,
-   "z": 482.9,
+   "x": 352.5,
+   "z": 723.8,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8440,11 +8065,206 @@
    "role": "street prop"
   },
   {
+   "piece": "Barrier_02",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 147.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    12.7,
+    1.0
+   ],
+   "h": 6.6,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 452.5,
+   "z": 295.4,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 452.5,
+   "z": 317.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 338.8,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 363.8,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrier_01",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
+   "zone": "uplink_props",
+   "x": 452.5,
+   "z": 388.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    13.6,
+    1.0
+   ],
+   "h": 9.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 409.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 648.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 669.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrier_01",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 686.9,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    13.6,
+    1.0
+   ],
+   "h": 9.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrier_01",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
+   "zone": "uplink_props",
+   "x": 437.5,
+   "z": 706.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    13.6,
+    1.0
+   ],
+   "h": 9.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 522.5,
+   "z": 135.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 537.5,
+   "z": 156.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
    "piece": "Vents_04",
    "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 522.5,
-   "z": 681.8,
+   "x": 537.5,
+   "z": 221.5,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8459,7 +8279,7 @@
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
    "x": 522.5,
-   "z": 699.2,
+   "z": 244.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8470,26 +8290,71 @@
    "role": "street prop"
   },
   {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "piece": "Barrier_02",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
    "zone": "uplink_props",
-   "x": 622.5,
-   "z": 227.2,
+   "x": 522.5,
+   "z": 348.1,
    "y": 0,
    "rot": 90,
    "fp": [
-    1.3,
-    3.1
+    12.7,
+    1.0
    ],
-   "h": 5.1,
+   "h": 6.6,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 522.5,
+   "z": 368.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    10.5,
+    4.5
+   ],
+   "h": 4.0,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 522.5,
+   "z": 392.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 537.5,
+   "z": 476.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
    "role": "street prop"
   },
   {
    "piece": "Greeble_B_02",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
    "zone": "uplink_props",
-   "x": 607.5,
-   "z": 246.8,
+   "x": 522.5,
+   "z": 688.2,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8503,8 +8368,8 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 607.5,
-   "z": 270.4,
+   "x": 622.5,
+   "z": 131.2,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8512,134 +8377,14 @@
     2.4
    ],
    "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 607.5,
-   "z": 481.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 607.5,
-   "z": 504.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_02",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
-   "zone": "uplink_props",
-   "x": 622.5,
-   "z": 569.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    12.7,
-    1.0
-   ],
-   "h": 6.6,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 707.5,
-   "z": 219.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 692.5,
-   "z": 241.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 707.5,
-   "z": 261.5,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 792.5,
-   "z": 238.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 792.5,
-   "z": 277.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
    "role": "street prop"
   },
   {
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 792.5,
-   "z": 651.7,
+   "x": 622.5,
+   "z": 250.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8650,18 +8395,93 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 792.5,
-   "z": 669.5,
+   "x": 622.5,
+   "z": 269.4,
    "y": 0,
    "rot": 90,
    "fp": [
-    8.5,
-    3.2
+    2.1,
+    0.7
    ],
-   "h": 3.4,
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 607.5,
+   "z": 431.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 622.5,
+   "z": 473.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 622.5,
+   "z": 573.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 692.5,
+   "z": 236.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 707.5,
+   "z": 257.5,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
    "role": "street prop"
   },
   {
@@ -8669,7 +8489,7 @@
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
    "x": 777.5,
-   "z": 707.3,
+   "z": 222.1,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8680,41 +8500,206 @@
    "role": "street prop"
   },
   {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
-   "x": 862.5,
-   "z": 217.3,
+   "x": 792.5,
+   "z": 279.9,
    "y": 0,
    "rot": 90,
    "fp": [
-    11.6,
-    6.3
+    1.3,
+    3.1
    ],
-   "h": 6.8,
+   "h": 5.1,
    "role": "street prop"
   },
   {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
    "zone": "uplink_props",
-   "x": 877.5,
-   "z": 234.7,
+   "x": 792.5,
+   "z": 672.4,
    "y": 0,
    "rot": 90,
    "fp": [
-    11.6,
-    6.3
+    10.5,
+    4.5
    ],
-   "h": 6.8,
+   "h": 4.0,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 792.5,
+   "z": 690.9,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    8.5,
+    3.2
+   ],
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 792.5,
+   "z": 710.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 862.5,
+   "z": 280.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 877.5,
+   "z": 660.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 877.5,
+   "z": 681.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 862.5,
+   "z": 702.7,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    10.5,
+    4.5
+   ],
+   "h": 4.0,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 877.5,
+   "z": 722.9,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 962.5,
+   "z": 72.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 947.5,
+   "z": 88.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 947.5,
+   "z": 109.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 962.5,
+   "z": 183.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
    "role": "street prop"
   },
   {
    "piece": "Barrier_01",
    "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
    "zone": "uplink_props",
-   "x": 862.5,
-   "z": 653.3,
+   "x": 947.5,
+   "z": 388.1,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8725,11 +8710,101 @@
    "role": "street prop"
   },
   {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 1032.5,
+   "z": 66.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_02",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 1047.5,
+   "z": 108.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    11.6,
+    6.3
+   ],
+   "h": 6.8,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 1032.5,
+   "z": 149.6,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 1047.5,
+   "z": 168.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 1047.5,
+   "z": 187.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 1032.5,
+   "z": 206.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
    "piece": "Barrier_01",
    "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
    "zone": "uplink_props",
-   "x": 877.5,
-   "z": 712.4,
+   "x": 1047.5,
+   "z": 385.9,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8740,56 +8815,11 @@
    "role": "street prop"
   },
   {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 962.5,
-   "z": 92.0,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 947.5,
-   "z": 116.6,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 962.5,
-   "z": 135.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 947.5,
-   "z": 201.5,
+   "x": 1047.5,
+   "z": 434.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8800,26 +8830,11 @@
    "role": "street prop"
   },
   {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 947.5,
-   "z": 218.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
    "piece": "Pipe_support_03",
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
    "x": 1047.5,
-   "z": 72.5,
+   "z": 555.0,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8830,71 +8845,11 @@
    "role": "street prop"
   },
   {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 1047.5,
-   "z": 94.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_02",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
-   "zone": "uplink_props",
-   "x": 1047.5,
-   "z": 114.3,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    12.7,
-    1.0
-   ],
-   "h": 6.6,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 1047.5,
-   "z": 137.7,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 1032.5,
-   "z": 160.1,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
    "piece": "Pipe_support_03",
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
    "x": 1047.5,
-   "z": 178.3,
+   "z": 571.5,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -8908,55 +8863,10 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 1047.5,
-   "z": 202.7,
+   "x": 204.8,
+   "z": 237.5,
    "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrier_02",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
-   "zone": "uplink_props",
-   "x": 1032.5,
-   "z": 388.6,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    12.7,
-    1.0
-   ],
-   "h": 6.6,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 1047.5,
-   "z": 409.2,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 1047.5,
-   "z": 470.5,
-   "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     2.4,
     2.4
@@ -8968,7 +8878,82 @@
    "piece": "Vents_04",
    "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 161.8,
+   "x": 252.7,
+   "z": 222.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 306.6,
+   "z": 237.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 351.0,
+   "z": 222.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 415.0,
+   "z": 237.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 440.9,
+   "z": 237.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 464.7,
    "z": 237.5,
    "y": 0,
    "rot": 0,
@@ -8983,7 +8968,7 @@
    "piece": "Pipe_support_03",
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
-   "x": 181.0,
+   "x": 593.5,
    "z": 222.5,
    "y": 0,
    "rot": 0,
@@ -8995,115 +8980,10 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 226.9,
-   "z": 222.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.5,
-    3.2
-   ],
-   "h": 3.4,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 247.3,
-   "z": 222.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.6,
-    6.3
-   ],
-   "h": 6.8,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 266.3,
-   "z": 222.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 283.9,
-   "z": 237.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.5,
-    3.2
-   ],
-   "h": 3.4,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 384.9,
-   "z": 237.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 559.5,
-   "z": 237.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 583.8,
-   "z": 222.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
    "piece": "Vents_04",
    "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 600.7,
+   "x": 657.3,
    "z": 222.5,
    "y": 0,
    "rot": 0,
@@ -9115,55 +8995,10 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrier_02",
-   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
-   "zone": "uplink_props",
-   "x": 620.9,
-   "z": 237.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    12.7,
-    1.0
-   ],
-   "h": 6.6,
-   "role": "street prop"
-  },
-  {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
-   "zone": "uplink_props",
-   "x": 641.9,
-   "z": 222.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.1,
-    0.7
-   ],
-   "h": 2.1,
-   "role": "street prop"
-  },
-  {
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 713.3,
-   "z": 222.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 737.0,
+   "x": 722.9,
    "z": 237.5,
    "y": 0,
    "rot": 0,
@@ -9178,7 +9013,7 @@
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 758.5,
+   "x": 740.3,
    "z": 237.5,
    "y": 0,
    "rot": 0,
@@ -9190,40 +9025,55 @@
    "role": "street prop"
   },
   {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 782.4,
+   "x": 786.5,
    "z": 222.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    11.6,
-    6.3
+    3.7,
+    2.5
    ],
-   "h": 6.8,
+   "h": 4.7,
    "role": "street prop"
   },
   {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 863.6,
+   "x": 829.1,
+   "z": 222.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 866.1,
    "z": 237.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    11.6,
-    6.3
+    10.5,
+    4.5
    ],
-   "h": 6.8,
+   "h": 4.0,
    "role": "street prop"
   },
   {
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 881.1,
+   "x": 887.5,
    "z": 222.5,
    "y": 0,
    "rot": 0,
@@ -9235,29 +9085,164 @@
    "role": "street prop"
   },
   {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 901.3,
-   "z": 237.5,
+   "x": 927.4,
+   "z": 222.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    2.1,
-    0.7
+    2.4,
+    2.4
    ],
-   "h": 2.1,
+   "h": 8.1,
    "role": "street prop"
   },
   {
-   "piece": "Electric_utility_02",
-   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 200.4,
+   "x": 158.4,
+   "z": 322.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 202.8,
    "z": 307.5,
    "y": 0,
    "rot": 0,
    "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 440.2,
+   "z": 322.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 458.3,
+   "z": 307.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 482.7,
+   "z": 307.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 917.2,
+   "z": 307.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_02",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 181.3,
+   "z": 392.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    11.6,
+    6.3
+   ],
+   "h": 6.8,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_02",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 282.1,
+   "z": 407.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    11.6,
+    6.3
+   ],
+   "h": 6.8,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 458.1,
+   "z": 407.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 475.8,
+   "z": 392.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
     2.1,
     0.7
    ],
@@ -9268,8 +9253,8 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 256.0,
-   "z": 322.5,
+   "x": 493.5,
+   "z": 407.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9283,8 +9268,8 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 278.8,
-   "z": 322.5,
+   "x": 517.9,
+   "z": 392.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9292,14 +9277,104 @@
     2.4
    ],
    "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 1038.7,
+   "z": 392.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 181.9,
+   "z": 492.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.5,
+    3.2
+   ],
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 200.7,
+   "z": 492.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 223.5,
+   "z": 492.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_02",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 269.6,
+   "z": 477.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    11.6,
+    6.3
+   ],
+   "h": 6.8,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 311.2,
+   "z": 477.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
    "role": "street prop"
   },
   {
    "piece": "Greeble_A_02",
    "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
    "zone": "uplink_props",
-   "x": 446.4,
-   "z": 322.5,
+   "x": 354.2,
+   "z": 477.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9310,26 +9385,11 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 488.7,
-   "z": 307.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 526.2,
-   "z": 322.5,
+   "x": 374.5,
+   "z": 492.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9337,118 +9397,13 @@
     2.4
    ],
    "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 928.2,
-   "z": 322.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 182.0,
-   "z": 392.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 278.1,
-   "z": 407.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 443.6,
-   "z": 392.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 463.1,
-   "z": 407.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 922.5,
-   "z": 392.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 1048.7,
-   "z": 392.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
    "role": "street prop"
   },
   {
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 158.7,
+   "x": 556.7,
    "z": 477.5,
    "y": 0,
    "rot": 0,
@@ -9460,70 +9415,10 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 179.0,
-   "z": 492.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    8.5,
-    3.2
-   ],
-   "h": 3.4,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 195.1,
-   "z": 477.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    1.3,
-    3.1
-   ],
-   "h": 5.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 213.3,
-   "z": 492.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 231.5,
-   "z": 492.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
    "piece": "Barrier_02",
    "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
    "zone": "uplink_props",
-   "x": 279.2,
+   "x": 605.5,
    "z": 477.5,
    "y": 0,
    "rot": 0,
@@ -9538,8 +9433,53 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 383.9,
+   "x": 644.1,
    "z": 477.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 661.0,
+   "z": 477.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 351.6,
+   "z": 562.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 371.1,
+   "z": 577.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9553,8 +9493,8 @@
    "piece": "Pipe_support_03",
    "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
    "zone": "uplink_props",
-   "x": 554.8,
-   "z": 492.5,
+   "x": 605.0,
+   "z": 562.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9568,8 +9508,8 @@
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 598.4,
-   "z": 492.5,
+   "x": 1053.9,
+   "z": 577.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9580,11 +9520,101 @@
    "role": "street prop"
   },
   {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 281.5,
+   "z": 647.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 452.4,
+   "z": 662.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 496.0,
+   "z": 662.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 729.2,
+   "z": 647.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.5,
+    3.2
+   ],
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_A_02",
+   "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
+   "zone": "uplink_props",
+   "x": 745.4,
+   "z": 662.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    11.4,
+    2.5
+   ],
+   "h": 7.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrier_02",
+   "path": "_IndustrialZone/Meshes/Barrier/Barrier_02.fbx",
+   "zone": "uplink_props",
+   "x": 767.9,
+   "z": 647.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    12.7,
+    1.0
+   ],
+   "h": 6.6,
+   "role": "street prop"
+  },
+  {
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 326.8,
-   "z": 562.5,
+   "x": 790.1,
+   "z": 662.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9598,8 +9628,8 @@
    "piece": "Vents_04",
    "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 394.6,
-   "z": 562.5,
+   "x": 836.5,
+   "z": 662.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9613,7 +9643,7 @@
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 330.0,
+   "x": 882.7,
    "z": 647.5,
    "y": 0,
    "rot": 0,
@@ -9625,71 +9655,26 @@
    "role": "street prop"
   },
   {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "piece": "Greeble_A_02",
+   "path": "_IndustrialZone/Meshes/Greeble_A/Greeble_A_02.fbx",
    "zone": "uplink_props",
-   "x": 446.2,
-   "z": 647.5,
+   "x": 171.2,
+   "z": 135.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    2.4,
-    2.4
+    11.4,
+    2.5
    ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 489.9,
-   "z": 662.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 741.7,
-   "z": 662.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.6,
-    6.3
-   ],
-   "h": 6.8,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 880.3,
-   "z": 647.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
+   "h": 7.4,
    "role": "street prop"
   },
   {
    "piece": "Electric_utility_02",
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
-   "x": 169.2,
-   "z": 154.5,
+   "x": 219.1,
+   "z": 135.5,
    "y": 0,
    "rot": 0,
    "fp": [
@@ -9700,18 +9685,48 @@
    "role": "street prop"
   },
   {
-   "piece": "Barrels_B_02",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
    "zone": "uplink_props",
-   "x": 236.7,
+   "x": 239.0,
    "z": 135.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    8.5,
-    3.2
+    10.5,
+    4.5
    ],
-   "h": 3.4,
+   "h": 4.0,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 240.5,
+   "z": 157.2,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 259.5,
+   "z": 192.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
    "role": "street prop"
   },
   {
@@ -9719,7 +9734,7 @@
    "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
    "zone": "uplink_props",
    "x": 259.5,
-   "z": 155.9,
+   "z": 232.9,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -9734,7 +9749,7 @@
    "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
    "zone": "uplink_props",
    "x": 240.5,
-   "z": 195.8,
+   "z": 255.4,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -9745,63 +9760,33 @@
    "role": "street prop"
   },
   {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 259.5,
-   "z": 237.9,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    2.4,
-    2.4
-   ],
-   "h": 8.1,
-   "role": "street prop"
-  },
-  {
-   "piece": "Pipe_support_03",
-   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
-   "zone": "uplink_props",
-   "x": 262.4,
+   "x": 261.2,
    "z": 289.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    1.3,
-    3.1
+    3.7,
+    2.5
    ],
-   "h": 5.1,
+   "h": 4.7,
    "role": "street prop"
   },
   {
-   "piece": "Barrels_B_01",
-   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
    "zone": "uplink_props",
-   "x": 455.2,
-   "z": 299.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    10.5,
-    4.5
-   ],
-   "h": 4.0,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_01",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
-   "zone": "uplink_props",
-   "x": 479.0,
+   "x": 480.1,
    "z": 280.5,
    "y": 0,
    "rot": 0,
    "fp": [
-    2.4,
-    2.4
+    3.7,
+    2.5
    ],
-   "h": 8.1,
+   "h": 4.7,
    "role": "street prop"
   },
   {
@@ -9809,7 +9794,7 @@
    "path": "_IndustrialZone/Meshes/Barrier/Barrier_01.fbx",
    "zone": "uplink_props",
    "x": 480.5,
-   "z": 326.4,
+   "z": 322.3,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -9820,73 +9805,13 @@
    "role": "street prop"
   },
   {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 480.5,
-   "z": 348.8,
-   "y": 0,
-   "rot": 90,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 498.4,
-   "z": 345.5,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Vents_04",
-   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
-   "zone": "uplink_props",
-   "x": 486.5,
-   "z": 369.4,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    3.7,
-    2.5
-   ],
-   "h": 4.7,
-   "role": "street prop"
-  },
-  {
-   "piece": "Greeble_B_02",
-   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_02.fbx",
-   "zone": "uplink_props",
-   "x": 467.8,
-   "z": 383.4,
-   "y": 0,
-   "rot": 0,
-   "fp": [
-    11.6,
-    6.3
-   ],
-   "h": 6.8,
-   "role": "street prop"
-  },
-  {
    "piece": "Greeble_B_01",
    "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
    "zone": "uplink_props",
-   "x": 435.6,
-   "z": 407.5,
+   "x": 480.5,
+   "z": 338.6,
    "y": 0,
-   "rot": 0,
+   "rot": 90,
    "fp": [
     2.4,
     2.4
@@ -9898,8 +9823,83 @@
    "piece": "Barrels_B_02",
    "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
    "zone": "uplink_props",
-   "x": 734.7,
-   "z": 713.5,
+   "x": 497.5,
+   "z": 364.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.5,
+    3.2
+   ],
+   "h": 3.4,
+   "role": "street prop"
+  },
+  {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 516.6,
+   "z": 345.5,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Greeble_B_01",
+   "path": "_IndustrialZone/Meshes/Greeble_B/Greeble_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 489.6,
+   "z": 367.2,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    2.4,
+    2.4
+   ],
+   "h": 8.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 471.1,
+   "z": 380.9,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    10.5,
+    4.5
+   ],
+   "h": 4.0,
+   "role": "street prop"
+  },
+  {
+   "piece": "Pipe_support_03",
+   "path": "_IndustrialZone/Meshes/Pipe_support/Pipe_support_03.fbx",
+   "zone": "uplink_props",
+   "x": 445.2,
+   "z": 376.6,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    1.3,
+    3.1
+   ],
+   "h": 5.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_02",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_02.fbx",
+   "zone": "uplink_props",
+   "x": 733.1,
+   "z": 717.5,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -9910,13 +9910,73 @@
    "role": "street prop"
   },
   {
+   "piece": "Vents_04",
+   "path": "_IndustrialZone/Meshes/Vents/Vents_04.fbx",
+   "zone": "uplink_props",
+   "x": 739.6,
+   "z": 701.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    3.7,
+    2.5
+   ],
+   "h": 4.7,
+   "role": "street prop"
+  },
+  {
+   "piece": "Barrels_B_01",
+   "path": "_IndustrialZone/Meshes/Barrels_B/Barrels_B_01.fbx",
+   "zone": "uplink_props",
+   "x": 746.9,
+   "z": 683.1,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    10.5,
+    4.5
+   ],
+   "h": 4.0,
+   "role": "street prop"
+  },
+  {
+   "piece": "Electric_utility_02",
+   "path": "_IndustrialZone/Meshes/Electric_utility/Electric_utility_02.fbx",
+   "zone": "uplink_props",
+   "x": 754.9,
+   "z": 663.3,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    2.1,
+    0.7
+   ],
+   "h": 2.1,
+   "role": "street prop"
+  },
+  {
+   "piece": "Evaporator_02",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_02.fbx",
+   "zone": "uplink_fill",
+   "x": 446.0,
+   "z": 267.4,
+   "y": 0,
+   "rot": 0,
+   "fp": [
+    8.4,
+    17.3
+   ],
+   "h": 18.0,
+   "role": "street wall h18 (bare stretch)"
+  },
+  {
    "piece": "Antenna_",
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
    "zone": "uplink_fill",
-   "x": 446.0,
-   "z": 271.2,
+   "x": 508.8,
+   "z": 320.0,
    "y": 0,
-   "rot": 90,
+   "rot": 0,
    "fp": [
     0,
     0
@@ -9928,7 +9988,7 @@
    "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Evaporator_01.fbx",
    "zone": "uplink_fill",
    "x": 512.6,
-   "z": 310.0,
+   "z": 330.0,
    "y": 0,
    "rot": 90,
    "fp": [
@@ -9937,6 +9997,20 @@
    ],
    "h": 12.9,
    "role": "street wall h13 (bare stretch)"
+  },
+  {
+   "piece": "Antenna_",
+   "path": "_IndustrialZone/Meshes/HERO_Ground_Assts_2K/Antenna_.fbx",
+   "zone": "uplink_fill",
+   "x": 452.6,
+   "z": 355.0,
+   "y": 0,
+   "rot": 90,
+   "fp": [
+    0,
+    0
+   ],
+   "role": "street wall h50 (bare stretch)"
   },
   {
    "piece": "Mega_pipes_04",
