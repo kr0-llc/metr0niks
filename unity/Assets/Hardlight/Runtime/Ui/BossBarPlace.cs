@@ -14,6 +14,7 @@ namespace Hardlight.Runtime.Ui
         public const float LowFloor = 120f;                      // the lowest the bar goes (the footer line and the hint sit under it)
         public const float Step = 8f;                            // the band search step, px
         public const float ReturnMargin = 80f;                   // px the column must clear the top band by before the bar goes back up
+        public const float WeakW = 340f, WeakH = 72f, WeakGap = 36f;   // WEAK POINT! beside the open weak point (kr0 report d748db60)
         public const float CoreFrac = 0.77f, CoreAhead = 0.67f;  // the chest core: 0.77 of the boss's height, 0.67 radii ahead (BossView's Tripo core, measured)
         public const float CoreRadiusM = 2.6f;                   // the core window plus its vents, in metres, as the player aims at it
 
@@ -109,6 +110,24 @@ namespace Hardlight.Runtime.Ui
         public const float FadedAlpha = 0.35f;   // the bar over the boss: the core and the head read through it
         /// The bar's alpha: faded while the boss's head-to-core column is under it, else full.
         public static float AlphaFor(Rect bar, Rect column) => column.width > 0f && column.height > 0f && Overlap(bar, column) > 0f ? FadedAlpha : 1f;
+
+        /// WEAK POINT's centre: right of the core (left when that runs off the canvas), level with it, kept on the canvas and off the bar.
+        public static Vector2 WeakAt(Vector2 coreAt, float corePx, Rect bar, Vector2 canvas)
+        {
+            float off = corePx + WeakGap + WeakW * 0.5f, x = coreAt.x + off;
+            if (x + WeakW * 0.5f > canvas.x - 16f) x = coreAt.x - off;
+            x = Mathf.Clamp(x, WeakW * 0.5f + 16f, canvas.x - WeakW * 0.5f - 16f);
+            float y = Mathf.Clamp(coreAt.y, WeakH * 0.5f + 16f, canvas.y - WeakH * 0.5f - 16f);
+            var r = new Rect(x - WeakW * 0.5f, y - WeakH * 0.5f, WeakW, WeakH);
+            if (r.Overlaps(bar)) y = bar.center.y > canvas.y * 0.5f ? bar.yMin - WeakH * 0.5f - 8f : bar.yMax + WeakH * 0.5f + 8f;   // under a top bar, over a bottom one
+            return new Vector2(x, y);
+        }
+
+        /// WEAK POINT's centre when the core is off the canvas or behind the lens: beside the bar.
+        public static Vector2 WeakBesideBar(Rect bar, Vector2 canvas) =>
+            new Vector2(bar.center.x + 40f, bar.center.y > canvas.y * 0.5f ? bar.yMin - WeakH * 0.5f - 8f : bar.yMax + WeakH * 0.5f + 8f);
+
+        public static Rect WeakRect(Vector2 at) => new Rect(at.x - WeakW * 0.5f, at.y - WeakH * 0.5f, WeakW, WeakH);
 
         /// The boss's core and head in the world, from the sim's enemy (BossView gives the real core when it is built).
         public static void Points(Enemy e, out Vector3 core, out Vector3 head)

@@ -224,6 +224,50 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void TheWeakPointLabel_FollowsTheLensTheCameraSees()   // kr0 report d748db60
+        {
+            var b = MakeBoss(Boss()); var v = b.V5View; var cam = new GameObject("cam").AddComponent<Camera>();
+            try
+            {
+                cam.transform.position = b.transform.position + b.transform.forward * 30f + Vector3.up * 10f;
+                Assert.AreEqual(v.FrontLens, b.V5LensFacing(cam), "from in front: the chest lens");
+                cam.transform.position = b.transform.position - b.transform.forward * 30f + Vector3.up * 10f;
+                Assert.AreEqual(v.Skull, b.V5LensFacing(cam), "from behind: the back skull");
+            }
+            finally { Object.DestroyImmediate(cam.gameObject); }
+        }
+
+        [Test]
+        public void TheOpenWeakPoint_ShowsItsRings_AndAnswersEachHit()   // kr0 report d748db60: "the weakpoint juice isn't showing"
+        {
+            var e = Boss(); var b = MakeBoss(e); var fx = b.V5WeakFx; Assert.IsNotNull(fx); bool was = Hardlight.Runtime.Feel.FeelSettings.Reduced;
+            try
+            {
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = false;
+                Run(b, 5); Assert.IsFalse(fx.IrisShown, "shut: no ring");
+                e.Weak = HlRoster.CoreTime; Set(b, e); Run(b, 20);
+                Assert.AreEqual(1, fx.Opens, "the window opening is seen once"); Assert.IsTrue(fx.IrisShown, "the weak-point yellow ring is up");
+                float shut = b.V5View.Skull.lossyScale.x;
+                e.Hp -= 20f; Set(b, e); Run(b, 1);
+                Assert.AreEqual(1, fx.Hits, "a hit on the open weak point"); Assert.Greater(fx.Kick, 0f, "kicks the lens");
+                Assert.Greater(b.V5View.Skull.lossyScale.x, shut, "the lens swells on the hit");
+                Run(b, 20); Assert.AreEqual(0f, fx.Kick, 1e-4f, "and settles");
+                Hardlight.Runtime.Feel.FeelSettings.Reduced = true; e.Hp -= 20f; Set(b, e); Run(b, 1);
+                Assert.AreEqual(0f, fx.Kick, "reduced effects: no kick");
+                e.Weak = 0f; Set(b, e); Run(b, 40); Assert.IsFalse(fx.IrisShown, "the ring goes when the window shuts");
+            }
+            finally { Hardlight.Runtime.Feel.FeelSettings.Reduced = was; }
+        }
+
+        [Test]
+        public void TheWeakPointLabel_PopsIn()   // kr0 report d748db60: a small pop as the window opens
+        {
+            Assert.AreEqual(0.4f, HlHud.WeakPopScale(0f), 1e-4f);
+            Assert.Greater(HlHud.WeakPopScale(0.66f), 1.1f, "past full size");
+            Assert.AreEqual(1f, HlHud.WeakPopScale(1f), 1e-4f, "and settles");
+        }
+
+        [Test]
         public void TheClips_MoveTheBones()
         {
             var e = Boss(); e.Vz = 6f; var b = MakeBoss(e); var v = b.V5View;

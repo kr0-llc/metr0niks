@@ -55,10 +55,13 @@ namespace Hardlight.Runtime
         public const float TickH = 12f, TickY = BarH * 0.5f + 10f;   // a Bandwidth marker: a ▼ over the bar's top rim, its point 4 px above the rim
         public const float WordH = 24f;                              // the bar word's glyph height (24 px letter) centred in the bar
         public static readonly Color Hazard = PInk.Hex("ffc229");                   // WEAK POINT! (canon uplink-boss-banner-v1)
+        public const float WeakPopTime = 0.18f;
+        /// WEAK POINT!'s pop-in: from 0.4 up past 1 (about 1.25 at two thirds) and back to 1 as t runs 0 to 1.
+        public static float WeakPopScale(float t) { t = Mathf.Clamp01(t); return t < 0.66f ? Mathf.Lerp(0.4f, 1.25f, t / 0.66f) : Mathf.Lerp(1.25f, 1f, (t - 0.66f) / 0.34f); }
         public static readonly Color SubCyan = PInk.Hex("1aa8c8");                  // the strip's sub line: crew cyan, dark enough for cream paper
         Image bw;
         Hardlight.Runtime.Ui.WardenPips wardenPips;
-        RectTransform bossRoot; Image bossFill, bossTrack, bossResist; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
+        RectTransform bossRoot; Image bossFill, bossTrack, bossResist; Text bossWeak; float weakPop; readonly Image[] bossPip = new Image[3]; float bossShown = -1; int bossPhaseShown = -1;   // the boss bar (QA UX-2)
         RectTransform abilRoot, pingRoot; Image pingCard, abilCard, tabCard; Image abilFill, pingFill; Text abilName, pingWord, tabKey;
         // the cast list (UI S4): rows 0..2 the hand slots, 3 Trace (R), 4 the shoulder (Q); a hidden row leaves no gap
         public const int CastRows = 5;
@@ -198,6 +201,9 @@ namespace Hardlight.Runtime
         public bool TabLit => tabCard.color == PInk.Pink;
         public RectTransform AbilityCap => abilRoot;
         public Color BossFillColour => bossFill.color;
+        public string BossWeakText => bossWeak.gameObject.activeSelf ? bossWeak.text : null;
+        public Vector2 BossWeakAt => bossWeak.rectTransform.anchoredPosition;
+        public bool BossWeakShown => bossWeak.gameObject.activeSelf;
         public string BossLabel { get; private set; }
         Text bossLabelText; int bossKindShown = -1;   // the bar's name follows the boss's kind (WARDEN or JUGGERNAUT)
 
@@ -407,6 +413,11 @@ namespace Hardlight.Runtime
                 bossResist = Img(bossRoot, "Resist", null, PInk.Cyan, new Vector2(BossTrackX, BossTrackY - 19), new Vector2(BossTrackW, 8), new Vector2(0.5f, 0.5f));
                 { var rr = bossResist.rectTransform; rr.pivot = new Vector2(0f, 0.5f); rr.anchoredPosition = new Vector2(BossTrackX - BossTrackW * 0.5f, BossTrackY - 19); }   // drains from the right, so it is sized, not filled
                 bossResist.gameObject.SetActive(false);
+                // kr0 report d748db60 (2026-12-07, "it doesn't say weak point anymore"): WEAK POINT! is back beside the open weak point (Ui.BossBarPlace.WeakAt),
+                // on the combat root in canvas pixels from the bottom left; the rest of GDD-D261's cut stands
+                bossWeak = Label(combatRoot, "WEAK POINT!", shout, 54, Hazard, Vector2.zero, 4f);
+                { var w = bossWeak.rectTransform; w.anchorMin = w.anchorMax = Vector2.zero; w.pivot = new Vector2(0.5f, 0.5f); w.sizeDelta = new Vector2(Ui.BossBarPlace.WeakW, Ui.BossBarPlace.WeakH); }
+                bossWeak.gameObject.SetActive(false);
                 wardenPips = new Hardlight.Runtime.Ui.WardenPips(bossRoot, BossTrackX, BossTrackY, BossTrackW);   // GF-3: the Warden's four legs and two platforms
                 bossRoot.gameObject.SetActive(false);
             }
@@ -901,6 +912,8 @@ namespace Hardlight.Runtime
             }
             bossFade.alpha = Mathf.MoveTowards(bossFade.alpha, Ui.BossBarPlace.AlphaFor(bar, col), Time.unscaledDeltaTime * 4f);
             bossNameGroup.alpha = Mathf.Max(Ui.BossBarPlace.NameFloor, bossFade.alpha);
+            bool onCanvas = col.width > 0f && coreAt.x > 0f && coreAt.x < canvas.x && coreAt.y > 0f && coreAt.y < canvas.y;
+            bossWeak.rectTransform.anchoredPosition = onCanvas ? Ui.BossBarPlace.WeakAt(coreAt, corePx, bar, canvas) : Ui.BossBarPlace.WeakBesideBar(bar, canvas);
         }
 
         void TickBossBar(Raid r, bool show, Camera cam = null)
@@ -909,7 +922,7 @@ namespace Hardlight.Runtime
             foreach (var e in r.Enemies) if (e.Alive && e.Kind == EnemyKind.Boss) { boss = e; break; }
             bool on = boss != null && show && r.BossLanded;     // GDD-D116: the bar and its name come up at the landing, not while the boss falls
             if (bossRoot.gameObject.activeSelf != on) bossRoot.gameObject.SetActive(on);
-            if (!on) { bossShown = -1; bossPhaseShown = -1; wardenPips.Tick(null, 0f, false); return; }
+            if (!on) { bossShown = -1; bossPhaseShown = -1; bossWeak.gameObject.SetActive(false); wardenPips.Tick(null, 0f, false); return; }
             if ((int)boss.Boss != bossKindShown) { bossKindShown = (int)boss.Boss; bossLabelText.text = BossLabel = Ui.PlayerWords.BossName(boss.Boss); }
             PlaceBossBar(boss, cam, ExtractHud.OnTop(r) && r.State == RaidState.Playing);   // the beat under the bar: docked near the top (review S5)
             float share = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
@@ -922,6 +935,15 @@ namespace Hardlight.Runtime
             bool weak = boss.Weak > 0f;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
             float blink = weak ? (calm ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 18f)) : 0f;
+            // WEAK POINT! (kr0 report d748db60): pops in over WeakPopTime as the window opens, then pulses with the bar; reduced effects: no pop, no pulse
+            if (bossWeak.gameObject.activeSelf != weak) { bossWeak.gameObject.SetActive(weak); weakPop = 0f; }
+            if (weak)
+            {
+                weakPop = Mathf.Min(1f, weakPop + Time.unscaledDeltaTime / WeakPopTime);
+                float pop = calm ? 1f : WeakPopScale(weakPop);
+                bossWeak.color = Color.Lerp(Hazard, Color.white, calm ? 0f : 0.6f * blink);
+                bossWeak.rectTransform.localScale = Vector3.one * pop * (calm ? 1f : 1f + 0.08f * blink);
+            }
             bossFill.color = BossBanner.Fill(weak ? blink : 0f);
         }
 

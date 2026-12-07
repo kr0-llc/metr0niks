@@ -43,7 +43,9 @@ namespace Hardlight.Runtime
 
         // ---- the Juggernaut Robot V5 (GDD-D268): built on first show, drawn instead of the Tripo body (which stays built for the r12 toggle)
         JuggernautV5View v5; bool v5On, v5Tried; Material v5Mat;
-        JuggernautV5Shield v5Shield;
+        JuggernautV5Shield v5Shield; JuggernautV5WeakFx v5Fx;
+        /// The v5's open-weak-point effects (kr0 report d748db60).
+        public JuggernautV5WeakFx V5WeakFx => v5Fx;
         public JuggernautV5View V5View => v5;
         /// The v5's arm shield (kr0 report a418c332; null when the build has no Block clip: the chest stand-in shows instead).
         public JuggernautV5Shield V5Shield => v5Shield;
@@ -267,6 +269,7 @@ namespace Hardlight.Runtime
             var hot = new Material(PInk.Glow(GlowRed, RicochetGlow, PInk.Orange)); host.Track(hot);
             v5Shield = JuggernautV5Shield.Build(v5, host.RM(V5ShieldRed), host.RM(V5ShieldInset), host.RM(V5ShieldGraphite), host.RM(RosterLook.Hazard), host.RM(PInk.Ink0), host.RM(PInk.Slate), edge, hot);
             if (v5Shield != null) host.KeepDrawn(v5Shield.Root);
+            v5Fx = new JuggernautV5WeakFx(v5, host.Track);   // kr0 report d748db60: the open weak point's rings, hot core and hit flash on both lenses
             if (v5.Skin != null) host.KeepDrawn(v5.Skin.transform);   // review must-fix 1: one skin is the whole body; a lens inside its box must not blank the boss (AddParts keeps the lens out of the limbs)
             host.RenderersChanged();   // a body built after the first Render: the flash, lights-out and lens lists take it in
             reachRends = null;
@@ -321,9 +324,17 @@ namespace Hardlight.Runtime
         public int EnemyId => host != null ? host.Id : -1;
         public bool CoreWorld(out Vector3 p)
         {
-            var t = v5On ? v5.Skull : tripoOn ? jugCore : core;
+            var t = v5On ? V5LensFacing() : tripoOn ? jugCore : core;
             if (t != null && t.gameObject.activeInHierarchy) { p = t.position; return true; }
             p = default; return false;
+        }
+        /// The v5 lens the player's camera sees (kr0 report d748db60): the chest twin from in front of the boss, the back skull from behind.
+        public Transform V5LensFacing(Camera cam = null)
+        {
+            if (v5 == null) return null;
+            if (cam == null) cam = HlRunner.Instance != null && HlRunner.Instance.Cam != null ? HlRunner.Instance.Cam : Camera.main;
+            if (cam == null || v5.FrontLens == null) return v5.Skull;
+            return Vector3.Dot(cam.transform.position - transform.position, v5.Root.forward) > 0f ? v5.FrontLens : v5.Skull;
         }
         void OnEnable() { Live = this; }
         void OnDisable() { if (Live == this) Live = null; if (host != null) host.ExtraFlash = 0f; offAge = -1f; prevOff = 0f; prevU = -1f; raid = null; tickAcc = 0f; shownHot = shownCore = -1f; }
@@ -416,7 +427,7 @@ namespace Hardlight.Runtime
             if (tripoOn && !v5On) PlantDust(e);   // v5: no plant dust until the clips' plant frames are marked (a gap)
             Glows();
             bool slam = e.State == EState.Slam; float pulse = Mathf.Sin(t * 14f);
-            if (v5On) v5.Animate(e, LobFlying(e), dt, pose.Core, pose.CorePulse);
+            if (v5On) { v5.Animate(e, LobFlying(e), dt, pose.Core, pose.CorePulse); v5Fx?.Tick(e, dt, pose.Core, pose.CorePulse, HlRunner.Instance != null && HlRunner.Instance.FeelLayer != null ? HlRunner.Instance.FeelLayer.Bursts : null); }
             else if (tripoOn) ApplyPose(e);
             else PosePrim(e, pulse);
             if (tripoOn && host.TellPivot != null && host.TellPivot.gameObject.activeSelf) host.TellPivot.gameObject.SetActive(false);   // item 8: no walker tell ball through the chest
