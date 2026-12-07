@@ -185,9 +185,12 @@ namespace Hardlight.Runtime.Feel
             hud.Tick(dt, shown);
 
             // GDD-D270 (ported from SailOut): standing on a repair pod at full armour says it waits, once per pod until the mech steps off
-            int waiting = shown ? PodWatch.Waiting(raid, mech) : -1;
-            if (waiting >= 0 && waiting != waitSaid) runner.Hud.PodToast(PodWatch.WaitLine);
-            waitSaid = waiting;
+            if (shown)   // hidden frames (pause, hud off) keep the last pod so the line does not replay
+            {
+                int waiting = PodWatch.Waiting(raid, mech);
+                if (waiting >= 0 && waiting != waitSaid) runner.Hud.PodToast(PodWatch.WaitLine);
+                waitSaid = waiting;
+            }
         }
         int waitSaid = -1;
 
