@@ -51,6 +51,9 @@ namespace Hardlight.Runtime.Ui
         public const int Cards = Loadout.HandSize + 1;                // the hand's three slots and Trace (R)
         readonly Card[] cards = new Card[Cards]; readonly string[] cardShown = new string[Cards];
         Text controlsText; RectTransform legendCap; int controlsSlots = -1;
+        /// GDD-D272 (HUD layout A): the compass's centre from the bottom-right corner (centre x 1880 - 56, bottom 40 + 56), the legend cap's
+        /// bottom-left corner (x 40, bottom 180, over the controls card), and the VAULTS / RELAYS counters' bottom-right corner over the compass.
+        public static readonly Vector2 CompassAt = new Vector2(-40f - 56f, 40f + 56f), LegendCapAt = new Vector2(40f, 180f), CountAt = new Vector2(-40f, 180f);
         public const float HeaderW = 860f, HeaderH = 76f, MeterX = 400f, MeterW = 330f, MeterH = 26f, CardW = 280f, CardH = 104f, CardStep = 300f, CardY = 64f;
         /// The legend shows only after L (KeyMap Act.Legend); the cap says so.
         public bool LegendOpen { get; private set; }
@@ -174,16 +177,16 @@ namespace Hardlight.Runtime.Ui
                 cards[i] = new Card { Rt = bg.rectTransform, Bg = bg, Cap = cap, Key = key, Words = words, Inside = ins };
                 bg.gameObject.SetActive(false);
             }
-            // compass and legend on the right edge, under the combo readout
-            Box(flapTop, "compass disc", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(112, 112), Paper, NetsightArt.Disc());
-            var cmp = Box(flapTop, "compass", new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(540, -84), new Vector2(92, 92), Ink, NetsightArt.Compass());
+            // GDD-D272: the compass bottom right (where the radar hides on the map), clear of the Alert Level and OBJECTIVES column
+            Box(flapBottom, "compass disc", new Vector2(1, 0), new Vector2(0.5f, 0.5f), CompassAt, new Vector2(112, 112), Paper, NetsightArt.Disc());
+            var cmp = Box(flapBottom, "compass", new Vector2(1, 0), new Vector2(0.5f, 0.5f), CompassAt, new Vector2(92, 92), Ink, NetsightArt.Compass());
             compass = cmp.rectTransform;
             compassN = Words(compass, "N", shout, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 62), new Vector2(40, 36), TextAnchor.MiddleCenter, true).rectTransform;
             compassN.GetComponent<Text>().color = PInk.Pink;
-            BuildLegend(flapRight);
+            BuildLegend(flapBottom);
             vaults = new NetsightVaults(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D166: the vault boxes, camera lines and VAULTS n OF 4
             relays = new NetsightRelays(this, vaultLayer, flapRight, letter, shout, panel);   // GDD-D167: the relay masts, links to the terminal and RELAYS n OF N
-            legendCap = Box(flapRight, "legend cap", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -390), new Vector2(210, 56), paper, panel).rectTransform;
+            legendCap = Box(flapBottom, "legend cap", Vector2.zero, Vector2.zero, LegendCapAt, new Vector2(210, 56), paper, panel).rectTransform;   // GDD-D272: bottom left over the controls card
             Words(legendCap, PlayerWords.LegendCap, letter, 30, Ink, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, false);
             // the reticle, the cost chips and the denied text
             reticle = Box(markers, "reticle", Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92, 92), Color.white, NetsightArt.Reticle());
@@ -244,7 +247,7 @@ namespace Hardlight.Runtime.Ui
                 (NetsightArt.MechHolo(), CrewPink, "DECOY  ·  hologram"),
                 (Hardlight.Runtime.Feel.FlagView.DiamondSprite(), Hardlight.Runtime.Feel.FlagView.Colour(0), PlayerWords.Ping),
             };
-            legendCard = Box(host, "legend", new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -456), new Vector2(300, 100), Paper, panel).rectTransform;
+            legendCard = Box(host, "legend", Vector2.zero, Vector2.zero, LegendCapAt + new Vector2(0f, 56f + 10f), new Vector2(300, 100), Paper, panel).rectTransform;   // GDD-D272: grows up from over its cap
             Words(legendCard, "LEGEND", shout, 32, Ink, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(280, 40), TextAnchor.MiddleCenter, false);
             for (int i = 0; i < rows.Length; i++)
             {

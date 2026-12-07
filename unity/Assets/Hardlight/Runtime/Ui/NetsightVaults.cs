@@ -115,7 +115,7 @@ namespace Hardlight.Runtime.Ui
         public NetsightVaults(NetsightScreen screen, RectTransform host, RectTransform edge, Font letter, Font shout, Sprite panel)
         {
             this.screen = screen; this.host = host;
-            var card = HlUi.Img(edge, "vault count", panel, NetsightScreen.Paper, new Vector2(-40, -322), new Vector2(210, 56), new Vector2(1, 1));
+            var card = HlUi.Img(edge, "vault count", panel, NetsightScreen.Paper, NetsightScreen.CountAt, new Vector2(210, 56), new Vector2(1, 0));   // GDD-D272: bottom right over the compass, clear of the HUD column
             countCard = card.rectTransform;
             countText = HlUi.Label(countCard, "", 36, NetsightScreen.Ink, Vector2.zero, new Vector2(200, 50), TextAnchor.MiddleCenter, true);
             countText.horizontalOverflow = HorizontalWrapMode.Overflow;

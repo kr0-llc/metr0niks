@@ -12,7 +12,8 @@ namespace Hardlight.Runtime.Ui
     // the drop pulse; the old 8-pip CrackdownMeter view is gone (2026-11-30).
     public static class CrackdownStrip
     {
-        public const float W = 320f, Gap = 10f, Pad = 10f, LabelH = 38f, RowGap = 6f;   // canvas units; the plate sits Gap above the scrap count, right-aligned with it
+        public const float W = 400f, Gap = 10f,   // GDD-D272: 400 wide, the head of the top-right column (the OBJECTIVES box under it, the same width)
+            Pad = 10f, LabelH = 38f, RowGap = 6f;   // canvas units; the plate sits Gap above the scrap count, right-aligned with it
         public const float TickH = 26f, TickGap = 6f, BarH = 20f, Top = 30f;       // the pips are eight chunky blocks across the plate; Top is the plate's top from the canvas top
         /// <summary>The content's height (the Alert Level panel: number and timer row, striped bar, name strip); the plate adds Pad above and below.</summary>
         public const float H = AlertLevelPanel.TopH + AlertLevelPanel.Gap + AlertLevelPanel.BarH + AlertLevelPanel.Gap + AlertLevelPanel.NamesH;

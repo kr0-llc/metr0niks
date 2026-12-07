@@ -24,11 +24,12 @@ namespace Hardlight.Runtime.Feel
         public static readonly float PartnerL = Ui.PartnerCard.At.x - 14f, PartnerR = Ui.PartnerCard.At.x + Ui.PartnerCard.Size.x + 14f;
         public static readonly float PartnerH = -Ui.PartnerCard.At.y + Ui.PartnerCard.Size.y + ArrowRoom;
         // GDD-D253: the vitals and cast strip bottom left, the minimap radar bottom right: an arrow low on the screen beside them rises over them
-        public static readonly float BottomLeftW = HlHud.VitalsX + HlHud.VitalsW + 14f, BottomLeftH = HlHud.VitalsBottom + HlHud.VitalsH + ArrowRoom;
+        public static readonly float BottomLeftW = HlHud.VitalsX + HlHud.VitalsW + 14f, BottomLeftH = Mathf.Max(HlHud.VitalsBottom + HlHud.VitalsH, Ui.EffectChips.RectOf(Ui.EffectChips.Capacity - 1).yMax) + ArrowRoom;   // GDD-D272: the effect chips over the bars
         public static readonly float RadarW = Ui.MinimapRadar.Margin + Ui.MinimapRadar.Size + 14f, RadarH = Ui.MinimapRadar.Margin + Ui.MinimapRadar.Size + ArrowRoom;
-        // the scrap count top right (UI S4, HlHud.ScrapTop..): an arrow on the right edge inside its band drops under it, ArrowRoom clear
-        public static readonly float ScrapL = Mathf.Max(HlHud.ScrapW, Ui.CrackdownStrip.W) + 40f + 14f;              // px in from the right edge
-        public static readonly float ScrapTopY = Ui.CrackdownStrip.Top - ArrowRoom, ScrapFootY = HlHud.ScrapTop + HlHud.ScrapH + ArrowRoom;   // px down from the top (the Crackdown strip sits above the count, GDD-D137)
+        // the right column (GDD-D272: the Alert Level panel over the OBJECTIVES box): an arrow on the right edge inside its band drops under it,
+        // ArrowRoom clear (the names keep their Scrap prefix: the column was the scrap count's before HUD layout A)
+        public static readonly float ScrapL = Ui.CrackdownStrip.W + 40f + 14f;                                         // px in from the right edge
+        public static readonly float ScrapTopY = Ui.CrackdownStrip.Top - ArrowRoom, ScrapFootY = HlHud.RightColumnFoot + ArrowRoom;   // px down from the top
         public const float MechZoneTop = 0.5f, MechZoneHalf = 0.22f;   // the screen band the mech stands in: lower half, 22% of the width either side of the middle
         public const float LabelDrop = 72f;                      // px at 1080 p: a top arrow's label sits 52 px under it, 40 px tall
         public const float ArrowMargin = 190f;                   // px at 1080 p: inside the Loop HUD's own pod label on the screen edge
