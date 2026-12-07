@@ -20,7 +20,24 @@ namespace SailOut.Foundry
         // tuning, in one place
         const float MastLightHeight = 26f, MastLightRange = 45f, MastLightIntensity = 160f; const int MastMax = 24;
         const float ScreenWidth = 12f, PylonPost = 0.7f;
-        const float CullFill = 0.025f, CullProp = 0.05f;   // a fill part or prop stops drawing below this share of the screen's height
+        const float CullFill = 0.025f, CullProp = 0.05f, CullOther = 0.015f;
+        static readonly HashSet<string> NoCull = new HashSet<string> { "Mega_factory_assembly_02", "Steel_refinery_assembly" };   // the line hall's frame and the refinery hero stay   // a fill part or prop stops drawing below this share of the screen's height
+
+        // the Neon bundle's screens carry commercial adverts; State screens show the project's own State faces (ASSET-107 state-* pictures, on the same
+        // SailOut/NeonScreen shader, so the Uplink's Krew takeover still swaps them). The pack's frame stays.
+        static readonly string[] StateMats = { "ASSET-107-l-state-eye", "ASSET-107-u-state-faces", "ASSET-107-u-state-safety" };
+        static int StateFace(GameObject ad, int i)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/SailOut/Ads/Materials/" + StateMats[((i % StateMats.Length) + StateMats.Length) % StateMats.Length] + ".mat");
+            if (!mat) return 0; int n = 0;
+            foreach (var r in ad.GetComponentsInChildren<Renderer>())
+            {
+                var ms = r.sharedMaterials; bool dirty = false;
+                for (int k = 0; k < ms.Length; k++) if (ms[k] && ms[k].shader && ms[k].shader.name == "SailOut/NeonScreen" && !ms[k].name.EndsWith("_holo")) { ms[k] = mat; dirty = true; n++; }
+                if (dirty) r.sharedMaterials = ms;
+            }
+            return n;
+        }
 
         static string BuildUplink(LLayout lay, Transform parent)
         {
@@ -62,7 +79,7 @@ namespace SailOut.Foundry
                         if (!ad) continue;
                         var rs = ad.GetComponentsInChildren<Renderer>(); var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
                         ad.transform.localScale = Vector3.one * (ScreenWidth / Mathf.Max(bb.size.x, bb.size.z, 0.01f));
-                        faces++;
+                        StateFace(ad, pylons + k); faces++;
                     }
                 }
             notes.Add($"{pylons} screen pylons ({faces} faces)");
@@ -71,11 +88,11 @@ namespace SailOut.Foundry
             int culled = 0;
             foreach (var (p, go) in Placed)
             {
-                if (!go || (p.zone != "uplink_fill" && p.zone != "uplink_props")) continue;
+                if (!go || p.zone == "skyline" || NoCull.Contains(p.piece)) continue;   // round 2: every piece culls when small on screen, not just the fill
                 var rs = go.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
                 if (rs.Length == 0) continue;
                 if (!go.TryGetComponent<LODGroup>(out var g)) g = go.AddComponent<LODGroup>();   // not ??: Unity objects fake null
-                g.SetLODs(new[] { new LOD(p.zone == "uplink_props" ? CullProp : CullFill, rs) });
+                g.SetLODs(new[] { new LOD(p.zone == "uplink_props" ? CullProp : p.zone == "uplink_fill" ? CullFill : CullOther, rs) });
                 g.RecalculateBounds();
                 culled++;
             }
