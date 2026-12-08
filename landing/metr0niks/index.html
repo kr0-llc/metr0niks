@@ -110,6 +110,18 @@ h1.tg{animation:tgl .5s steps(1) 1}
 .in2.gl2>*:not(.cta):not(.alt){animation:glin3 .9s steps(1) 1}
 .in2.gl2 h2,.in2.gl2 .sub{animation:none}
 @media(prefers-reduced-motion:reduce){.in2>*{opacity:1!important}.in2.gl2>*{animation:none!important}}
+/* web build paused: shown only to visitors redirected from the old browser link (?from=web) */
+.wb{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:16px;background:#0d0d10cc;backdrop-filter:blur(4px)}
+.wb.on{display:flex}
+.wb .box{position:relative;max-width:440px;width:100%;background:var(--ink2);border:3px solid var(--pink);box-shadow:6px 6px 0 #000;padding:26px 24px 24px;text-align:left}
+.wb h2{font:400 clamp(28px,6vw,36px)/1.05 var(--disp);letter-spacing:.05em;color:var(--paper);margin:0 0 12px;text-shadow:3px 3px 0 #000}
+.wb p{margin:0 0 20px;color:#e0dcd2;font-size:17px}
+.wb .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.wb .btn{font-size:20px;padding:11px 18px 8px}
+.wb .x{position:absolute;top:8px;right:10px;width:36px;height:36px;border:0;background:none;color:var(--paper);font:400 26px/1 var(--disp);cursor:pointer}
+.wb .x:hover,.wb .x:focus-visible{color:var(--pink);outline:0}
+.wb .later{background:none;border:0;color:var(--dim);font:inherit;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.wb .later:hover,.wb .later:focus-visible{color:var(--paper);outline:0}
 </style><noscript><style>.in2>*{opacity:1!important}.down{opacity:.85}</style></noscript></head><body>
 <main class="hero" data-m0land>
   <div class="scene"></div><div class="neon a"></div><div class="neon b"></div><div class="neon c"></div><div class="fog"></div><canvas id="fx"></canvas><div class="flash"></div><div class="shade"></div>
@@ -133,6 +145,18 @@ h1.tg{animation:tgl .5s steps(1) 1}
   <a class="pill side" href="/metr0niks/about/">Read me <i>→</i></a>
   <div class="by2">From the mind of <a class="dc" href="https://discord.com/users/448952446040145931">kr<span class="z0 sm" aria-hidden="true"></span></a></div>
 </section>
+<div class="wb" id="wb" role="dialog" aria-modal="true" aria-labelledby="wbt" hidden>
+  <div class="box">
+    <button class="x" type="button" data-close aria-label="Close">&times;</button>
+    <h2 id="wbt">The browser version is taking a break</h2>
+    <p>Sorry! The web build of Metr<span class="z0 sm" aria-hidden="true"></span>niks is not available right now. The desktop version is still here: grab it on itch.io and jump in.</p>
+    <div class="row"><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a><button class="later" type="button" data-close>Maybe later</button></div>
+  </div>
+</div>
+<script>(function(){try{var q=new URLSearchParams(location.search);if(q.get('from')!=='web')return;var m=document.getElementById('wb');if(!m)return;var back=document.activeElement;m.hidden=false;m.classList.add('on');q.delete('from');var u=location.pathname+(q.toString()?'?'+q:'')+location.hash;history.replaceState(null,'',u);var first=m.querySelector('.btn');if(first)first.focus();
+function close(){m.classList.remove('on');m.hidden=true;document.removeEventListener('keydown',key);if(back&&back.focus)back.focus()}
+function key(e){if(e.key==='Escape')close()}
+document.addEventListener('keydown',key);m.addEventListener('click',function(e){if(e.target===m||e.target.closest('[data-close]'))close()})}catch(e){}})();</script>
 <script>
 (function(){
   var c=document.getElementById('fx'),x=c.getContext('2d'),W,H,drops=[],sparks=[];

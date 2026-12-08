@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "site": "metr0niks",
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*"],
+    "redirects": [
+      {
+        "source": "**",
+        "destination": "https://play.kr0.space/metr0niks/?from=web",
+        "type": 302
+      }
+    ]
+  }
+}

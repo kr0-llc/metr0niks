@@ -19,7 +19,7 @@ kr0, 2026-11-23: "let's push to web.app only instead of local. turn down the loc
 
 ## Web release (by hand, kr0's go only)
 
-**Taken down (kr0 2026-12-08): the game is not shared on the web.** Hosting for `metr0niks.web.app` is disabled and the landing site has no browser link. Firestore (feedback intake) stays on. A deploy re-enables hosting: run one only when kr0 asks to bring the web build back.
+**Taken down (kr0 2026-12-08): the game is not shared on the web.** `metr0niks.web.app` now serves only a redirect to the landing page (`webapp/paused/`), which shows a short "taking a break" modal pointing to itch.io; the landing site has no browser link. Firestore (feedback intake) stays on. A deploy re-enables hosting: run one only when kr0 asks to bring the web build back.
 
 The hosted game at https://metr0niks.web.app has its own release, separate from itch and the auto deploy (kr0 2026-12-01), and never runs from a timer or a systemd unit. Web is low priority: release it only when kr0 asks.
 
