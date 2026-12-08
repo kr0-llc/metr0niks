@@ -56,7 +56,8 @@ def patch(text, size, revert, compress=None, quality=None, disable_mips=False):
     out = text
     if disable_mips and not revert:
         out = re.sub(r'(    enableMipMap: )\d+', r'\g<1>0', out, 1)
-    m = re.search(r'(  - serializedVersion: 4\n    buildTarget: WebGL\n)(.*?)(?=\n  [a-zA-Z]|\n  - serializedVersion)', out, re.S)
+    # new metas open each entry with "- serializedVersion: N", older ones (the droid kit's .tga) with "- buildTarget:" directly
+    m = re.search(r'(  - (?:serializedVersion: \d+\n    )?buildTarget: WebGL\n)(.*?)(?=\n  [a-zA-Z]|\n  - )', out, re.S)
     if not m:
         if revert:
             return out
