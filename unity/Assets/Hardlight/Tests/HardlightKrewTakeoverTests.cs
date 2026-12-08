@@ -23,7 +23,7 @@ namespace Hardlight.Tests
         static District district;
         static District D => district ??= new District(4, new List<HlEvent>());
 
-        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; KrewTakeover.ClearMix(); }
+        [SetUp] public void Up() { LookProfile.SetAll(true); UndercityLandmark.On = true; KrewTakeover.ClearMix(); if (!NeonAdKit.Whole(NeonAdKit.TryLoad())) NeonAdKit.MarkLoggedForTests(); }   // no baked kit on a runner: the one missing-kit error is not this class's subject
         [TearDown] public void Down() { LookProfile.SetAll(true); UndercityLandmark.On = true; KrewTakeover.ClearMix(); }
 
         static KrewTakeover.Frame Fr(float now = 0f) { var f = new KrewTakeover.Frame { Now = now, UpX = 0f, UpZ = 0f }; return f; }

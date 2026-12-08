@@ -81,7 +81,7 @@ namespace Hardlight.Lab
             const string M = "Movement", W = "Weapons", E = "Enemies";
             T(l, M, "MechSpeed", 2f, 20f); T(l, M, "MechAccelTime", 0.05f, 2f); T(l, M, "Gravity", 5f, 80f);
             T(l, M, "LegTurn", 1f, 15f); T(l, M, "TorsoTurn", 1f, 20f);
-            T(l, M, "DashSpeed", 5f, 60f); T(l, M, "DashTime", 0.1f, 1.5f); T(l, M, "DashHeat", 0f, 50f);
+            T(l, M, "DashSpeed", 5f, 60f); T(l, M, "DashTime", 0.1f, 1.5f); T(l, M, "DashHeat", 0f, 50f); T(l, M, "RunTop", 6f, 30f); T(l, M, "RunFloor", 2f, 20f); T(l, M, "RunHeat", 0f, 30f);   // GDD-D283: the held-Shift run
             T(l, M, "JetVy", 5f, 60f); T(l, M, "JetTime", 0.1f, 2f); T(l, M, "JetGravity", 0f, 40f);
             T(l, M, "MechScale", 0.4f, 1f);
             T(l, M, "JetCooldown", 0f, 4f); T(l, M, "JetHeat", 0f, 50f); T(l, M, "JetPush", 0f, 30f);

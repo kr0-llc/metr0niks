@@ -14,6 +14,7 @@ namespace Hardlight.Tests
     // Needs the baked kit (see HardlightNeonAdKitTests): a thread without packs Ignores, a thread with them and no kit fails with the one message.
     public class HardlightNeonAdFramesTests
     {
+        [SetUp] public void NoKitError() { if (!NeonAdKit.Whole(NeonAdKit.TryLoad())) NeonAdKit.MarkLoggedForTests(); }   // the kit tests that want the error reset it with SetMissingForTests
         static District district; static List<AdSite> sites;
         static District D => district ??= new District(4, new List<HlEvent>());
         static List<AdSite> All => sites ??= UndercityAdSites.Read(AuthoredMap.LoadCached("undercity"));
