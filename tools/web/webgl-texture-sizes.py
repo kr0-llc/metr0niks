@@ -8,6 +8,8 @@ Idempotent.
   python3 tools/web/webgl-texture-sizes.py --dry-run   # print the plan and changes, write nothing
   python3 tools/web/webgl-texture-sizes.py             # apply
   python3 tools/web/webgl-texture-sizes.py --revert    # overridden: 0, WebGL back to Default entry's values
+  python3 tools/web/webgl-texture-sizes.py --pack <dir> [--size 1024]   # every texture .meta under a pack folder (the web clone's
+      real copy of a paid pack, never the shared master: tools/web/pack-caps.sh). Bell-E's Frame_M_BW ships 26 maps at 4096 (+126 MB download).
 Sizes: SIZES below for Art/Meshes/Tex; Splash/UI/HlItemCards rules in groups below."""
 import glob, os, re, sys
 
@@ -73,6 +75,11 @@ def patch(text, size, revert, compress=None, quality=None, disable_mips=False):
     nb = re.sub(r'(    overridden: )\d', r'\g<1>%d' % (0 if revert else 1), nb, 1)
     return out[:m.start(2)] + nb + out[m.end(2):]
 
+def iter_pack(root, size):
+    for p in sorted(glob.glob(os.path.join(root, '**', '*.meta'), recursive=True)):
+        if p.lower().endswith(('.png.meta', '.jpg.meta', '.tga.meta', '.psd.meta', '.tif.meta', '.exr.meta')):
+            yield p, os.path.relpath(p, root), size, False, None, None
+
 def iter_targets():
     mesh_dir = os.path.join(ASSETS, 'Art', 'Meshes', 'Tex')
     for f in sorted(os.listdir(mesh_dir)):
@@ -89,7 +96,14 @@ def main():
     dry, revert = '--dry-run' in sys.argv, '--revert' in sys.argv
     changed = 0
     groups = {}
-    for p, label, s, disable_mips, comp, qual in iter_targets():
+    pack = sys.argv[sys.argv.index('--pack') + 1] if '--pack' in sys.argv else None
+    size = int(sys.argv[sys.argv.index('--size') + 1]) if '--size' in sys.argv else DEFAULT
+    if pack and os.path.islink(pack):
+        sys.exit(f'{pack} is a link to the shared master: copy it first (tools/web/pack-caps.sh), never write the master\'s metas')
+    master = os.path.realpath(os.environ.get('HL_PACKS_DIR', os.path.expanduser('~/Developer/Metr0niks-packs')))
+    if pack and not dry and os.path.realpath(pack).startswith(master + os.sep):
+        sys.exit(f'{pack} is in the shared master ({master}): cap a copy in the web clone, never the master')
+    for p, label, s, disable_mips, comp, qual in (iter_pack(pack, size) if pack else iter_targets()):
         t = open(p).read()
         n = patch(t, s, revert, compress=comp, quality=qual, disable_mips=disable_mips)
         if n is None:

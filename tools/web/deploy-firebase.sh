@@ -56,6 +56,7 @@ if [ "$build" = 1 ]; then
   min="${HL_WEB_MIN_FREE_GB:-16}"
   free="$(awk '/MemAvailable/ {printf "%d", $2/1048576}' /proc/meminfo)"
   [ "$free" -ge "$min" ] || { echo "only $free GB free; a WebGL build needs $min GB (peaks near 8 GB). Try later." >&2; exit 1; }
+  bash "$here/pack-caps.sh" "$wt/unity"   # the packs the desktop builds link, Bell-E's 4K maps capped for the web in a copy (2026-12-08)
   (cd "$repo" && npm run --silent editor:slot -- --project "$wt/unity")
   start=$SECONDS
   (cd "$wt" && HL_KIT_FROM="${HL_KIT_FROM:-$repo/unity}" DISPLAY="${DISPLAY:-:1}" nice -n 10 bash tools/web/build.sh)
