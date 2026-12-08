@@ -1,6 +1,6 @@
-# Hardlight next release: draft (not released)
+# Hardlight 2026-12-08: released
 
-Prep only. Nothing goes to itch or the web until kr0 says "cut release". Base: main since `537efb528` (itch `20261203-0019-537efb528`), about 375 commits. When the cut happens, this file becomes `hardlight-<date>-notes.md` with the build id and the checks.
+**Pushed 2026-12-08 on kr0's "Cut release" (06:13Z):** version `20261207-2033-0670c5275` (main 0670c5275, protocol 150) to `kr0nies/metr0niks` channels `windows-hardlight`, `linux-hardlight`, `mac-hardlight` (universal, unsigned). Web not built this round. Replaces `20261203-0019-537efb528`. Protocol 150: old and new builds do not connect in co-op. Checks: preflight GO (drop-in 3.7 s, worst frame 11.8 ms, 0 errors, hash pin match, folder 1098 MB under the 1300 MB budget kr0 OK'd); co-op smoke --lan --chaos passed; hands-on playtest of c6223e89a GO (`feedback/synthetic/qa/2026-12-07-release-candidate-playtest.md`; credits not reached by the bot).
 
 ## Player notes (for the itch devlog and the landing page)
 

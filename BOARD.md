@@ -12,9 +12,9 @@ Working rules (kr0): ship first (small commits to main after the slice's one rev
 
 ## Release state
 
-- **On itch:** `20261203-0019-537efb528` (windows, linux, mac universal unsigned), pushed 2026-12-03 on kr0's go; notes [release/hardlight-2026-12-03-notes.md](release/hardlight-2026-12-03-notes.md). **On the web:** the same commit as `2026-12-02.537efb528` on https://metr0niks.web.app, deployed 2026-12-03 00:52Z on kr0's "deploy web" (121 MB first load; smoke test as guest up to the First Light raid; browser co-op untested). Web deploys by hand on kr0's go only (`npm run web:deploy`).
-- **On main since that build (not released, protocols 137 to 144, about 375 commits):** Netsight redesign (map M, vision Tab, time Bandwidth, Trace 80 m, GDD-D267), HUD layout A (GDD-D272), Juggernaut Robot V5 (GDD-D268), the quiet Uplink ending (GDD-D265), Good heavy stun (D264), ricochet spread (D263), hazards 3 hits in 3 s, SailOut pods in Hardlight (D270), Undercity ads takeover, neon frames and wayfinding (D269), stop-screen card row, city map dossier cards, look profiles, Chase default, QA and feedback fixes. Player notes and the checklist: [release/hardlight-next-draft.md](release/hardlight-next-draft.md) (thread "Prepare the next release", kr0 2026-12-07: prep only, no upload until "cut release").
-- **Before the next cut:** see the checklist in the draft. Blocks: the Neon Ad Kit bake in the main checkout (kr0 said it may ship, 2026-12-07); the in-flight threads (Flat Bold default, field repair robots, level critique fixes, Bell-E coming soon). At cut: preflight and hash pin re-record (pin at 537efb528, protocol 136), co-op smoke.
+- **On itch:** `20261207-2033-0670c5275` (windows, linux, mac universal unsigned, protocol 150), pushed 2026-12-08 on kr0's "Cut release"; notes [release/hardlight-2026-12-08-notes.md](release/hardlight-2026-12-08-notes.md). **On the web:** still `2026-12-02.537efb528` on https://metr0niks.web.app (web not built this round; by hand on kr0's go, `npm run web:deploy`).
+- **On main since that build:** nothing yet.
+- **Before the next cut:** follow-ups from the release playtest (First Light's camera phase is harsh for a new player; some cameras cannot be seen from the street; HUD boxes hide enemies and markers; STAMP PENDING unreadable); the credits were never reached by the bot (one hand-played op 1 proves them).
 
 ## Next for the crew
 
