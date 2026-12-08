@@ -40,7 +40,7 @@ _Left out on purpose:_ the Undercity cover fixes (on a branch until kr0 plays th
 
 ## Release checklist
 
-Status 2026-12-07 23:35Z. Release candidate: build `2026-12-07.c6223e89a` (protocol 150) in `~/Developer/Metr0niks-build-win` and `-build-linux`. ✓ done, ✗ blocks, ○ at cut time.
+Status 2026-12-08 01:40Z. Release candidate 2: build `2026-12-07.0670c5275` (protocol 150; adds the garage POWERS-before-EQUIP fix and per-player co-op names to c6223e89a; preflight GO: drop-in 3.7 s, worst frame 11.8 ms, 0 errors, hash pin matches; smoke --lan --chaos passed; Windows zip 563 MB, Mac zip 571 MB) in `~/Developer/Metr0niks-build-win` and `-build-linux`. ✓ done, ✗ blocks, ○ at cut time.
 
 | # | Item | State |
 | --- | --- | --- |
