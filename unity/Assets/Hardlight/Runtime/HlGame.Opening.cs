@@ -227,7 +227,7 @@ namespace Hardlight.Runtime
     /// calibrate, TO METR0NIKS held until the garage beats are done (Dao greets on the city map now, GDD-D222). View and flow only; the rules are Campaign's.
     public sealed class GarageOpening : MonoBehaviour
     {
-        HlGame game; GarageScreen g; bool noMechQueued;
+        HlGame game; GarageScreen g; bool noMechQueued, powersBeforeFrame;
         Button equip; RectTransform calCard; Text calText;
         public Button EquipButton => equip;
         public RectTransform CalibrateCard => calCard;
@@ -302,11 +302,12 @@ namespace Hardlight.Runtime
         {
             if (!Solo || C.OpeningHas(Opening.FrameEquipped)) return;
             C.EquipFirstFrame();
-            // F1 feedback: start with empty power slots during onboarding so the player chooses and fits powers into the two open slots
-            if (C.Save.Hand != null && C.Save.Hand.Length >= 2) { C.Save.Hand[0] = 0; C.Save.Hand[1] = 0; }
+            // F1 feedback: start with empty power slots during onboarding so the player chooses and fits powers into the two open slots.
+            // QA U1 (2026-12-07): a pilot who opened POWERS before EQUIP keeps the hand fitted there; EQUIP no longer clears it.
+            if (!powersBeforeFrame && C.Save.Hand != null && C.Save.Hand.Length >= 2) { C.Save.Hand[0] = 0; C.Save.Hand[1] = 0; }
             C.MarkOpening(Opening.CalTrace);
             game.SaveCampaignNow();
-            game.RefreshGarage();
+            game.RefreshGarage(); Restyle();   // QA U1: a hand kept from POWERS counts at once (the gate opens)
             if (game.GarageMech != null) game.GarageMech.Show(C.ToLoadout(), Slot.ArmR, false);
             game.Transmission.Say(KrewSpeaker.SpookyJ, HlGame.OpeningLines.GoodChoice, () => { C.MarkOpening(Opening.EquipSaid); game.SaveCampaignNow(); Restyle(); });
         }
@@ -314,6 +315,7 @@ namespace Hardlight.Runtime
         void OnTab(GarageScreen.Tab t)
         {
             if (!Solo) return;
+            if (t == GarageScreen.Tab.Powers && !C.OpeningHas(Opening.FrameEquipped)) powersBeforeFrame = true;
             if (t == GarageScreen.Tab.Powers && C.OpeningHas(Opening.FrameEquipped) && !C.OpeningHas(Opening.PowersMet))
             {
                 if (!C.OpeningHas(Opening.CalBlackout) && !C.OpeningHas(Opening.CalDecoy) && C.Save.Hand != null && C.Save.Hand.Length >= 2)
@@ -353,7 +355,8 @@ namespace Hardlight.Runtime
             calCard.gameObject.SetActive(false);
             if (done) { equip.gameObject.SetActive(false); pulsePowers = false; g.PowersLink.transform.localScale = Vector3.one; return; }   // past the opening: the garage's own rules
             equip.gameObject.SetActive(!framed && g.Current == GarageScreen.Tab.Parts);
-            g.DropButton.gameObject.SetActive(framed);
+            // QA U1: EQUIP takes TO METR0NIKS's place on the parts tab only; on another tab before EQUIP the button stays, and pressing it says what is missing
+            g.DropButton.gameObject.SetActive(framed || g.Current != GarageScreen.Tab.Parts);
             g.DropButton.interactable = true;   // cfc7b895: never a dead button; DropBlocker says what is missing
             // kr0 2026-12-02 (176c516e): the Breaker is chosen by default, so it stands on the pad from the start; EQUIP still equips (its fitted parts)
             if (game.GarageMech != null) { game.GarageMech.gameObject.SetActive(true); if (!framed) game.GarageMech.Show(Loadout.Starter(), Slot.ArmR, false); }

@@ -124,6 +124,37 @@ namespace Hardlight.Tests
             Assert.IsFalse(op.UiHidden); Assert.AreEqual(1f, fx.Alpha);
         }
 
+        // QA U1 (2026-12-07 release candidate): POWERS opened before EQUIP showed no TO METR0NIKS, and EQUIP then cleared the fitted powers.
+        [Test] public void PowersBeforeEquip_ShowsTheDropButton_AndEquipKeepsTheFittedPowers()
+        {
+            var g = new GameObject("game").AddComponent<HlGame>(); root = g.gameObject;
+            var s = CampaignSave.NewCampaign(7); s.Opening = Opening.Intro | Opening.GarageMet; g.Campaign = new Campaign(s);
+            var gs = GarageScreen.Create(g); gs.Show(true);
+            var op = GarageOpening.Attach(g, gs); op.OnShown();
+            Assert.IsFalse(gs.DropButton.gameObject.activeSelf, "PARTS before EQUIP: EQUIP stands in its place");
+            gs.OpenTab(GarageScreen.Tab.Powers);
+            Assert.IsTrue(gs.DropButton.gameObject.activeSelf, "POWERS before EQUIP: TO METR0NIKS shows and says what is missing");
+            Assert.That(gs.DropBlocker(), Does.Contain("EQUIP"));
+            var hand = (byte[])g.Campaign.Save.Hand.Clone();
+            Assert.That(hand[0] != 0 && hand[1] != 0, "both open slots hold a power");
+            Assert.IsTrue(gs.CloseFolds());
+            Assert.IsFalse(gs.DropButton.gameObject.activeSelf, "back on PARTS: EQUIP again");
+            op.EquipButton.onClick.Invoke();
+            CollectionAssert.AreEqual(hand, g.Campaign.Save.Hand, "EQUIP keeps the powers fitted before it");
+            Assert.IsTrue(g.Campaign.OpeningGarageDone, "frame and powers in: the garage gate opens");
+        }
+
+        [Test] public void EquipFirst_StillEmptiesThePowerSlots()
+        {
+            var g = new GameObject("game").AddComponent<HlGame>(); root = g.gameObject;
+            var s = CampaignSave.NewCampaign(7); s.Opening = Opening.Intro | Opening.GarageMet; g.Campaign = new Campaign(s);
+            var gs = GarageScreen.Create(g); gs.Show(true);
+            var op = GarageOpening.Attach(g, gs); op.OnShown();
+            op.EquipButton.onClick.Invoke();
+            Assert.AreEqual(0, g.Campaign.Save.Hand[0]); Assert.AreEqual(0, g.Campaign.Save.Hand[1]);
+            Assert.IsFalse(g.Campaign.OpeningGarageDone);
+        }
+
         [Test] public void GarageLaterVisits_ShowTheUi()
         {
             var g = new GameObject("game").AddComponent<HlGame>(); root = g.gameObject;

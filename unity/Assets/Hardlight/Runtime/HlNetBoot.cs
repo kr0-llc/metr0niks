@@ -90,7 +90,8 @@ namespace Hardlight.Runtime
 
         void Start()
         {
-            if (a.Name.Length > 0) PlayerPrefs.SetString("hl.name", a.Name);
+            if (PlayerPrefs.HasKey("hl.name")) PlayerPrefs.DeleteKey("hl.name");   // QA U4: an old -name run's stored name; the flag is per process now
+            if (a.Name.Length > 0) HlGame.NameOverride = a.Name;
             if (a.Autopilot) run.Autopilot = true;
             if (game.Link != null && a.Profile.Length > 0) game.Link.SetProfile(a.Profile);
         }

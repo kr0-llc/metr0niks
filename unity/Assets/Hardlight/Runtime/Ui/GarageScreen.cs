@@ -864,7 +864,7 @@ namespace Hardlight.Runtime.Ui
         public bool CloseFolds()
         {
             bool was = Current != Tab.Parts;
-            if (was) { Current = Tab.Parts; ApplyTab(); }
+            if (was) { Current = Tab.Parts; ApplyTab(); AfterRefresh?.Invoke(); }   // QA U1: the opening restyles EQUIP and TO METR0NIKS for the parts tab
             return was;
         }
 

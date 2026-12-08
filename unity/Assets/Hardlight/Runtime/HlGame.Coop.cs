@@ -14,11 +14,16 @@ namespace Hardlight.Runtime
         public bool InCoop => Link != null && Link.Feed != null && (Phase == Phase.Lobby || (Phase == Phase.Garage && coopGarage) || (Phase == Phase.CityMap && coopMap));
         bool coopGarage, coopMap, netEndHandled, hostLevelTouched;
 
+        /// The -name launch flag (HlNetBoot), for this process only; null when not given.
+        public static string NameOverride;
+
         public string PilotName
         {
             get
             {
-                var n = PlayerPrefs.GetString("hl.name", "");
+                // QA U4 (2026-12-07): the -name launch flag is this process's only (NameOverride); it no longer goes into the shared PlayerPrefs,
+                // where a smoke run's "-name Guest" stayed on disk and named every later copy on that machine GUEST.
+                var n = NameOverride ?? "";
                 if (PilotNames.Clean(n).Length == 0) { try { n = Environment.UserName; } catch (Exception) { n = ""; } }
                 return PilotNames.Clean(n);                   // "" when unset (web_user on WebGL): the host shows "Pilot N"
             }
