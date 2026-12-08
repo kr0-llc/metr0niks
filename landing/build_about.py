@@ -20,12 +20,12 @@ def art(id,t,d,img,lede,secs,stat=None,extra_js=False,navt=None,stamp=''):
     ART.append(dict(id=id,t=t,d=d,img=img,lede=lede,secs=secs,stat=stat,js=extra_js,stamp=STAMPS.get(id,'')))
 # 01 game
 def card(n,t,d): return f'<div class="lcard"><span class="ln">{n}</span><h3>{t}</h3><p>{d}</p></div>'
-WHATIS='<p class="slug">Tear down the State one district at a time in a scrap-built mech, with a friend or on your own.</p><p class="lede">Metr0niks is a fast co-op mech brawler set in a megacity that covers the whole world. Bolt a mech together from salvaged parts in the Krew garage, pick a district on the city map and take it in an <b>op</b>: a run of missions that ends at the district\'s Uplink. Drive and shoot in real time, land your heavy weapon on the beat, hack the grid with Netsight, take down the boss that answers the alarm and extract, because scrap only counts if you get out.</p>'
+WHATIS='<p class="slug">Tear down the State one district at a time in a scrap-built mech, with a friend or on your own.</p><p class="lede">Metr0niks is a fast co-op mech brawler set in a megacity that covers the whole world. Bolt a mech together from salvaged parts in the Krew garage, pick a district on the city map and take it in an <b>op</b>: a run of missions that ends at the district\'s Uplink. Drive and shoot in real time, land your heavy weapon on the beat, hack the grid with Netsight, take down the guardian the State sends and extract, because scrap only counts if you get out.</p>'
 LOOP=''.join([card('1','Build','In the Krew garage you bolt a mech together from salvaged parts. Every part is a tradeoff between power, armour, speed and heat.'),
  card('2','Pick a district','The city map shows the districts in story order. Choose an op: the Undercity first, then the Foundry Belt, with more to come.'),
  card('3','Run the missions','Each op is a fixed route of missions: hold a zone, escort a truck, plant charges, raid the Uplink. Real-time driving and shooting, solo or with a friend.'),
  card('4','Take a ? stop','Between missions the route stops at a Chapel, a Night Bazaar or a Defector. One choice a visit: a vow, a weapon, a deal, or walk on.'),
- card('5','Take the Uplink','Splice the relays, hack the Uplink and the State answers with a boss. Beat it, hold the ground and extract. Lose a mission and the op restarts, but your garage stays.')])
+ card('5','Take the Uplink','Splice the relays, hack the Uplink and the State answers with its guardian. Bring it down, hold E at the Uplink and extract. Lose a mission and the op restarts, but your garage stays.')])
 def chip(t,q=False,d=0): return f'<span class="rchip{" q" if q else ""}" style="animation-delay:{d:.1f}s">{t}</span>'
 def route(name,steps,live=True):
     out='';d=0
@@ -33,14 +33,15 @@ def route(name,steps,live=True):
         out+=chip(s,s=='?',d);d+=1.1
     return f'<div class="rt{"" if live else " soon"}"><span class="rn">{name}</span><div class="rc">{out}</div>'+('' if live else '<span class="rs">coming</span>')+'</div>'
 MAP='<div class="routes" aria-label="Op routes">'+route('Op 1 · Undercity',['First Light','?','Uplink'])+route('Op 2 · Foundry Belt',['Convoy','?','Sabotage','?','Uplink'])+route('Op 3 · Ministry Core',['Sabotage','?','Convoy','?','Sabotage','Uplink'],False)+route('Op 4 · Glass Quarter',['Sabotage','?','Convoy','?','Uplink'],False)+'</div>'+figs([('ui-map','The campaign map: districts joined by the Krew route'),('ui-splash','Drop splash')])
-MISSIONS='<div class="loop fun">'+''.join([card('First Light','Clean up the block','Op 1\'s first mission: break the State\'s cameras and patrol drones, then hold a block through three waves. A solo pilot\'s first run opens with training.'),card('Liberation','Hold the zone','Hold a block of the district through five waves.'),card('Uplink raid','Hack and hold','Splice the relays, hack the Uplink, then hold the zone and kill the boss.'),card('Convoy','Escort the truck','The truck only moves while you are near it. Lose it and you lose the mission.'),card('Sabotage','Blow the sites','Plant charges at guarded sites before the State pins you down.')])+'</div>'
+MISSIONS='<div class="loop fun">'+''.join([card('First Light','Clean up the block','Op 1\'s first mission: break the State\'s cameras and patrol drones, then hold a block through three waves. A solo pilot\'s first run opens with training.'),card('Liberation','Hold the zone','Hold a block of the district through five waves.'),card('Uplink raid','Hack and extract','Splice the relays and hack the Uplink. The State sends its guardian: bring it down, then hold E at the Uplink and get out.'),card('Convoy','Escort the truck','The truck only moves while you are near it. Lose it and you lose the mission.'),card('Sabotage','Blow the sites','Plant charges at guarded sites before the State pins you down.')])+'</div>'
 FUN=''.join([card('◆','Rhythmic hit mechanics','Your heavy weapon charges on its own and rewards a release on the beat.'),
- card('◆','Netsight','Hack the grid and turn the State\'s own defences against it, with your hacker in your ear.'),
+ card('◆','Netsight','Press Tab and the street turns into the State\'s grid. Trace finds its cameras, vaults and units, and your powers turn its own defences against it.'),
  card('◆','Mech customization from scavenged parts','A bigger gun makes you slower and hotter. Upgrades sharpen a weapon, never add raw stats.'),
- card('◆','Exciting boss battles','The Juggernaut and the Warden each have a body to read: strip the riders, break the legs, wait for the core.'),
+ card('◆','Big fights at the Uplink','The Juggernaut and the Warden each have a body to read: strip the riders, break the legs, wait for the core.'),
+ card('◆','Field repair robots','Broken droids lie around every district. Fix one and call it in for armour or Overclock, before the State\'s drones steal it.'),
  card('◆','Better together','Everything works solo. In co-op you add Tandem Perfects and a shield partner while the other flanks.')])
 WORLD='<p class="lede">Metr0niks is a city that covers the planet, with almost no wilderness left. It is run by <b>The State</b> and its open cronies, the megacorps, whose riot drones, police walkers and rooftop snipers keep every district in line. Their Uplinks, lit comms towers on the skyline, tie it all to one grid.</p><p class="lede">You are <b>the Krew</b>: libertarians from the favelas and the underbelly who scrap mechs together out of what the city throws away. Dao runs the garage, Dz33 hacks, Spooky J turns the wrenches, and you pilot. Take the city one district at a time, from the Undercity to the Foundry Belt and beyond.</p>'
-TLDR='<div class="tldr"><b>TL;DR</b><p>A fast, arcade co-op mech brawler on a city map. Build a scrap mech in the garage, take a district\'s op mission by mission, beat the boss at its Uplink and get out with the scrap. Lose a mission and the op restarts, but your garage stays.</p><p><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a></p></div>'
+TLDR='<div class="tldr"><b>TL;DR</b><p>A fast, arcade co-op mech brawler on a city map. Build a scrap mech in the garage, take a district\'s op mission by mission, beat the guardian at its Uplink and get out with the scrap. Lose a mission and the op restarts, but your garage stays.</p><p>New in the Dec 8 build: field repair robots, Netsight vision, a new HUD and a bolder look. <a href="/metr0niks/about/hardlight#sec-the-dec-8-update">What changed</a></p><p><a class="btn" href="https://kr0nies.itch.io/metr0niks">Get it on itch.io</a></p></div>'
 art('game','The game','What Metr0niks is, in a minute.','c4','A fast co-op mech brawler: build a scrap mech, take the city district by district.',[
  ('TL;DR','',TLDR),
  ('What it is','',WHATIS+figs([('c1','Hardlight Raid (concept art)'),('c4','Netsight turns the city into a grid (concept art)'),('c5','Red-line transit (concept art)')])+figs([('mc-garage','The Krew garage at night')])),
@@ -67,7 +68,7 @@ for i,s in enumerate(secs):
 art('early-prototypes','Early Prototypes','From a night of pitch boards to a co-op mech game.','proto-world','From a night of pitch boards to a co-op mech game: every look we tried and every prototype we threw away, in the order it happened.',secs,stat=[('~100','pieces of art, from the first pitch boards to today'),('4','looks tried before the ink one stuck')])
 # 03 hardlight
 st,h2,pre,subs=split(frag('hardlight'))
-art('hardlight','Prototype: Hardlight','The main game at the moment: concepts, the city, the ? stops.','hl-look7',re.sub('<.*?>','',pre) or 'Hardlight Raid started as one more prototype and became the game on Nov 15.',[(a.replace(': the ? stops',' stops') if 0 else a,'',b) for a,b in subs],stat=[('3','kinds of ? stop on every route')],extra_js=True)
+art('hardlight','Prototype: Hardlight','The game today: the Dec 8 update, Netsight, the HUD and the ? stops.','hl-look7',re.sub('<.*?>','',pre) or 'Hardlight Raid started as one more prototype and became the game on Nov 15.',[(a.replace(': the ? stops',' stops') if 0 else a,'',b) for a,b in subs],stat=[('3','kinds of ? stop on every route')],extra_js=True)
 # 04 cast
 st,h2,pre,subs=split(frag('cast'))
 art('cast','The cast','The State, the Krew, and the frames between.','cast-breaker',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
@@ -76,7 +77,7 @@ st,h2,pre,subs=split(frag('bosses'))
 art('bosses','Bosses','The Juggernaut and the Warden.','boss-jugg-turn',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs],stat=[('2','guardians rigged and animated')])
 # 06 look
 st,h2,pre,subs=split(frag('look'))
-art('look','The look','Every look and shader we tried, from the first tests to SailOut.','look-ink-shader',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
+art('look','The look','Every look and shader we tried, from the first tests to today\'s Bold look.','look-ink-shader',re.sub('<.*?>','',pre),[(a,'',b) for a,b in subs])
 # 07 levels
 def _p(t): return f'<p class="lede">{t}</p>'
 LV=[
@@ -105,7 +106,7 @@ LV=[
   '<h3>Authored, then hotter</h3><p>On Nov 23 the Foundry became one authored map. Rounds of furnace light, smog and slag followed. It still did not read as a mega factory, so the next critique asked: should part of it be inside? That led to a casting hall over the Convoy run.</p>'+
   _f([('lv-fb-authored','Nov 23: the authored map from the south'),('lv-fb-gate','The Convoy\'s furnace gate'),('lv-fb-depot-night','The depot at night'),('lv-fb-smog','Nov 24: smog over the depot'),('lv-fb-inside','The furnace gate today, next to a 2D mock of going inside')])),
  ('Foundry 2','Dec 1 to now',
-  _p('Foundry 2 is a new map, not another pass. It is laid out bigger, in three tiers (the ground, decks at 8 m and 16 m) round a slag pit, with a war works where the State builds its machines, and the Uplink raid ends on an open floor where the Warden waits. A grey-box version tests the layout and the missions; the finished look will be built from a new industrial asset pack. Work is paused while the current game comes first.')+
+  _p('Foundry 2 is a new map, not another pass. It is laid out bigger, in three tiers (the ground, decks at 8 m and 16 m) round a slag pit, with a war works where the State builds its machines, and the Uplink raid ends on an open floor where the Warden waits. A grey-box version tested the layout and the missions; since Dec 6 the map is being built in SailOut from a new industrial asset pack, for the Uplink raid only, ending inside a walk-in war factory. See SailOut: Foundry v2 below.')+
   _f([('lv-f2-top','The grey-box layout from above'),('lv-f2-deck','The 8 m deck over a canyon'),('lv-f2-reactor','The reactor block in grey box')])+
   '<h3>Concept art: nine areas</h3><p>Made on Dec 2 on Scenario from written prompts only, in the ink-comic night look, with tiny workers and 2 m doors for scale. Three areas are fully indoor. These are first drafts kr0 has not marked yet, so none of them is final.</p>'+
   _f([('lv-f2c-rail','Rail depot'),('lv-f2c-pipe','Pipe canyon'),('lv-f2c-refinery','Refinery quarter'),('lv-f2c-works','War works hall (indoor)'),('lv-f2c-smelt','Smelting hall (indoor)'),('lv-f2c-tunnel','Service tunnel (indoor)'),('lv-f2c-warden','The Warden\'s floor'),('lv-f2c-slag','Slag pit'),('lv-f2c-reactor','Reactor block'),('lv-f2c-works-b','War works hall, second view'),('lv-f2c-works-c','War works hall, third view'),('lv-f2c-smelt-b','Smelting hall, second view'),('lv-f2c-smelt-c','Smelting hall, third view')])),
@@ -130,7 +131,7 @@ LV.append(('SailOut: the Undercity rebuilt','Nov 30 to now',
   _f([('lv-so-dusk-avenue','The avenue at dusk, toon look'),('lv-so-looks','One avenue spot in several looks')])+
   '<h3>Frame time</h3><p>Merging draws per material cut the heaviest spots from about 25 to 34 ms to about 12 to 14 ms at the worst route poses, and it has been trimmed further since. The finished map is still being walked and checked.</p>'))
 LV.append(('SailOut: Foundry v2','Dec 1 to now',
-  _p('Foundry v2 is meant to be a SailOut level built from a real industrial asset pack, like the Neon City packs, rather than 1 m voxels. A builder already turns a layout file into ground and pit, decks at 8 and 16 m, stairs, ramps and three enclosed halls (the war works, a casting hall and a conveyor gallery), each with doors and lights. Work is paused while the current game comes first, so there are no in-engine captures yet. The nine concept paintings in the Foundry 2 section above are the target.')))
+  _p('Foundry v2 is a SailOut level built from a real industrial asset pack, like the Neon City packs, rather than 1 m voxels. A builder turns a layout file into ground and pit, decks at 8 and 16 m, stairs, ramps and enclosed halls, each with doors and lights. On Dec 6 it became the Foundry\'s Uplink map: relays on a stove deck, a conveyor bridge and the line hall floor, then a gate into a war factory where the State builds its machines, with the Warden\'s floor inside. It plays from drop to extract. More on the <a href="/metr0niks/about/sailout">SailOut</a> page.')+_f([('so-works-hall','The war factory from its south door'),('so-works-terminal','The Uplink terminal on the factory floor'),('so-works-line','The line hall')])))
 art('levels','Levels','How the maps evolved: generated cities, the Foundry, the Undercity and SailOut.','lv-fb-furnace','How our maps evolved: from seeded voxel cities and an endless streamed metropolis to a few hand-built maps, with every round of the Foundry Belt and the Undercity.',LV,stat=[('4','generated-map experiments before authored maps'),('2','playable districts today')])
 # 08 propaganda
 st,h2,pre,subs=split(frag('propaganda'))
@@ -139,7 +140,7 @@ art('propaganda','Propag4nda and The World','Posters and signs from the city we 
 # 08 sailout
 st,h2,pre,subs=split(frag('sailout'))
 lede=re.search(r'<p class="lede">(.*?)</p>',pre).group(1)
-art('sailout','Prototype: SailOut','The second look: Bell-E and the Undercity.','so-undercity-night',lede,[(a,'',b) for a,b in subs])
+art('sailout','Prototype: SailOut','The second look: Bell-E, the Undercity and the Foundry.','so-undercity-night',lede,[(a,'',b) for a,b in subs])
 # 09 credits
 def li(name,who,what,link=None):
     n=f'<a href="{link}" target="_blank" rel="noopener"><b>{name}</b></a>' if link else f'<b>{name}</b>'
@@ -151,7 +152,8 @@ art('credits','Credits','Who made it, what we used and what helped.','cast-dao',
    li('Neon City Bundle and Neon Ads','Daelonik Artworks, Unity Asset Store','The SailOut city, its buildings and its screens','https://dlnkworks.com/')+
    li('Flat Kit: Toon Shading and Water','Dustyroom, Unity Asset Store','Toon shading in SailOut')+
    li('CircuitForms Mech_00','jimmys7777, itch.io','Modular mech used in the labs')+
-   li('ProtoFactor mechs','ProtoFactor, Unity Asset Store','Enemy mech tests in the labs')+'</ul>'),
+   li('ProtoFactor mechs and Maintenance Orb','ProtoFactor, Unity Asset Store','Enemy mech tests in the labs, and the field repair droids')+
+   li('Industrial Zone','Big Medium Small, Gumroad','The Foundry in SailOut')+'</ul>'),
  ('Fonts','','<ul class="credits">'+li('Bangers','Vernon Adams, SIL Open Font Licence','Titles and the Metr0niks wordmark','https://fonts.google.com/specimen/Bangers')+li('Patrick Hand SC','SIL Open Font Licence','In-game cards','https://fonts.google.com/specimen/Patrick+Hand+SC')+'</ul>'),
  ('Art','','<p class="lede">The concept art, posters, character sheets and screen ads were made with AI image tools, then picked and approved by kr0. The game engine is Unity.</p>'),
  ('AI assistance','','<ul class="credits"><li><b>AI assistance</b><span class="r">Music, sound effects and Unity development</span></li></ul>')])
