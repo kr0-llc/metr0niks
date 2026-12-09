@@ -58,6 +58,23 @@ namespace Hardlight.Tests
             Assert.AreEqual(1f, NetsightBlend.OpenZoom(lib, 0, 16f / 9f), 1e-4f, "no Uplink on the map: the usual frame");
         }
 
+        // First Light QA 2026-12-09 (finding 3): the hunt's map opened at 230 m with cameras 100 to 140 m away on its edge; it opens holding them all.
+        [Test]
+        public void FirstLightHunt_TheMapOpensHoldingEveryStandingCamera()
+        {
+            var r = new Raid(RaidSpec.FirstLightMission(1), 77, 1); r.Dev.God = true; r.Step(null);
+            Assume.That(r.FlPhase == FlPhase.Hunt && r.LibCameras.Count > 0, "a run with no training starts in the hunt");
+            var m = r.Mechs[0]; var cs = r.LibCameras;
+            int far = 0; float best = 0f;
+            for (int i = 0; i < cs.Count; i++) { float d = Mathf.Abs(cs[i].X - m.X) + Mathf.Abs(cs[i].Z - m.Z); if (d > best) { best = d; far = i; } }
+            m.X = cs[far].X - 260f; m.Z = cs[far].Z;   // the farthest camera well off a 230 m frame
+            float z = NetsightBlend.OpenZoom(r, 0, 16f / 9f);
+            Assert.Greater(z, 1f, "out far enough to hold the far camera");
+            Assert.LessOrEqual(z, ChaseCamera.NetZoomMax);
+            for (int i = 0; i < cs.Count; i++) { m.X = cs[i].X; m.Z = cs[i].Z; cs[i].Broken = true; }
+            Assert.AreEqual(1f, NetsightBlend.OpenZoom(r, 0, 16f / 9f), 1e-4f, "every camera down: the usual frame");
+        }
+
         [Test]
         public void AnOrbFlyingAtMe_NamesItsShooter_OneFlyingAwayDoesNot()
         {

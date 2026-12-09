@@ -77,15 +77,23 @@ namespace Hardlight.Runtime
             => mechFeet + new Vector3(pan.x, 6, pan.y) - OverviewRotation * Vector3.forward * (ChaseCamera.NetBase * zoom * settle);
 
         /// QA U8 (2026-12-06): the zoom the map opens at: 1 (230 m) unless the Uplink is on the map and outside that frame, then out far enough
-        /// to hold the mech and the Uplink with a margin (to NetZoomMax). Pure: the ground half extents at zoom 1 from the lens (NetFov, OverviewPitch).
+        /// to hold the mech and the Uplink with a margin (to NetZoomMax); in First Light's hunt, out far enough to hold every camera still standing.
+        /// Pure: the ground half extents at zoom 1 from the lens (NetFov, OverviewPitch).
         public static float OpenZoom(Raid raid, int localIdx, float aspect)
         {
-            if (raid == null || raid.Mechs.Count == 0 || raid.Spec == null || raid.Spec.Kind != RaidKind.Uplink || raid.FlFirstLook) return 1f;
+            if (raid == null || raid.Mechs.Count == 0 || raid.Spec == null) return 1f;
             var m = raid.Mechs[Mathf.Clamp(localIdx, 0, raid.Mechs.Count - 1)];
             float t = Mathf.Tan(ChaseCamera.NetFov * 0.5f * Mathf.Deg2Rad);
             float halfZ = ChaseCamera.NetBase * t / Mathf.Sin(OverviewPitch * Mathf.Deg2Rad), halfX = ChaseCamera.NetBase * t * Mathf.Max(1f, aspect);
             const float margin = 1.3f;
-            float need = Mathf.Max(Mathf.Abs(raid.ExtractZ - m.Z) * margin / halfZ, Mathf.Abs(raid.ExtractX - m.X) * margin / halfX);
+            float Need(float x, float z) => Mathf.Max(Mathf.Abs(z - m.Z) * margin / halfZ, Mathf.Abs(x - m.X) * margin / halfX);
+            float need = 1f;
+            if (raid.FlOn && raid.FlPhase == FlPhase.Hunt && raid.LibCameras != null)
+            {   // First Light QA 2026-12-09 (finding 3): the hunt's map opens holding every camera still standing, not with them off its edge
+                var cs = raid.LibCameras;
+                for (int i = 0; i < cs.Count; i++) if (!cs[i].Broken) need = Mathf.Max(need, Need(cs[i].X, cs[i].Z));
+            }
+            else if (raid.Spec.Kind == RaidKind.Uplink && !raid.FlFirstLook) need = Need(raid.ExtractX, raid.ExtractZ);
             return Mathf.Clamp(need, 1f, ChaseCamera.NetZoomMax);
         }
 
