@@ -42,7 +42,7 @@ namespace Hardlight.LabTests
             Assert.That(b.WavesOn, Is.False); Assert.That(b.Level, Is.EqualTo(3));
             Assert.That(b.Rules.RingGood, Is.EqualTo(0.42f)); Assert.That(b.Rules.Waves[1][1], Is.EqualTo(3));
             Assert.That(b.Rules.Has(Features.AirDash), Is.False);
-            Assert.That(LabSession.PresetNames(tmp), Is.EqualTo(new[] { "feel one" }));
+            Assert.That(LabSession.PresetNames(tmp), Is.EqualTo(new[] { "feel-one" }), "a space becomes a dash in the file name");
         }
 
         [Test]

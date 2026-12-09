@@ -423,7 +423,7 @@ namespace Metr0niks.Sandbox.Tests
             var json = SandboxApply.RequestJson(s, "my profile", "b1", 151, new System.DateTime(2026, 12, 9, 10, 30, 0));
             foreach (var c in ch) Assert.That(json, Does.Contain("\"key\":\"" + c.Key + "\""));
             Assert.That(json, Does.Contain("\"symbol\":\"HlTune.DashSpeed\"").And.Contain("\"file\":\"" + SandboxApply.HlTuneFile + "\"").And.Contain("\"symbol\":\"manual\""));
-            Assert.That(json, Does.Contain("\"name\":\"my profile\"").And.Contain("\"protocol\":151").And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
+            Assert.That(json, Does.Contain("\"name\":\"my-profile\"").And.Contain("\"protocol\":151").And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
         }
 
         [Test]
