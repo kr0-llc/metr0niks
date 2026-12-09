@@ -305,6 +305,7 @@ namespace Hardlight.Sim
         DroidRefused,    // a pilot at full armour held E at a working repair droid in reach: it waits (once per approach). A the droid, B the pilot; X..Z its spot
         DroidStolen,     // an enemy took a working droid (the pod's enemy effect). A the droid, B -1 - the enemy's id, V its PodType; X..Z its spot
         DroidSpent,      // the bound pilot went down before the apply: the droid is spent with no effect. A the droid, B the pilot; X..Z the mech
+        LedgeVault,      // GDD-D284: a mech hops onto a ledge (Raid.tryLedgeVault). A mech, B side pushed (1 +x, 2 -x, 3 +z, 4 -z); X..Z the mech's feet; V metres it rises (the ledge's top is Y + V - HlTune.LedgeLift)
     }
 
     public struct HlEvent

@@ -32,6 +32,9 @@ namespace Hardlight.Sim
         public byte PrevPower;
         public bool JetReady = true;                      // one jet per airtime: spent by a jet, back on landing
         public bool AirDashReady = true;                  // one air dash per airtime: spent by a dash in the air, back on landing
+        // GDD-D284 (kr0 2026-12-09), the ledge vault (RaidLedge): one vault per airtime (spent by a vault, back on landing); LedgeCd seconds before
+        // another; JetFromY the feet's height at the last jet press (an air vault never lands above what that jet could reach). Hashed once a vault fires.
+        public bool LedgeReady = true, LedgeUsed; public float LedgeCd, JetFromY;
         public bool Running, RunOn;                       // GDD-D283: Running = this Shift hold began with a dash (cleared on release, overheat, a shove); RunOn = running this tick (grounded, moving, out of the burst): adds heat, stops the drain
         public byte Prev;                                 // last tick's buttons, for presses
         public MechStats Stats = MechStats.Of(Loadout.Starter(), RulesProfile.Default);   // what its loadout gives (M2)
@@ -423,7 +426,7 @@ namespace Hardlight.Sim
             if (p.Grounded) p.JetReady = true;
             if ((pressed & PilotInput.Jet) != 0 && !p.Stats.NoDash && p.JetCd <= 0 && p.Over <= 0 && p.JetReady)
             {
-                p.Vy = Move.JetVy; p.JetT = Move.JetTime; p.JetCd = Move.JetCooldown; p.Grounded = false; p.JetReady = false;
+                p.Vy = Move.JetVy; p.JetT = Move.JetTime; p.JetCd = Move.JetCooldown; p.Grounded = false; p.JetReady = false; p.JetFromY = p.Y;
                 if (il > 0.01f) { p.Vx += ix * Move.JetPush; p.Vz += iz * Move.JetPush; }
                 addHeat(p, Move.JetHeat);
                 Emit(HlEv.Jet, p.Idx, 0, p.X, p.Y, p.Z);
@@ -444,7 +447,8 @@ namespace Hardlight.Sim
             spearWallSlam(p, shoving, blocked);
             if ((blocked & 1) != 0) p.Vx = 0;
             if ((blocked & 2) != 0) p.Vz = 0;
-            if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; }
+            if (wasAir && p.Grounded) { p.JetReady = true; p.AirDashReady = true; p.LedgeReady = true; }
+            if (!Dev.NoClip) tryLedgeVault(p, blocked, ix, iz, il, dt);   // GDD-D284: a ledge in reach lifts the mech onto it
             if (wasAir && p.Grounded) Emit(HlEv.Landed, p.Idx, 0, p.X, p.Y, p.Z, -vyWas);
             float sp = p.Speed;
             if (sp > 0.3f) p.Leg = AngTo(p.Leg, DetMath.Atan2(p.Vx, p.Vz), Move.LegTurn * p.Stats.LegTurnMul * (p.DashT > 0 ? 3f : 1f), dt);
@@ -1251,7 +1255,7 @@ namespace Hardlight.Sim
             {
                 h.F(p.X); h.F(p.Y); h.F(p.Z); h.F(p.Vx); h.F(p.Vz); h.F(p.Vy); h.B(p.Grounded); h.B(p.Dead); h.F(p.Leg); h.F(p.Aim);
                 h.F(p.AimX); h.F(p.AimY); h.F(p.AimZ); h.F(p.Armor); h.F(p.MaxArmor); h.F(p.Heat); h.F(p.Over); h.F(p.Cool);
-                h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); if (p.Running || p.RunOn) { h.U(0x2A79); h.B(p.Running); h.B(p.RunOn); }   /* GDD-D283: hashed only while set */ h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
+                h.F(p.DashT); h.F(p.DashCd); h.F(p.JetT); h.F(p.JetCd); h.B(p.JetReady); h.B(p.AirDashReady); if (p.LedgeUsed) { h.U(0x7A17); h.B(p.LedgeReady); h.F(p.LedgeCd); h.F(p.JetFromY); }   /* GDD-D284: hashed once a vault fires */ if (p.Running || p.RunOn) { h.U(0x2A79); h.B(p.Running); h.B(p.RunOn); }   /* GDD-D283: hashed only while set */ h.F(p.ShoveT); h.F(p.ShoveX); h.F(p.ShoveZ);
                 h.F(p.Atb); h.F(p.Ring); h.F(p.Retract); h.F(p.PileT); h.U((ulong)p.Combo); h.F(p.ComboT); h.U((ulong)p.Scrap); h.U(p.Prev);
                 h.F(p.Bw.Value); h.F(p.Taken); h.F(p.Overclock); h.U(p.Loadout.Hash()); h.B(p.InMap); h.B(p.InVision); h.B(p.NetOut); h.F(p.BwWait); h.U(p.PrevPower);
                 if (p.Stats.Active != ActiveKind.None) h.F(p.AbilCd);
