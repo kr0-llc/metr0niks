@@ -783,7 +783,6 @@ namespace Metr0niks.Sandbox.Tests
 
         // ---- Tune > Powers and Tune > Garage (slice 9)
 
-        static Hardlight.Lab.Knob K(string key) => Hardlight.Lab.LabKnobs.Find(key);
         static int Bits(float v) => System.BitConverter.SingleToInt32Bits(v);
 
         [Test]
