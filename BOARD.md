@@ -96,6 +96,15 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 
 Only plans not finished, as pointers; finished plans (field repair droids, Undercity ads slices 1, 2, 3a and 3b, Unity scenes and Sandbox, First Light map, SailOut Uplink) are in [archive/board-2026-12-09.md](archive/board-2026-12-09.md).
 
+### Sandbox redesign (architect 2026-12-09, thread "Redesign the Sandbox dev tool")
+
+[Plan](design/plans/2026-12-09-sandbox-redesign.md): 8 goals (one start state, fast level switching, mob and animation review under the shipping look, shader looks and a shipped-looks file, tuning profiles with a confirmed "apply to game", garage item and power editors, playtest mode, no rules in the Sandbox), 9 slices, 10 questions for kr0. Dev tool only: no GDD rule, no decision row; slices 1 to 7 move no golden and bump no protocol.
+**Slice 1 (quick fix): consistent start state + combat frozen by default + screen cleanup.** One pure `SandboxStart` drives every load, restart and R (combat frozen, god on, chase camera, panel on the same tab); top bar shows map ▸ mission ▸ Alert and state chips; "Tuning 1/5" becomes Alert (F2 context `alert`); Sound row and Run control leave the tabs; stale Tuning texts fixed and LIVE/SPAWNS tags shown; strip says "combat FROZEN: F5 starts it".
+Claims: `unity/Assets/Sandbox/{SandboxApp,SandboxMode,SandboxKeys,SandboxFeedback}.cs`, `unity/Assets/Sandbox/Tests/SandboxTests.cs`, `design/prototypes/hardlight.md` (Sandbox section only).
+Tests: EditMode `StartState_IsTheSameForEveryWorldAndMission` (every WorldKind x mission), `Playtest_IsCombatOnGodOff`, strip and feedback-context tests; `npm run utest -- --changed`. Load the `metr0niks-unity` skill (no `unity:*` skill or package needed).
+Out of scope for slice 1: Play tab merge, fly cam, Review, Look, profiles, editors (slices 2 to 9). The playtester's Sandbox report folds into slice 2.
+**Specialists:** none for slice 1 (quick fix); tech-artist on slices 4 and 5 (looks); exploit-hunter (plan mode) on seams 8a to 8c; game-feel (and exploit-hunter for economy numbers) on every real "apply to game" landing.
+
 ### Level critique fixes
 
 Held by kr0, see In flight. [Plan](design/plans/2026-12-07-level-critique-fixes.md).
