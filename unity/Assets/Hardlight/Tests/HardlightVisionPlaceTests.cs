@@ -69,5 +69,17 @@ namespace Hardlight.Tests
             var map = new HlInput(); map.OpenNetsight(); map.QuickTrace();
             Assert.AreEqual(HlTune.PingSlot, map.PendingSlot, "Trace casts from the map too"); Assert.IsFalse(map.VisionOn);
         }
+
+        // kr0 report 775ea897: a hand power that went off closes vision; a denied cast, a partner's cast and Trace leave it open.
+        [Test] public void HandCast_ClosesVision_TraceAndDenialDoNot()
+        {
+            var inp = new HlInput(); inp.OpenVision(); inp.PressSlot(1);
+            Assert.IsFalse(inp.CloseVisionOnCast(new HlEvent { Type = HlEv.PowerDenied, A = 0, B = (int)Power.Blackout }, 0), "a denied cast keeps vision");
+            Assert.IsFalse(inp.CloseVisionOnCast(new HlEvent { Type = HlEv.PowerCast, A = 1, B = (int)Power.Decoy }, 0), "a partner's cast keeps it");
+            Assert.IsFalse(inp.CloseVisionOnCast(new HlEvent { Type = HlEv.PowerCast, A = 0, B = (int)Power.Trace }, 0), "Trace keeps it");
+            Assert.IsTrue(inp.VisionOn);
+            Assert.IsTrue(inp.CloseVisionOnCast(new HlEvent { Type = HlEv.PowerCast, A = 0, B = (int)Power.Blackout }, 0), "the pilot's own Blackout closes it");
+            Assert.IsFalse(inp.VisionOn); Assert.AreEqual(0, inp.Armed);
+        }
     }
 }

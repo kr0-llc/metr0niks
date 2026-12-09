@@ -56,6 +56,14 @@ namespace Hardlight.Runtime
         }
         /// A left click while placing casts the armed power at the cursor; the right button drops it. Both give the mouse back to the look.
         public void PlaceArmed() { if (Placing) slot = Armed; Armed = 0; }
+        /// kr0 report 775ea897 (2026-12-09): "after netsight power is activated close netsight vision". A hand power (1 to 3) this pilot cast closes
+        /// vision once the sim says it went off (PowerCast); a denied cast (too little Bandwidth) leaves it open to try again. Trace (R) keeps it: R opens
+        /// vision so what Trace reveals shows (kr0 report aad459ca), and First Light's scout waits for the pilot to close it. True when it closed.
+        public bool CloseVisionOnCast(in HlEvent e, int localIdx)
+        {
+            if (e.Type != HlEv.PowerCast || e.A != localIdx || e.B == (int)Power.Trace || !VisionOn) return false;
+            VisionOn = false; Armed = 0; return true;
+        }
         public void CancelArmed() { Armed = 0; }
         public Vector3 VisionCursor { get; private set; }
         Vector2 visScreen; bool visSet;

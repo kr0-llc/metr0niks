@@ -439,6 +439,7 @@ namespace Hardlight.Runtime
                 Actors.OnEvent(e);
                 Net.OnEvent(e);
                 TraceIntel.OnEvent(Raid, e);   // GDD-D267: Trace reveals, the indicators fade
+                Input.CloseVisionOnCast(e, LocalIdx);   // kr0 report 775ea897: a hand power cast closes Netsight vision
                 Hud.OnEvent(e, e.Type == HlEv.Heavy && Feel.TandemCues.Chained(drained, e), Raid);   // the raid its toasts read (S4 review minor 4)
                 using (MkEvFeel.Auto()) SimEvent?.Invoke(e);
             }
