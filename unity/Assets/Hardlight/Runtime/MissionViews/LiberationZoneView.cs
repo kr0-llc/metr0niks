@@ -289,7 +289,9 @@ namespace Hardlight.Runtime.Mission
             {
                 var k = camMarks[i];
                 bool live = raid.State == RaidState.Playing && i < cs.Count;
-                bool standing = cam != null && live && !cs[i].Broken && raid.LibCamsShown;   // GDD-D213: First Light's box reveals them
+                // GDD-D213: First Light's box reveals them. QA 2026-12-09 (finding 1): the scout's Trace lights them before the hunt starts (FlFirstLook),
+                // and none was on screen in that frame, so their markers and edge arrows show from the Trace on, as vision already draws them
+                bool standing = cam != null && live && !cs[i].Broken && (raid.LibCamsShown || raid.FlFirstLook);
                 // S7 juice: a marker on screen when its camera breaks collapses where it stood (LibCamFeel), then hides for good
                 if (live && cs[i].Broken && k.Fall == -1f && k.Rt.gameObject.activeSelf) k.Fall = 0f;
                 if (k.Fall >= 0f)
