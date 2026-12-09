@@ -17,6 +17,7 @@ namespace Metr0niks.Sandbox
     public sealed class SandboxTune
     {
         public const string NameField = "sb.tunename";
+        public const string NoteField = "sb.tunenote";
         public enum Sub { Numbers, Profiles, Garage, Powers }
         public enum Origin { Scratch, Legacy, Repo }
 
@@ -158,7 +159,7 @@ namespace Metr0niks.Sandbox
                 catch (Exception e) { say("Not saved: " + e.Message); }
             }
             GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal(); GUILayout.Label("Note", GUILayout.Width(40)); note = GUILayout.TextField(note); GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal(); GUILayout.Label("Note", GUILayout.Width(40)); GUI.SetNextControlName(NoteField); note = GUILayout.TextField(note); GUILayout.EndHorizontal();
 
             GUILayout.Label("CHANGED vs the game's defaults", LabUi.Heading);
             var diff = Diff(session);

@@ -656,6 +656,24 @@ namespace Hardlight.Tests.Dev
             finally { Object.DestroyImmediate(go); }
         }
 
+        [Test] public void TuneProfile_StartsFromTheDefaults_KeepsOnlyTheWardenSwitch_AndNamesWithSpacesUseDashes()
+        {
+            Assert.IsNull(DevConsole.ProfileBase(null));
+            Assert.IsNull(DevConsole.ProfileBase(RulesProfile.Default.With(p => p.RingGood = 0.5f)), "an earlier profile's numbers are not layered");
+            Assert.IsNotNull(DevConsole.ProfileBase(RulesProfile.WardenUplink), "the bosses warden switch stays");
+            Assert.AreEqual("feel-one", DevConsole.ProfileFileName(new[] { "tune", "profile", "feel", "one" }, 2));
+            Assert.AreEqual("a", DevConsole.ProfileFileName(new[] { "tune", "profile", "a" }, 2));
+            var go = new GameObject("tune-profile-none"); try
+            {
+                var run = go.AddComponent<HlRunner>();
+                var c = new DevConsole(DevContext.Of(run, null), new DevSession());
+                c.Run("bosses warden"); c.Run("tune profile none");
+                Assert.IsNotNull(run.Rules, "none keeps the Warden switch"); Assert.IsNull(run.Tune);
+                c.Run("bosses juggernaut"); c.Run("tune profile none"); Assert.IsNull(run.Rules);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test] public void Solo_BossesWarden_MarksTheCampaign_BossesJuggernautDoesNot()   // EX-1
         {
             var go = new GameObject("bosses-mark"); try

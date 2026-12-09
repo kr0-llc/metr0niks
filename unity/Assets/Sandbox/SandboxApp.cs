@@ -181,7 +181,7 @@ namespace Metr0niks.Sandbox
             var r = runner.Raid; ours = r; spawner.ResetCount();
             // one start state for every world and mission (kr0 2026-12-09, G1): SandboxStart is the single source (Inspect: combat frozen, god on; Playtest: the game's own)
             var st = SandboxStart.For(w.Kind, m, playtest);
-            combatOn = !st.CombatFrozen; god = st.God;
+            combatOn = !st.CombatFrozen; god = st.God; panel = st.PanelOpen;
             r.Dev.God = god; r.Dev.Freeze = !combatOn;
             if (st.WavesOff) r.WavesOn = false;
             bool moved = m.Warden && w.Kind == WorldKind.Authored;
@@ -202,13 +202,17 @@ namespace Metr0niks.Sandbox
             var st = SandboxStart.For(world.Kind, mission, on);
             combatOn = !st.CombatFrozen; god = st.God; panel = st.PanelOpen;
             if (runner.Raid != null) runner.Raid.Dev.Freeze = !combatOn;
-            status = on ? "PLAYTEST: combat running, god off. Restart or the top bar goes back to Inspect." : "INSPECT: combat frozen, god on";
+            status = on ? "PLAYTEST: combat running, god off. Go Inspect on the top bar goes back." : "INSPECT: combat frozen, god on";
         }
 
         // ---- free cam and Watch
         void SetFree(bool on)
         {
-            if (possess != null && possess.Active) return;     // possess owns the camera
+            if (possess != null && possess.Active)   // possess owns the camera: the fly camera goes off so two scripts never write it
+            {
+                if (freeNow || (fly != null && fly.enabled)) { freeNow = false; if (fly != null) fly.enabled = false; }
+                return;
+            }
             if (on == freeNow && runner.CameraFree == on) return;
             freeNow = on; runner.CameraFree = on;
             var cam = runner.Cam != null ? runner.Cam : Camera.main;
@@ -313,7 +317,7 @@ namespace Metr0niks.Sandbox
             }
             if (mode.WantPaused) runner.Paused = true;
             if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
-            Review.Frame(panel && tab == Tab.Review && !mode.EscPaused && !freeNow && !mode.Watching, raid, TextFocused);
+            Review.Frame(panel && tab == Tab.Review && !mode.EscPaused && !freeNow && !mode.Watching, raid, TextFocused, panel ? 396f : 0f, 74f, uiStripH);
             if (!Review.Orbiting) SetFree(mode.WantFree && !(possess != null && possess.Active));   // the Review orbit camera holds runner.CameraFree itself
             // the panel, the Esc card or the feedback card is up: the mouse is free and the mech holds still (not while the AI plays: that is the point of Watch)
             bool watching = mode.Watching;
@@ -325,9 +329,10 @@ namespace Metr0niks.Sandbox
             if (possess != null && possess.Status.Length > 0 && possess.Status != lastPossess) { lastPossess = possess.Status; status = lastPossess; }
             raid.Dev.God = god;
             AudioListener.volume = AudioGate.Listener(1f);   // the scene has no HlGame to own the listener: the Sandbox's sound switch does
-            if (fly != null) fly.Blocked = mode.EscPaused || !keys || (feedback != null && feedback.Busy);
+            if (fly != null) fly.Blocked = mode.EscPaused || !keys || (possess != null && possess.Active) || (feedback != null && feedback.Busy);
         }
         string lastPossess = "";
+        float uiStripH = 30f;   // the key strip's height in IMGUI units, from the last draw
         LabSession Session => session;
 
         // Spawn (kr0 2026-12-09, playtest finding 8): a spawn at the aim that would land within 4 m of the mech goes ahead instead, and the camera turns to the new mob; the status names it and its distance.
@@ -365,11 +370,14 @@ namespace Metr0niks.Sandbox
             Puppet = possess != null && possess.Body != null ? LabPossess.Controls(possess.Body, KeyMap.Current) : null,
         };
 
+        /// <summary>Every Sandbox text field is named with the sb. prefix, so one test covers them all.</summary>
+        public static bool IsSandboxField(string focused) => focused != null && focused.StartsWith("sb.", System.StringComparison.Ordinal);
+
         // ---- IMGUI
         void OnGUI()
         {
             if (runner == null || runner.Raid == null || FeedbackModal.Capturing) { TextFocused = false; return; }   // the feedback screenshot is taken with the panel hidden
-            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == SandboxTune.NameField || f == SandboxLook.NameField; }
+            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = IsSandboxField(f); }
             LabUi.Begin(out float w, out float h);
             DrawMain(w, h);
             if (loadAction != null) DrawLoading(w, h);   // last, so it is on top of the panel
@@ -390,6 +398,7 @@ namespace Metr0niks.Sandbox
             // the key strip wraps onto lines of whole entries (1920 px holds about 190 characters a line)
             var lines = SandboxKeys.StripLines(State, KeyMap.Current);
             float stripH = 8 + 22 * Mathf.Max(1, lines.Count);
+            uiStripH = stripH;
             GUI.Box(new Rect(0, h - stripH, w, stripH), GUIContent.none);
             for (int i = 0; i < lines.Count; i++) GUI.Label(new Rect(8, h - stripH + 4 + 22 * i, w - 16, 22), lines[i], LabUi.Help);
             if (feedback != null && feedback.Busy) return;
@@ -545,7 +554,7 @@ namespace Metr0niks.Sandbox
             GUILayout.BeginHorizontal();
             GUILayout.Label($"How many: {sp.Count}", GUILayout.Width(130));
             if (GUILayout.Button("-")) sp.Count = Mathf.Max(1, sp.Count - 1);
-            if (GUILayout.Button("+")) sp.Count = Mathf.Min(12, sp.Count + 1);
+            if (GUILayout.Button("+")) sp.Count = Mathf.Min(24, sp.Count + 1);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (LabUi.Select(sp.Place == LabSpawner.Where.Ahead, $"{sp.Distance:0} m ahead")) sp.Place = LabSpawner.Where.Ahead;

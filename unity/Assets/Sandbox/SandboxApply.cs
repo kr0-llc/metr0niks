@@ -14,7 +14,7 @@ namespace Metr0niks.Sandbox
     // symbol its default lives in, and writes the request file tools/tune/apply.mjs reads. The Sandbox never edits source and never commits: a crew thread runs
     // `npm run tune:apply -- --dry <file>` and lands it with a protocol bump and golden re-records.
     // Where a knob lives: a RulesProfile field is its own default (RulesProfile.cs); an HlMoveTune field defaults to the HlTune constant of the same name (HlTune.cs).
-    // Manual (symbol "manual"): AirDash (a Features flag), the wave cells (the Waves array), and the grade multipliers (HlTune.PileMult(Grade) is a method).
+    // Manual (symbol "manual"): AirDash (a Features flag), the wave cells (the Waves array), and the grade multipliers (HlTune.PileMult(Grade) is a method), and MechScale (it drives many other constants in HlTune.cs).
     // A symbol can still be an expression in the source (DroneSpeed = 2.4f * SpeedK); the tool detects that and lists it as a manual edit.
     public static class SandboxApply
     {
@@ -36,6 +36,7 @@ namespace Metr0niks.Sandbox
             string key = k.Key;
             if (k.IsFlag) return ("", Manual, "a Features flag, edit RulesProfile.Features");
             if (key.StartsWith("Wave", StringComparison.Ordinal) && key.IndexOf('.') > 0) return ("", Manual, "a cell of RulesProfile.Waves");
+            if (key == "MechScale") return ("", Manual, "HlTune.MechScale also sizes MechRadius, MechHeight, ChestY, EyeHeight, OrbHitR, PileReach and Len; the Sandbox moved only what HlMoveTune derives, edit by hand and re-tune");
             if (key.StartsWith("PileMult", StringComparison.Ordinal) || key.StartsWith("PileKnock", StringComparison.Ordinal)) return ("", Manual, "HlTune.PileMult and PileKnock are methods per grade");
             if (typeof(HlMoveTune).GetField(key, BindingFlags.Public | BindingFlags.Instance) != null) return (HlTuneFile, "HlTune." + key, "");
             if (typeof(RulesProfile).GetField(key, BindingFlags.Public | BindingFlags.Instance) != null) return (RulesFile, "RulesProfile." + key, "");
@@ -89,6 +90,6 @@ namespace Metr0niks.Sandbox
         }
 
         public static string ApplyDir => Path.Combine(LabPaths.Root, "tuning-runs", "apply");   // a getter: LabPaths.Root reads Application.dataPath
-        public static string DryCommand(string path) => "npm run tune:apply -- --dry " + path;
+        public static string DryCommand(string path) => "npm run tune:apply -- --dry \"" + path + "\"";
     }
 }

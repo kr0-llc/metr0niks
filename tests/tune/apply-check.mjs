@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rewrite, run, mask } from '../../tools/tune/apply.mjs';
+import { rewrite, run, mask, alsoMoves } from '../../tools/tune/apply.mjs';
 
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.error('FAIL ' + m); } };
@@ -45,6 +45,18 @@ ok(!r.ok && !r.manual && /stale/.test(r.reason), 'refuses a stale old');
 r = rewrite(SRC, 'T.Gravity', 99, 1);
 ok(!r.ok && /no declaration/.test(r.reason), 'a commented name is not found');
 ok(mask(SRC).length === SRC.length, 'mask keeps offsets');
+
+// a derived constant is listed as "also moves"
+const DER = `class T { public const float Scale = 1.2f; public const float Radius = 0.5f * Scale, Tall = Scale * 2f; public const float Other = 3f; public bool B = Scale == 1f; }`;
+const am = alsoMoves(DER, 'Scale');
+ok(am.join() === 'Radius,Tall,B' || am.join() === 'Radius,Tall', 'alsoMoves lists declarations whose initialiser names the symbol: ' + am.join());
+ok(!am.includes('Other') && !am.includes('Scale'), 'alsoMoves skips unrelated constants and itself');
+ok(alsoMoves(SRC, 'DashSpeed').length === 0, 'alsoMoves is empty for a leaf constant');
+{ const t = fs.mkdtempSync(path.join(os.tmpdir(), 'tune-also-')); try {
+  fs.writeFileSync(path.join(t, 'D.cs'), DER);
+  const o = run({ name: 'd', changes: [{ key: 'MechScale', file: 'D.cs', symbol: 'T.Scale', old: 1.2, new: 1.5 }] }, { root: t, dry: true });
+  ok(o.results[0].status === 'ok' && o.results[0].also.includes('Radius'), 'run reports also-moves on the result');
+} finally { fs.rmSync(t, { recursive: true, force: true }); } }
 
 // dry run writes nothing; a real run writes; a refusal blocks the write unless --allow-partial (temp copy only)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tune-apply-'));

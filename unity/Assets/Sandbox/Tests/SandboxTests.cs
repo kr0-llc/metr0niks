@@ -444,10 +444,32 @@ namespace Metr0niks.Sandbox.Tests
                 Assert.Throws<IOException>(() => SandboxApply.Write(s, Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "apply"), "x", "b", 1, System.DateTime.Now));
                 var when = new System.DateTime(2026, 12, 9);
                 var path = SandboxApply.Write(s, dir, "My Tune", "b", 1, when);
-                Assert.That(Path.GetFileName(path), Is.EqualTo("2026-12-09-My Tune.json"));
+                Assert.That(Path.GetFileName(path), Is.EqualTo("2026-12-09-My-Tune.json"));
                 Assert.That(File.ReadAllText(path), Does.Contain("RulesProfile.RingGood"));
             }
             finally { Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void Apply_MechScaleIsManual_AndNamesWithSpacesBecomeDashes_AndTheCommandIsQuoted()
+        {
+            var (_, symbol, note) = SandboxApply.SourceOf(Hardlight.Lab.LabKnobs.Find("MechScale"));
+            Assert.That(symbol, Is.EqualTo(SandboxApply.Manual)); Assert.That(note, Does.Contain("MechRadius"));
+            Assert.That(Hardlight.Lab.LabSession.SafeName(" feel one "), Is.EqualTo("feel-one"));
+            Assert.That(Hardlight.Lab.LabSession.SafeName("  "), Is.EqualTo("preset"));
+            Assert.That(SandboxApply.DryCommand("/a b/c.json"), Is.EqualTo("npm run tune:apply -- --dry \"/a b/c.json\""));
+        }
+
+        [Test]
+        public void ReviewOrbit_PointerBoundsAreInScaledUnits_AndEverySandboxFieldIsNamedSb()
+        {
+            // 1080p: k = 1.57. A pointer at x 500 px is inside a 396-unit panel (622 px); at 1.0 scale it would be outside.
+            Assert.IsTrue(SandboxReview.OverUi(500f, 600f, 1080f, 1.57f, 396f, 74f, 30f));
+            Assert.IsFalse(SandboxReview.OverUi(700f, 600f, 1080f, 1.57f, 396f, 74f, 30f));
+            Assert.IsTrue(SandboxReview.OverUi(900f, 110f, 1080f, 1.57f, 396f, 74f, 30f), "the top bar reaches 74 units = 116 px");
+            Assert.IsTrue(SandboxReview.OverUi(900f, 1040f, 1080f, 1.57f, 396f, 74f, 30f), "the strip reaches 30 units up from the foot");
+            Assert.IsTrue(SandboxApp.IsSandboxField(SandboxTune.NoteField)); Assert.IsTrue(SandboxApp.IsSandboxField(SandboxTune.NameField));
+            Assert.IsFalse(SandboxApp.IsSandboxField("")); Assert.IsFalse(SandboxApp.IsSandboxField(null));
         }
 
         [Test]

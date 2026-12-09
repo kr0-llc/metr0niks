@@ -39,6 +39,26 @@ function same(a, b, suffix) {
   return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a));
 }
 
+/** Other declarations in the file whose initialiser names `name` (a derived constant moves when `name` moves). Names only, in file order. */
+export function alsoMoves(text, name) {
+  const m = mask(text);
+  const id = new RegExp('(?<![\\w.])' + name.replace(/[$]/g, '\\$') + '(?![\\w])');
+  const out = [];
+  for (const h of m.matchAll(/(?<![\w.])([A-Za-z_]\w*)\s*=(?![=>])/g)) {
+    if (h[1] === name) continue;
+    const start = h.index + h[0].length;
+    let depth = 0, end = start;
+    for (; end < m.length; end++) {
+      const c = m[end];
+      if ('({['.includes(c)) depth++;
+      else if (')}]'.includes(c)) { if (depth === 0) break; depth--; }
+      else if ((c === ',' || c === ';') && depth === 0) break;
+    }
+    if (id.test(m.slice(start, end)) && !out.includes(h[1])) out.push(h[1]);
+  }
+  return out;
+}
+
 /** Rewrite one declaration. Returns {ok:true,text,line,before,after} or {ok:false,manual:bool,reason}. */
 export function rewrite(text, symbol, oldV, newV) {
   const name = symbol.split('.').pop();
@@ -98,8 +118,9 @@ export function run(req, { root = REPO, dry = false, allowPartial = false } = {}
     if (!files.has(abs)) { if (!fs.existsSync(abs)) { results.push({ key: c.key, status: 'refused', reason: `no file ${c.file}` }); continue; } files.set(abs, fs.readFileSync(abs, 'utf8')); }
     const r = rewrite(files.get(abs), c.symbol, c.old, c.new);
     if (!r.ok) { results.push({ key: c.key, status: r.manual ? 'manual' : 'refused', reason: r.reason }); continue; }
+    const also = alsoMoves(files.get(abs), c.symbol.split('.').pop());
     files.set(abs, r.text);
-    results.push({ key: c.key, status: 'ok', file: c.file, symbol: c.symbol, line: r.line, before: r.before, after: r.after });
+    results.push({ key: c.key, status: 'ok', file: c.file, symbol: c.symbol, line: r.line, before: r.before, after: r.after, also });
   }
   const failed = results.some(r => r.status !== 'ok');
   const wrote = [];
@@ -123,7 +144,7 @@ function main(argv) {
   if (out.error) { console.error('bad request: ' + out.error); return 2; }
   console.log(`${dry ? 'DRY RUN' : 'APPLY'} ${req.name || path.basename(file)}: ${req.changes.length} change(s)`);
   for (const r of out.results) {
-    if (r.status === 'ok') { console.log(`\n--- ${r.file}:${r.line}  (${r.symbol})\n- ${r.before.trim()}\n+ ${r.after.trim()}`); }
+    if (r.status === 'ok') { console.log(`\n--- ${r.file}:${r.line}  (${r.symbol})\n- ${r.before.trim()}\n+ ${r.after.trim()}`); if (r.also && r.also.length) console.log(`  also moves: ${r.also.join(', ')} (their initialisers name ${r.symbol.split('.').pop()}; the game that lands differs from the one tuned unless the Sandbox moved them too)`); }
     else console.log(`\n${r.status.toUpperCase()} ${r.key}: ${r.reason}`);
   }
   const ok = out.results.filter(r => r.status === 'ok').length;

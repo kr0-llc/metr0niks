@@ -219,7 +219,7 @@ namespace Hardlight.Dev
             Add("resume", "CODE", "load a campaign from a save code (not during a mission)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
-            Add("mtune", "[FIELD VALUE | reset | profile NAME|none]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
+            Add("mtune", "[FIELD VALUE | reset]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("tutorial", "on [SEED]|skip|beat N", "First Light's training (GDD-D213): on drops a training Liberation on the Undercity now (solo, sandboxed, banks nothing); skip ends the beats as SKIP TRAINING does; beat N (1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E) jumps to that beat; no args shows the beat, its seconds and hint step", NetPolicy.Off, a => Tutorial(a));
@@ -612,16 +612,42 @@ namespace Hardlight.Dev
             rulesOut = rulesTouched ? r : rules; tuneOut = t.IsDefault ? null : t;
         }
 
+        /// The rules a profile starts from: the defaults, keeping only the `bosses warden` switch if it is set (the Sandbox's LoadProfile also resets to the defaults first).
+        public static RulesProfile ProfileBase(RulesProfile current) => current != null && WaveTable.WardenSwitch(current) ? RulesProfile.WardenUplink : null;
+
+        /// A profile name from the console: spaces in the name were turned into dashes when it was saved (LabSession.SafeName), so a name typed with spaces is looked up the same way.
+        public static string ProfileFileName(string[] a, int from)
+        {
+            string n = string.Join(" ", a, from, a.Length - from).Trim();
+            foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_');
+            return n.Replace(' ', '-');
+        }
+
         string TuneProfile(HlRunner run, string[] a)
         {
-            if (a.Length >= 3 && a[2].ToLowerInvariant() == "none") { run.Tune = null; run.Rules = null; return "tune profile none: default rules and tune (applies at the next restart)"; }
+            if (a.Length >= 3 && a[2].ToLowerInvariant() == "none")
+            {
+                run.Tune = null; run.Rules = ProfileBase(run.Rules);
+                return "tune profile none: default rules and tune" + (run.Rules != null ? " (the `bosses warden` switch stays set; `bosses juggernaut` clears it)" : "") + " (applies at the next restart)";
+            }
             if (a.Length < 3) return "usage: tune profile NAME|none (a Sandbox profile in persistentDataPath/sandbox/tuning, tuning-runs/profiles or the old Lab presets)";
-            string file = null; foreach (var d in ProfileDirs()) { var p = Path.Combine(d, a[2] + ".json"); if (a[2].IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && File.Exists(p)) { file = p; break; } }
-            if (file == null) throw new Exception("no tuning profile " + a[2]);
+            string name = ProfileFileName(a, 2);
+            string file = null; foreach (var d in ProfileDirs()) { var p = Path.Combine(d, name + ".json"); if (File.Exists(p)) { file = p; break; } }
+            if (file == null) throw new Exception("no tuning profile " + name);
             var skipped = new List<string>();
-            ApplyProfile(File.ReadAllText(file), run.Rules, run.Tune, out var rules, out var tune, out int applied, out _, skipped);
-            run.Rules = rules; run.Tune = tune;
-            return "tune profile " + a[2] + ": " + applied + " numbers set" + (skipped.Count > 0 ? ", skipped " + string.Join(" ", skipped) : "") + "; applies at the next restart (`tune profile none` clears)";
+            var baseRules = ProfileBase(run.Rules);
+            ApplyProfile(File.ReadAllText(file), baseRules, null, out var rules, out var tune, out int applied, out bool rulesTouched, skipped);
+            run.Tune = tune;
+            string tail = (skipped.Count > 0 ? ", skipped " + string.Join(" ", skipped) : "") + "; applies at the next restart (`tune profile none` clears)";
+            if (Ctx.Net)
+            {
+                // a hosted raid sends only the Warden bit of the rules (RaidSetup.WireRules), so every RulesProfile number and wave cell in the profile would be dropped on the wire
+                run.Rules = baseRules;
+                int tuneN = 0; if (tune != null) { var d0 = HlMoveTune.Default.ToArray(); var n0 = tune.ToArray(); for (int i = 0; i < n0.Length; i++) if (n0[i] != d0[i]) tuneN++; }
+                return "tune profile " + name + ": " + tuneN + " tune numbers set" + (rulesTouched ? "; its rules numbers (RulesProfile keys, waves, AirDash) are not carried in co-op, only the Warden switch is, so they were ignored" : "") + tail;
+            }
+            run.Rules = rules;
+            return "tune profile " + name + ": " + applied + " numbers set" + tail;
         }
 
         // `bosses`: GDD-D133's switch, the rules the next Restart builds with (as `tune`, the raid in play keeps its own). In co-op the host's setup carries it

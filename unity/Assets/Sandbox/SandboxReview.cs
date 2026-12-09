@@ -89,9 +89,11 @@ namespace Metr0niks.Sandbox
         }
 
         // ---- frame (called from SandboxApp.Update with the tab state)
-        public void Frame(bool active, Raid current, bool textFocused)
+        public void Frame(bool active, Raid current, bool textFocused, float panelRight = 396f, float topBottom = 74f, float stripH = 30f)
         {
+            frameActive = active; uiPanelRight = panelRight; uiTop = topBottom; uiStrip = stripH;
             if (current != raid) { raid = current; Despawn(); live = false; needPlace = true; }   // a restart built a new raid: the old pedestals are gone with it
+            if (!active && a.Spawned) Despawn();   // never leave a specimen standing while the tab is not driving (free camera, Esc card, Watch)
             if (active && (!wasActive || needPlace) && pick >= 0 && !live && raid != null) { Place(); needPlace = false; }
             if (!active && wasActive) { Despawn(); ReleaseCamera(); }   // a live unit stays: close the panel (F6) to fight it
             wasActive = active;
@@ -112,6 +114,12 @@ namespace Metr0niks.Sandbox
             }
         }
 
+        float uiPanelRight = 396f, uiTop = 74f, uiStrip = 30f;   // IMGUI units (the panel, top bar and key strip are drawn under LabUi's scale)
+
+        /// <summary>True when the pointer (GUI pixels, y down) is over the panel, the top bar or the key strip. The bounds are in IMGUI units; k is LabUi.Scale(screenHeight).</summary>
+        public static bool OverUi(float gx, float gy, float screenH, float k, float panelRight, float topBottom, float stripH)
+            => gx < panelRight * k || gy < topBottom * k || gy > screenH - stripH * k;
+
         void TakeCamera(bool textFocused)
         {
             var cam = runner.Cam != null ? runner.Cam : Camera.main; if (cam == null) return;
@@ -119,7 +127,7 @@ namespace Metr0niks.Sandbox
             if (!orbit.enabled || !runner.CameraFree) { runner.CameraFree = true; orbit.enabled = true; Focus(); }
             var mo = Mouse.current; var p = mo != null ? mo.position.ReadValue() : Vector2.zero;
             float gx = p.x, gy = Screen.height - p.y;
-            orbit.PointerOverUi = gx < 400f || gy < 74f || gy > Screen.height - 40f;   // the panel, the top bar and the key strip
+            orbit.PointerOverUi = OverUi(gx, gy, Screen.height, LabUi.Scale(Screen.height), uiPanelRight, uiTop, uiStrip);   // the panel, the top bar and the key strip
             orbit.KeysBlocked = textFocused;
         }
 
@@ -160,10 +168,13 @@ namespace Metr0niks.Sandbox
         // ---- specimens
         void Despawn() { a.Despawn(); b.Despawn(); }
 
+        bool frameActive;   // the last Frame said the tab drives the world (not the free camera, Esc card or Watch)
+
         void Place()
         {
             Despawn();
             if (raid == null || pick < 0) return;
+            if (!frameActive) { say("Close the free camera first: the Review tab needs the mech camera"); return; }
             var cam = runner.Cam != null ? runner.Cam : Camera.main; if (cam == null) return;
             var m = raid.Mechs[0];
             var at = new Vector3(m.X + Mathf.Sin(m.Aim) * AheadM, 0f, m.Z + Mathf.Cos(m.Aim) * AheadM);
@@ -222,7 +233,7 @@ namespace Metr0niks.Sandbox
             if (pick < 0) { GUILayout.Label("Nothing picked yet.", LabUi.Small); return; }
             var e = entries[pick];
             if (live) { DrawLive(e); return; }
-            if (!a.Spawned) { GUILayout.Label("No raid to stand on (restart the mission).", LabUi.Small); return; }
+            if (!a.Spawned) { GUILayout.Label(frameActive ? "No raid to stand on (restart the mission)." : "Close the free camera first (F4 or the Play tab box): the specimen stands up when the mech camera is back.", LabUi.Small); return; }
 
             GUILayout.Label((e.Procedural ? "<color=#ffb36a>PROCEDURAL</color>: " : "<color=#8af28c>CLIPS</color>: ") + LabAnim.SourceOf(e.Rig), LabUi.Small);
             GUILayout.Label("CLIPS", LabUi.Heading);

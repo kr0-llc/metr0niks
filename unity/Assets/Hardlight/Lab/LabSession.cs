@@ -145,7 +145,8 @@ namespace Hardlight.Lab
         }
 
         // ---- files: the old presets in feedback/human/lab/presets/<name>.json (read only now; Sandbox profiles go to LabPaths.ScratchProfiles)
-        public static string SafeName(string n) { foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_'); return n.Trim().Length == 0 ? "preset" : n.Trim(); }
+        /// A file-safe name: invalid characters become _, spaces become dashes (so `tune profile NAME` and a copied npm command work); empty gives "preset".
+        public static string SafeName(string n) { n = n ?? ""; foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_'); n = n.Trim().Replace(' ', '-'); return n.Length == 0 ? "preset" : n; }
 
         // sweepFile: tuning-runs/lab-presets.jsonl. A save also appends the preset as one sweep row (LabSweepRow, TDD-D48).
         public void Save(string dir, string name, string sweepFile = null, string note = "")
