@@ -90,15 +90,83 @@ namespace Hardlight.Tests
             Assert.AreEqual(FloorY, m.Y, 0.01f);
         }
 
+        // falling past a lip 1.2 m above the feet after a jet from the floor (a mistimed jet), pushing +x
+        static void ShortJet(Mech m, int lip) { m.Grounded = false; m.JetReady = false; m.JetFromY = FloorY; m.Y = FloorY + lip - 1.2f; m.Vy = -2f; }
+
         [Test]
-        public void OneVaultAnAirtime_NoClimbingAWallByChaining()
+        public void OneVaultAnAirtime_ASpentVaultNeverFiresAgainBeforeLanding()
         {
-            var r = Yard(3, out var m);
-            var g = r.District.Grid; int cx = (int)Math.Floor(m.X), cz = (int)Math.Floor(m.Z);
-            g.FillBox(cx + Wall, FloorY + 3, cz - 30, cx + Wall + 1, FloorY + 5, cz + 30, Ink.Stone);   // a second, 1.5 m-ish step on the face itself: a 5 m wall in all
-            Walk(r, 240);
-            Assert.AreEqual(FloorY, m.Y, 0.01f, "5 m is past a storey, and the hop does not chain");
+            var r = Yard(12, out var m); Walk(r, 90);
+            ShortJet(m, 12); m.LedgeReady = false;
+            Walk(r, 120);
+            Assert.AreEqual(0, Vaults(r)); Assert.AreEqual(FloorY, m.Y, 0.01f);
+        }
+
+        [Test]
+        public void TheCooldown_HoldsTheNextVault()
+        {
+            var r = Yard(12, out var m); Walk(r, 90);
+            ShortJet(m, 12); m.LedgeCd = 5f;
+            Walk(r, 20);
             Assert.AreEqual(0, Vaults(r));
+        }
+
+        [Test]
+        public void NoRoomOnTop_NoVault()
+        {
+            var r = Yard(2, out var m);
+            var g = r.District.Grid; int cx = (int)Math.Floor(m.X), cz = (int)Math.Floor(m.Z);
+            g.FillBox(cx + Wall, FloorY + 6, cz - 30, cx + 30, FloorY + 7, cz + 30, Ink.Stone);   // a slab 4 m over the ledge: a 6.5 m mech does not fit
+            Walk(r, 180);
+            Assert.AreEqual(0, Vaults(r)); Assert.AreEqual(FloorY, m.Y, 0.01f);
+        }
+
+        [Test]
+        public void AVault_CostsNoHeat_AndKeepsTheJet()
+        {
+            var r = Yard(3, out var m); m.Heat = 0;
+            for (int t = 0; t < 180 && Vaults(r) == 0; t++) Walk(r, 1);
+            Assert.AreEqual(1, Vaults(r));
+            Assert.AreEqual(0f, m.Heat, 1e-4f); Assert.IsTrue(m.JetReady, "the jet is still there for a jump off the top");
+        }
+
+        [Test]
+        public void AShovedMech_NeverVaults()
+        {
+            var r = Yard(2, out var m);
+            for (int t = 0; t < 120; t++) { m.ShoveT = 0.5f; m.ShoveX = 8f; m.ShoveZ = 0; Walk(r, 1); }
+            Assert.AreEqual(0, Vaults(r));
+        }
+
+        [Test]
+        public void ARevive_ReArmsTheVault()
+        {
+            var r = Yard(2, out var m); m.LedgeReady = false; m.LedgeCd = 0.3f;
+            r.ReviveReset(m);
+            Assert.IsTrue(m.LedgeReady); Assert.AreEqual(0f, m.LedgeCd);
+        }
+
+        // EX-1 (exploit-hunter 2026-12-09): the highest wall a jet climbs is the same with the vault on and off, so no roof tier opens
+        [Test]
+        public void TheVault_OpensNoHigherRoofThanTheJetAlone()
+        {
+            int Highest(bool vault)
+            {
+                int best = 0;
+                for (int h = 13; h <= 20; h++)
+                {
+                    var r = Yard(h, out var m); r.NoLedgeVault = !vault;
+                    Walk(r, 90);   // pressed against the face
+                    m.Vy = HlTune.JetVy; m.JetT = HlTune.JetTime; m.JetReady = false; m.JetFromY = m.Y; m.Grounded = false;   // a jet fired against the wall
+                    bool up = false;   // stood on the top at some tick (it walks on and off the block's far side later)
+                    for (int t = 0; t < 120 && !up; t++) { Walk(r, 1); up = m.Grounded && m.Y >= FloorY + h - 0.01f; }
+                    if (up) best = h;
+                }
+                return best;
+            }
+            int off = Highest(false), on = Highest(true);
+            Assert.GreaterOrEqual(off, 15, "a jet climbs a 15 m wall");
+            Assert.AreEqual(off, on, "the vault adds no tier");
         }
 
         [Test]

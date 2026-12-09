@@ -204,7 +204,7 @@ namespace Hardlight.Sim
                     if (d < bd && mechSpotFree(m, Nav.NX[k], Nav.NZ[k], FloorAt(Nav.NX[k], Nav.NZ[k], Move.MechRadius, Truck.Y + 0.5f))) { bd = d; best = k; }
                 }
                 if (best >= 0) { m.X = Nav.NX[best]; m.Z = Nav.NZ[best]; m.Y = FloorAt(m.X, m.Z, Move.MechRadius, Truck.Y + 0.5f); }
-            } m.Vx = m.Vz = m.Vy = 0; m.Grounded = true;
+            } m.Vx = m.Vz = m.Vy = 0; m.Grounded = true; m.LedgeReady = true; m.LedgeCd = 0;
             m.AimX = Truck.X; m.AimY = m.Y + Move.EyeHeight; m.AimZ = Truck.Z;
             for (int k = 0; k < m.HistX.Length; k++) { m.HistX[k] = m.X; m.HistZ[k] = m.Z; }
         }

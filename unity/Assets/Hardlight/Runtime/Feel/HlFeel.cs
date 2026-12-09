@@ -323,7 +323,7 @@ namespace Hardlight.Runtime.Feel
                     if (e.A >= 0 && e.A < raid.District.Chunks.Count) { var c = raid.District.Chunks[e.A]; return new Vector3(c.CentreX, c.CentreY - c.Drop, c.CentreZ); }
                     return Feet(raid, local);
                 // a mech's own events play on that mech (A is its index), never on P1 (co-op: P2-P4 deaths burst on P1)
-                case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.Overheat: case HlEv.Repaired: case HlEv.Overclock: case HlEv.OverclockEnd: return new Vector3(e.X, e.Y, e.Z);
+                case HlEv.MechDead: case HlEv.Dash: case HlEv.Jet: case HlEv.LedgeVault: case HlEv.Overheat: case HlEv.Repaired: case HlEv.Overclock: case HlEv.OverclockEnd: return new Vector3(e.X, e.Y, e.Z);
                 case HlEv.ChargeStart:
                     if (e.B == 1 && raid.BossLandAt >= 0) return new Vector3(raid.BossLandX, raid.BossLandY, raid.BossLandZ);   // GDD-D116: the landing is at the marked spot
                     return new Vector3(e.X, e.Y, e.Z);
