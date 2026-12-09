@@ -5,7 +5,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // The mech's movement and combat numbers a raid reads, as one instance passed in when the raid is built
+    // The mech's movement and combat numbers and the Netsight power numbers (Sandbox 8a) a raid reads, as one instance passed in when the raid is built
     // (new Raid(..., move: X)), the way RulesProfile is. Defaults are HlTune's constants, so a raid built without one
     // behaves and hashes exactly as before. A raid with a changed tune hashes differently (Raid.StateHash). The Lab may
     // edit fields on its own instance while it runs; a normal raid treats it as read-only. MechScale (TDD-D28) sizes
@@ -29,6 +29,15 @@ namespace Hardlight.Sim
         // and the gun's reach. Hashed with the rest, only when the tune is not the default.
         public float MechScale = HlTune.MechScale;
         public float GunRange = HlTune.GunRange, DroneSight = HlTune.DroneSight, DroneRange = HlTune.DroneRange, WalkerEngage = HlTune.WalkerEngage;
+
+        // Sandbox seam 8a (kr0 2026-12-09, protocol 152): the Netsight power numbers. Costs (whole Bandwidth, Bandwidth.Cost rounds a tuned one), the Blackout
+        // circle, Trace (on R: PingTime marks, PingDmg the marked damage, TraceRadius its reach, TraceHold how long the views keep a reveal at full strength),
+        // the Decoy, the Supply drop and the Bandwidth pacing of GDD-D267 (BwStart at the drop, BwRegen a second after BwRegenDelay, the vision and map drains).
+        // Defaults are HlTune's constants; hashed with the rest, only when the tune is not the default.
+        public float BlackoutCost = HlTune.BlackoutCost, BlackoutRadius = HlTune.BlackoutRadius, BlackoutTime = HlTune.BlackoutTime;
+        public float PingCost = HlTune.PingCost, PingTime = HlTune.PingTime, PingDmg = HlTune.PingDmg, TraceRadius = HlTune.TraceRadius, TraceHold = HlTune.TraceHold;
+        public float DecoyCost = HlTune.DecoyCost, DecoyTime = HlTune.DecoyTime, DecoyRange = HlTune.DecoyRange, SupplyCost = HlTune.SupplyCost;
+        public float BwStart = HlTune.BwStart, BwRegen = HlTune.BwRegen, BwRegenDelay = HlTune.BwRegenDelay, VisionDrain = HlTune.VisionDrain, MapDrain = HlTune.MapDrain;
 
         // Derived from MechScale. At the default scale each returns the HlTune constant itself, so a default raid keeps its exact floats (and hashes).
         bool DefaultScale => MechScale == HlTune.MechScale;
@@ -69,6 +78,8 @@ namespace Hardlight.Sim
             h.F(DroneHp); h.F(DroneSpeed); h.F(DroneFireEvery); h.F(DroneShotDmg); h.F(DroneShotSpeed);
             h.F(WalkerHp); h.F(WalkerSpeed); h.F(WalkerDmg); h.F(WalkerChargeSpeed);
             h.F(MechScale); h.F(GunRange); h.F(DroneSight); h.F(DroneRange); h.F(WalkerEngage);
+            h.F(BlackoutCost); h.F(BlackoutRadius); h.F(BlackoutTime); h.F(PingCost); h.F(PingTime); h.F(PingDmg); h.F(TraceRadius); h.F(TraceHold);
+            h.F(DecoyCost); h.F(DecoyTime); h.F(DecoyRange); h.F(SupplyCost); h.F(BwStart); h.F(BwRegen); h.F(BwRegenDelay); h.F(VisionDrain); h.F(MapDrain);
         }
 
         // The wire form (InputLog flag 1, the net Setup message): every public float field, by name order, so both sides agree whatever the
@@ -111,6 +122,16 @@ namespace Hardlight.Sim
                 case "mechscale": return v < 0.3f || v > 1.5f ? "MechScale must be 0.3 to 1.5" : null;
                 case "gunrange": case "dronesight": case "dronerange": case "walkerengage":
                     return v <= 0f || v > 2000f ? name + " must be above 0 and at most 2000" : null;
+                // Sandbox 8a: a cost is 1 to 100 Bandwidth (a power that costs 0 is never cast) and the start fill 0 to 100; a reach is above 0; a time, a rate
+                // or the marked damage is not negative
+                case "blackoutcost": case "pingcost": case "decoycost": case "supplycost":
+                    return v < 1f || v > HlTune.BandwidthMax ? name + " must be 1 to 100" : null;
+                case "bwstart":
+                    return v < 0f || v > HlTune.BandwidthMax ? name + " must be 0 to 100" : null;
+                case "blackoutradius": case "decoyrange": case "traceradius":
+                    return v <= 0f || v > 2000f ? name + " must be above 0 and at most 2000" : null;
+                case "blackouttime": case "pingtime": case "pingdmg": case "tracehold": case "decoytime": case "bwregen": case "bwregendelay": case "visiondrain": case "mapdrain":
+                    return v < 0f || v > 1000f ? name + " must be 0 to 1000" : null;
             }
             return null;
         }

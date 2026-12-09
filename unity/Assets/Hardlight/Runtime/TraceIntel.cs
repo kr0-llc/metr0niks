@@ -6,7 +6,7 @@ namespace Hardlight.Runtime
     /// <summary>
     /// GDD-D267 (kr0 2026-12-03): what Trace has revealed, view side. A Trace (the sim's PingStart event: the caster's spot and HlTune.TraceRadius)
     /// reveals every mob, State camera, vault and pod inside the radius. Their indicators (world markers and edge arrows, radar pips, map icons,
-    /// Netsight vision) show at full strength for HlTune.TraceHold seconds, then fade out over HlTune.TraceFade, and the pilot traces again.
+    /// Netsight vision) show at full strength for the raid's TraceHold seconds (HlMoveTune; HlTune.TraceHold by default), then fade out over HlTune.TraceFade, and the pilot traces again.
     /// Shared by the team: every client sees every pilot's Trace (each runs the same events). Reads the raid, changes nothing; the sim's own
     /// Trace effect (Enemy.Ping: the extra damage) is separate and hashed. Mission objectives (Uplink, relays, terminal, zone, route) never fade.
     /// </summary>
@@ -22,15 +22,17 @@ namespace Hardlight.Runtime
 
         /// <summary>First Light's hunt: its State cameras are the objective (DESTROY THE CAMERAS), so once the hunt begins they show without fading. The runner sets it each frame.</summary>
         public static bool LibCamsObjective;
-        public static void Reset() { at.Clear(); LibCamsObjective = false; }
+        /// <summary>Sandbox 8a: how long a reveal holds at full strength, the running raid's HlMoveTune.TraceHold (set on each Trace; HlTune.TraceHold by default).</summary>
+        public static float Hold = HlTune.TraceHold;
+        public static void Reset() { at.Clear(); LibCamsObjective = false; Hold = HlTune.TraceHold; }
         static long Key(Kind k, int id) => ((long)k << 32) | (uint)id;
 
         /// <summary>The indicator's strength for a reveal `age` seconds old: 1 while held, then a linear fade to 0.</summary>
         public static float AlphaAt(float age)
         {
             if (age < 0f) return 0f;
-            if (age <= HlTune.TraceHold) return 1f;
-            float t = (age - HlTune.TraceHold) / HlTune.TraceFade;
+            if (age <= Hold) return 1f;
+            float t = (age - Hold) / HlTune.TraceFade;
             return t >= 1f ? 0f : 1f - t;
         }
 
@@ -44,7 +46,7 @@ namespace Hardlight.Runtime
 
         public static void OnEvent(Raid r, in HlEvent e)
         {
-            if (e.Type == HlEv.PingStart) Reveal(r, e.X, e.Z, e.V, Clock());
+            if (e.Type == HlEv.PingStart) { if (r != null) Hold = r.Move.TraceHold; Reveal(r, e.X, e.Z, e.V, Clock()); }
             else if (e.Type == HlEv.FlTraced && r != null)   // First Light's scout: the onboarding Trace lights every State camera, wherever it stands
             { var ls = r.LibCameras; float now = Clock(); for (int i = 0; i < ls.Count; i++) at[Key(Kind.LibCamera, i)] = now; }
         }

@@ -235,7 +235,7 @@ namespace Hardlight.Sim
                     {
                         pinged = true;
                         foreach (var e in Enemies)
-                            if (e.Alive && !e.Dropping && Dist2(e.X, e.Z, c[0], c[2]) <= r * r) { e.Ping = HlTune.PingTime; Emit(HlEv.Pinged, e.Id, -1, e.X, e.CentreY, e.Z, HlTune.PingTime); }
+                            if (e.Alive && !e.Dropping && Dist2(e.X, e.Z, c[0], c[2]) <= r * r) { e.Ping = Move.PingTime; Emit(HlEv.Pinged, e.Id, -1, e.X, e.CentreY, e.Z, Move.PingTime); }
                     }
                     if (cont >= Tune.RingCreditAt) { StopT += Tune.RingCredit; cont = 0; pinged = false; }
                 }

@@ -19,10 +19,11 @@ namespace Hardlight.Lab
     // The sliders (RulesProfile and HlMoveTune fields). The read-only list of fixed HlTune numbers is cut (Lab redesign L2: kr0 does not use it).
     public static class LabKnobs
     {
-        public static readonly string[] Groups = { "Movement", "Weapons", "Enemies", "Rules" };
+        public static readonly string[] Groups = { "Movement", "Weapons", "Enemies", "Powers", "Rules" };
         // The knobs a running Raid cannot take, because its constructor caches the value. Pinned by the Lab tests: LiveKnob_EqualsRebuild fails for
         // a knob left off this list, RestartKnobs_AreExactlyTheCached for one on it that works live.
-        public static readonly HashSet<string> RestartKeys = new HashSet<string> {  };
+        // BwStart (Sandbox 8a) is the fill each mech gets when the raid is built: a push cannot refill a running meter.
+        public static readonly HashSet<string> RestartKeys = new HashSet<string> { "BwStart" };
 
         // Live knobs the sim reads only at spawn (hit points, damage scale and counts copied into the Enemy; the wave table and its pace read when a
         // wave or the next unit is queued). A push changes the next spawns, never a unit already alive. Pinned by LabLiveTests.
@@ -75,7 +76,7 @@ namespace Hardlight.Lab
             return l;
         }
 
-        // Every HlMoveTune field: the mech's movement, the guns, the enemies' own numbers.
+        // Every HlMoveTune field: the mech's movement, the guns, the enemies' own numbers, the Netsight powers.
         static void Moves(List<Knob> l)
         {
             const string M = "Movement", W = "Weapons", E = "Enemies";
@@ -93,6 +94,14 @@ namespace Hardlight.Lab
             T(l, E, "DroneHp", 10f, 500f); T(l, E, "DroneSpeed", 0.5f, 15f); T(l, E, "DroneFireEvery", 0.3f, 8f);
             T(l, E, "DroneShotDmg", 0f, 50f); T(l, E, "DroneShotSpeed", 2f, 40f);
             T(l, E, "WalkerHp", 20f, 1000f); T(l, E, "WalkerSpeed", 0.5f, 15f); T(l, E, "WalkerDmg", 0f, 100f); T(l, E, "WalkerChargeSpeed", 2f, 40f);
+            // Sandbox 8a: the Netsight powers and the Bandwidth pacing (GDD-D267). Read by the sim on each cast or tick, so Live; a cast already out keeps its
+            // time (a Blackout's radius is read every tick, so a circle on the field follows the slider). BwStart is read when the raid is built: restart. A cost
+            // stays at least 1 (a power that costs 0 is never cast, Raid.castPower).
+            const string P = "Powers";
+            T(l, P, "BlackoutCost", 1f, 100f); T(l, P, "BlackoutRadius", 4f, 80f); T(l, P, "BlackoutTime", 1f, 30f);
+            T(l, P, "PingCost", 1f, 100f); T(l, P, "PingTime", 1f, 30f); T(l, P, "PingDmg", 1f, 3f); T(l, P, "TraceRadius", 10f, 300f); T(l, P, "TraceHold", 0f, 60f);
+            T(l, P, "DecoyCost", 1f, 100f); T(l, P, "DecoyTime", 1f, 30f); T(l, P, "DecoyRange", 10f, 150f); T(l, P, "SupplyCost", 1f, 100f);
+            T(l, P, "BwStart", 0f, 100f); T(l, P, "BwRegen", 0f, 20f); T(l, P, "BwRegenDelay", 0f, 10f); T(l, P, "VisionDrain", 0f, 20f); T(l, P, "MapDrain", 0f, 20f);
         }
 
         static void T(List<Knob> l, string group, string field, float min, float max)

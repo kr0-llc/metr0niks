@@ -16,18 +16,24 @@ namespace Hardlight.Sim
         public float Gain = 1f;   // the Uplink antenna's x1.5 (NetsightRules.UplinkGain), set from the loadout; applied before the cap, no rounding
         public float Add(float n) { n = Math.Max(0, n) * Gain; Offered += n; float got = Math.Min(HlTune.BandwidthMax - Value, n); Value += got; return got; }
         public bool Spend(float cost) { if (Value + 1e-4f < cost) return false; Value -= cost; return true; }
-        // The cost of casting `p` at level `mk`: the one Core function (NetsightRules.Cost) over the HlTune base, with the Uplink antenna's discount when `uplink`. 0 for a power that costs nothing.
-        public static float Cost(Power p, int mk, bool uplink = false)
+        // The cost of casting `p` at level `mk`: the one Core function (NetsightRules.Cost) over the base cost, with the Uplink antenna's discount when `uplink`. 0 for a power that costs nothing.
+        // The base is the raid's tune (Sandbox 8a: HlMoveTune.BlackoutCost, PingCost, DecoyCost, SupplyCost; the defaults are HlTune's constants), rounded to a whole
+        // number because the Core rule is integer. The three-argument form reads the default tune: views and tests that have no raid.
+        public static float Cost(Power p, int mk, bool uplink = false) => Cost(p, mk, uplink, HlMoveTune.Default);
+        public static float Cost(Power p, int mk, bool uplink, HlMoveTune tune)
         {
+            var t = tune ?? HlMoveTune.Default;
             switch (p)
             {
-                case Power.Blackout: return NetsightRules.Cost((int)HlTune.BlackoutCost, mk, uplink);
-                case Power.Trace: return NetsightRules.Cost((int)HlTune.PingCost, mk, uplink);
-                case Power.Decoy: return NetsightRules.Cost((int)HlTune.DecoyCost, mk, uplink);
-                case Power.Supply: return NetsightRules.Cost((int)HlTune.SupplyCost, mk, uplink);
+                case Power.Blackout: return NetsightRules.Cost(Whole(t.BlackoutCost), mk, uplink);
+                case Power.Trace: return NetsightRules.Cost(Whole(t.PingCost), mk, uplink);
+                case Power.Decoy: return NetsightRules.Cost(Whole(t.DecoyCost), mk, uplink);
+                case Power.Supply: return NetsightRules.Cost(Whole(t.SupplyCost), mk, uplink);
                 default: return 0f;
             }
         }
+        // A tuned base cost to the whole number the Core rule takes (40.4 is 40, 40.6 is 41; the defaults are whole, so they pass unchanged).
+        static int Whole(float v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
     }
 
     // A Blackout circle (GDD-D76): every living enemy inside shuts off. Id is unique per raid; Hit holds the ids of the enemies this circle

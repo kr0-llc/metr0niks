@@ -259,7 +259,7 @@ namespace Hardlight.Sim
             if (tandem) d *= Rules.TandemDamage;                                                     // GDD-D98, damage order step 6: right after the timing grade
             if (e.Kind == EnemyKind.Bulwark && hitFromBehind(e, by)) d *= HlRoster.BulwarkBackMul;   // the back is the weak side
             if (e.Stag > 0) d *= 1 + HlTune.StaggerTaken;
-            if (e.Ping > 0) d *= HlTune.PingDmg;   // a pinged enemy is marked: it takes more from every hit
+            if (e.Ping > 0) d *= Move.PingDmg;   // a pinged enemy is marked: it takes more from every hit
             bool weak = e.Kind == EnemyKind.Boss && e.Weak > 0 && !hazardHit;   // GDD-D206 EX-1: a crew hazard never opens the weak point; a boss's weak points are open: hits count double and ignore its armour
             if (e.Exposed && (e.Kind != EnemyKind.Boss || weak)) d *= Metr0niks.Core.Stops.PlansDamage;   // GDD-D153 (8): St0len OEM Plans, a marked mob (a hit has no location: the body is the weak spot), the step after Trace; a marked boss only while its weak point is open
             if (e.HeldBy != 0) d *= HlRoster.HeldDmgMul;   // GDD-D117: the drone in the Juggernaut's fist takes double

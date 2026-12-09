@@ -254,7 +254,7 @@ namespace Hardlight.Sim
             {
                 var m = new Mech { Idx = i, X = ix, Z = iz + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
-                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f; m.Bw.Value = HlTune.BwStart;   // GDD-D267
+                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f; m.Bw.Value = Move.BwStart;   // GDD-D267
                 m.RelinkLeft = players <= 1 ? Math.Max(0, Rules.Relinks) : 0;   // GDD-D240: the Relink spike is solo only for now (the co-op jack is backlog)
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
@@ -529,17 +529,17 @@ namespace Hardlight.Sim
         internal bool BwFlat;
         void bwTick(Mech p, float dt)
         {
-            if (BwFlat) { if (p.InNet) p.BwWait = HlTune.BwRegenDelay; return; }
+            if (BwFlat) { if (p.InNet) p.BwWait = Move.BwRegenDelay; return; }
             if (p.InNet)
             {
-                p.BwWait = HlTune.BwRegenDelay;
+                p.BwWait = Move.BwRegenDelay;
                 if (Dev.InfBandwidth) return;
-                float drain = (p.InVision ? HlTune.VisionDrain : 0f) + (p.InMap ? HlTune.MapDrain : 0f);
+                float drain = (p.InVision ? Move.VisionDrain : 0f) + (p.InMap ? Move.MapDrain : 0f);
                 p.Bw.Value = Math.Max(0f, p.Bw.Value - drain * dt);
                 if (p.Bw.Value <= 0f) { p.NetOut = true; p.InMap = p.InVision = false; Emit(HlEv.NetsightOut, p.Idx, 0, p.X, p.Y, p.Z); }
             }
             else if (p.BwWait > 0) p.BwWait = Math.Max(0f, p.BwWait - dt);
-            else p.Bw.Value = Math.Min(HlTune.BandwidthMax, p.Bw.Value + HlTune.BwRegen * p.Bw.Gain * dt);
+            else p.Bw.Value = Math.Min(HlTune.BandwidthMax, p.Bw.Value + Move.BwRegen * p.Bw.Gain * dt);
         }
 
         void castSlot(Mech p, int slot, float x, float y, float z)
@@ -559,7 +559,7 @@ namespace Hardlight.Sim
 
         void castPower(Mech p, Power power, float x, float y, float z)
         {
-            float cost = Bandwidth.Cost(power, p.Loadout.NetMkOf((int)power), p.Stats.Uplink);   // the caster's own level (GDD-D79)
+            float cost = Bandwidth.Cost(power, p.Loadout.NetMkOf((int)power), p.Stats.Uplink, Move);   // the caster's own level (GDD-D79)
             if (cost <= 0) return;
             int supplyAt = -1;
             if (power == Power.Supply) { supplyAt = supplyNode(x, y, z); if (supplyAt < 0) return; }   // no clear node: nothing is spent
@@ -567,13 +567,13 @@ namespace Hardlight.Sim
             Emit(HlEv.PowerCast, p.Idx, (int)power, x, y, z, cost);
             if (power == Power.Blackout)
             {
-                Blackouts.Add(new Blackout { Id = ++blackoutIds, X = x, Z = z, T = HlTune.BlackoutTime, Hit = new List<int>() });
-                Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, HlTune.BlackoutRadius);
+                Blackouts.Add(new Blackout { Id = ++blackoutIds, X = x, Z = z, T = Move.BlackoutTime, Hit = new List<int>() });
+                Emit(HlEv.BlackoutStart, p.Idx, 0, x, y, z, Move.BlackoutRadius);
             }
             else if (power == Power.Decoy)
             {
-                Decoys.Add(new Decoy { X = x, Y = y, Z = z, T = HlTune.DecoyTime, By = p.Idx });
-                Emit(HlEv.DecoyStart, p.Idx, 0, x, y, z, HlTune.DecoyTime);
+                Decoys.Add(new Decoy { X = x, Y = y, Z = z, T = Move.DecoyTime, By = p.Idx });
+                Emit(HlEv.DecoyStart, p.Idx, 0, x, y, z, Move.DecoyTime);
             }
             else if (power == Power.Supply) supplyDrop(supplyAt);
         }
@@ -584,14 +584,14 @@ namespace Hardlight.Sim
         {
             if (p.Dead || FlTraceHidden) return;
             if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 2); return; }
-            float pingCost = Bandwidth.Cost(Power.Trace, p.Loadout.NetMkOf((int)Power.Trace), p.Stats.Uplink);
+            float pingCost = Bandwidth.Cost(Power.Trace, p.Loadout.NetMkOf((int)Power.Trace), p.Stats.Uplink, Move);
             if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 0); return; }
             p.PingCd = HlTune.PingCooldown;
             Emit(HlEv.PowerCast, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, pingCost);
             int n = 0;
             foreach (var e in Enemies)
-                if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= HlTune.PingRange * HlTune.PingRange) { e.Ping = HlTune.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, HlTune.PingTime); }
-            Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, HlTune.PingRange);   // GDD-D267: the views reveal mobs, cameras, vaults and pods within V, fading (TraceIntel)
+                if (e.Alive && Dist2(e.X, e.Z, p.X, p.Z) <= Move.TraceRadius * Move.TraceRadius) { e.Ping = Move.PingTime; n++; Emit(HlEv.Pinged, e.Id, p.Idx, e.X, e.CentreY, e.Z, Move.PingTime); }
+            Emit(HlEv.PingStart, p.Idx, n, p.X, p.Y, p.Z, Move.TraceRadius);   // GDD-D267: the views reveal mobs, cameras, vaults and pods within V, fading (TraceIntel)
             flOnTrace(p);
         }
 
@@ -648,7 +648,7 @@ namespace Hardlight.Sim
         // The decoy an enemy at (x, z) walks toward: the nearest one inside DecoyRange.
         public bool DecoyFor(float x, float z, out Decoy found)
         {
-            found = default; float bd = HlTune.DecoyRange * HlTune.DecoyRange; bool any = false;
+            found = default; float bd = Move.DecoyRange * Move.DecoyRange; bool any = false;
             foreach (var d in Decoys) { float q = Dist2(x, z, d.X, d.Z); if (q <= bd) { bd = q; found = d; any = true; } }
             return any;
         }
@@ -662,7 +662,7 @@ namespace Hardlight.Sim
                 Blackouts[i] = b;
                 // every living, landed enemy inside that this circle has not shut off yet; a sniper mid-hop is caught when it lands
                 foreach (var e in Enemies)
-                    if (e.Alive && !e.Dropping && e.State != EState.Jump && !b.Hit.Contains(e.Id) && Dist2(e.X, e.Z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius)
+                    if (e.Alive && !e.Dropping && e.State != EState.Jump && !b.Hit.Contains(e.Id) && Dist2(e.X, e.Z, b.X, b.Z) <= Move.BlackoutRadius * Move.BlackoutRadius)
                         shutOff(e, b, false);
             }
         }
@@ -674,7 +674,7 @@ namespace Hardlight.Sim
         {
             b.Hit.Add(e.Id);
             float d = b.T;
-            if (e.Kind == EnemyKind.Boss) d = Math.Min(d, HlTune.BossBlackoutFrac * HlTune.BlackoutTime);
+            if (e.Kind == EnemyKind.Boss) d = Math.Min(d, HlTune.BossBlackoutFrac * Move.BlackoutTime);
             if (landing) d = Math.Min(d, HlTune.BlackoutLandCap);
             d = Math.Max(HlTune.BlackoutMinOff, d);
             if (e.Off >= d) return;
@@ -694,7 +694,7 @@ namespace Hardlight.Sim
             for (int i = 0; i < Blackouts.Count; i++)
             {
                 var b = Blackouts[i];
-                if (!b.Hit.Contains(e.Id) && Dist2(e.X, e.Z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius) shutOff(e, b, true);
+                if (!b.Hit.Contains(e.Id) && Dist2(e.X, e.Z, b.X, b.Z) <= Move.BlackoutRadius * Move.BlackoutRadius) shutOff(e, b, true);
             }
         }
 
@@ -729,7 +729,7 @@ namespace Hardlight.Sim
         // True when (x, z) is inside any live circle (views draw the enemies in it; the rules shut them off in updateBlackouts).
         public bool InBlackout(float x, float z)
         {
-            foreach (var b in Blackouts) if (Dist2(x, z, b.X, b.Z) <= HlTune.BlackoutRadius * HlTune.BlackoutRadius) return true;
+            foreach (var b in Blackouts) if (Dist2(x, z, b.X, b.Z) <= Move.BlackoutRadius * Move.BlackoutRadius) return true;
             return false;
         }
 

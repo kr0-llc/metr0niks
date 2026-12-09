@@ -87,7 +87,7 @@ namespace Hardlight.Tests
 
         [Test] public void TheWire_CountsTheNewFields_AndFitsItsByte_Protocol44()
         {
-            Assert.AreEqual(151, HlBuild.Protocol);   // 151: GDD-D284 ledge vault; 150: GDD-D278 field repair droids; 149: Uplink area size; 148: ground run; 146: GDD-D280/D281 First Light tutorial; 145: kr0 a7cfcb5d Elite size 1.4; 144: QA 2026-12-07 Q8 First Light walker posts 60 m from pilots; 143: GDD-D264 Good stun; 142: GDD-D265 quiet Uplink ending; 141: kr0 09508d2a hazards trip on 3 hits in 3 s; 140: GDD-D263 ricochet bolts hurt mobs; 139: GDD-D270 repair pods wait at full armour; 138: GDD-D267 Netsight redesign
+            Assert.AreEqual(152, HlBuild.Protocol);   // 152: Sandbox 8a power tune; 151: GDD-D284 ledge vault; 150: GDD-D278 field repair droids; 149: Uplink area size; 148: ground run; 146: GDD-D280/D281 First Light tutorial; 145: kr0 a7cfcb5d Elite size 1.4; 144: QA 2026-12-07 Q8 First Light walker posts 60 m from pilots; 143: GDD-D264 Good stun; 142: GDD-D265 quiet Uplink ending; 141: kr0 09508d2a hazards trip on 3 hits in 3 s; 140: GDD-D263 ricochet bolts hurt mobs; 139: GDD-D270 repair pods wait at full armour; 138: GDD-D267 Netsight redesign
             Assert.Less(MissionTune.WireCount, 256, "the Setup message writes the count as one byte");
             var back = MissionTune.FromArray(MissionTune.Default.ToArray());
             Assert.IsNotNull(back); CollectionAssert.AreEqual(MissionTune.Default.ToArray(), back.ToArray());
