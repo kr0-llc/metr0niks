@@ -89,14 +89,14 @@ namespace Hardlight.Runtime.Feel
         {
             var raid = runner.Raid; int n = raid.Blackouts.Count; ActiveDomes = n;
             while (domes.Count < n) domes.Add(MakeDome());
-            float radius = HlTune.BlackoutRadius, dt = Time.deltaTime;
+            float radius = raid.Move.BlackoutRadius, dt = Time.deltaTime;   // the raid's tune (Sandbox 8a)
             for (int i = 0; i < domes.Count; i++)
             {
                 var d = domes[i]; bool on = i < n;
                 d.Ground.gameObject.SetActive(on); d.Rim.gameObject.SetActive(on); d.Statics.gameObject.SetActive(on);
                 if (!on) { d.PrevT = -1; continue; }
                 var b = raid.Blackouts[i];
-                float a = PowerFx.BrownoutAlpha(b.T, HlTune.BlackoutTime);
+                float a = PowerFx.BrownoutAlpha(b.T, raid.Move.BlackoutTime);
                 float y = raid.FloorAt(b.X, b.Z, 1, 40) + 0.7f, top = y + 11f;
                 float wob = FeelSettings.Reduced ? 0f : 0.35f * Mathf.Sin(t * 3f);
                 for (int s = 0; s < Seg; s++)

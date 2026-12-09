@@ -26,7 +26,7 @@ namespace Hardlight.Runtime
             foreach (var p in hand)
             {
                 if (p != Power.Decoy && p != Power.Blackout) continue;
-                best = Mathf.Max(best, CrewHazardFeel.ArmedOverlaps(raid, cursor.x, cursor.z, RadiusOf(p)));
+                best = Mathf.Max(best, CrewHazardFeel.ArmedOverlaps(raid, cursor.x, cursor.z, RadiusOf(p, raid.Move)));
             }
             return best;
         }

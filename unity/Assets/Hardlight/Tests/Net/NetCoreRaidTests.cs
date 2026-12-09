@@ -68,6 +68,22 @@ namespace Hardlight.Tests
             Assert.IsTrue(NetHost.DevSetup(new RaidSetup { Move = HlMoveTune.Default.With(m => m.GunRange = 100f) }));
         }
 
+        [Test]
+        public void AGuest_ReDerivesTheDevRoom_FromTheTuneItReceives_NotTheBitAlone()
+        {
+            // Sandbox 8a fix pass (exploit-hunter EX-1): a patched host sends a tuned raid with the dev-room bit off; the guest's room is dev anyway
+            var tuned = new RaidSetup { Seed = 7, DistrictSeed = HlTune.Seed, Level = 1, Players = 2, Loadouts = new[] { Loadout.Starter(), Loadout.Starter() },
+                Move = HlMoveTune.Default.With(m => { m.PingDmg = 5f; m.BwRegen = 50f; }), DevRoom = false };
+            var back = new R(new W(MsgKind.Start).Setup(tuned).Done()).Setup();
+            Assert.IsFalse(back.DevRoom, "the bit the host sent");
+            Assert.IsTrue(NetHost.GuestDevRoom(back), "the guest's own check");
+            var plain = new RaidSetup { Seed = 7, DistrictSeed = HlTune.Seed, Level = 1, Players = 2, Loadouts = new[] { Loadout.Starter(), Loadout.Starter() } };
+            Assert.IsFalse(NetHost.GuestDevRoom(new R(new W(MsgKind.Start).Setup(plain).Done()).Setup()), "a clean setup stays clean");
+            plain.DevRoom = true;
+            Assert.IsTrue(NetHost.GuestDevRoom(new R(new W(MsgKind.Start).Setup(plain).Done()).Setup()), "the bit alone still counts");
+            Assert.IsFalse(NetHost.GuestDevRoom(null));
+        }
+
         // ---- GDD-D234 (protocol 117, kr0 2026-12-01 "whole op timer"): the host's op time banked so far rides the Setup, so the guest's
         // Alert Level panel shows the same op timer. A view input: no rule reads it, no hash takes it.
 

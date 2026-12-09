@@ -79,7 +79,12 @@ namespace Hardlight.Netplay
 
         /// TDD-D50 round 2 (exploit-hunter EX-1): a raid built with the host's dev console numbers (a changed move tune, `tune`, or the
         /// GDD-D133 rules switch, `bosses warden`) is a dev room too, so no pilot banks it.
-        public static bool DevSetup(RaidSetup s) => s != null && ((s.Move != null && !s.Move.IsDefault) || s.Rules != null);
+        /// Sandbox 8a fix pass: the tune is compared field by field too, not only by IsDefault's hash.
+        public static bool DevSetup(RaidSetup s) => s != null && ((s.Move != null && (!s.Move.IsDefault || !s.Move.SameAs(HlMoveTune.Default))) || s.Rules != null);
+
+        /// Sandbox 8a fix pass (exploit-hunter EX-1): a guest does not trust the Setup's dev-room bit alone. It re-derives the room from the tune and
+        /// rules it received, so a patched host that sends a tuned raid with the bit off still banks nothing on the guest.
+        public static bool GuestDevRoom(RaidSetup s) => s != null && (s.DevRoom || DevSetup(s));
 
         /// TDD-D50 (c): a room with a connected dev pilot is a dev room: its raid banks nothing on any machine.
         public bool DevRoomNow { get { foreach (var p in PilotList) if (p.Connected && p.Dev) return true; return false; } }

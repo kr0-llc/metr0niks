@@ -20,7 +20,10 @@ namespace Hardlight.Runtime.Feel
         public const string HintKey = "hl.hint.bossResist";
         public const string HintText = "Bosses resist Blackout";
 
-        public static float BossOffSeconds => HlTune.BossBlackoutFrac * HlTune.BlackoutTime;
+        // The boss's longest shut-off: its share of the raid's Blackout time (the sim's clamp, Raid.shutOff). Sandbox 8a: read from the raid's tune;
+        // the property is the default tune's (3 s).
+        public static float BossOffSeconds => BossOffSecondsOf(null);
+        public static float BossOffSecondsOf(HlMoveTune tune) => HlTune.BossBlackoutFrac * (tune ?? HlMoveTune.Default).BlackoutTime;
 
         // The glyph shows on a living, landed enemy while the sim says it is shut off, and never on a mech (mechs are not Enemies).
         public static bool ShowGlyph(bool alive, bool dropping, float off) => alive && !dropping && off > 0f;
@@ -35,7 +38,7 @@ namespace Hardlight.Runtime.Feel
         // 1 when steady, else a smooth dim between MinAlpha and 1 on the glyph's own phase (cycles); never an on/off blink.
         public static float Alpha(float phase, float hz) => hz <= 0f ? 1f : MinAlpha + (1f - MinAlpha) * (0.5f + 0.5f * Mathf.Cos(phase * Mathf.PI * 2f));
 
-        public static float ResistShare(float off) => Mathf.Clamp01(off / BossOffSeconds);
+        public static float ResistShare(float off, HlMoveTune tune = null) { float s = BossOffSecondsOf(tune); return s > 0f ? Mathf.Clamp01(off / s) : 0f; }
 
         public static bool IsBoss(int kind) => kind == (int)EnemyKind.Boss;
 

@@ -165,7 +165,7 @@ namespace Hardlight.Netplay
                 if (wh != HlMoveTune.WireHash) throw new InvalidDataException("tune field names differ from this build (hash " + wh.ToString("x8") + ", ours " + HlMoveTune.WireHash.ToString("x8") + ")");
                 int n0 = b.ReadByte(); var v = new float[n0]; for (int i = 0; i < n0; i++) v[i] = b.ReadSingle();
                 s.Move = HlMoveTune.FromArray(v);
-                if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields, this build has " + HlMoveTune.WireCount);
+                if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields (this build has " + HlMoveTune.WireCount + ") or a value out of range (HlMoveTune.CheckValue)");
             }
             if ((flags & RaidSetup.SpecBit) != 0)
             {

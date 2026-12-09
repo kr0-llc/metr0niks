@@ -120,7 +120,7 @@ namespace Hardlight.Runtime.Feel
             {
                 if (!e.Alive || e.Ping <= 0 || !Revealed(e, waveC)) { markSince.Remove(e.Id); continue; }
                 if (!markSince.TryGetValue(e.Id, out float since)) { since = t; markSince[e.Id] = t; }
-                float left = e.Ping, life = Mathf.Clamp01(e.Ping / HlTune.PingTime);
+                float left = e.Ping, life = Mathf.Clamp01(e.Ping / Mathf.Max(0.01f, raid.Move.PingTime));   // the raid's tune (Sandbox 8a)
                 var tr = pingMarks[k2++];
                 tr.gameObject.SetActive(TraceMark.Shown(left, t, reduced));
                 tr.SetPositionAndRotation(new Vector3(e.X, e.CentreY, e.Z), face);

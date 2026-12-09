@@ -254,7 +254,7 @@ namespace Hardlight.Sim
             {
                 var m = new Mech { Idx = i, X = ix, Z = iz + i * 7 - (players - 1) * 3.5f, Leg = (float)Math.PI / 2, Aim = (float)Math.PI / 2 };
                 if (loadouts != null && i < loadouts.Length && loadouts[i] != null) m.Loadout = loadouts[i];
-                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f; m.Bw.Value = Move.BwStart;   // GDD-D267
+                m.Stats = m.Loadout.Derive(Rules); m.Armor = m.MaxArmor = m.Stats.MaxArmor; m.Bw.Gain = m.Stats.Uplink ? NetsightRules.UplinkGain : 1f; m.Bw.Value = Move.BwStart >= 0f ? Math.Min(HlTune.BandwidthMax, Move.BwStart) : 0f;   // GDD-D267; clamped to 0 to 100, NaN to 0 (EX-2)
                 m.RelinkLeft = players <= 1 ? Math.Max(0, Rules.Relinks) : 0;   // GDD-D240: the Relink spike is solo only for now (the co-op jack is backlog)
                 m.Y = FloorAt(m.X, m.Z, Move.MechRadius, 40);
                 m.AimX = m.X + 40; m.AimY = m.Y + Move.EyeHeight; m.AimZ = m.Z;
@@ -585,6 +585,7 @@ namespace Hardlight.Sim
             if (p.Dead || FlTraceHidden) return;
             if (p.PingCd > 0) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 2); return; }
             float pingCost = Bandwidth.Cost(Power.Trace, p.Loadout.NetMkOf((int)Power.Trace), p.Stats.Uplink, Move);
+            if (!(pingCost > 0f)) return;   // EX-2: as castPower, a free (or negative) Trace is never cast
             if (!p.Bw.Spend(pingCost)) { Emit(HlEv.PowerDenied, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, 0); return; }
             p.PingCd = HlTune.PingCooldown;
             Emit(HlEv.PowerCast, p.Idx, (int)Power.Trace, p.X, p.Y, p.Z, pingCost);

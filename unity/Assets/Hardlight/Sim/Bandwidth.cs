@@ -15,7 +15,8 @@ namespace Hardlight.Sim
         public float Offered;     // every point a source offered this raid, before the cap (a measure for tuning; no rule reads it, not hashed)
         public float Gain = 1f;   // the Uplink antenna's x1.5 (NetsightRules.UplinkGain), set from the loadout; applied before the cap, no rounding
         public float Add(float n) { n = Math.Max(0, n) * Gain; Offered += n; float got = Math.Min(HlTune.BandwidthMax - Value, n); Value += got; return got; }
-        public bool Spend(float cost) { if (Value + 1e-4f < cost) return false; Value -= cost; return true; }
+        // Refuses a negative or NaN cost and a NaN meter (Sandbox 8a fix pass, EX-2: a negative cost would add past the cap, a NaN meter would cast free).
+        public bool Spend(float cost) { if (!(cost >= 0f) || float.IsNaN(Value) || Value + 1e-4f < cost) return false; Value -= cost; return true; }
         // The cost of casting `p` at level `mk`: the one Core function (NetsightRules.Cost) over the base cost, with the Uplink antenna's discount when `uplink`. 0 for a power that costs nothing.
         // The base is the raid's tune (Sandbox 8a: HlMoveTune.BlackoutCost, PingCost, DecoyCost, SupplyCost; the defaults are HlTune's constants), rounded to a whole
         // number because the Core rule is integer. The three-argument form reads the default tune: views and tests that have no raid.

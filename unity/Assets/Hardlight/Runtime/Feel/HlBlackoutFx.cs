@@ -17,12 +17,12 @@ namespace Hardlight.Runtime.Feel
 
         // Screen-edge vignette from the player's distance to the circle's edge (negative = inside) and the cue alpha (PowerFx.BrownoutAlpha).
         // Continuous across the edge; deeper inside is darker; reduced effects dim it. Never opaque.
-        public static float Vignette(float edgeDist, float alpha, bool reduced)
+        public static float Vignette(float edgeDist, float alpha, bool reduced, float radius = HlTune.BlackoutRadius)
         {
             float k;
             if (edgeDist >= NearBand) k = 0f;
             else if (edgeDist >= 0f) { float u = 1f - edgeDist / NearBand; k = AtEdge * u * u; }
-            else k = AtEdge + (MaxVignette - AtEdge) * Mathf.Clamp01(-edgeDist / (HlTune.BlackoutRadius * 0.5f));
+            else k = AtEdge + (MaxVignette - AtEdge) * Mathf.Clamp01(-edgeDist / Mathf.Max(0.01f, radius * 0.5f));
             k *= Mathf.Clamp01(alpha);
             return reduced ? k * 0.55f : k;
         }
@@ -151,7 +151,7 @@ namespace Hardlight.Runtime.Feel
             int n = raid.Blackouts.Count; ActiveDomes = n;
             while (domes.Count < n) domes.Add(MakeDome());
             int boil = FeelSettings.Reduced ? 0 : (int)(t * 8f);          // the ink redraws itself eight times a second
-            float R = HlTune.BlackoutRadius, H = R * BlackoutLook.DomeHeight;
+            float R = raid.Move.BlackoutRadius, H = R * BlackoutLook.DomeHeight;   // the raid's tune (Sandbox 8a), as the sim reads it each tick
             float vig = 0f; bool inside = false;
             var m = raid.Mechs[Mathf.Clamp(runner.LocalIdx, 0, raid.Mechs.Count - 1)]; var camPos = runner.Cam != null ? runner.Cam.transform.position : new Vector3(m.X, m.Y, m.Z);
             for (int i = 0; i < domes.Count; i++)
@@ -160,7 +160,7 @@ namespace Hardlight.Runtime.Feel
                 if (domes[i].Ground.gameObject.activeSelf != on) SetActive(d, on);
                 if (!on) continue;
                 var b = raid.Blackouts[i];
-                float a = PowerFx.BrownoutAlpha(b.T, HlTune.BlackoutTime);
+                float a = PowerFx.BrownoutAlpha(b.T, raid.Move.BlackoutTime);
                 float y = raid.FloorAt(b.X, b.Z, 1, 40) + 0.4f;
                 // ground ring, heavy
                 for (int s = 0; s < Pts; s++)
@@ -197,7 +197,7 @@ namespace Hardlight.Runtime.Feel
                 // vignette: the nearer of the mech and the camera, whichever is deeper in
                 float dm = Mathf.Sqrt((m.X - b.X) * (m.X - b.X) + (m.Z - b.Z) * (m.Z - b.Z)) - R;
                 float dc = Mathf.Sqrt((camPos.x - b.X) * (camPos.x - b.X) + (camPos.z - b.Z) * (camPos.z - b.Z)) - R;
-                vig = Mathf.Max(vig, BlackoutLook.Vignette(Mathf.Min(dm, dc), a, FeelSettings.Reduced));
+                vig = Mathf.Max(vig, BlackoutLook.Vignette(Mathf.Min(dm, dc), a, FeelSettings.Reduced, R));
                 if (dm < 0f) inside = true;
             }
             TickVignette(vig, t);

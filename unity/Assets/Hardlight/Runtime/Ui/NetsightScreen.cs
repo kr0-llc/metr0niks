@@ -574,8 +574,9 @@ namespace Hardlight.Runtime.Ui
         static string KindName(int k) => k == 2 ? "SNIPER" : k == 3 ? "TICK" : k == 4 ? "BULWARK" : k == 5 ? PlayerWords.Juggernaut : "";   // the boss is the Juggernaut (S2 review S5, LORE-D8)
 
         /// The reticle at the cursor and the hand's cost chips beside it; the denied flash (a red shake, the chip and the reason) after a refused cast.
-        public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, Mech local)
+        public void DrawCursor(Vector3 cursorWorld, bool snapped, Power[] hand, int[] inside, Mech local, HlMoveTune tune = null)
         {
+            this.tune = tune;   // the raid's power numbers (Sandbox 8a): the costs and the ring match what the sim spends and shuts off
             float bandwidth = local.Bw.Value;
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             deniedT = Mathf.Max(0f, deniedT - dt);
@@ -600,6 +601,8 @@ namespace Hardlight.Runtime.Ui
 
         // The big power cards bottom centre (r2-a): one per open slot and Trace, centred as a row. Key, name and cost; n INSIDE in pink from
         // NetsightView.CatchCount (none for Supply or Trace); dim with "You need more bandwidth" under its cost; a refused cast flashes its card red.
+        HlMoveTune tune;   // set by DrawCursor each frame; null = the defaults
+
         void DrawCards(Power[] hand, int[] inside, Mech local, float bandwidth, float denied, bool calm, float now)
         {
             int n = 0; for (int i = 0; i < Loadout.HandSize; i++) if (hand[i] != Power.None) n++;
@@ -612,7 +615,7 @@ namespace Hardlight.Runtime.Ui
                 bool on = pw != Power.None;
                 if (c.Rt.gameObject.activeSelf != on) c.Rt.gameObject.SetActive(on);
                 if (!on) continue;
-                float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw), local.Stats.Uplink); bool can = bandwidth + 1e-4f >= cost;
+                float cost = Bandwidth.Cost(pw, local.Loadout.NetMkOf((int)pw), local.Stats.Uplink, tune); bool can = bandwidth + 1e-4f >= cost;
                 c.Rt.anchoredPosition = new Vector2((k++ - (n - 1) * 0.5f) * CardStep, CardY);
                 bool flash = denied > 0f && (int)pw == deniedPower;
                 if (flash && !calm) c.Rt.anchoredPosition += new Vector2(Mathf.Sin(now * 80f) * 7f * denied, 0f);
@@ -639,7 +642,7 @@ namespace Hardlight.Runtime.Ui
                 bool open = hand[i] != Power.None;
                 if (bwMark[i].gameObject.activeSelf != open) { bwMark[i].gameObject.SetActive(open); bwMarkKey[i].gameObject.SetActive(open); }
                 if (!open) continue;
-                float cost = Bandwidth.Cost(hand[i], local.Loadout.NetMkOf((int)hand[i]), local.Stats.Uplink), x = HudText.TickX(cost, MeterW);
+                float cost = Bandwidth.Cost(hand[i], local.Loadout.NetMkOf((int)hand[i]), local.Stats.Uplink, tune), x = HudText.TickX(cost, MeterW);
                 bwMark[i].anchoredPosition = new Vector2(x, MeterH * 0.5f + 10f); bwMarkKey[i].rectTransform.anchoredPosition = new Vector2(x + 8f, MeterH * 0.5f + 10f);
                 var col = HudText.TickLit(bandwidth, cost) ? CrewPink : Ink; bwMark[i].GetComponent<Image>().color = col; bwMarkKey[i].color = col;
             }
@@ -652,7 +655,7 @@ namespace Hardlight.Runtime.Ui
             var a = cam.WorldToScreenPoint(cursorWorld);
             for (int i = 0; i < previews.Length; i++)
             {
-                float rad = NetsightView.RadiusOf(hand[i]);
+                float rad = NetsightView.RadiusOf(hand[i], tune);
                 bool on = visible && rad > 0f && a.z > 0f;
                 if (previews[i].gameObject.activeSelf != on) previews[i].gameObject.SetActive(on);
                 if (!on) continue;

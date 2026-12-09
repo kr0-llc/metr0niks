@@ -31,6 +31,18 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void ThePowersSliders_ComeFromTheOneRangeTable_InsideWhatTheTuneCommandTakes()
+        {
+            // Sandbox 8a fix pass (exploit-hunter EX-4): HlMoveTune.PowerRange is the one table; the slider sits inside what CheckValue accepts
+            foreach (var f in HlMoveTune.PowerFields)
+            {
+                var k = K(f); Assert.IsTrue(HlMoveTune.PowerRange(f, out var r), f);
+                Assert.AreEqual("Powers", k.Group, f); Assert.AreEqual(r.SliderMin, k.Min, f); Assert.AreEqual(r.SliderMax, k.Max, f);
+                Assert.IsNull(HlMoveTune.CheckValue(f, k.Min), f + " slider min"); Assert.IsNull(HlMoveTune.CheckValue(f, k.Max), f + " slider max");
+            }
+        }
+
+        [Test]
         public void PresetRoundTripsThroughAFileToTheSameHash()
         {
             var a = new LabSession { WavesOn = false, Level = 3 };

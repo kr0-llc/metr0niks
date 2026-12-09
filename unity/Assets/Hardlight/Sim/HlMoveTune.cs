@@ -88,10 +88,23 @@ namespace Hardlight.Sim
             .Where(f => f.FieldType == typeof(float)).OrderBy(f => f.Name, StringComparer.Ordinal).ToArray();
         public static int WireCount => WireFields.Length;
         public float[] ToArray() { var v = new float[WireFields.Length]; for (int i = 0; i < v.Length; i++) v[i] = (float)WireFields[i].GetValue(this); return v; }
+        // Null when the count differs or any value fails CheckValue (Sandbox 8a fix pass, exploit-hunter EX-2: NaN, a negative cost or a huge fill off
+        // the wire never reaches the sim), as MissionTune.FromArray refuses one that is not finite.
         public static HlMoveTune FromArray(float[] v)
         {
             if (v == null || v.Length != WireFields.Length) return null;
+            for (int i = 0; i < v.Length; i++) if (CheckValue(WireFields[i].Name, v[i]) != null) return null;
             var t = new HlMoveTune(); for (int i = 0; i < v.Length; i++) WireFields[i].SetValue(t, v[i]); return t;
+        }
+
+        // Every wire field equal, bit for bit (EX-1: the guest's own dev-room check compares fields, not only IsDefault's hash). Reflection: call it
+        // once per raid, never per tick.
+        public bool SameAs(HlMoveTune o)
+        {
+            if (o == null) return false;
+            for (int i = 0; i < WireFields.Length; i++)
+                if (BitConverter.SingleToInt32Bits((float)WireFields[i].GetValue(this)) != BitConverter.SingleToInt32Bits((float)WireFields[i].GetValue(o))) return false;
+            return true;
         }
         // Set one field by name (the dev console's `tune`); false if there is no such float field.
         public bool TrySet(string name, float value)
@@ -113,27 +126,52 @@ namespace Hardlight.Sim
             get { uint h = 2166136261; foreach (var f in WireFields) { foreach (char c in f.Name) { h ^= c; h *= 16777619; } h ^= 0xFF; h *= 16777619; } return h; }
         }
 
-        // The `tune` command's range check: null when the value is fine, else why not.
+        // The range check of the `tune` command, a profile's tune and the Setup wire (FromArray): null when the value is fine, else why not.
+        // The 17 power fields take their range from PowerRange (EX-4); every other field without its own case must be finite and not negative (EX-5).
         public static string CheckValue(string name, float v)
         {
             if (float.IsNaN(v) || float.IsInfinity(v)) return "not a finite number";
+            if (PowerRange(name, out var r))
+                return v < r.Min || v > r.Max ? name + " must be " + Num(r.Min) + " to " + Num(r.Max) : null;
             switch (name.ToLowerInvariant())
             {
                 case "mechscale": return v < 0.3f || v > 1.5f ? "MechScale must be 0.3 to 1.5" : null;
                 case "gunrange": case "dronesight": case "dronerange": case "walkerengage":
                     return v <= 0f || v > 2000f ? name + " must be above 0 and at most 2000" : null;
-                // Sandbox 8a: a cost is 1 to 100 Bandwidth (a power that costs 0 is never cast) and the start fill 0 to 100; a reach is above 0; a time, a rate
-                // or the marked damage is not negative
-                case "blackoutcost": case "pingcost": case "decoycost": case "supplycost":
-                    return v < 1f || v > HlTune.BandwidthMax ? name + " must be 1 to 100" : null;
-                case "bwstart":
-                    return v < 0f || v > HlTune.BandwidthMax ? name + " must be 0 to 100" : null;
-                case "blackoutradius": case "decoyrange": case "traceradius":
-                    return v <= 0f || v > 2000f ? name + " must be above 0 and at most 2000" : null;
-                case "blackouttime": case "pingtime": case "pingdmg": case "tracehold": case "decoytime": case "bwregen": case "bwregendelay": case "visiondrain": case "mapdrain":
-                    return v < 0f || v > 1000f ? name + " must be 0 to 1000" : null;
             }
-            return null;
+            return v < 0f ? name + " must not be negative" : null;
+        }
+        static string Num(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        // Sandbox 8a fix pass (exploit-hunter EX-4, reviewer minor): the one range table of the 17 power fields. Min to Max is what CheckValue accepts
+        // (a little wider than the slider, so a hand-typed value just past it still works); SliderMin to SliderMax is the Lab and Sandbox slider
+        // (LabKnobs reads it here). A cost is 1 to 100 Bandwidth (a power that costs 0 is never cast) and the fill 0 to 100 (BandwidthMax); PingDmg is
+        // at least 1 (below 1 a mark would make an enemy tougher). A switch, not a static table: nothing to initialise.
+        public readonly struct Range
+        {
+            public readonly float Min, Max, SliderMin, SliderMax;
+            public Range(float min, float max, float sliderMin, float sliderMax) { Min = min; Max = max; SliderMin = sliderMin; SliderMax = sliderMax; }
+        }
+        public static readonly string[] PowerFields = {
+            "BlackoutCost", "BlackoutRadius", "BlackoutTime", "PingCost", "PingTime", "PingDmg", "TraceRadius", "TraceHold",
+            "DecoyCost", "DecoyTime", "DecoyRange", "SupplyCost", "BwStart", "BwRegen", "BwRegenDelay", "VisionDrain", "MapDrain" };
+        public static bool PowerRange(string name, out Range r)
+        {
+            const float Bw = HlTune.BandwidthMax;
+            switch (name.ToLowerInvariant())
+            {
+                case "blackoutcost": case "pingcost": case "decoycost": case "supplycost": r = new Range(1f, Bw, 1f, Bw); return true;
+                case "bwstart": r = new Range(0f, Bw, 0f, Bw); return true;
+                case "blackoutradius": r = new Range(2f, 120f, 4f, 80f); return true;
+                case "traceradius": r = new Range(5f, 500f, 10f, 300f); return true;
+                case "decoyrange": r = new Range(5f, 250f, 10f, 150f); return true;
+                case "blackouttime": case "pingtime": case "decoytime": r = new Range(0.5f, 60f, 1f, 30f); return true;
+                case "pingdmg": r = new Range(1f, 5f, 1f, 3f); return true;
+                case "tracehold": r = new Range(0f, 120f, 0f, 60f); return true;
+                case "bwregen": case "visiondrain": case "mapdrain": r = new Range(0f, 50f, 0f, 20f); return true;
+                case "bwregendelay": r = new Range(0f, 30f, 0f, 10f); return true;
+            }
+            r = default; return false;
         }
         public static System.Collections.Generic.IReadOnlyList<string> WireNames => WireFields.Select(f => f.Name).ToArray();
     }

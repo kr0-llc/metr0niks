@@ -96,12 +96,10 @@ namespace Hardlight.Lab
             T(l, E, "WalkerHp", 20f, 1000f); T(l, E, "WalkerSpeed", 0.5f, 15f); T(l, E, "WalkerDmg", 0f, 100f); T(l, E, "WalkerChargeSpeed", 2f, 40f);
             // Sandbox 8a: the Netsight powers and the Bandwidth pacing (GDD-D267). Read by the sim on each cast or tick, so Live; a cast already out keeps its
             // time (a Blackout's radius is read every tick, so a circle on the field follows the slider). BwStart is read when the raid is built: restart. A cost
-            // stays at least 1 (a power that costs 0 is never cast, Raid.castPower).
-            const string P = "Powers";
-            T(l, P, "BlackoutCost", 1f, 100f); T(l, P, "BlackoutRadius", 4f, 80f); T(l, P, "BlackoutTime", 1f, 30f);
-            T(l, P, "PingCost", 1f, 100f); T(l, P, "PingTime", 1f, 30f); T(l, P, "PingDmg", 1f, 3f); T(l, P, "TraceRadius", 10f, 300f); T(l, P, "TraceHold", 0f, 60f);
-            T(l, P, "DecoyCost", 1f, 100f); T(l, P, "DecoyTime", 1f, 30f); T(l, P, "DecoyRange", 10f, 150f); T(l, P, "SupplyCost", 1f, 100f);
-            T(l, P, "BwStart", 0f, 100f); T(l, P, "BwRegen", 0f, 20f); T(l, P, "BwRegenDelay", 0f, 10f); T(l, P, "VisionDrain", 0f, 20f); T(l, P, "MapDrain", 0f, 20f);
+            // stays at least 1 (a power that costs 0 is never cast, Raid.castPower). The slider ranges come from the one range table, HlMoveTune.PowerRange
+            // (fix pass, EX-4), which the `tune` command and the Setup wire check against too. TraceHold is a view number (TraceIntel.Hold, set at each
+            // Trace): a slider change shows from the next Trace on.
+            foreach (var f in HlMoveTune.PowerFields) { HlMoveTune.PowerRange(f, out var pr); T(l, "Powers", f, pr.SliderMin, pr.SliderMax); }
         }
 
         static void T(List<Knob> l, string group, string field, float min, float max)

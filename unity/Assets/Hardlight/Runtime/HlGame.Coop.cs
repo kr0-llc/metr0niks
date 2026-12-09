@@ -206,7 +206,7 @@ namespace Hardlight.Runtime
         {
             garageRoot.gameObject.SetActive(false); var save = Campaign.Save;
             RaidSeed = setup.Seed; BankBefore = save.Bank; LevelBefore = save.Level; LastPlan = setup.Plan;
-            RaidDevRoom = setup.DevRoom;                   // TDD-D50 (c): a dev pilot in the room at the start: the raid banks nothing here
+            RaidDevRoom = NetHost.GuestDevRoom(setup);     // TDD-D50 (c); EX-1 (Sandbox 8a fix pass): re-derived from the tune and rules, not the bit alone: a dev pilot in the room at the start: the raid banks nothing here
             if (Campaign.CoopEndPending && !TakeRoomEnd()) { Campaign.ResolveInterrupted(); Save(save); }   // round 4: a held co-op mark with no result from this room is lost
             PrepareNetOp(setup);                           // HlGame.Ops: the room's op; this pilot's own op joins or moves on from its rest stop
             BeginRaidMark(setup.Seed);
@@ -257,7 +257,7 @@ namespace Hardlight.Runtime
             if (Link.Host != null && Phase != Phase.Raid) PushRoomOp();   // HlGame.Ops: the room's op follows every change of the host's (review M2)
             if (feed.TakeSetup(out var setup))
             {
-                if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); StampPartners(feed); run.Hud.Partner.Names = Names(feed); RaidDevRoom = setup.DevRoom; }     // a resync or a rejoin: rebuilt from the host's log
+                if (Phase == Phase.Raid && run.NetLive) { run.StartNetRaid(setup, feed); StampPartners(feed); run.Hud.Partner.Names = Names(feed); RaidDevRoom = NetHost.GuestDevRoom(setup); }     // a resync or a rejoin: rebuilt from the host's log
                 else if (Phase == Phase.Lobby || Phase == Phase.Garage || Phase == Phase.CityMap) StartNetDrop(setup, feed);   // slice D2: the vote's countdown ends on the map
             }
             if (LeftBehind(Phase == Phase.Raid, ended, Link.Client)) { RoomEndedWithoutMe(); return; }

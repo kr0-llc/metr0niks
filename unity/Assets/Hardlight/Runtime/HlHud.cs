@@ -887,7 +887,7 @@ namespace Hardlight.Runtime
             wardenPips.Tick(boss, Time.unscaledDeltaTime, Hardlight.Runtime.Feel.FeelSettings.Reduced);
             bool resist = boss.Off > 0f;
             if (bossResist.gameObject.activeSelf != resist) bossResist.gameObject.SetActive(resist);
-            if (resist) bossResist.rectTransform.sizeDelta = new Vector2(BossTrackW * Hardlight.Runtime.Feel.OffLook.ResistShare(boss.Off), 8f);
+            if (resist) bossResist.rectTransform.sizeDelta = new Vector2(BossTrackW * Hardlight.Runtime.Feel.OffLook.ResistShare(boss.Off, r.Move), 8f);
             if (boss.Phase != bossPhaseShown) { bossPhaseShown = boss.Phase; for (int i = 0; i < 3; i++) bossPip[i].color = i + 1 < boss.Phase ? PInk.Hex("5b564e") : i + 1 == boss.Phase || (boss.Phase == 0 && i == 0) ? Hardlight.Runtime.Feel.HlPalette.GovRed : PInk.Hex("a39d93"); }
             bool weak = boss.Weak > 0f;
             bool calm = Hardlight.Runtime.Feel.FeelSettings.Reduced;
@@ -1298,9 +1298,9 @@ namespace Hardlight.Runtime
             for (int i = 0; i < Loadout.HandSize; i++)
             {
                 var pw = (Power)hand[i]; bool open = pw != Power.None && !r.FlPowersHidden;   // GDD-D267: First Light shows no power until the hunt
-                int mk = open ? m.Loadout.NetMkOf(hand[i]) : 1; float cost = open ? Bandwidth.Cost(pw, mk, m.Stats.Uplink) : 0f;
+                int mk = open ? m.Loadout.NetMkOf(hand[i]) : 1; float cost = open ? Bandwidth.Cost(pw, mk, m.Stats.Uplink, r.Move) : 0f;   // the raid's tune (Sandbox 8a): the tick sits where the sim spends
                 bool lit = open && HudText.TickLit(bwv, cost); if (lit) any = true;
-                int sig = open ? 1000 + hand[i] * 8 + mk + (m.Stats.Uplink ? 500 : 0) : 0;
+                int sig = open ? 1000 + hand[i] * 8 + mk + (m.Stats.Uplink ? 500 : 0) + Mathf.RoundToInt(cost) * 2000 : 0;   // the cost too: a Live Powers slider moves the tick
                 if (shownPower[i] != sig)
                 {
                     shownPower[i] = sig; shownLit[i] = null;
@@ -1330,7 +1330,7 @@ namespace Hardlight.Runtime
             alertLevel.Tick(r, dt);   // GDD-D234
             alertBeat.Tick(r, Time.unscaledDeltaTime, Feel.FeelSettings.Reduced);
             { // [R] TRACE: cooling = dark with the seconds left and a rising fill; short of Bandwidth = dark with the cost; else cyan TRACE
-                float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0;
+                float cost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink, r.Move); bool okBw = HudText.TickLit(bwv, cost), okCd = m.PingCd <= 0;
                 if (!okCd) SetTile(3, 2, TraceWord, Mathf.CeilToInt(m.PingCd), 1f - Mathf.Clamp01(m.PingCd / HlTune.PingCooldown));
                 else SetTile(3, okBw ? (byte)0 : (byte)1, TraceWord, Mathf.RoundToInt(cost), 0f);
                 pingFill.fillAmount = 0f;
@@ -1623,7 +1623,7 @@ namespace Hardlight.Runtime
             float moved = tipLastSet && playing ? (now - tipLast).magnitude : 0f;
             tipLast = now; tipLastSet = true;
             if (playing && tipFrame % TipViewEvery == 0) tipEnemyInView = EnemyInView(r, m, cam);
-            float traceCost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink);
+            float traceCost = Bandwidth.Cost(Power.Trace, m.Loadout.NetMkOf((int)Power.Trace), m.Stats.Uplink, r.Move);
             var view = new NudgeView
             {
                 Playing = playing && KeysLive, InMap = m.InNet, FirstLight = r.FlOn, Moved = moved, EnemyInView = tipEnemyInView,
@@ -1746,8 +1746,8 @@ namespace Hardlight.Runtime
             ready ? $"<b>{key}  {name}</b>  ({cost:0})  <color=#ff4f9a><b>READY</b></color>" : $"{key}  {name}  ({cost:0})";
 
         // One hand card: "[1] PING  20", the verb, and READY once the shared meter covers it.
-        public static string HandText(int key, Power p, bool ready, int mk = 1, bool uplink = false) =>
-            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk, uplink):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
+        public static string HandText(int key, Power p, bool ready, int mk = 1, bool uplink = false, HlMoveTune tune = null) =>
+            $"<b>{key}  {NetsightView.Name(p)}</b>  {Bandwidth.Cost(p, mk, uplink, tune):0}\n{NetsightView.Verb(p)}\n" + (ready ? "<color=#ff4f9a><b>READY</b></color>" : "<color=#5b564e>short on Bandwidth</color>");
 
         public const int TickKeySize = 20;
         // Each ▼'s cast key sits under the bar at its mark (P2; it was beside the ▼, left or right, and read "2▾ ▼1").

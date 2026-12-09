@@ -108,7 +108,7 @@ namespace Hardlight.Runtime
             if (e.Type == HlEv.PowerCast)
             {
                 var p = (Power)e.B; var at = new Vector3(e.X, raid.FloorAt(e.X, e.Z, 1, 40) + 0.8f, e.Z);
-                float rad = Mathf.Max(3f, RadiusOf(p));
+                float rad = Mathf.Max(3f, RadiusOf(p, raid.Move));
                 Map.Cast(p, at, rad);
                 if (p == Power.Supply) footprints.Add(new Footprint { X = e.X, Z = e.Z, End = Time.unscaledTime + 4f, P = p });
             }
@@ -208,7 +208,7 @@ namespace Hardlight.Runtime
             HideDashes(dashUsed);
             Map.DrawMarkers(raid, runner != null ? runner.LocalIdx : 0);
             Map.DrawStamps();
-            Map.DrawCursor(Cursor + Vector3.up * 0.8f, CursorPillar != null, handNow, inside, LocalMech);
+            Map.DrawCursor(Cursor + Vector3.up * 0.8f, CursorPillar != null, handNow, inside, LocalMech, raid.Move);
             Map.End();
         }
 
@@ -248,7 +248,7 @@ namespace Hardlight.Runtime
             var c = Cursor + Vector3.up * 0.6f;
             for (int i = 0; i < Loadout.HandSize; i++)
             {
-                var p = handNow[i]; float rad = RadiusOf(p);
+                var p = handNow[i]; float rad = RadiusOf(p, raid.Move);
                 inside[i] = 0;
                 if (rad <= 0f) continue;
                 var d = Dash(ColourOf(p));
@@ -263,8 +263,8 @@ namespace Hardlight.Runtime
             foreach (var b in raid.Blackouts)
             {
                 float y = raid.FloorAt(b.X, b.Z, 1, 40) + 0.9f;
-                Dash(ColourOf(Power.Blackout)).Ring(new Vector3(b.X, y, b.Z), HlTune.BlackoutRadius, DashWidth * 1.3f, DashLen, DashGap, -phase);
-                Map.Label(new Vector3(b.X, y, b.Z + HlTune.BlackoutRadius), "BLACKOUT  " + Mathf.CeilToInt(b.T) + "s", ColourOf(Power.Blackout));
+                Dash(ColourOf(Power.Blackout)).Ring(new Vector3(b.X, y, b.Z), raid.Move.BlackoutRadius, DashWidth * 1.3f, DashLen, DashGap, -phase);
+                Map.Label(new Vector3(b.X, y, b.Z + raid.Move.BlackoutRadius), "BLACKOUT  " + Mathf.CeilToInt(b.T) + "s", ColourOf(Power.Blackout));
             }
             foreach (var d in raid.Decoys)
             {
@@ -362,7 +362,7 @@ namespace Hardlight.Runtime
         public static int CatchCount(Raid raid, Power p, Vector3 cursor)
         {
             if (raid == null) return 0;
-            float r = p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyRange : 0f;
+            float r = p == Power.Blackout ? raid.Move.BlackoutRadius : p == Power.Decoy ? raid.Move.DecoyRange : 0f;   // the raid's tune (Sandbox 8a), as the sim reads it
             if (r <= 0f) return 0;
             int n = 0;
             foreach (var e in raid.Enemies)
@@ -378,7 +378,8 @@ namespace Hardlight.Runtime
         /// A Decoy pulls drones, walkers, Bulwarks and ticks; snipers and the Juggernaut ignore it (GDD Netsight).
         public static bool DecoyLures(EnemyKind k) => k != EnemyKind.Sniper && k != EnemyKind.Boss;
 
-        public static float RadiusOf(Power p) => p == Power.Blackout ? HlTune.BlackoutRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
+        /// The ring the hand draws at the cursor: the raid's Blackout radius (`tune`, Sandbox 8a; the defaults when null), the Decoy's stop ring, the Supply pad.
+        public static float RadiusOf(Power p, HlMoveTune tune = null) => p == Power.Blackout ? (tune ?? HlMoveTune.Default).BlackoutRadius : p == Power.Decoy ? HlTune.DecoyStop : p == Power.Supply ? 3f : 0f;
 
         public static string Name(Power p) => p == Power.Blackout ? "BLACKOUT" : p == Power.Trace ? "TRACE" : p == Power.Decoy ? "DECOY" : p == Power.Supply ? "SUPPLY" : "";
         public static string Verb(Power p) => p == Power.Blackout ? "blind a circle" : p == Power.Trace ? "reveal and mark" : p == Power.Decoy ? "lure enemies" : p == Power.Supply ? "drop a pod" : "";
