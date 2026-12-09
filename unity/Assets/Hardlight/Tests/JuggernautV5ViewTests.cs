@@ -331,7 +331,7 @@ namespace Hardlight.Tests
                     return -1;
                 }
                 var limbOf = new int[bones.Length]; for (int i = 0; i < bones.Length; i++) limbOf[i] = bones[i] != null ? Limb(bones[i].name) : -1;
-                var baked = new Mesh(); var lowest = new float[] { 9f, 9f, 9f, 9f }; float floor = 9f;
+                var baked = new Mesh(); var lowest = new float[] { 9f, 9f, 9f, 9f }; float floor = 9f; string floorAt = "";
                 int frames = Mathf.RoundToInt(clip.length * 24f);   // authored at 24 fps (the importer resamples the curves)
                 Assert.That(frames, Is.InRange(16, 20), "16 to 20 frames a loop");
                 for (int f = 0; f < frames; f++)
@@ -343,7 +343,7 @@ namespace Hardlight.Tests
                     for (int i = 0; i < v.Length; i++)
                     {
                         float y = m.MultiplyPoint3x4(v[i]).y;
-                        floor = Mathf.Min(floor, y);
+                        if (y < floor) { floor = y; floorAt = "frame " + f + ", bone " + (bones[bw[i].boneIndex0] != null ? bones[bw[i].boneIndex0].name : "?"); }
                         int l = bw[i].weight0 > 0.3f ? limbOf[bw[i].boneIndex0] : -1;
                         if (l >= 0) low[l] = Mathf.Min(low[l], y);
                     }
@@ -351,7 +351,7 @@ namespace Hardlight.Tests
                 }
                 Object.DestroyImmediate(baked);
                 const float Touch = 0.004f;   // model units (the model is 1.423 tall): 5 cm on the 16 m boss
-                Assert.GreaterOrEqual(floor, -Touch, "nothing sinks through the floor at any frame");
+                Assert.GreaterOrEqual(floor, -Touch, "nothing sinks through the floor at any frame (lowest: " + floorAt + ")");
                 string[] names = { "left knuckles", "right knuckles", "left sole", "right sole" };
                 for (int l = 0; l < 4; l++) Assert.LessOrEqual(lowest[l], Touch, names[l] + " plant on the floor");
             }

@@ -23,18 +23,22 @@ STRIDE = V * T              # ground travel per loop, armature units
 
 # gait: touchdown phase and duty (share of the loop on the ground) per limb; a transverse gallop, hands lead
 GAIT = {'hL': (0.00, 0.42), 'hR': (0.07, 0.42), 'fL': (0.50, 0.34), 'fR': (0.57, 0.34)}
-HAND_X, HAND_Z, HAND_LIFT = 40.0, 36.0, 22.0     # stance centre and swing clearance (armature units)
+HAND_X, HAND_Z, HAND_LIFT = 40.0, 36.0, 7.0     # stance centre and swing clearance (armature units)
 FOOT_X, FOOT_Z, FOOT_LIFT = 22.0, 6.0, 12.0
 HEEL_LIFT = 28.0            # degrees the heel peels up over the toe by lift-off
-PELVIS_Y, PELVIS_BOB = 56.0, 5.0
+PELVIS_Y, PELVIS_BOB = 55.5, 3.0
 PELVIS_PITCH, PELVIS_ROCK = 22.0, 8.0
-CHEST_PITCH, CHEST_ROCK = 23.0, 4.0
+CHEST_PITCH, CHEST_ROCK = 26.0, 5.0
 CHEST_ROLL, CHEST_YAW = 4.0, 3.0
 HEAD_KEEP = 0.8             # the head counter-pitches this share of the torso's pitch (gaze forward)
-ELBOW_OUT = 35.0            # degrees the elbows turn out from straight back
+ELBOW_OUT = 20.0            # degrees the elbows turn out from straight back
 CURL = {'Ind': (80, 95, 55), 'Mid': (82, 95, 55), 'Ring': (84, 95, 55), 'Lit': (86, 95, 55), 'Thu': (0, 15, 25)}
 THUMB_ALONG, THUMB_OUT, THUMB_UP = 0.5, 2.5, 3.0   # the thumb's aim: between the index's middle and base knuckles, this far out to its side and up (rest units)
 WRIST_FOLLOW = 0.7         # the fist turns this share of the way from straight down to the shoulder-to-knuckle line (the wrist kept near straight, gorilla)
+
+DEBUG = None
+LOG_FLEX = {}
+ARM_FLEX = 1               # the elbow's flex side about the measured hinge (positive: the way the modeler's clips bend it)
 
 def short(n): return n.split(':')[-1]
 
@@ -50,13 +54,15 @@ def frame(a, b):
 def align(a0, b0, a1, b1):  # rotation taking a0 onto a1 exactly and b0 as near b1 as it can (4x4)
     return (frame(a1, b1) @ frame(a0, b0).transposed()).to_4x4()
 
-def two_bone(A, C, A0, B0, C0, h0, h_des, tag, clamp):
+def two_bone(A, C, A0, B0, C0, h0, h_des, tag, clamp, flex=0):
     """Deltas (4x4, armature space) for a two-segment limb: root pivot A0 moved to A, end pivot C0 put at C, the middle bending only
     about the hinge h0 (rest frame), the hinge turned as near h_des as it can. Returns (D1, D2)."""
     a, b = B0 - A0, C0 - B0
     reach = lambda th: (a + rot(h0, th).to_3x3() @ b).length
     ths = max(range(-180, 181), key=reach)                 # straightest
-    s = 1 if reach(10) < reach(-10) else -1                # the flex side from the rest bend
+    s = flex or (1 if reach(10) < reach(-10) else -1)      # the flex side: given (the arms: their rest is too straight to tell, and the
+    # wrong side bends the elbow forward, kr0 2026-12-09 "the arms look weird and sort of flip out"), else from the rest bend
+    if LOG_FLEX is not None: LOG_FLEX[tag] = (1 if reach(10) < reach(-10) else -1, round(reach(10) - reach(-10), 3), ths)
     if reach(0) < reach(ths): pass
     L = (C - A).length
     lo, hi = float(ths), ths + s * 160.0
@@ -88,7 +94,7 @@ def limb_path(t, td, duty, zc, lift):
     m = -STRIDE * (1 - duty)                    # dz/dk at both ends: the ground speed
     h00, h10, h01, h11 = 2*k**3 - 3*k**2 + 1, k**3 - 2*k**2 + k, -2*k**3 + 3*k**2, k**3 - k**2
     z = h00 * p0 + h10 * m + h01 * p1 + h11 * m
-    y = lift * math.sin(math.pi * k) ** 0.8
+    y = lift * math.sin(math.pi * k) ** 1.5   # a soft lift-off and touchdown (0.8 snapped the elbow in one frame)
     return z, y, -1.0
 
 def make_gallop(arm, body, AW, sources, name='Gallop', log=print, lift_fix=None):
@@ -249,13 +255,22 @@ def make_gallop(arm, body, AW, sources, name='Gallop', log=print, lift_fix=None)
             hz, hy, hst = limb_path(t, *GAIT['h' + sd], HAND_Z, HAND_LIFT)
             hy += lift_fix.get(('h' + sd, round(t * N) % N), 0.0)
             S0 = piv[g['sh']]; Sp = (Dc @ S0)
-            down = Vector((0, -1, 0)).lerp((Vector((sx * HAND_X, hy, hz)) - Sp).normalized(), WRIST_FOLLOW).normalized()
-            Rh = align(Vector((sx, 0, 0)), Vector((0, -1, 0)), down, Vector((-0.3 * sx, 0, -1)))
-            # wrist target: the anchor (ground point) minus the hand's anchor offset, rotated with the hand
+            # the fist continues the forearm (a gorilla's wrist stays near straight): solve, read the forearm's line, turn the fist WRIST_FOLLOW
+            # of the way from straight down to it, and solve again (three rounds settle it)
             anchor_local = g.setdefault('hand_anchor', Vector((sx * 30.0, -0.0, 0.0)))   # set by the contact pass
-            Wt = Vector((sx * HAND_X, hy, hz)) - Rh.to_3x3() @ anchor_local
             h_des = Vector((-math.cos(math.radians(ELBOW_OUT)), 0, -math.sin(math.radians(ELBOW_OUT)) * sx))
-            D1, D2 = two_bone(Sp, Wt, S0, g['el_from_up'], g['wrist0'], g['elbow_h'], h_des, 'arm' + sd, clamps)
+            anchor = Vector((sx * HAND_X, hy, hz))
+            line = (anchor - Sp).normalized()
+            for _ in range(3):
+                down = Vector((0, -1, 0)).lerp(line, WRIST_FOLLOW).normalized()
+                Rh = align(Vector((sx, 0, 0)), Vector((0, -1, 0)), down, Vector((-0.3 * sx, 0, -1)))
+                Wt = anchor - Rh.to_3x3() @ anchor_local
+                D1, D2 = two_bone(Sp, Wt, S0, g['el_from_up'], g['wrist0'], g['elbow_h'], h_des, 'arm' + sd, [], ARM_FLEX)
+                line = (Wt - D2 @ g['el_from_up']).normalized()
+            D1, D2 = two_bone(Sp, Wt, S0, g['el_from_up'], g['wrist0'], g['elbow_h'], h_des, 'arm' + sd, clamps, ARM_FLEX)
+            if DEBUG is not None:
+                up = (D1 @ g['el_from_up'] - Sp).normalized()
+                DEBUG.append((sd, round(t, 3), round(math.degrees(up.angle(line)), 1), tuple(round(x, 1) for x in (D1 @ g['el_from_up'])), tuple(round(x, 1) for x in Wt), tuple(round(x, 1) for x in Sp)))
             Dpart[g['up']] = D1; Dpart[side[sd]['fo']] = D2
             Dhand = Matrix.Translation(Wt) @ Rh @ Matrix.Translation(-g['wrist0'])
             g['_Dhand'] = Dhand
@@ -383,10 +398,36 @@ def make_gallop(arm, body, AW, sources, name='Gallop', log=print, lift_fix=None)
             td, duty = GAIT[limb]
             on = ((t - td) % 1.0) < duty
             if on: fix[(limb, f)] = -ys[f][limb]
-            elif ys[f][limb] < 2.0: fix[(limb, f)] = 2.0 - ys[f][limb]
+    # a swinging limb eases out of its last planted correction and into its next one (a jump in the correction at lift-off or touchdown
+    # snaps the elbow in one frame, kr0 2026-12-09 "the arms sort of flip out"), and still clears the ground
+    for limb in ('hL', 'hR', 'fL', 'fR'):
+        td, duty = GAIT[limb]
+        st = [f for f in range(N) if ((f / N - td) % 1.0) < duty]
+        first = min(st, key=lambda f: (f / N - td) % 1.0); last = max(st, key=lambda f: (f / N - td) % 1.0)
+        for f in range(N):
+            u = (f / N - td) % 1.0
+            if u < duty: continue
+            k = (u - duty) / (1 - duty)
+            e = fix[(limb, last)] * (1 - k) ** 2 + fix[(limb, first)] * k ** 2
+            fix[(limb, f)] = max(e, 1.0 - ys[f][limb])
     lift_fix.update(fix)
+    # the fist turns with the forearm, so one correction leaves the planted knuckles a hair off the floor: seven more rounds on the
+    # planted frames settle them (the swing keeps its eased correction and clearance)
+    for _ in range(7):
+        poses = [pose(f / N) for f in range(N + 1)]
+        ys = measure(write(poses))
+        for f in range(N):
+            for limb in ('hL', 'hR', 'fL', 'fR'):
+                td, duty = GAIT[limb]
+                if ((f / N - td) % 1.0) < duty: lift_fix[(limb, f)] = lift_fix.get((limb, f), 0.0) - ys[f][limb]
+                elif ys[f][limb] < 1.0: lift_fix[(limb, f)] = lift_fix.get((limb, f), 0.0) + 1.0 - ys[f][limb]
     clamps.clear()
+    global DEBUG
+    DEBUG = []
     poses = [pose(f / N) for f in range(N + 1)]
+    log('GALLOP flex sides (auto, reach diff, straightest): %s' % LOG_FLEX)
+    for d in DEBUG: log('GALLOP arm %s t %.3f bend %5.1f elbow %s wrist %s shoulder %s' % d)
+    DEBUG = None
     act = write(poses)
     ys = measure(act)
     for f in range(N):
