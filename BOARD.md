@@ -105,6 +105,7 @@ Claims: `unity/Assets/Sandbox/{SandboxApp,SandboxMode,SandboxKeys,SandboxFeedbac
 Tests: EditMode `StartState_IsTheSameForEveryWorldAndMission` (every WorldKind x mission), `Playtest_IsCombatOnGodOff`, strip and feedback-context tests; `npm run utest -- --changed`. Load the `metr0niks-unity` skill (no `unity:*` skill or package needed).
 Out of scope for slice 1: Play tab merge, fly cam, Review, Look, profiles, editors (slices 2 to 9). The playtester's Sandbox report folds into slice 2.
 **Specialists:** none for slice 1 (quick fix); tech-artist on slices 4 and 5 (looks); exploit-hunter (plan mode) on seams 8a to 8c; game-feel (and exploit-hunter for economy numbers) on every real "apply to game" landing.
+**QA 2026-12-09** ([report](feedback/synthetic/qa/2026-12-09-sandbox-slices.md)): Linux dev player PASS; Editor pass PASS after a one-line fix (combat was never frozen on a map load: `DevHost.ApplySession` reset `Dev.Freeze`; `SandboxApp.Update` now writes it every frame). Open: the panel's content is wider than the panel, so Play's Run control buttons render blank and many labels clip (next slice).
 
 ### Level critique fixes
 

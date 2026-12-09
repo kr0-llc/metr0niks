@@ -327,7 +327,7 @@ namespace Metr0niks.Sandbox
             else if (heldStill) { runner.ScriptedInput = null; heldStill = false; }
             UpdateCursor(false);
             if (possess != null && possess.Status.Length > 0 && possess.Status != lastPossess) { lastPossess = possess.Status; status = lastPossess; }
-            raid.Dev.God = god;
+            raid.Dev.God = god; raid.Dev.Freeze = !combatOn;   // every frame: DevHost.ApplySession resets Dev to the console session on each new raid, after Adopt
             AudioListener.volume = AudioGate.Listener(1f);   // the scene has no HlGame to own the listener: the Sandbox's sound switch does
             if (fly != null) fly.Blocked = mode.EscPaused || !keys || (possess != null && possess.Active) || (feedback != null && feedback.Busy);
         }
