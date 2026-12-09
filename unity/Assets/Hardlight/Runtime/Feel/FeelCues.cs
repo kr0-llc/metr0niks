@@ -142,6 +142,7 @@ namespace Hardlight.Runtime.Feel
                     return e.B == 1 ? new Cue { Sound = Sfx.AirDash, Volume = 0.6f, Pitch = 1.25f, Burst = Burst.Jet, Count = 18, Trauma = 0.06f, Punch = 4.5f }
                                     : new Cue { Sound = Sfx.Dash, Volume = 0.5f, Pitch = 1f, Burst = Burst.Dust, Count = 10, Punch = 3f };
                 case HlEv.Jet: return new Cue { Sound = Sfx.Jet, Volume = 0.55f, Pitch = 1f, Burst = Burst.Jet, Count = 12, Trauma = 0.05f };
+                case HlEv.LedgeVault: return new Cue { Sound = Sfx.Jet, Volume = 0.3f, Pitch = 1.35f, Burst = Burst.Jet, Count = 6, Trauma = 0.02f };   // GDD-D284: a short thruster hop onto a ledge
                 case HlEv.Landed: return new Cue { Sound = Sfx.Land, Volume = 0.35f + Clamp01(e.V / 25f) * 0.5f, Pitch = 1f, Burst = Burst.DustRing, Count = 10 + (int)(Clamp01(e.V / 25f) * 14), Trauma = Clamp01(e.V / 25f) * 0.3f };
                 case HlEv.ChunkDamaged: return new Cue { Sound = Sfx.Crack, Volume = 0.25f, Pitch = 1.3f, World = true, Gap = 0.09f };
                 case HlEv.ChunkStage: return new Cue { Sound = Sfx.Crack, Volume = 0.75f, Pitch = 0.85f, Burst = Burst.Shards, Count = 12, Trauma = 0.14f, World = true };
