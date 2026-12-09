@@ -309,12 +309,13 @@ lots[:] = [o for o in lots if not any(o['x'] < r_['x'] + r_['w'] and r_['x'] < o
            or o['_p'] == WB]
 RESERVED.clear()
 PLATES, STEPS, COVER = [], [], []
+ROUTE_LOTS = {}   # (route, step) -> its lot, for the wide-roof patch below
 def rim(x, y, z, w, d):   # a roof deck's 1-cell edge in the darker Rail ink, in the deck's own layer (flush: nothing to trip on)
     return [dict(kind='box', ink='Rail', x=x, y=y, z=z, w=w, h=1, d=1), dict(kind='box', ink='Rail', x=x, y=y, z=z + d - 1, w=w, h=1, d=1),
             dict(kind='box', ink='Rail', x=x, y=y, z=z + 1, w=1, h=1, d=d - 2), dict(kind='box', ink='Rail', x=x + w - 1, y=y, z=z + 1, w=1, h=1, d=d - 2)]
 for ri, rt in enumerate(ROUTES):
     for k, (piece, q, x_, z_, face) in enumerate(rt):
-        put(piece, x_, z_, face, f'roof route {ri + 1}', q, fixed=True)
+        put(piece, x_, z_, face, f'roof route {ri + 1}', q, fixed=True); ROUTE_LOTS[(ri, k)] = lots[-1]
         w, d = fp(piece, face, q); S = mode(piece, q)
         PLATES.append(dict(kind='box', ink='Stone', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))   # Stone draws the State grey in the Undercity band (Slate draws Transit teal)
         PLATES.extend(rim(x_, S - 1, z_, w, d))
@@ -897,6 +898,82 @@ for rnd in range(8):
 SOL, OWN = build_raster(PR0 + FILL + PARTY + WALLS2 + PARTY2)
 print(f'S6b party walls: {len(PARTY2)}; narrow cells left: {nbad(scan_all(SOL))}')
 
+# ---- wide first roofs (kr0 2026-12-09, GDD-D284 round 2: "For number 1, I'm thinking yes ... the rooftops should be easy to navigate"): the first
+# roof of routes 1 and 3 was an 8 x 8 m Narrow Ramen Shop at 100% with only a 3 m clean pad; it becomes a 17 x 14 m Curved Izakaya at 150% (roof
+# 12 m: still one jet from the street). Applied here, after every other stage, so the rest of the map stays exactly as it was (the variety picks,
+# moves and fills above all count pieces, so changing the route before them reshuffles the whole slum): route 1's later steps slide east by the
+# extra width, every lot, party wall or fill box under the new footprints goes, and each building keeps its recolour index.
+for i_, o in enumerate(lots): o['_i'] = i_
+WIDE = {0: ('Tokyo_06_Curved_Izakaya', 150), 2: ('Tokyo_06_Curved_Izakaya', 150)}
+for ri, (piece0, q0) in WIDE.items():
+    rt = ROUTES[ri]; olds = [ROUTE_LOTS[(ri, k)] for k in range(len(rt))]
+    if ri == 0:   # route 1 runs east from its first piece: the first widens (12 m roof) and the 14 m Ramen step after it goes (12 to the Diner's
+        # 22 is one jet), so the rest slide east 3 m and still end clear of the avenue's kerb lots (x 286)
+        _, _, x0_, _, f0 = rt[0]; zline = rt[0][3] + fp(rt[0][0], f0, rt[0][1])[1]; nrt, xx_, keep_k = [], x0_, []
+        for k, (piece, q, x_, z_, face) in enumerate(rt):
+            if k == 1: continue
+            if k == 0: piece, q = piece0, q0
+            w, d = fp(piece, face, q); nrt.append((piece, q, xx_, zline - d, face)); xx_ += w; keep_k.append(k)
+        if xx_ > KERB - 2: errors.append(f'route 1 ends at {xx_}, in the kerb lots')
+    else:          # route 3: the first piece widens west from the avenue kerb line, same z, its front to the z 301 street pilots come from
+        # (face 2: 17 x 14, so the corner ad mast at 302,297 keeps its air)
+        piece, q, x_, z_, face = rt[0]; w, d = fp(piece0, 2, q0)
+        nrt = [(piece0, q0, x_ + fp(piece, face, q)[0] - w, z_, 2)] + rt[1:]; keep_k = list(range(len(rt)))
+    nrects = [dict(x=x_, z=z_, w=fp(pc, f_, q_)[0], d=fp(pc, f_, q_)[1]) for pc, q_, x_, z_, f_ in nrt]
+    gone = set(id(o) for o in olds)
+    for o in lots:
+        if o['_p'] != WB and id(o) not in gone and not o.get('_fixed') and any(hits(dict(x=o['x'], z=o['z'], w=o['_w'], d=o['_d']), r_) for r_ in nrects): gone.add(id(o))
+    hit_fixed = [o for o in lots if id(o) not in gone and o['_p'] != WB and any(hits(dict(x=o['x'], z=o['z'], w=o['_w'], d=o['_d']), r_) for r_ in nrects)]
+    if hit_fixed: errors.append(f'wide roof {ri + 1} hits fixed lots ' + ', '.join(f'{o["_p"]} at {o["x"]},{o["z"]}' for o in hit_fixed))
+    keep_i = [olds[k]['_i'] for k in keep_k]
+    moved_ = [f'{o["_p"]}@{o["x"]},{o["z"]}' for o in lots if id(o) in gone and o not in olds]
+    if moved_: print(f'wide roof {ri + 1}: ' + ', '.join(moved_) + ' make way')
+    lots[:] = [o for o in lots if id(o) not in gone]
+    for k, (piece, q, x_, z_, face) in enumerate(nrt):
+        put(piece, x_, z_, face, f'roof route {ri + 1}', q, fixed=True); lots[-1]['_i'] = keep_i[k]; ROUTE_LOTS[(ri, k)] = lots[-1]
+    ROUTES[ri] = nrt
+    for grp in (GATES, ANNEX, FILL, PARTY, WALLS2, PARTY2):
+        grp[:] = [b for b in grp if not any(hits(b, r_) for r_ in nrects)]
+PLATES, STEPS, COVER = [], [], []
+for ri, rt in enumerate(ROUTES):
+    for k, (piece, q, x_, z_, face) in enumerate(rt):
+        w, d = fp(piece, face, q); S = mode(piece, q)
+        PLATES.append(dict(kind='box', ink='Stone', x=x_, y=S - 1, z=z_, w=w, h=1, d=d))
+        PLATES.extend(rim(x_, S - 1, z_, w, d))
+        STEPS.append(dict(kind='roofstep', x=x_, y=S, z=z_, w=w, d=d, r=ri + 1))
+    if ri == 2:
+        S = mode(WB, 100); PLATES.append(dict(kind='box', ink='Stone', x=254, y=S - 1, z=wr1 - fp(WB, 2)[1], w=30, h=1, d=fp(WB, 2)[1]))
+        PLATES.extend(rim(254, S - 1, wr1 - fp(WB, 2)[1], 30, fp(WB, 2)[1]))
+        STEPS.append(dict(kind='roofstep', x=254, y=S, z=wr1 - fp(WB, 2)[1], w=30, d=fp(WB, 2)[1], r=3))
+    last = STEPS[-1]
+    for cxo in (2, last['w'] - 6):
+        COVER.append(dict(kind='box', ink='Ochre', x=last['x'] + cxo, y=last['y'], z=last['z'] + last['d'] // 2 - 1, w=4, h=2, d=2))
+PARTY3 = []   # the cracks the wider roofs leave (a curved footprint's notch by a neighbour), filled as the party walls above
+for rnd in range(8):
+    SOL, OWN = build_raster(keep + ANNEX + FILL + PARTY + WALLS2 + PARTY2 + PARTY3)
+    runs = scan_all(SOL)
+    if not runs: break
+    mask = np.zeros((L, D), bool)
+    for (ax, f_, a0, a1) in runs:
+        if ax == 'x': mask[a0:a1 + 1, f_] = True
+        else: mask[f_, a0:a1 + 1] = True
+    done_ = np.zeros((L, D), bool)
+    for z in range(D):
+        for x in range(L):
+            if not mask[x, z] or done_[x, z]: continue
+            x1 = x
+            while x1 + 1 < L and mask[x1 + 1, z] and not done_[x1 + 1, z]: x1 += 1
+            z1 = z
+            while z1 + 1 < D and mask[x:x1 + 1, z1 + 1].all() and not done_[x:x1 + 1, z1 + 1].any(): z1 += 1
+            done_[x:x1 + 1, z:z1 + 1] = True
+            hs = []
+            for (nx_, nz_) in ((x - 1, z), (x1 + 1, z), (x, z - 1), (x, z1 + 1)):
+                if 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] >= 0: q_ = lots[OWN[nx_, nz_]]; hs.append(min(q_['_h'], mode(q_['_p'], q_['_pct']) - 2))
+                elif 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] == -2: hs.append(8)
+            PARTY3.append(dict(kind='box', ink='Slate', x=x, y=1, z=z, w=x1 - x + 1, h=max(4, min(14, min(hs) if hs else 6)) - 1, d=z1 - z + 1))
+SOL, OWN = build_raster(keep + ANNEX + FILL + PARTY + WALLS2 + PARTY2 + PARTY3)
+print(f'wide first roofs: {len(PARTY3)} party walls; narrow cells left: {nbad(scan_all(SOL))}')
+
 rects = [s for s in M['streets'] if s['kind'] == 'street' and (s['x'] == 0 and s['w'] == L or s['x'] == XC)] + DIAG + PAVE + PLAZAS + \
     [dict(kind='street', x=X1R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='street', x=X2R[i], z=a, w=20, d=b - a) for i, (a, b) in enumerate(ROWS)] + [dict(kind='plaza', x=MARKET[0], z=MARKET[1], w=MARKET[2], d=MARKET[3])] + [y for y in yards if y['kind'] == 'street']
 for o in lots:
@@ -913,7 +990,7 @@ area = (podX - avB - 20) * sum(b - a for a, b in ROWS)
 print(f'band 4 cover {100 * cov / area:.0f} %')
 
 # ---- write: keep the frame, replace lots, keep only the kerb lots of rows 0, 1, 3 and 4 (row 2's lane side is the walled block's apron)
-M['prims'] = keep + GATES + ANNEX + FILL + PARTY + PLATES + COVER + WALLS2 + PARTY2
+M['prims'] = keep + GATES + ANNEX + FILL + PARTY + PLATES + COVER + WALLS2 + PARTY2 + PARTY3
 cross = []
 for row, (z0, z1) in enumerate(ROWS):
     for xs in (X1R[row], X2R[row]): cross.append(dict(kind='street', x=xs, z=z0, w=20, d=z1 - z0))
@@ -983,7 +1060,7 @@ M['prims'] = M['prims'] + HAZARD_PROPS
 M['ext'] = dict(hazards=HAZARDS)
 # ---- the recolour index (S6 request D): each building gets its own int 1..255 (unique while there are under 255 buildings; neighbours differ), read
 # as MapLot.Tint -> UcLot.Tint by the kit view and the shader (a hue and value offset per building).
-for i, o in enumerate(lots): o['tint'] = (i * 97 + 13) % 255 + 1
+for i, o in enumerate(lots): o['tint'] = (o.get('_i', i) * 97 + 13) % 255 + 1   # _i: the index before the wide-roof patch
 # ---- the cap, by building type (lead 2026-11-23): a stacked composite, or a piece at another scale, is its own type; 8 % per type, and no bare
 # base piece (any scale) over 8 % of the buildings at street level. A building is a street-level lot with whatever stands on it.
 def uppers_of(o):
@@ -1095,7 +1172,7 @@ ADS = [
     dict(id='z301-8e', mount='wall_u', x=515, y=11, z=311, dir=1, street='z301'),
     dict(id='z408-1w', mount='wall_w', x=56, y=17, z=436, dir=3, street='z408'),
     dict(id='z408-2w', mount='wall_v', x=171, y=19, z=435, dir=3, street='z408'),
-    dict(id='z408-3w', mount='wall_s', x=280, y=11, z=403, dir=2, street='z408'),
+    dict(id='z408-3w', mount='wall_s', x=277, y=11, z=403, dir=2, street='z408'),   # kr0 2026-12-09: 3 m west with roof route 1's arch tower (wide first roofs)
     dict(id='z408-5m', mount='mast_s', x=458, y=1, z=404, dir=1, street='z408'),
     dict(id='z408-6e', mount='wall_u', x=515, y=11, z=418, dir=1, street='z408'),
     dict(id='mkt-1w', mount='wall_v', x=167, y=21, z=231, dir=3, street='market'),
@@ -1136,8 +1213,8 @@ ADS = [
     dict(id='g-z301-3-495-4', mount='wall_v', x=495, y=37, z=321, dir=3, street='z301', group='g-z301-3-495', gi=3),
     dict(id='g-z408-2-78-1', mount='blade', x=78, y=10, z=400, dir=2, street='z408', group='g-z408-2-78', gi=0),
     dict(id='g-z408-2-78-2', mount='blade', x=78, y=19, z=400, dir=2, street='z408', group='g-z408-2-78', gi=1),
-    dict(id='g-z408-2-263-1', mount='blade', x=263, y=10, z=403, dir=2, street='z408', group='g-z408-2-263', gi=0),
-    dict(id='g-z408-2-263-2', mount='blade', x=263, y=19, z=403, dir=2, street='z408', group='g-z408-2-263', gi=1),
+    dict(id='g-z408-2-263-1', mount='blade', x=260, y=10, z=403, dir=2, street='z408', group='g-z408-2-263', gi=0),
+    dict(id='g-z408-2-263-2', mount='blade', x=260, y=19, z=403, dir=2, street='z408', group='g-z408-2-263', gi=1),   # kr0 2026-12-09: both 3 m west with roof route 1's arch tower (wide first roofs)
     dict(id='g-z408-3-393-1', mount='wall_v', x=393, y=10, z=428, dir=3, street='z408', group='g-z408-3-393', gi=0),
     dict(id='g-z408-3-393-2', mount='wall_v', x=393, y=19, z=428, dir=3, street='z408', group='g-z408-3-393', gi=1),
     dict(id='g-z408-3-393-3', mount='wall_v', x=393, y=28, z=428, dir=3, street='z408', group='g-z408-3-393', gi=2),

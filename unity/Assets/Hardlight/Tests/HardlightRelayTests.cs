@@ -568,10 +568,11 @@ namespace Hardlight.Tests
             var r = New(1, 1, HlTune.Seed, false); var g = r.Relays[0];
             g.HoldTicks = 60;
             int cx = (int)Math.Floor(g.X), cz = (int)Math.Floor(g.Z), fy = (int)g.Floor;
-            for (int z = cz - 6; z <= cz + 6; z++)
-                for (int x = cx - 6; x <= cx + 6; x++)
+            // 10 m round it (kr0 2026-12-09: the slum-roof relay's roof is 17 x 14 m now, so 6 m left open roof a jet could still come from)
+            for (int z = cz - 10; z <= cz + 10; z++)
+                for (int x = cx - 10; x <= cx + 10; x++)
                     if (x != cx || z != cz) for (int y = fy; y < fy + 3; y++) r.District.Grid.Set(x, y, z, Ink.Slate);
-            r.District.NavDirty.Add(new[] { cx - 8, cz - 8, cx + 8, cz + 8 });
+            r.District.NavDirty.Add(new[] { cx - 12, cz - 12, cx + 12, cz + 12 });
             Run(r, 6 * Hz, GodFreeze);
             Assert.IsTrue(g.Spliced && g.Cut, "unspliceable and no fallback (GDD-D197): counted spliced");
         }

@@ -72,7 +72,7 @@ namespace Hardlight.Tests
         {
             var r = FirstLight();
             Assert.AreEqual(3, r.Relays.Count);
-            Assert.AreEqual(0, RelayAt(r, 196, 401).Index); Assert.AreEqual(1, RelayAt(r, 330, 470).Index); Assert.AreEqual(2, RelayAt(r, 450, 300).Index);
+            Assert.AreEqual(0, RelayAt(r, 199, 398).Index); Assert.AreEqual(1, RelayAt(r, 330, 470).Index); Assert.AreEqual(2, RelayAt(r, 450, 300).Index);
         }
 
         // U4 (a State fuel bowser under the overpass): its burst kills the overpass relay's drone on the north post. The south post stands 19 m

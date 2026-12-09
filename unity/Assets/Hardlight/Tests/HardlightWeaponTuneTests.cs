@@ -157,8 +157,11 @@ namespace Hardlight.Tests
         // HlMoveTune without moving a bit. Re-record only with a protocol bump that changes weapon rules on purpose (.NET 8, not verified under Mono).
         static readonly Dictionary<string, ulong> BeforeSlice8b = new Dictionary<string, ulong>
         {
-            ["Shotgun"] = 16808155817396784304UL, ["Rail"] = 1922331969055942700UL, ["Buster"] = 189075863604039131UL, ["Plasma"] = 16687442487623799588UL,
-            ["Winch"] = 12954805163323656832UL, ["Mortar"] = 13161754291826158961UL, ["Vent"] = 16124719526658663867UL, ["Nanite"] = 8840159142014313534UL,
+            // Re-recorded 2026-12-09 (sim tier, .NET 8; protocol 155), cause: kr0 round 2 of GDD-D284 (the Undercity's wide first roofs and the firm,
+            // 2 m deep ledge vault). Was Shotgun 16808155817396784304, Rail 1922331969055942700, Buster 189075863604039131, Plasma 16687442487623799588,
+            // Winch 12954805163323656832, Mortar 13161754291826158961, Vent 16124719526658663867, Nanite 8840159142014313534.
+            ["Shotgun"] = 16434717173439619524UL, ["Rail"] = 1986383442049435208UL, ["Buster"] = 17572005193017479167UL, ["Plasma"] = 3616861520590966992UL,
+            ["Winch"] = 7140734984476585972UL, ["Mortar"] = 12650404451149795509UL, ["Vent"] = 11119144107526545823UL, ["Nanite"] = 9213202273865733762UL,
         };
 
         [Test]

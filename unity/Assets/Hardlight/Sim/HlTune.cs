@@ -57,7 +57,10 @@ namespace Hardlight.Sim
         // roof, crates), or LedgeAir in the air (a jet that came up short), hops onto it: Vy to clear the lip by LedgeLift, at most once an airtime,
         // LedgeCd apart, no heat. Never for siege treads, overheated or shoved mechs. An air vault never lands above the last jet's own apex
         // (JetFromY + JetApex), so no roof becomes reachable that the jets could not already reach (roof camping unchanged).
-        public const float LedgeUp = 3.01f, LedgeAir = 1.5f, LedgeLift = 0.4f, LedgeCd = 0.4f, LedgePush = 0.3f;
+        // kr0 2026-12-09 (round 2): a vault needs a firm push into the ledge (LedgePush 0.7 of the stick: within about 45 degrees of straight in), so a
+        // pilot strafing along cover never pops over it; and a ledge must be LedgeDepth deep from its face at the lip's height, so window sills,
+        // balconies and 1 m parapets never count (mechs climb roofs by jet; wall walking may come later as a frame's ability).
+        public const float LedgeUp = 3.01f, LedgeAir = 1.5f, LedgeLift = 0.4f, LedgeCd = 0.4f, LedgePush = 0.7f, LedgeDepth = 2f;
         public const float EyeHeight = 7f * MechScale;   // torso / muzzle height above the feet
 
         // ---- minigun (GDD T.minigun): hitscan in M1

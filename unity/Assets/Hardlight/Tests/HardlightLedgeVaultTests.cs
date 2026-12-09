@@ -52,6 +52,39 @@ namespace Hardlight.Tests
             Assert.AreEqual(FloorY, m.Y, 0.01f); Assert.AreEqual(0, Vaults(r));
         }
 
+        // kr0 2026-12-09 round 2: "requiring people to hop out of cover to start a vault makes sense": a glancing push (strafing along cover at
+        // 30 degrees into it) never vaults; a push within about 45 degrees of straight in does.
+        [Test]
+        public void AGlancingPushAlongCover_NeverVaults()
+        {
+            var r = Yard(2, out var m);
+            m.X += Wall - 2.6f;
+            Walk(r, 120, 0.5f, 0.866f);   // 30 degrees into the face, mostly along it
+            Assert.AreEqual(FloorY, m.Y, 0.01f); Assert.AreEqual(0, Vaults(r));
+        }
+
+        [Test]
+        public void AFirmPushIntoTheLedge_Vaults()
+        {
+            var r = Yard(2, out var m);
+            Walk(r, 180, 0.8f, 0.6f);   // about 37 degrees off straight in
+            Assert.AreEqual(FloorY + 2, m.Y, 0.01f); Assert.AreEqual(1, Vaults(r));
+        }
+
+        // kr0 2026-12-09 round 2: "the windows don't count": a sill, balcony or parapet less than LedgeDepth deep is no ledge, with a wall above
+        // it or open air behind it.
+        [TestCase(1, true), TestCase(1, false), TestCase(2, false)]
+        public void ASillOrBalcony_IsNoLedge(int depth, bool wallAbove)
+        {
+            var r = Yard(0, out var m);
+            var g = r.District.Grid; int cx = (int)Math.Floor(m.X), cz = (int)Math.Floor(m.Z);
+            g.FillBox(cx + Wall, FloorY, cz - 30, cx + Wall + depth, FloorY + 2, cz + 30, Ink.Stone);   // the sill: 2 m up, depth deep
+            if (wallAbove) g.FillBox(cx + Wall + depth, FloorY, cz - 30, cx + 30, g.H, cz + 30, Ink.Stone);   // the building face behind it
+            Walk(r, 180);
+            if (depth < HlTune.LedgeDepth) { Assert.AreEqual(0, Vaults(r), "a sill"); Assert.AreEqual(FloorY, m.Y, 0.01f); }
+            else Assert.AreEqual(1, Vaults(r), "a 2 m wall top holds the mech");
+        }
+
         [Test]
         public void SiegeTreads_NeverVault()
         {

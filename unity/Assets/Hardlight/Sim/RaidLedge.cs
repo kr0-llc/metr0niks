@@ -36,6 +36,10 @@ namespace Hardlight.Sim
             float lip = FloorAt(ax, az, r, p.Y + reach - HlTune.StepUp);
             if (lip <= p.Y + HlTune.StepUp || lip > p.Y + reach) return;   // a step (MoveBody climbs it) or out of reach
             if (!p.Grounded && !p.JetReady && lip > p.JetFromY + JetApex) return;   // never past what this jet could reach
+            // kr0 2026-12-09: a sill, a balcony or a 1 m parapet is no ledge: its top must run LedgeDepth in from the face at the lip's height
+            // (the body's front cell is floor(X)+-1, the face cell floor(X)+-2, so LedgeDepth + 1 ahead is the ledge's last required cell).
+            float deep = FloorAt(p.X + sx * (HlTune.LedgeDepth + 1), p.Z + sz * (HlTune.LedgeDepth + 1), 0, lip);
+            if (deep < lip - 0.01f || deep > lip + HlTune.StepUp) return;
             if (Blocked(ax, az, lip, r, Move.MechHeight)) return;   // no room on top (a wall above the ledge, a low roof)
             if (Blocked(p.X, p.Z, lip + HlTune.LedgeLift, r, Move.MechHeight)) return;   // no headroom to rise where it stands
             float rise = lip + HlTune.LedgeLift - p.Y;
