@@ -25,7 +25,10 @@ namespace Hardlight.Runtime.Dressing
     public static partial class LookProfile
     {
         /// The A/B switches a snapshot keeps, by console name: the pinned Names list (night and rain are kept apart, they are not plain on/off) and the by-name ones.
-        public static readonly string[] SnapshotSwitches = BuildSnapshotSwitches();
+        // Lazy (QA 2026-12-09): a static initialiser here ran before LookProfile.cs's Names in the player build (partial-class file order),
+        // so Names was null and the whole LookProfile type failed to load (TypeInitializationException every frame, no raid could start).
+        static string[] snapshotSwitches;
+        public static string[] SnapshotSwitches => snapshotSwitches ??= BuildSnapshotSwitches();
         static string[] BuildSnapshotSwitches()
         {
             var l = new List<string>();

@@ -71,7 +71,8 @@ namespace Hardlight.Runtime.Dressing
         };
 
         /// The built-in profiles, Loc keys "set.prof" + i. Standard (0) is the default look.
-        public static readonly LookSet[] Builtins = BuildBuiltins();
+        static LookSet[] builtins;   // lazy, as SnapshotSwitches (QA 2026-12-09): no cross-file static initialiser order in a partial class
+        public static LookSet[] Builtins => builtins ??= BuildBuiltins();
         static LookSet[] BuildBuiltins()
         {
             var std = Defaults("Standard");
