@@ -174,5 +174,64 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(SandboxKeys.StripText(new SandboxState { Playing = false }, KeyMap.Default), Does.Contain("F12 sound off"));
             Assert.That(SandboxKeys.StripText(new SandboxState { Playing = false, Muted = true }, KeyMap.Default), Does.Contain("F12 sound on"));
         }
+
+        [Test]
+        public void StartState_IsTheSameForEveryWorldAndMission()
+        {
+            // kr0 2026-12-09 (G1): every WorldKind x every mission starts frozen, god on, no world freeze, no Watch, no free cam
+            foreach (WorldKind k in System.Enum.GetValues(typeof(WorldKind)))
+                foreach (var m in SandboxCatalogue.Missions())
+                {
+                    var st = SandboxStart.For(k, m, false);
+                    string who = k + " / " + m.Label;
+                    Assert.That(st.CombatFrozen, Is.True, who); Assert.That(st.God, Is.True, who);
+                    Assert.That(st.WorldFrozen, Is.False, who); Assert.That(st.Watching, Is.False, who); Assert.That(st.FreeCam, Is.False, who);
+                    Assert.That(st.Playtest, Is.False, who);
+                    Assert.That(st.WavesOff, Is.EqualTo(m.Walk || k == WorldKind.Arena || k == WorldKind.OpenArena), who);
+                }
+        }
+
+        [Test]
+        public void Playtest_IsCombatOnGodOff()
+        {
+            foreach (WorldKind k in System.Enum.GetValues(typeof(WorldKind)))
+                foreach (var m in SandboxCatalogue.Missions())
+                {
+                    var st = SandboxStart.For(k, m, true);
+                    Assert.That(st.CombatFrozen, Is.False, k + " / " + m.Label); Assert.That(st.God, Is.False, k + " / " + m.Label);
+                    Assert.That(st.WorldFrozen || st.Watching || st.FreeCam, Is.False);
+                }
+        }
+
+        [Test]
+        public void TopBar_NamesMapMissionAlert_AndTheStateChips()
+        {
+            Assert.That(SandboxBar.Title("Foundry 2", "Convoy", 3), Is.EqualTo("SANDBOX \u00B7 Foundry 2 \u203A Convoy \u203A Alert 3"));
+            var start = SandboxBar.Chips(false, false, false, true, false, false, false);
+            Assert.That(start, Is.EqualTo(new[] { "INSPECT", "COMBAT FROZEN", "GOD" }));
+            var all = SandboxBar.Chips(true, true, false, true, true, true, true);
+            Assert.That(all, Is.EqualTo(new[] { "PLAYTEST", "PAUSED", "COMBAT FROZEN", "GOD", "WORLD FROZEN", "WATCHING", "SOUND OFF" }));
+            Assert.That(SandboxBar.Chips(true, false, true, false, false, false, false), Is.EqualTo(new[] { "PLAYTEST" }));
+        }
+
+        [Test]
+        public void Strip_SaysCombatIsFrozen_AndDropsF9()
+        {
+            var s = new SandboxState { Playing = true, CombatOn = false };
+            string t = SandboxKeys.StripText(s, KeyMap.Default);
+            Assert.That(t, Does.Contain("F5 start combat (FROZEN)")); Assert.That(t, Does.Not.Contain("F9"));
+            s.CombatOn = true;
+            t = SandboxKeys.StripText(s, KeyMap.Default);
+            Assert.That(t, Does.Contain("F5 stop combat")); Assert.That(t, Does.Not.Contain("FROZEN")); Assert.That(t, Does.Not.Contain("F9"));
+            Assert.That(SandboxKeys.All, Has.No.Member(Key.F9), "F9 still belongs to the game");
+        }
+
+        [Test]
+        public void FeedbackLevel_NamesTheAlert_NotTuning()
+        {
+            string l = SandboxBar.Level("Foundry", "Convoy", 3, false, true, false);
+            Assert.That(l, Does.Contain("alert 3")); Assert.That(l, Does.Contain("inspect")); Assert.That(l, Does.Contain("frozen")); Assert.That(l, Does.Not.Contain("tuning"));
+            Assert.That(SandboxBar.Level("Open Arena", "Walk", 1, true, false, true), Does.Contain("playtest").And.Contain("watching"));
+        }
     }
 }

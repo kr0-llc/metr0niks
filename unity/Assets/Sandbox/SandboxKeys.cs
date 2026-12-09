@@ -13,7 +13,7 @@ namespace Metr0niks.Sandbox
         public List<string> Puppet;         // the possessed enemy's controls; null when not possessing
     }
 
-    // The Sandbox's own keys (kr0 2026-12-02). F2 is the shared feedback modal, F9 the game's autopilot: not ours. Esc is the Sandbox's own pause (the scene has no HlGame to own it). None of these is a
+    // The Sandbox's own keys (kr0 2026-12-02). F2 is the shared feedback modal, F9 the game's autopilot (still works, no longer in the strip: F10 Watch is the Sandbox's way): not ours. Esc is the Sandbox's own pause (the scene has no HlGame to own it). None of these is a
     // KeyMap default or a rebindable key (KeyMap refuses F1 to F12), so a Sandbox press never also drives the mech. P (possess) is LabPossess's own.
     public static class SandboxKeys
     {
@@ -31,7 +31,7 @@ namespace Metr0niks.Sandbox
                 if (s.HasLast) l.Add("F3 spawn " + (string.IsNullOrEmpty(s.Pick) ? "again" : s.Pick) + " at aim");
                 l.Add("F4 " + (s.Frozen ? "unfreeze" : "freeze world"));
                 if (s.Frozen) l.Add(". step one tick");
-                l.Add("F5 " + (s.CombatOn ? "stop combat" : "start combat"));
+                l.Add(s.CombatOn ? "F5 stop combat" : "F5 start combat (FROZEN)");   // the state, not just the action (kr0 2026-12-09)
                 l.Add("F7 clear enemies");
                 l.Add("F10 " + (s.Watching ? "take the mech back" : "watch the AI"));
             }
@@ -47,7 +47,6 @@ namespace Metr0niks.Sandbox
                 l.Add($"{map.Label(Act.Forward)}{map.Label(Act.Left)}{map.Label(Act.Back)}{map.Label(Act.Right)} move"); l.Add("LMB fire"); l.Add("RMB heavy");
                 l.Add(map.Label(Act.Dash) + " dash"); l.Add(map.Label(Act.Jet) + " jet"); l.Add(map.Label(Act.Ability) + " ability");
             }
-            if (!s.Watching) l.Add("F9 autopilot");
             return l;
         }
 

@@ -13,7 +13,7 @@ using UnityEngine.InputSystem;
 namespace Metr0niks.Sandbox
 {
     // The Metr0niks Sandbox (kr0 2026-12-02, design/plans/2026-12-02-unity-scenes-sandbox.html): one object over a running HlRunner. F6 opens the
-    // panel: World (every map, SailOut levels), Mission (any mission the loaded map can host), Spawn (any unit, possess), Tuning (the Lab's live
+    // panel (kr0 2026-12-09: one start state, Inspect = combat frozen and god on, Playtest = the game's own; top bar with map, mission, alert and state chips): World (every map, SailOut levels), Mission (any mission the loaded map can host), Spawn (any unit, possess), Tuning (the Lab's live
     // sliders), Tools. It only calls the game's own entry points: RaidSpec, HlRunner.Restart and Spec, the Dev flags, Raid.SpawnAt and DevTeleport,
     // runner.Paused and StepOnce, runner.Autopilot and CameraFree. It holds no rule and never moves a body (except Raid.DevTeleport). Editor and
     // dev builds only: the scene is not in Build Settings, and no game assembly references this one.
@@ -25,7 +25,8 @@ namespace Metr0niks.Sandbox
         // ---- state read by SandboxFeedback and the tests
         public string WorldName => world != null ? world.Label : "";
         public string MissionName => mission != null ? mission.Label : "";
-        public int Tuning => level;
+        public int Alert => level;     // the mission's alert level 1 to 5 (kr0 2026-12-09: was "tuning", which is also the slider tab)
+        public bool Playtest => playtest;
         public bool Frozen => mode.Frozen;
         public bool Watching => mode.Watching;
         public bool EscPaused => mode.EscPaused;
@@ -44,7 +45,7 @@ namespace Metr0niks.Sandbox
         Tab tab = Tab.World;
         readonly SandboxMode mode = new SandboxMode();
         int level = 1, pushedRev;   // 1: HlRunner.Awake builds the first raid at level 1, and the Sandbox adopts it instead of building again
-        bool panel = true, god = true, combatOn = true, freeNow, cover = true, uiWas, heldStill;
+        bool panel = true, god = true, combatOn = false, playtest, freeNow, cover = true, uiWas, heldStill;
         Raid ours;
         float yaw, pitch;
         string status = "Sandbox ready", filter = "", presetName = "my-preset";
@@ -128,18 +129,30 @@ namespace Metr0niks.Sandbox
             runner.Autopilot = false; runner.ScriptedInput = null; heldStill = false;
             runner.Paused = false;
             var r = runner.Raid; ours = r; spawner.ResetCount();
-            bool arena = w.Kind == WorldKind.Arena || w.Kind == WorldKind.OpenArena;
-            combatOn = arena || !m.Walk;          // Walk keeps a mission map's State asleep; the arena's spawned enemies fight
+            // one start state for every world and mission (kr0 2026-12-09, G1): SandboxStart is the single source (Inspect: combat frozen, god on; Playtest: the game's own)
+            var st = SandboxStart.For(w.Kind, m, playtest);
+            combatOn = !st.CombatFrozen; god = st.God;
             r.Dev.God = god; r.Dev.Freeze = !combatOn;
-            if (m.Walk || arena) r.WavesOn = false;
-            if (m.Warden && w.Kind == WorldKind.Authored)
+            if (st.WavesOff) r.WavesOn = false;
+            bool moved = m.Warden && w.Kind == WorldKind.Authored;
+            if (moved)
             {
                 r.DevSplice(-1);
-                r.DevTeleport(r.Mechs[0], r.ExtractX - 40f, r.ExtractZ);
+                r.DevTeleport(r.Mechs[0], r.ExtractX - 40f, r.ExtractZ);   // Warden starts at the extract end of an authored map: the status says so
             }
             pushedRev = session.Rev; if (session.ChangedKnobs().Count > 0) session.PushLive(r);
             SetFree(false);
-            status = w.Label + " · " + m.Label + " · tuning " + level;
+            status = w.Label + " " + SandboxBar.Sep.Trim() + " " + m.Label + " " + SandboxBar.Sep.Trim() + " Alert " + level + (moved ? " · the mech starts 40 m from the extract (Warden)" : "") + (combatOn ? "" : " · combat frozen: F5 starts it");
+        }
+
+        // Inspect (look, combat frozen, god on) or Playtest (the game's state: combat on, god off, panel closed). Same map and raid, no restart (kr0 2026-12-09).
+        void SetPlaytest(bool on)
+        {
+            playtest = on;
+            var st = SandboxStart.For(world.Kind, mission, on);
+            combatOn = !st.CombatFrozen; god = st.God; panel = st.PanelOpen;
+            if (runner.Raid != null) runner.Raid.Dev.Freeze = !combatOn;
+            status = on ? "PLAYTEST: combat running, god off. Restart or the top bar goes back to Inspect." : "INSPECT: combat frozen, god on";
         }
 
         // ---- free cam and Watch
@@ -183,7 +196,7 @@ namespace Metr0niks.Sandbox
 #endif
         }
 
-        // F12 and the panel's Sound buttons (kr0 2026-12-03). The mute is the game-wide one (AudioGate.UserMuted): it holds in SailOut scenes and the game too.
+        // F12 and the Esc card's Sound button (kr0 2026-12-03; the panel's sound row left 2026-12-09). The mute is the game-wide one (AudioGate.UserMuted): it holds in SailOut scenes and the game too.
         void SetSound(bool on)
         {
             AudioGate.UserMuted = !on;
@@ -192,9 +205,7 @@ namespace Metr0niks.Sandbox
             status = on ? "Sound on" : "Sound off (also in SailOut and the game until you turn it on: F12)";
         }
 
-        void StopSounds() { int n = AudioGate.StopAll(); status = n == 0 ? "No sound was playing" : $"Stopped {n} sound" + (n > 1 ? "s" : "") + " (new ones still play: F12 turns sound off)"; }
-
-        void SetCombat(bool on) { combatOn = on; if (runner.Raid != null) runner.Raid.Dev.Freeze = !on; status = on ? "Combat running" : "Combat stopped: enemies hold still"; }
+        void SetCombat(bool on) { combatOn = on; if (runner.Raid != null) runner.Raid.Dev.Freeze = !on; status = on ? "Combat running" : "Combat FROZEN: enemies hold still, F5 starts it"; }
 
         void UpdateCursor(bool force)
         {
@@ -290,10 +301,7 @@ namespace Metr0niks.Sandbox
             if (runner == null || runner.Raid == null || FeedbackModal.Capturing) { TextFocused = false; return; }   // the feedback screenshot is taken with the panel hidden
             if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == PresetField; }
             LabUi.Begin(out float w, out float h);
-            var top = new Rect(w / 2 - 340, 6, 680, 30);
-            GUI.Box(top, GUIContent.none);
-            string tag = (mode.Watching ? "WATCHING  ·  " : "") + (mode.EscPaused ? "PAUSED  ·  " : "") + (mode.Frozen ? "FROZEN  ·  " : "") + (combatOn ? "" : "COMBAT STOPPED  ·  ") + (AudioGate.UserMuted ? "SOUND OFF  ·  " : "");
-            GUI.Label(new Rect(top.x + 10, top.y + 3, top.width - 20, 26), $"<b>SANDBOX</b>  {tag}{status}", LabUi.Help);
+            DrawTopBar(w);
             var strip = new Rect(0, h - 36, w, 36);
             GUI.Box(strip, GUIContent.none);
             GUI.Label(new Rect(8, h - 33, w - 16, 30), SandboxKeys.StripText(State, KeyMap.Current), LabUi.Help);
@@ -302,6 +310,22 @@ namespace Metr0niks.Sandbox
             if (!panel) return;
             DrawPanel(new Rect(8, 8, 380, h - 8 - 36 - 8));
             if (tab == Tab.Tuning) DrawSliders(new Rect(w - 428, 8, 420, h - 8 - 36 - 8));
+        }
+
+        // Top bar (kr0 2026-12-09): where you are (map, mission, alert), the state chips, the three switches that matter (Inspect/Playtest, God, Restart), the last action under it.
+        void DrawTopBar(float w)
+        {
+            float left = panel ? 396 : 8, right = panel && tab == Tab.Tuning ? w - 436 : w - 8;   // between the panel and the slider column, so neither hides it
+            float bw = Mathf.Clamp(right - left, 560, 860), x = Mathf.Max(8, left + (right - left - bw) / 2);
+            GUI.Box(new Rect(x, 6, bw, 62), GUIContent.none);
+            GUI.Label(new Rect(x + 10, 8, bw - 20, 26), "<b>" + SandboxBar.Title(WorldName, MissionName, level) + "</b>", LabUi.Help);
+            string chips = string.Join("  ·  ", SandboxBar.Chips(playtest, mode.EscPaused, combatOn, god, mode.Frozen, mode.Watching, AudioGate.UserMuted));
+            GUI.Label(new Rect(x + 10, 30, bw - 360, 22), "<color=#ffb36a>" + chips + "</color>", LabUi.Help);
+            var bx = x + bw - 350;
+            if (GUI.Button(new Rect(bx, 8, 100, 26), "Restart")) Begin(world, mission);
+            if (GUI.Button(new Rect(bx + 104, 8, 130, 26), playtest ? "Go Inspect" : "Go Playtest")) SetPlaytest(!playtest);
+            if (GUI.Button(new Rect(bx + 238, 8, 104, 26), god ? "God: on" : "God: off")) god = !god;
+            GUI.Label(new Rect(x + 10, 46, bw - 20, 20), status, LabUi.Small);
         }
 
         // The Sandbox's own Esc pause: the scene has no HlGame, so no game pause menu. The world is frozen (runner.Paused), the camera stays on the mech.
@@ -321,10 +345,6 @@ namespace Metr0niks.Sandbox
         void DrawPanel(Rect r)
         {
             GUILayout.BeginArea(r, GUI.skin.box);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(AudioGate.UserMuted ? "Sound: OFF (F12)" : "Sound: on (F12)", GUILayout.Height(26))) SetSound(AudioGate.UserMuted);
-            if (GUILayout.Button("Stop all sounds", GUILayout.Height(26))) StopSounds();
-            GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             foreach (Tab t in System.Enum.GetValues(typeof(Tab))) if (LabUi.Select(tab == t, t.ToString())) tab = t;
             GUILayout.EndHorizontal();
@@ -376,13 +396,12 @@ namespace Metr0niks.Sandbox
             }
             if (GUILayout.Button("Restart this mission", GUILayout.Height(32))) Begin(world, mission);
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"Tuning {level} / 5", GUILayout.Width(130));
+            GUILayout.Label($"Alert {level} / 5", GUILayout.Width(130));
             if (GUILayout.Button("-")) level = Mathf.Max(1, level - 1);
             if (GUILayout.Button("+")) level = Mathf.Min(5, level + 1);
             GUILayout.EndHorizontal();
-            GUILayout.Label("A new tuning applies at the next start or restart.", LabUi.Small);
-            god = LabUi.Check(god, "God mode (you take no damage)");
-            GUILayout.Label("RUN CONTROL", LabUi.Heading);
+            GUILayout.Label("A new alert applies at the next start or restart.", LabUi.Small);
+            GUILayout.Label("RUN CONTROL (God mode and Inspect/Playtest are in the top bar)", LabUi.Heading);
             GUI.contentColor = combatOn ? Green : Red;
             if (GUILayout.Button(combatOn ? "Stop combat (F5)" : "Start combat (F5)", GUILayout.Height(30))) SetCombat(!combatOn);
             GUI.contentColor = Color.white;
@@ -441,7 +460,9 @@ namespace Metr0niks.Sandbox
         void DrawTuningTab()
         {
             GUILayout.Label("LIVE TUNING", LabUi.Heading);
-            GUILayout.Label("The sliders on the right change the running raid at once (the Lab's live sliders). A slider that needs a restart is not here: use the Hardlight Lab for those.", LabUi.Small);
+            GUILayout.Label(LabKnobs.RestartKeys.Count == 0
+                ? "The sliders on the right push into the running raid and into every new raid. Tags: LIVE changes the fight now; SPAWNS only changes units and waves spawned after the move."
+                : "The sliders on the right push into the running raid and every new raid (LIVE now, SPAWNS for later spawns). A value the raid caches at build is not here: " + string.Join(", ", LabKnobs.RestartKeys) + ".", LabUi.Small);
             GUILayout.Label($"{session.ChangedKnobs().Count} sliders changed · rules {session.RulesHash().Substring(0, 8)}", LabUi.Small);
             if (GUILayout.Button("Reset all sliders")) { session.ResetAll(); }
             GUILayout.Label("PRESETS", LabUi.Heading);
@@ -454,7 +475,7 @@ namespace Metr0niks.Sandbox
             }
             GUILayout.EndHorizontal();
             foreach (var n in presets)
-                if (GUILayout.Button("Load " + n)) { session.LoadFile(LabPaths.Presets, n); presetName = n; status = "Loaded preset " + n + " (live sliders only until the next restart)"; }
+                if (GUILayout.Button("Load " + n)) { session.LoadFile(LabPaths.Presets, n); presetName = n; status = "Loaded preset " + n + " (the values are pushed into the running raid and into every new raid until you reset them)"; }
         }
 
         void DrawSliders(Rect r)
@@ -490,12 +511,14 @@ namespace Metr0niks.Sandbox
             if (k.IsFlag) { bool on = LabUi.Check(v >= 0.5f, k.Key); if (on != (v >= 0.5f)) session.Set(k, on ? 1f : 0f); }
             else
             {
-                GUILayout.Label(k.Key, GUILayout.Width(150));
+                GUILayout.Label(k.Key, GUILayout.Width(130));
                 float nv = GUILayout.HorizontalSlider(v, k.Min, k.Max);
                 if (k.IsInt) nv = Mathf.Round(nv);
                 if (!Mathf.Approximately(nv, v)) session.Set(k, nv);
                 GUILayout.Label(Fmt(session.Get(k)), GUILayout.Width(52));
             }
+            GUI.contentColor = k.NewSpawns ? Grey : Green;
+            GUILayout.Label(k.NewSpawns ? "SPAWNS" : "LIVE", LabUi.Small, GUILayout.Width(64));   // LIVE: the running fight changes; SPAWNS: new spawns and waves only (Knob.Tag)
             GUI.contentColor = Color.white;
             if (GUILayout.Button("r", GUILayout.Width(26))) session.Set(k, k.Default);
             GUILayout.EndHorizontal();
@@ -514,7 +537,7 @@ namespace Metr0niks.Sandbox
         void DrawTools()
         {
             GUILayout.Label("TOOL SCENES", LabUi.Heading);
-            GUILayout.Label("These replace the Sandbox scene while you use them. F6 there opens a panel with Back to Sandbox.", LabUi.Small);
+            GUILayout.Label("These replace the Sandbox scene while you use them (the Sandbox state is not kept). F6 there opens a panel with Back to Sandbox; the Showroom has its own Sandbox button (F10).", LabUi.Small);
             foreach (var (label, paths) in ToolScenes)
             {
                 string p = First(paths); GUI.enabled = p != null;
@@ -523,7 +546,7 @@ namespace Metr0niks.Sandbox
                 if (p == null) GUILayout.Label("   greyed: scene not found", LabUi.Small);
             }
             GUILayout.Label("GARAGE", LabUi.Heading);
-            GUILayout.Label("The garage is part of the game's title and map flow, which the Sandbox runs without. This opens the Latest Game scene, where the garage lives.", LabUi.Small);
+            GUILayout.Label("There is no garage in the Sandbox yet: it runs without the game's title and map flow. The button leaves the Sandbox for the Latest Game scene, where the real garage is (the Sandbox state is not kept).", LabUi.Small);
             string g = File.Exists(LatestGame) ? LatestGame : null; GUI.enabled = g != null;
             if (GUILayout.Button("Open Metr0niks - Latest Game (garage)", GUILayout.Height(30))) status = LabScenes.Load(g) ? "Loading Latest Game" : "Could not load the game scene";
             GUI.enabled = true;

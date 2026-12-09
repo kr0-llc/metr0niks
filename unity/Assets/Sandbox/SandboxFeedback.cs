@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Metr0niks.Sandbox
 {
     // F2 in the Sandbox is the shared feedback modal (unity/Assets/Feedback). It posts as game "sandbox" with what the Sandbox is doing as the report's
-    // context: map, mission, tuning, frozen, watching, combat, free cam, camera and mech pose. While the card is up the raid pauses (restored on close).
+    // context: map, mission, alert (also sent as "tuning" for the desk parser), playtest, frozen, watching, combat, free cam, camera and mech pose. While the card is up the raid pauses (restored on close).
     public sealed class SandboxFeedback : MonoBehaviour
     {
         public const string Game = "sandbox";
@@ -31,7 +31,7 @@ namespace Metr0niks.Sandbox
         void Opened() { var r = HlRunner.Instance; if (r != null) { prevPaused = r.Paused; r.Paused = true; pausedByUs = true; } }
         void Closed() { var r = HlRunner.Instance; if (pausedByUs && r != null) r.Paused = prevPaused; pausedByUs = false; }
 
-        string Level() => App == null ? "" : App.WorldName + " · " + App.MissionName + " · tuning " + App.Tuning + (App.Frozen ? " · frozen" : "") + (App.Watching ? " · watching" : "");
+        string Level() => App == null ? "" : SandboxBar.Level(App.WorldName, App.MissionName, App.Alert, App.Playtest, App.Frozen, App.Watching);
 
         string Context()
         {
@@ -40,7 +40,7 @@ namespace Metr0niks.Sandbox
             var m = raid != null && raid.Mechs.Count > 0 ? raid.Mechs[0] : null;
             var j = new FeedbackJson().Obj();
             if (App != null)
-                j.Prop("map", App.WorldName).Prop("mission", App.MissionName).Prop("tuning", App.Tuning).Prop("frozen", App.Frozen).Prop("watching", App.Watching)
+                j.Prop("map", App.WorldName).Prop("mission", App.MissionName).Prop("alert", App.Alert).Prop("tuning", App.Alert).Prop("playtest", App.Playtest).Prop("frozen", App.Frozen).Prop("watching", App.Watching)
                  .Prop("combat", App.CombatOn).Prop("god", App.God).Prop("freeCam", App.FreeCam).Prop("preset", App.PresetName);
             if (cam != null) { Vec(j, "camPos", cam.transform.position); Vec(j, "camRot", cam.transform.eulerAngles); }
             if (m != null) { Vec(j, "mechPos", new Vector3(m.X, m.Y, m.Z)); j.Prop("mechYaw", m.Aim * Mathf.Rad2Deg, 1); }
