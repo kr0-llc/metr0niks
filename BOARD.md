@@ -36,12 +36,12 @@ One row per goal item, in kr0's order.
 One scoped test run per new main tip that changes `unity/` (tools/maintip/README.md): the sim and Unity classes the new commits pick. Newest first. The whole suite is the Stabilize run.
 
 <!-- maintip:start -->
+- 2026-12-09 09:11 UTC `be4c539e2` (1 commit since `b9104a481`): Unity PASS 1 classes; sim PASS (1 min)
 - 2026-12-09 04:34 UTC `2dd2d26a9` (10 commits since `5008c8981`): Unity PASS 23 classes (2 cached); sim PASS (24 min)
 - 2026-12-09 04:10 UTC `5008c8981` (3 commits since `584660bcb`): Unity PASS 103 classes; sim PASS (69 min)
 - 2026-12-09 02:40 UTC `453b5e510` (3 commits since `ec345d439`): Unity PASS 12 classes; sim PASS (8 min)
 - 2026-12-08 01:36 UTC `0670c5275` (2 commits since `65e5666d2`): Unity PASS 21 classes (3 cached); sim PASS (3 min)
 - 2026-12-08 01:06 UTC `726892556` (23 commits since `7503baa62`): Unity FAIL 189 classes, failed: LabMoveTests, HardlightKrewTakeoverTests, HardlightNeonAdFramesTests; sim PASS (94 min)
-- 2026-12-07 23:32 UTC `7503baa62` (12 commits since `0f16a3141`): Unity FAIL 118 classes, failed: HardlightConvoyFunR1Tests, HardlightSalvageTests, HardlightUndercityLandmarkTests, NetCoreTests, HardlightUnknownStopTests, NetMapSyncTests, HardlightTuneDataTests, HardlightFlagTests and 3 more; sim PASS (74 min)
 <!-- maintip:end -->
 
 ## In flight
