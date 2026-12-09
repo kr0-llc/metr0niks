@@ -1,0 +1,6 @@
+claude_project-thread-nndmv7 68a12d3b6fcd838035bbfc9d63ca277fecc294dd
+
+Metr0niks.Sandbox.Tests:
+  unity/Assets/Sandbox/Tests/SandboxTests.cs(786,35): error CS0111: Type 'SandboxTests' already defines a member called 'K' with the same parameter types
+
+ucompile FAIL: 68a12d3b6fcd838035bbfc9d63ca277fecc294dd (68a12d3b6), 34 assemblies (1 failed), 6.2s; rsp from Developer/Metr0niks-run-1/unity
