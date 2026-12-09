@@ -14,7 +14,7 @@ namespace Hardlight.Lab
         public static float Scale(int screenHeight) => FontPx(screenHeight) / (float)Base;
 
         static GUISkin skin;
-        public static GUIStyle Row, RowSel, Heading, Help, Small, Bar;
+        public static GUIStyle Row, RowSel, Heading, Help, Small, Bar, Mini;
 
         static Texture2D Tex(Color c)
         {
@@ -64,6 +64,8 @@ namespace Hardlight.Lab
                 Small = new GUIStyle(skin.label) { fontSize = Base - 1 }; Small.normal.textColor = new Color(0.72f, 0.75f, 0.84f);
                 Help = new GUIStyle(skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = false, padding = new RectOffset(12, 12, 0, 0) };
                 Bar = new GUIStyle(skin.box);
+                Mini = new GUIStyle(skin.button) { padding = new RectOffset(2, 2, 5, 5), clipping = TextClipping.Clip };   // a square button (r, x, +, -, <, >): the full-size padding would eat its one glyph
+                skin.button.clipping = TextClipping.Clip; Row.clipping = RowSel.clipping = TextClipping.Clip;
                 return skin;
             }
         }
@@ -78,10 +80,50 @@ namespace Hardlight.Lab
             w = Screen.width / k; h = Screen.height / k;
         }
 
-        public static bool Select(bool selected, string text) => GUILayout.Button(text, selected ? RowSel : Row);
+        public static bool Select(bool selected, string text) => GUILayout.Button(text, selected ? RowSel : Row, Fit);
+
+        // A control whose text is longer than its slot must never widen the layout (a scroll view then grows a horizontal bar and centred labels slide out of sight):
+        // MinWidth(1) overrides the text width as the control's minimum, so it takes the width it is given and clips (Row is left aligned, so a clipped label still shows its start).
+        static GUILayoutOption[] fit;
+        public static GUILayoutOption[] Fit => fit ?? (fit = new[] { GUILayout.MinWidth(1f) });
+
+        static GUILayoutOption[] WithFit(GUILayoutOption[] opts)
+        {
+            if (opts == null || opts.Length == 0) return Fit;
+            var a = new GUILayoutOption[opts.Length + 1]; a[0] = Fit[0]; System.Array.Copy(opts, 0, a, 1, opts.Length); return a;
+        }
+
+        /// GUILayout.Button that fits the width it is given.
+        public static bool Btn(string text, params GUILayoutOption[] opts) => GUILayout.Button(text, WithFit(opts));
+        public static bool Btn(string text, GUIStyle style, params GUILayoutOption[] opts) => GUILayout.Button(text, style, WithFit(opts));
+        /// GUILayout.TextField that fits the width it is given.
+        public static string Field(string text, params GUILayoutOption[] opts) => GUILayout.TextField(text, WithFit(opts));
+
+        /// A scroll view for a panel: no horizontal bar (the content is innerW wide, so nothing can overflow), the vertical bar always there so the width never changes.
+        public static Vector2 BeginScroll(Vector2 pos, float innerW)
+        {
+            pos = GUILayout.BeginScrollView(pos, false, true, GUIStyle.none, GUI.skin.verticalScrollbar);
+            GUILayout.BeginVertical(GUILayout.Width(innerW));
+            return pos;
+        }
+
+        public static void EndScroll() { GUILayout.EndVertical(); GUILayout.EndScrollView(); }
+
+        /// The text cut to fit width (GUI units) in style, ending in "..." when cut.
+        public static string Ellipsize(string text, GUIStyle style, float width)
+        {
+            if (string.IsNullOrEmpty(text) || style.CalcSize(new GUIContent(text)).x <= width) return text;
+            int lo = 0, hi = text.Length - 1;   // the longest prefix that fits with the dots
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (style.CalcSize(new GUIContent(text.Substring(0, mid) + "...")).x <= width) lo = mid; else hi = mid - 1;
+            }
+            return text.Substring(0, lo) + "...";
+        }
 
         // A check box as a row: "[x]" lit orange when on. (The default toggle graphics do not survive the solid-colour skin.)
-        public static bool Check(bool on, string text, params GUILayoutOption[] opts) => GUILayout.Button((on ? "[x]  " : "[  ]  ") + text, on ? RowSel : Row, opts) ? !on : on;
+        public static bool Check(bool on, string text, params GUILayoutOption[] opts) => GUILayout.Button((on ? "[x]  " : "[  ]  ") + text, on ? RowSel : Row, WithFit(opts)) ? !on : on;
 
         public static bool Ready => skin != null;
     }

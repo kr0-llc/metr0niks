@@ -65,7 +65,7 @@ namespace Metr0niks.Sandbox
         readonly LabSpawner spawner = new LabSpawner { Count = 1, Distance = AheadM, Place = LabSpawner.Where.Ahead };
         readonly List<Entry> entries = Entries();
         readonly LabAnim a = new LabAnim(), b = new LabAnim();
-        int pick = -1, pickB = -1; bool live, wasActive, hasB, needPlace; ShowroomCamera orbit; Raid raid; Vector2 scrollClips;
+        int pick = -1, pickB = -1; bool live, wasActive, hasB, needPlace; ShowroomCamera orbit; Raid raid; 
         Material pedestalMat;
 
         public SandboxReview(HlRunner runner, LabPossess possess, System.Action<bool> setCombat, System.Action<string> say)
@@ -221,8 +221,19 @@ namespace Metr0niks.Sandbox
         // ---- IMGUI (inside the Sandbox's left panel)
         public void Draw()
         {
+            DrawBody();
+            GUILayout.Space(8f);
+            // the raw look state is a reference, not the first thing to read: a fold at the bottom
+            if (LabUi.Btn((detailsOpen ? "- " : "+ ") + "Details (the look this review runs under)", LabUi.Heading)) detailsOpen = !detailsOpen;
+            if (detailsOpen) GUILayout.Label("The game's own views under the raid's real look:\n" + SafeLook(), LabUi.Small, LabUi.Fit);
+        }
+
+        bool detailsOpen;
+
+        void DrawBody()
+        {
             GUILayout.Label("REVIEW: MOBS AND ANIMATIONS", LabUi.Heading);
-            GUILayout.Label("The game's own views under the raid's real look (" + SafeLook() + "). Pick a unit: it stands on a pedestal " + AheadM.ToString("0") + " m ahead, combat frozen.", LabUi.Small);
+            GUILayout.Label("Pick a unit: it stands on a pedestal " + AheadM.ToString("0") + " m ahead, combat frozen. Drag to orbit, wheel to zoom.", LabUi.Small, LabUi.Fit);
             for (int i = 0; i < entries.Count; i += 2)
             {
                 GUILayout.BeginHorizontal();
@@ -230,29 +241,27 @@ namespace Metr0niks.Sandbox
                     if (LabUi.Select(pick == j, entries[j].Name)) Choose(j);
                 GUILayout.EndHorizontal();
             }
-            if (pick < 0) { GUILayout.Label("Nothing picked yet.", LabUi.Small); return; }
+            if (pick < 0) { GUILayout.Label("Nothing picked yet.", LabUi.Small, LabUi.Fit); return; }
             var e = entries[pick];
             if (live) { DrawLive(e); return; }
-            if (!a.Spawned) { GUILayout.Label(frameActive ? "No raid to stand on (restart the mission)." : "Close the free camera first (F4 or the Play tab box): the specimen stands up when the mech camera is back.", LabUi.Small); return; }
+            if (!a.Spawned) { GUILayout.Label(frameActive ? "No raid to stand on (restart the mission)." : "Close the free camera first (F4 or the Play tab box): the specimen stands up when the mech camera is back.", LabUi.Small, LabUi.Fit); return; }
 
-            GUILayout.Label((e.Procedural ? "<color=#ffb36a>PROCEDURAL</color>: " : "<color=#8af28c>CLIPS</color>: ") + LabAnim.SourceOf(e.Rig), LabUi.Small);
+            GUILayout.Label((e.Procedural ? "<color=#ffb36a>PROCEDURAL</color>: " : "<color=#8af28c>CLIPS</color>: ") + LabAnim.SourceOf(e.Rig), LabUi.Small, LabUi.Fit);
             GUILayout.Label("CLIPS", LabUi.Heading);
             var clips = a.Clips;
-            scrollClips = GUILayout.BeginScrollView(scrollClips, GUILayout.MaxHeight(Mathf.Min(260f, 30f * clips.Length + 6f)));
             for (int i = 0; i < clips.Length; i++)
                 if (LabUi.Select(a.ClipIndex == i, clips[i].Name + (clips[i].Exact ? "" : "  ~"))) { a.ClipIndex = i; a.ClipTime = 0; a.Play(); }
-            GUILayout.EndScrollView();
-            GUILayout.Label("~ = part of the motion (a gait, a smoothed tell) runs on the view's own clock, so a held frame is close, not exact.", LabUi.Small);
+            GUILayout.Label("~ = part of the motion (a gait, a smoothed tell) runs on the view's own clock, so a held frame is close, not exact.", LabUi.Small, LabUi.Fit);
 
             DrawTransport();
             DrawCompare();
             if (e.Unit != null)
             {
                 GUILayout.Label("LIVE", LabUi.Heading);
-                if (GUILayout.Button("Live: one real " + e.Name + ", combat on", GUILayout.Height(30))) GoLive();
+                if (LabUi.Btn("Live: one real " + e.Name + ", combat on", GUILayout.Height(30))) GoLive();
             }
-            else GUILayout.Label("The Breaker is your own mech: Live is not offered (it is the pilot).", LabUi.Small);
-            if (GUILayout.Button("Refocus the camera (F)")) { if (orbit != null) { orbit.Refocus(); Focus(); } }
+            else GUILayout.Label("The Breaker is your own mech: Live is not offered (it is the pilot).", LabUi.Small, LabUi.Fit);
+            if (LabUi.Btn("Refocus the camera (F)")) { if (orbit != null) { orbit.Refocus(); Focus(); } }
             if (orbit != null && orbit.enabled) orbit.AutoRotate = LabUi.Check(orbit.AutoRotate, "Auto-rotate");
         }
 
@@ -260,21 +269,21 @@ namespace Metr0niks.Sandbox
         {
             GUILayout.Label("TRANSPORT  " + TimeText(a.ClipTime, a.CurrentClip.Length), LabUi.Heading);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(a.Playing ? "Pause" : "Play", GUILayout.Height(28))) { if (a.Playing) a.Hold(a.ClipTime); else a.Play(); }
-            if (GUILayout.Button("< Step", GUILayout.Height(28))) a.Step(-1);
-            if (GUILayout.Button("Step >", GUILayout.Height(28))) a.Step(1);
-            if (GUILayout.Button("Restart", GUILayout.Height(28))) { a.Hold(0f); a.Play(); }
+            if (LabUi.Btn(a.Playing ? "Pause" : "Play", GUILayout.Height(28))) { if (a.Playing) a.Hold(a.ClipTime); else a.Play(); }
+            if (LabUi.Btn("< Step", GUILayout.Height(28))) a.Step(-1);
+            if (LabUi.Btn("Step >", GUILayout.Height(28))) a.Step(1);
+            if (LabUi.Btn("Restart", GUILayout.Height(28))) { a.Hold(0f); a.Play(); }
             GUILayout.EndHorizontal();
             float len = a.CurrentClip.Length;
             float t = GUILayout.HorizontalSlider(a.ClipTime, 0f, len);
             if (!Mathf.Approximately(t, a.ClipTime)) a.Hold(t);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Speed", GUILayout.Width(50));
+            GUILayout.Label("Speed", GUILayout.Width(46));
             foreach (var sp in Speeds) if (LabUi.Select(Mathf.Approximately(a.Speed, sp), sp.ToString("0.##", CultureInfo.InvariantCulture) + "x")) a.Speed = sp;
             GUILayout.EndHorizontal();
             a.Loop = LabUi.Check(a.Loop, "Loop");
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Turn " + a.Turn.ToString("0") + " deg", GUILayout.Width(110));
+            GUILayout.Label("Turn " + a.Turn.ToString("0") + " deg", GUILayout.Width(92));
             a.Turn = GUILayout.HorizontalSlider(a.Turn, -180f, 360f);
             GUILayout.EndHorizontal();
         }
@@ -292,22 +301,22 @@ namespace Metr0niks.Sandbox
                     if (LabUi.Select(pickB == j, "B: " + entries[j].Name)) { pickB = j; Place(); }
                 GUILayout.EndHorizontal();
             }
-            GUILayout.Label("B follows A's transport (play, hold, speed, turn) and plays the clip of the same number.", LabUi.Small);
+            GUILayout.Label("B follows A's transport (play, hold, speed, turn) and plays the clip of the same number.", LabUi.Small, LabUi.Fit);
         }
 
         void DrawLive(Entry e)
         {
             GUILayout.Label("LIVE: a real " + e.Name + ", combat running", LabUi.Heading);
-            GUILayout.Label("One unit spawned with the game's own spawn, " + AheadM.ToString("0") + " m ahead. Your mech is held still while the panel is open; close it (F6) to fight, or possess the unit and drive its real attacks.", LabUi.Small);
+            GUILayout.Label("One unit spawned with the game's own spawn, " + AheadM.ToString("0") + " m ahead. Your mech is held still while the panel is open; close it (F6) to fight, or possess the unit and drive its real attacks.", LabUi.Small, LabUi.Fit);
             var pb = possess != null ? possess.Body : null;
             if (pb != null)
             {
-                GUILayout.Label("Driving the " + LabPossess.KindName(pb).ToLowerInvariant() + $" · armour {pb.Hp:0} / {pb.MaxHp:0}", LabUi.Small);
-                if (GUILayout.Button("Back to the mech (P)", GUILayout.Height(30))) possess.End("Back in your mech");
+                GUILayout.Label("Driving the " + LabPossess.KindName(pb).ToLowerInvariant() + $" · armour {pb.Hp:0} / {pb.MaxHp:0}", LabUi.Small, LabUi.Fit);
+                if (LabUi.Btn("Back to the mech (P)", GUILayout.Height(30))) possess.End("Back in your mech");
             }
-            else if (GUILayout.Button("Possess it (P)", GUILayout.Height(30))) possess.TryPossess();
-            if (GUILayout.Button("Respawn it", GUILayout.Height(28))) GoLive();
-            if (GUILayout.Button("Back to the specimen (frozen)", GUILayout.Height(28))) BackToSpecimen();
+            else if (LabUi.Btn("Possess it (P)", GUILayout.Height(30))) possess.TryPossess();
+            if (LabUi.Btn("Respawn it", GUILayout.Height(28))) GoLive();
+            if (LabUi.Btn("Back to the specimen (frozen)", GUILayout.Height(28))) BackToSpecimen();
         }
 
         static string SafeLook() { try { return LookProfile.Describe(); } catch (System.Exception) { return "look unknown"; } }

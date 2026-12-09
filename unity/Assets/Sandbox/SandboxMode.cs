@@ -120,8 +120,35 @@ namespace Metr0niks.Sandbox
             return Math.Max(220f, h - 8f - stripH - band);
         }
 
-        /// The slider column's top: below the Alert Level panel (top right) at 260 px of 1080. The OBJECTIVES box grows down to 490 px at its tallest, so the Tuning tab also has a switch that hides the column.
-        public const float SliderTopPx = 260f;
+        /// The slider column sits in the gap of the HUD's right column: below the OBJECTIVES box at its tallest (ObjectivesBox.MaxBottom px of 1080) and above the minimap radar (bottom right).
+        /// The Tune tab's switch hides it, and so does the column's own Hide button.
+        public const float SliderTopPx = Hardlight.Runtime.Ui.ObjectivesBox.MaxBottom;
+        public const float RadarTopPx = RefH - Hardlight.Runtime.Ui.MinimapRadar.Margin - Hardlight.Runtime.Ui.MinimapRadar.Size;
         public static float SliderTop(float screenPx, float k) => Units(SliderTopPx, screenPx, k) + 4f;
+        public static float SliderBottom(float screenPx, float k) => Units(RadarTopPx, screenPx, k) - 6f;
+        /// The column's height: the gap above the radar, never under 120 units (it scrolls).
+        public static float SliderHeight(float screenPx, float k) => Math.Max(120f, SliderBottom(screenPx, k) - SliderTop(screenPx, k));
+
+        // ---- the left panel's width and the width its content may take
+        public const float PanelX = 8f, PanelW = 380f;
+        /// Box padding, the vertical scrollbar and a little air come off the panel width: the content is exactly this wide, so nothing can widen the scroll view.
+        public const float PanelInnerPad = 40f;
+        public static float PanelInner(float panelW) => panelW - PanelInnerPad;
+
+        // ---- the top bar sits between the panel (or, with the panel hidden, the scrap counter top left) and the HUD's top-right column (Alert Level panel, timer, OBJECTIVES)
+        public const float BarPad = 8f, StackBelow = 760f, WideH = 72f, StackedH = 116f;
+        public static float ScrapRightPx => Hardlight.Runtime.HlHud.ScrapX + Hardlight.Runtime.HlHud.ScrapW;
+        public static float HudRightPx => Hardlight.Runtime.Ui.ObjectivesBox.Right + Hardlight.Runtime.Ui.CrackdownStrip.W;
+
+        /// The top bar's left and right edge in units: right of the panel (panel open) or of the scrap counter (hidden), left of the HUD's top-right column. right is never under left.
+        public static void TopBarSpan(float wUnits, bool panelOpen, float screenPx, float k, out float left, out float right)
+        {
+            left = panelOpen ? PanelX + PanelW + BarPad : Units(ScrapRightPx, screenPx, k) + BarPad;
+            right = Math.Max(left, wUnits - Units(HudRightPx, screenPx, k) - BarPad);
+        }
+
+        /// A bar narrower than this stacks its rows (title, buttons, chips, status) instead of putting the buttons beside the title.
+        public static bool TopBarStacked(float barW) => barW < StackBelow;
+        public static float TopBarHeight(float barW) => TopBarStacked(barW) ? StackedH : WideH;
     }
 }

@@ -122,54 +122,92 @@ namespace Metr0niks.Sandbox
             return true;
         }
 
-        public void Draw()
+        /// The sub-tab buttons: SandboxApp draws them above the scroll view so they never move.
+        public void DrawHead()
         {
             GUILayout.BeginHorizontal();
             foreach (Sub s in Enum.GetValues(typeof(Sub))) if (LabUi.Select(Current == s, s.ToString())) Current = s;
             GUILayout.EndHorizontal();
+        }
+
+        public void Draw()
+        {
             switch (Current)
             {
                 case Sub.Numbers: DrawNumbers(); break;
                 case Sub.Profiles: DrawProfiles(); break;
-                default: GUILayout.Label(Current + " editor: coming in slice 9.", LabUi.Small); break;
+                default: GUILayout.Label(Current + " editor: coming in slice 9.", LabUi.Small, LabUi.Fit); break;
             }
         }
 
         void DrawNumbers()
         {
             GUILayout.Label("LIVE TUNING", LabUi.Heading);
-            SlidersOpen = LabUi.Check(SlidersOpen, "Slider column on the right (hide it to see the objectives box)");
+            SlidersOpen = LabUi.Check(SlidersOpen, "Slider column (right side)");
             GUILayout.Label(LabKnobs.RestartKeys.Count == 0
                 ? "The sliders on the right push into the running raid and into every new raid. Tags: LIVE changes the fight now; SPAWNS only changes units and waves spawned after the move."
                 : "The sliders on the right push into the running raid and every new raid (LIVE now, SPAWNS for later spawns). A value the raid caches at build is not here: " + string.Join(", ", LabKnobs.RestartKeys) + ".", LabUi.Small);
-            GUILayout.Label($"{session.ChangedKnobs().Count} sliders changed · rules {session.RulesHash().Substring(0, 8)}", LabUi.Small);
-            if (GUILayout.Button("Reset all sliders")) { session.ResetAll(); session.Rev++; }
-            GUILayout.Label("Save, load and compare these numbers under Profiles.", LabUi.Small);
+            GUILayout.Label($"{session.ChangedKnobs().Count} sliders changed · rules {session.RulesHash().Substring(0, 8)}", LabUi.Small, LabUi.Fit);
+            if (LabUi.Btn("Reset all sliders")) { session.ResetAll(); session.Rev++; }
+            GUILayout.Label("Save, load and compare these numbers under Profiles.", LabUi.Small, LabUi.Fit);
         }
 
         void DrawProfiles()
         {
             GUILayout.Label("SAVE", LabUi.Heading);
-            GUILayout.Label("Scratch profiles live in " + LabPaths.ScratchProfiles + " (this machine, not the repo).", LabUi.Small);
+            GUILayout.Label("Scratch profiles live under sandbox/tuning in the game's data folder (this machine, not the repo).", LabUi.Small, LabUi.Fit);
             GUILayout.BeginHorizontal();
-            GUI.SetNextControlName(NameField); profileName = GUILayout.TextField(profileName);
-            if (GUILayout.Button("Save", GUILayout.Width(60)))
+            GUI.SetNextControlName(NameField); profileName = LabUi.Field(profileName);
+            if (LabUi.Btn("Save", GUILayout.Width(68)))
             {
                 try { session.SaveProfile(LabPaths.ScratchProfiles, profileName, alert(), playtest(), note); Refresh(); say("Saved profile " + LabSession.SafeName(profileName) + " (scratch)"); }
                 catch (Exception e) { say("Not saved: " + e.Message); }
             }
             GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal(); GUILayout.Label("Note", GUILayout.Width(40)); GUI.SetNextControlName(NoteField); note = GUILayout.TextField(note); GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal(); GUILayout.Label("Note", GUILayout.Width(40)); GUI.SetNextControlName(NoteField); note = LabUi.Field(note); GUILayout.EndHorizontal();
 
+            GUILayout.Label("PROFILES", LabUi.Heading);
+            if (entries.Count == 0) GUILayout.Label("None yet.", LabUi.Small, LabUi.Fit);
+            foreach (var e in entries)
+            {
+                GUILayout.Label(e.Label, LabUi.Small, LabUi.Fit);   // the name on its own line, the buttons under it: five buttons do not fit one row
+                GUILayout.BeginHorizontal();
+                if (LabUi.Btn("Load")) Load(e);
+                if (LabUi.Btn("Compare") && LabSession.TryReadProfile(e.Dir, e.Name, out compareWith)) compareName = e.Label;
+                if (e.From == Origin.Scratch)
+                {
+                    if (Application.isEditor && LabUi.Btn("Export"))
+                    {
+                        try { say("Exported to " + Export(e.Dir, e.Name, LabPaths.ExportProfiles)); Refresh(); }
+                        catch (Exception ex) { say("Not exported: " + ex.Message); }
+                    }
+                    if (pendingDelete == e.Name)
+                    {
+                        if (LabUi.Btn("Sure?")) { Delete(e.Dir, e.Name); pendingDelete = ""; Refresh(); say("Deleted profile " + e.Name); GUILayout.EndHorizontal(); break; }
+                    }
+                    else if (LabUi.Btn("Delete")) pendingDelete = e.Name;
+                }
+                GUILayout.EndHorizontal();
+            }
+            if (Application.isEditor) GUILayout.Label("Export copies a scratch profile to tuning-runs/profiles/ (check it in on purpose). Legacy presets (feedback/human/lab/presets) are read only.", LabUi.Small, LabUi.Fit);
+
+            if (compareWith != null)
+            {
+                GUILayout.Label("COMPARE with " + compareName, LabUi.Heading);
+                var rows = Compare(session, compareWith);
+                if (rows.Count == 0) GUILayout.Label("The same numbers.", LabUi.Small, LabUi.Fit);
+                foreach (var r in rows) GUILayout.Label(CompareLine(r, compareName), LabUi.Small, LabUi.Fit);
+                if (LabUi.Btn("Close compare")) { compareWith = null; compareName = ""; }
+            }
             GUILayout.Label("CHANGED vs the game's defaults", LabUi.Heading);
             var diff = Diff(session);
-            if (diff.Count == 0) GUILayout.Label("Nothing: every number is the game's default.", LabUi.Small);
-            foreach (var r in diff) GUILayout.Label(DiffLine(r), LabUi.Small);
-            if (diff.Count > 0 && GUILayout.Button("Copy the diff as a table (clipboard)")) { GUIUtility.systemCopyBuffer = Markdown(session, profileName); say("Diff table copied"); }
+            if (diff.Count == 0) GUILayout.Label("Nothing: every number is the game's default.", LabUi.Small, LabUi.Fit);
+            foreach (var r in diff) GUILayout.Label(DiffLine(r), LabUi.Small, LabUi.Fit);
+            if (diff.Count > 0 && LabUi.Btn("Copy the diff as a table (clipboard)")) { GUIUtility.systemCopyBuffer = Markdown(session, profileName); say("Diff table copied"); }
             if (Application.isEditor)
             {
                 GUI.enabled = diff.Count > 0;
-                if (GUILayout.Button("Log sweep row (tuning-runs/lab-presets.jsonl)"))
+                if (LabUi.Btn("Log sweep row (tuning-runs/lab-presets.jsonl)"))
                 {
                     try { LabSweepRow.Append(LabPaths.SweepFile, LabSweepRow.Line(session, profileName, note, null, LabSweepRow.SandboxSource)); say("Sweep row appended for " + profileName); }
                     catch (Exception e) { say("Not logged: " + e.Message); }
@@ -179,39 +217,6 @@ namespace Metr0niks.Sandbox
 
             DrawApply(diff.Count);
 
-            GUILayout.Label("PROFILES", LabUi.Heading);
-            if (entries.Count == 0) GUILayout.Label("None yet.", LabUi.Small);
-            foreach (var e in entries)
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(e.Label, GUILayout.Width(150));
-                if (GUILayout.Button("Load", GUILayout.Width(50))) Load(e);
-                if (GUILayout.Button("Compare", GUILayout.Width(70)) && LabSession.TryReadProfile(e.Dir, e.Name, out compareWith)) compareName = e.Label;
-                if (e.From == Origin.Scratch)
-                {
-                    if (Application.isEditor && GUILayout.Button("Export", GUILayout.Width(55)))
-                    {
-                        try { say("Exported to " + Export(e.Dir, e.Name, LabPaths.ExportProfiles)); Refresh(); }
-                        catch (Exception ex) { say("Not exported: " + ex.Message); }
-                    }
-                    if (pendingDelete == e.Name)
-                    {
-                        if (GUILayout.Button("Sure?", GUILayout.Width(55))) { Delete(e.Dir, e.Name); pendingDelete = ""; Refresh(); say("Deleted profile " + e.Name); GUILayout.EndHorizontal(); break; }
-                    }
-                    else if (GUILayout.Button("Delete", GUILayout.Width(55))) pendingDelete = e.Name;
-                }
-                GUILayout.EndHorizontal();
-            }
-            if (Application.isEditor) GUILayout.Label("Export copies a scratch profile to tuning-runs/profiles/ (check it in on purpose). Legacy presets (feedback/human/lab/presets) are read only.", LabUi.Small);
-
-            if (compareWith != null)
-            {
-                GUILayout.Label("COMPARE with " + compareName, LabUi.Heading);
-                var rows = Compare(session, compareWith);
-                if (rows.Count == 0) GUILayout.Label("The same numbers.", LabUi.Small);
-                foreach (var r in rows) GUILayout.Label(CompareLine(r, compareName), LabUi.Small);
-                if (GUILayout.Button("Close compare")) { compareWith = null; compareName = ""; }
-            }
         }
 
         // "Apply to game" (slice 7): a confirmation card, then a request file for a crew thread. Nothing here edits source or commits.
@@ -221,21 +226,21 @@ namespace Metr0niks.Sandbox
             if (!applyCard)
             {
                 GUI.enabled = changed > 0;
-                if (GUILayout.Button("Apply to game...")) applyCard = true;
+                if (LabUi.Btn("Apply to game...")) applyCard = true;
                 GUI.enabled = true;
-                GUILayout.Label(changed == 0 ? "Nothing differs from the game's defaults." : "Lists what would change in the game's source, then writes a request file; a crew thread lands it.", LabUi.Small);
+                GUILayout.Label(changed == 0 ? "Nothing differs from the game's defaults." : "Lists what would change in the game's source, then writes a request file; a crew thread lands it.", LabUi.Small, LabUi.Fit);
                 return;
             }
             var changes = SandboxApply.Changes(session);
             int manual = 0; foreach (var c in changes) if (c.IsManual) manual++;
-            GUILayout.Label($"{changes.Count} change(s), {changes.Count - manual} with a source symbol, {manual} manual", LabUi.Small);
-            foreach (var c in changes) GUILayout.Label(SandboxApply.Line(c), LabUi.Small);
-            GUILayout.Label(SandboxApply.Cost, LabUi.Small);
+            GUILayout.Label($"{changes.Count} change(s), {changes.Count - manual} with a source symbol, {manual} manual", LabUi.Small, LabUi.Fit);
+            foreach (var c in changes) GUILayout.Label(SandboxApply.Line(c), LabUi.Small, LabUi.Fit);
+            GUILayout.Label(SandboxApply.Cost, LabUi.Small, LabUi.Fit);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Cancel")) applyCard = false;
+            if (LabUi.Btn("Cancel")) applyCard = false;
             if (Application.isEditor)
             {
-                if (GUILayout.Button("Write request"))
+                if (LabUi.Btn("Write request"))
                 {
                     try
                     {
@@ -246,7 +251,7 @@ namespace Metr0niks.Sandbox
                     catch (Exception e) { say("Not written: " + e.Message); }
                 }
             }
-            else GUILayout.Label("Writing the request needs the Editor (a player build cannot reach the repo).", LabUi.Small);
+            else GUILayout.Label("Writing the request needs the Editor (a player build cannot reach the repo).", LabUi.Small, LabUi.Fit);
             GUILayout.EndHorizontal();
         }
     }

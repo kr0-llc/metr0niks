@@ -132,33 +132,33 @@ namespace Metr0niks.Sandbox
         public void Draw()
         {
             GUILayout.Label("SHADER LOOK  (Settings list; a pick here changes this raid only)", LabUi.Heading);
-            GUILayout.Label("Picks and sliders go through LookProfile like the `look` console and do not touch your Settings shader pick. Only the Save into game slot buttons below write PlayerPrefs.", LabUi.Small);
+            GUILayout.Label("Picks and sliders go through LookProfile like the `look` console and do not touch your Settings shader pick. Only the Save into game slot buttons below write PlayerPrefs.", LabUi.Small, LabUi.Fit);
             int now = LookProfile.MenuIndex;
             for (int i = 0; i < LookProfile.Menu.Length; i++) if (LabUi.Select(i == now, MenuName(i))) { Pick(i); say("Look: " + MenuName(i) + " (this raid only, Settings untouched)"); }
-            GUILayout.Label("Describe: " + LookProfile.Describe(), LabUi.Small);
+            GUILayout.Label("Describe: " + LookProfile.Describe(), LabUi.Small, LabUi.Fit);
 
             GUILayout.Label("COMPARE A / B", LabUi.Heading);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(slotA == null ? "Set A = this look" : "Set A = this look (replace)")) { slotA = LookProfile.Capture(); showingB = false; say("A stored: " + MenuName(now)); }
-            if (GUILayout.Button(slotB == null ? "Set B = this look" : "Set B = this look (replace)")) { slotB = LookProfile.Capture(); showingB = true; say("B stored: " + MenuName(now)); }
-            GUI.enabled = slotA != null && slotB != null;
-            if (GUILayout.Button(showingB ? "Swap: showing B, go to A" : "Swap: showing A, go to B", GUILayout.Width(210))) SwapAB();
-            GUI.enabled = true;
+            if (LabUi.Btn(slotA == null ? "Set A = this look" : "Set A = this look (replace)")) { slotA = LookProfile.Capture(); showingB = false; say("A stored: " + MenuName(now)); }
+            if (LabUi.Btn(slotB == null ? "Set B = this look" : "Set B = this look (replace)")) { slotB = LookProfile.Capture(); showingB = true; say("B stored: " + MenuName(now)); }
             GUILayout.EndHorizontal();
-            GUILayout.Label("A, B keep the whole look with its tunables and switches. Pick a look, tweak it, Set A; pick another, Set B; then Swap.", LabUi.Small);
+            GUI.enabled = slotA != null && slotB != null;
+            if (LabUi.Btn(showingB ? "Swap: showing B, go to A" : "Swap: showing A, go to B")) SwapAB();
+            GUI.enabled = true;
+            GUILayout.Label("A, B keep the whole look with its tunables and switches. Pick a look, tweak it, Set A; pick another, Set B; then Swap.", LabUi.Small, LabUi.Fit);
 
-            if (GUILayout.Button((tunablesShut ? "+ " : "- ") + "TUNABLES", LabUi.Heading)) tunablesShut = !tunablesShut;
+            if (LabUi.Btn((tunablesShut ? "+ " : "- ") + "TUNABLES", LabUi.Heading)) tunablesShut = !tunablesShut;
             if (!tunablesShut)
             {
-                GUILayout.Label("Flat applies to the Flat, Soft cel and Flat Kit looks; Cel to Cel and Cel all; World to every look. Each \"r\" resets that row to its game default.", LabUi.Small);
+                GUILayout.Label("Flat applies to the Flat, Soft cel and Flat Kit looks; Cel to Cel and Cel all; World to every look. Each \"r\" resets that row to its game default.", LabUi.Small, LabUi.Fit);
                 foreach (var t in Tunables) DrawTunable(t);
                 DrawNight();
                 bool warm = LookProfile.KitWarm;
                 if (LabUi.Check(warm, "kitwalls warm (off: slate)") != warm) LookProfile.SetKitWalls(warm ? "slate" : "warm");
-                if (GUILayout.Button("Reset every tunable and switch (look new)")) { LookProfile.SetAll(true); LookProfile.SetStateFleet(2); say("Look reset to the defaults (shader pick kept)"); }
+                if (LabUi.Btn("Reset every tunable and switch (look new)")) { LookProfile.SetAll(true); LookProfile.SetStateFleet(2); say("Look reset to the defaults (shader pick kept)"); }
             }
 
-            if (GUILayout.Button((switchesShut ? "+ " : "- ") + "SWITCHES (A/B, " + LookProfile.SnapshotSwitches.Length + ")", LabUi.Heading)) switchesShut = !switchesShut;
+            if (LabUi.Btn((switchesShut ? "+ " : "- ") + "SWITCHES (A/B, " + LookProfile.SnapshotSwitches.Length + ")", LabUi.Heading)) switchesShut = !switchesShut;
             if (!switchesShut)
                 foreach (var n in LookProfile.SnapshotSwitches)
                 {
@@ -166,21 +166,21 @@ namespace Metr0niks.Sandbox
                     if (LabUi.Check(on, n) != on) LookProfile.Set(n, !on);
                 }
 
-            if (GUILayout.Button((profilesShut ? "+ " : "- ") + "LOOK PROFILES", LabUi.Heading)) profilesShut = !profilesShut;
+            if (LabUi.Btn((profilesShut ? "+ " : "- ") + "LOOK PROFILES", LabUi.Heading)) profilesShut = !profilesShut;
             if (!profilesShut) DrawProfiles();
         }
 
         void DrawNight()
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label("night", GUILayout.Width(130));
+            GUILayout.Label("night", GUILayout.Width(64));
             foreach (NightMode m in Enum.GetValues(typeof(NightMode)))
                 if (LabUi.Select(LookProfile.NightSwitch == m, m.ToString())) { if (m == NightMode.Fixed) LookProfile.SetNight(NightMode.Fixed, LookProfile.FixedBlend); else LookProfile.SetNight(m); }
             GUILayout.EndHorizontal();
             if (LookProfile.NightSwitch == NightMode.Fixed)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("night blend", GUILayout.Width(130));
+                GUILayout.Label("blend", GUILayout.Width(64));
                 float v = LookProfile.FixedBlend, nv = GUILayout.HorizontalSlider(v, 0f, 1f);
                 if (!Mathf.Approximately(nv, v)) LookProfile.SetNight(NightMode.Fixed, nv);
                 GUILayout.Label(nv.ToString("0.##", CultureInfo.InvariantCulture), GUILayout.Width(52));
@@ -193,23 +193,23 @@ namespace Metr0niks.Sandbox
             float v = t.Get(); bool changed = Mathf.Abs(v - t.Default) > 1e-3f;
             GUI.contentColor = changed ? Orange : Color.white;
             GUILayout.BeginHorizontal();
-            GUILayout.Label(t.Key, GUILayout.Width(100));
-            GUILayout.Label(t.Tag, LabUi.Small, GUILayout.Width(40));
+            GUILayout.Label(t.Key, GUILayout.Width(92));
+            GUILayout.Label(t.Tag, LabUi.Small, GUILayout.Width(38));
             float nv = GUILayout.HorizontalSlider(v, t.Min, t.Max);
             if (t.Int) nv = Mathf.Round(nv);
             if (!Mathf.Approximately(nv, v)) t.Set(nv);
-            GUILayout.Label(t.Get().ToString("0.###", CultureInfo.InvariantCulture), GUILayout.Width(52));
+            GUILayout.Label(t.Get().ToString("0.###", CultureInfo.InvariantCulture), GUILayout.Width(46));
             GUI.contentColor = Color.white;
-            if (GUILayout.Button("r", GUILayout.Width(26))) t.Set(t.Default);
+            if (LabUi.Btn("r", LabUi.Mini, GUILayout.Width(26))) t.Set(t.Default);
             GUILayout.EndHorizontal();
         }
 
         void DrawProfiles()
         {
-            GUILayout.Label("Scratch profiles live in " + ProfileDir + " (this machine, not the repo).", LabUi.Small);
+            GUILayout.Label("Scratch profiles live under sandbox/looks in the game's data folder (this machine, not the repo).", LabUi.Small, LabUi.Fit);
             GUILayout.BeginHorizontal();
-            GUI.SetNextControlName(NameField); profileName = GUILayout.TextField(profileName);
-            if (GUILayout.Button("Save look", GUILayout.Width(90)))
+            GUI.SetNextControlName(NameField); profileName = LabUi.Field(profileName);
+            if (LabUi.Btn("Save look", GUILayout.Width(96)))
             {
                 try { Save(ProfileDir, profileName, LookProfile.Capture()); Refresh(); say("Saved look profile " + SafeName(profileName)); }
                 catch (Exception e) { say("Not saved: " + e.Message); }
@@ -218,31 +218,31 @@ namespace Metr0niks.Sandbox
             foreach (var n in saved)
             {
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Load " + n))
+                if (LabUi.Btn("Load " + n))
                 {
                     if (TryLoad(ProfileDir, n, out var s)) { LookProfile.Apply(s); profileName = n; say("Loaded look " + n + " (this raid only, Settings untouched)"); }
                     else say("Could not read look " + n);
                 }
-                if (Application.isEditor && GUILayout.Button("Export", GUILayout.Width(60)))
+                if (Application.isEditor && LabUi.Btn("Export", LabUi.Mini, GUILayout.Width(62)))
                 {
                     try { if (TryLoad(ProfileDir, n, out var s)) { var p = Save(ExportDir, n, s); say("Exported to " + p); } }
                     catch (Exception e) { say("Not exported: " + e.Message); }
                 }
                 if (pendingDelete == n)
                 {
-                    if (GUILayout.Button("Sure?", GUILayout.Width(60))) { Delete(ProfileDir, n); pendingDelete = ""; Refresh(); say("Deleted look " + n); }
+                    if (LabUi.Btn("Sure?", LabUi.Mini, GUILayout.Width(62))) { Delete(ProfileDir, n); pendingDelete = ""; Refresh(); say("Deleted look " + n); }
                 }
-                else if (GUILayout.Button("Delete", GUILayout.Width(60))) pendingDelete = n;
+                else if (LabUi.Btn("Delete", LabUi.Mini, GUILayout.Width(62))) pendingDelete = n;
                 GUILayout.EndHorizontal();
             }
-            if (saved.Length == 0) GUILayout.Label("No saved looks yet.", LabUi.Small);
-            if (Application.isEditor) GUILayout.Label("Export copies the file to tuning-runs/looks/ in the repo (check it in on purpose).", LabUi.Small);
+            if (saved.Length == 0) GUILayout.Label("No saved looks yet.", LabUi.Small, LabUi.Fit);
+            if (Application.isEditor) GUILayout.Label("Export copies the file to tuning-runs/looks/ in the repo (check it in on purpose).", LabUi.Small, LabUi.Fit);
 
             GUILayout.Label("SAVE INTO A GAME LOOK SLOT  (writes PlayerPrefs, like Settings)", LabUi.Heading);
-            GUILayout.Label("This writes the real game's look slot on this machine: the slot keeps the shader, style and eight tunables (steps, shadow, grade, band, lines, grime, sodium, rain) and becomes your picked profile.", LabUi.Small);
+            GUILayout.Label("This writes the real game's look slot on this machine: the slot keeps the shader, style and eight tunables (steps, shadow, grade, band, lines, grime, sodium, rain) and becomes your picked profile.", LabUi.Small, LabUi.Fit);
             GUILayout.BeginHorizontal();
             for (int n = 0; n < LookProfile.Slots; n++)
-                if (GUILayout.Button("Slot " + (n + 1) + (LookProfile.SlotSet(n, out _) ? " (full)" : " (empty)"))) { LookProfile.SaveSlot(n); say("Wrote game look slot " + (n + 1) + " (PlayerPrefs)"); }
+                if (LabUi.Btn("Slot " + (n + 1) + (LookProfile.SlotSet(n, out _) ? " (full)" : " (empty)"))) { LookProfile.SaveSlot(n); say("Wrote game look slot " + (n + 1) + " (PlayerPrefs)"); }
             GUILayout.EndHorizontal();
         }
     }

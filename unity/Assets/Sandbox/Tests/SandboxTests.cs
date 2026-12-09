@@ -524,6 +524,50 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(topPx, Is.GreaterThanOrEqualTo(SandboxLayout.SliderTopPx - 1f), "below the alert panel and the top of the objectives box");
         }
 
+        [TestCase(1280, 720)]
+        [TestCase(1920, 1080)]
+        [TestCase(3840, 2160)]
+        public void Layout_TopBarStaysBetweenThePanelOrScrapAndTheHudRightColumn(int sw, int sh)
+        {
+            float k = Hardlight.Lab.LabUi.Scale(sh), w = sw / k, pxPerUnit = k, hudScale = sh / 1080f;
+            foreach (bool panelOpen in new[] { true, false })
+            {
+                SandboxLayout.TopBarSpan(w, panelOpen, sh, k, out float left, out float right);
+                float hudLeftPx = sw - SandboxLayout.HudRightPx * hudScale;
+                Assert.That(right * pxPerUnit, Is.LessThanOrEqualTo(hudLeftPx + 0.01f), "clear of the Alert Level panel and the timer");
+                Assert.That(right, Is.GreaterThanOrEqualTo(left), "never inverted");
+                if (panelOpen) Assert.That(left, Is.GreaterThanOrEqualTo(SandboxLayout.PanelX + SandboxLayout.PanelW), "right of the left panel");
+                else Assert.That(left * pxPerUnit, Is.GreaterThanOrEqualTo(SandboxLayout.ScrapRightPx * hudScale), "right of the scrap counter");
+            }
+        }
+
+        [Test]
+        public void Layout_TopBarStacksWhenNarrow_AndGrowsItsHeight()
+        {
+            Assert.That(SandboxLayout.TopBarStacked(500f), Is.True);
+            Assert.That(SandboxLayout.TopBarStacked(900f), Is.False);
+            Assert.That(SandboxLayout.TopBarHeight(500f), Is.GreaterThan(SandboxLayout.TopBarHeight(900f)));
+        }
+
+        [TestCase(720)]
+        [TestCase(1080)]
+        [TestCase(2160)]
+        public void Layout_SliderColumnSitsBelowTheObjectivesAndAboveTheRadar(int sh)
+        {
+            float k = Hardlight.Lab.LabUi.Scale(sh), s = sh / 1080f;
+            float topPx = SandboxLayout.SliderTop(sh, k) * k;
+            Assert.That(topPx, Is.GreaterThanOrEqualTo(Hardlight.Runtime.Ui.ObjectivesBox.MaxBottom * s - 0.01f), "below the OBJECTIVES box at its tallest");
+            float bottomPx = (SandboxLayout.SliderTop(sh, k) + SandboxLayout.SliderHeight(sh, k)) * k;
+            Assert.That(bottomPx, Is.LessThanOrEqualTo(SandboxLayout.RadarTopPx * s + 0.01f), "above the minimap radar");
+            Assert.That(SandboxLayout.SliderHeight(sh, k), Is.GreaterThanOrEqualTo(120f), "still a usable list");
+        }
+
+        [Test]
+        public void Layout_PanelContentIsNarrowerThanThePanel()
+        {
+            Assert.That(SandboxLayout.PanelInner(SandboxLayout.PanelW), Is.LessThan(SandboxLayout.PanelW - 16f), "room for the scrollbar and the box padding");
+        }
+
         static float HlHudVitalsTop() => Hardlight.Runtime.HlHud.VitalsBottom + Hardlight.Runtime.HlHud.VitalsH;
 
         // ---- Review tab (G3)
