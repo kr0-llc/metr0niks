@@ -1,0 +1,7 @@
+claude_project-thread-nndmv7 c31517c99391ea362de451d95e685a5a2f7f60ee
+
+Metr0niks.Sandbox.Tests:
+  unity/Assets/Sandbox/Tests/SandboxTests.cs(423,72): error CS0234: The type or namespace name 'Netplay' does not exist in the namespace 'Hardlight' (are you missing an assembly reference?)
+  unity/Assets/Sandbox/Tests/SandboxTests.cs(426,101): error CS0234: The type or namespace name 'Netplay' does not exist in the namespace 'Hardlight' (are you missing an assembly reference?)
+
+ucompile FAIL: c31517c99391ea362de451d95e685a5a2f7f60ee (c31517c99), 34 assemblies (1 failed), 13.5s; rsp from Developer/Metr0niks-run-1/unity
