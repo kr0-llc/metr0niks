@@ -354,7 +354,7 @@ namespace Metr0niks.Sandbox
                 GUI.enabled = true;
                 if (!w.Pickable) GUILayout.Label("   greyed: " + w.Disabled, LabUi.Small);
             }
-            GUILayout.Label("SAILOUT levels and scenes open their own scene (Play stays on). The Sandbox scene comes back from the Metr0niks menu.", LabUi.Small);
+            GUILayout.Label("SAILOUT levels and scenes open their own scene (Play stays on). F6 there comes back to the Sandbox.", LabUi.Small);
             if (world != null && world.Kind == WorldKind.OpenArena)
             {
                 GUILayout.Label("OPEN ARENA", LabUi.Heading);
@@ -514,7 +514,7 @@ namespace Metr0niks.Sandbox
         void DrawTools()
         {
             GUILayout.Label("TOOL SCENES", LabUi.Heading);
-            GUILayout.Label("These replace the Sandbox scene while you use them. Open it again from the Metr0niks menu.", LabUi.Small);
+            GUILayout.Label("These replace the Sandbox scene while you use them. F6 there opens a panel with Back to Sandbox.", LabUi.Small);
             foreach (var (label, paths) in ToolScenes)
             {
                 string p = First(paths); GUI.enabled = p != null;

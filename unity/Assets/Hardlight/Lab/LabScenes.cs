@@ -12,6 +12,7 @@ namespace Hardlight.Lab
 
         public static bool Load(string path)
         {
+            if (SceneManager.GetActiveScene().path == Sandbox) LabToolScene.FromSandbox = true;   // the next scene gets F6 Back to Sandbox (kr0 report e1338679)
 #if UNITY_EDITOR
             if (!File.Exists(path)) return false;
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));

@@ -6,6 +6,8 @@
     { "game": "hardlight-lab", "thread": "", "title": "Hardlight Lab (coordinator picks a thread)" },
     { "game": "lab", "thread": "", "title": "Hardlight Lab (coordinator picks a thread)" },
     { "game": "sailout", "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqEa4fifNkWVTpc12DAWPAji", "title": "Prototype SailOut with Neon City Bundle" },
+    { "game": "sandbox", "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqH1VxyXLYVbbpVk9mV5VrDs", "title": "Fix Sandbox and Netsight editor feedback" },
+    { "game": "unity", "scene": "KitbashPreview", "thread": "cmsg_017NvcCSaUMDz5BccNGz4RjqH1VxyXLYVbbpVk9mV5VrDs", "title": "Fix Sandbox and Netsight editor feedback" },
     { "game": "foundrylab", "thread": "cmsg_017NvcCSaUMDz5BccNGz4Rjq8Ui9XxV5YMy7hhW2W9MYyb", "title": "Plan the Foundry level overhaul" }
   ]
 }
