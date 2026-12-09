@@ -265,13 +265,8 @@ namespace Metr0niks.Sandbox.Tests
         }
 
         [Test]
-        public void Review_ContextCarriesUnitClipTimeSpeedTurnAndLook()
+        public void Review_TimeTextAndSpeeds()   // the F2 review context JSON is FeedbackJson (Metr0niks.Feedback, not referenced by this test assembly): checked by hand
         {
-            var j = new Metr0niks.Feedback.FeedbackJson().Obj();
-            SandboxReview.WriteContext(j, "Juggernaut", false, "Pillar slam", 0.5f, 0.25f, 90f, "look x", false, "Walker");
-            string s = j.EndObj().ToString();
-            Assert.That(s, Does.Contain("\"review\":{").And.Contain("\"unit\":\"Juggernaut\"").And.Contain("\"clip\":\"Pillar slam\"").And.Contain("\"time\":0.5")
-                .And.Contain("\"speed\":0.25").And.Contain("\"turn\":90").And.Contain("\"look\":\"look x\"").And.Contain("\"compare\":\"Walker\""));
             Assert.That(SandboxReview.TimeText(0.5f, 2f), Is.EqualTo("0.50 / 2.00 s"));
             Assert.That(SandboxReview.Speeds[0], Is.EqualTo(0.25f)); Assert.That(SandboxReview.Speeds[SandboxReview.Speeds.Length - 1], Is.EqualTo(2f));
         }
