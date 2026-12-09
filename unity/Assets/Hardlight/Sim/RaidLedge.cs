@@ -6,7 +6,8 @@ namespace Hardlight.Sim
     // Deterministic, on the voxel grid like MoveBody: no Unity physics, so co-op peers vault on the same tick.
     public sealed partial class Raid
     {
-        /// <summary>The highest the feet rise above the jet's start in one jet (burn at JetGravity for JetTime, then Gravity): about 15.4 m at the defaults.</summary>
+        /// <summary>The highest the feet rise above the jet's start in one jet (burn at JetGravity for JetTime, then Gravity): about 15.4 m at the defaults,
+        /// RelaySites.JetPeak on this raid's move tune (the Lab may change the jet). The stepped sim peaks 0.2 to 0.35 m lower; HardlightLedgeVaultTests pins that no tier opens.</summary>
         public float JetApex
         {
             get
@@ -16,11 +17,14 @@ namespace Hardlight.Sim
             }
         }
 
+        /// <summary>Tests only: per raid, never hashed: true turns the vault off, so a test can compare reach with and without it.</summary>
+        internal bool NoLedgeVault;
+
         // Called after the mech's move. blocked: MoveBody's bits (1 x, 2 z). The pilot must push into the blocked side.
         void tryLedgeVault(Mech p, int blocked, float ix, float iz, float il, float dt)
         {
             if (p.LedgeCd > 0) p.LedgeCd = Math.Max(0, p.LedgeCd - dt);
-            if (blocked == 0 || il < 0.01f || !p.LedgeReady || p.LedgeCd > 0) return;
+            if (NoLedgeVault || blocked == 0 || il < 0.01f || !p.LedgeReady || p.LedgeCd > 0) return;
             if (p.Stats.NoDash || p.Over > 0 || p.ShoveT > 0 || p.Dead || p == TruckMech) return;
             if (p.Vy > 0.5f) return;   // still rising: the jet or the last hop carries it
             float sx = 0, sz = 0;      // one metre ahead on each blocked axis the pilot pushes into

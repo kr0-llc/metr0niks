@@ -26,6 +26,7 @@ namespace Hardlight.Runtime
                 case HlEv.Cooled:
                 case HlEv.Dash:
                 case HlEv.Jet:
+                case HlEv.LedgeVault:
                 case HlEv.Landed:
                 case HlEv.ScrapCollected:
                 case HlEv.Repaired:
