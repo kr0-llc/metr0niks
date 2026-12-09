@@ -403,6 +403,53 @@ namespace Metr0niks.Sandbox.Tests
             finally { Directory.Delete(dir, true); }
         }
 
+        // ---- Tune > Profiles > Apply to game (slice 7)
+
+        [Test]
+        public void Apply_RequestListsEveryChangedKnob_WithFileAndSymbol()
+        {
+            var s = new Hardlight.Lab.LabSession();
+            Assert.That(SandboxApply.Changes(s), Is.Empty);
+            s.Set(Hardlight.Lab.LabKnobs.Find("HeatLockout"), 4f);     // a RulesProfile field
+            s.Set(Hardlight.Lab.LabKnobs.Find("DashSpeed"), 30f);      // an HlMoveTune field, default is HlTune.DashSpeed
+            s.Set(Hardlight.Lab.LabKnobs.Find("PileMultGood"), 2f);    // a method per grade: manual
+            s.Set(Hardlight.Lab.LabKnobs.Find("Wave2.Drones"), 5f);    // an array cell: manual
+            var ch = SandboxApply.Changes(s);
+            Assert.That(ch.Count, Is.EqualTo(s.ChangedKnobs().Count).And.EqualTo(4));
+            var hl = ch.First(c => c.Key == "HeatLockout"); Assert.That(hl.Symbol, Is.EqualTo("RulesProfile.HeatLockout")); Assert.That(hl.File, Is.EqualTo(SandboxApply.RulesFile)); Assert.That(hl.New, Is.EqualTo(4f));
+            var ds = ch.First(c => c.Key == "DashSpeed"); Assert.That(ds.Symbol, Is.EqualTo("HlTune.DashSpeed")); Assert.That(ds.File, Is.EqualTo(SandboxApply.HlTuneFile)); Assert.That(ds.Old, Is.EqualTo(Hardlight.Sim.HlTune.DashSpeed));
+            Assert.That(ch.First(c => c.Key == "PileMultGood").IsManual, Is.True);
+            Assert.That(ch.First(c => c.Key == "Wave2.Drones").IsManual, Is.True);
+            var json = SandboxApply.RequestJson(s, "my profile", "b1", 151, new System.DateTime(2026, 12, 9, 10, 30, 0));
+            foreach (var c in ch) Assert.That(json, Does.Contain("\"key\":\"" + c.Key + "\""));
+            Assert.That(json, Does.Contain("\"symbol\":\"HlTune.DashSpeed\"").And.Contain("\"file\":\"" + SandboxApply.HlTuneFile + "\"").And.Contain("\"symbol\":\"manual\""));
+            Assert.That(json, Does.Contain("\"name\":\"my profile\"").And.Contain("\"protocol\":151").And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
+        }
+
+        [Test]
+        public void Apply_EveryKnobMapsToAFieldOrIsManual_AndWriteRefusesEmptyAndFeedback()
+        {
+            foreach (var k in Hardlight.Lab.LabKnobs.All)
+            {
+                var (file, symbol, note) = SandboxApply.SourceOf(k);
+                if (symbol == SandboxApply.Manual) Assert.That(note, Is.Not.Empty, k.Key);
+                else { Assert.That(file, Does.EndWith(".cs"), k.Key); Assert.That(symbol, Does.EndWith("." + k.Key)); }
+            }
+            var dir = Temp();
+            try
+            {
+                var s = new Hardlight.Lab.LabSession();
+                Assert.Throws<System.InvalidOperationException>(() => SandboxApply.Write(s, dir, "x", "b", 1, System.DateTime.Now));
+                s.Set(Hardlight.Lab.LabKnobs.Find("RingGood"), 0.2f);
+                Assert.Throws<IOException>(() => SandboxApply.Write(s, Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "apply"), "x", "b", 1, System.DateTime.Now));
+                var when = new System.DateTime(2026, 12, 9);
+                var path = SandboxApply.Write(s, dir, "My Tune", "b", 1, when);
+                Assert.That(Path.GetFileName(path), Is.EqualTo("2026-12-09-My Tune.json"));
+                Assert.That(File.ReadAllText(path), Does.Contain("RulesProfile.RingGood"));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
         [Test]
         public void Strip_EveryState_FitsAtMostThreeShortLines_AndPNeverShowsTwice()
         {

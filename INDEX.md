@@ -182,6 +182,8 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [art/specs/ASSET-016-longshot.md](art/specs/ASSET-016-longshot.md) | Art spec: Longshot 360 reference sheet |
 | [feedback/human/lab/](feedback/human/lab/README.md) | Hardlight Lab (arena, spawn, possess, live tuning) and the Showroom; kr0's presets (JSON), Showroom notes and screenshots |
 | [tuning-runs/lab-presets.jsonl](tuning-runs/lab-presets.jsonl) | Sweep rows appended by the Lab's preset Save (persona kr0-hand, source lab); checked by `tests/tuning/lab-presets-check.mjs` |
+| [tools/tune/apply.mjs](tools/tune/apply.mjs) | Apply a Sandbox tuning request (`tuning-runs/apply/*.json`) to the game source: rewrites plain numeric defaults in `HlTune.cs` and `RulesProfile.cs`, refuses expressions and stale values; `npm run tune:apply`; see [tuning-runs/README.md](tuning-runs/README.md) |
+| [tests/tune/apply-check.mjs](tests/tune/apply-check.mjs) | Node check of the apply tool on temp copies: rewrite, suffix, expression, stale, dry run |
 | [feedback/human/2026-11-02-megapolis-battlefields.md](feedback/human/2026-11-02-megapolis-battlefields.md) | kr0's marks on the megapolis battlefields, round 1 |
 | [decisions/lore-decisions.md](decisions/lore-decisions.md) | Metr0niks lore decision history |
 | [.claude/agents/implementer.md](.claude/agents/implementer.md) | Core: implementer (builds with tests) |

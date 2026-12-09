@@ -104,6 +104,7 @@ namespace Metr0niks.Sandbox
         public bool SlidersOpen = true;
         public bool NumbersOpen => Current == Sub.Numbers;
         string profileName = "my-profile", note = "", pendingDelete = "", compareName = "";
+        bool applyCard;   // the "Apply to game" confirmation card is open
         List<Entry> entries = new List<Entry>(); LabPreset compareWith;
 
         public SandboxTune(LabSession session, Action<string> say, Func<int> alert, Func<bool> playtest)
@@ -175,6 +176,8 @@ namespace Metr0niks.Sandbox
                 GUI.enabled = true;
             }
 
+            DrawApply(diff.Count);
+
             GUILayout.Label("PROFILES", LabUi.Heading);
             if (entries.Count == 0) GUILayout.Label("None yet.", LabUi.Small);
             foreach (var e in entries)
@@ -208,6 +211,42 @@ namespace Metr0niks.Sandbox
                 foreach (var r in rows) GUILayout.Label(CompareLine(r, compareName), LabUi.Small);
                 if (GUILayout.Button("Close compare")) { compareWith = null; compareName = ""; }
             }
+        }
+
+        // "Apply to game" (slice 7): a confirmation card, then a request file for a crew thread. Nothing here edits source or commits.
+        void DrawApply(int changed)
+        {
+            GUILayout.Label("APPLY TO GAME", LabUi.Heading);
+            if (!applyCard)
+            {
+                GUI.enabled = changed > 0;
+                if (GUILayout.Button("Apply to game...")) applyCard = true;
+                GUI.enabled = true;
+                GUILayout.Label(changed == 0 ? "Nothing differs from the game's defaults." : "Lists what would change in the game's source, then writes a request file; a crew thread lands it.", LabUi.Small);
+                return;
+            }
+            var changes = SandboxApply.Changes(session);
+            int manual = 0; foreach (var c in changes) if (c.IsManual) manual++;
+            GUILayout.Label($"{changes.Count} change(s), {changes.Count - manual} with a source symbol, {manual} manual", LabUi.Small);
+            foreach (var c in changes) GUILayout.Label(SandboxApply.Line(c), LabUi.Small);
+            GUILayout.Label(SandboxApply.Cost, LabUi.Small);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Cancel")) applyCard = false;
+            if (Application.isEditor)
+            {
+                if (GUILayout.Button("Write request"))
+                {
+                    try
+                    {
+                        string path = SandboxApply.Write(session, SandboxApply.ApplyDir, profileName, Hardlight.Netplay.HlBuild.Id, Hardlight.Netplay.HlBuild.Protocol, DateTime.Now);
+                        say("Request written: " + path + ". Hand it to a crew thread: " + SandboxApply.DryCommand(path));
+                        applyCard = false;
+                    }
+                    catch (Exception e) { say("Not written: " + e.Message); }
+                }
+            }
+            else GUILayout.Label("Writing the request needs the Editor (a player build cannot reach the repo).", LabUi.Small);
+            GUILayout.EndHorizontal();
         }
     }
 }
