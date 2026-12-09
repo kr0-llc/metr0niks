@@ -40,7 +40,7 @@ namespace Hardlight.Dev
             { "mk", (w, i) => i == 1 ? new[] { "1", "2", "3" } : i == 2 ? Concat(PartIds(), new[] { "weapons", "netsight", "all" }) : null },
             { "scenario", (w, i) => i == 1 ? Concat(ScenarioNames(), new[] { "dump" }) : null },
             { "check", (w, i) => i == 1 ? new[] { "stall", "watch" } : i == 2 && Prev(w, i) == "watch" ? new[] { "on", "off" } : null },
-            { "tune", (w, i) => i == 1 ? new[] { "reset", "MechScale", "GunRange", "DroneSight", "DroneRange", "WalkerEngage" } : null },
+            { "tune", (w, i) => i == 1 ? new[] { "reset", "profile", "MechScale", "GunRange", "DroneSight", "DroneRange", "WalkerEngage" } : null },
             { "cast", (w, i) => i == 1 ? Powers : i == 2 ? new[] { "ahead" } : null },
             { "tutorial", (w, i) => i == 1 ? new[] { "on", "skip", "beat" } : i == 2 && Prev(w, i) == "beat" ? new[] { "1", "2", "3", "4", "5" } : null },
             { "droids", (w, i) => i == 1 ? new[] { "list", "fix", "spawn" } : i == 2 && Prev(w, i) == "spawn" ? new[] { "repair", "overclock" } : i == 3 && Prev(w, i - 1) == "spawn" ? new[] { "broken" } : null },

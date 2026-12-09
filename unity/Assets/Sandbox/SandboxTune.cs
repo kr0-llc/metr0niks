@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Hardlight.Lab;
+using UnityEngine;
+
+namespace Metr0niks.Sandbox
+{
+    // The Tune tab (plan 2026-12-09-sandbox-redesign, slice 6, goal G5): Numbers (the Lab's live sliders live in SandboxApp's right column, this holds the tab's own
+    // text and switch), Profiles (save, load, diff, compare, export), and the Garage and Powers placeholders (slice 9).
+    // Scratch profiles are JSON files under Application.persistentDataPath/sandbox/tuning/ and NEVER under feedback/ (kr0's verdicts). "Export" copies one to
+    // tuning-runs/profiles/ (Editor only) and "Log sweep row" appends one row to tuning-runs/lab-presets.jsonl (Editor only), both on a click, never on a save.
+    // The old presets in feedback/human/lab/presets/ still list (read only, "legacy") and load. A loaded profile's values are pushed into the running raid and into
+    // every new raid until reset (LabSession.PushLive; the Sandbox calls it whenever Rev moves). "Apply to game" is a later slice.
+    public sealed class SandboxTune
+    {
+        public const string NameField = "sb.tunename";
+        public enum Sub { Numbers, Profiles, Garage, Powers }
+        public enum Origin { Scratch, Legacy, Repo }
+
+        public sealed class Entry { public string Name; public Origin From; public string Dir; public string Label => From == Origin.Scratch ? Name : Name + (From == Origin.Legacy ? " (legacy)" : " (repo)"); }
+        public sealed class DiffRow { public Knob Knob; public float Default, Value; public string Tag => TagOf(Knob); }
+        public sealed class CompareRow { public string Key; public float Default, Current, Other; }
+
+        // ---- pure paths (no GUI), also what the tests call
+
+        public static string TagOf(Knob k) => !k.Live ? "RESTART" : k.NewSpawns ? "SPAWNS" : "LIVE";
+
+        /// Every knob that differs from the game's default: default and value, in the slider order.
+        public static List<DiffRow> Diff(LabSession s)
+        {
+            var l = new List<DiffRow>();
+            foreach (var k in s.ChangedKnobs()) l.Add(new DiffRow { Knob = k, Default = k.Default, Value = s.Get(k) });
+            return l;
+        }
+
+        /// The value a profile gives a knob: its own, or the game default when the profile does not list it.
+        public static float ValueOf(LabPreset p, Knob k)
+        {
+            foreach (var v in p.values) if (v.key == k.Key) return Math.Max(k.Min, Math.Min(k.Max, v.value));
+            return k.Default;
+        }
+
+        /// Every knob on which the current session and the profile differ (a knob neither lists is not shown); a key the profile holds that no slider has is skipped.
+        public static List<CompareRow> Compare(LabSession current, LabPreset other)
+        {
+            var l = new List<CompareRow>();
+            foreach (var k in LabKnobs.All)
+            {
+                float a = current.Get(k), b = ValueOf(other, k);
+                if (Math.Abs(a - b) > 1e-6f) l.Add(new CompareRow { Key = k.Key, Default = k.Default, Current = a, Other = b });
+            }
+            return l;
+        }
+
+        static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+        public static string DiffLine(DiffRow r) => $"{r.Knob.Key}: {F(r.Default)} -> {F(r.Value)}  [{r.Tag}]";
+        public static string CompareLine(CompareRow r, string otherName) => $"{r.Key}: now {F(r.Current)} · {otherName} {F(r.Other)} · default {F(r.Default)}";
+
+        /// The profiles on offer: the scratch folder first, then the legacy presets and the checked-in exports, each name once per origin. Order is by name.
+        public static List<Entry> List(string scratchDir, string legacyDir, string repoDir)
+        {
+            var l = new List<Entry>();
+            foreach (var (dir, origin) in new[] { (scratchDir, Origin.Scratch), (legacyDir, Origin.Legacy), (repoDir, Origin.Repo) })
+                foreach (var n in LabSession.PresetNames(dir)) l.Add(new Entry { Name = n, From = origin, Dir = dir });
+            return l;
+        }
+
+        /// Deletes a scratch profile (only the scratch folder: legacy presets and repo exports are never removed from here).
+        public static bool Delete(string scratchDir, string name)
+        {
+            string path = Path.Combine(scratchDir, LabSession.SafeName(name) + ".json");
+            if (!File.Exists(path)) return false;
+            File.Delete(path); return true;
+        }
+
+        /// Copies a scratch profile into the export folder (the tests call it with a temp folder).
+        public static string Export(string scratchDir, string name, string exportDir)
+        {
+            if (LabPaths.IsFeedbackPath(exportDir)) throw new IOException("tuning profiles are never written under feedback/");
+            string from = Path.Combine(scratchDir, LabSession.SafeName(name) + ".json");
+            if (!File.Exists(from)) throw new FileNotFoundException("no scratch profile " + name);
+            Directory.CreateDirectory(exportDir);
+            string to = Path.Combine(exportDir, LabSession.SafeName(name) + ".json");
+            File.Copy(from, to, true); return to;
+        }
+
+        /// A markdown table of the changed knobs, for a desk note or a plan.
+        public static string Markdown(LabSession s, string name)
+        {
+            var sb = new StringBuilder("Tuning profile " + name + " (rules " + s.RulesHash().Substring(0, 8) + ")\n\n| key | default | value | tag |\n| --- | --- | --- | --- |\n");
+            foreach (var r in Diff(s)) sb.Append("| ").Append(r.Knob.Key).Append(" | ").Append(F(r.Default)).Append(" | ").Append(F(r.Value)).Append(" | ").Append(r.Tag).Append(" |\n");
+            return sb.ToString();
+        }
+
+        // ---- the tab
+
+        readonly LabSession session; readonly Action<string> say; readonly Func<int> alert; readonly Func<bool> playtest;
+        public Sub Current = Sub.Numbers;
+        /// The slider column on the right (SandboxApp draws it while the Numbers sub-tab is open and this is on).
+        public bool SlidersOpen = true;
+        public bool NumbersOpen => Current == Sub.Numbers;
+        string profileName = "my-profile", note = "", pendingDelete = "", compareName = "";
+        List<Entry> entries = new List<Entry>(); LabPreset compareWith;
+
+        public SandboxTune(LabSession session, Action<string> say, Func<int> alert, Func<bool> playtest)
+        { this.session = session; this.say = say; this.alert = alert; this.playtest = playtest; Refresh(); }
+
+        public void Refresh() => entries = List(LabPaths.ScratchProfiles, LabPaths.Presets, LabPaths.ExportProfiles);
+
+        /// Loads an entry and says so honestly: its values go into the running raid and every new raid until reset.
+        public bool Load(Entry e)
+        {
+            if (!LabSession.TryReadProfile(e.Dir, e.Name, out var p)) { say("Could not read " + e.Label); return false; }
+            session.LoadProfile(p); profileName = e.Name;
+            say("Loaded " + e.Label + " (" + p.values.Count + " numbers; pushed into the running raid and every new raid until you reset them)");
+            return true;
+        }
+
+        public void Draw()
+        {
+            GUILayout.BeginHorizontal();
+            foreach (Sub s in Enum.GetValues(typeof(Sub))) if (LabUi.Select(Current == s, s.ToString())) Current = s;
+            GUILayout.EndHorizontal();
+            switch (Current)
+            {
+                case Sub.Numbers: DrawNumbers(); break;
+                case Sub.Profiles: DrawProfiles(); break;
+                default: GUILayout.Label(Current + " editor: coming in slice 9.", LabUi.Small); break;
+            }
+        }
+
+        void DrawNumbers()
+        {
+            GUILayout.Label("LIVE TUNING", LabUi.Heading);
+            SlidersOpen = LabUi.Check(SlidersOpen, "Slider column on the right (hide it to see the objectives box)");
+            GUILayout.Label(LabKnobs.RestartKeys.Count == 0
+                ? "The sliders on the right push into the running raid and into every new raid. Tags: LIVE changes the fight now; SPAWNS only changes units and waves spawned after the move."
+                : "The sliders on the right push into the running raid and every new raid (LIVE now, SPAWNS for later spawns). A value the raid caches at build is not here: " + string.Join(", ", LabKnobs.RestartKeys) + ".", LabUi.Small);
+            GUILayout.Label($"{session.ChangedKnobs().Count} sliders changed · rules {session.RulesHash().Substring(0, 8)}", LabUi.Small);
+            if (GUILayout.Button("Reset all sliders")) { session.ResetAll(); session.Rev++; }
+            GUILayout.Label("Save, load and compare these numbers under Profiles.", LabUi.Small);
+        }
+
+        void DrawProfiles()
+        {
+            GUILayout.Label("SAVE", LabUi.Heading);
+            GUILayout.Label("Scratch profiles live in " + LabPaths.ScratchProfiles + " (this machine, not the repo).", LabUi.Small);
+            GUILayout.BeginHorizontal();
+            GUI.SetNextControlName(NameField); profileName = GUILayout.TextField(profileName);
+            if (GUILayout.Button("Save", GUILayout.Width(60)))
+            {
+                try { session.SaveProfile(LabPaths.ScratchProfiles, profileName, alert(), playtest(), note); Refresh(); say("Saved profile " + LabSession.SafeName(profileName) + " (scratch)"); }
+                catch (Exception e) { say("Not saved: " + e.Message); }
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal(); GUILayout.Label("Note", GUILayout.Width(40)); note = GUILayout.TextField(note); GUILayout.EndHorizontal();
+
+            GUILayout.Label("CHANGED vs the game's defaults", LabUi.Heading);
+            var diff = Diff(session);
+            if (diff.Count == 0) GUILayout.Label("Nothing: every number is the game's default.", LabUi.Small);
+            foreach (var r in diff) GUILayout.Label(DiffLine(r), LabUi.Small);
+            if (diff.Count > 0 && GUILayout.Button("Copy the diff as a table (clipboard)")) { GUIUtility.systemCopyBuffer = Markdown(session, profileName); say("Diff table copied"); }
+            if (Application.isEditor)
+            {
+                GUI.enabled = diff.Count > 0;
+                if (GUILayout.Button("Log sweep row (tuning-runs/lab-presets.jsonl)"))
+                {
+                    try { LabSweepRow.Append(LabPaths.SweepFile, LabSweepRow.Line(session, profileName, note, null, LabSweepRow.SandboxSource)); say("Sweep row appended for " + profileName); }
+                    catch (Exception e) { say("Not logged: " + e.Message); }
+                }
+                GUI.enabled = true;
+            }
+
+            GUILayout.Label("PROFILES", LabUi.Heading);
+            if (entries.Count == 0) GUILayout.Label("None yet.", LabUi.Small);
+            foreach (var e in entries)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(e.Label, GUILayout.Width(150));
+                if (GUILayout.Button("Load", GUILayout.Width(50))) Load(e);
+                if (GUILayout.Button("Compare", GUILayout.Width(70)) && LabSession.TryReadProfile(e.Dir, e.Name, out compareWith)) compareName = e.Label;
+                if (e.From == Origin.Scratch)
+                {
+                    if (Application.isEditor && GUILayout.Button("Export", GUILayout.Width(55)))
+                    {
+                        try { say("Exported to " + Export(e.Dir, e.Name, LabPaths.ExportProfiles)); Refresh(); }
+                        catch (Exception ex) { say("Not exported: " + ex.Message); }
+                    }
+                    if (pendingDelete == e.Name)
+                    {
+                        if (GUILayout.Button("Sure?", GUILayout.Width(55))) { Delete(e.Dir, e.Name); pendingDelete = ""; Refresh(); say("Deleted profile " + e.Name); GUILayout.EndHorizontal(); break; }
+                    }
+                    else if (GUILayout.Button("Delete", GUILayout.Width(55))) pendingDelete = e.Name;
+                }
+                GUILayout.EndHorizontal();
+            }
+            if (Application.isEditor) GUILayout.Label("Export copies a scratch profile to tuning-runs/profiles/ (check it in on purpose). Legacy presets (feedback/human/lab/presets) are read only.", LabUi.Small);
+
+            if (compareWith != null)
+            {
+                GUILayout.Label("COMPARE with " + compareName, LabUi.Heading);
+                var rows = Compare(session, compareWith);
+                if (rows.Count == 0) GUILayout.Label("The same numbers.", LabUi.Small);
+                foreach (var r in rows) GUILayout.Label(CompareLine(r, compareName), LabUi.Small);
+                if (GUILayout.Button("Close compare")) { compareWith = null; compareName = ""; }
+            }
+        }
+    }
+}

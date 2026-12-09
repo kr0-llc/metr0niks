@@ -193,7 +193,7 @@ namespace Hardlight.Dev
             Add("freeze", "on|off", "enemies do not act", NetPolicy.HostRaid, a => Flag("freeze", OnOff(a, 1)), true, a => NetFlag("freeze", OnOff(a, 1)), taints: Taint.SoloRaid);
             Add("infinite", "heat|bandwidth|ammo on|off", "heat stays 0 / Bandwidth stays full / cutter energy and shoulder cooldown never run out", NetPolicy.HostRaid, a => Flag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), true, a => NetFlag("inf" + Arg(a, 1).ToLowerInvariant(), OnOff(a, 2)), taints: Taint.SoloRaid);
             Add("timescale", "X", "step the sim faster or slower (0.05..8); the tick itself stays 60 Hz", NetPolicy.Off, a => TimeScale(Num(a, 1)), taints: Taint.SoloRaid);
-            Add("tune", "[FIELD VALUE | reset]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; no args lists the changes", NetPolicy.HostLobby, a => Tune(a), taints: Taint.SoloRules);
+            Add("tune", "[FIELD VALUE | reset | profile NAME|none]", "set a tune field (MechScale, GunRange, DroneSight, DroneRange, WalkerEngage, or any HlMoveTune number) for the next restart; `tune profile NAME` loads a Sandbox tuning profile; no args lists the changes", NetPolicy.HostLobby, a => Tune(a), taints: Taint.SoloRules);
             Add("bosses", "warden|juggernaut", "GDD-D133's switch for the next restart: warden = the Juggernaut on wave 3 (the overpass, GDD-D134) and the Warden at the Uplink; juggernaut = today's rules", NetPolicy.HostLobby, a => Bosses(a), taints: Taint.SoloRules);
             Add("spawn", "KIND [elite] [n] [at X Z | ahead M] [ring]", "drop enemies in: drone walker sniper tick bulwark boss (default 25 m ahead, in a row; ring spreads them round the point)", NetPolicy.HostRaid, a => Spawn(a), true, a => NetSpawn(a), taints: Taint.SoloRaid);
             Add("clear", "[queue]", "remove every living enemy (no credit); 'queue' also empties the rest of the wave", NetPolicy.HostRaid, a => Clear(a), true, a => NetClear(a), taints: Taint.SoloRaid);
@@ -219,7 +219,7 @@ namespace Hardlight.Dev
             Add("resume", "CODE", "load a campaign from a save code (not during a mission)", NetPolicy.Lobby, a => Resume(Rest(a, 1)));
             Add("persist", "on|off", "turn the opt-in disk save on or off (the save code is the default save, kr0 2026-11-18)", NetPolicy.Off, a => { var g = NeedGame(); if (a.Length < 2) return "disk saves are " + (HlGame.PersistCampaign ? "on" : "off"); bool on = OnOff(a, 1); EnsureSandbox(); return g.SetPersist(on); }, false);
             Add("freshsave", "", "start a brand-new campaign in this session's sandboxed save (the old file is kept as a timestamped backup; not during a mission)", NetPolicy.Off, a => { var g = NeedGame(); EnsureSandbox(); return g.FreshSave(); });
-            Add("mtune", "[FIELD VALUE | reset]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
+            Add("mtune", "[FIELD VALUE | reset | profile NAME|none]", "set a MissionTune value (e.g. SoloAct3Stagger 30) for the next convoy or strike start; sandboxed, banks nothing", NetPolicy.HostLobby, a => MTune(a), taints: Taint.SoloRules);
             Add("convoy", "[SEED]", "play a single Convoy mission on the Foundry Belt (op 2 is not startable yet); solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Convoy));
             Add("strike", "[SEED]", "play a single Sabotage mission on the Foundry Belt (three guarded sites, charges, the pickup) at the climb level; solo now, or set for the next hosted mission in the co-op lobby; sandboxed, banks nothing", NetPolicy.Lobby, a => DevSpecRaid(a, RaidKind.Strike));
             Add("tutorial", "on [SEED]|skip|beat N", "First Light's training (GDD-D213): on drops a training Liberation on the Undercity now (solo, sandboxed, banks nothing); skip ends the beats as SKIP TRAINING does; beat N (1 MOVE, 2 JET AND DASH, 3 SHOOT, 4 HEAVY, 5 HOLD E) jumps to that beat; no args shows the beat, its seconds and hint step", NetPolicy.Off, a => Tutorial(a));
@@ -554,6 +554,7 @@ namespace Hardlight.Dev
         {
             var run = Ctx.Run; if (run == null) throw new Exception("needs the running game");
             if (a.Length >= 2 && a[1].ToLowerInvariant() == "reset") { run.Tune = null; return "tune: default (applies at the next restart)"; }
+            if (a.Length >= 2 && a[1].ToLowerInvariant() == "profile") return TuneProfile(run, a);
             if (a.Length >= 3)
             {
                 float v = Num(a, 2);
@@ -567,6 +568,60 @@ namespace Hardlight.Dev
             var names = HlMoveTune.WireNames;
             for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
             return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
+        }
+
+        // ---- `tune profile NAME`: a Sandbox tuning profile (Tune > Profiles) as the next raid's rules and tune. Dev only: the same SoloRules taint as `tune` marks the campaign.
+        // The file is JSON {name, values: [{key, value}]} (LabPreset in the Lab assembly writes it; this side reads the same two fields, so no assembly reference is needed).
+        [Serializable] sealed class ProfileValue { public string key; public float value; }
+        [Serializable] sealed class ProfileFile { public string name; public List<ProfileValue> values = new List<ProfileValue>(); }
+
+        /// The folders a profile name is looked up in: the Sandbox's scratch folder, the checked-in exports, then the old Lab presets (read only).
+        public static string[] ProfileDirs()
+        {
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            return new[] { Path.Combine(Application.persistentDataPath, "sandbox", "tuning"), Path.Combine(repo, "tuning-runs", "profiles"), Path.Combine(repo, "feedback", "human", "lab", "presets") };
+        }
+
+        /// Applies a profile's values on top of rules (cloned, null = the default) and tune (cloned, null = the default). rulesTouched says whether any
+        /// RulesProfile number or wave cell was set (the console then keeps the clone, else leaves Rules null so a tune-only profile is not "rules"). An unknown
+        /// or refused key lands in skipped. Throws on JSON that is not a profile.
+        public static void ApplyProfile(string json, RulesProfile rules, HlMoveTune tune, out RulesProfile rulesOut, out HlMoveTune tuneOut, out int applied, out bool rulesTouched, List<string> skipped)
+        {
+            ProfileFile f; try { f = JsonUtility.FromJson<ProfileFile>(json); } catch (Exception) { f = null; }
+            if (f == null || f.values == null) throw new Exception("not a tuning profile");
+            var r = (rules ?? RulesProfile.Default).With(_ => { }); var t = (tune ?? HlMoveTune.Default).With(_ => { });
+            applied = 0; rulesTouched = false;
+            foreach (var v in f.values)
+            {
+                if (v == null || string.IsNullOrEmpty(v.key) || float.IsNaN(v.value) || float.IsInfinity(v.value)) { skipped?.Add(v?.key ?? "?"); continue; }
+                var m = System.Text.RegularExpressions.Regex.Match(v.key, @"^Wave([1-9])\.(Drones|Walkers|Elites)$");
+                var fi = typeof(RulesProfile).GetField(v.key);
+                if (v.key == "AirDash") { r.Features = v.value >= 0.5f ? r.Features | Features.AirDash : r.Features & ~Features.AirDash; rulesTouched = true; applied++; }
+                else if (m.Success && int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) <= r.Waves.Length)
+                {
+                    r.Waves[int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - 1][m.Groups[2].Value == "Drones" ? 0 : m.Groups[2].Value == "Walkers" ? 1 : 2] = Mathf.Max(0, Mathf.RoundToInt(v.value));
+                    rulesTouched = true; applied++;
+                }
+                else if (fi != null && (fi.FieldType == typeof(float) || fi.FieldType == typeof(int)))
+                {
+                    fi.SetValue(r, fi.FieldType == typeof(int) ? (object)Mathf.RoundToInt(v.value) : v.value); rulesTouched = true; applied++;
+                }
+                else if (HlMoveTune.CheckValue(v.key, v.value) == null && t.TrySet(v.key, v.value)) applied++;
+                else skipped?.Add(v.key);
+            }
+            rulesOut = rulesTouched ? r : rules; tuneOut = t.IsDefault ? null : t;
+        }
+
+        string TuneProfile(HlRunner run, string[] a)
+        {
+            if (a.Length >= 3 && a[2].ToLowerInvariant() == "none") { run.Tune = null; run.Rules = null; return "tune profile none: default rules and tune (applies at the next restart)"; }
+            if (a.Length < 3) return "usage: tune profile NAME|none (a Sandbox profile in persistentDataPath/sandbox/tuning, tuning-runs/profiles or the old Lab presets)";
+            string file = null; foreach (var d in ProfileDirs()) { var p = Path.Combine(d, a[2] + ".json"); if (a[2].IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && File.Exists(p)) { file = p; break; } }
+            if (file == null) throw new Exception("no tuning profile " + a[2]);
+            var skipped = new List<string>();
+            ApplyProfile(File.ReadAllText(file), run.Rules, run.Tune, out var rules, out var tune, out int applied, out _, skipped);
+            run.Rules = rules; run.Tune = tune;
+            return "tune profile " + a[2] + ": " + applied + " numbers set" + (skipped.Count > 0 ? ", skipped " + string.Join(" ", skipped) : "") + "; applies at the next restart (`tune profile none` clears)";
         }
 
         // `bosses`: GDD-D133's switch, the rules the next Restart builds with (as `tune`, the raid in play keeps its own). In co-op the host's setup carries it

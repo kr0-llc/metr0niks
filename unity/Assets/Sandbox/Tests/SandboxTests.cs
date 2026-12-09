@@ -295,10 +295,10 @@ namespace Metr0niks.Sandbox.Tests
             var session = new Hardlight.Lab.LabSession();
             var k = Hardlight.Lab.LabKnobs.All.First(x => x.Live && !x.IsFlag);
             session.Set(k, k.Max); session.PresetName = "mine";
-            var st = new SandboxSetup { world = "foundry2", mission = "Convoy", alert = 4, playtest = true, tab = "Tuning", tuning = session.ToPreset(session.PresetName) };
+            var st = new SandboxSetup { world = "foundry2", mission = "Convoy", alert = 4, playtest = true, tab = "Tune", tuning = session.ToPreset(session.PresetName) };
             var back = SandboxSetup.FromJson(st.ToJson());
             Assert.That(back.world, Is.EqualTo("foundry2")); Assert.That(back.mission, Is.EqualTo("Convoy")); Assert.That(back.alert, Is.EqualTo(4));
-            Assert.That(back.playtest, Is.True); Assert.That(back.tab, Is.EqualTo("Tuning"));
+            Assert.That(back.playtest, Is.True); Assert.That(back.tab, Is.EqualTo("Tune"));
             var s2 = new Hardlight.Lab.LabSession(); s2.Load(back.tuning);
             Assert.That(s2.Get(k), Is.EqualTo(k.Max).Within(1e-4f)); Assert.That(s2.ChangedKnobs().Count, Is.EqualTo(session.ChangedKnobs().Count));
             Assert.That(s2.RulesHash(), Is.EqualTo(session.RulesHash()));
@@ -306,6 +306,101 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(SandboxSetup.Take(), Is.Not.Null); Assert.That(SandboxSetup.Saved, Is.Null); Assert.That(SandboxSetup.Take(), Is.Null, "taken once");
             Assert.That(SandboxSetup.FromJson("not json {"), Is.Null); Assert.That(SandboxSetup.FromJson(""), Is.Null);
             Assert.That(SandboxSetup.FromJson("{\"alert\":99}").alert, Is.EqualTo(5), "an alert out of range is clamped");
+        }
+
+        // ---- Tune > Profiles (slice 6)
+
+        static Hardlight.Lab.Knob K(string key) => Hardlight.Lab.LabKnobs.Find(key);
+        static string Temp() { var d = Path.Combine(Path.GetTempPath(), "sbtune" + System.Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); return d; }
+
+        [Test]
+        public void Profile_RoundTripsThroughJson_WithItsStamps()
+        {
+            var dir = Temp();
+            try
+            {
+                var a = new Hardlight.Lab.LabSession();
+                a.Set(K("RingGood"), 0.42f); a.Set(K("Wave2.Walkers"), 3); a.Set(K("AirDash"), 0); a.Set(K("GunDmg"), 7f);
+                string path = a.SaveProfile(dir, "feel one", 4, true, "a note");
+                Assert.That(Path.GetDirectoryName(path), Is.EqualTo(dir)); Assert.That(File.Exists(path), Is.True);
+                Assert.That(Hardlight.Lab.LabSession.TryReadProfile(dir, "feel one", out var p), Is.True);
+                Assert.That(p.alert, Is.EqualTo(4)); Assert.That(p.playtest, Is.True); Assert.That(p.note, Is.EqualTo("a note"));
+                Assert.That(p.rulesHash, Is.EqualTo(a.RulesHash())); Assert.That(p.created, Is.Not.Empty); Assert.That(p.build, Is.Not.Empty);
+                Assert.That(p.values.Count, Is.EqualTo(4), "only the changed knobs");
+                var b = new Hardlight.Lab.LabSession { Level = 3 };   // the profile never touches the level
+                b.LoadProfile(p);
+                Assert.That(b.RulesHash(), Is.EqualTo(a.RulesHash())); Assert.That(b.Level, Is.EqualTo(3));
+                Assert.That(b.Rev, Is.GreaterThan(0), "Rev moves so the panel pushes the values into the raid");
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void OldPresetFormat_StillLoads_AndShowsAsLegacy()
+        {
+            var legacy = Temp(); var scratch = Temp(); var repo = Path.Combine(Temp(), "none");
+            try
+            {
+                File.WriteAllText(Path.Combine(legacy, "old.json"), "{\"name\":\"old\",\"wavesOn\":false,\"level\":3,\"values\":[{\"key\":\"AtbFill\",\"value\":5},{\"key\":\"GoneSlider\",\"value\":9}]}");
+                var l = SandboxTune.List(scratch, legacy, repo);
+                Assert.That(l.Count, Is.EqualTo(1)); Assert.That(l[0].From, Is.EqualTo(SandboxTune.Origin.Legacy)); Assert.That(l[0].Label, Does.Contain("legacy"));
+                Assert.That(Hardlight.Lab.LabSession.TryReadProfile(l[0].Dir, l[0].Name, out var p), Is.True);
+                Assert.That(p.alert, Is.EqualTo(0)); Assert.That(p.rulesHash, Is.Empty);
+                var s = new Hardlight.Lab.LabSession(); s.LoadProfile(p);
+                Assert.That(s.Rules.AtbFill, Is.EqualTo(5f)); Assert.That(s.ChangedKnobs().Count, Is.EqualTo(1), "an unknown key is skipped");
+                Assert.That(SandboxTune.Delete(legacy, "old"), Is.True, "Delete is a plain file helper; the tab offers it for scratch profiles only");
+            }
+            finally { Directory.Delete(legacy, true); Directory.Delete(scratch, true); }
+        }
+
+        [Test]
+        public void Diff_ListsExactlyTheChangedKnobs_WithTheirDefaults()
+        {
+            var s = new Hardlight.Lab.LabSession();
+            Assert.That(SandboxTune.Diff(s), Is.Empty);
+            s.Set(K("RingGood"), 0.5f); s.Set(K("Wave1.Drones"), 5); s.Set(K("GunDmg"), K("GunDmg").Default);   // the last one is a no-op
+            var d = SandboxTune.Diff(s);
+            Assert.That(d.Select(r => r.Knob.Key).OrderBy(x => x), Is.EqualTo(new[] { "RingGood", "Wave1.Drones" }));
+            var rg = d.First(r => r.Knob.Key == "RingGood");
+            Assert.That(rg.Default, Is.EqualTo(K("RingGood").Default)); Assert.That(rg.Value, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(rg.Tag, Is.EqualTo("LIVE")); Assert.That(d.First(r => r.Knob.Key == "Wave1.Drones").Tag, Is.EqualTo("SPAWNS"));
+            Assert.That(SandboxTune.DiffLine(rg), Does.StartWith("RingGood: ").And.Contain("->").And.Contain("[LIVE]"));
+        }
+
+        [Test]
+        public void Compare_ListsTheDifferencesBetweenNowAndAProfile()
+        {
+            var other = new Hardlight.Lab.LabPreset { name = "x", values = { new Hardlight.Lab.LabValue { key = "RingGood", value = 0.5f }, new Hardlight.Lab.LabValue { key = "AtbFill", value = 9 }, new Hardlight.Lab.LabValue { key = "Retired", value = 1 } } };
+            var s = new Hardlight.Lab.LabSession(); s.Set(K("RingGood"), 0.5f); s.Set(K("DashCooldown"), 1f);
+            var rows = SandboxTune.Compare(s, other);
+            Assert.That(rows.Select(r => r.Key).OrderBy(x => x), Is.EqualTo(new[] { "AtbFill", "DashCooldown" }), "RingGood is equal; a retired key is skipped");
+            var a = rows.First(r => r.Key == "AtbFill");
+            Assert.That(a.Current, Is.EqualTo(K("AtbFill").Default)); Assert.That(a.Other, Is.EqualTo(9f).Within(1e-5f));
+            Assert.That(SandboxTune.Compare(s, s.ToPreset("same")), Is.Empty);
+        }
+
+        [Test]
+        public void SaveGoesUnderPersistentDataPath_NeverFeedback_AndLogsNoSweepRow()
+        {
+            Assert.That(Hardlight.Lab.LabPaths.ScratchProfiles, Does.StartWith(UnityEngine.Application.persistentDataPath));
+            Assert.That(Hardlight.Lab.LabPaths.IsFeedbackPath(Hardlight.Lab.LabPaths.ScratchProfiles), Is.False);
+            var s = new Hardlight.Lab.LabSession(); s.Set(K("RingGood"), 0.5f);
+            Assert.Throws<IOException>(() => s.SaveProfile(Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "sandbox", "tuning"), "x", 1, false));
+            Assert.That(Hardlight.Lab.LabPaths.IsFeedbackPath(Hardlight.Lab.LabPaths.Presets), Is.True, "the legacy presets folder is under feedback and read only");
+            var dir = Temp(); var sweep = Path.Combine(Hardlight.Lab.LabPaths.Root, "tuning-runs", "lab-presets.jsonl");
+            long before = File.Exists(sweep) ? new FileInfo(sweep).Length : -1;
+            try
+            {
+                s.SaveProfile(dir, "x", 1, false);
+                Assert.That(File.Exists(sweep) ? new FileInfo(sweep).Length : -1, Is.EqualTo(before), "a save appends no sweep row");
+                Assert.Throws<IOException>(() => SandboxTune.Export(dir, "x", Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "x")));
+                var exp = Path.Combine(dir, "export"); Assert.That(File.Exists(SandboxTune.Export(dir, "x", exp)), Is.True);
+                Assert.That(SandboxTune.List(dir, "none", exp).Select(e => e.From.ToString()).ToArray(), Is.EqualTo(new[] { "Scratch", "Repo" }));
+                Assert.That(SandboxTune.Delete(dir, "x"), Is.True); Assert.That(SandboxTune.Delete(dir, "x"), Is.False);
+                var row = Hardlight.Lab.LabSweepRow.Line(s, "x", "", null, Hardlight.Lab.LabSweepRow.SandboxSource);
+                Assert.That(row, Does.Contain("\"source\":\"sandbox\""));
+            }
+            finally { Directory.Delete(dir, true); }
         }
 
         [Test]

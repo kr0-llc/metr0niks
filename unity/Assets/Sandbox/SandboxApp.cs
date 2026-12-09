@@ -13,14 +13,14 @@ using UnityEngine.InputSystem;
 namespace Metr0niks.Sandbox
 {
     // The Metr0niks Sandbox (kr0 2026-12-02, design/plans/2026-12-02-unity-scenes-sandbox.html): one object over a running HlRunner. F6 opens the
-    // panel (kr0 2026-12-09: one start state, Inspect = combat frozen and god on, Playtest = the game's own; top bar with map, mission, alert and state chips): Play (every Hardlight map, the missions the loaded map hosts, alert, Restart, Inspect/Playtest, run switches; the SailOut scenes last, marked as leaving), Spawn (any unit, possess), Tuning (the Lab's live
+    // panel (kr0 2026-12-09: one start state, Inspect = combat frozen and god on, Playtest = the game's own; top bar with map, mission, alert and state chips): Play (every Hardlight map, the missions the loaded map hosts, alert, Restart, Inspect/Playtest, run switches; the SailOut scenes last, marked as leaving), Spawn (any unit, possess), Tune (the Lab's live
     // sliders), Tools. It only calls the game's own entry points: RaidSpec, HlRunner.Restart and Spec, the Dev flags, Raid.SpawnAt and DevTeleport,
     // runner.Paused and StepOnce, runner.Autopilot and CameraFree. It holds no rule and never moves a body (except Raid.DevTeleport). Editor and
     // dev builds only: the scene is not in Build Settings, and no game assembly references this one.
     [DefaultExecutionOrder(-100)]
     public sealed class SandboxApp : MonoBehaviour
     {
-        enum Tab { Play, Spawn, Review, Look, Tuning, Tools }
+        enum Tab { Play, Spawn, Review, Look, Tune, Tools }
 
         // ---- state read by SandboxFeedback and the tests
         public string WorldName => world != null ? world.Label : "";
@@ -47,17 +47,17 @@ namespace Metr0niks.Sandbox
         Tab tab = Tab.Play;
         readonly SandboxMode mode = new SandboxMode();
         int level = 1, pushedRev;   // 1: HlRunner.Awake builds the first raid at level 1, and the Sandbox adopts it instead of building again
-        bool slidersOpen = true, panel = true, god = true, combatOn = false, playtest, freeNow, cover = true, uiWas, heldStill;
+        bool panel = true, god = true, combatOn = false, playtest, freeNow, cover = true, uiWas, heldStill;
         Raid ours;
         LabFlyCam fly;   // the one fly camera (kr0 2026-12-09): LabFlyCam on the runner's camera while the camera is free
         // a world switch or scene load draws its "Loading" card for a frame first (playtest finding 11), then runs
         string loadingLabel = ""; System.Action loadAction; bool loadDrawn; int loadWait;
-        string status = "Sandbox ready", filter = "", presetName = "my-preset";
-        string[] presets = new string[0];
+        string status = "Sandbox ready", filter = "";
+        SandboxTune Tune;       // the Tune tab (Numbers, Profiles, Garage and Powers placeholders)
         Vector2 scrollL, scrollR;
         readonly HashSet<string> folded = new HashSet<string>();
         static readonly Color Orange = new Color(1f, 0.62f, 0.2f), Green = new Color(0.45f, 0.95f, 0.55f), Red = new Color(1f, 0.4f, 0.4f), Grey = new Color(0.5f, 0.52f, 0.58f);
-        const string FilterField = "sb.find", PresetField = "sb.preset";
+        const string FilterField = "sb.find";
 
         bool Ui => panel || mode.EscPaused || (feedback != null && feedback.Busy);
 
@@ -85,7 +85,7 @@ namespace Metr0niks.Sandbox
             Look = new SandboxLook(s => status = s);
             Review = new SandboxReview(runner, possess, SetCombat, s => status = s);
             possess.TextBlocked = () => TextFocused;
-            presets = LabSession.PresetNames(LabPaths.Presets);
+            Tune = new SandboxTune(session, s => status = s, () => level, () => playtest);
             Adopt(world, mission);   // the raid HlRunner.Awake built from our Spec is the one we want: no second build
         }
 
@@ -105,7 +105,8 @@ namespace Metr0niks.Sandbox
             var m = missions.Find(x => x.Label == st.mission);
             if (m != null && SandboxCatalogue.MissionBlock(world, m) == null) mission = m;
             level = st.alert; playtest = st.playtest; panel = !playtest;
-            foreach (Tab t in System.Enum.GetValues(typeof(Tab))) if (t.ToString() == st.tab) tab = t;
+            if (st.tab == "Tuning") tab = Tab.Tune;   // the tab was called Tuning before slice 6
+            else foreach (Tab t in System.Enum.GetValues(typeof(Tab))) if (t.ToString() == st.tab) tab = t;
             if (tab == Tab.Review) tab = Tab.Play;
             session.Load(st.tuning);
             if (!string.IsNullOrEmpty(st.tuning.name)) session.PresetName = st.tuning.name;
@@ -368,7 +369,7 @@ namespace Metr0niks.Sandbox
         void OnGUI()
         {
             if (runner == null || runner.Raid == null || FeedbackModal.Capturing) { TextFocused = false; return; }   // the feedback screenshot is taken with the panel hidden
-            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == PresetField || f == SandboxLook.NameField; }
+            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == SandboxTune.NameField || f == SandboxLook.NameField; }
             LabUi.Begin(out float w, out float h);
             DrawMain(w, h);
             if (loadAction != null) DrawLoading(w, h);   // last, so it is on top of the panel
@@ -397,7 +398,7 @@ namespace Metr0niks.Sandbox
             // the left panel ends above the HUD's bottom-left bars and power tiles; the slider column starts below the top-right alert and objectives
             float k = LabUi.Scale(Screen.height);
             DrawPanel(new Rect(8, 8, 380, SandboxLayout.LeftPanelHeight(h, stripH, Screen.height, k)));
-            if (tab == Tab.Tuning && slidersOpen)
+            if (tab == Tab.Tune && Tune.NumbersOpen && Tune.SlidersOpen)
             {
                 float top = SandboxLayout.SliderTop(Screen.height, k);
                 DrawSliders(new Rect(w - 428, top, 420, Mathf.Max(200f, h - stripH - 8 - top)));
@@ -449,7 +450,7 @@ namespace Metr0niks.Sandbox
                 case Tab.Spawn: DrawSpawn(); break;
                 case Tab.Review: Review.Draw(); break;
                 case Tab.Look: Look.Draw(); break;
-                case Tab.Tuning: DrawTuningTab(); break;
+                case Tab.Tune: Tune.Draw(); break;
                 default: DrawTools(); break;
             }
             GUILayout.EndScrollView();
@@ -565,28 +566,6 @@ namespace Metr0niks.Sandbox
                 GUILayout.Label("Aim at an enemy and press P (or the nearest in front is taken): you drive it, your mech fights on autopilot.", LabUi.Small);
                 if (GUILayout.Button("Possess the aimed enemy (P)", GUILayout.Height(30))) possess.TryPossess();
             }
-        }
-
-        void DrawTuningTab()
-        {
-            GUILayout.Label("LIVE TUNING", LabUi.Heading);
-            slidersOpen = LabUi.Check(slidersOpen, "Slider column on the right (hide it to see the objectives box)");
-            GUILayout.Label(LabKnobs.RestartKeys.Count == 0
-                ? "The sliders on the right push into the running raid and into every new raid. Tags: LIVE changes the fight now; SPAWNS only changes units and waves spawned after the move."
-                : "The sliders on the right push into the running raid and every new raid (LIVE now, SPAWNS for later spawns). A value the raid caches at build is not here: " + string.Join(", ", LabKnobs.RestartKeys) + ".", LabUi.Small);
-            GUILayout.Label($"{session.ChangedKnobs().Count} sliders changed · rules {session.RulesHash().Substring(0, 8)}", LabUi.Small);
-            if (GUILayout.Button("Reset all sliders")) { session.ResetAll(); }
-            GUILayout.Label("PRESETS", LabUi.Heading);
-            GUILayout.BeginHorizontal();
-            GUI.SetNextControlName(PresetField); presetName = GUILayout.TextField(presetName);
-            if (GUILayout.Button("Save", GUILayout.Width(60)))
-            {
-                try { session.Save(LabPaths.Presets, presetName, LabPaths.SweepFile); presets = LabSession.PresetNames(LabPaths.Presets); status = "Saved preset " + presetName; }
-                catch (System.Exception e) { status = "Not saved: " + e.Message; }
-            }
-            GUILayout.EndHorizontal();
-            foreach (var n in presets)
-                if (GUILayout.Button("Load " + n)) { session.LoadFile(LabPaths.Presets, n); presetName = n; status = "Loaded preset " + n + " (the values are pushed into the running raid and into every new raid until you reset them)"; }
         }
 
         void DrawSliders(Rect r)

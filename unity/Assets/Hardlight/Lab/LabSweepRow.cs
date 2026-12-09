@@ -11,12 +11,12 @@ namespace Hardlight.Lab
     // overrides. Checked by tests/tuning/lab-presets-check.mjs.
     public static class LabSweepRow
     {
-        public const string Persona = "kr0-hand", Source = "lab";
+        public const string Persona = "kr0-hand", Source = "lab", SandboxSource = "sandbox";
 
-        public static string Line(LabSession s, string label, string note = "", DateTime? now = null)
+        public static string Line(LabSession s, string label, string note = "", DateTime? now = null, string source = Source)
         {
             var j = new HlJson().Obj();
-            j.Prop("date", (now ?? DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Prop("label", label ?? "").Prop("persona", Persona).Prop("source", Source);
+            j.Prop("date", (now ?? DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Prop("label", label ?? "").Prop("persona", Persona).Prop("source", source ?? Source);
             j.Prop("build", HlBuild.Id).Prop("profile", s.Arena ? "arena" : "undercity").Prop("level", s.Level).Prop("waves", s.WavesOn);
             j.Prop("rulesHash", s.RulesHash());
             var changed = s.ChangedKnobs();

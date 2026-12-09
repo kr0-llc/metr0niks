@@ -634,6 +634,28 @@ namespace Hardlight.Tests.Dev
             finally { Object.DestroyImmediate(go); }
         }
 
+        [Test] public void Solo_TuneProfile_ParsesTheProfileJson_AndMarksTheCampaignOnlyWhenItChangesSomething()
+        {
+            string json = "{\"name\":\"p\",\"created\":\"x\",\"values\":[{\"key\":\"RingGood\",\"value\":0.5},{\"key\":\"Wave2.Walkers\",\"value\":3},{\"key\":\"AirDash\",\"value\":0},{\"key\":\"GunDmg\",\"value\":7},{\"key\":\"Gone\",\"value\":1}]}";
+            var skipped = new System.Collections.Generic.List<string>();
+            DevConsole.ApplyProfile(json, null, null, out var rules, out var tune, out int applied, out bool rulesTouched, skipped);
+            Assert.AreEqual(4, applied); CollectionAssert.AreEqual(new[] { "Gone" }, skipped); Assert.IsTrue(rulesTouched);
+            Assert.AreEqual(0.5f, rules.RingGood, 1e-5f); Assert.AreEqual(3, rules.Waves[1][1]); Assert.IsFalse(rules.Has(Features.AirDash));
+            Assert.AreEqual(7f, tune.GunDmg, 1e-5f);
+            Assert.AreEqual(RulesProfile.Default.RingGood, RulesProfile.Default.With(_ => { }).RingGood, "the default is never edited");
+            DevConsole.ApplyProfile("{\"values\":[{\"key\":\"GunDmg\",\"value\":7}]}", null, null, out var r2, out var t2, out _, out bool touched2, null);
+            Assert.IsNull(r2); Assert.IsFalse(touched2); Assert.IsNotNull(t2);
+            Assert.Throws<System.Exception>(() => DevConsole.ApplyProfile("not json", null, null, out _, out _, out _, out _, null));
+            var go = new GameObject("tune-profile"); try
+            {
+                var run = go.AddComponent<HlRunner>();
+                var c = new DevConsole(DevContext.Of(run, null), new DevSession());
+                c.Run("tune profile"); c.Run("tune profile none"); Assert.IsFalse(c.MarkedDev, "usage and none mark nothing");
+                c.Run("tune profile nosuchprofile"); Assert.IsFalse(c.MarkedDev, "a missing profile marks nothing");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         [Test] public void Solo_BossesWarden_MarksTheCampaign_BossesJuggernautDoesNot()   // EX-1
         {
             var go = new GameObject("bosses-mark"); try
