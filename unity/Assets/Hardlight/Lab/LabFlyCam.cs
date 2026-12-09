@@ -12,11 +12,15 @@ namespace Hardlight.Lab
         public float Speed = 20f;                       // m a second; the wheel steps it
         public const float MinSpeed = 1f, MaxSpeed = 400f, Fast = 4f, LookSens = 0.12f;
         public bool Blocked;
+        /// Optional home (kr0 2026-12-09, Sandbox slice 2): where Home goes and where the camera starts, e.g. behind the mech. Null: the scene overview below. A camera that has one is left as the
+        /// game set it (no field-of-view or clip change).
+        public System.Func<Pose> HomePose;
         float yaw, pitch; Vector3 homePos; Quaternion homeRot;
 
         void Start()
         {
             var cam = GetComponent<Camera>();
+            if (HomePose != null) { Home(); return; }
             if (cam != null) { cam.orthographic = false; cam.fieldOfView = 60f; cam.nearClipPlane = 0.3f; cam.farClipPlane = Mathf.Max(cam.farClipPlane, 6000f); }
             var b = SceneBounds();
             var at = b.center;
@@ -26,8 +30,17 @@ namespace Hardlight.Lab
             Home();
         }
 
+        /// The pose 12 m behind and 8 m above a body looking along aimRad (the sim's yaw: forward is (sin, cos)), looking at it: never inside a building the way the chase spot can be.
+        public static Pose BehindAbove(Vector3 body, float aimRad, float back = 12f, float up = 8f)
+        {
+            var fwd = new Vector3(Mathf.Sin(aimRad), 0f, Mathf.Cos(aimRad));
+            var pos = body - fwd * back + Vector3.up * up;
+            return new Pose(pos, Quaternion.LookRotation(body + Vector3.up * 1.5f - pos, Vector3.up));
+        }
+
         public void Home()
         {
+            if (HomePose != null) { var p = HomePose(); homePos = p.position; homeRot = p.rotation; }
             transform.SetPositionAndRotation(homePos, homeRot);
             var e = homeRot.eulerAngles; yaw = e.y; pitch = e.x > 180f ? e.x - 360f : e.x;
         }

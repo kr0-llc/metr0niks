@@ -234,6 +234,134 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(SandboxBar.Level("Open Arena", "Walk", 1, true, false, true), Does.Contain("playtest").And.Contain("watching"));
         }
 
+        // ---- Play tab and level switching (slice 2)
+        static System.Collections.Generic.List<WorldEntry> AllWorlds()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "sbmaps" + System.Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+            try
+            {
+                foreach (var n in new[] { "undercity", "foundry", "foundry2", "example", "firstlight", "mystery" }) File.WriteAllText(Path.Combine(dir, n + ".json"), "{}");
+                return SandboxCatalogue.Worlds(dir, "none.json", _ => true);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void NextAndPrevious_CycleOnlyPickableHardlightWorlds_AndWrap()
+        {
+            var l = AllWorlds();
+            Assert.That(l.Any(w => w.Group == SandboxCatalogue.GroupSailOut), Is.True, "the list does hold SailOut entries");
+            Assert.That(l.Any(w => w.Kind == WorldKind.Pending && w.Group == SandboxCatalogue.GroupHardlight), Is.True, "and a greyed Hardlight file");
+            var seen = new System.Collections.Generic.List<string>();
+            var cyc = l.Where(SandboxCatalogue.Cyclable).Select(w => w.Id).ToList();
+            Assert.That(cyc, Does.Not.Contain("mystery"), "a greyed file is skipped");
+            var cur = l[0];
+            for (int i = 0; i < cyc.Count; i++) { seen.Add(cur.Id); cur = SandboxCatalogue.Step(l, cur, 1); }
+            Assert.That(cur, Is.SameAs(l[0]), "next wraps to the start");
+            Assert.That(seen.Distinct().OrderBy(x => x), Is.EqualTo(cyc.OrderBy(x => x)));
+            foreach (var id in cyc) { var w = Find(l, id); Assert.That(w.Group, Is.EqualTo(SandboxCatalogue.GroupHardlight)); Assert.That(w.Pickable, Is.True); Assert.That(w.Kind, Is.Not.EqualTo(WorldKind.SailOutScene)); Assert.That(w.Kind, Is.Not.EqualTo(WorldKind.SailOutLevel)); }
+            var first = Find(l, cyc[0]); var last = Find(l, cyc[cyc.Count - 1]);
+            Assert.That(SandboxCatalogue.Step(l, first, -1), Is.SameAs(last), "previous wraps to the end");
+            Assert.That(SandboxCatalogue.Step(l, last, 1), Is.SameAs(first));
+            Assert.That(SandboxCatalogue.Step(l, Find(l, cyc[1]), -1), Is.SameAs(first));
+        }
+
+        [Test]
+        public void NewMap_ResetsTheMissionToWalk_NoSilentCarryOver()
+        {
+            var ms = SandboxCatalogue.Missions();
+            Assert.That(SandboxCatalogue.MissionForNewMap(ms).Walk, Is.True);
+            var fo = new WorldEntry { Kind = WorldKind.Authored, Label = "Foundry" }; var uc = new WorldEntry { Kind = WorldKind.Undercity, Label = "Undercity" };
+            var warden = ms.First(m => m.Warden);
+            Assert.That(SandboxCatalogue.MissionBlock(uc, warden), Is.Null, "the Undercity can host Warden: that is exactly the carry-over the rule stops");
+            Assert.That(SandboxCatalogue.MissionForNewMap(ms), Is.Not.SameAs(warden));
+        }
+
+        [Test]
+        public void MissionNote_SaysWhatHappens_AndWhyWhenItIsGreyed()
+        {
+            var ms = SandboxCatalogue.Missions(); var warden = ms.First(m => m.Warden);
+            var fo = new WorldEntry { Kind = WorldKind.Authored }; var uc = new WorldEntry { Kind = WorldKind.Undercity }; var open = new WorldEntry { Kind = WorldKind.OpenArena };
+            Assert.That(SandboxCatalogue.MissionNote(fo, warden), Does.Contain("40 m").And.Contain("grey slab"));
+            Assert.That(SandboxCatalogue.MissionNote(uc, warden), Does.Contain("normal Uplink").And.Contain("no skip"));
+            Assert.That(SandboxCatalogue.MissionNote(open, warden), Is.EqualTo(SandboxCatalogue.MissionBlock(open, warden)), "greyed: the reason");
+            Assert.That(SandboxCatalogue.MissionNote(uc, ms.First(m => !m.Walk && m.Kind == RaidKind.Uplink && !m.Warden)), Is.EqualTo("this map hosts it"));
+            Assert.That(SandboxCatalogue.MissionNote(fo, ms[0]), Does.StartWith("Walk"));
+        }
+
+        [Test]
+        public void Setup_RoundTripsThroughAJson_AndTakeClearsIt()
+        {
+            var session = new Hardlight.Lab.LabSession();
+            var k = Hardlight.Lab.LabKnobs.All.First(x => x.Live && !x.IsFlag);
+            session.Set(k, k.Max); session.PresetName = "mine";
+            var st = new SandboxSetup { world = "foundry2", mission = "Convoy", alert = 4, playtest = true, tab = "Tuning", tuning = session.ToPreset(session.PresetName) };
+            var back = SandboxSetup.FromJson(st.ToJson());
+            Assert.That(back.world, Is.EqualTo("foundry2")); Assert.That(back.mission, Is.EqualTo("Convoy")); Assert.That(back.alert, Is.EqualTo(4));
+            Assert.That(back.playtest, Is.True); Assert.That(back.tab, Is.EqualTo("Tuning"));
+            var s2 = new Hardlight.Lab.LabSession(); s2.Load(back.tuning);
+            Assert.That(s2.Get(k), Is.EqualTo(k.Max).Within(1e-4f)); Assert.That(s2.ChangedKnobs().Count, Is.EqualTo(session.ChangedKnobs().Count));
+            Assert.That(s2.RulesHash(), Is.EqualTo(session.RulesHash()));
+            SandboxSetup.Saved = st.ToJson();
+            Assert.That(SandboxSetup.Take(), Is.Not.Null); Assert.That(SandboxSetup.Saved, Is.Null); Assert.That(SandboxSetup.Take(), Is.Null, "taken once");
+            Assert.That(SandboxSetup.FromJson("not json {"), Is.Null); Assert.That(SandboxSetup.FromJson(""), Is.Null);
+            Assert.That(SandboxSetup.FromJson("{\"alert\":99}").alert, Is.EqualTo(5), "an alert out of range is clamped");
+        }
+
+        [Test]
+        public void Strip_EveryState_FitsAtMostThreeShortLines_AndPNeverShowsTwice()
+        {
+            var puppet = Hardlight.Lab.LabPossess.Controls(new Enemy { Kind = EnemyKind.Sniper }, KeyMap.Default);
+            for (int bits = 0; bits < 256; bits++)
+            {
+                var s = new SandboxState
+                {
+                    Panel = (bits & 1) != 0, Playing = (bits & 2) != 0, Paused = (bits & 4) != 0, Frozen = (bits & 8) != 0, Watching = (bits & 16) != 0, FreeCam = (bits & 32) != 0,
+                    CombatOn = (bits & 64) != 0, HasLast = true, Pick = "Elite walker", Muted = (bits & 128) != 0,
+                };
+                var lines = SandboxKeys.StripLines(s, KeyMap.Default);
+                Assert.That(lines.Count, Is.InRange(1, 3), "bits " + bits);
+                foreach (var ln in lines) Assert.That(ln.Length, Is.LessThanOrEqualTo(SandboxKeys.LineChars), ln);
+                s.Possessing = true; s.Puppet = puppet;
+                var text = SandboxKeys.StripText(s, KeyMap.Default);
+                Assert.That(System.Text.RegularExpressions.Regex.Matches(text, "P back").Count, Is.LessThanOrEqualTo(1), text);
+            }
+            var p = SandboxKeys.StripText(new SandboxState { Playing = true, Possessing = true, Puppet = puppet }, KeyMap.Default);
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(p, "P back").Count, Is.EqualTo(1));
+            var free = SandboxKeys.StripText(new SandboxState { Playing = true, FreeCam = true }, KeyMap.Default);
+            Assert.That(free, Does.Contain("hold RMB look").And.Contain("Home back to the mech").And.Contain("wheel speed"));
+        }
+
+        [Test]
+        public void FreeCam_StartsBehindAndAboveTheMech_LookingAtIt()
+        {
+            foreach (float aim in new[] { 0f, 1.2f, -2.5f })
+            {
+                var mech = new UnityEngine.Vector3(100f, 3f, 80f);
+                var pose = Hardlight.Lab.LabFlyCam.BehindAbove(mech, aim);
+                var fwd = new UnityEngine.Vector3(UnityEngine.Mathf.Sin(aim), 0f, UnityEngine.Mathf.Cos(aim));
+                var d = pose.position - mech;
+                Assert.That(UnityEngine.Vector3.Dot(d, fwd), Is.EqualTo(-12f).Within(1e-3f), "12 m behind");
+                Assert.That(d.y, Is.EqualTo(8f).Within(1e-3f), "8 m above");
+                Assert.That(UnityEngine.Vector3.Dot(pose.rotation * UnityEngine.Vector3.forward, (mech - pose.position).normalized), Is.GreaterThan(0.99f), "looks at the mech");
+            }
+        }
+
+        [Test]
+        public void Layout_LeftPanelEndsAboveTheVitals_AndSlidersStartBelowTheObjectives()
+        {
+            // 1920 x 1080: scale 22/14 px a unit, 687 units tall
+            float k = Hardlight.Lab.LabUi.Scale(1080), h = 1080f / k, stripH = 52f;
+            float ph = SandboxLayout.LeftPanelHeight(h, stripH, 1080, k);
+            float bottomPx = (8f + ph) * k;
+            Assert.That(bottomPx, Is.LessThanOrEqualTo(1080f - HlHudVitalsTop()), "the panel's foot is above the vitals' top edge");
+            Assert.That(ph, Is.GreaterThan(300f), "still a usable panel");
+            float topPx = SandboxLayout.SliderTop(1080, k) * k;
+            Assert.That(topPx, Is.GreaterThanOrEqualTo(SandboxLayout.SliderTopPx - 1f), "below the alert panel and the top of the objectives box");
+        }
+
+        static float HlHudVitalsTop() => Hardlight.Runtime.HlHud.VitalsBottom + Hardlight.Runtime.HlHud.VitalsH;
+
         // ---- Review tab (G3)
         [Test]
         public void Review_EveryLabUnitHasAnEntryWithClips_AndTheBreakerIsThere()

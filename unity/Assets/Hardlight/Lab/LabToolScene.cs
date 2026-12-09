@@ -8,7 +8,7 @@ namespace Hardlight.Lab
     // open the panel and return to sandbox", and a fly camera in the Kitbash Preview. A scene the Sandbox opened (a tool scene, a SailOut level,
     // the game) and the Kitbash Preview however it was opened get this object: F6 (the Sandbox's panel key) opens a small panel with Back to
     // Sandbox, and the Kitbash Preview's camera flies (LabFlyCam). The Sandbox scene itself and the Showroom (it has its own Sandbox button,
-    // F10) get none. Play mode only; nothing is saved in a scene.
+    // F6 and F10) get none. Play mode only; nothing is saved in a scene.
     public sealed class LabToolScene : MonoBehaviour
     {
         public const string KitbashPreview = "KitbashPreview";
@@ -91,7 +91,7 @@ namespace Hardlight.Lab
             const float pw = 380f, ph = 190f;
             GUILayout.BeginArea(new Rect((w - pw) * 0.5f, (h - ph) * 0.4f, pw, ph), GUI.skin.box);
             GUILayout.Label("SANDBOX", LabUi.Heading);
-            GUILayout.Label("This is " + gameObject.scene.name + ". Go back to the Sandbox scene (it starts fresh).", LabUi.Small);
+            GUILayout.Label("This is " + gameObject.scene.name + ". Go back to the Sandbox scene (the map, mission, alert and tuning you left are kept).", LabUi.Small);
             if (GUILayout.Button("Back to Sandbox (Enter)", GUILayout.Height(34))) Back();
             if (GUILayout.Button("Close (F6 or Esc)", GUILayout.Height(28))) SetPanel(false);
             if (status.Length > 0) GUILayout.Label(status, LabUi.Small);

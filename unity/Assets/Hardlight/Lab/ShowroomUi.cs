@@ -220,7 +220,7 @@ namespace Hardlight.Lab
             HelpBar = new VisualElement { name = "help" };
             HelpBar.style.position = Position.Absolute; HelpBar.style.left = 0; HelpBar.style.right = 0; HelpBar.style.bottom = 0; HelpBar.style.height = HelpH;
             HelpBar.style.backgroundColor = C(new Color(0.045f, 0.05f, 0.065f, 1f)); Pad(HelpBar, 6, 12); HelpBar.style.overflow = Overflow.Hidden;
-            var help = Text("<b>Keys</b>  Up/Down asset · Left/Right animation · Space play · , . frame · [ ] speed · drag orbit · wheel zoom · middle drag or WASD pan · F focus · R spin · T Tripo · Tab panel · F2 note · F12 shot · F10 sandbox",
+            var help = Text("<b>Keys</b>  Up/Down asset · Left/Right animation · Space play · , . frame · [ ] speed · drag orbit · wheel zoom · middle drag or WASD pan · F focus · R spin · T Tripo · Tab panel · F2 note · F11 shot · F6 sandbox (F10 too)",
                 SmallFont, Ink);
             HelpBar.Add(help);
             Root.Add(HelpBar);

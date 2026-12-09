@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using Hardlight.Lab;
+using UnityEngine;
 
 namespace Metr0niks.Sandbox
 {
@@ -74,5 +77,51 @@ namespace Metr0niks.Sandbox
             if (muted) l.Add("SOUND OFF");
             return l;
         }
+    }
+
+    /// The Sandbox's setup carried across a scene round trip (kr0 2026-12-09, playtest finding 1): world, mission, alert, Inspect or Playtest, the tab and the changed tuning
+    /// sliders. SandboxApp saves it just before LabScenes.Load leaves the Sandbox and takes it back in Awake; a static survives scene loads, and ResetStatics clears it on each Play start.
+    /// Pure serialise and parse, so a test round-trips it without a scene.
+    [Serializable]
+    public sealed class SandboxSetup
+    {
+        public string world = "", mission = "", tab = "";
+        public int alert = 1; public bool playtest;
+        public LabPreset tuning = new LabPreset();
+
+        /// The setup waiting for the next Sandbox scene (null: a fresh start).
+        public static string Saved;
+
+        public string ToJson() => JsonUtility.ToJson(this);
+
+        public static SandboxSetup FromJson(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            try { var s = JsonUtility.FromJson<SandboxSetup>(json); if (s == null) return null; if (s.tuning == null) s.tuning = new LabPreset(); s.alert = Math.Max(1, Math.Min(5, s.alert)); return s; }
+            catch (Exception) { return null; }
+        }
+
+        /// Reads and clears the saved setup (a Sandbox scene load takes it once).
+        public static SandboxSetup Take() { var s = FromJson(Saved); Saved = null; return s; }
+    }
+
+    /// Where the panels may go so they leave the game's HUD readable (kr0 2026-12-09, playtest finding 6). Units are the IMGUI units LabUi.Begin scales to; screenPx is the screen height in
+    /// pixels, k the scale (px per unit). The HUD numbers are the game's own (HlHud, px at 1080 p).
+    public static class SandboxLayout
+    {
+        public const float RefH = 1080f;
+
+        static float Units(float px1080, float screenPx, float k) => px1080 * (screenPx / RefH) / k;
+
+        /// The height the left panel may take: it ends above the bottom-left vitals and power tiles (their top edge is VitalsBottom + VitalsH up from the foot), and above the key strip.
+        public static float LeftPanelHeight(float h, float stripH, float screenPx, float k)
+        {
+            float band = Units(Hardlight.Runtime.HlHud.VitalsBottom + Hardlight.Runtime.HlHud.VitalsH, screenPx, k) + 6f;
+            return Math.Max(220f, h - 8f - stripH - band);
+        }
+
+        /// The slider column's top: below the Alert Level panel (top right) at 260 px of 1080. The OBJECTIVES box grows down to 490 px at its tallest, so the Tuning tab also has a switch that hides the column.
+        public const float SliderTopPx = 260f;
+        public static float SliderTop(float screenPx, float k) => Units(SliderTopPx, screenPx, k) + 4f;
     }
 }

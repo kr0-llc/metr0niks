@@ -12,7 +12,15 @@ namespace Hardlight.LabTests
             Assert.IsTrue(LabToolScene.Wants("Assets/Scenes/Metr0niks - Latest Game.unity", "Metr0niks - Latest Game", true, false), "any scene the Sandbox opened");
             Assert.IsFalse(LabToolScene.Wants("Assets/Scenes/Metr0niks - Latest Game.unity", "Metr0niks - Latest Game", false, false), "not the game played on its own");
             Assert.IsFalse(LabToolScene.Wants(LabScenes.Sandbox, "Metr0niks - Sandbox", true, false), "not the Sandbox itself");
-            Assert.IsFalse(LabToolScene.Wants(LabScenes.Showroom, "HardlightShowroom", true, true), "the Showroom has its own F10");
+            Assert.IsFalse(LabToolScene.Wants(LabScenes.Showroom, "HardlightShowroom", true, true), "the Showroom has its own F6 and F10");
+        }
+
+        [Test] public void Showroom_KeysMatchTheOneKeyTable_F6Back_F10StillWorks_F11Shot()
+        {
+            Assert.That(ShowroomApp.BackKey, Is.EqualTo(LabToolScene.PanelKey), "F6 back to the Sandbox, like every tool scene");
+            Assert.That(ShowroomApp.BackKeyAlt, Is.EqualTo(UnityEngine.InputSystem.Key.F10));
+            Assert.That(ShowroomApp.ShotKey, Is.EqualTo(UnityEngine.InputSystem.Key.F11), "F12 is the Sandbox's sound key");
+            Assert.That(ShowroomApp.ShotKey, Is.Not.EqualTo(UnityEngine.InputSystem.Key.F12));
         }
     }
 }

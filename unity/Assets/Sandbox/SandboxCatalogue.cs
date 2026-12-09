@@ -142,6 +142,47 @@ namespace Metr0niks.Sandbox
             }
         }
 
+        /// The worlds the top bar's previous and next buttons step through: pickable Hardlight maps only (never a SailOut scene, which leaves the Sandbox, and never a greyed or pending file).
+        public static bool Cyclable(WorldEntry w) => w != null && w.Pickable && w.Group == GroupHardlight && w.Kind != WorldKind.SailOutScene && w.Kind != WorldKind.SailOutLevel && w.Kind != WorldKind.Pending;
+
+        /// The next (dir +1) or previous (dir -1) cyclable world after cur, wrapping; cur itself when it is the only one.
+        public static WorldEntry Step(List<WorldEntry> worlds, WorldEntry cur, int dir)
+        {
+            int n = worlds.Count; if (n == 0) return cur;
+            int at = cur != null ? worlds.IndexOf(cur) : -1;
+            for (int i = 1; i <= n; i++)
+            {
+                var w = worlds[(((at + dir * i) % n) + n) % n];
+                if (Cyclable(w)) return w;
+            }
+            return cur;
+        }
+
+        /// The mission a new map starts with (kr0 2026-12-09, playtest finding 1): always Walk, never the old map's mission carried over. Only a mission the user picks starts a mission.
+        public static MissionEntry MissionForNewMap(List<MissionEntry> missions) => missions[0];
+
+        /// What a mission does on a map, in one line (the Play tab shows it for the loaded one): whether the map hosts it, and the shortcuts and oddities the game has there.
+        public static string MissionNote(WorldEntry w, MissionEntry m)
+        {
+            string block = MissionBlock(w, m);
+            if (block != null) return block;
+            if (m.Walk) return IsArena(w) ? "Walk: no mission, nothing spawns (use the Spawn tab)" : "Walk: the map with its enemies asleep and no waves; the mission's own objectives and radio can still show (game-side)";
+            string warden = WardenNote(w, m);
+            return warden.Length > 0 ? warden : "this map hosts it";
+        }
+
+        static bool IsArena(WorldEntry w) => w.Kind == WorldKind.Arena || w.Kind == WorldKind.OpenArena;
+
+        /// What the Warden mission does on this map: a skip on the Foundry kit maps (the mech is put 40 m from the extract with the relays spliced, and that spot can be a bare grey slab), a plain Uplink on
+        /// the Undercity (the Warden is only its boss, no skip). Empty for any other mission.
+        public static string WardenNote(WorldEntry w, MissionEntry m)
+        {
+            if (!m.Warden) return "";
+            if (w.Kind == WorldKind.Authored) return "Warden: the relays are spliced and the mech starts 40 m from the extract (the spot can be a bare grey slab)";
+            if (w.Kind == WorldKind.Undercity) return "Warden: here it is the normal Uplink (splice the relays first) with the Warden as its boss; no skip";
+            return "";
+        }
+
         public static RaidSpec SpecFor(WorldEntry w, MissionEntry m, int level)
         {
             switch (w.Kind)

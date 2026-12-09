@@ -37,9 +37,14 @@ namespace Metr0niks.Sandbox
             }
             l.Add(s.Paused ? "Esc resume" : "Esc pause");
             if (s.Panel) { l.Add("mouse: click the panel"); return l; }
-            if (s.Possessing && s.Puppet != null) { l.AddRange(s.Puppet); l.Add("P back to the mech"); return l; }
+            if (s.Possessing && s.Puppet != null)
+            {
+                l.AddRange(s.Puppet);   // the puppet's own list ends with "P back to your mech": one P entry only (kr0 2026-12-09 playtest, finding 7)
+                if (!s.Puppet.Exists(e => e.StartsWith("P ", System.StringComparison.Ordinal))) l.Add("P back to your mech");
+                return l;
+            }
             if (!s.Playing) { l.Add("R restart"); return l; }
-            if (s.FreeCam) { l.Add("WASD fly"); l.Add("Q/E down/up"); l.Add("Shift faster"); l.Add("mouse look"); }
+            if (s.FreeCam) { l.Add("hold RMB look"); l.Add("WASD fly"); l.Add("Q/E down/up"); l.Add("Shift fast"); l.Add("wheel speed"); l.Add("Home back to the mech"); }   // LabFlyCam's keys: one fly camera everywhere
             else if (s.Watching) l.Add("the AI plays: the camera follows");
             else
             {
@@ -48,6 +53,23 @@ namespace Metr0niks.Sandbox
                 l.Add(map.Label(Act.Dash) + " dash"); l.Add(map.Label(Act.Jet) + " jet"); l.Add(map.Label(Act.Ability) + " ability");
             }
             return l;
+        }
+
+        /// The longest a strip line may be: at the Sandbox's 22 px text 1920 px holds about 190 characters, so a line wraps at 150 and the strip is at most two or three lines.
+        public const int LineChars = 150;
+
+        /// The strip as lines of whole entries, each at most LineChars long (a single longer entry stays whole on its own line).
+        public static List<string> StripLines(SandboxState s, KeyMap map, int maxChars = LineChars)
+        {
+            var lines = new List<string>(); var sb = new StringBuilder();
+            foreach (var e in Strip(s, map))
+            {
+                if (sb.Length > 0 && sb.Length + 4 + e.Length > maxChars) { lines.Add(sb.ToString()); sb.Clear(); }
+                if (sb.Length > 0) sb.Append("    ");
+                sb.Append(e);
+            }
+            if (sb.Length > 0) lines.Add(sb.ToString());
+            return lines;
         }
 
         public static string StripText(SandboxState s, KeyMap map)

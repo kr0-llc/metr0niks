@@ -20,7 +20,7 @@ namespace Hardlight.Lab
     public sealed class ShowroomApp : MonoBehaviour
     {
         public static ShowroomApp Instance { get; private set; }
-        public static string Draft = "";                 // an unsaved note survives a scene change (F10)
+        public static string Draft = "";                 // an unsaved note survives a scene change (F6)
         public const float FrontYaw = 215f;              // camera yaw that sees a +Z-facing asset from its front, 35 degrees round
 
         public List<ShowEntry> Entries { get; private set; }
@@ -286,8 +286,8 @@ namespace Hardlight.Lab
             Cam.PointerOverUi = uiOwnsPointer; Cam.KeysBlocked = typing || NoteOpen || FeedbackModal.OwnsKeys;
             if (k != null)
             {
-                if (k.f12Key.wasPressedThisFrame) RequestShot();
-                if (k.f10Key.wasPressedThisFrame) OpenSandbox();
+                if (WantsShot(k)) RequestShot();   // F11 (F12 is the Sandbox's sound key: one key table, kr0 2026-12-09)
+                if (WantsSandbox(k)) OpenSandbox();   // F6 like every tool scene; F10 still works
                 if (NoteOpen && k.escapeKey.wasPressedThisFrame && !FeedbackModal.OwnsKeys) NoteOpen = false;
                 if (!typing && !NoteOpen && !FeedbackModal.OwnsKeys)
                 {
@@ -321,13 +321,18 @@ namespace Hardlight.Lab
             Camera.rect = new Rect(left, bar, 1f - left, 1f - bar);
         }
 
+        /// The Showroom's own keys (kr0 2026-12-09, one key table): screenshot F11, back to the Sandbox F6 (F10 too).
+        public const Key ShotKey = Key.F11, BackKey = Key.F6, BackKeyAlt = Key.F10;
+        static bool WantsShot(Keyboard k) => k[ShotKey].wasPressedThisFrame;
+        static bool WantsSandbox(Keyboard k) => k[BackKey].wasPressedThisFrame || k[BackKeyAlt].wasPressedThisFrame;
+
         // Leaving for the sandbox: an unsaved note stays as a draft, and asks for a second press first.
         public void OpenSandbox()
         {
             if (!string.IsNullOrEmpty(Draft) && Time.unscaledTime > leaveArmedUntil)
             {
                 leaveArmedUntil = Time.unscaledTime + 5f;
-                Status = "You have an unsaved note. It is kept as a draft. Press F10 again to leave.";
+                Status = "You have an unsaved note. It is kept as a draft. Press F6 again to leave.";
                 return;
             }
             if (!LabScenes.Load(LabScenes.Sandbox)) Status = "The Sandbox scene is missing: run the menu Metr0niks > Build Sandbox Scene, or add it to the build";
