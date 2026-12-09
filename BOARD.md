@@ -64,6 +64,7 @@ Coordination detail: [design/handoffs/2026-11-30-hardlight-thread-coordination.m
 
 Calls and play checks only; the full notes behind each are in the archive.
 
+- **First Light QA 2026-12-09 findings 1 and 3 fixed (2026-12-09, branch `claude/project-thread-iyok6e`):** camera arrows come from the scout's Trace, and the hunt map opens holding every camera. Compiled and tested in an Editor on main: utest --changed 15 classes PASS (HardlightUplinkQaSmallTests 6/6, HardlightLibCamFeelTests 25/25, HardlightNetsightCursorTests 6/6, 433 tests in all); npm test green. Open for kr0: play-check First Light.
 - **Review Desk:** 1 open player report, 3 to verify in a build (`b5608543` marker after the cameras, `905b9c98` mobs vanish at some angles, `e30d9050` frame washed on first equip), 3 parked on backlog rows (Backlog tab). No decision or question waits.
 - **Play checks on main (not released):** the Juggernaut's gorilla gallop, funny run and slogan dome (`jug charge funny|gallop`, `jug block dome|plates`; captures in `art/hardlight/meshes/juggernaut-v5/captures/`); Netsight keys 1 to 3 and R open vision, Trace lock-on brackets (reports aad459ca, e6da3e19); Bell-E COMING SOON in the garage; the ledge vault; the Uplink ending cues; the HUD layout A.
 - **Level critique cover:** unhold `park/level-critique-cover` (Undercity terminal and band cover) after your playtest, or drop it.
