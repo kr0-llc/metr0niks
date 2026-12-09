@@ -19,7 +19,7 @@ export const NEXT = {
   gallery: { ok: 'nothing', fix: 'art-director: read the note', retire: 'art-director: ask kr0, then move to _retired/' },
   'lore-fact': { accept: 'architect: keep this fact when the entry goes canon (LORE-D row)', change: 'lore-writer: revise this fact with the note', reject: 'lore-writer: remove this fact from the entry' },
   'text-line': { accept: 'lore-writer: move this line out of content/text/_proposed/', change: 'lore-writer: revise this line with the note', reject: 'lore-writer: drop this line' },
-  backlog: { archive: 'gdd-keeper: move the row to an Archived part of design/backlog.md (never deleted) with the note as the reason', 'kick off': 'architect: plan a slice for this row with kr0\'s note, claim files on BOARD.md, then the crew (CLAUDE.md, Every session)' },
+  backlog: { archive: 'gdd-keeper: move the row to an Archived part of design/backlog.md (never deleted) with the note as the reason', 'kick off': 'architect: plan a slice for this row with kr0\'s note, claim files on BOARD.md, then the crew (CLAUDE.md, Every session)', '*': 'architect: read kr0\'s note on this backlog row and act on it (gdd-keeper for any design/backlog.md edit)' },
   mesh: { ok: 'nothing', fix: 'art-director: new mesh run with the note (art/README.md: Meshy first, Tripo after a Keep)', retire: 'art-director: ask kr0, then move to _retired/' },
   canon: { ok: 'nothing', fix: 'art-director: new run from the canon sheet with the note', retire: 'art-director: ask kr0 before moving canon to _retired/' },
 };

@@ -85,6 +85,11 @@ textarea { width: 100%; min-height: 40px; resize: vertical; font: 14px/1.4 var(-
 .bl td.r { font: 500 13px var(--mono); color: var(--muted); width: 3em }
 .bl details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px }
 .bl summary { cursor: pointer; font-weight: 600 }
+.ctl { display: grid; gap: 6px; margin-top: 8px }
+.ctl .choice { padding: 4px 10px; font-size: 13px }
+.ctl textarea { min-height: 36px; font-size: 13px }
+.ctl .state:empty { display: none }
+.ctl.draft, .ctl.waiting { border-left: 3px solid var(--pink); padding-left: 8px }
 .bl .rows { display: grid; gap: 8px; margin-top: 8px; font-size: 14px }
 .bl .rows b { display: block }
 .bl .rows span { color: var(--muted) }
@@ -113,6 +118,7 @@ textarea { width: 100%; min-height: 40px; resize: vertical; font: 14px/1.4 var(-
 <script>
 const D = /*DATA*/null;
 const FB = ['Fix now', 'Later', "Won't fix", 'Already fixed'];
+const BLC = ['Kick off', 'Archive'], PKC = ['Fix now', "Won't fix", 'Already fixed'];
 const ASK = 'Process the Review Desk calls';
 let tab = 'feedback', filter = 'open', db = null, calls = {}, ready = false;
 try { const h = location.hash.slice(1); if (['decisions', 'feedback', 'backlog'].includes(h)) tab = h; } catch (e) {}
@@ -122,7 +128,12 @@ const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag)
 const day = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 const B = D.backlog || { ranked: [], sections: [], parked: [] };
 const items = () => tab === 'feedback' ? D.feedback : tab === 'decisions' ? D.decisions : [];
-const REV = {}; for (const i of [...D.feedback, ...D.decisions]) REV[i.id] = i.rev || '';
+// Backlog calls (kr0 2026-12-09): every backlog row (Kick off, Archive) and every parked report (Fix now, Won't fix, Already fixed).
+const BLI = [...B.ranked.filter(r => r.id).map(r => ({ id: r.id, kind: 'backlog', title: r.item, rev: r.rev || '' })),
+  ...B.sections.flatMap(x => x.items.filter(i => i.id).map(i => ({ id: i.id, kind: 'backlog', title: i.item, rev: i.rev || '' }))),
+  ...B.parked.filter(p => p.id).map(p => ({ id: p.id, kind: 'feedback', text: p.text, title: (p.text || '').slice(0, 120), rev: '' }))];
+const BLBY = {}; for (const i of BLI) BLBY[i.id] = i;
+const REV = {}; for (const i of [...D.feedback, ...D.decisions, ...BLI]) REV[i.id] = i.rev || '';
 const changed = id => { const c = calls[id]; return !!(c && c.status === 'done' && c.rev && REV[id] && c.rev !== REV[id]); };
 const stateOf = id => { const c = calls[id]; if (changed(id)) return 'open'; return !c || (!c.choice && !c.note) ? 'open' : c.status === 'done' ? 'done' : c.status === 'new' ? 'waiting' : 'draft'; };
 
@@ -171,6 +182,27 @@ function card(it) {
   const shot = it.kind === 'feedback' && it.shot ? zoomImg(it.shot, 'Screenshot of report ' + it.report.slice(-8)) : null;
   return el('article', { class: 'card ' + st + (shot ? '' : ' noimg') }, shot, el('div', { class: 'body' }, head, main, pick, ta, state));
 }
+// The backlog's compact call control: choice buttons, a note, and the call's state. Same db docs and Submit as the other tabs.
+function ctl(it) {
+  const st = stateOf(it.id), c = changed(it.id) ? {} : (calls[it.id] || {});
+  const choices = it.kind === 'backlog' ? BLC : PKC;
+  const pick = el('div', { class: 'choices' }, choices.map(o => el('button', { class: 'choice', type: 'button', 'aria-pressed': c.choice === o ? 'true' : 'false', onclick: () => save(it, { choice: c.choice === o ? '' : o }) }, o)));
+  const ta = el('textarea', { id: 'note-' + it.id, rows: 1, placeholder: it.kind === 'backlog' ? 'Note: what to change, or why (optional)' : 'Note for the crew (optional)' });
+  ta.value = c.note || '';
+  ta.addEventListener('input', () => { clearTimeout(timers[it.id]); timers[it.id] = setTimeout(() => { if ((calls[it.id] || {}).note !== ta.value) save(it, { note: ta.value }); }, 900); });
+  ta.addEventListener('blur', () => { clearTimeout(timers[it.id]); if (((calls[it.id] || {}).note || '') !== ta.value) save(it, { note: ta.value }); });
+  const state = el('div', { class: 'state' }, st === 'open' ? (changed(it.id) ? el('span', { class: 'pill' }, 'Changed since your call: call it again') : null) : el('span', { class: 'pill' }, st === 'draft' ? 'Not submitted' : st === 'waiting' ? 'Submitted, waiting for Claude' : 'With the crew'),
+    st === 'done' && c.result ? el('span', {}, c.result) : null);
+  return el('div', { class: 'ctl ' + st, 'data-ctl': it.id }, pick, ta, state);
+}
+function refreshCtls() {
+  for (const a of document.querySelectorAll('[data-ctl]')) {
+    const it = BLBY[a.dataset.ctl]; if (!it) continue;
+    const n = ctl(it), ta = a.querySelector('textarea');
+    if (document.activeElement === ta) { a.className = n.className; a.querySelector('.choices').replaceWith(n.querySelector('.choices')); a.querySelector('.state').replaceWith(n.querySelector('.state')); }
+    else a.replaceWith(n);
+  }
+}
 // Small Markdown for decision and question text: paragraphs, - lists, **bold**, *italic*, `code`, [links](https://...), <br>.
 // Escaped first, so nothing in the text becomes markup; links only to https.
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -200,9 +232,9 @@ function zoomImg(src, alt = '') { const i = el('img', { class: 'shot', src, alt,
 function render(full = true) {
   const all = { feedback: D.feedback, decisions: D.decisions };
   for (const k of ['feedback', 'decisions']) document.getElementById('n-' + k).textContent = all[k].filter(i => stateOf(i.id) === 'open').length;
-  document.getElementById('n-backlog').textContent = B.parked.length;
+  document.getElementById('n-backlog').textContent = B.parked.filter(p => stateOf(p.id) === 'open').length;
   for (const k of ['feedback', 'decisions', 'backlog']) document.getElementById('tab-' + k).setAttribute('aria-selected', String(tab === k));
-  const every = [...D.feedback, ...D.decisions];
+  const every = [...D.feedback, ...D.decisions, ...BLI];
   const drafts = every.filter(i => stateOf(i.id) === 'draft').length, waiting = every.filter(i => stateOf(i.id) === 'waiting').length;
   const st = document.getElementById('status'); st.replaceChildren();
   if (!ready) st.append('Loading your calls…');
@@ -214,7 +246,7 @@ function render(full = true) {
     st.append(el('button', { class: 'btn primary', type: 'button', id: 'submit', disabled: busy || !drafts, onclick: submit }, drafts ? 'Submit ' + drafts : 'Submit'));
   }
   const bar = document.getElementById('bar'); bar.replaceChildren();
-  if (tab === 'backlog') { if (full) renderBacklog(); bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built)); return; }
+  if (tab === 'backlog') { if (full) renderBacklog(); else refreshCtls(); bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built)); return; }
   const counts = { open: 0, draft: 0, waiting: 0, done: 0 }; for (const i of items()) counts[stateOf(i.id)]++;
   for (const [k, label] of [['open', 'To call'], ['draft', 'Not submitted'], ['waiting', 'Submitted'], ['done', 'With the crew'], ['all', 'All']]) bar.append(el('button', { class: 'filter', type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; try { localStorage.setItem('calls-filter', k); } catch (e) {} render(); } }, label + (k === 'all' ? '' : ' ' + counts[k])));
   bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built));
@@ -227,13 +259,13 @@ function render(full = true) {
   if (!shown.length) list.append(el('p', { class: 'empty' }, filter === 'open' ? (counts.done ? 'Nothing new to call. ' + counts.done + (counts.done === 1 ? ' item you already called is' : ' items you already called are') + ' with the crew (see With the crew); they leave the desk when the crew finishes them. New reports and questions show up after Refresh.' : 'Nothing to call. New reports and questions show up after Refresh.') : 'Nothing here.'));
   for (const it of shown) { const a = card(it); a.dataset.id = it.id; list.append(a); }
 }
-// Backlog: read only. Parked reports (called Later, or parked on a backlog row by the crew) under the row they wait on, then
-// design/backlog.md as it stands: the ranked list and every section. Changing the backlog is a thread's job (ask in the project chat).
+// Backlog: parked reports (called Later, or parked on a backlog row by the crew) under the row they wait on, then design/backlog.md
+// as it stands: the ranked list and every section. Each row and report takes a call (kr0 2026-12-09); Submit sends them with the rest.
 function renderBacklog() {
   const list = document.getElementById('list'); list.replaceChildren();
   const wrap = el('section', { class: 'bl' });
   wrap.append(el('h2', {}, 'Parked reports (' + B.parked.length + ')'),
-    el('p', { class: 'lead' }, 'Reports that are not fixed and wait on a backlog item. A report you call Later lands here. They come back to Player feedback when the item is built.'));
+    el('p', { class: 'lead' }, 'Reports that are not fixed and wait on a backlog item. A report you call Later lands here. Call Fix now to send it to the crew today, Won\'t fix to drop it, or leave it to come back to Player feedback when the item is built.'));
   const rankOf = name => { const r = B.ranked.find(x => x.item.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(x.item.toLowerCase())); return r ? r.rank : null; };
   const groups = {}; for (const p of B.parked) (groups[p.backlog || 'Unsorted (called Later)'] ||= []).push(p);
   if (!B.parked.length) wrap.append(el('p', { class: 'empty' }, 'No parked reports.'));
@@ -245,16 +277,17 @@ function renderBacklog() {
       wrap.append(el('article', { class: 'card' + (shot ? '' : ' noimg') }, shot, el('div', { class: 'body' },
         el('div', { class: 'top' }, el('span', { class: 'kind' }, 'Parked report'), el('span', { class: 'id' }, p.report.slice(-8))),
         el('p', { class: 'quote' }, p.text || '(no text)'), p.note ? el('p', { class: 'why' }, p.note) : null,
-        el('div', { class: 'meta' }, [p.game, day(p.received)].filter(Boolean).map(s => el('span', {}, s))))));
+        el('div', { class: 'meta' }, [p.game, day(p.received)].filter(Boolean).map(s => el('span', {}, s))), BLBY[p.id] ? ctl(BLBY[p.id]) : null)));
     }
   }
-  wrap.append(el('h2', {}, 'Ranked against the goal'), el('p', { class: 'lead' }, (B.goal || '') + (B.updated ? ' (updated ' + B.updated + ')' : '')));
-  const t = el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Item'), el('th', {}, 'Why here')));
-  for (const r of B.ranked) t.append(el('tr', {}, el('td', { class: 'r' }, r.rank), el('td', {}, el('b', {}, r.item), r.section ? el('div', { class: 'why' }, r.section) : null, r.status ? el('span', { class: 'pill' }, r.status) : null), el('td', {}, md('div', 'why', r.why))));
+  wrap.append(el('h2', {}, 'Ranked against the goal'), el('p', { class: 'lead' }, (B.goal || '') + (B.updated ? ' (updated ' + B.updated + ')' : '') + ' Kick off starts a slice for the row; Archive moves it out of the backlog (never deleted). A note alone asks for a change.'));
+  const t = el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Item'), el('th', {}, 'Why here and your call')));
+  for (const r of B.ranked) t.append(el('tr', {}, el('td', { class: 'r' }, r.rank), el('td', {}, el('b', {}, r.item), r.section ? el('div', { class: 'why' }, r.section) : null, r.status ? el('span', { class: 'pill' }, r.status) : null), el('td', {}, md('div', 'why', r.why), BLBY[r.id] ? ctl(BLBY[r.id]) : null)));
   wrap.append(t, el('h2', {}, 'Every section'));
   for (const sct of B.sections) {
-    const d = el('details', {}, el('summary', {}, sct.title + ' (' + sct.items.length + ')'));
-    d.append(el('div', { class: 'rows' }, sct.items.map(i => el('div', {}, el('b', {}, i.item), md('div', 'why', i.rule)))));
+    const nc = sct.items.filter(i => i.id && stateOf(i.id) !== 'open').length;
+    const d = el('details', {}, el('summary', {}, sct.title + ' (' + sct.items.length + ')' + (nc ? ' · ' + nc + ' called' : '')));
+    d.append(el('div', { class: 'rows' }, sct.items.map(i => el('div', {}, el('b', {}, i.item), md('div', 'why', i.rule), BLBY[i.id] ? ctl(BLBY[i.id]) : null))));
     wrap.append(d);
   }
   list.append(wrap);
@@ -273,7 +306,7 @@ async function copy(text) { try { await navigator.clipboard.writeText(text); ret
 async function submit() {
   if (busy || !db) return; busy = true; msg = 'Submitting…'; render(false);
   const at = new Date().toISOString(); let n = 0;
-  for (const it of [...D.feedback, ...D.decisions]) {
+  for (const it of [...D.feedback, ...D.decisions, ...BLI]) {
     if (stateOf(it.id) !== 'draft') continue;
     const next = { ...calls[it.id], status: 'new', submitted_at: at }; calls[it.id] = next; n++;
     const ref = db.collection('calls').doc(it.id);

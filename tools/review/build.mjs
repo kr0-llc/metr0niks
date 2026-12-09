@@ -225,7 +225,7 @@ function textItems() {
 }
 
 // design/backlog.md: every ranked row and every section row is an item kr0 can archive or kick off, with a note (kind backlog).
-function backlogItems() {
+export function backlogItems() {
   if (!exists('design/backlog.md')) return [];
   const b = parseBacklog(rd('design/backlog.md')), out = [];
   for (const r of b.ranked) out.push({ id: r.id, kind: 'backlog', title: r.item, ask: clip(r.why, 600), detail: `Rank ${r.rank}${r.section ? ' · ' + r.section : ''}${r.serves.length ? ' · serves ' + r.serves.join(', ') : ''}${r.status ? ' · ' + r.status : ''}`, status: '', group: 'backlog', source: 'design/backlog.md', rev: hash(JSON.stringify([r.item, r.why, r.rank, r.serves])) });

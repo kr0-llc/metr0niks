@@ -14,13 +14,17 @@ import { execFileSync } from 'node:child_process';
 import { ROOT } from '../rag/lib.mjs';
 import { feedbackIndex } from '../desk/feedback.mjs';
 import { backlogIndex } from '../desk/backlog.mjs';
-import { collectCalls } from './build.mjs';
+import { collectCalls, backlogItems } from './build.mjs';
 import { applyMarks } from './marks-lib.mjs';
 
 const OUT = path.join(ROOT, '.cache/review/calls.html');
 const TEMPLATE = path.join(ROOT, 'tools/review/calls.html');
 export const FEEDBACK_CHOICES = ['Fix now', 'Later', "Won't fix", 'Already fixed'];
 export const DECISION_CHOICES = ['Accept', 'Change', 'Reject'];
+// Backlog tab (kr0 2026-12-09: "include buttons for backlog items for me to decide on them"): each design/backlog.md row takes
+// Kick off or Archive (the marks pipeline, kind backlog), and each parked report can come back as Fix now, Won't fix or Already fixed.
+export const BACKLOG_CHOICES = ['Kick off', 'Archive'];
+export const PARKED_CHOICES = ['Fix now', "Won't fix", 'Already fixed'];
 const TIER = { 'Fix now': 'now', Later: 'later', "Won't fix": 'none' };
 
 function thumb(rel, w = 1280) {
@@ -49,9 +53,10 @@ export function buildData() {
   // Backlog (kr0 2026-12-09: "those parked ones should be in the backlog and i should be able to see them in this artifact"):
   // design/backlog.md's ranked list and sections, with each parked report under the row it names (or under Unsorted).
   const bl = backlogIndex(ROOT);
-  const parked = fb.reports.filter(parkedHere).map(r => ({ report: r.id, text: r.text, game: r.game, received: r.received, backlog: r.parked.backlog, note: r.parked.note, shot: r.shot ? thumb(r.shot, 640) : null }));
-  const backlog = { updated: bl.updated, goal: bl.goal, ranked: bl.ranked.map(x => ({ rank: x.rank, item: x.item, section: x.section, why: x.why, status: x.status })),
-    sections: bl.sections.map(x => ({ title: x.title, status: x.status, items: x.items.map(i => ({ item: i.item, rule: i.rule })) })), parked };
+  const revs = new Map(backlogItems().map(i => [i.id, i.rev]));
+  const parked = fb.reports.filter(parkedHere).map(r => ({ id: `fb-${r.id}`, report: r.id, text: r.text, game: r.game, received: r.received, backlog: r.parked.backlog, note: r.parked.note, shot: r.shot ? thumb(r.shot, 640) : null }));
+  const backlog = { updated: bl.updated, goal: bl.goal, ranked: bl.ranked.map(x => ({ id: x.id, rev: revs.get(x.id) || '', rank: x.rank, item: x.item, section: x.section, why: x.why, status: x.status })),
+    sections: bl.sections.map(x => ({ title: x.title, status: x.status, items: x.items.map(i => ({ id: i.id, rev: revs.get(i.id) || '', item: i.item, rule: i.rule })) })), parked };
   const items = collectCalls();
   const decisions = items.map(i => ({
     id: i.id, kind: i.kind, title: i.title, ask: i.ask || '', detail: i.detail || '', considered: i.options_considered || '', note: i.note_in_row || '',
@@ -92,8 +97,8 @@ export function applyCalls(docs, { day = new Date().toISOString().slice(0, 10), 
   // Decisions and questions: the marks pipeline, word for word.
   const dq = docs.filter(d => !d.id.startsWith('fb-'));
   if (dq.length) {
-    const incoming = Object.fromEntries(dq.map(d => [d.id, { mark: (d.data.choice || '').toLowerCase() === 'answer in note' ? 'see-note' : (DECISION_CHOICES.includes(d.data.choice) ? d.data.choice.toLowerCase() : d.data.choice || ''), note: d.data.note || '', rev: d.data.rev || '', at: d.data.at || new Date().toISOString(), title: d.data.title || '' }]));
-    const r = applyMarks({ incoming, day, items: new Map(collectCalls().map(i => [i.id, i])) });
+    const incoming = Object.fromEntries(dq.map(d => [d.id, { mark: (d.data.choice || '').toLowerCase() === 'answer in note' ? 'see-note' : ([...DECISION_CHOICES, ...BACKLOG_CHOICES].includes(d.data.choice) ? d.data.choice.toLowerCase() : d.data.choice || ''), note: d.data.note || '', rev: d.data.rev || '', at: d.data.at || new Date().toISOString(), title: d.data.title || '' }]));
+    const r = applyMarks({ incoming, day, items: new Map([...collectCalls(), ...backlogItems()].map(i => [i.id, i])) });
     out.files.push(...r.files); out.lines.push(...r.lines);
     for (const d of dq) out.done[d.id] = `Recorded in review/marks.json; next: ${r.next[d.id] || 'already recorded'}`;
   }
@@ -108,7 +113,10 @@ export function applyCalls(docs, { day = new Date().toISOString().slice(0, 10), 
     for (const d of fb) {
       const id = d.id.slice(3), r = byId.get(id), c = d.data.choice || '';
       if (c === 'Later') { parked[id.slice(-8)] = { state: 'backlog', backlog: '', note: `kr0 on the Review Desk: later${d.data.note ? ' (' + d.data.note + ')' : ''}`, at: (d.data.at || new Date().toISOString()).slice(0, 10) }; out.done[d.id] = 'Parked in the backlog (feedback/human/web/parked.json); it shows on the Backlog tab'; continue; }
-      if (c === 'Already fixed') { fixed[id] = { at: d.data.at || new Date().toISOString(), commit: '', note: `kr0 on the Review Desk: already fixed${d.data.note ? ' (' + d.data.note + ')' : ''}` }; out.done[d.id] = 'Marked fixed (feedback/human/web/fixed.json)'; continue; }
+      // A parked report kr0 calls from the Backlog tab leaves the backlog: Fix now and Won't fix go to the owner like any call.
+      const unpark = (c === 'Fix now' || c === "Won't fix") && parked[id.slice(-8)] && parked[id.slice(-8)].state === 'backlog';
+      if (unpark) delete parked[id.slice(-8)];
+      if (c === 'Already fixed') { fixed[id] = { at: d.data.at || new Date().toISOString(), commit: '', note: `kr0 on the Review Desk: already fixed${d.data.note ? ' (' + d.data.note + ')' : ''}` }; delete parked[id.slice(-8)]; out.done[d.id] = 'Marked fixed (feedback/human/web/fixed.json)'; continue; }
       items.push({ id, call: c || 'Note', tier: TIER[c] || 'note', note: d.data.note || '', text: r ? r.text : (d.data.text || ''), game: r ? r.game : '', scene: r ? r.scene : '', owner: r && r.owner ? r.owner : null, report: `feedback/human/web/${id}/report.md` });
     }
     if (JSON.stringify(parked) !== parked0) { fs.writeFileSync(parkedFile, JSON.stringify(parked, null, 2) + '\n'); out.files.push('feedback/human/web/parked.json'); }
