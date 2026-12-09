@@ -57,7 +57,9 @@ Our numbers are from `HlTune.cs`, `HlRoster.cs`, `ChaseCamera.cs`, `design/city-
 - **Web budget.** Hanging clutter, neon signs and downwash VFX all cost draw calls and overdraw; the web build holds 90 draw calls (kit share 120 row) and a 96 m LOD1 ring. Every add from this guide is desktop-first or merged into existing kit materials.
 - **No revive, co-op, extraction.** Nothing in the guide touches them.
 
-## 3. Adoption candidates (not adopted; for kr0)
+## 3. Adoption candidates (kr0 2026-12-09: 1, 2, 4 and 5 adopted, 3 skipped)
+
+Built 2026-12-09: 1 is `HlLook.NearFade`; 2 and 4 are checks M1 to M6 in [design/city-planning.md](../design/city-planning.md) section 15; 5 is the ledge vault ([GDD-D284](../decisions/gdd-decisions.md), protocol 151), capped at the jet's own apex so roof camping is unchanged.
 
 1. **Near-lens fade for view-only clutter.** Hanging signs, cables, banners and kit glow pieces dither out when they come within about 3 m of the lens, using the stipple the blocker fade already has. View-only, no `Sim/`; a tech-artist or juicer quick fix. Matters most for the first district expansion's sign and cable dressing.
 2. **Kit scale checks.** Human-scale anchors (cars, containers 2.4 x 2.6 m, doors 2.1 m, 6 m lamps) are never scaled; facades read in three bands: a 0 to 4 m human floor, a 4 to 12 m wall sign band that frames the mech's torso, mass above. Hanging-over-street clutter stays above 12 m. A city-planner row in section 13.

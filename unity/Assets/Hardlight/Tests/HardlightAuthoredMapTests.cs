@@ -207,6 +207,8 @@ namespace Hardlight.Tests
                             stand = ok;
                         }
                     Assert.IsTrue(stand, $"route {kv.Key}: no standing room on the roof at {m.X},{m.Z} (y {m.Y})");
+                    int pad = TightRoof(m) ? 1 : LandPad;
+                    Assert.IsTrue(CleanPad(g, m, pad), $"route {kv.Key}: no clean {2 * pad + 1} m landing pad on the roof at {m.X},{m.Z} (y {m.Y}): keep roof clutter at the edges");
                     Assert.LessOrEqual(m.Y - prev, rise, $"route {kv.Key}: the rise to {m.X},{m.Z}");
                     if (last.HasValue)
                     {
@@ -217,6 +219,29 @@ namespace Hardlight.Tests
                     prev = m.Y; last = m;
                 }
             }
+        }
+
+        // GDD-D284 / the mech map guide 3.4 (kr0 2026-12-09, step-up skyline): a route roof keeps its clutter (tanks, vents, crates) at the edges,
+        // so its middle is a clean landing: a (2 LandPad + 1) m square of floor at the step's height with 8 m of air, inside the roof's own footprint.
+        // Measured 2026-12-09: every route roof has a 5 m pad or more (7 to 9 m from the third step on) except the first roof of routes 1 and 3,
+        // an 8 x 8 m Narrow Ramen Shop at 100% with a 3 m pad (the mech's own footprint). Pinned here so they do not shrink; widening them is a map
+        // change for kr0 (undercity_compose.py, the route's first piece at 150%).
+        const int LandPad = 2;
+        static bool TightRoof(MapMark m) => (m.X == 194 && m.Z == 395) || (m.X == 294 && m.Z == 280);
+        internal static bool CleanPad(Hardlight.Gen.VoxelGrid g, MapMark m, int k)
+        {
+            for (int cz = m.Z + k; cz < m.Z + m.D - k; cz++)
+                for (int cx = m.X + k; cx < m.X + m.W - k; cx++)
+                {
+                    bool ok = true;
+                    for (int dz = -k; dz <= k && ok; dz++) for (int dx = -k; dx <= k && ok; dx++)
+                    {
+                        if (g.Get(cx + dx, m.Y, cz + dz) == 0) ok = false;   // the floor (as the standing check above reads it)
+                        for (int y = m.Y + 1; y <= m.Y + 8 && ok; y++) if (g.Get(cx + dx, y, cz + dz) != 0) ok = false;
+                    }
+                    if (ok) return true;
+                }
+            return false;
         }
 
         [Test]

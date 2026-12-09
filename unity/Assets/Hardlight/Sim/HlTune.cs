@@ -52,6 +52,12 @@ namespace Hardlight.Sim
         // and the legs' DashHeatMul) and heat does not drain while running, so a long run ends in the usual overheat.
         public const float RunTop = 16f, RunFloor = 10f, RunHeat = 8f;
         public const float JetVy = 20f, JetTime = 0.6f, JetGravity = 6f, JetCooldown = 1.2f, JetHeat = 10f, JetPush = 6f;
+        // GDD-D284 (kr0 2026-12-09, research/2026-11-21-mech-map-camera-guide.md 3.5, "hard to run across roofs"): the ledge vault (Raid.tryLedgeVault).
+        // A mech pushing into a ledge whose top is at most LedgeUp above its feet on the ground (one 3 m storey: roof tiers, parapets on a higher
+        // roof, crates), or LedgeAir in the air (a jet that came up short), hops onto it: Vy to clear the lip by LedgeLift, at most once an airtime,
+        // LedgeCd apart, no heat. Never for siege treads, overheated or shoved mechs. An air vault never lands above the last jet's own apex
+        // (JetFromY + JetApex), so no roof becomes reachable that the jets could not already reach (roof camping unchanged).
+        public const float LedgeUp = 3.01f, LedgeAir = 1.5f, LedgeLift = 0.4f, LedgeCd = 0.4f, LedgePush = 0.3f;
         public const float EyeHeight = 7f * MechScale;   // torso / muzzle height above the feet
 
         // ---- minigun (GDD T.minigun): hitscan in M1

@@ -69,10 +69,10 @@ namespace Hardlight.Sim
         // (wear) and the raid scrap the mech still carries. Kept on purpose, as they stood at the death (they only count down while alive):
         // AbilCd (the shoulder active's cooldown), the plasma meter BeamE, BeamLock and BeamCool, the gun's Cool, Prev
         // (last buttons: a button held through the death is not a fresh press) and PrevPower.
-        void ReviveReset(Mech d)
+        internal void ReviveReset(Mech d)
         {
             d.Dead = false; d.Armor = Revive.Armor(Rules, d.MaxArmor);
-            d.Vx = d.Vz = d.Vy = 0; d.Grounded = true; d.JetReady = true; d.AirDashReady = true;
+            d.Vx = d.Vz = d.Vy = 0; d.Grounded = true; d.JetReady = true; d.AirDashReady = true; d.LedgeReady = true; d.LedgeCd = 0;
             d.Heat = 0; d.Over = 0; d.Ring = -1; d.Atb = 0; d.Retract = 0; d.PileT = 0;
             d.DashT = 0; d.DashCd = 0; d.Running = d.RunOn = false; d.JetT = 0; d.JetCd = 0; d.ShoveT = 0; d.ShoveX = d.ShoveZ = 0; d.LandCd = 0; d.PingCd = 0;
             if (d.Overclock > 0) Emit(HlEv.OverclockEnd, d.Idx, 0, d.X, d.Y, d.Z);   // GDD-D107: a death's leftover Overclock ends here, so a view waiting on the event clears it

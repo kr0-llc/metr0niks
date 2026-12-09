@@ -88,6 +88,18 @@ Shader "Hardlight/Screen"
         }
         // a band glyph outside its band is clipped
         void ScBandClip(float4 uv1, float x, float w) { if (_Mode < 0.5 && uv1.x > 1.5) clip(min(x, w - x)); }
+        // the near-lens fade (HlLook.NearGlobal, kr0 2026-12-09, as HlInk.hlsl's HlNearLens): a board within _HlNear.y metres of the lens
+        // stipples out with the see-through's 4 x 4 halftone, fully by _HlNear.z; depth passes cut it past half so no ink edge outlines it
+        float4 _HlNear;
+        float ScNear(float3 ws) { return _HlNear.x < 0.5 ? 0.0 : smoothstep(_HlNear.y, _HlNear.z, distance(ws, _WorldSpaceCameraPos)); }
+        void ScNearClip(float3 ws, float2 pixel)
+        {
+            float o = ScNear(ws);
+            if (o <= 0.0) return;
+            uint2 p = uint2(pixel) & 3;
+            const float m[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+            clip((m[p.y * 4 + p.x] + 0.5) / 16.0 - o - 1e-4);
+        }
         ENDHLSL
 
         Pass
@@ -136,6 +148,7 @@ Shader "Hardlight/Screen"
             }
             half4 frag (Varyings i) : SV_Target
             {
+                ScNearClip(i.positionWS, i.positionCS.xy);
                 // two-sided boards (blades, mast boards): each face shows only from its own side, whatever the quad winding (the mesh normal is the face's outward direction)
                 if (_Mode < 0.5) { float3 toCam = unity_OrthoParams.w > 0.5 ? -UNITY_MATRIX_V[2].xyz : _WorldSpaceCameraPos - i.positionWS; if (dot(i.nWS, toCam) < 0.0) discard; }
                 float night = saturate(_HlNightBlend);
@@ -217,9 +230,9 @@ Shader "Hardlight/Screen"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct Varyings { float4 positionCS : SV_POSITION; float4 uv1 : TEXCOORD0; float2 band : TEXCOORD1; };
-            Varyings vert (ScIn i) { Varyings o; float s; float3 ws = ScWorld(i, s); o.positionCS = TransformWorldToHClip(ws); o.uv1 = i.uv1; o.band = float2(i.uv0.x + s, i.uv5.z); return o; }
-            half frag (Varyings i) : SV_Target { ScBandClip(i.uv1, i.band.x, i.band.y); return 0; }
+            struct Varyings { float4 positionCS : SV_POSITION; float4 uv1 : TEXCOORD0; float2 band : TEXCOORD1; float3 ws : TEXCOORD2; };
+            Varyings vert (ScIn i) { Varyings o; float s; float3 ws = ScWorld(i, s); o.positionCS = TransformWorldToHClip(ws); o.uv1 = i.uv1; o.band = float2(i.uv0.x + s, i.uv5.z); o.ws = ws; return o; }
+            half frag (Varyings i) : SV_Target { ScBandClip(i.uv1, i.band.x, i.band.y); if (ScNear(i.ws) > 0.5) clip(-1); return 0; }
             ENDHLSL
         }
 
@@ -232,11 +245,11 @@ Shader "Hardlight/Screen"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
-            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float4 uv1 : TEXCOORD1; float2 band : TEXCOORD2; };
-            Varyings vert (ScIn i) { Varyings o; float s; float3 ws = ScWorld(i, s); o.positionCS = TransformWorldToHClip(ws); o.normalWS = TransformObjectToWorldNormal(i.normalOS); o.uv1 = i.uv1; o.band = float2(i.uv0.x + s, i.uv5.z); return o; }
+            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float4 uv1 : TEXCOORD1; float2 band : TEXCOORD2; float3 ws : TEXCOORD3; };
+            Varyings vert (ScIn i) { Varyings o; float s; float3 ws = ScWorld(i, s); o.positionCS = TransformWorldToHClip(ws); o.normalWS = TransformObjectToWorldNormal(i.normalOS); o.uv1 = i.uv1; o.band = float2(i.uv0.x + s, i.uv5.z); o.ws = ws; return o; }
             half4 frag (Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
-                ScBandClip(i.uv1, i.band.x, i.band.y);
+                ScBandClip(i.uv1, i.band.x, i.band.y); if (ScNear(i.ws) > 0.5) clip(-1);
                 float3 n = normalize(i.normalWS) * (front ? 1 : -1);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 oct = PackNormalOctQuadEncode(n);

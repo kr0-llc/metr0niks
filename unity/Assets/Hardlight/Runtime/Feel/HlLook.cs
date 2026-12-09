@@ -97,6 +97,10 @@ namespace Hardlight.Runtime.Feel
         [Header("See-through")]
         public bool SeeThrough = true;
         public float SeeRadius = 6.5f, SeeKeep = 0.18f, SeeStop = 4.5f;
+        [Tooltip("Near-lens fade (kr0 2026-12-09, mech map guide 3.1): anything closer to the lens than NearFrom metres stipples out, fully at NearTo")]
+        public bool NearFade = true;
+        public float NearFrom = NearFadeFrom, NearTo = NearFadeTo;
+        public const float NearFadeFrom = 3f, NearFadeTo = 1.2f;
         [Header("Sky haze")]
         public Color SkyHaze = new Color(0.95f, 0.3f, 0.62f, 0.32f);
 
@@ -403,6 +407,7 @@ namespace Hardlight.Runtime.Feel
         InkOutlinePass pass;
         InkLook ink;
         bool appliedV2;
+        static readonly int NearId = Shader.PropertyToID("_HlNear");
         static readonly int FocusId = Shader.PropertyToID("_HlFocus"), FadeId = Shader.PropertyToID("_HlFade"),
             LineId = Shader.PropertyToID("_HlLine"), SkyId = Shader.PropertyToID("_HlSky"),
             InkV2Id = Shader.PropertyToID("_HlInkV2"), PaperTexId = Shader.PropertyToID("_HlPaperTex"), CelId = Shader.PropertyToID("_HlCel"), FlatId = Shader.PropertyToID("_HlFlat"), FlatShadowId = Shader.PropertyToID("_HlFlatShadow"), SoftCelId = Shader.PropertyToID("_HlSoftCel"), NoLinesId = Shader.PropertyToID("_HlNoLines");
@@ -488,7 +493,7 @@ namespace Hardlight.Runtime.Feel
             if (neonPost != null) neonPost.Release(vol0 != null ? vol0.sharedProfile : null);   // bloom back, no ColorLookup, LUT freed
             Shader.SetGlobalFloat(NightBlendId, 0f); Shader.SetGlobalVector(NeonId, Vector4.zero); Shader.SetGlobalVector(DaySkyId, Vector4.zero); Shader.SetGlobalVector(HighFogId, Vector4.zero);
             RenderPipelineManager.beginCameraRendering -= Enqueue;
-            Shader.SetGlobalVector(FadeId, Vector4.zero);
+            Shader.SetGlobalVector(FadeId, Vector4.zero); Shader.SetGlobalVector(NearId, Vector4.zero);
             if (outlineMat != null) CoreUtils.Destroy(outlineMat);
             if (jfaMat != null) CoreUtils.Destroy(jfaMat);
             if (paperTex != null) Destroy(paperTex);
@@ -636,6 +641,7 @@ namespace Hardlight.Runtime.Feel
             ApplyHigh();
             float camAz = runner != null && runner.Cam != null ? Mathf.Atan2(runner.Cam.transform.forward.x, runner.Cam.transform.forward.z) : 0f;
             Shader.SetGlobalVector(SkyNeonId, new Vector4(lobes, camAz, 0f, 0f));
+            Shader.SetGlobalVector(NearId, NearGlobal(NearFade, HlPhoto.On, NearFrom, NearTo));
             if (runner == null || runner.Actors == null || runner.Actors.Mechs.Count == 0) return;
             var mv = runner.Actors.Mechs[Mathf.Clamp(runner.LocalIdx, 0, runner.Actors.Mechs.Count - 1)];   // the see-through follows my mech, not the host's
             var feet = Vector3.Lerp(mv.Prev, mv.Cur, runner.Alpha);
@@ -669,6 +675,11 @@ namespace Hardlight.Runtime.Feel
         /// _HlFade: the see-through lens (the stipple cone between the camera and the mech) on unless photo mode is (fix pass 2026-11-21,
         /// playtest broken 4: the lens showed in photo shots from the free camera; photo mode hides every guide).
         public static Vector4 FadeGlobal(bool seeThrough, bool photo, float keep, float stop) => new Vector4(seeThrough && !photo ? 1 : 0, keep, stop, 0);
+
+        /// _HlNear (kr0 2026-12-09, research/2026-11-21-mech-map-camera-guide.md 3.1): hanging signs, cables, banners, kit glow and any other
+        /// surface that comes within `from` metres of the lens stipple out with the see-through's halftone, fully by `to`, so clutter the lens
+        /// sweeps past never fills the screen. View only (the lens rays never see these pieces); off in photo mode, like every guide.
+        public static Vector4 NearGlobal(bool on, bool photo, float from, float to) => on && !photo && from > to ? new Vector4(1, from, to, 0) : Vector4.zero;
     }
 
     // Kept for the Showroom (Lab/ShowroomApp.cs, Lab thread): the one ink pass under its old name. HlLook itself uses
