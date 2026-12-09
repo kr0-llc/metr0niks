@@ -317,6 +317,38 @@ namespace Hardlight.Tests
         }
 
         [Test]
+        public void SettingsShaderSheet_FollowsTheShippedList_AfterABuild()
+        {
+            // Sandbox Look tab Apply (slice 5): the sheet was built from the old list, so its buttons must be rebuilt, never pick a look other than their label
+            const string SK = Hardlight.Runtime.Dressing.LookProfile.ShaderKey, ST = Hardlight.Runtime.Dressing.LookProfile.StyleKey;
+            bool hadS = PlayerPrefs.HasKey(SK), hadT = PlayerPrefs.HasKey(ST); int oldS = PlayerPrefs.GetInt(SK, 0), oldT = PlayerPrefs.GetInt(ST, 0);
+            Hardlight.Runtime.Dressing.LookProfile.ResetShipped();
+            try
+            {
+                var s = SettingsScreen.Create(g); s.Open(false);
+                Assert.AreEqual(Hardlight.Runtime.Dressing.LookProfile.Menu.Length, s.Shaders.Length);
+                var d = Hardlight.Runtime.Dressing.LookProfile.CodeShipped();
+                Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.SetShippedHidden(d, 7, true)); Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.SetShippedHidden(d, 3, true));   // Cel, Flat Kit: Two band
+                Assert.IsTrue(Hardlight.Runtime.Dressing.LookProfile.UseShipped(d));
+                s.SyncShipped();
+                Assert.AreEqual(Hardlight.Runtime.Dressing.LookProfile.Menu.Length, s.Shaders.Length, "one button per shipped look");
+                for (int i = 0; i < s.Shaders.Length; i++)
+                {
+                    Assert.AreEqual(Loc.T(Hardlight.Runtime.Dressing.LookProfile.MenuKey(i)), s.Shaders[i].GetComponentInChildren<Text>(true).text, "button " + i + " carries Menu[" + i + "]'s label");
+                    s.Shaders[i].onClick.Invoke();
+                    Assert.AreEqual(i, Hardlight.Runtime.Dressing.LookProfile.MenuIndex, "button " + i + " picks Menu[" + i + "]");
+                }
+            }
+            finally
+            {
+                Hardlight.Runtime.Dressing.LookProfile.ResetShipped();
+                if (hadS) PlayerPrefs.SetInt(SK, oldS); else PlayerPrefs.DeleteKey(SK);
+                if (hadT) PlayerPrefs.SetInt(ST, oldT); else PlayerPrefs.DeleteKey(ST);
+                Hardlight.Runtime.Dressing.LookProfile.SetStyle(Hardlight.Runtime.Dressing.LookProfile.DefaultStyle); Hardlight.Runtime.Dressing.LookProfile.SetShader(Hardlight.Runtime.Dressing.LookProfile.DefaultShader);
+            }
+        }
+
+        [Test]
         public void TheSlider_DrivesItsRow()
         {
             var s = SettingsScreen.Create(g); s.Open(false);

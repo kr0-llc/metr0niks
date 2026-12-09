@@ -641,7 +641,121 @@ namespace Metr0niks.Sandbox.Tests
                     t.Set(t.Default); Assert.That(t.Get(), Is.EqualTo(t.Default).Within(1e-3f), t.Key + " reset");
                 }
             }
-            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(2); }
+            finally { Hardlight.Runtime.Dressing.LookProfile.ResetLook(); }
+        }
+
+        // ---- slice 5 fix pass: the Look tab's rows (tech-artist 2026-12-09)
+
+        static SandboxLook.LookState State(Hardlight.Runtime.Dressing.ShaderLook look, bool pack = true) => new SandboxLook.LookState
+        {
+            Shader = look, Pack = pack, InkV2 = true, CelSwitch = true, Neon = true, Facade = true, StateSkin = true, NightMayShow = true, District = true,
+        };
+
+        [Test]
+        public void Look_LivePredicates_FollowTheLookNow()
+        {
+            var L = Hardlight.Runtime.Dressing.ShaderLook.Flat;
+            bool Live(string k, SandboxLook.LookState s) => SandboxLook.Live(k, s, out _);
+            var fk = State(Hardlight.Runtime.Dressing.ShaderLook.FlatKit);          // the default look, with the pack
+            Assert.That(Live("flatsteps", fk), Is.False); Assert.That(Live("flatshadow", fk), Is.False);
+            Assert.That(Live("celband", fk), Is.False); Assert.That(Live("celline", fk), Is.False); Assert.That(Live("celenemy", fk), Is.False);
+            Assert.That(Live("lineweight", fk), Is.False); Assert.That(Live("actorline", fk), Is.False);
+            Assert.That(Live("flatgrade", fk), Is.True); Assert.That(Live("facadefade", fk), Is.True); Assert.That(Live("sodium", fk), Is.True); Assert.That(Live("grime", fk), Is.True);
+            Assert.That(Live("roofvariety", fk), Is.True); Assert.That(Live("statefleet", fk), Is.True);
+            var fkNoPack = State(Hardlight.Runtime.Dressing.ShaderLook.FlatKit, false);   // no Flat Kit in the build: the Soft cel look
+            Assert.That(Live("celline", fkNoPack), Is.True); Assert.That(Live("lineweight", fkNoPack), Is.True); Assert.That(Live("flatsteps", fkNoPack), Is.False);
+            var flat = State(L);
+            Assert.That(Live("flatsteps", flat), Is.True); Assert.That(Live("flatshadow", flat), Is.True); Assert.That(Live("celline", flat), Is.True); Assert.That(Live("celband", flat), Is.False);
+            Assert.That(Live("actorline", flat), Is.False, "the flat looks use the cel lines");
+            var soft = State(Hardlight.Runtime.Dressing.ShaderLook.SoftCel);
+            Assert.That(Live("flatsteps", soft), Is.False); Assert.That(Live("flatgrade", soft), Is.True); Assert.That(Live("celline", soft), Is.True);
+            var cel = State(Hardlight.Runtime.Dressing.ShaderLook.Cel);
+            Assert.That(Live("celband", cel), Is.True); Assert.That(Live("celline", cel), Is.True); Assert.That(Live("flatgrade", cel), Is.False); Assert.That(Live("actorline", cel), Is.False);
+            cel.CelSwitch = false; Assert.That(Live("celband", cel), Is.False, "the cel switch"); Assert.That(Live("actorline", cel), Is.True, "Cel with the switch off draws the Ink lines");
+            var ink = State(Hardlight.Runtime.Dressing.ShaderLook.Ink);
+            Assert.That(Live("actorline", ink), Is.True); Assert.That(Live("enemyline", ink), Is.True); Assert.That(Live("celline", ink), Is.False); Assert.That(Live("lineweight", ink), Is.True); Assert.That(Live("silhouette", ink), Is.True);
+            var plain = State(Hardlight.Runtime.Dressing.ShaderLook.Plain); plain.InkV2 = false;   // HlLook.InkV2 is off under Plain
+            Assert.That(Live("lineweight", plain), Is.False); Assert.That(Live("celline", plain), Is.False); Assert.That(Live("actorline", plain), Is.False);
+            var arena = State(L); arena.District = false;
+            Assert.That(Live("facadefade", arena), Is.False); Assert.That(Live("grime", arena), Is.False); Assert.That(Live("sodium", arena), Is.False);
+            SandboxLook.Live("grime", arena, out string why); Assert.That(why, Does.Contain("district"));
+            var day = State(L); day.NightMayShow = false;
+            Assert.That(Live("sodium", day), Is.False); Assert.That(Live("grime", day), Is.True);
+            SandboxLook.Live("sodium", day, out why); Assert.That(why, Does.Contain("night"));
+            var nofac = State(L); nofac.Facade = false; Assert.That(Live("facadefade", nofac), Is.False);
+            var noskin = State(L); noskin.StateSkin = false; Assert.That(Live("statefleet", noskin), Is.False);
+        }
+
+        [Test]
+        public void Look_Snap_RoundsToTheStep_AndStaysInRange()
+        {
+            Assert.That(SandboxLook.Snap(4.4731f, 2f, 10f, 0.5f), Is.EqualTo(4.5f).Within(1e-4f));
+            Assert.That(SandboxLook.Snap(0.5612f, 0.3f, 0.8f, 0.05f), Is.EqualTo(0.55f).Within(1e-4f));
+            Assert.That(SandboxLook.Snap(2.2f, 1f, 6f, 0.25f), Is.EqualTo(2.25f).Within(1e-4f));
+            Assert.That(SandboxLook.Snap(3.6f, 1f, 4f, 1f), Is.EqualTo(4f));
+            Assert.That(SandboxLook.Snap(99f, 2f, 10f, 0.5f), Is.EqualTo(10f));
+            Assert.That(SandboxLook.Snap(-5f, 2f, 10f, 0.5f), Is.EqualTo(2f));
+            Assert.That(SandboxLook.Snap(0.42f, 0f, 1f, 0f), Is.EqualTo(0.42f), "no step: only clamped");
+            Assert.That(SandboxLook.Snap(float.NaN, 2f, 10f, 0.5f), Is.EqualTo(2f));
+            foreach (var t in SandboxLook.Tunables.Concat(SandboxLook.InkTunables))
+            {
+                Assert.That(t.Step, Is.GreaterThan(0f), t.Key); Assert.That(t.Default, Is.InRange(t.Min, t.Max), t.Key);
+                Assert.That(SandboxLook.Snap(t.Default, t.Min, t.Hi, t.Step), Is.EqualTo(t.Default).Within(t.Step * 0.51f), t.Key + ": the default is on or beside the grid");
+                Assert.That(SandboxLook.Snap(t.Hi, t.Min, t.Hi, t.Step), Is.LessThanOrEqualTo(t.Hi + 1e-4f), t.Key + " top");
+            }
+            var enemy = SandboxLook.Tunables.First(t => t.Key == "celenemy");
+            Hardlight.Runtime.Dressing.LookProfile.SetCelValue("celline", "3");
+            try { Assert.That(enemy.Hi, Is.EqualTo(3f), "enemy lines are never wider than the mech's"); }
+            finally { Hardlight.Runtime.Dressing.LookProfile.ResetLook(); }
+            Assert.That(SandboxLook.Tunables.First(t => t.Key == "statefleet").Buttons, Is.True, "state fleet is three buttons");
+        }
+
+        [Test]
+        public void Look_CommitGate_AllowsAboutTenAHalfSecond()
+        {
+            var g = new SandboxLook.CommitGate();
+            Assert.That(g.Ready(1.00f), Is.True); Assert.That(g.Ready(1.02f), Is.False); Assert.That(g.Ready(1.09f), Is.False);
+            Assert.That(g.Ready(1.11f), Is.True); Assert.That(g.Ready(1.15f), Is.False);
+        }
+
+        [Test]
+        public void Look_RebuildSwitches_AreTheOnesTheConsoleRebuildsAfter()
+        {
+            foreach (var n in new[] { "decals", "signrule", "kinds", "boards", "props", "boardwords", "Sign-Rule" }) Assert.That(SandboxLook.NeedsRebuild(n), Is.True, n);
+            foreach (var n in new[] { "night", "neon", "cel", "fog", "rain", "stateskin", "kit", "" }) Assert.That(SandboxLook.NeedsRebuild(n), Is.False, n);
+            Assert.DoesNotThrow(SandboxLook.RebuildDressing, "no raid in a test: nothing to rebuild");
+            Assert.That(SandboxLook.Tunables.First(t => t.Key == "roofvariety").Rebuild, Is.True);
+        }
+
+        [System.Serializable] public class QItem { public string id, kind, title, ask, from, added, status; public string[] options, links; }
+        [System.Serializable] public class QFile { public QItem[] items; }
+
+        [Test]
+        public void Look_ProposeDefaultQuestion_AppendsOneValidOpenQuestion_AndOnlyOnce()
+        {
+            var ship = Hardlight.Runtime.Dressing.LookProfile.CodeShipped();
+            string real = File.Exists(SandboxLook.QuestionsPath) ? File.ReadAllText(SandboxLook.QuestionsPath) : "{\n  \"items\": [\n    { \"id\": \"q-x\", \"status\": \"open\" }\n  ]\n}";
+            int before = UnityEngine.JsonUtility.FromJson<QFile>(real).items.Length;
+            string text = SandboxLook.ProposeDefaultQuestion(real, ship, 7, "2099-01-01", out var id);
+            Assert.That(text, Is.Not.Null); Assert.That(id, Is.EqualTo("q-default-look-cel-2099-01-01"));
+            Assert.That(id, Does.Match("^q-[a-z0-9-]+$"));
+            var f = UnityEngine.JsonUtility.FromJson<QFile>(text);
+            Assert.That(f.items.Length, Is.EqualTo(before + 1));
+            var q = f.items[f.items.Length - 1];
+            Assert.That(q.id, Is.EqualTo(id)); Assert.That(q.status, Is.EqualTo("open")); Assert.That(q.from, Is.EqualTo("sandbox")); Assert.That(q.added, Is.EqualTo("2099-01-01"));
+            Assert.That(q.options.Length, Is.EqualTo(3)); Assert.That(q.title, Is.Not.Empty); Assert.That(q.ask, Is.Not.Empty);
+            Assert.That(SandboxLook.ProposeDefaultQuestion(text, ship, 7, "2099-01-01", out _), Is.Null, "the same question is not added twice");
+            Assert.That(SandboxLook.ProposeDefaultQuestion(real, ship, 2, "2099-01-01", out _), Is.Null, "the default is not proposed");
+            var hid = Hardlight.Runtime.Dressing.LookProfile.CodeShipped(); hid.looks[7].hidden = true;
+            Assert.That(SandboxLook.ProposeDefaultQuestion(real, hid, 7, "2099-01-01", out _), Is.Null, "a hidden look is not proposed");
+            Assert.That(SandboxLook.ProposeDefaultQuestion(real, ship, 99, "2099-01-01", out _), Is.Null);
+            // an empty list, and a file whose items are not the last key
+            var one = UnityEngine.JsonUtility.FromJson<QFile>(SandboxLook.ProposeDefaultQuestion("{\"items\": []}", ship, 7, "2099-01-01", out _));
+            Assert.That(one.items.Length, Is.EqualTo(1));
+            var mid = UnityEngine.JsonUtility.FromJson<QFile>(SandboxLook.ProposeDefaultQuestion("{\"items\": [ {\"id\": \"q-a]\", \"status\": \"open\"} ], \"tail\": [1, 2]}", ship, 7, "2099-01-01", out _));
+            Assert.That(mid.items.Length, Is.EqualTo(2), "items need not be the last key, and a ] inside a string is not its end");
+            Assert.That(SandboxLook.ProposeDefaultQuestion("", ship, 7, "2099-01-01", out _), Is.Null);
+            Assert.That(SandboxLook.ProposeDefaultQuestion("{\"nope\": 1}", ship, 7, "2099-01-01", out _), Is.Null);
         }
 
         [Test]

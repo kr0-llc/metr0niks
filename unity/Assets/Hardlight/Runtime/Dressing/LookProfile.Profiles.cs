@@ -107,7 +107,9 @@ namespace Hardlight.Runtime.Dressing
         public static bool SlotSet(int n, out LookSet s)
         {
             s = Defaults("");
-            return n >= 0 && n < Slots && LookSet.TryRead(UnityEngine.PlayerPrefs.GetString(SlotKey + n, ""), out s);
+            if (n < 0 || n >= Slots || !LookSet.TryRead(UnityEngine.PlayerPrefs.GetString(SlotKey + n, ""), out s)) return false;
+            if (!InMenu(s.Look, s.Style)) { s.Look = DefaultShader; s.Style = DefaultStyle; }   // the shipped list hides this slot's look (Sandbox slice 5): the default look, its tunables stay
+            return true;
         }
 
         /// The set behind a profile id (false: an empty slot or no such id).
@@ -151,6 +153,17 @@ namespace Hardlight.Runtime.Dressing
             UnityEngine.PlayerPrefs.SetInt(ProfileKey, Builtins.Length + n);
             UnityEngine.PlayerPrefs.Save();
             return Builtins.Length + n;
+        }
+
+        /// The Sandbox's game slot button: SaveSlot, and the shader (and Flat Kit style) pick kept on this device the way PickProfile does, so the slot's look and
+        /// Settings agree and ActiveProfile reads the slot. Only the slot's own values travel (see LookSet); lineweight, facade, roofs, fleet, Ink lines and switches do not.
+        public static int SaveSlotAndLook(int n)
+        {
+            int id = SaveSlot(n);
+            UnityEngine.PlayerPrefs.SetInt(ShaderKey, (int)Shader);
+            if (Shader == ShaderLook.FlatKit) UnityEngine.PlayerPrefs.SetInt(StyleKey, (int)Style);
+            UnityEngine.PlayerPrefs.Save();
+            return id;
         }
 
         /// The slot SAVE CURRENT writes: the active slot if a slot is showing, else the first empty one, else the last.

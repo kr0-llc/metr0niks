@@ -660,12 +660,23 @@ namespace Hardlight.Runtime.Dressing
         /// True when Menu comes from the data file, false when it is the code table.
         public static bool ShippedFromFile => shippedMenu != null;
 
+        /// Enter Play Mode Options with no domain reload keep every static: without this the first Play's list (or a Sandbox Apply) would stay on in the next
+        /// one and a changed shipped-looks.json would not be read. SubsystemRegistration runs before BootShipped's BeforeSceneLoad.
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetShippedOnLoad() => ResetShipped();
+
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void BootShipped()
         {
             LoadShipped();
-            if (!InMenu(Shader, Style)) { SetStyle(DefaultStyle); SetShader(DefaultShader); }   // a look the list hides (HlLook may have read the pick first) is the default again
+            // Required, not belt and braces: HlLook.Create may read the saved pick against the code table before this runs (a splash can build URP first),
+            // so a look the list hides is put back to the default here (SetStyle and SetShader raise Changed for it).
+            if (!InMenu(Shader, Style)) { SetStyle(DefaultStyle); SetShader(DefaultShader); }
         }
+
+        /// Counts every change of the shipped list (UseShipped, a fall back to the code table, ResetShipped). A screen that built its dropdown from Menu
+        /// (SettingsScreen) rebuilds it when this moves.
+        public static int ShippedStamp { get; private set; }
 
         /// Reads Resources/Looks/shipped-looks.json once; Menu follows it. A missing or bad file logs a warning and keeps the code table. Runtime only:
         /// never call it from a static initialiser, a static constructor or a MonoBehaviour field initialiser or constructor.
@@ -709,11 +720,23 @@ namespace Hardlight.Runtime.Dressing
             }
             shippedMenu = menu.ToArray(); shippedKeys = keys.ToArray(); shippedIds = ids.ToArray();
             shippedData = CloneShipped(d); ShippedProblem = "";
+            ShippedStamp++;
+            if (!InMenu(Shader, Style)) { Style = DefaultStyle; Shader = DefaultShader; }   // the new list hides the look on: the default takes over (BootShipped does the same)
             Changed?.Invoke();
             return true;
         }
 
-        static void UseCodeMenu(string why) { shippedMenu = null; shippedKeys = shippedIds = null; shippedData = null; ShippedProblem = why ?? ""; }
+        static void UseCodeMenu(string why) { shippedMenu = null; shippedKeys = shippedIds = null; shippedData = null; ShippedProblem = why ?? ""; ShippedStamp++; }
+
+        /// True when a built-in look profile (Standard, Bold comic, Noir rain) puts this look on, so the shipped list may not hide it: a profile pick
+        /// must never put a look on that Settings does not list (reviewer 2026-12-09, must-fix 3).
+        public static bool UsedByBuiltinProfile(ShaderLook look, FlatKitStyle style, out string profile)
+        {
+            profile = "";
+            foreach (var b in Builtins)
+                if (b.Look == look && (look != ShaderLook.FlatKit || b.Style == style)) { profile = b.Name; return true; }
+            return false;
+        }
 
         /// Back to before LoadShipped (tests): the code table, and the next LoadShipped reads the file again.
         public static void ResetShipped() { UseCodeMenu(null); shippedTried = false; ShippedProblem = null; }
@@ -743,11 +766,13 @@ namespace Hardlight.Runtime.Dressing
             return true;
         }
 
-        /// The Sandbox Ship checkbox: hides or ships entry i. The default can never be hidden (false): it is kr0's call (GDD-D276).
+        /// The Sandbox Ship checkbox: hides or ships entry i. The default can never be hidden (false): it is kr0's call (GDD-D276). Nor can a look
+        /// a built-in look profile uses (UsedByBuiltinProfile).
         public static bool SetShippedHidden(ShippedLooks d, int i, bool hidden)
         {
             if (d?.looks == null || i < 0 || i >= d.looks.Length || d.looks[i] == null) return false;
             if (hidden && d.looks[i].id == d.defaultLook) return false;
+            if (hidden && EntryPair(d.looks[i], out var look, out var style) && UsedByBuiltinProfile(look, style, out _)) return false;   // a built-in profile uses it
             d.looks[i].hidden = hidden;
             return true;
         }
@@ -770,10 +795,20 @@ namespace Hardlight.Runtime.Dressing
         public static bool EntryPair(ShippedLook e, out ShaderLook look, out FlatKitStyle style)
         {
             look = DefaultShader; style = FlatKitStyle.CleanInk;
-            if (e == null || !Enum.TryParse(e.look ?? "", true, out look) || !Enum.IsDefined(typeof(ShaderLook), look) || Array.IndexOf(MenuLooks, look) < 0) { look = DefaultShader; return false; }
-            if (look != ShaderLook.FlatKit) return string.IsNullOrEmpty(e.style) || (Enum.TryParse(e.style, true, out FlatKitStyle any) && Enum.IsDefined(typeof(FlatKitStyle), any));
-            if (!Enum.TryParse(e.style ?? "", true, out style) || !Enum.IsDefined(typeof(FlatKitStyle), style)) { style = FlatKitStyle.CleanInk; return false; }
+            if (e == null || !ParseName(e.look, out look) || Array.IndexOf(MenuLooks, look) < 0) { look = DefaultShader; return false; }
+            if (look != ShaderLook.FlatKit) return string.IsNullOrEmpty(e.style) || ParseName(e.style, out FlatKitStyle any);
+            if (!ParseName(e.style, out style)) { style = FlatKitStyle.CleanInk; return false; }
             return true;
+        }
+
+        /// An enum member by its name only (any case): a number ("6") or a flag list ("Flat, Ink") that Enum.TryParse would take is refused, as the node check does.
+        public static bool ParseName<T>(string s, out T value) where T : struct
+        {
+            value = default;
+            if (string.IsNullOrEmpty(s) || s.IndexOf(',') >= 0) return false;
+            char c = s[0];
+            if (char.IsDigit(c) || c == '-' || c == '+' || char.IsWhiteSpace(c)) return false;
+            return Enum.TryParse(s, true, out value) && Enum.IsDefined(typeof(T), value);
         }
 
         /// The rules the file must keep (also tests/looks/shipped-looks-check.mjs): version 1, at least one entry, unique ids, a Loc key, a menu look and
@@ -793,6 +828,7 @@ namespace Hardlight.Runtime.Dressing
                 if (string.IsNullOrEmpty(e.name)) { why = e.id + " has no Loc name"; return false; }
                 if (!EntryPair(e, out var look, out var style)) { why = e.id + ": look " + e.look + " style " + e.style + " is not a menu look"; return false; }
                 if (!e.hidden && !pairs.Add((look, style))) { why = e.id + " ships a look another entry already ships"; return false; }
+                if (e.hidden && UsedByBuiltinProfile(look, style, out var prof)) { why = e.id + " is hidden but the profile " + prof + " uses it"; return false; }
                 if (e.id == d.defaultLook) def = e;
             }
             if (def == null) { why = "the default " + d.defaultLook + " is not in the list"; return false; }

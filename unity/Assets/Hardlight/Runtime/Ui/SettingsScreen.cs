@@ -77,9 +77,7 @@ namespace Hardlight.Runtime.Ui
 
         void Build()
         {
-            LookProfile.LoadShipped();   // once per run; a missing or bad file keeps the code table
-            Shaders = new Button[LookProfile.Menu.Length];
-            Profiles = new Button[LookProfile.ProfileCount];
+            LookProfile.LoadShipped();   // once per run; a missing or bad file keeps the code table (the Shader row's first label reads Menu)
             var root = HlUi.Node(transform, "Settings");
             Shade = HlUi.Img(root, "Shade", null, SettingsModal.Dim, Vector2.zero, new Vector2(4000, 3000), Mid); Shade.raycastTarget = true;
             var card = HlUi.Img(root, "Card", HlUi.Panel, HlUi.Paper, new Vector2(0, 0), new Vector2(1300, 940), Mid).rectTransform;
@@ -135,8 +133,26 @@ namespace Hardlight.Runtime.Ui
         // The dropdown's list: a paper sheet with an ink edge over the page (it eats clicks around it), the looks in two columns, and under them
         // PROFILES (kr0 2026-12-07: "i also want multiple profiles for looks"): the built-in looks, the saved slots, SAVE CURRENT and CLEAR.
         public const float ProfilesDrop = 150f;   // the looks block sits this much higher to make room for the profiles under it
+        // The dropdown is built from LookProfile.Menu, which the Sandbox Look tab can change in a run (UseShipped): Update rebuilds the sheet when ShippedStamp moves,
+        // so a button never picks a look other than its label (reviewer 2026-12-09, must-fix 2).
+        int shownStamp = -1;
+        /// Rebuilds the Shader sheet when the shipped list changed since it was built (Update and Open call it; the tests too).
+        public void SyncShipped() { if (shownStamp != LookProfile.ShippedStamp && displayPage != null) RebuildShaderList(); }
+        void RebuildShaderList()
+        {
+            bool open = ShaderList != null && ShaderList.activeSelf;
+            if (ShaderList != null) { ShaderList.SetActive(false); if (Application.isPlaying) Destroy(ShaderList); else DestroyImmediate(ShaderList); }
+            BuildShaderList(displayPage);
+            if (open) ShaderList.SetActive(true);
+            Refresh();
+        }
+
         void BuildShaderList(Transform card)
         {
+            LookProfile.LoadShipped();   // once per run; a missing or bad file keeps the code table
+            shownStamp = LookProfile.ShippedStamp;
+            Shaders = new Button[LookProfile.Menu.Length];
+            Profiles = new Button[LookProfile.ProfileCount];
             var shade = HlUi.Img(card, "Shader list", HlUi.Panel, new Color(0.04f, 0.04f, 0.06f, 0.55f), Vector2.zero, new Vector2(1300, 940), Mid);
             shade.raycastTarget = true; ShaderList = shade.gameObject;
             var close = shade.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseShaderList);
@@ -205,6 +221,7 @@ namespace Hardlight.Runtime.Ui
         {
             gameObject.SetActive(true);
             Shade.color = SettingsModal.DimFor(netLive);
+            SyncShipped();
             Refresh();
             ShowPage(Page.Game);
             var es = UnityEngine.EventSystems.EventSystem.current;
@@ -258,6 +275,7 @@ namespace Hardlight.Runtime.Ui
         bool shownReduced;
         void Update()
         {
+            SyncShipped();
             if (shownReduced != FeelSettings.Reduced) { shownReduced = FeelSettings.Reduced; Refresh(); }
             if (canvas == null) canvas = GetComponent<Canvas>();
             bool show = !Metr0niks.Feedback.FeedbackModal.Capturing;   // the feedback screenshot is taken without this screen

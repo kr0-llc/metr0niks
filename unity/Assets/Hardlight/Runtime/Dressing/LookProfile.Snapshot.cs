@@ -18,6 +18,7 @@ namespace Hardlight.Runtime.Dressing
         public int night; public float fixedBlend;     // NightMode and the blend Fixed holds
         public bool rain, rainSet;
         public bool wet; public float wetHolo, wetRim;
+        public float inkActorLine, inkEnemyLine, inkSilhouette, inkInterior;   // the Ink look's lines (0 = not stored: a version 1 file from before slice 5 keeps the defaults)
         public string[] switchNames = new string[0];   // every A/B switch by its console name (LookProfile.Get), with its value in switchValues
         public bool[] switchValues = new bool[0];
     }
@@ -52,6 +53,7 @@ namespace Hardlight.Runtime.Dressing
                 facadeFade = FacadeFade, sodium = Sodium, roofVariety = RoofVariety, grime = Grime, lineWeight = LineWeight,
                 stateFleet = StateFleet, kitWarm = KitWarm, lowQuality = LowQuality, night = (int)NightSwitch, fixedBlend = FixedBlend, rain = Rain, rainSet = RainSet,
                 wet = Wet, wetHolo = WetHolo, wetRim = WetRim,
+                inkActorLine = InkActorLine, inkEnemyLine = InkEnemyLine, inkSilhouette = InkSilhouette, inkInterior = InkInterior,
             };
             s.switchNames = (string[])SnapshotSwitches.Clone();
             s.switchValues = new bool[s.switchNames.Length];
@@ -80,6 +82,10 @@ namespace Hardlight.Runtime.Dressing
                 FixedBlend = NightSwitch == NightMode.Fixed ? Clamp(s.fixedBlend, 0f, 1f) : 0f;
                 Rain = s.rain; RainSet = s.rainSet;
                 Wet = s.wet; WetHolo = s.wetHolo; WetRim = s.wetRim;
+                InkActorLine = s.inkActorLine > 0f ? InkLineValue("actorline", s.inkActorLine) : DefaultInkActorLine;
+                InkEnemyLine = s.inkEnemyLine > 0f ? InkLineValue("enemyline", s.inkEnemyLine) : DefaultInkEnemyLine;
+                InkSilhouette = s.inkSilhouette > 0f ? InkLineValue("silhouette", s.inkSilhouette) : DefaultInkSilhouette;
+                InkInterior = s.inkInterior > 0f ? InkLineValue("interior", s.inkInterior) : DefaultInkInterior;
                 if (s.switchNames != null && s.switchValues != null)
                     for (int i = 0; i < s.switchNames.Length && i < s.switchValues.Length; i++)
                     {
@@ -87,6 +93,90 @@ namespace Hardlight.Runtime.Dressing
                         if (n == "night" || n == "rain") continue;
                         try { Set(n, s.switchValues[i]); } catch (ArgumentException) { }   // an unknown name from an older or newer file
                     }
+            }
+            finally { Changed = raise; }
+            Changed?.Invoke();
+        }
+
+        // ---- the Ink look's lines (Sandbox Look tab, slice 5). HlRunner.InkGrade rewrites the look's Silhouette, Interior and ActorLine on every Changed, so the tab's values
+        // live here and HlLook.ApplyProfile puts them back over InkGrade (only under ink v2, where the Ink look uses them). The defaults are what InkGrade wrote before.
+        public const float DefaultInkActorLine = 4.5f, DefaultInkEnemyLine = Feel.HlLook.DefaultEnemyLine, DefaultInkSilhouette = 2.2f, DefaultInkInterior = 1.2f;
+        public static float InkActorLine = DefaultInkActorLine, InkEnemyLine = DefaultInkEnemyLine, InkSilhouette = DefaultInkSilhouette, InkInterior = DefaultInkInterior;
+
+        /// The clamp of each Ink line (px at 1080p): actorline 2..10, enemyline 1..8, silhouette 1..6, interior 0.5..2.
+        public static float InkLineValue(string name, float v)
+        {
+            switch (Norm(name))
+            {
+                case "actorline": return Clamp(v, 2f, 10f);
+                case "enemyline": return Clamp(v, 1f, 8f);
+                case "silhouette": return Clamp(v, 1f, 6f);
+                case "interior": return Clamp(v, 0.5f, 2f);
+                default: throw new ArgumentException("actorline|enemyline|silhouette|interior");
+            }
+        }
+
+        public static float GetInkLine(string name)
+        {
+            switch (Norm(name))
+            {
+                case "actorline": return InkActorLine;
+                case "enemyline": return InkEnemyLine;
+                case "silhouette": return InkSilhouette;
+                case "interior": return InkInterior;
+                default: throw new ArgumentException("actorline|enemyline|silhouette|interior");
+            }
+        }
+
+        /// Sets one Ink line (clamped) and puts it on the running look at once; raises no Changed (the line is read every frame), so a slider can preview it.
+        public static void SetInkLine(string name, float v)
+        {
+            v = InkLineValue(name, v);
+            switch (Norm(name))
+            {
+                case "actorline": InkActorLine = v; break;
+                case "enemyline": InkEnemyLine = v; break;
+                case "silhouette": InkSilhouette = v; break;
+                case "interior": InkInterior = v; break;
+            }
+            PushInkLines();
+        }
+
+        /// Writes the four values onto the raid's HlLook now (none yet: nothing to do; HlLook.ApplyProfile reads them when it starts).
+        public static void PushInkLines()
+        {
+            var r = HlRunner.Instance;
+            var look = r != null && r.FeelLayer != null ? r.FeelLayer.Look : null;
+            if (look != null) look.ApplyInkLines();
+        }
+
+        /// Rain as the tab shows it: 0 auto (op 2's night rain, nothing typed), 1 on, 2 off.
+        public static int RainMode => !RainSet ? 0 : Rain ? 1 : 2;
+
+        /// Sets rain to auto (0), on (1) or off (2). Auto clears the override `look rain on|off` set; raises Changed only when something changed.
+        public static void SetRainMode(int mode)
+        {
+            if (mode == 0) { if (!RainSet && !Rain) return; RainSet = false; Rain = false; Changed?.Invoke(); return; }
+            bool on = mode == 1;
+            if (RainSet && Rain == on) return;
+            RainSet = true; Rain = on; Changed?.Invoke();
+        }
+
+        /// Every tunable and switch back to the game's defaults in one Changed: SetAll(true) (switches, night, rain, quality, kit walls, line weight, state fleet) and the
+        /// tunables it leaves alone (flat steps, shadow, grade, cel band and lines, facade fade, sodium, roof variety, grime, the Ink lines). The shader and style pick stay.
+        public static void ResetLook()
+        {
+            var raise = Changed;
+            Changed = null;
+            try
+            {
+                SetAll(true); StateFleet = 2;
+                FlatSteps = DefaultFlatSteps; FlatShadow = DefaultFlatShadow; FlatGrade = DefaultFlatGrade;
+                CelBand = DefaultCelBand; CelLine = DefaultCelLine; CelEnemyLine = DefaultCelEnemyLine;
+                FacadeFade = DefaultFacadeFade; Sodium = DefaultSodium; RoofVariety = DefaultRoofVariety; Grime = DefaultGrime;
+                Feel.HlLook.WorldLineWeight = DefaultLineWeight;
+                InkActorLine = DefaultInkActorLine; InkEnemyLine = DefaultInkEnemyLine; InkSilhouette = DefaultInkSilhouette; InkInterior = DefaultInkInterior;
+                WetHolo = 1f; WetRim = 0f; Wet = true;
             }
             finally { Changed = raise; }
             Changed?.Invoke();

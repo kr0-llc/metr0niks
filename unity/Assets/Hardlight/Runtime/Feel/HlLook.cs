@@ -221,7 +221,10 @@ namespace Hardlight.Runtime.Feel
         /// Writes the whole look at the driver's blend over whatever InkGrade and Init left: sky, fog, ambient, background, key light, _HlSky
         /// and its lobes, the grade, the post, the weather and the lights. Heavy (finds the lights and the Volume again, recolours the district);
         /// the per-frame path is ApplyAt(t, false). Day under ink v1 keeps InkGrade's v1 values (only the lobes and weather are set).
-        public void ApplyProfile() => ApplyAt(DriverT(), true);
+        public void ApplyProfile() { ApplyAt(DriverT(), true); if (InkV2) ApplyInkLines(); }
+
+        /// The Ink look's lines from LookProfile (the Sandbox Look tab's Ink group), over what runner.InkGrade wrote: its values are the defaults, so nothing moves until a tab changes one.
+        public void ApplyInkLines() { ActorLine = LookProfile.InkActorLine; EnemyLine = LookProfile.InkEnemyLine; Silhouette = LookProfile.InkSilhouette; Interior = LookProfile.InkInterior; }
 
         Light[] dirLights; Volume vol;
         float appliedT = -1f;

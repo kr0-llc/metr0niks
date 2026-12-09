@@ -85,6 +85,8 @@ namespace Metr0niks.Sandbox
             feedback = GetComponent<SandboxFeedback>(); if (feedback == null) feedback = gameObject.AddComponent<SandboxFeedback>();
             feedback.App = this;
             Look = new SandboxLook(s => status = s);
+            Look.DistrictMap = () => world != null && world.Kind != WorldKind.OpenArena && world.Kind != WorldKind.Arena;   // facade walls need a district map (the arenas have none)
+            Look.OnLookTest = LookTest;
             Review = new SandboxReview(runner, possess, SetCombat, s => status = s);
             possess.TextBlocked = () => TextFocused;
             Tune = new SandboxTune(session, s => status = s, () => level, () => playtest);
@@ -143,6 +145,19 @@ namespace Metr0niks.Sandbox
         }
 
         void StartMission(MissionEntry m) => RequestLoad(world.Label + SandboxBar.Sep + m.Label, () => Begin(world, m));
+
+        // The Look tab's "Look test": the Undercity as Walk with night held at 0.8, so the facade, sodium and grime tunables have walls and a night to act on.
+        void LookTest()
+        {
+            var w = worlds.Find(x => x.Kind == WorldKind.Undercity && x.Pickable);
+            if (w == null) { status = "Look test needs the Undercity map (not loadable here)"; return; }
+            RequestLoad("Look test: " + w.Label, () =>
+            {
+                Begin(w, missions[0]);
+                Hardlight.Runtime.Dressing.LookProfile.SetNight(Hardlight.Runtime.Dressing.NightMode.Fixed, 0.8f);
+                status = "Look test: " + w.Label + ", Walk, night held at 0.8 (Look tab, night)";
+            });
+        }
 
         void PickMap(int dir) { var w = SandboxCatalogue.Step(worlds, world, dir); if (w != null && w != world) Pick(w); }
 

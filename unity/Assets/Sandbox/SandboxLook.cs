@@ -5,6 +5,7 @@ using System.IO;
 using Hardlight.Lab;
 using Hardlight.Runtime;
 using Hardlight.Runtime.Dressing;
+using Hardlight.Runtime.Feel;
 using UnityEngine;
 
 namespace Metr0niks.Sandbox
@@ -20,30 +21,139 @@ namespace Metr0niks.Sandbox
     {
         public const string NameField = "sb.lookname";
 
-        /// One slider: a tunable LookProfile already exposes. Set goes through the console setter (clamped there), so the range here is the console's.
+        /// One slider: a tunable LookProfile already exposes. Set goes through the console setter (clamped there, wider than the slider); Min..Max (or MaxFn) is the
+        /// recommended range (tech-artist 2026-12-09), Step what a drag snaps to. Rebuild: the value only shows after the dressing is built again (applied on release).
         public sealed class Tunable
         {
-            public string Key, Tag; public float Min, Max, Default; public bool Int; public Func<float> Get; public Action<float> Set;
+            public string Key, Tag; public float Min, Max, Default, Step; public bool Int, Rebuild, Buttons; public Func<float> MaxFn; public Func<float> Get; public Action<float> Set;
+            public float Hi => MaxFn != null ? MaxFn() : Max;
         }
 
         static string Inv(float v) => v.ToString("0.####", CultureInfo.InvariantCulture);
 
-        /// Every live tunable, in the order of the console help; ranges are the clamps in LookProfile (SetFlatValue, SetCelValue, FacadeValue, SetLineWeight, SetStateFleet).
+        /// Every live tunable, in the order of the console help. Ranges and steps are the tech-artist's (feedback/synthetic/tech-artist/2026-12-09-sandbox-look-tab.md); the console clamps stay wider.
         public static readonly Tunable[] Tunables =
         {
-            new Tunable { Key = "flatsteps", Tag = "Flat", Min = 1, Max = 4, Default = LookProfile.DefaultFlatSteps, Int = true, Get = () => LookProfile.FlatSteps, Set = v => LookProfile.SetFlatValue("flatsteps", Inv(v)) },
-            new Tunable { Key = "flatshadow", Tag = "Flat", Min = 0.2f, Max = 0.9f, Default = LookProfile.DefaultFlatShadow, Get = () => LookProfile.FlatShadow, Set = v => LookProfile.SetFlatValue("flatshadow", Inv(v)) },
-            new Tunable { Key = "flatgrade", Tag = "Flat", Min = 0, Max = 1, Default = LookProfile.DefaultFlatGrade, Get = () => LookProfile.FlatGrade, Set = v => LookProfile.SetFlatValue("flatgrade", Inv(v)) },
-            new Tunable { Key = "celband", Tag = "Cel", Min = 0.05f, Max = 0.95f, Default = LookProfile.DefaultCelBand, Get = () => LookProfile.CelBand, Set = v => LookProfile.SetCelValue("celband", Inv(v)) },
-            new Tunable { Key = "celline", Tag = "Cel", Min = 1, Max = 20, Default = LookProfile.DefaultCelLine, Get = () => LookProfile.CelLine, Set = v => LookProfile.SetCelValue("celline", Inv(v)) },
-            new Tunable { Key = "celenemy", Tag = "Cel", Min = 1, Max = 20, Default = LookProfile.DefaultCelEnemyLine, Get = () => LookProfile.CelEnemyLine, Set = v => LookProfile.SetCelValue("celenemy", Inv(v)) },
-            new Tunable { Key = "facadefade", Tag = "World", Min = 60, Max = 220, Default = LookProfile.DefaultFacadeFade, Get = () => LookProfile.FacadeFade, Set = v => LookProfile.SetFacadeValue("facadefade", Inv(v)) },
-            new Tunable { Key = "sodium", Tag = "World", Min = 0, Max = 1.5f, Default = LookProfile.DefaultSodium, Get = () => LookProfile.Sodium, Set = v => LookProfile.SetFacadeValue("sodium", Inv(v)) },
-            new Tunable { Key = "roofvariety", Tag = "World", Min = 0, Max = 1, Default = LookProfile.DefaultRoofVariety, Get = () => LookProfile.RoofVariety, Set = v => LookProfile.SetFacadeValue("roofvariety", Inv(v)) },
-            new Tunable { Key = "grime", Tag = "World", Min = 0, Max = 2, Default = LookProfile.DefaultGrime, Get = () => LookProfile.Grime, Set = v => LookProfile.SetFacadeValue("grime", Inv(v)) },
-            new Tunable { Key = "lineweight", Tag = "World", Min = 0, Max = 1, Default = LookProfile.DefaultLineWeight, Get = () => LookProfile.LineWeight, Set = v => LookProfile.SetLineWeight(Inv(v)) },
-            new Tunable { Key = "statefleet", Tag = "World", Min = 0, Max = 2, Default = 2, Int = true, Get = () => LookProfile.StateFleet, Set = v => LookProfile.SetStateFleet(Mathf.RoundToInt(v)) },
+            new Tunable { Key = "flatsteps", Tag = "Flat only", Min = 1, Max = 4, Step = 1, Default = LookProfile.DefaultFlatSteps, Int = true, Get = () => LookProfile.FlatSteps, Set = v => LookProfile.SetFlatValue("flatsteps", Inv(v)) },
+            new Tunable { Key = "flatshadow", Tag = "Flat only", Min = 0.3f, Max = 0.8f, Step = 0.05f, Default = LookProfile.DefaultFlatShadow, Get = () => LookProfile.FlatShadow, Set = v => LookProfile.SetFlatValue("flatshadow", Inv(v)) },
+            new Tunable { Key = "flatgrade", Tag = "Flat/Soft/Kit", Min = 0, Max = 1, Step = 0.05f, Default = LookProfile.DefaultFlatGrade, Get = () => LookProfile.FlatGrade, Set = v => LookProfile.SetFlatValue("flatgrade", Inv(v)) },
+            new Tunable { Key = "celband", Tag = "Cel, Cel all", Min = 0.15f, Max = 0.75f, Step = 0.025f, Default = LookProfile.DefaultCelBand, Get = () => LookProfile.CelBand, Set = v => LookProfile.SetCelValue("celband", Inv(v)) },
+            new Tunable { Key = "celline", Tag = "Cel/Flat/Soft lines", Min = 2, Max = 10, Step = 0.5f, Default = LookProfile.DefaultCelLine, Get = () => LookProfile.CelLine, Set = v => LookProfile.SetCelValue("celline", Inv(v)) },
+            new Tunable { Key = "celenemy", Tag = "Cel/Flat/Soft lines", Min = 1, Max = 8, Step = 0.25f, MaxFn = () => Mathf.Min(LookProfile.CelLine, 8f), Default = LookProfile.DefaultCelEnemyLine, Get = () => LookProfile.CelEnemyLine, Set = v => LookProfile.SetCelValue("celenemy", Inv(v)) },
+            new Tunable { Key = "facadefade", Tag = "Needs a district map", Min = 60, Max = 220, Step = 10, Default = LookProfile.DefaultFacadeFade, Get = () => LookProfile.FacadeFade, Set = v => LookProfile.SetFacadeValue("facadefade", Inv(v)) },
+            new Tunable { Key = "sodium", Tag = "Needs night + a map", Min = 0, Max = 1.5f, Step = 0.05f, Default = LookProfile.DefaultSodium, Get = () => LookProfile.Sodium, Set = v => LookProfile.SetFacadeValue("sodium", Inv(v)) },
+            new Tunable { Key = "roofvariety", Tag = "Rebuilds on release", Min = 0, Max = 1, Step = 0.1f, Rebuild = true, Default = LookProfile.DefaultRoofVariety, Get = () => LookProfile.RoofVariety, Set = v => LookProfile.SetFacadeValue("roofvariety", Inv(v)) },
+            new Tunable { Key = "grime", Tag = "Needs a district map", Min = 0, Max = 2, Step = 0.1f, Default = LookProfile.DefaultGrime, Get = () => LookProfile.Grime, Set = v => LookProfile.SetFacadeValue("grime", Inv(v)) },
+            new Tunable { Key = "lineweight", Tag = "Ink lines, not Kit", Min = 0, Max = 1, Step = 0.05f, Default = LookProfile.DefaultLineWeight, Get = () => LookProfile.LineWeight, Set = v => LookProfile.SetLineWeight(Inv(v)) },
+            new Tunable { Key = "statefleet", Tag = "State units", Min = 0, Max = 2, Step = 1, Default = 2, Int = true, Buttons = true, Get = () => LookProfile.StateFleet, Set = v => LookProfile.SetStateFleet(Mathf.RoundToInt(v)) },
         };
+
+        /// The Ink look's lines (HlLook.ActorLine, EnemyLine, Silhouette, Interior), kept in LookProfile (and the snapshot) so InkGrade does not overwrite them. They raise no Changed.
+        public static readonly Tunable[] InkTunables =
+        {
+            new Tunable { Key = "actorline", Tag = "Ink look only", Min = 2, Max = 10, Step = 0.5f, Default = LookProfile.DefaultInkActorLine, Get = () => LookProfile.InkActorLine, Set = v => LookProfile.SetInkLine("actorline", v) },
+            new Tunable { Key = "enemyline", Tag = "Ink look only", Min = 1, Max = 8, Step = 0.25f, MaxFn = () => Mathf.Min(LookProfile.InkActorLine, 8f), Default = LookProfile.DefaultInkEnemyLine, Get = () => LookProfile.InkEnemyLine, Set = v => LookProfile.SetInkLine("enemyline", v) },
+            new Tunable { Key = "silhouette", Tag = "World lines, not Kit", Min = 1, Max = 6, Step = 0.25f, Default = LookProfile.DefaultInkSilhouette, Get = () => LookProfile.InkSilhouette, Set = v => LookProfile.SetInkLine("silhouette", v) },
+            new Tunable { Key = "interior", Tag = "World lines, not Kit", Min = 0.5f, Max = 2, Step = 0.1f, Default = LookProfile.DefaultInkInterior, Get = () => LookProfile.InkInterior, Set = v => LookProfile.SetInkLine("interior", v) },
+        };
+
+        /// The switches whose value only shows after the dressing is built again (the console rebuilds after these words too, DevConsole `look`).
+        public static bool NeedsRebuild(string switchName)
+        {
+            switch ((switchName ?? "").ToLowerInvariant().Replace("-", "").Replace("_", ""))
+            {
+                case "decals": case "signrule": case "kinds": case "boards": case "props": case "boardwords": return true;
+                default: return false;
+            }
+        }
+
+        /// The raid's dressing built again on the same district (what the console does after those words). Nothing to do without a raid.
+        public static void RebuildDressing()
+        {
+            var r = HlRunner.Instance;
+            var d = r != null && r.FeelLayer != null ? r.FeelLayer.Dressing : null;
+            if (d != null) d.Rebuild();
+        }
+
+        /// What the live predicates read, as plain values (so the tests can set every case).
+        public struct LookState
+        {
+            public ShaderLook Shader;
+            public bool Pack, InkV2, CelSwitch, Neon, Facade, StateSkin, NightMayShow, District;
+            public bool Flat => Shader == ShaderLook.Flat || Shader == ShaderLook.SoftCel || Shader == ShaderLook.FlatKit;
+            /// Flat Kit with the pack in the build: its materials draw their own outline and our lines are off (_HlNoLines).
+            public bool FlatKit => Shader == ShaderLook.FlatKit && Pack;
+            public bool CelActive => InkV2 && CelSwitch && (Shader == ShaderLook.Cel || Shader == ShaderLook.CelAll);
+
+            /// The look now. district: the loaded map has facade walls (not the Open Arena).
+            public static LookState Now(bool district)
+            {
+                bool night = LookProfile.NightSwitch == NightMode.On || LookProfile.NightSwitch == NightMode.Auto || (LookProfile.NightSwitch == NightMode.Fixed && LookProfile.FixedBlend > 0.05f);
+                return new LookState
+                {
+                    Shader = LookProfile.Shader, Pack = HlFlatKitSwap.Available, InkV2 = HlLook.InkV2, CelSwitch = LookProfile.Cel, Neon = LookProfile.Neon,
+                    Facade = LookProfile.Facade, StateSkin = LookProfile.StateSkin, NightMayShow = night, District = district,
+                };
+            }
+        }
+
+        /// Does this tunable change a pixel under the look now (tech-artist 2026-12-09, from the code paths: HlInkLit, HlInkOutline, HlLook.LateUpdate)? why says what it needs when not.
+        public static bool Live(string key, in LookState s, out string why)
+        {
+            why = "";
+            switch (key)
+            {
+                case "flatsteps": case "flatshadow":
+                    if (s.Shader != ShaderLook.Flat) { why = "Flat look only (Soft cel and Flat Kit shade their own bands)"; return false; }
+                    return true;
+                case "flatgrade":
+                    if (!s.Flat) { why = "needs Flat, Soft cel or Flat Kit"; return false; }
+                    return true;
+                case "celband":
+                    if (!s.CelActive) { why = "needs Cel or Cel all with the cel switch on"; return false; }
+                    return true;
+                case "celline": case "celenemy":
+                    if (s.FlatKit) { why = "Flat Kit draws its own outline"; return false; }
+                    if (!s.InkV2) { why = "Plain has no ink lines"; return false; }
+                    if (!(s.CelActive || s.Flat)) { why = "needs Cel, Cel all, Flat or Soft cel (Ink uses the Ink lines)"; return false; }
+                    return true;
+                case "lineweight": case "silhouette": case "interior":
+                    if (s.FlatKit) { why = "Flat Kit draws its own outline"; return false; }
+                    if (!s.InkV2) { why = "Plain has no ink lines"; return false; }
+                    return true;
+                case "actorline": case "enemyline":
+                    if (s.FlatKit) { why = "Flat Kit draws its own outline"; return false; }
+                    if (!s.InkV2) { why = "Plain has no ink lines"; return false; }
+                    if (s.CelActive || s.Flat) { why = "the Ink look only (Cel and Flat use the cel lines)"; return false; }
+                    return true;
+                case "facadefade": case "grime": case "sodium":
+                    if (!s.Facade) { why = "the facade switch is off"; return false; }
+                    if (!s.District) { why = "needs a district map (the Open Arena has no facades)"; return false; }
+                    if (key == "sodium" && !s.Neon) { why = "the neon switch is off"; return false; }
+                    if (key == "sodium" && !s.NightMayShow) { why = "needs night (night On, or Fixed above 0)"; return false; }
+                    return true;
+                case "statefleet":
+                    if (!s.StateSkin) { why = "the stateskin switch is off"; return false; }
+                    return true;
+                default: return true;
+            }
+        }
+
+        /// A slider value snapped to its step from lo (so 4.4731 reads 4.5), kept inside lo..hi. Step 0 or less leaves the value, only clamped.
+        public static float Snap(float v, float lo, float hi, float step)
+        {
+            if (float.IsNaN(v)) return lo;
+            if (step > 0f) v = lo + Mathf.Round((v - lo) / step) * step;
+            return Mathf.Clamp(v, lo, hi < lo ? lo : hi);
+        }
+
+        /// Lets a slider commit about every 10 Hz while dragging (every commit raises LookProfile.Changed, which swaps materials under Flat Kit); the release commits the last value.
+        public sealed class CommitGate
+        {
+            public const float Every = 0.1f;
+            float last = float.NegativeInfinity;
+            public bool Ready(float now) { if (now - last < Every) return false; last = now; return true; }
+        }
 
         // ---- pure paths (no GUI), also what the tests call
 
@@ -130,13 +240,28 @@ namespace Metr0niks.Sandbox
             q.Append(I).Append("\"status\": \"open\"\n");
             q.Append("    }");
             int items = questionsJson.IndexOf("\"items\"", StringComparison.Ordinal);
-            int close = questionsJson.LastIndexOf(']');
-            if (items < 0 || close < items) return null;
+            if (items < 0) return null;
             int open = questionsJson.IndexOf('[', items);
+            int close = open < 0 ? -1 : MatchingBracket(questionsJson, open);
+            if (open < 0 || close < 0) return null;
             int last = questionsJson.LastIndexOf('}', close);
-            if (open < 0 || open > close) return null;
             if (last > open) return questionsJson.Substring(0, last + 1) + ",\n" + q + questionsJson.Substring(last + 1);
             return questionsJson.Substring(0, open + 1) + "\n" + q + "\n  " + questionsJson.Substring(close);
+        }
+
+        /// The index of the ] that closes the [ at open (strings and escapes skipped), -1 when it never closes. So the items array need not be the file's last key.
+        static int MatchingBracket(string t, int open)
+        {
+            int depth = 0; bool str = false;
+            for (int i = open; i < t.Length; i++)
+            {
+                char c = t[i];
+                if (str) { if (c == '\\') i++; else if (c == '"') str = false; continue; }
+                if (c == '"') str = true;
+                else if (c == '[') depth++;
+                else if (c == ']' && --depth == 0) return i;
+            }
+            return -1;
         }
 
         public static string ProfileDir => Path.Combine(Application.persistentDataPath, "sandbox", "looks");
@@ -194,6 +319,12 @@ namespace Metr0niks.Sandbox
         bool tunablesShut, switchesShut = true, profilesShut, shipShut = true;
         ShippedLooks ship;   // the Ship list being edited (a copy; LookProfile.UseShipped applies it)
         bool shipDirty;
+        int pendingSlot = -1;   // a full game look slot waiting for its second click
+        /// Set by SandboxApp: the loaded map has facade walls (not the Open Arena); the Look test button's action (null: the button is greyed).
+        public Func<bool> DistrictMap; public Action OnLookTest;
+        sealed class Pending { public float Value; public Action<float> Set; public bool Rebuild; }
+        readonly Dictionary<string, Pending> drag = new Dictionary<string, Pending>();   // slider values moved but not yet committed (about 10 Hz while dragging, the last one on release)
+        readonly CommitGate gate = new CommitGate();
         static readonly Color Orange = new Color(1f, 0.62f, 0.2f);
 
         public SandboxLook(Action<string> status) { say = status ?? (_ => { }); LookProfile.LoadShipped(); Refresh(); }   // built in SandboxApp.Start: never from a field initialiser
@@ -206,6 +337,7 @@ namespace Metr0niks.Sandbox
             if (slotA == null || slotB == null) return;
             showingB = !showingB;
             LookProfile.Apply(showingB ? slotB : slotA);
+            RebuildDressing();   // an A/B whose difference is a rebuild-only switch shows only after the dressing is built again
             say("Look " + (showingB ? "B" : "A") + ": " + MenuName(LookProfile.MenuIndex));
         }
 
@@ -230,12 +362,20 @@ namespace Metr0niks.Sandbox
             if (LabUi.Btn((tunablesShut ? "+ " : "- ") + "TUNABLES", LabUi.Heading)) tunablesShut = !tunablesShut;
             if (!tunablesShut)
             {
-                GUILayout.Label("Flat applies to the Flat, Soft cel and Flat Kit looks; Cel to Cel and Cel all; World to every look. Each \"r\" resets that row to its game default.", LabUi.Small, LabUi.Fit);
-                foreach (var t in Tunables) DrawTunable(t);
+                var st = LookState.Now(DistrictMap == null || DistrictMap());
+                GUILayout.Label("A row is greyed (with the reason) when the look now does not use it. Sliders snap to a step and the game takes the value about 10 times a second while you drag, and once on release. Each \"r\" resets that row to its game default.", LabUi.Small, LabUi.Fit);
+                foreach (var t in Tunables) DrawTunable(t, st);
+                GUILayout.Label("INK LINES  (px at 1080p; the Ink look and the world lines)", LabUi.Heading);
+                foreach (var t in InkTunables) DrawTunable(t, st);
                 DrawNight();
+                DrawRainQuality();
                 bool warm = LookProfile.KitWarm;
                 if (LabUi.Check(warm, "kitwalls warm (off: slate)") != warm) LookProfile.SetKitWalls(warm ? "slate" : "warm");
-                if (LabUi.Btn("Reset every tunable and switch (look new)")) { LookProfile.SetAll(true); LookProfile.SetStateFleet(2); say("Look reset to the defaults (shader pick kept)"); }
+                if (LabUi.Btn("Reset every tunable and switch (look new)")) { drag.Clear(); LookProfile.ResetLook(); RebuildDressing(); say("Every tunable and switch is back to its game default (shader pick kept)"); }
+                GUI.enabled = OnLookTest != null;
+                if (LabUi.Btn("Look test: Undercity at night 0.8")) OnLookTest();
+                GUI.enabled = true;
+                GUILayout.Label("Look test loads the Undercity as Walk and holds night at 0.8, so the facade, sodium and grime rows have walls to act on.", LabUi.Small, LabUi.Fit);
             }
 
             if (LabUi.Btn((switchesShut ? "+ " : "- ") + "SWITCHES (A/B, " + LookProfile.SnapshotSwitches.Length + ")", LabUi.Heading)) switchesShut = !switchesShut;
@@ -243,7 +383,7 @@ namespace Metr0niks.Sandbox
                 foreach (var n in LookProfile.SnapshotSwitches)
                 {
                     bool on = LookProfile.Get(n);
-                    if (LabUi.Check(on, n) != on) LookProfile.Set(n, !on);
+                    if (LabUi.Check(on, n + (NeedsRebuild(n) ? "   (rebuilds)" : "")) != on) { LookProfile.Set(n, !on); if (NeedsRebuild(n)) RebuildDressing(); }
                 }
 
             if (LabUi.Btn((profilesShut ? "+ " : "- ") + "LOOK PROFILES", LabUi.Heading)) profilesShut = !profilesShut;
@@ -251,6 +391,19 @@ namespace Metr0niks.Sandbox
 
             if (LabUi.Btn((shipShut ? "+ " : "- ") + "SHIP LIST  (which looks Settings ships)", LabUi.Heading)) shipShut = !shipShut;
             if (!shipShut) DrawShip();
+
+            // the release (or no button held at a repaint) commits what the throttle held back; after the controls, so the layout of this pass is never changed under them
+            var e = Event.current;
+            if (drag.Count > 0 && (e.rawType == EventType.MouseUp || (e.type == EventType.Repaint && GUIUtility.hotControl == 0))) CommitAll();
+        }
+
+        /// Commits every held slider value (one setter call each, so one Changed each) and builds the dressing once when one of them needs it.
+        void CommitAll()
+        {
+            bool rebuild = false;
+            var held = new List<Pending>(drag.Values); drag.Clear();
+            foreach (var p in held) { p.Set(p.Value); rebuild |= p.Rebuild; }
+            if (rebuild) RebuildDressing();
         }
 
         void DrawShip()
@@ -270,8 +423,10 @@ namespace Metr0niks.Sandbox
                 if (LabUi.Btn("Up", LabUi.Mini, GUILayout.Width(40)) && LookProfile.MoveShipped(ship, i, -1)) shipDirty = true;
                 GUI.enabled = i < ship.looks.Length - 1;
                 if (LabUi.Btn("Dn", LabUi.Mini, GUILayout.Width(40)) && LookProfile.MoveShipped(ship, i, 1)) shipDirty = true;
-                GUI.enabled = Application.isEditor && !isDefault && !e.hidden;
+#if UNITY_EDITOR
+                GUI.enabled = !isDefault && !e.hidden;
                 if (LabUi.Btn("Propose", LabUi.Mini, GUILayout.Width(70))) Propose(i);
+#endif
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
             }
@@ -286,7 +441,9 @@ namespace Metr0niks.Sandbox
             GUI.enabled = true;
             if (LabUi.Btn("Revert")) { ship = null; say("Ship list: back to the loaded list"); }
             GUILayout.EndHorizontal();
-            if (!Application.isEditor) GUILayout.Label("Save and Propose need the Editor (they write the repo).", LabUi.Small, LabUi.Fit);
+#if !UNITY_EDITOR
+            GUILayout.Label("Save and Propose need the Editor (they write the repo).", LabUi.Small, LabUi.Fit);
+#endif
         }
 
 #if UNITY_EDITOR
@@ -304,6 +461,7 @@ namespace Metr0niks.Sandbox
         }
 #endif
 
+#if UNITY_EDITOR
         void Propose(int i)
         {
             try
@@ -317,6 +475,7 @@ namespace Metr0niks.Sandbox
             }
             catch (Exception e) { say("Not proposed: " + e.Message); }
         }
+#endif
 
         void DrawNight()
         {
@@ -329,27 +488,75 @@ namespace Metr0niks.Sandbox
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("blend", GUILayout.Width(64));
-                float v = LookProfile.FixedBlend, nv = GUILayout.HorizontalSlider(v, 0f, 1f);
-                if (!Mathf.Approximately(nv, v)) LookProfile.SetNight(NightMode.Fixed, nv);
+                float v = LookProfile.FixedBlend;
+                float nv = Slide("night.blend", v, 0f, 1f, 0.05f, x => LookProfile.SetNight(NightMode.Fixed, x), false, out _);
                 GUILayout.Label(nv.ToString("0.##", CultureInfo.InvariantCulture), GUILayout.Width(52));
                 GUILayout.EndHorizontal();
             }
         }
 
-        void DrawTunable(Tunable t)
+        /// Rain auto, on or off, and the quality low or high (LookProfile.SetQuality: no bloom, LUT, spill lights or rain).
+        void DrawRainQuality()
         {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("rain", GUILayout.Width(64));
+            string[] rain = { "auto", "on", "off" };
+            for (int m = 0; m < rain.Length; m++) if (LabUi.Select(LookProfile.RainMode == m, rain[m])) LookProfile.SetRainMode(m);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("quality", GUILayout.Width(64));
+            if (LabUi.Select(!LookProfile.LowQuality, "high")) LookProfile.SetQuality(false);
+            if (LabUi.Select(LookProfile.LowQuality, "low")) LookProfile.SetQuality(true);
+            GUILayout.EndHorizontal();
+        }
+
+        /// One slider that snaps to its step and does not call set on every drag event: set runs about 10 times a second (the gate) and once more on release (CommitAll).
+        /// A value outside lo..hi (a snapshot or the console can hold one) is shown at the end and left alone until the slider is moved.
+        float Slide(string id, float v, float lo, float hi, float step, Action<float> set, bool rebuild, out bool outside)
+        {
+            float shown = drag.TryGetValue(id, out var p) ? p.Value : v;
+            outside = shown < lo - 1e-4f || shown > hi + 1e-4f;
+            float at = Mathf.Clamp(shown, lo, hi < lo ? lo : hi);
+            float nv = GUILayout.HorizontalSlider(at, lo, hi < lo ? lo : hi, LabUi.Fit);
+            if (Mathf.Approximately(nv, at)) return shown;
+            nv = Snap(nv, lo, hi, step);
+            if (Mathf.Approximately(nv, shown)) return shown;
+            if (rebuild) drag[id] = new Pending { Value = nv, Set = set, Rebuild = true };   // a rebuild is a heavy CPU step: only on release
+            else if (gate.Ready(Time.unscaledTime)) { drag.Remove(id); set(nv); }
+            else drag[id] = new Pending { Value = nv, Set = set };
+            return nv;
+        }
+
+        // Two lines a row (key, what it changes, value and reset; then the slider across the panel) so nothing runs off the 380 wide panel (reviewer finding 5).
+        void DrawTunable(Tunable t, LookState st)
+        {
+            bool live = Live(t.Key, st, out string why);
             float v = t.Get(); bool changed = Mathf.Abs(v - t.Default) > 1e-3f;
+            float lo = t.Min, hi = Mathf.Max(lo, t.Hi);
+            GUI.enabled = live;
             GUI.contentColor = changed ? Orange : Color.white;
             GUILayout.BeginHorizontal();
-            GUILayout.Label(t.Key, GUILayout.Width(92));
-            GUILayout.Label(t.Tag, LabUi.Small, GUILayout.Width(38));
-            float nv = GUILayout.HorizontalSlider(v, t.Min, t.Max);
-            if (t.Int) nv = Mathf.Round(nv);
-            if (!Mathf.Approximately(nv, v)) t.Set(nv);
-            GUILayout.Label(t.Get().ToString("0.###", CultureInfo.InvariantCulture), GUILayout.Width(46));
-            GUI.contentColor = Color.white;
-            if (LabUi.Btn("r", LabUi.Mini, GUILayout.Width(26))) t.Set(t.Default);
+            GUILayout.Label(t.Key, GUILayout.Width(88));
+            GUILayout.Label(t.Tag, LabUi.Small, LabUi.Fit);
+            string shown = (drag.TryGetValue(t.Key, out var held) ? held.Value : v).ToString("0.###", CultureInfo.InvariantCulture);
+            GUILayout.Label(shown, GUILayout.Width(50));
+            if (LabUi.Btn("r", LabUi.Mini, GUILayout.Width(26))) { drag.Remove(t.Key); t.Set(t.Default); if (t.Rebuild) RebuildDressing(); }
             GUILayout.EndHorizontal();
+            GUI.contentColor = Color.white;
+            if (t.Buttons)
+            {
+                GUILayout.BeginHorizontal();
+                string[] words = { "0 one red", "1 red ramp", "2 family" };
+                for (int i = 0; i <= 2; i++) if (LabUi.Select(Mathf.RoundToInt(v) == i, words[i])) t.Set(i);
+                GUILayout.EndHorizontal();
+            }
+            else
+            {
+                Slide(t.Key, v, lo, hi, t.Step, t.Set, t.Rebuild, out bool outside);
+                if (outside) GUILayout.Label("now " + v.ToString("0.###", CultureInfo.InvariantCulture) + ", outside the slider range " + lo.ToString("0.###", CultureInfo.InvariantCulture) + " to " + hi.ToString("0.###", CultureInfo.InvariantCulture) + " (a console or loaded value; move the slider to bring it in)", LabUi.Small, LabUi.Fit);
+            }
+            GUI.enabled = true;
+            if (!live) GUILayout.Label("not in this look: " + why, LabUi.Small, LabUi.Fit);
         }
 
         void DrawProfiles()
@@ -368,7 +575,7 @@ namespace Metr0niks.Sandbox
                 GUILayout.BeginHorizontal();
                 if (LabUi.Btn("Load " + n))
                 {
-                    if (TryLoad(ProfileDir, n, out var s)) { LookProfile.Apply(s); profileName = n; say("Loaded look " + n + " (this raid only, Settings untouched)"); }
+                    if (TryLoad(ProfileDir, n, out var s)) { drag.Clear(); LookProfile.Apply(s); RebuildDressing(); profileName = n; say("Loaded look " + n + " (this raid only, Settings untouched)"); }
                     else say("Could not read look " + n);
                 }
                 if (Application.isEditor && LabUi.Btn("Export", LabUi.Mini, GUILayout.Width(62)))
@@ -387,10 +594,17 @@ namespace Metr0niks.Sandbox
             if (Application.isEditor) GUILayout.Label("Export copies the file to tuning-runs/looks/ in the repo (check it in on purpose).", LabUi.Small, LabUi.Fit);
 
             GUILayout.Label("SAVE INTO A GAME LOOK SLOT  (writes PlayerPrefs, like Settings)", LabUi.Heading);
-            GUILayout.Label("This writes the real game's look slot on this machine: the slot keeps the shader, style and eight tunables (steps, shadow, grade, band, lines, grime, sodium, rain) and becomes your picked profile.", LabUi.Small, LabUi.Fit);
+            GUILayout.Label("This writes the real game's look slot on this machine: the slot keeps the shader, style and eight tunables (steps, shadow, grade, band, lines, grime, sodium, rain), becomes your picked profile, and your Settings shader and style pick become this look. Line weight, facade fade, roof variety, state fleet, the Ink lines, night, quality and the switches do not travel. A full slot asks once more.", LabUi.Small, LabUi.Fit);
             GUILayout.BeginHorizontal();
             for (int n = 0; n < LookProfile.Slots; n++)
-                if (LabUi.Btn("Slot " + (n + 1) + (LookProfile.SlotSet(n, out _) ? " (full)" : " (empty)"))) { LookProfile.SaveSlot(n); say("Wrote game look slot " + (n + 1) + " (PlayerPrefs)"); }
+            {
+                bool full = LookProfile.SlotSet(n, out _);
+                string label = pendingSlot == n ? "Sure? overwrite " + (n + 1) : "Slot " + (n + 1) + (full ? " (full)" : " (empty)");
+                if (!LabUi.Btn(label)) continue;
+                if (full && pendingSlot != n) { pendingSlot = n; continue; }
+                pendingSlot = -1;
+                LookProfile.SaveSlotAndLook(n); say("Wrote game look slot " + (n + 1) + " and your Settings shader pick (PlayerPrefs)");
+            }
             GUILayout.EndHorizontal();
         }
     }

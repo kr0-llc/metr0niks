@@ -1,7 +1,9 @@
 // Sandbox slice 5 (design/plans/2026-12-09-sandbox-redesign.md, G4): the shipped looks file the Settings Shader dropdown reads
 // (unity/Assets/Hardlight/Resources/Looks/shipped-looks.json, LookProfile.LoadShipped). The same rules as LookProfile.ValidateShipped:
 // it parses, version 1, ids unique, a Loc name per entry (in en.json and es.json), a look and style this build has, no two shipped
-// entries with one look, and the default listed, shipped and equal to the code's DefaultShader and DefaultStyle (kr0's call, GDD-D276).
+// entries with one look, the default listed, shipped and equal to the code's DefaultShader and DefaultStyle (kr0's call, GDD-D276), and no
+// hidden look that a built-in look profile (LookProfile.Profiles.cs: Standard, Bold comic, Noir rain) puts on. Looks and styles are enum names only
+// (no numbers, no comma lists), as LookProfile.ParseName.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -20,6 +22,15 @@ const menuLooks = ((code.match(/MenuLooks = \{([^}]*)\}/) || [])[1] || '').split
 const defShader = (code.match(/DefaultShader = ShaderLook\.(\w+)/) || [])[1];
 const defStyle = (code.match(/DefaultStyle = FlatKitStyle\.(\w+)/) || [])[1];
 if (!looks.length || !styles.length || !menuLooks.length || !defShader || !defStyle) fail('could not read ShaderLook, FlatKitStyle, MenuLooks or the defaults from LookProfile.cs');
+
+// the looks the built-in profiles use (a pick of one must never put on a look Settings does not list)
+const profFile = join(root, 'Runtime/Dressing/LookProfile.Profiles.cs');
+const prof = existsSync(profFile) ? readFileSync(profFile, 'utf8') : '';
+const builtinPairs = [`${defShader}/${defStyle}`];
+for (const nm of ['bold', 'noir']) {
+  const mm = prof.match(new RegExp(`${nm}\\.Look = ShaderLook\\.(\\w+)(?:; ${nm}\\.Style = FlatKitStyle\\.(\\w+))?`));
+  if (!mm) fail(`could not read the ${nm} profile's look from LookProfile.Profiles.cs`); else builtinPairs.push(mm[1] === 'FlatKit' ? `FlatKit/${mm[2]}` : mm[1]);
+}
 
 const lang = (n) => JSON.parse(readFileSync(join(root, 'Resources/Text/lang', n + '.json'), 'utf8'));
 const en = lang('en'), es = lang('es');
@@ -47,6 +58,7 @@ if (d) {
     if (look === 'FlatKit' ? !style : (e.style && !style)) { fail(`${e.id}: style ${e.style} is not one of ${styles.join(' ')}`); continue; }
     const pair = look === 'FlatKit' ? `${look}/${style}` : look;
     if (!e.hidden) { if (pairs.has(pair)) fail(`${e.id}: ships ${pair} a second time`); pairs.add(pair); }
+    else if (builtinPairs.includes(pair)) fail(`${e.id}: is hidden but a built-in look profile puts ${pair} on`);
   }
   const def = (d.looks || []).find((e) => e && e.id === d.defaultLook);
   if (!def) fail(`the default ${d.defaultLook} is not in the list`);
