@@ -1,0 +1,77 @@
+{
+    "version": 1,
+    "note": "The shader looks the Settings Display dropdown ships, in order (LookProfile.Menu; plan design/plans/2026-12-09-sandbox-redesign.md slice 5). name is the Loc key, look and style the ShaderLook and FlatKitStyle names, hidden keeps an entry out of Settings. The Sandbox Look tab's Ship list edits it (Editor only); defaultLook is kr0's call (GDD-D276) and the Sandbox never changes it. Checked by tests/looks/shipped-looks-check.mjs.",
+    "defaultLook": "flatkit-bold",
+    "looks": [
+        {
+            "id": "flat",
+            "name": "set.look0",
+            "look": "Flat",
+            "style": "CleanInk",
+            "hidden": false
+        },
+        {
+            "id": "flatkit-cleanink",
+            "name": "set.look1",
+            "look": "FlatKit",
+            "style": "CleanInk",
+            "hidden": false
+        },
+        {
+            "id": "flatkit-bold",
+            "name": "set.look2",
+            "look": "FlatKit",
+            "style": "Bold",
+            "hidden": false
+        },
+        {
+            "id": "flatkit-twoband",
+            "name": "set.look3",
+            "look": "FlatKit",
+            "style": "TwoBand",
+            "hidden": false
+        },
+        {
+            "id": "flatkit-comic",
+            "name": "set.look4",
+            "look": "FlatKit",
+            "style": "Comic",
+            "hidden": false
+        },
+        {
+            "id": "softcel",
+            "name": "set.look5",
+            "look": "SoftCel",
+            "style": "CleanInk",
+            "hidden": false
+        },
+        {
+            "id": "ink",
+            "name": "set.look6",
+            "look": "Ink",
+            "style": "CleanInk",
+            "hidden": false
+        },
+        {
+            "id": "cel",
+            "name": "set.look7",
+            "look": "Cel",
+            "style": "CleanInk",
+            "hidden": false
+        },
+        {
+            "id": "celall",
+            "name": "set.look8",
+            "look": "CelAll",
+            "style": "CleanInk",
+            "hidden": false
+        },
+        {
+            "id": "plain",
+            "name": "set.look9",
+            "look": "Plain",
+            "style": "CleanInk",
+            "hidden": false
+        }
+    ]
+}

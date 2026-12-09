@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Hardlight.Runtime.Dressing
@@ -196,14 +197,39 @@ namespace Hardlight.Runtime.Dressing
         /// The Settings Display "Shader" row cycles these, in this order (plain English).
         public static readonly ShaderLook[] MenuLooks = { ShaderLook.Flat, ShaderLook.FlatKit, ShaderLook.SoftCel, ShaderLook.Ink, ShaderLook.Cel, ShaderLook.CelAll, ShaderLook.Plain };
         public static readonly string[] MenuNames = { "Flat", "Flat Kit", "Soft cel", "Ink", "Cel", "Cel all", "Plain" };
-        /// The Settings Display "Shader" dropdown (kr0 2026-12-06: "choices like a drop down for multiple looks"): every look, the Flat Kit
-        /// one once per style. Entry i is worded by the Loc key "set.look" + i. FLAT is first; the default is Flat Kit: Bold (DefaultMenuIndex).
-        public static readonly (ShaderLook Look, FlatKitStyle Style)[] Menu =
+        /// The Settings Display "Shader" dropdown as code (kr0 2026-12-06: "choices like a drop down for multiple looks"): every look, the Flat Kit
+        /// one once per style, worded by the Loc key "set.look" + i. Since Sandbox slice 5 the dropdown is the shipped list in
+        /// Resources/Looks/shipped-looks.json (Menu); this table is its fallback (no file, or a bad one) and the test oracle. FLAT is first; the default is Flat Kit: Bold.
+        public static readonly (ShaderLook Look, FlatKitStyle Style)[] CodeMenu =
         {
             (ShaderLook.Flat, FlatKitStyle.CleanInk), (ShaderLook.FlatKit, FlatKitStyle.CleanInk), (ShaderLook.FlatKit, FlatKitStyle.Bold),
             (ShaderLook.FlatKit, FlatKitStyle.TwoBand), (ShaderLook.FlatKit, FlatKitStyle.Comic), (ShaderLook.SoftCel, FlatKitStyle.CleanInk),
             (ShaderLook.Ink, FlatKitStyle.CleanInk), (ShaderLook.Cel, FlatKitStyle.CleanInk), (ShaderLook.CelAll, FlatKitStyle.CleanInk), (ShaderLook.Plain, FlatKitStyle.CleanInk),
         };
+        /// The ids of CodeMenu's entries (the ids shipped-looks.json uses).
+        public static readonly string[] CodeMenuIds = { "flat", "flatkit-cleanink", "flatkit-bold", "flatkit-twoband", "flatkit-comic", "softcel", "ink", "cel", "celall", "plain" };
+        /// The dropdown now: the shipped list's entries that are not hidden, in its order, once LoadShipped (or UseShipped) took it; the code table until then
+        /// or when the file is missing or bad. A property, not a field: nothing reads the data file from a static initialiser (player build, QA 2026-12-09).
+        public static (ShaderLook Look, FlatKitStyle Style)[] Menu => shippedMenu ?? CodeMenu;
+        /// The Loc key that words dropdown entry i (the code table's "set.look" + i, or the shipped entry's name).
+        public static string MenuKey(int i)
+        {
+            if (shippedKeys != null) return i >= 0 && i < shippedKeys.Length ? shippedKeys[i] : "set.look0";
+            return "set.look" + (i < 0 || i >= CodeMenu.Length ? 0 : i);
+        }
+        /// The id of dropdown entry i.
+        public static string MenuId(int i)
+        {
+            var ids = shippedIds ?? CodeMenuIds;
+            return i >= 0 && i < ids.Length ? ids[i] : "";
+        }
+        /// True when the dropdown holds the look (for Flat Kit, with that style; the other looks ignore the style).
+        public static bool InMenu(ShaderLook look, FlatKitStyle style)
+        {
+            var m = Menu;
+            for (int i = 0; i < m.Length; i++) if (m[i].Look == look && (look != ShaderLook.FlatKit || m[i].Style == style)) return true;
+            return false;
+        }
         /// The dropdown entry of the default look (Flat Kit: Bold).
         public static int DefaultMenuIndex { get { for (int i = 0; i < Menu.Length; i++) if (Menu[i].Look == DefaultShader && (DefaultShader != ShaderLook.FlatKit || Menu[i].Style == DefaultStyle)) return i; return 0; } }
         /// The dropdown entry of the look now on (the style counts only for Flat Kit); the default's entry when nothing matches.
@@ -223,7 +249,13 @@ namespace Hardlight.Runtime.Dressing
         /// The saved pick (PlayerPrefs ShaderKey); the default when nothing or something odd is saved.
         public static ShaderLook Saved
         {
-            get => System.Array.IndexOf(MenuLooks, (ShaderLook)UnityEngine.PlayerPrefs.GetInt(ShaderKey, (int)DefaultShader)) >= 0 ? (ShaderLook)UnityEngine.PlayerPrefs.GetInt(ShaderKey, (int)DefaultShader) : DefaultShader;
+            get
+            {
+                var look = (ShaderLook)UnityEngine.PlayerPrefs.GetInt(ShaderKey, (int)DefaultShader);
+                if (System.Array.IndexOf(MenuLooks, look) < 0) return DefaultShader;
+                // a pick the shipped list now hides (Sandbox slice 5) is the default again
+                return InMenu(look, look == ShaderLook.FlatKit ? RawSavedStyle : FlatKitStyle.CleanInk) ? look : DefaultShader;
+            }
             set { UnityEngine.PlayerPrefs.SetInt(ShaderKey, (int)value); UnityEngine.PlayerPrefs.Save(); SetShader(value); }
         }
         /// The look after `look` in the menu order.
@@ -235,9 +267,11 @@ namespace Hardlight.Runtime.Dressing
         public static FlatKitStyle Style = DefaultStyle;
         public static FlatKitStyle SavedStyle
         {
-            get { int v = UnityEngine.PlayerPrefs.GetInt(StyleKey, (int)DefaultStyle); return v < 0 || v >= StyleNames.Length ? DefaultStyle : (FlatKitStyle)v; }
+            get { var v = RawSavedStyle; return InMenu(ShaderLook.FlatKit, v) ? v : DefaultStyle; }   // a Flat Kit style the shipped list hides is the default again
             set { UnityEngine.PlayerPrefs.SetInt(StyleKey, (int)value); UnityEngine.PlayerPrefs.Save(); SetStyle(value); }
         }
+        /// The saved style as stored (only an out-of-range value is the default), before the shipped list has its say.
+        static FlatKitStyle RawSavedStyle { get { int v = UnityEngine.PlayerPrefs.GetInt(StyleKey, (int)DefaultStyle); return v < 0 || v >= StyleNames.Length ? DefaultStyle : (FlatKitStyle)v; } }
         public static void SetStyle(FlatKitStyle s)
         {
             if ((int)s < 0 || (int)s >= StyleNames.Length) s = DefaultStyle;
@@ -587,6 +621,185 @@ namespace Hardlight.Runtime.Dressing
               .Append(" flatshadow ").Append(FlatShadow.ToString("0.##", CultureInfo.InvariantCulture))
               .Append(" flatgrade ").Append(FlatGrade.ToString("0.##", CultureInfo.InvariantCulture));
             return sb.ToString();
+        }
+    }
+
+    /// One entry of the shipped looks (Resources/Looks/shipped-looks.json; Sandbox plan 2026-12-09 slice 5, G4): its id, its Loc key (name), the
+    /// ShaderLook and FlatKitStyle by enum name, and hidden (kept in the file for the Sandbox, left out of Settings). Plain fields for JsonUtility.
+    [Serializable]
+    public sealed class ShippedLook
+    {
+        public string id = "", name = "", look = "", style = "";
+        public bool hidden;
+    }
+
+    /// The shipped looks file: the ordered entries and the default's id. The default is kr0's call (GDD-D276): it must be DefaultShader with
+    /// DefaultStyle and shipped, or the whole file is refused and the code table stays. The Sandbox may add, hide and order; it never moves the default.
+    [Serializable]
+    public sealed class ShippedLooks
+    {
+        public int version = 1;
+        public string note = "";
+        public string defaultLook = "";
+        public ShippedLook[] looks = new ShippedLook[0];
+    }
+
+    // The shipped looks as data (Sandbox slice 5). Load timing (QA 2026-12-09, a player build broke on a cross-file static initialiser): nothing here
+    // has a static initialiser and nothing reads the file before the game runs. Menu is the code table until LoadShipped runs, from
+    // BootShipped (RuntimeInitializeOnLoadMethod, BeforeSceneLoad) and from the screens that show the list (SettingsScreen.Build, the Sandbox Look tab).
+    public static partial class LookProfile
+    {
+        /// The Resources path of the file (Resources.Load name) and its asset path (the Sandbox's Editor-only Save).
+        public const string ShippedResource = "Looks/shipped-looks", ShippedAssetPath = "Assets/Hardlight/Resources/Looks/shipped-looks.json";
+        static (ShaderLook Look, FlatKitStyle Style)[] shippedMenu;
+        static string[] shippedKeys, shippedIds;
+        static ShippedLooks shippedData;
+        static bool shippedTried;
+        /// Why the file was not used (empty when it was, or before LoadShipped).
+        public static string ShippedProblem { get; private set; }
+        /// True when Menu comes from the data file, false when it is the code table.
+        public static bool ShippedFromFile => shippedMenu != null;
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void BootShipped()
+        {
+            LoadShipped();
+            if (!InMenu(Shader, Style)) { SetStyle(DefaultStyle); SetShader(DefaultShader); }   // a look the list hides (HlLook may have read the pick first) is the default again
+        }
+
+        /// Reads Resources/Looks/shipped-looks.json once; Menu follows it. A missing or bad file logs a warning and keeps the code table. Runtime only:
+        /// never call it from a static initialiser, a static constructor or a MonoBehaviour field initialiser or constructor.
+        public static bool LoadShipped()
+        {
+            if (shippedTried) return shippedMenu != null;
+            shippedTried = true;
+            string json = null;
+            try { var ta = UnityEngine.Resources.Load<UnityEngine.TextAsset>(ShippedResource); if (ta != null) json = ta.text; }
+            catch (Exception e) { ShippedProblem = e.Message; }
+            if (json == null)
+            {
+                UseCodeMenu(ShippedProblem ?? "no " + ShippedResource + ".json in Resources");
+                UnityEngine.Debug.LogWarning("[Hardlight] Shipped looks: " + ShippedProblem + "; Settings shows the code table");
+                return false;
+            }
+            if (UseShippedJson(json)) return true;
+            UnityEngine.Debug.LogWarning("[Hardlight] Shipped looks: " + ShippedProblem + "; Settings shows the code table");
+            return false;
+        }
+
+        /// Uses this text as the shipped list (the Sandbox after a Save, the tests). Bad text: the code table, ShippedProblem says why. Raises Changed once.
+        public static bool UseShippedJson(string json)
+        {
+            shippedTried = true;
+            if (!TryParseShipped(json, out var d, out var why)) { UseCodeMenu(why); Changed?.Invoke(); return false; }
+            return UseShipped(d);
+        }
+
+        /// Uses a parsed list (the Sandbox's Apply). A list that fails ValidateShipped leaves the code table. Raises Changed once.
+        public static bool UseShipped(ShippedLooks d)
+        {
+            shippedTried = true;
+            if (!ValidateShipped(d, out var why)) { UseCodeMenu(why); Changed?.Invoke(); return false; }
+            var menu = new List<(ShaderLook, FlatKitStyle)>(); var keys = new List<string>(); var ids = new List<string>();
+            foreach (var e in d.looks)
+            {
+                if (e.hidden) continue;
+                EntryPair(e, out var look, out var style);
+                menu.Add((look, style)); keys.Add(e.name); ids.Add(e.id);
+            }
+            shippedMenu = menu.ToArray(); shippedKeys = keys.ToArray(); shippedIds = ids.ToArray();
+            shippedData = CloneShipped(d); ShippedProblem = "";
+            Changed?.Invoke();
+            return true;
+        }
+
+        static void UseCodeMenu(string why) { shippedMenu = null; shippedKeys = shippedIds = null; shippedData = null; ShippedProblem = why ?? ""; }
+
+        /// Back to before LoadShipped (tests): the code table, and the next LoadShipped reads the file again.
+        public static void ResetShipped() { UseCodeMenu(null); shippedTried = false; ShippedProblem = null; }
+
+        /// The whole list with its hidden entries, as a copy to edit (the Sandbox Ship list): the file's, or the code table's when there is none.
+        public static ShippedLooks ShippedCopy() => shippedData != null ? CloneShipped(shippedData) : CodeShipped();
+
+        /// The code table as a shipped list (today's file says exactly this).
+        public static ShippedLooks CodeShipped()
+        {
+            var d = new ShippedLooks { looks = new ShippedLook[CodeMenu.Length] };
+            for (int i = 0; i < CodeMenu.Length; i++)
+            {
+                d.looks[i] = new ShippedLook { id = CodeMenuIds[i], name = "set.look" + i, look = CodeMenu[i].Look.ToString(), style = CodeMenu[i].Style.ToString() };
+                if (CodeMenu[i].Look == DefaultShader && (DefaultShader != ShaderLook.FlatKit || CodeMenu[i].Style == DefaultStyle)) d.defaultLook = CodeMenuIds[i];
+            }
+            return d;
+        }
+
+        /// The Sandbox Ship list's order buttons: moves entry i one place up (dir -1) or down (+1). False at an end or for a bad index.
+        public static bool MoveShipped(ShippedLooks d, int i, int dir)
+        {
+            if (d?.looks == null || i < 0 || i >= d.looks.Length) return false;
+            int j = i + (dir < 0 ? -1 : 1);
+            if (j < 0 || j >= d.looks.Length) return false;
+            (d.looks[i], d.looks[j]) = (d.looks[j], d.looks[i]);
+            return true;
+        }
+
+        /// The Sandbox Ship checkbox: hides or ships entry i. The default can never be hidden (false): it is kr0's call (GDD-D276).
+        public static bool SetShippedHidden(ShippedLooks d, int i, bool hidden)
+        {
+            if (d?.looks == null || i < 0 || i >= d.looks.Length || d.looks[i] == null) return false;
+            if (hidden && d.looks[i].id == d.defaultLook) return false;
+            d.looks[i].hidden = hidden;
+            return true;
+        }
+
+        public static string ShippedToJson(ShippedLooks d, bool pretty = true) => UnityEngine.JsonUtility.ToJson(d ?? new ShippedLooks(), pretty);
+        static ShippedLooks CloneShipped(ShippedLooks d) => UnityEngine.JsonUtility.FromJson<ShippedLooks>(UnityEngine.JsonUtility.ToJson(d));
+
+        /// Reads the file's text; false (and why) for empty or broken text or a list ValidateShipped refuses.
+        public static bool TryParseShipped(string json, out ShippedLooks d, out string why)
+        {
+            d = null; why = "";
+            if (string.IsNullOrWhiteSpace(json)) { why = "empty file"; return false; }
+            try { d = UnityEngine.JsonUtility.FromJson<ShippedLooks>(json); }
+            catch (Exception e) { d = null; why = "not JSON: " + e.Message; return false; }
+            if (!ValidateShipped(d, out why)) { d = null; return false; }
+            return true;
+        }
+
+        /// The entry's look and style (the style counts only for Flat Kit; the other looks read CleanInk). False when a name is not a menu look or style.
+        public static bool EntryPair(ShippedLook e, out ShaderLook look, out FlatKitStyle style)
+        {
+            look = DefaultShader; style = FlatKitStyle.CleanInk;
+            if (e == null || !Enum.TryParse(e.look ?? "", true, out look) || !Enum.IsDefined(typeof(ShaderLook), look) || Array.IndexOf(MenuLooks, look) < 0) { look = DefaultShader; return false; }
+            if (look != ShaderLook.FlatKit) return string.IsNullOrEmpty(e.style) || (Enum.TryParse(e.style, true, out FlatKitStyle any) && Enum.IsDefined(typeof(FlatKitStyle), any));
+            if (!Enum.TryParse(e.style ?? "", true, out style) || !Enum.IsDefined(typeof(FlatKitStyle), style)) { style = FlatKitStyle.CleanInk; return false; }
+            return true;
+        }
+
+        /// The rules the file must keep (also tests/looks/shipped-looks-check.mjs): version 1, at least one entry, unique ids, a Loc key, a menu look and
+        /// style each, no two shipped entries with the same look, and the default listed, shipped and equal to DefaultShader and DefaultStyle (GDD-D276).
+        public static bool ValidateShipped(ShippedLooks d, out string why)
+        {
+            why = "";
+            if (d == null) { why = "no list"; return false; }
+            if (d.version != 1) { why = "version " + d.version + " (this build reads 1)"; return false; }
+            if (d.looks == null || d.looks.Length == 0) { why = "no looks"; return false; }
+            var seen = new HashSet<string>(); var pairs = new HashSet<(ShaderLook, FlatKitStyle)>();
+            ShippedLook def = null;
+            foreach (var e in d.looks)
+            {
+                if (e == null || string.IsNullOrEmpty(e.id)) { why = "an entry without an id"; return false; }
+                if (!seen.Add(e.id)) { why = "id " + e.id + " twice"; return false; }
+                if (string.IsNullOrEmpty(e.name)) { why = e.id + " has no Loc name"; return false; }
+                if (!EntryPair(e, out var look, out var style)) { why = e.id + ": look " + e.look + " style " + e.style + " is not a menu look"; return false; }
+                if (!e.hidden && !pairs.Add((look, style))) { why = e.id + " ships a look another entry already ships"; return false; }
+                if (e.id == d.defaultLook) def = e;
+            }
+            if (def == null) { why = "the default " + d.defaultLook + " is not in the list"; return false; }
+            if (def.hidden) { why = "the default " + def.id + " is hidden"; return false; }
+            EntryPair(def, out var dl, out var ds);
+            if (dl != DefaultShader || (dl == ShaderLook.FlatKit && ds != DefaultStyle)) { why = "the default " + def.id + " is not the game's default look (kr0's call, GDD-D276)"; return false; }
+            return true;
         }
     }
 }

@@ -493,7 +493,7 @@ namespace Hardlight.Runtime
         public void CycleLook()
         {
             int i = Dressing.LookProfile.CycleMenu();
-            if (run != null && run.Hud != null) run.Hud.Notice(Loc.T("set.lookToast", Loc.T("set.look" + i)));
+            if (run != null && run.Hud != null) run.Hud.Notice(Loc.T("set.lookToast", Loc.T(Dressing.LookProfile.MenuKey(i))));
         }
 
         public void GarageBack() { if (Phase != Phase.Garage) return; if (InCoop) ReturnToLobby(); else ShowTitle(); }   // the same co-op check as DROP IN

@@ -14,6 +14,8 @@ namespace Metr0niks.Sandbox
     // path the `look` console and Settings use, so it applies to the running raid at once. A pick or a slider here NEVER writes the player's Settings
     // PlayerPrefs (hl.shaderLook6, hl.flatKitStyle2): only the labelled "Save into game slot" buttons do. Scratch profiles are JSON files under
     // Application.persistentDataPath/sandbox/looks/; "Export" copies one to tuning-runs/looks/ (Editor only). View only; no rule, no new shader code.
+    // Slice 5: the Ship list picks which looks the game's Settings dropdown ships and their order (Resources/Looks/shipped-looks.json; Save is Editor
+    // only); "Propose" asks kr0 on the Review Desk (review/questions.json) to make a look the default, and never changes the default itself (GDD-D276).
     public sealed class SandboxLook
     {
         public const string NameField = "sb.lookname";
@@ -54,11 +56,87 @@ namespace Metr0niks.Sandbox
             LookProfile.SetShader(m.Look);
         }
 
-        /// The Settings words for entry i (the same Loc keys the Settings dropdown uses), the code name if the table has none.
-        public static string MenuName(int i)
+        /// The Settings words for entry i (the same Loc keys the Settings dropdown uses), the entry's id if the table has none.
+        public static string MenuName(int i) => LocName(LookProfile.MenuKey(i), LookProfile.MenuId(i));
+
+        static string LocName(string key, string fallback)
         {
-            string k = "set.look" + i, t = Loc.T(k);
-            return string.IsNullOrEmpty(t) || t == k ? LookProfile.MenuNames[Mathf.Clamp(i, 0, LookProfile.MenuNames.Length - 1)] : t;
+            string t = Loc.T(key);
+            return string.IsNullOrEmpty(t) || t == key ? fallback : t;
+        }
+
+        // ---- the Ship list (slice 5): which looks Settings ships, in what order. The default is kr0's call (GDD-D276): never moved from here.
+
+        /// The shipped looks file in this project (Editor only: the Save button writes it).
+        public static string ShippedFilePath => Path.Combine(Application.dataPath, "Hardlight", "Resources", "Looks", "shipped-looks.json");
+        /// The Review Desk's questions file in the repo (Editor only: "Propose as default" appends to it).
+        public static string QuestionsPath => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "review", "questions.json"));
+
+        static string Js(string s)
+        {
+            var sb = new System.Text.StringBuilder("\"");
+            foreach (char c in s ?? "")
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': break;
+                    case '\t': sb.Append("\\t"); break;
+                    default: if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4")); else sb.Append(c); break;
+                }
+            return sb.Append('"').ToString();
+        }
+
+        static string Slug(string s)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in (s ?? "").ToLowerInvariant()) sb.Append((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : '-');
+            return sb.ToString().Trim('-');
+        }
+
+        /// review/questions.json's text with a new open question asking kr0 to make entry i the default look (plan question 8: a new default stays kr0's
+        /// call on the Review Desk). Null when entry i is already the default, is hidden, or the same question (id q-default-look-<id>-<date>) is there.
+        /// Only appends: never touches the default, the shipped file or another item.
+        public static string ProposeDefaultQuestion(string questionsJson, ShippedLooks d, int i, string date, out string id)
+        {
+            id = "";
+            if (string.IsNullOrEmpty(questionsJson) || d?.looks == null || i < 0 || i >= d.looks.Length) return null;
+            var e = d.looks[i];
+            if (e == null || e.hidden || e.id == d.defaultLook) return null;
+            id = "q-default-look-" + Slug(e.id) + "-" + Slug(date);
+            if (questionsJson.Contains("\"" + id + "\"")) return null;
+            ShippedLook cur = null;
+            foreach (var x in d.looks) if (x != null && x.id == d.defaultLook) cur = x;
+            string name = LocName(e.name, e.id), curName = cur != null ? LocName(cur.name, cur.id) : d.defaultLook;
+            const string I = "      ";
+            var q = new System.Text.StringBuilder();
+            q.Append("    {\n");
+            q.Append(I).Append("\"id\": ").Append(Js(id)).Append(",\n");
+            q.Append(I).Append("\"kind\": \"question\",\n");
+            q.Append(I).Append("\"title\": ").Append(Js("Default look: " + name + " instead of " + curName + "?")).Append(",\n");
+            q.Append(I).Append("\"ask\": ").Append(Js("Proposed from the Sandbox Look tab's Ship list (plan 2026-12-09-sandbox-redesign, question 8). Make " + name + " (" + e.id + ": look " + e.look + ", style " + e.style + ") the look every player starts on, in place of " + curName + " (GDD-D276)? A yes needs a GDD decision row and a code change (LookProfile.DefaultShader and DefaultStyle, a new shader key so saved picks reset, and the file's defaultLook); the Sandbox never changes the default itself.")).Append(",\n");
+            q.Append(I).Append("\"options\": [\n");
+            q.Append(I).Append("  ").Append(Js("Yes, make " + name + " the default")).Append(",\n");
+            q.Append(I).Append("  ").Append(Js("No, keep " + curName)).Append(",\n");
+            q.Append(I).Append("  ").Append(Js("Answer in note")).Append("\n");
+            q.Append(I).Append("],\n");
+            q.Append(I).Append("\"links\": [\n");
+            q.Append(I).Append("  \"unity/Assets/Hardlight/Resources/Looks/shipped-looks.json\",\n");
+            q.Append(I).Append("  \"design/plans/2026-12-09-sandbox-redesign.md\"\n");
+            q.Append(I).Append("],\n");
+            q.Append(I).Append("\"from\": \"sandbox\",\n");
+            q.Append(I).Append("\"added\": ").Append(Js(date)).Append(",\n");
+            q.Append(I).Append("\"status\": \"open\"\n");
+            q.Append("    }");
+            int items = questionsJson.IndexOf("\"items\"", StringComparison.Ordinal);
+            int close = questionsJson.LastIndexOf(']');
+            if (items < 0 || close < items) return null;
+            int open = questionsJson.IndexOf('[', items);
+            int last = questionsJson.LastIndexOf('}', close);
+            if (open < 0 || open > close) return null;
+            if (last > open) return questionsJson.Substring(0, last + 1) + ",\n" + q + questionsJson.Substring(last + 1);
+            return questionsJson.Substring(0, open + 1) + "\n" + q + "\n  " + questionsJson.Substring(close);
         }
 
         public static string ProfileDir => Path.Combine(Application.persistentDataPath, "sandbox", "looks");
@@ -113,10 +191,12 @@ namespace Metr0niks.Sandbox
         string[] saved = new string[0];
         string pendingDelete = "";
         LookSnapshot slotA, slotB; bool showingB;
-        bool tunablesShut, switchesShut = true, profilesShut;
+        bool tunablesShut, switchesShut = true, profilesShut, shipShut = true;
+        ShippedLooks ship;   // the Ship list being edited (a copy; LookProfile.UseShipped applies it)
+        bool shipDirty;
         static readonly Color Orange = new Color(1f, 0.62f, 0.2f);
 
-        public SandboxLook(Action<string> status) { say = status ?? (_ => { }); Refresh(); }
+        public SandboxLook(Action<string> status) { say = status ?? (_ => { }); LookProfile.LoadShipped(); Refresh(); }   // built in SandboxApp.Start: never from a field initialiser
 
         void Refresh() { try { saved = Names(ProfileDir); } catch (Exception) { saved = new string[0]; } }
 
@@ -168,6 +248,74 @@ namespace Metr0niks.Sandbox
 
             if (LabUi.Btn((profilesShut ? "+ " : "- ") + "LOOK PROFILES", LabUi.Heading)) profilesShut = !profilesShut;
             if (!profilesShut) DrawProfiles();
+
+            if (LabUi.Btn((shipShut ? "+ " : "- ") + "SHIP LIST  (which looks Settings ships)", LabUi.Heading)) shipShut = !shipShut;
+            if (!shipShut) DrawShip();
+        }
+
+        void DrawShip()
+        {
+            if (ship == null) { LookProfile.LoadShipped(); ship = LookProfile.ShippedCopy(); shipDirty = false; }
+            GUILayout.Label("Tick Ship to keep a look in the game's Settings list, Up and Down to order it. Apply tries the list in this run (Settings and Y follow it); Save writes " + LookProfile.ShippedAssetPath + " (Editor only). The default look is kr0's call (GDD-D276): it cannot be hidden here; Propose asks kr0 on the Review Desk.", LabUi.Small, LabUi.Fit);
+            GUILayout.Label("Source: " + (LookProfile.ShippedFromFile ? "shipped-looks.json" : "the code table (" + (string.IsNullOrEmpty(LookProfile.ShippedProblem) ? "file not read" : LookProfile.ShippedProblem) + ")") + (shipDirty ? "  ·  unsaved changes" : ""), LabUi.Small, LabUi.Fit);
+            for (int i = 0; i < ship.looks.Length; i++)
+            {
+                var e = ship.looks[i]; if (e == null) continue;
+                bool isDefault = e.id == ship.defaultLook;
+                GUILayout.BeginHorizontal();
+                GUI.enabled = !isDefault;
+                bool on = !e.hidden, nv = LabUi.Check(on, LocName(e.name, e.id) + (isDefault ? "  (default)" : ""));
+                if (nv != on && LookProfile.SetShippedHidden(ship, i, !nv)) shipDirty = true;
+                GUI.enabled = i > 0;
+                if (LabUi.Btn("Up", LabUi.Mini, GUILayout.Width(40)) && LookProfile.MoveShipped(ship, i, -1)) shipDirty = true;
+                GUI.enabled = i < ship.looks.Length - 1;
+                if (LabUi.Btn("Dn", LabUi.Mini, GUILayout.Width(40)) && LookProfile.MoveShipped(ship, i, 1)) shipDirty = true;
+                GUI.enabled = Application.isEditor && !isDefault && !e.hidden;
+                if (LabUi.Btn("Propose", LabUi.Mini, GUILayout.Width(70))) Propose(i);
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+            }
+            bool valid = LookProfile.ValidateShipped(ship, out var why);
+            if (!valid) GUILayout.Label("Not valid: " + why, LabUi.Small, LabUi.Fit);
+            GUILayout.BeginHorizontal();
+            GUI.enabled = valid;
+            if (LabUi.Btn("Apply (this run)")) { LookProfile.UseShipped(ship); say("Ship list applied to this run (Settings untouched on disk)"); }
+#if UNITY_EDITOR
+            if (LabUi.Btn(shipDirty ? "Save shipped-looks.json *" : "Save shipped-looks.json")) SaveShip();
+#endif
+            GUI.enabled = true;
+            if (LabUi.Btn("Revert")) { ship = null; say("Ship list: back to the loaded list"); }
+            GUILayout.EndHorizontal();
+            if (!Application.isEditor) GUILayout.Label("Save and Propose need the Editor (they write the repo).", LabUi.Small, LabUi.Fit);
+        }
+
+#if UNITY_EDITOR
+        void SaveShip()
+        {
+            if (!LookProfile.ValidateShipped(ship, out var why)) { say("Not saved: " + why); return; }
+            try
+            {
+                File.WriteAllText(ShippedFilePath, LookProfile.ShippedToJson(ship) + "\n");
+                UnityEditor.AssetDatabase.ImportAsset(LookProfile.ShippedAssetPath);
+                LookProfile.UseShipped(ship); shipDirty = false;
+                say("Saved " + LookProfile.ShippedAssetPath + " (check it in on purpose; npm test checks it)");
+            }
+            catch (Exception e) { say("Not saved: " + e.Message); }
+        }
+#endif
+
+        void Propose(int i)
+        {
+            try
+            {
+                string path = QuestionsPath;
+                if (!File.Exists(path)) { say("No review/questions.json here (Editor in the repo only)"); return; }
+                string text = ProposeDefaultQuestion(File.ReadAllText(path), ship, i, DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), out var id);
+                if (text == null) { say(string.IsNullOrEmpty(id) ? "Nothing to propose" : "Already asked today: " + id); return; }
+                File.WriteAllText(path, text);
+                say("Asked kr0 on the Review Desk: " + id + " (the default is unchanged; run npm test, then push)");
+            }
+            catch (Exception e) { say("Not proposed: " + e.Message); }
         }
 
         void DrawNight()
