@@ -420,10 +420,10 @@ namespace Metr0niks.Sandbox.Tests
             var ds = ch.First(c => c.Key == "DashSpeed"); Assert.That(ds.Symbol, Is.EqualTo("HlTune.DashSpeed")); Assert.That(ds.File, Is.EqualTo(SandboxApply.HlTuneFile)); Assert.That(ds.Old, Is.EqualTo(Hardlight.Sim.HlTune.DashSpeed));
             Assert.That(ch.First(c => c.Key == "PileMultGood").IsManual, Is.True);
             Assert.That(ch.First(c => c.Key == "Wave2.Drones").IsManual, Is.True);
-            var json = SandboxApply.RequestJson(s, "my profile", "b1", 151, new System.DateTime(2026, 12, 9, 10, 30, 0));
+            var json = SandboxApply.RequestJson(s, "my profile", "b1", Hardlight.Netplay.HlBuild.Protocol, new System.DateTime(2026, 12, 9, 10, 30, 0));
             foreach (var c in ch) Assert.That(json, Does.Contain("\"key\":\"" + c.Key + "\""));
             Assert.That(json, Does.Contain("\"symbol\":\"HlTune.DashSpeed\"").And.Contain("\"file\":\"" + SandboxApply.HlTuneFile + "\"").And.Contain("\"symbol\":\"manual\""));
-            Assert.That(json, Does.Contain("\"name\":\"my-profile\"").And.Contain("\"protocol\":151").And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
+            Assert.That(json, Does.Contain("\"name\":\"my-profile\"").And.Contain("\"protocol\":" + Hardlight.Netplay.HlBuild.Protocol).And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
         }
 
         [Test]

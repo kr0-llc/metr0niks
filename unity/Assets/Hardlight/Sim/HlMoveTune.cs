@@ -53,6 +53,12 @@ namespace Hardlight.Sim
         public float VentCd = HlTune.VentCd, VentSlow = HlTune.VentSlow, VentTime = HlTune.VentTime, VentDmg = HlTune.VentDmg;
         public float NaniteDelay = HlTune.NaniteDelay, NaniteRate = HlTune.NaniteRate;
 
+        // Sandbox seam 8c (kr0 2026-12-09, protocol 154): the raid's part stat overrides (Power, Armor, Speed, Weight, Heat, Turn, Torso, DashMul,
+        // DashHeat per part; never Cost or Rarity, EX-3). Sparse and empty by default; not a float, so not in WireFields: the Setup writes it as its own
+        // block after the floats. Read where a mech's stats derive (the drop, DevSetLoadout, so every Live push). IsDefault, SameAs and Hash take it, so
+        // a parts-tuned raid is a dev raid wherever a tuned one is (HlGame.DevRules, NetHost.DevSetup, GuestDevRoom), and an empty one hashes like none.
+        public PartsTune Parts = new PartsTune();
+
         // Derived from MechScale. At the default scale each returns the HlTune constant itself, so a default raid keeps its exact floats (and hashes).
         bool DefaultScale => MechScale == HlTune.MechScale;
         float D(float derived, float constant) => DefaultScale ? constant : derived;
@@ -79,7 +85,7 @@ namespace Hardlight.Sim
         public float PileMult(Grade g) => g == Grade.Perfect ? PileMultPerfect : g == Grade.Good ? PileMultGood : PileMultMiss;
         public float PileKnock(Grade g) => g == Grade.Perfect ? PileKnockPerfect : g == Grade.Good ? PileKnockGood : PileKnockMiss;
 
-        public HlMoveTune With(Action<HlMoveTune> edit) { var c = (HlMoveTune)MemberwiseClone(); edit(c); return c; }
+        public HlMoveTune With(Action<HlMoveTune> edit) { var c = (HlMoveTune)MemberwiseClone(); c.Parts = Parts != null ? Parts.Clone() : new PartsTune(); edit(c); return c; }
 
         // Hashed by Raid.StateHash only when the tune is not the default, so default raids keep their old hashes.
         // MechSpeed is hashed by the raid already (Raid.MechSpeed), so it is left out here.
@@ -101,6 +107,7 @@ namespace Hardlight.Sim
             h.F(WinchDmg); h.F(WinchStandoff); h.F(WinchLatch); h.F(WinchPulseDist); h.F(WinchPulseSpeed); h.F(WinchSnap); h.F(WinchStunLock); h.F(WinchStruct); h.F(WinchStructPerfect);
             h.F(MortarCd); h.F(MortarCentre); h.F(MortarEdge); h.F(MortarFlight); h.F(MortarGap); h.F(MortarHeat); h.F(MortarStruct);
             h.F(VentCd); h.F(VentSlow); h.F(VentTime); h.F(VentDmg); h.F(NaniteDelay); h.F(NaniteRate);
+            if (Parts != null && !Parts.IsDefault) { h.U(0x8C9A27UL); Parts.Hash(ref h); }   // Sandbox 8c: only when a part is tuned, so every older tune hashes as before
         }
 
         // The wire form (InputLog flag 1, the net Setup message): every public float field, by name order, so both sides agree whatever the
@@ -118,6 +125,22 @@ namespace Hardlight.Sim
             var t = new HlMoveTune(); for (int i = 0; i < v.Length; i++) WireFields[i].SetValue(t, v[i]); return t;
         }
 
+        /// Sandbox 8c: the parts block of the Setup wire (after the floats): (part index, field byte, value) per entry, refused (null) on a count over
+        /// PartsTune.MaxEntries, an index or field out of range, a repeat, or a value that fails CheckValue. Engine-free so the sim tier tests it.
+        public static PartsTune PartsFromWire(int[] part, byte[] field, float[] value)
+        {
+            if (part == null || field == null || value == null || part.Length != field.Length || part.Length != value.Length || part.Length > PartsTune.MaxEntries) return null;
+            var t = new PartsTune(); var seen = new System.Collections.Generic.HashSet<int>();
+            for (int i = 0; i < part.Length; i++)
+            {
+                if (part[i] < 0 || part[i] >= Metr0niks.Core.Parts.All.Length || field[i] >= PartsTune.FieldCount || !seen.Add(part[i] * 16 + field[i])) return null;
+                var id = Metr0niks.Core.Parts.All[part[i]].Id; var f = (PartField)field[i];
+                if (PartsTune.CheckValue(PartsTune.Key(id, f), value[i]) != null) return null;
+                t.Set(id, f, value[i]);
+            }
+            return t;
+        }
+
         // Every wire field equal, bit for bit (EX-1: the guest's own dev-room check compares fields, not only IsDefault's hash). Reflection: call it
         // once per raid, never per tick.
         public bool SameAs(HlMoveTune o)
@@ -125,11 +148,13 @@ namespace Hardlight.Sim
             if (o == null) return false;
             for (int i = 0; i < WireFields.Length; i++)
                 if (BitConverter.SingleToInt32Bits((float)WireFields[i].GetValue(this)) != BitConverter.SingleToInt32Bits((float)WireFields[i].GetValue(o))) return false;
-            return true;
+            return (Parts ?? new PartsTune()).SameAs(o.Parts);   // Sandbox 8c: the part overrides too
         }
         // Set one field by name (the dev console's `tune`); false if there is no such float field.
+        // Sandbox 8c: a `part.<id>.<Field>` name sets a part override (false for an unknown part or field).
         public bool TrySet(string name, float value)
         {
+            if (PartsTune.IsKey(name)) { if (!PartsTune.TryParseKey(name, out var id, out var pf)) return false; if (Parts == null) Parts = new PartsTune(); return Parts.Set(id, pf, value); }
             foreach (var f in WireFields) if (string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase)) { f.SetValue(this, value); return true; }
             return false;
         }
@@ -138,7 +163,7 @@ namespace Hardlight.Sim
         // Setup and InputLog must carry it. Hash covers the rest, so this stays cheap (it runs in every StateHash).
         public bool IsDefault
         {
-            get { var a = StateHasher.Start(); Hash(ref a); var b = StateHasher.Start(); Default.Hash(ref b); return a.Value == b.Value && MechSpeed == Default.MechSpeed; }
+            get { var a = StateHasher.Start(); Hash(ref a); var b = StateHasher.Start(); Default.Hash(ref b); return a.Value == b.Value && MechSpeed == Default.MechSpeed && (Parts == null || Parts.IsDefault); }
         }
 
         // FNV-1a over the sorted field names: both ends of a Setup message must agree on the field set, not just its size.
@@ -152,6 +177,7 @@ namespace Hardlight.Sim
         // case must be finite and not negative (EX-5).
         public static string CheckValue(string name, float v)
         {
+            if (PartsTune.IsKey(name)) return PartsTune.CheckValue(name, v);   // Sandbox 8c: the parts' one range table
             if (float.IsNaN(v) || float.IsInfinity(v)) return "not a finite number";
             if (PowerRange(name, out var r) || WeaponRange(name, out r))
                 return v < r.Min || v > r.Max ? name + " must be " + Num(r.Min) + " to " + Num(r.Max) : null;

@@ -84,6 +84,19 @@ namespace Hardlight.Tests
             Assert.IsFalse(NetHost.GuestDevRoom(null));
         }
 
+        [Test]
+        public void APartsTunedSetup_IsADevRoom_OnTheHostAndOnTheGuest_EvenWithTheBitOff()
+        {
+            // Sandbox 8c (exploit-hunter EX-3): a part override rides the Setup's tune, so DevSetup and the guest's own check see it
+            var tuned = new RaidSetup { Seed = 7, DistrictSeed = HlTune.Seed, Level = 1, Players = 2, Loadouts = new[] { Loadout.Starter(), Loadout.Starter() },
+                Move = HlMoveTune.Default.With(m => { m.TrySet("part.mk1.Power", 90f); m.TrySet("part.jets.Armor", 150f); }), DevRoom = false };
+            Assert.IsTrue(NetHost.DevSetup(tuned), "the host marks its own room");
+            var back = new R(new W(MsgKind.Start).Setup(tuned).Done()).Setup();
+            Assert.IsFalse(back.DevRoom, "the bit the host sent");
+            Assert.IsTrue(NetHost.GuestDevRoom(back), "the guest re-derives it from the parts it received");
+            Assert.IsFalse(NetHost.DevSetup(new RaidSetup { Move = HlMoveTune.Default.With(_ => { }) }), "an empty parts tune is no dev room");
+        }
+
         // ---- GDD-D234 (protocol 117, kr0 2026-12-01 "whole op timer"): the host's op time banked so far rides the Setup, so the guest's
         // Alert Level panel shows the same op timer. A view input: no rule reads it, no hash takes it.
 

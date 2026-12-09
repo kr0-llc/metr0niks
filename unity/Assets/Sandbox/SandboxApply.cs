@@ -37,6 +37,7 @@ namespace Metr0niks.Sandbox
             if (k.IsFlag) return ("", Manual, "a Features flag, edit RulesProfile.Features");
             if (key.StartsWith("Wave", StringComparison.Ordinal) && key.IndexOf('.') > 0) return ("", Manual, "a cell of RulesProfile.Waves");
             if (key == "MechScale") return ("", Manual, "HlTune.MechScale also sizes MechRadius, MechHeight, ChestY, EyeHeight, OrbHitR, PileReach and Len; the Sandbox moved only what HlMoveTune derives, edit by hand and re-tune");
+            if (PartsTune.IsKey(key)) return ("", Manual, "a part stat (Sandbox 8c): edit that part's entry in unity/Assets/Core/Campaign/Parts.cs (Parts.All)");
             if (key.StartsWith("PileMult", StringComparison.Ordinal) || key.StartsWith("PileKnock", StringComparison.Ordinal)) return ("", Manual, "HlTune.PileMult and PileKnock are methods per grade");
             if (typeof(HlMoveTune).GetField(key, BindingFlags.Public | BindingFlags.Instance) != null) return (HlTuneFile, "HlTune." + key, "");
             if (typeof(RulesProfile).GetField(key, BindingFlags.Public | BindingFlags.Instance) != null) return (RulesFile, "RulesProfile." + key, "");

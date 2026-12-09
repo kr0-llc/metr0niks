@@ -56,6 +56,8 @@ namespace Metr0niks.Core
         public float WearOf(string id) => id != null && !Parts.IsStarter(id) && Wear.TryGetValue(id, out var w) ? Math.Max(0, Math.Min(1, w)) : 0;
         public int MkOf(string id) => id != null && Mk.TryGetValue(id, out var m) ? Math.Max(1, Math.Min(3, m)) : 1;
         public MechStats Derive(RulesProfile rules) => MechStats.Of(this, rules);
+        /// Sandbox seam 8c: the stats under a raid's part overrides (null or empty: the parts' own numbers, as Derive(rules)).
+        public MechStats Derive(RulesProfile rules, PartsTune parts) => MechStats.Of(this, rules, parts);
 
         public ulong Hash()
         {
@@ -93,8 +95,14 @@ namespace Metr0niks.Core
 
         public const float StatMax = 200f, WeightDrag = 0.004f, Cool = 0.015f;
 
-        public static MechStats Of(Loadout l, RulesProfile rules)
+        public static MechStats Of(Loadout l, RulesProfile rules) => Of(l, rules, null);
+
+        /// Sandbox seam 8c: `parts` overrides part numbers for one raid (null or empty: Parts.All's, the exact old arithmetic). A tuned raid clamps the
+        /// five bar totals to PartsTune.TunedBarMin..Max (StatMax) and the products to TunedProductMin..Max (the dash from TunedDashMin; DashHeat may reach 0), so no mix of in-range
+        /// overrides gives a negative speed, power, armour or weight drag, or a mech that cannot turn. Wear applies to a tuned value as to the part's own.
+        public static MechStats Of(Loadout l, RulesProfile rules, PartsTune parts)
         {
+            bool tuned = parts != null && !parts.IsDefault;
             var s = new MechStats { Power = 100, Armor = 100, Speed = 100, Weight = 60, Heat = 100, Gun = GunKind.Minigun, Heavy = HeavyKind.Pile };
             float turn = 1, torso = 1, dash = 1, dashHeat = 1;
             for (int i = 0; i < l.Fitted.Length; i++)
@@ -102,14 +110,31 @@ namespace Metr0niks.Core
                 var p = Parts.Get(l.Fitted[i]);
                 if (p == null) continue;
                 float w = l.WearOf(p.Id);
-                s.Power += Worn(p.Power, 1, w); s.Armor += Worn(p.Armor, 1, w); s.Speed += Worn(p.Speed, 1, w);
-                s.Weight += Worn(p.Weight, -1, w); s.Heat += Worn(p.Heat, -1, w);
+                if (tuned)
+                {
+                    s.Power += Worn(parts.Of(p, PartField.Power), 1, w); s.Armor += Worn(parts.Of(p, PartField.Armor), 1, w); s.Speed += Worn(parts.Of(p, PartField.Speed), 1, w);
+                    s.Weight += Worn(parts.Of(p, PartField.Weight), -1, w); s.Heat += Worn(parts.Of(p, PartField.Heat), -1, w);
+                    turn *= parts.Of(p, PartField.Turn); torso *= parts.Of(p, PartField.Torso); dash *= parts.Of(p, PartField.DashMul); dashHeat *= parts.Of(p, PartField.DashHeat);
+                }
+                else
+                {
+                    s.Power += Worn(p.Power, 1, w); s.Armor += Worn(p.Armor, 1, w); s.Speed += Worn(p.Speed, 1, w);
+                    s.Weight += Worn(p.Weight, -1, w); s.Heat += Worn(p.Heat, -1, w);
+                    turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
+                }
                 if (p.Gun.HasValue) { s.Gun = p.Gun.Value; s.GunUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Heavy.HasValue) { s.Heavy = p.Heavy.Value; s.HeavyUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Active != ActiveKind.None) { s.Active = p.Active; s.ActiveUp = 1 + rules.UpgradeDmg * (l.MkOf(p.Id) - 1); }
                 if (p.Nanite) s.Nanite = true; if (p.Uplink) s.Uplink = true;
                 if (p.NoDash) s.NoDash = true; if (p.Immune) s.Immune = true;
-                turn *= p.Turn; torso *= p.Torso; dash *= p.DashMul; dashHeat *= p.DashHeat;
+            }
+            if (tuned)
+            {
+                s.Power = Clamp(s.Power, PartsTune.TunedBarMin, PartsTune.TunedBarMax); s.Armor = Clamp(s.Armor, PartsTune.TunedBarMin, PartsTune.TunedBarMax);
+                s.Speed = Clamp(s.Speed, PartsTune.TunedBarMin, PartsTune.TunedBarMax); s.Weight = Clamp(s.Weight, PartsTune.TunedBarMin, PartsTune.TunedBarMax);
+                s.Heat = Clamp(s.Heat, PartsTune.TunedBarMin, PartsTune.TunedBarMax);
+                turn = Clamp(turn, PartsTune.TunedProductMin, PartsTune.TunedProductMax); torso = Clamp(torso, PartsTune.TunedProductMin, PartsTune.TunedProductMax);
+                dash = Clamp(dash, PartsTune.TunedDashMin, PartsTune.TunedProductMax); dashHeat = Clamp(dashHeat, 0f, PartsTune.TunedProductMax);
             }
             float wf = 1f / (1f + (s.Weight - 100f) * WeightDrag);
             s.MaxArmor = (float)Math.Round(rules.MechArmor * s.Armor / 100f);
@@ -123,6 +148,7 @@ namespace Metr0niks.Core
             return s;
         }
 
+        static float Clamp(float v, float lo, float hi) => v < lo ? lo : v > hi ? hi : v;
         static float Worn(float v, int helpSign, float wear) => wear > 0 && v * helpSign > 0 ? v * (1 - wear) : v;
     }
 }

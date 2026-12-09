@@ -56,6 +56,38 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void ThePartsSliders_ComeFromTheOneRangeTable_AreLive_AndNeverPriceAPart()
+        {
+            // Sandbox 8c: part.<id>.<Field> for every part and the nine stat fields, ranges from PartsTune.RangeOf, Live (PushLive re-derives); no Cost or Rarity (EX-3)
+            int n = 0;
+            foreach (var k in LabKnobs.All)
+            {
+                if (k.Group != LabKnobs.PartsGroup) { Assert.IsFalse(PartsTune.IsKey(k.Key), k.Key); continue; }
+                n++;
+                Assert.IsTrue(PartsTune.TryParseKey(k.Key, out var id, out var f), k.Key);
+                var r = PartsTune.RangeOf(f);
+                Assert.AreEqual(r.SliderMin, k.Min, k.Key); Assert.AreEqual(r.SliderMax, k.Max, k.Key);
+                Assert.IsTrue(k.Live, k.Key); Assert.IsFalse(k.NewSpawns, k.Key);
+                Assert.AreEqual(PartsTune.Base(Parts.Get(id), f), k.Default, k.Key);
+                Assert.IsNull(HlMoveTune.CheckValue(k.Key, k.Min), k.Key); Assert.IsNull(HlMoveTune.CheckValue(k.Key, k.Max), k.Key);
+            }
+            Assert.AreEqual(Parts.All.Length * PartsTune.FieldCount, n);
+            CollectionAssert.DoesNotContain(LabKnobs.Groups, LabKnobs.PartsGroup, "the Sandbox's slider column does not list them (slice 9's Garage editor does)");
+        }
+
+        [Test]
+        public void APartsSlider_PushedLive_ReDerivesTheMech_AndLeavesTheGarageAlone()
+        {
+            var s = new LabSession(); var raid = s.Build(HlTune.Seed); var m = raid.Mechs[0];
+            m.Armor = m.MaxArmor * 0.5f; float max0 = m.MaxArmor;
+            s.Set(K("part.mk1.Armor"), 100f); s.PushLive(raid);
+            Assert.AreEqual((float)Math.Round(RulesProfile.Default.MechArmor * 2f), m.MaxArmor); Assert.Greater(m.MaxArmor, max0);
+            Assert.AreEqual(0.5f, m.Armor / m.MaxArmor, 1e-3f);
+            Assert.AreEqual(0f, Parts.Get("mk1").Armor); Assert.IsTrue(HlMoveTune.Default.Parts.IsDefault);
+            var p = s.ToPreset("x"); Assert.That(p.values.Exists(v => v.key == "part.mk1.Armor" && v.value == 100f), "a profile keeps the part key");
+        }
+
+        [Test]
         public void PresetRoundTripsThroughAFileToTheSameHash()
         {
             var a = new LabSession { WavesOn = false, Level = 3 };
@@ -163,6 +195,7 @@ namespace Hardlight.LabTests
             foreach (var k in LabKnobs.All)
                 foreach (float v in new[] { k.Min, k.Max })
                 {
+                    if (k.Group == LabKnobs.PartsGroup) continue;   // 189 knobs that change only the stat derivation: the all-min and all-max raids below cover them
                     var s = new LabSession(); s.Set(k, v);
                     Assert.That(s.Get(k), Is.EqualTo(v), k.Key);
                     var raid = s.Build(HlTune.Seed);
@@ -173,6 +206,11 @@ namespace Hardlight.LabTests
             var big = all.Build(HlTune.Seed);
             for (int i = 0; i < 300; i++) big.Step(new PilotInput[1]);
             Assert.That(big.Rules.ComboMax, Is.EqualTo(8)); Assert.That(big.Rules.DroneCap, Is.EqualTo(20));
+            var low = new LabSession();
+            foreach (var k in LabKnobs.All) if (k.Group == LabKnobs.PartsGroup) low.Set(k, k.Min);
+            var small = low.Build(HlTune.Seed);
+            for (int i = 0; i < 300; i++) small.Step(new PilotInput[1]);
+            Assert.That(small.Mechs[0].Stats.Speed, Is.GreaterThan(0f), "every part slider at its minimum still walks");
         }
 
         [Test]

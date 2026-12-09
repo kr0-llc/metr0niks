@@ -188,6 +188,14 @@ namespace Hardlight.Tests
             Assert.IsTrue(HlGame.DevRules(null, RulesProfile.WardenUplink));
         }
 
+        [Test] public void DevRules_APartsTune_IsDev_AndAResetOneIsNot()   // Sandbox 8c, exploit-hunter EX-3
+        {
+            var t = HlMoveTune.Default.With(m => m.TrySet("part.mk3.Power", 45f));
+            Assert.IsTrue(HlGame.DevRules(t, null)); Assert.IsTrue(HlGame.DevDrop(false, t, null), "a solo drop under a parts tune marks the campaign");
+            t.TrySet("part.mk3.Power", Parts.Get("mk3").Power);
+            Assert.IsFalse(HlGame.DevRules(t, null), "back to the part's own number: no override left");
+        }
+
         [Test] public void DevDrop_ADevClimbRaid_IsDev()   // EX-3, review M2
         {
             Assert.IsTrue(HlGame.DevDrop(true, null, null), "`restart` / `level N`: the climb raid outside the op flow");

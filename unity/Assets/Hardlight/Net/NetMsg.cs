@@ -107,7 +107,14 @@ namespace Hardlight.Netplay
             B((byte)((tuned ? RaidSetup.TuneBit : 0) | (s.WiresMission ? RaidSetup.MissionBit : 0) | (warden ? RaidSetup.WardenBit : 0) | (s.WiresSpec ? RaidSetup.SpecBit : 0) | (s.DevRoom ? RaidSetup.DevRoomBit : 0)));   // flag byte: see RaidSetup's bits
             I(s.CrackStart);   // protocol 32 (GDD-D158): the room's start meter
             I(s.OpTicks);      // protocol 117 (GDD-D234): the room's op timer banked so far
-            if (tuned) { var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }
+            if (tuned)
+            {
+                var v = s.Move.ToArray(); b.Write(HlMoveTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f);
+                // protocol 154 (Sandbox seam 8c): the part overrides, sparse: the parts' name hash, a ushort count, then part index, field byte, value
+                var parts = s.Move.Parts ?? new PartsTune();
+                b.Write(PartsTune.WireHash); b.Write((ushort)parts.Count);
+                foreach (var e in parts.Entries()) { b.Write((byte)e.part); b.Write((byte)e.field); b.Write(e.value); }
+            }
             if (s.WiresSpec) b.Write(s.Spec.WireBytes());   // protocol 11 (TDD-D37)
             if (s.WiresMission) { var v = s.Spec.Tune.ToArray(); b.Write(MissionTune.WireHash); b.Write((byte)v.Length); foreach (float f in v) b.Write(f); }   // protocol 11 (TDD-D41)
             Bool(s.Plan != null);
@@ -166,6 +173,14 @@ namespace Hardlight.Netplay
                 int n0 = b.ReadByte(); var v = new float[n0]; for (int i = 0; i < n0; i++) v[i] = b.ReadSingle();
                 s.Move = HlMoveTune.FromArray(v);
                 if (s.Move == null) throw new InvalidDataException("tune has " + n0 + " fields (this build has " + HlMoveTune.WireCount + ") or a value out of range (HlMoveTune.CheckValue)");
+                uint ph = b.ReadUInt32();   // protocol 154 (Sandbox seam 8c): the part overrides
+                if (ph != PartsTune.WireHash) throw new InvalidDataException("part list differs from this build (hash " + ph.ToString("x8") + ", ours " + PartsTune.WireHash.ToString("x8") + ")");
+                int np = b.ReadUInt16();
+                if (np > PartsTune.MaxEntries) throw new InvalidDataException("part tune has " + np + " entries (at most " + PartsTune.MaxEntries + ")");
+                var pi = new int[np]; var pf = new byte[np]; var pv = new float[np];
+                for (int i = 0; i < np; i++) { pi[i] = b.ReadByte(); pf[i] = b.ReadByte(); pv[i] = b.ReadSingle(); }
+                s.Move.Parts = HlMoveTune.PartsFromWire(pi, pf, pv);
+                if (s.Move.Parts == null) throw new InvalidDataException("part tune has an unknown part or field, a repeat, or a value out of range (PartsTune.CheckValue)");
             }
             if ((flags & RaidSetup.SpecBit) != 0)
             {

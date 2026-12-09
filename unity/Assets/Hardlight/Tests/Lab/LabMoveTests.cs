@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Hardlight.Lab;
 using Hardlight.Sim;
@@ -49,14 +50,14 @@ namespace Hardlight.LabTests
         [Test]
         public void EveryHlMoveTuneFieldHasASlider()
         {
-            foreach (var f in typeof(HlMoveTune).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var f in typeof(HlMoveTune).GetFields(BindingFlags.Public | BindingFlags.Instance).Where(x => x.FieldType == typeof(float)))
                 Assert.That(LabKnobs.Find(f.Name), Is.Not.Null, f.Name);
         }
 
         [Test]
         public void EveryMoveKnobAtMinAndMaxBuildsARaidThatSteps()
         {
-            foreach (var f in typeof(HlMoveTune).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            foreach (var f in typeof(HlMoveTune).GetFields(BindingFlags.Public | BindingFlags.Instance).Where(x => x.FieldType == typeof(float)))
             {
                 var k = K(f.Name);
                 foreach (float v in new[] { k.Min, k.Max })

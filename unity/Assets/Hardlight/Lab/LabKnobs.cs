@@ -20,6 +20,9 @@ namespace Hardlight.Lab
     public static class LabKnobs
     {
         public static readonly string[] Groups = { "Movement", "Weapons", "Enemies", "Powers", "Rules" };
+        // Sandbox seam 8c: the part stat knobs (`part.<id>.<Field>`, 9 per part) are group "Parts". They are not in Groups, so the Sandbox's slider column
+        // does not list 189 of them: slice 9's Garage editor shows them per part. They are in All, so profiles, Compare, Apply and PushLive carry them.
+        public const string PartsGroup = "Parts";
         // The knobs a running Raid cannot take, because its constructor caches the value. Pinned by the Lab tests: LiveKnob_EqualsRebuild fails for
         // a knob left off this list, RestartKnobs_AreExactlyTheCached for one on it that works live.
         // BwStart (Sandbox 8a) is the fill each mech gets when the raid is built: a push cannot refill a running meter.
@@ -103,6 +106,19 @@ namespace Hardlight.Lab
             // Sandbox 8b: the weapon and item numbers (shotgun, buster, plasma, rail, winch, mortar, vent, nanite), all read on a shot, a cast or a tick: Live.
             // A shell, a latch or a slow already running keeps the time it was given. Ranges from the one table, HlMoveTune.WeaponRange.
             foreach (var f in HlMoveTune.WeaponFields) { HlMoveTune.WeaponRange(f, out var wr); T(l, W, f, wr.SliderMin, wr.SliderMax); }
+            // Sandbox 8c: every part's nine stat numbers, a raid override (HlMoveTune.Parts). Live: PushLive re-derives each mech's stats (armour keeps its
+            // fraction). Ranges from the one table, PartsTune.RangeOf, which the `tune` command and the Setup wire check against too. No Cost or Rarity (EX-3).
+            foreach (var p in Parts.All)
+                for (int fi = 0; fi < PartsTune.FieldCount; fi++)
+                {
+                    string id = p.Id; var f = (PartField)fi; var r = PartsTune.RangeOf(f);
+                    l.Add(new Knob
+                    {
+                        Key = PartsTune.Key(id, f), Group = PartsGroup, Min = r.SliderMin, Max = r.SliderMax,
+                        Get = (rp, m) => m.Parts != null ? m.Parts.Of(id, f) : PartsTune.Base(Parts.Get(id), f),
+                        Set = (rp, m, v) => { if (m.Parts == null) m.Parts = new PartsTune(); m.Parts.Set(id, f, v); },
+                    });
+                }
         }
 
         static void T(List<Knob> l, string group, string field, float min, float max)
