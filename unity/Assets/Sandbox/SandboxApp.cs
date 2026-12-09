@@ -53,7 +53,7 @@ namespace Metr0niks.Sandbox
         // a world switch or scene load draws its "Loading" card for a frame first (playtest finding 11), then runs
         string loadingLabel = ""; System.Action loadAction; bool loadDrawn; int loadWait;
         string status = "Sandbox ready", filter = "";
-        SandboxTune Tune;       // the Tune tab (Numbers, Profiles, Garage and Powers placeholders)
+        SandboxTune Tune;       // the Tune tab (Numbers, Profiles, Garage, Powers)
         Vector2 scrollR;
         readonly Vector2[] scrollTab = new Vector2[System.Enum.GetValues(typeof(Tab)).Length + 4];   // one scroll offset per tab, and per Tune sub-tab (kr0 2026-12-09, QA: Look opened mid-list after Review was scrolled)
         float barBottom = 74f;   // the top bar's foot in units, from the last draw (Review keeps the mouse out of it)
@@ -89,7 +89,7 @@ namespace Metr0niks.Sandbox
             Look.OnLookTest = LookTest;
             Review = new SandboxReview(runner, possess, SetCombat, s => status = s);
             possess.TextBlocked = () => TextFocused;
-            Tune = new SandboxTune(session, s => status = s, () => level, () => playtest);
+            Tune = new SandboxTune(session, s => status = s, () => level, () => playtest, () => runner != null ? runner.Raid : null);
             Adopt(world, mission);   // the raid HlRunner.Awake built from our Spec is the one we want: no second build
         }
 
@@ -340,7 +340,12 @@ namespace Metr0niks.Sandbox
             bool watching = mode.Watching;
             bool hold = Ui && !watching && (possess == null || !possess.Active);
             runner.InputMuted = Ui && !watching;
-            if (hold) { var m = raid.Mechs[0]; runner.ScriptedInput = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0); heldStill = true; }
+            if (hold)
+            {
+                var m = raid.Mechs[0]; var held = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0);
+                if (Tune.Powers.TraceHeld(raid)) held = held.WithSlot(HlTune.PingSlot, m.X, m.Y, m.Z);   // Tune > Powers "Cast Trace (R)": R rides the held input for one tick (slice 9)
+                runner.ScriptedInput = held; heldStill = true;
+            }
             else if (heldStill) { runner.ScriptedInput = null; heldStill = false; }
             UpdateCursor(false);
             if (possess != null && possess.Status.Length > 0 && possess.Status != lastPossess) { lastPossess = possess.Status; status = lastPossess; }

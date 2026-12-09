@@ -566,7 +566,8 @@ namespace Hardlight.Dev
             }
             var cur = run.Tune ?? HlMoveTune.Default; var def = HlMoveTune.Default.ToArray(); var now = cur.ToArray(); var sb = new System.Text.StringBuilder();
             var names = HlMoveTune.WireNames;
-            for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');
+            for (int i = 0; i < now.Length; i++) if (now[i] != def[i]) sb.Append(names[i]).Append('=').Append(F(now[i])).Append(' ');   // every float field, the 44 weapon numbers (Sandbox 8b) included
+            if (cur.Parts != null) foreach (var (pi, pf, pv) in cur.Parts.Entries()) sb.Append(PartsTune.Key(Parts.All[pi].Id, pf)).Append('=').Append(F(pv)).Append(' ');   // the part overrides (Sandbox 8c; slice 9)
             return sb.Length == 0 ? "tune: default" : "tune: " + sb.ToString().TrimEnd();
         }
 

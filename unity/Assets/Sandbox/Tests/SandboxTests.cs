@@ -469,6 +469,7 @@ namespace Metr0niks.Sandbox.Tests
             Assert.IsTrue(SandboxReview.OverUi(900f, 110f, 1080f, 1.57f, 396f, 74f, 30f), "the top bar reaches 74 units = 116 px");
             Assert.IsTrue(SandboxReview.OverUi(900f, 1040f, 1080f, 1.57f, 396f, 74f, 30f), "the strip reaches 30 units up from the foot");
             Assert.IsTrue(SandboxApp.IsSandboxField(SandboxTune.NoteField)); Assert.IsTrue(SandboxApp.IsSandboxField(SandboxTune.NameField));
+            Assert.IsTrue(SandboxApp.IsSandboxField(SandboxGarage.NameField)); Assert.IsTrue(SandboxApp.IsSandboxField(SandboxGarage.DescField)); Assert.IsTrue(SandboxApp.IsSandboxField(SandboxGarage.VerbField));
             Assert.IsFalse(SandboxApp.IsSandboxField("")); Assert.IsFalse(SandboxApp.IsSandboxField(null));
         }
 
@@ -778,6 +779,193 @@ namespace Metr0niks.Sandbox.Tests
                 Assert.Throws<System.ArgumentException>(() => SandboxLook.Save(dir, "///", Hardlight.Runtime.Dressing.LookProfile.Capture()));
             }
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); Hardlight.Runtime.Dressing.LookProfile.SetAll(true); SandboxLook.Pick(Hardlight.Runtime.Dressing.LookProfile.DefaultMenuIndex); }
+        }
+
+        // ---- Tune > Powers and Tune > Garage (slice 9)
+
+        static Hardlight.Lab.Knob K(string key) => Hardlight.Lab.LabKnobs.Find(key);
+        static int Bits(float v) => System.BitConverter.SingleToInt32Bits(v);
+
+        [Test]
+        public void Powers_ListsTheSeventeenKnobs_FromTheOneRangeTable_AndBwStartSaysNextDrop()
+        {
+            var ks = SandboxPowers.Knobs();
+            Assert.That(ks.Select(k => k.Key).ToArray(), Is.EquivalentTo(HlMoveTune.PowerFields));
+            foreach (var k in ks)
+            {
+                Assert.That(HlMoveTune.PowerRange(k.Key, out var r), Is.True, k.Key);
+                Assert.That(k.Min, Is.EqualTo(r.SliderMin), k.Key); Assert.That(k.Max, Is.EqualTo(r.SliderMax), k.Key);
+                Assert.That(SandboxPowers.Sections, Does.Contain(SandboxPowers.SectionOf(k.Key)), k.Key);
+            }
+            var bw = K("BwStart");
+            Assert.That(SandboxPowers.Label(bw), Does.Contain("next drop")); Assert.That(SandboxPowers.Tag(bw), Is.EqualTo(SandboxPowers.NextDrop));
+            Assert.That(ks.Where(k => k.Key != "BwStart").All(k => SandboxPowers.Tag(k) == "LIVE"), Is.True);
+            foreach (var sec in SandboxPowers.Sections) Assert.That(ks.Any(k => SandboxPowers.SectionOf(k.Key) == sec), Is.True, sec + " has no knob");
+            Assert.That(SandboxPowers.SectionOf("PingDmg"), Is.EqualTo("Trace (R)")); Assert.That(SandboxPowers.SectionOf("TraceHold"), Is.EqualTo("Trace (R)"));
+        }
+
+        [Test]
+        public void Powers_CastSpendsBandwidth_ThroughTheGamePath_AtTheRaidsTunedCost()
+        {
+            var raid = new Hardlight.Lab.LabSession().Build(HlTune.Seed); var m = raid.Mechs[0];
+            SandboxPowers.SetBandwidth(m, 100f);
+            float cost = Bandwidth.Cost(Power.Blackout, 1, m.Stats.Uplink, raid.Move);
+            Assert.That(SandboxPowers.Cast(raid, m, Power.Blackout), Does.Contain("cast"));
+            Assert.That(m.Bw.Value, Is.EqualTo(100f - cost).Within(1e-4f)); Assert.That(raid.Blackouts.Count, Is.EqualTo(1));
+            raid.Move.BlackoutCost = 10f;   // a Live push lands in raid.Move: the next cast pays it
+            SandboxPowers.Cast(raid, m, Power.Blackout);
+            Assert.That(m.Bw.Value, Is.EqualTo(100f - cost - Bandwidth.Cost(Power.Blackout, 1, m.Stats.Uplink, raid.Move)).Within(1e-4f));
+            SandboxPowers.SetBandwidth(m, 0f);
+            Assert.That(SandboxPowers.Cast(raid, m, Power.Decoy), Does.Contain("refused")); Assert.That(m.Bw.Value, Is.EqualTo(0f));
+            SandboxPowers.SetBandwidth(m, 500f); Assert.That(m.Bw.Value, Is.EqualTo(HlTune.BandwidthMax));
+        }
+
+        [Test]
+        public void Powers_TraceRidesTheRKey_ForOneTick_AndSpendsItsCost()
+        {
+            var raid = new Hardlight.Lab.LabSession().Build(HlTune.Seed); var m = raid.Mechs[0];
+            string said = ""; var powers = new SandboxPowers(new Hardlight.Lab.LabSession(), () => raid, t => said = t);
+            SandboxPowers.SetBandwidth(m, 100f);
+            float cost = Bandwidth.Cost(Power.Trace, 1, m.Stats.Uplink, raid.Move);
+            powers.RequestTrace(raid);
+            Assert.That(powers.TraceHeld(raid), Is.True, "held until a tick has run");
+            var held = PilotInput.Make(0, 0, m.AimX, m.AimY, m.AimZ, 0).WithSlot(HlTune.PingSlot, m.X, m.Y, m.Z);   // what SandboxApp sends while it holds the mech
+            raid.Step(new[] { held });
+            Assert.That(powers.TraceHeld(raid), Is.False, "released after the tick");
+            Assert.That(m.PingCd, Is.GreaterThan(0f));
+            Assert.That(100f - m.Bw.Value, Is.EqualTo(cost).Within(0.5f));
+            Assert.That(said, Does.StartWith("Trace cast"));
+            Assert.That(powers.TracePending, Is.False);
+        }
+
+        [Test]
+        public void Powers_ALevelChange_ChangesTheCost_AndKeepsTheArmourFraction()
+        {
+            var raid = new Hardlight.Lab.LabSession().Build(HlTune.Seed); var m = raid.Mechs[0];
+            m.Armor = m.MaxArmor * 0.5f;
+            SandboxPowers.SetLevel(raid, m, Power.Decoy, 3);
+            Assert.That(m.Loadout.NetMkOf((int)Power.Decoy), Is.EqualTo(3));
+            Assert.That(SandboxPowers.CostFor(raid, m, Power.Decoy), Is.EqualTo(Bandwidth.Cost(Power.Decoy, 3, m.Stats.Uplink, raid.Move)));
+            Assert.That(m.Armor / m.MaxArmor, Is.EqualTo(0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Garage_FitSetsTheLoadoutThroughDevSetLoadout_KeepsTheArmourFraction_AndTheMk()
+        {
+            var raid = new Hardlight.Lab.LabSession().Build(HlTune.Seed); var m = raid.Mechs[0];
+            var before = m.Loadout; float maxBefore = m.MaxArmor;
+            m.Armor = m.MaxArmor * 0.5f;
+            SandboxGarage.Fit(raid, m, SandboxGarage.WithPart(m.Loadout, Metr0niks.Core.Slot.Core, "slag", 1));
+            Assert.That(m.MaxArmor, Is.GreaterThan(maxBefore));
+            Assert.That(m.Armor / m.MaxArmor, Is.EqualTo(0.5f).Within(1e-3f));
+            Assert.That(m.Loadout, Is.Not.SameAs(before), "a copy is fitted, never the old loadout edited in place");
+            Assert.That(before.Fitted[(int)Metr0niks.Core.Slot.Core], Is.Null);
+            SandboxGarage.Fit(raid, m, SandboxGarage.WithPart(m.Loadout, Metr0niks.Core.Slot.ArmR, "rail", 3));
+            Assert.That(m.Stats.Gun, Is.EqualTo(Metr0niks.Core.GunKind.Rail));
+            Assert.That(m.Stats.GunUp, Is.EqualTo(1f + raid.Rules.UpgradeDmg * 2f).Within(1e-5f));
+            Assert.Throws<System.ArgumentException>(() => SandboxGarage.WithPart(m.Loadout, Metr0niks.Core.Slot.ArmL, "rail", 1));
+            m.Loadout.Hand[0] = 5;
+            var st = SandboxGarage.StarterOf(m.Loadout);
+            Assert.That(st.Fitted, Is.EqualTo(Metr0niks.Core.Parts.Starter)); Assert.That(st.Hand[0], Is.EqualTo((byte)5), "the hand stays");
+            var rows = SandboxGarage.Stats(m.Stats, Metr0niks.Core.MechStats.Of(st, raid.Rules, raid.Move.Parts), raid.Move);
+            Assert.That(rows.First(r => r.Name == "Max armour").Differs, Is.True);
+        }
+
+        [Test]
+        public void Garage_WeaponSliders_GroupEveryOneOfThe44FieldsUnderOneItem_ThatAPartFits()
+        {
+            var groups = SandboxGarage.WeaponGroups();
+            foreach (var f in HlMoveTune.WeaponFields)
+                Assert.That(groups.Count(g => g.Value.Any(k => k.Key == f)), Is.EqualTo(1), f);
+            foreach (var g in groups)
+            {
+                Assert.That(g.Value.All(k => k.Group == SandboxGarage.WeaponsGroup && k.Live), Is.True, g.Key);
+                Assert.That(Metr0niks.Core.Parts.All.Any(p => SandboxGarage.ItemPrefix(p.Id) == g.Key), Is.True, g.Key + " belongs to no part");
+            }
+            Assert.That(SandboxGarage.ItemOf("RingTarget"), Is.Null); Assert.That(SandboxGarage.ItemOf("ComboMax"), Is.Null);
+            Assert.That(SandboxGarage.ItemOf("RailEvery"), Is.EqualTo("Rail")); Assert.That(SandboxGarage.ItemOf("VentSlow"), Is.EqualTo("Vent"));
+            Assert.That(SandboxGarage.WeaponKnobs("Winch").Count, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void Garage_PartSliders_AreTheNineFieldsOfThatPartOnly_NoCostOrRarity()
+        {
+            var ks = SandboxGarage.PartKnobs("strider");
+            Assert.That(ks.Count, Is.EqualTo(Metr0niks.Core.PartsTune.FieldCount));
+            Assert.That(ks.All(k => k.Key.StartsWith("part.strider.") && k.Group == Hardlight.Lab.LabKnobs.PartsGroup), Is.True);
+            Assert.That(ks.Any(k => k.Key.EndsWith(".Cost") || k.Key.EndsWith(".Rarity")), Is.False);
+        }
+
+        [Test]
+        public void Edit_ResetWritesTheExactDefault_ForAPowerAWeaponAndAPartKnob()
+        {
+            var s = new Hardlight.Lab.LabSession();
+            var ks = new[] { K("BlackoutRadius"), K("RailDmg"), K("part.strider.DashMul") };
+            foreach (var k in ks) Assert.That(SandboxEdit.TrySet(s, k, k.Min + (k.Max - k.Min) * 0.37f, out _), Is.True, k.Key);
+            Assert.That(s.Move.Parts.IsDefault, Is.False);
+            foreach (var k in ks) { Assert.That(s.Changed(k), Is.True, k.Key); SandboxEdit.Reset(s, k); }
+            foreach (var k in ks) { Assert.That(Bits(s.Get(k)), Is.EqualTo(Bits(k.Default)), k.Key); Assert.That(s.Changed(k), Is.False, k.Key); }
+            Assert.That(Bits(s.Move.BlackoutRadius), Is.EqualTo(Bits(HlTune.BlackoutRadius)));
+            Assert.That(Bits(s.Move.RailDmg), Is.EqualTo(Bits(HlTune.RailDmg)));
+            Assert.That(s.Move.Parts.IsDefault, Is.True, "a reset part knob drops its override, so the raid is not marked tuned");
+            foreach (var k in ks) SandboxEdit.TrySet(s, k, k.Max, out _);
+            Assert.That(SandboxEdit.ResetAll(s, ks), Is.EqualTo(3)); Assert.That(s.ChangedKnobs(), Is.Empty);
+        }
+
+        [Test]
+        public void Apply_ChecksEveryChangeAgainstTheGamesRange_RefusesAndSaysWhy()
+        {
+            var s = new Hardlight.Lab.LabSession();
+            Assert.That(SandboxEdit.TrySet(s, K("BlackoutCost"), 0f, out var why), Is.False); Assert.That(why, Does.Contain("BlackoutCost"));
+            Assert.That(s.Changed(K("BlackoutCost")), Is.False, "a refused write leaves the knob");
+            s.Move.BlackoutCost = 0f;   // past the slider (a hand-edited profile, a script): Apply must still refuse it
+            s.Move.RailDmg = 2000f;
+            if (s.Move.Parts == null) s.Move.Parts = new Metr0niks.Core.PartsTune();
+            s.Move.Parts.Set("mk3", Metr0niks.Core.PartField.Power, 500f);
+            s.Set(K("DashSpeed"), 30f);   // in range
+            var ch = SandboxApply.Changes(s);
+            Assert.That(ch.First(c => c.Key == "BlackoutCost").Refused, Does.Contain("must be 1 to 100"));
+            Assert.That(ch.First(c => c.Key == "RailDmg").IsRefused, Is.True);
+            var part = ch.First(c => c.Key == "part.mk3.Power");
+            Assert.That(part.IsRefused, Is.True); Assert.That(part.IsManual, Is.True);
+            Assert.That(ch.First(c => c.Key == "DashSpeed").IsRefused, Is.False);
+            Assert.That(SandboxApply.Line(ch.First(c => c.Key == "RailDmg")), Does.Contain("REFUSED"));
+            var dir = Temp();
+            try { var e = Assert.Throws<System.InvalidOperationException>(() => SandboxApply.Write(s, dir, "x", "b", 1, System.DateTime.Now)); Assert.That(e.Message, Does.Contain("BlackoutCost")); Assert.That(Directory.GetFiles(dir), Is.Empty); }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Test]
+        public void Apply_APartEdit_IsAManualEditOfPartsCs_NamingThePartAndField()
+        {
+            var s = new Hardlight.Lab.LabSession();
+            s.Set(K("part.rail.Speed"), -10f);
+            var c = SandboxApply.Changes(s).Single();
+            Assert.That(c.IsManual, Is.True); Assert.That(c.File, Is.EqualTo(SandboxApply.PartsFile));
+            Assert.That(c.Where, Does.StartWith("Parts.cs: manual edit")); Assert.That(c.Note, Does.Contain("\"rail\"").And.Contain("Speed"));
+            Assert.That(SandboxApply.RequestJson(s, "p", "b", 1, System.DateTime.Now), Does.Contain("\"file\":\"" + SandboxApply.PartsFile + "\"").And.Contain("\"symbol\":\"manual\""));
+        }
+
+        [Test]
+        public void Garage_ProposeText_WritesACandidatesDraftWithEmptyLoreIds_NeverUnderFeedback()
+        {
+            var dir = Temp(); var rail = Metr0niks.Core.Parts.Get("rail"); var when = new System.DateTime(2026, 12, 9);
+            try
+            {
+                Assert.Throws<IOException>(() => SandboxGarage.WriteProposal(Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "text"), rail, "Rail", "A slug.", "", when));
+                Assert.Throws<IOException>(() => SandboxGarage.WriteProposal(Path.Combine(dir, "feedback"), rail, "Rail", "A slug.", "", when));
+                Assert.Throws<System.InvalidOperationException>(() => SandboxGarage.WriteProposal(dir, rail, " ", "", "", when));
+                var path = SandboxGarage.WriteProposal(dir, rail, "Rail rifle", "One \"slug\" through the line.", "", when);
+                Assert.That(Path.GetFileName(path), Is.EqualTo("2026-12-09-sandbox-item-rail.candidates.yaml"), "a .candidates batch: lore:check skips it until the critic keeps lines");
+                string y = File.ReadAllText(path);
+                Assert.That(y, Does.Contain("- id: item.sandbox-rail.desc").And.Contain("grounded_in: []").And.Contain("status: proposed").And.Contain("kind: item"));
+                Assert.That(y, Does.Contain("text: \"One \\\"slug\\\" through the line.\""));
+                Assert.That(y, Does.Contain("item.sandbox-rail.name")); Assert.That(y, Does.Not.Contain("item.sandbox-rail.verb"));
+                var second = SandboxGarage.WriteProposal(dir, rail, "", "Again.", "", when);
+                Assert.That(Path.GetFileName(second), Is.EqualTo("2026-12-09-sandbox-item-rail-2.candidates.yaml"), "a draft is never overwritten");
+                Assert.That(SandboxGarage.Words("  one two\nthree "), Is.EqualTo(3)); Assert.That(SandboxGarage.Words(""), Is.EqualTo(0));
+            }
+            finally { Directory.Delete(dir, true); }
         }
     }
 }

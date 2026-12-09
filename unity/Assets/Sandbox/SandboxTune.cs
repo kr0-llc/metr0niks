@@ -4,12 +4,14 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Hardlight.Lab;
+using Hardlight.Sim;
 using UnityEngine;
 
 namespace Metr0niks.Sandbox
 {
     // The Tune tab (plan 2026-12-09-sandbox-redesign, slice 6, goal G5): Numbers (the Lab's live sliders live in SandboxApp's right column, this holds the tab's own
-    // text and switch), Profiles (save, load, diff, compare, export), and the Garage and Powers placeholders (slice 9).
+    // text and switch), Profiles (save, load, diff, compare, export), Garage (SandboxGarage: fit any part at any Mk, derived stats, part and weapon sliders, item text)
+    // and Powers (SandboxPowers: the 17 power sliders, casts that spend Bandwidth, the meter), both slice 9.
     // Scratch profiles are JSON files under Application.persistentDataPath/sandbox/tuning/ and NEVER under feedback/ (kr0's verdicts). "Export" copies one to
     // tuning-runs/profiles/ (Editor only) and "Log sweep row" appends one row to tuning-runs/lab-presets.jsonl (Editor only), both on a click, never on a save.
     // The old presets in feedback/human/lab/presets/ still list (read only, "legacy") and load. A loaded profile's values are pushed into the running raid and into
@@ -101,6 +103,9 @@ namespace Metr0niks.Sandbox
 
         readonly LabSession session; readonly Action<string> say; readonly Func<int> alert; readonly Func<bool> playtest;
         public Sub Current = Sub.Numbers;
+        /// The Garage and Powers editors (slice 9). SandboxApp reads Powers to ride a Trace press on the input it holds.
+        public SandboxGarage Garage { get; }
+        public SandboxPowers Powers { get; }
         /// The slider column on the right (SandboxApp draws it while the Numbers sub-tab is open and this is on).
         public bool SlidersOpen = true;
         public bool NumbersOpen => Current == Sub.Numbers;
@@ -108,8 +113,12 @@ namespace Metr0niks.Sandbox
         bool applyCard;   // the "Apply to game" confirmation card is open
         List<Entry> entries = new List<Entry>(); LabPreset compareWith;
 
-        public SandboxTune(LabSession session, Action<string> say, Func<int> alert, Func<bool> playtest)
-        { this.session = session; this.say = say; this.alert = alert; this.playtest = playtest; Refresh(); }
+        public SandboxTune(LabSession session, Action<string> say, Func<int> alert, Func<bool> playtest, Func<Raid> raid)
+        {
+            this.session = session; this.say = say; this.alert = alert; this.playtest = playtest;
+            Garage = new SandboxGarage(session, raid, say); Powers = new SandboxPowers(session, raid, say);
+            Refresh();
+        }
 
         public void Refresh() => entries = List(LabPaths.ScratchProfiles, LabPaths.Presets, LabPaths.ExportProfiles);
 
@@ -136,7 +145,8 @@ namespace Metr0niks.Sandbox
             {
                 case Sub.Numbers: DrawNumbers(); break;
                 case Sub.Profiles: DrawProfiles(); break;
-                default: GUILayout.Label(Current + " editor: coming in slice 9.", LabUi.Small, LabUi.Fit); break;
+                case Sub.Garage: Garage.Draw(); break;
+                default: Powers.Draw(); break;
             }
         }
 
@@ -232,15 +242,18 @@ namespace Metr0niks.Sandbox
                 return;
             }
             var changes = SandboxApply.Changes(session);
-            int manual = 0; foreach (var c in changes) if (c.IsManual) manual++;
-            GUILayout.Label($"{changes.Count} change(s), {changes.Count - manual} with a source symbol, {manual} manual", LabUi.Small, LabUi.Fit);
+            int manual = 0, refused = 0; foreach (var c in changes) { if (c.IsManual) manual++; if (c.IsRefused) refused++; }
+            GUILayout.Label($"{changes.Count} change(s), {changes.Count - manual} with a source symbol, {manual} manual" + (refused > 0 ? $", {refused} REFUSED (out of range)" : ""), LabUi.Small, LabUi.Fit);
             foreach (var c in changes) GUILayout.Label(SandboxApply.Line(c), LabUi.Small, LabUi.Fit);
-            GUILayout.Label(SandboxApply.Cost, LabUi.Small, LabUi.Fit);
+            GUILayout.Label(refused > 0 ? "A refused value is outside what the game takes (HlMoveTune.CheckValue): move it back in range first; no request is written while one is refused." : SandboxApply.Cost, LabUi.Small, LabUi.Fit);
             GUILayout.BeginHorizontal();
             if (LabUi.Btn("Cancel")) applyCard = false;
             if (Application.isEditor)
             {
-                if (LabUi.Btn("Write request"))
+                GUI.enabled = refused == 0;
+                bool write = LabUi.Btn("Write request");
+                GUI.enabled = true;
+                if (write)
                 {
                     try
                     {
@@ -253,6 +266,56 @@ namespace Metr0niks.Sandbox
             }
             else GUILayout.Label("Writing the request needs the Editor (a player build cannot reach the repo).", LabUi.Small, LabUi.Fit);
             GUILayout.EndHorizontal();
+        }
+    }
+
+    // The Garage and Powers editors' shared slider row and edit helpers (slice 9). A write goes through SandboxApply.Check first (HlMoveTune.CheckValue, the one
+    // range table the console, profiles and the wire use) and is refused with the reason; a reset writes the knob's exact default (a part knob then drops its
+    // override, so the raid is no longer marked tuned). The slider ranges sit inside the check ranges, so a slider never offers a refused value.
+    public static class SandboxEdit
+    {
+        static readonly Color Orange = new Color(1f, 0.62f, 0.2f), Green = new Color(0.45f, 0.95f, 0.55f), Blue = new Color(0.55f, 0.8f, 1f);
+
+        /// Sets k to v when the game takes v; else leaves it and says why.
+        public static bool TrySet(LabSession s, Knob k, float v, out string why)
+        {
+            why = SandboxApply.Check(k, v);
+            if (why != null) return false;
+            s.Set(k, v); return true;
+        }
+
+        /// The knob back to the game's default, exactly (the default is inside every slider range, so the session's clamp leaves it as is).
+        public static void Reset(LabSession s, Knob k) => s.Set(k, k.Default);
+
+        /// Resets every changed knob of the list; returns how many moved.
+        public static int ResetAll(LabSession s, IEnumerable<Knob> knobs)
+        {
+            int n = 0;
+            foreach (var k in knobs) if (s.Changed(k)) { Reset(s, k); n++; }
+            return n;
+        }
+
+        public static int CountChanged(LabSession s, IEnumerable<Knob> knobs) { int n = 0; foreach (var k in knobs) if (s.Changed(k)) n++; return n; }
+
+        public static string Fmt(float v) => v.ToString(Math.Abs(v) >= 100f ? "0.#" : "0.##", CultureInfo.InvariantCulture);
+
+        /// One knob in the panel: the label (word-wrapped, never wider than the panel), the value, the tag and a reset on one line; the slider under them.
+        public static void Row(LabSession s, Knob k, string label, string tag, Action<string> say)
+        {
+            bool changed = s.Changed(k); float v = s.Get(k);
+            GUI.contentColor = changed ? Orange : Color.white;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, LabUi.Small, LabUi.Fit);
+            GUILayout.Label(Fmt(v), GUILayout.Width(58));
+            GUI.contentColor = tag == "LIVE" ? Green : Blue;
+            GUILayout.Label(tag, LabUi.Small, GUILayout.Width(74));
+            GUI.contentColor = Color.white;
+            if (LabUi.Btn("r", LabUi.Mini, GUILayout.Width(26))) { Reset(s, k); say(k.Key + " back to the default " + Fmt(k.Default)); }
+            GUILayout.EndHorizontal();
+            float nv = GUILayout.HorizontalSlider(v, k.Min, k.Max, LabUi.Fit);
+            if (k.IsInt) nv = Mathf.Round(nv);
+            if (!Mathf.Approximately(nv, v) && !TrySet(s, k, nv, out var why)) say("Refused: " + why);
+            GUI.contentColor = Color.white;
         }
     }
 }

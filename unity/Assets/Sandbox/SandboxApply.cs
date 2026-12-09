@@ -20,14 +20,28 @@ namespace Metr0niks.Sandbox
     {
         public const string HlTuneFile = "unity/Assets/Hardlight/Sim/HlTune.cs";
         public const string RulesFile = "unity/Assets/Core/Profile/RulesProfile.cs";
+        public const string PartsFile = "unity/Assets/Core/Campaign/Parts.cs";
         public const string Manual = "manual";
         public const string Cost = "Landing this costs a protocol bump (npm run reserve) and golden re-records; a crew thread lands it.";
 
         public sealed class Change
         {
             public string Key, File, Symbol, Note; public float Old, New;
+            /// Why the game refuses New (HlMoveTune.CheckValue), or null. A request is never written while a change is refused.
+            public string Refused;
             public bool IsManual => Symbol == Manual;
-            public string Where => IsManual ? "manual (" + Note + ")" : File.Substring(File.LastIndexOf('/') + 1) + ": " + Symbol;
+            public bool IsRefused => Refused != null;
+            public string FileName => string.IsNullOrEmpty(File) ? "" : File.Substring(File.LastIndexOf('/') + 1);
+            public string Where => IsManual ? (FileName.Length > 0 ? FileName + ": manual edit (" + Note + ")" : "manual (" + Note + ")") : FileName + ": " + Symbol;
+        }
+
+        /// Null when the game takes v for k, else why not. Every number goes through HlMoveTune.CheckValue (slice 9, exploit-hunter EX-4): the one range table the
+        /// `tune` console, profiles and the Setup wire use (power, weapon and part keys have their own ranges; any other number must be finite and not negative).
+        /// A switch (AirDash) is 0 or 1.
+        public static string Check(Knob k, float v)
+        {
+            if (k.IsFlag) return v == 0f || v == 1f ? null : k.Key + " is a switch: 0 or 1";
+            return HlMoveTune.CheckValue(k.Key, v);
         }
 
         /// The source home of a knob: file and symbol, or ("", "manual", why).
@@ -37,7 +51,10 @@ namespace Metr0niks.Sandbox
             if (k.IsFlag) return ("", Manual, "a Features flag, edit RulesProfile.Features");
             if (key.StartsWith("Wave", StringComparison.Ordinal) && key.IndexOf('.') > 0) return ("", Manual, "a cell of RulesProfile.Waves");
             if (key == "MechScale") return ("", Manual, "HlTune.MechScale also sizes MechRadius, MechHeight, ChestY, EyeHeight, OrbHitR, PileReach and Len; the Sandbox moved only what HlMoveTune derives, edit by hand and re-tune");
-            if (PartsTune.IsKey(key)) return ("", Manual, "a part stat (Sandbox 8c): edit that part's entry in unity/Assets/Core/Campaign/Parts.cs (Parts.All)");
+            if (PartsTune.IsKey(key))
+                return PartsTune.TryParseKey(key, out var pid, out var pf)
+                    ? (PartsFile, Manual, "a part stat: set " + PartsTune.FieldNames[(int)pf] + " in the \"" + pid + "\" entry of Parts.All by hand (an object initialiser the tool does not rewrite)")
+                    : (PartsFile, Manual, "a part stat: edit that part's entry of Parts.All by hand");
             if (key.StartsWith("PileMult", StringComparison.Ordinal) || key.StartsWith("PileKnock", StringComparison.Ordinal)) return ("", Manual, "HlTune.PileMult and PileKnock are methods per grade");
             if (typeof(HlMoveTune).GetField(key, BindingFlags.Public | BindingFlags.Instance) != null) return (HlTuneFile, "HlTune." + key, "");
             if (typeof(RulesProfile).GetField(key, BindingFlags.Public | BindingFlags.Instance) != null) return (RulesFile, "RulesProfile." + key, "");
@@ -51,14 +68,15 @@ namespace Metr0niks.Sandbox
             foreach (var k in s.ChangedKnobs())
             {
                 var (file, symbol, note) = SourceOf(k);
-                l.Add(new Change { Key = k.Key, File = file, Symbol = symbol, Note = note, Old = k.Default, New = s.Get(k) });
+                float v = s.Get(k);
+                l.Add(new Change { Key = k.Key, File = file, Symbol = symbol, Note = note, Old = k.Default, New = v, Refused = Check(k, v) });
             }
             return l;
         }
 
         static string F(float v) => v.ToString("0.####", CultureInfo.InvariantCulture);
 
-        public static string Line(Change c) => $"{c.Key}  {c.Where}  {F(c.Old)} -> {F(c.New)}";
+        public static string Line(Change c) => $"{c.Key}  {c.Where}  {F(c.Old)} -> {F(c.New)}" + (c.IsRefused ? "  REFUSED: " + c.Refused : "");
 
         /// The request file's JSON: {name, created, build, protocol, rulesHash, requestedBy, changes:[{key,file,symbol,old,new,note?}]}.
         public static string RequestJson(LabSession s, string name, string build, int protocol, DateTime now)
@@ -83,7 +101,10 @@ namespace Metr0niks.Sandbox
         public static string Write(LabSession s, string dir, string name, string build, int protocol, DateTime now)
         {
             if (LabPaths.IsFeedbackPath(dir)) throw new IOException("apply requests are never written under feedback/");
-            if (Changes(s).Count == 0) throw new InvalidOperationException("nothing differs from the game's defaults");
+            var changes = Changes(s);
+            if (changes.Count == 0) throw new InvalidOperationException("nothing differs from the game's defaults");
+            var bad = new List<string>(); foreach (var c in changes) if (c.IsRefused) bad.Add(c.Refused);
+            if (bad.Count > 0) throw new InvalidOperationException("out of range, not written: " + string.Join("; ", bad));
             Directory.CreateDirectory(dir);
             string path = RequestPath(dir, name, now);
             File.WriteAllText(path, RequestJson(s, name, build, protocol, now));
