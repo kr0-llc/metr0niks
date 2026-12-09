@@ -3258,7 +3258,8 @@
       ],
       "from": "QA playtest thread (resynced by the feedback thread)",
       "added": "2026-12-07",
-      "status": "open"
+      "status": "answered",
+      "answer": "Fix 1 to 4 now, 5 and 6 with the Uplink look, small items as a quick fix; keep the dead end alley (kr0 on the Review Desk, 2026-12-07). Items routed to the QA thread; see BOARD.md."
     },
     {
       "id": "q-asset-107-r2-faces",
@@ -3341,7 +3342,8 @@
       ],
       "from": "architect",
       "added": "2026-12-07",
-      "status": "open"
+      "status": "answered",
+      "answer": "A Dispatch column (kr0 on the Review Desk, 2026-12-07); built and on main 6a40172c6 (GDD-D272)."
     },
     {
       "id": "q-elite-look-2026-12-07",

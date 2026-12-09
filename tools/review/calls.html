@@ -76,6 +76,18 @@ textarea { width: 100%; min-height: 40px; resize: vertical; font: 14px/1.4 var(-
 .pill { font: 600 12px var(--body); padding: 2px 8px; border-radius: 10px; background: var(--bg); color: var(--muted) }
 .waiting .pill { background: var(--wait-soft); color: var(--wait) }
 .done .pill { background: var(--done-soft); color: var(--done) }
+.verify { font: 600 12px var(--body); padding: 2px 8px; border-radius: 10px; background: var(--wait-soft); color: var(--wait) }
+.bl h2 { font: 700 17px/1.3 var(--display); margin: 18px 0 6px }
+.bl .lead { margin: 0 0 8px; color: var(--muted); font-size: 14px; max-width: 72ch }
+.bl table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 14px }
+.bl th, .bl td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere }
+.bl th { font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-top: 0 }
+.bl td.r { font: 500 13px var(--mono); color: var(--muted); width: 3em }
+.bl details { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px }
+.bl summary { cursor: pointer; font-weight: 600 }
+.bl .rows { display: grid; gap: 8px; margin-top: 8px; font-size: 14px }
+.bl .rows b { display: block }
+.bl .rows span { color: var(--muted) }
 .empty { text-align: center; color: var(--muted); padding: 48px 0 }
 @media (max-width: 620px) { .card { grid-template-columns: minmax(0, 1fr) } .status { margin-left: 0; flex-basis: 100% } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
@@ -88,6 +100,7 @@ textarea { width: 100%; min-height: 40px; resize: vertical; font: 14px/1.4 var(-
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-feedback" aria-selected="true">Player feedback<span class="n" id="n-feedback">0</span></button>
       <button class="tab" role="tab" id="tab-decisions" aria-selected="false">Decisions<span class="n" id="n-decisions">0</span></button>
+      <button class="tab" role="tab" id="tab-backlog" aria-selected="false">Backlog<span class="n" id="n-backlog">0</span></button>
     </nav>
   </div>
 </header>
@@ -102,12 +115,13 @@ const D = /*DATA*/null;
 const FB = ['Fix now', 'Later', "Won't fix", 'Already fixed'];
 const ASK = 'Process the Review Desk calls';
 let tab = 'feedback', filter = 'open', db = null, calls = {}, ready = false;
-try { const h = location.hash.slice(1); if (h === 'decisions' || h === 'feedback') tab = h; } catch (e) {}
+try { const h = location.hash.slice(1); if (['decisions', 'feedback', 'backlog'].includes(h)) tab = h; } catch (e) {}
 try { filter = localStorage.getItem('calls-filter') || 'open'; } catch (e) {}
 
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v); } for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k)); return e; };
 const day = s => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
-const items = () => tab === 'feedback' ? D.feedback : D.decisions;
+const B = D.backlog || { ranked: [], sections: [], parked: [] };
+const items = () => tab === 'feedback' ? D.feedback : tab === 'decisions' ? D.decisions : [];
 const REV = {}; for (const i of [...D.feedback, ...D.decisions]) REV[i.id] = i.rev || '';
 const changed = id => { const c = calls[id]; return !!(c && c.status === 'done' && c.rev && REV[id] && c.rev !== REV[id]); };
 const stateOf = id => { const c = calls[id]; if (changed(id)) return 'open'; return !c || (!c.choice && !c.note) ? 'open' : c.status === 'done' ? 'done' : c.status === 'new' ? 'waiting' : 'draft'; };
@@ -140,6 +154,7 @@ function card(it) {
   if (it.kind === 'feedback') {
     head = [el('div', { class: 'top' }, el('span', { class: 'kind' }, it.type ? 'Report · ' + it.type : 'Report'), el('span', { class: 'id' }, it.report.slice(-8))),
       el('p', { class: 'quote' }, it.text || '(no text)'),
+      it.verify ? el('div', { class: 'meta' }, el('span', { class: 'verify' }, 'Verify'), el('span', {}, it.verify)) : null,
       el('div', { class: 'meta' }, [it.game, it.level, day(it.received), it.owner ? 'Owner: ' + it.owner : 'No owner thread yet'].filter(Boolean).map(s => el('span', {}, s)))];
     main = [];
   } else {
@@ -185,7 +200,8 @@ function zoomImg(src, alt = '') { const i = el('img', { class: 'shot', src, alt,
 function render(full = true) {
   const all = { feedback: D.feedback, decisions: D.decisions };
   for (const k of ['feedback', 'decisions']) document.getElementById('n-' + k).textContent = all[k].filter(i => stateOf(i.id) === 'open').length;
-  for (const k of ['feedback', 'decisions']) document.getElementById('tab-' + k).setAttribute('aria-selected', String(tab === k));
+  document.getElementById('n-backlog').textContent = B.parked.length;
+  for (const k of ['feedback', 'decisions', 'backlog']) document.getElementById('tab-' + k).setAttribute('aria-selected', String(tab === k));
   const every = [...D.feedback, ...D.decisions];
   const drafts = every.filter(i => stateOf(i.id) === 'draft').length, waiting = every.filter(i => stateOf(i.id) === 'waiting').length;
   const st = document.getElementById('status'); st.replaceChildren();
@@ -198,6 +214,7 @@ function render(full = true) {
     st.append(el('button', { class: 'btn primary', type: 'button', id: 'submit', disabled: busy || !drafts, onclick: submit }, drafts ? 'Submit ' + drafts : 'Submit'));
   }
   const bar = document.getElementById('bar'); bar.replaceChildren();
+  if (tab === 'backlog') { if (full) renderBacklog(); bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built)); return; }
   const counts = { open: 0, draft: 0, waiting: 0, done: 0 }; for (const i of items()) counts[stateOf(i.id)]++;
   for (const [k, label] of [['open', 'To call'], ['draft', 'Not submitted'], ['waiting', 'Submitted'], ['done', 'With the crew'], ['all', 'All']]) bar.append(el('button', { class: 'filter', type: 'button', 'aria-pressed': String(filter === k), onclick: () => { filter = k; try { localStorage.setItem('calls-filter', k); } catch (e) {} render(); } }, label + (k === 'all' ? '' : ' ' + counts[k])));
   bar.append(el('span', { style: 'margin-left:auto' }, 'Built from main ' + D.commit + ', ' + D.built));
@@ -209,6 +226,38 @@ function render(full = true) {
   const shown = items().filter(i => filter === 'all' || stateOf(i.id) === filter);
   if (!shown.length) list.append(el('p', { class: 'empty' }, filter === 'open' ? (counts.done ? 'Nothing new to call. ' + counts.done + (counts.done === 1 ? ' item you already called is' : ' items you already called are') + ' with the crew (see With the crew); they leave the desk when the crew finishes them. New reports and questions show up after Refresh.' : 'Nothing to call. New reports and questions show up after Refresh.') : 'Nothing here.'));
   for (const it of shown) { const a = card(it); a.dataset.id = it.id; list.append(a); }
+}
+// Backlog: read only. Parked reports (called Later, or parked on a backlog row by the crew) under the row they wait on, then
+// design/backlog.md as it stands: the ranked list and every section. Changing the backlog is a thread's job (ask in the project chat).
+function renderBacklog() {
+  const list = document.getElementById('list'); list.replaceChildren();
+  const wrap = el('section', { class: 'bl' });
+  wrap.append(el('h2', {}, 'Parked reports (' + B.parked.length + ')'),
+    el('p', { class: 'lead' }, 'Reports that are not fixed and wait on a backlog item. A report you call Later lands here. They come back to Player feedback when the item is built.'));
+  const rankOf = name => { const r = B.ranked.find(x => x.item.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(x.item.toLowerCase())); return r ? r.rank : null; };
+  const groups = {}; for (const p of B.parked) (groups[p.backlog || 'Unsorted (called Later)'] ||= []).push(p);
+  if (!B.parked.length) wrap.append(el('p', { class: 'empty' }, 'No parked reports.'));
+  for (const [name, ps] of Object.entries(groups)) {
+    const rk = rankOf(name);
+    wrap.append(el('h2', { style: 'font-size:15px' }, name + (rk ? ' · rank ' + rk : '')));
+    for (const p of ps) {
+      const shot = p.shot ? zoomImg(p.shot, 'Screenshot of report ' + p.report.slice(-8)) : null;
+      wrap.append(el('article', { class: 'card' + (shot ? '' : ' noimg') }, shot, el('div', { class: 'body' },
+        el('div', { class: 'top' }, el('span', { class: 'kind' }, 'Parked report'), el('span', { class: 'id' }, p.report.slice(-8))),
+        el('p', { class: 'quote' }, p.text || '(no text)'), p.note ? el('p', { class: 'why' }, p.note) : null,
+        el('div', { class: 'meta' }, [p.game, day(p.received)].filter(Boolean).map(s => el('span', {}, s))))));
+    }
+  }
+  wrap.append(el('h2', {}, 'Ranked against the goal'), el('p', { class: 'lead' }, (B.goal || '') + (B.updated ? ' (updated ' + B.updated + ')' : '')));
+  const t = el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Item'), el('th', {}, 'Why here')));
+  for (const r of B.ranked) t.append(el('tr', {}, el('td', { class: 'r' }, r.rank), el('td', {}, el('b', {}, r.item), r.section ? el('div', { class: 'why' }, r.section) : null, r.status ? el('span', { class: 'pill' }, r.status) : null), el('td', {}, md('div', 'why', r.why))));
+  wrap.append(t, el('h2', {}, 'Every section'));
+  for (const sct of B.sections) {
+    const d = el('details', {}, el('summary', {}, sct.title + ' (' + sct.items.length + ')'));
+    d.append(el('div', { class: 'rows' }, sct.items.map(i => el('div', {}, el('b', {}, i.item), md('div', 'why', i.rule)))));
+    wrap.append(d);
+  }
+  list.append(wrap);
 }
 // Submit: every draft call becomes submitted, then the desk routine runs (process the calls, rebuild, republish). Refresh: the routine
 // alone. Without a routine (or when the connector refuses), the page says what to paste in the project chat instead.
@@ -244,8 +293,8 @@ async function refresh() {
 }
 function showNotice(t) { const n = document.getElementById('notice'); n.textContent = t; n.hidden = false; }
 
-for (const k of ['feedback', 'decisions']) document.getElementById('tab-' + k).onclick = () => { tab = k; try { history.replaceState(null, '', '#' + k); } catch (e) {} render(); };
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'feedback' || h === 'decisions') { tab = h; render(); } });
+for (const k of ['feedback', 'decisions', 'backlog']) document.getElementById('tab-' + k).onclick = () => { tab = k; try { history.replaceState(null, '', '#' + k); } catch (e) {} render(); };
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['feedback', 'decisions', 'backlog'].includes(h)) { tab = h; render(); } });
 render();
 
 (async () => {
