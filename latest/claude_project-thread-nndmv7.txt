@@ -1,3 +1,7 @@
-claude_project-thread-nndmv7 aaab9f25f93067fd047a3e5234b1e04814bbee09
+claude_project-thread-nndmv7 c2ad5d8fa08e0ce5d7e0711b81f98ee57cb00514
 
-ucompile PASS: aaab9f25f93067fd047a3e5234b1e04814bbee09 (aaab9f25f), 34 assemblies (0 failed), 14.2s; rsp from Developer/Metr0niks-run-2/unity
+Metr0niks.Sandbox.Tests:
+  unity/Assets/Sandbox/Tests/SandboxTests.cs(270,35): error CS0234: The type or namespace name 'Feedback' does not exist in the namespace 'Metr0niks' (are you missing an assembly reference?)
+  unity/Assets/Sandbox/Tests/SandboxTests.cs(271,13): error CS0012: The type 'FeedbackJson' is defined in an assembly that is not referenced. You must add a reference to assembly 'Metr0niks.Feedback, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'.
+
+ucompile FAIL: c2ad5d8fa08e0ce5d7e0711b81f98ee57cb00514 (c2ad5d8fa), 34 assemblies (1 failed), 18.9s; rsp from Developer/Metr0niks-run-2/unity
