@@ -14,6 +14,7 @@ float4 _HlRoofCutY;  // its world y span (x bottom, y top) and z the share faded
 float4 _HlFlat;        // flat look (HlLook.FlatGlobal, Settings Display FLAT, `look shader flat`): x on, y light steps 1..4, z shadow share, w share of the palette grade kept
 float _HlSoftCel;    // soft cel look (LookProfile SoftCel, the default): with _HlFlat on, the Flat Kit style cel replaces the flat steps
 float4 _HlFlatShadow;  // flat look: the shadow step's tint on the surface's own colour (HlLook.FlatShadowTint)
+float4 _HlNear;    // the near-lens fade (HlLook.NearGlobal, kr0 2026-12-09): x on, y metres from the lens where it starts, z where it is full
 float _HlInkV2;    // ink look v2 (HlLook.InkV2, 2026-11-05 build): 1 = the new line, ramp, hatch and paper; 0 = the old look exactly
 
 // One see-through cone from the camera to focus (xyz) that is radius wide at the focus. near: its radius share at the camera (today
@@ -43,14 +44,21 @@ float HlRoof(float3 ws)
     return _HlRoofCutY.z;
 }
 
+// The near-lens fade: 0 past _HlNear.y metres from the lens, 1 at _HlNear.z or closer (0 when off).
+float HlNearLens(float3 ws)
+{
+    if (_HlNear.x < 0.5) return 0;
+    return smoothstep(_HlNear.y, _HlNear.z, distance(ws, _WorldSpaceCameraPos));
+}
+
 // 0 = draw, 1 = fully in the see-through (today's cone; with the occlusion fade on, the wider cone, the attacker's cone and the floor guard;
-// the Convoy's roof fade on top of either)
+// the Convoy's roof fade and the near-lens fade on top of either)
 float HlOcclusion(float3 ws)
 {
-    float roof = HlRoof(ws);
+    float roof = max(HlRoof(ws), HlNearLens(ws));
     if (_HlFade.x < 0.5) return roof;
     if (_HlFade.w <= 0.0) return max(roof, HlCone(ws, _HlFocus.xyz, _HlFocus.w, 0.12, _HlFade.z));
-    if (ws.y < _HlFade.w - 1.0) return 0;   // the floor guard: the street, kerbs and the deck the mech stands on never cut
+    if (ws.y < _HlFade.w - 1.0) return HlNearLens(ws);   // the floor guard: the street, kerbs and the deck the mech stands on never cut (but the lens itself never sits in them)
     float o = HlCone(ws, _HlFocus.xyz, _HlFocus.w, 0.45, _HlFade.z);
     o = max(o, HlCone(ws, _HlFocus2.xyz, _HlFocus2.w, 0.45, 2.0));
     return max(o, roof);
