@@ -23,15 +23,17 @@ namespace Hardlight.Runtime
     //                                                               (ours, gallop-v5.py; kr0 report e726febb); Run loop when GallopOn is off or the build has no Gallop
     //   Hunt + ShoulderT (the bash's tell)      ShoulderBash 0..0.6 over HlRoster.ShoulderTell (the bash lands at its end)
     //   Tell (the charge's tell)                Charge 0..0.45      over HlRoster.BossTell
-    //   Charge                                  Gallop loop         playback x the charge speed (13.8 m/s: 1.64, capped 1.8); Run as above when there is no Gallop
+    //   Charge                                  Run16 loop          the modeler's funny run (kr0 2026-12-09 "add the funny run"), playback x speed / Run16Ref (18 m/s, its own
+    //                                                               ground speed: 0.77 at the charge's 13.8); FunnyCharge off (dev `jug charge gallop`) or no Run16: the Gallop loop, as the gallop
     //   Recover after a charge                  Charge 0.8..1       over HlRoster.BossRecover
     //   Slam (the pillar slam's tell)           PillarSlam 0..0.6   over HlRoster.BossSlamTell
     //   Recover after a slam                    PillarSlam 0.6..1   over 2 x BossRecover (the impact)
     //   Smash (the ground smash's tell)         GroundSmash 0..0.55 over HlRoster.SmashTell (the deck rear-up, DeckStep DeckTell: over DeckSmashTell)
     //   Recover riding the deck span (DeckRide) Land 0, held;  Recover after the deck landing (DeckLanded): Land 0..1 over BossRecover
     //   Recover after a smash                   GroundSmash 0.55..1 over BossRecover
-    //   Block, tell                             Block 0..0.35       over HlRoster.BlockTell
-    //   Block, holding (Guard)                  Block 0.35..0.5     over HlRoster.BlockHold (the guard up)
+    //   Block, tell                             SumoBlock 0..0.27   over HlRoster.BlockTell: the modeler's sumo block (2026-12-07), arms up into the guard; the
+    //                                                               dome (JuggernautV5Dome) rises with it. DomeBlock off (dev `jug block plates`) or no SumoBlock: Block 0..0.35
+    //   Block, holding (Guard)                  SumoBlock 0.27..0.73 over HlRoster.BlockHold (the braced hold); plates: Block 0.35..0.5
     //   the block's drop (Clocks.Drop, Weak)    CoreOpen 0..1       over HlRoster.CoreTime (the core window after a block)
     //   Grab                                    GrabThrow 0..0.4    over HlRoster.GrabTime
     //   Throw (held overhead, the ring)         GrabThrow 0.4..0.7  over HlRoster.ThrowTell
@@ -49,11 +51,17 @@ namespace Hardlight.Runtime
     // HeavyPunch and LightPunch (no sim move: the boss has no punch). Gaps: the knuckle plant's dust, the modeler's shield plates (ours stand in), opening vents.
     public sealed class JuggernautV5View
     {
-        public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk, Idle, Gallop }
-        public const int ClipCount = 21;
+        public enum Clip { Block, Charge, CoreOpen, Death, Enrage, GrabThrow, GroundSmash, HeavyPunch, Jump, Land, LightPunch, PillarSlam, Roar, RubbleHurl, Run, ShoulderBash, ShutOff, Stagger, Walk, Idle, Gallop, Run16, SumoBlock }
+        public const int ClipCount = 23;
         /// The knuckle gallop for the gallop and the charge (kr0 report e726febb, "the juggernaut is not running like a gorilla"); off: the modeler's upright Run (an A/B, dev eval).
         public static bool GallopOn = true;
         static Clip Fast => GallopOn ? Clip.Gallop : Clip.Run;
+        /// kr0 2026-12-09: the charge plays the modeler's funny run (Run16); off (dev `jug charge gallop`): the gallop, as before.
+        public static bool FunnyCharge = true;
+        /// kr0 2026-12-09: the block is the modeler's sumo block under our energy dome (JuggernautV5Dome); off (dev `jug block plates`): the Block clip and the arm shield.
+        public static bool DomeBlock = true;
+        public static float Run16Ref = 18f;          // m/s: the funny run's own ground speed (its planted foot, measured on the build)
+        public static float SumoGuard = 0.27f, SumoRelease = 0.73f;   // the sumo block's arms reach the guard at 0.27 and start down at 0.73 (measured: frames 18 and 46 of 60)
         public const float ModelHeight = 1.423f;                                  // the model's height in its own units (soles at 0)
         public static readonly Vector3 SkullModel = new Vector3(0f, 1.125f, -0.276f);   // the back skull, the weak point: the centre of the white skull painted on the back plate (model space, rest pose; its surface faces -Z)
         public static readonly Vector3 ChestFrontModel = new Vector3(0f, 1.00f, 0.42f); // in front of the chest: the block's stand-in plates hung here before kr0 report a418c332 (a build with no Block clip still does)
@@ -96,10 +104,12 @@ namespace Hardlight.Runtime
                     if (speed < IdleBelow) return IdleLoop();
                     return speed >= RunFrom ? LoopOf(Fast, speed, RunRef) : LoopOf(Clip.Walk, speed, WalkRef);
                 case EState.Tell: return Seg(Clip.Charge, 0f, 0.45f, e.T, HlRoster.BossTell);
-                case EState.Charge: return LoopOf(Fast, Mathf.Max(speed, JuggernautPose.ChargeRef), RunRef);
+                case EState.Charge: return FunnyCharge ? LoopOf(Clip.Run16, Mathf.Max(speed, JuggernautPose.ChargeRef), Run16Ref) : LoopOf(Fast, Mathf.Max(speed, JuggernautPose.ChargeRef), RunRef);
                 case EState.Slam: return Seg(Clip.PillarSlam, 0f, 0.6f, e.T, HlRoster.BossSlamTell);
                 case EState.Smash: return Seg(Clip.GroundSmash, 0f, 0.55f, e.T, e.DeckStep == Raid.DeckTell ? HlRoster.DeckSmashTell : HlRoster.SmashTell);   // the deck rear-up is a longer Smash
-                case EState.Block: return e.Guard ? Seg(Clip.Block, 0.35f, 0.5f, e.T, HlRoster.BlockHold) : Seg(Clip.Block, 0f, 0.35f, e.T, HlRoster.BlockTell);
+                case EState.Block:
+                    if (DomeBlock) return e.Guard ? Seg(Clip.SumoBlock, SumoGuard, SumoRelease, e.T, HlRoster.BlockHold) : Seg(Clip.SumoBlock, 0f, SumoGuard, e.T, HlRoster.BlockTell);
+                    return e.Guard ? Seg(Clip.Block, 0.35f, 0.5f, e.T, HlRoster.BlockHold) : Seg(Clip.Block, 0f, 0.35f, e.T, HlRoster.BlockTell);
                 case EState.Grab: return Seg(Clip.GrabThrow, 0f, 0.4f, e.T, HlRoster.GrabTime);
                 case EState.Throw: return Seg(Clip.GrabThrow, 0.4f, 0.7f, e.T, HlRoster.ThrowTell);
                 case EState.Hurl: return Seg(Clip.RubbleHurl, 0f, 0.7f, e.T, HlRoster.HurlTell);
@@ -396,6 +406,8 @@ namespace Hardlight.Runtime
         {
             if (!graph.IsValid()) return pick;
             int cur = (int)pick.Clip;
+            if (clips[cur] == null && pick.Clip == Clip.Run16) { cur = (int)Clip.Gallop; pick.Clip = Clip.Gallop; pick.Rate *= Run16Ref / RunRef; pick.Rate = Mathf.Clamp(pick.Rate, RateLo, RateHi); }   // no funny run: the gallop
+            if (clips[cur] == null && pick.Clip == Clip.SumoBlock) { cur = (int)Clip.Block; pick.Clip = Clip.Block; pick.U = pick.U < SumoGuard ? pick.U / SumoGuard * 0.35f : 0.35f + (pick.U - SumoGuard) / (SumoRelease - SumoGuard) * 0.15f; }   // no sumo block: the Block clip
             if (clips[cur] == null && pick.Clip == Clip.Gallop) { cur = (int)Clip.Run; pick.Clip = Clip.Run; }   // a build without our Gallop runs upright
             if (clips[cur] == null) { cur = (int)Clip.Walk; pick = Hold(Clip.Walk, IdleU, true); if (clips[cur] == null) return pick; }
             float len = clips[cur].length;

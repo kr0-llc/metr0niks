@@ -43,12 +43,13 @@ namespace Hardlight.Runtime
 
         // ---- the Juggernaut Robot V5 (GDD-D268): built on first show, drawn instead of the Tripo body (which stays built for the r12 toggle)
         JuggernautV5View v5; bool v5On, v5Tried; Material v5Mat;
-        JuggernautV5Shield v5Shield; JuggernautV5WeakFx v5Fx;
+        JuggernautV5Shield v5Shield; JuggernautV5WeakFx v5Fx; JuggernautV5Dome v5Dome;
         /// The v5's open-weak-point effects (kr0 report d748db60).
         public JuggernautV5WeakFx V5WeakFx => v5Fx;
         public JuggernautV5View V5View => v5;
         /// The v5's arm shield (kr0 report a418c332; null when the build has no Block clip: the chest stand-in shows instead).
         public JuggernautV5Shield V5Shield => v5Shield;
+        public JuggernautV5Dome V5Dome => v5Dome;
         public bool V5Showing => v5On;
         /// The look of the v5 body: the boss profile lifted (the modeler's base colour is very dark, baked shading; the FLAT pass is an art-thread item).
         public static TripoKit.LookProfile V5Look = new TripoKit.LookProfile
@@ -269,6 +270,7 @@ namespace Hardlight.Runtime
             var hot = new Material(PInk.Glow(GlowRed, RicochetGlow, PInk.Orange)); host.Track(hot);
             v5Shield = JuggernautV5Shield.Build(v5, host.RM(V5ShieldRed), host.RM(V5ShieldInset), host.RM(V5ShieldGraphite), host.RM(RosterLook.Hazard), host.RM(PInk.Ink0), host.RM(PInk.Slate), edge, hot);
             if (v5Shield != null) host.KeepDrawn(v5Shield.Root);
+            v5Dome = JuggernautV5Dome.Build(v5);   // kr0 2026-12-09: the sumo block's energy dome with a State slogan (JuggernautV5View.DomeBlock)
             v5Fx = new JuggernautV5WeakFx(v5, host.Track);   // kr0 report d748db60: the open weak point's rings, hot core and hit flash on both lenses
             if (v5.Skin != null) host.KeepDrawn(v5.Skin.transform);   // review must-fix 1: one skin is the whole body; a lens inside its box must not blank the boss (AddParts keeps the lens out of the limbs)
             host.RenderersChanged();   // a body built after the first Render: the flash, lights-out and lens lists take it in
@@ -299,7 +301,7 @@ namespace Hardlight.Runtime
         /// Re-grades the body's materials from TripoKit.BossLook (the A/B).
         public void ApplyLook() { var look = Look; foreach (var m in jugMats) TripoKit.Apply(m, look); }
 
-        void OnDestroy() { TripoKit.Unregister(this); all.Remove(this); v5?.Dispose(); }
+        void OnDestroy() { TripoKit.Unregister(this); all.Remove(this); v5Dome?.Dispose(); v5?.Dispose(); }
 
         /// Builds the Tripo body again from the parts GorillaGait picks (M1 and M2, or today's): the old body goes, the core, vents and shield mount come back on the new torso.
         public void Rebuild()
@@ -537,6 +539,14 @@ namespace Hardlight.Runtime
         // with the snap's overshoot at full spread. Pure of the pose (Plate0..2, Snap come from the sim's block timers).
         void ShieldLook(Enemy e, float dt)
         {
+            if (v5On && v5Dome != null && JuggernautV5View.DomeBlock)
+            {   // the v5's energy dome (kr0 2026-12-09); the arm shield stays folded on the forearm
+                if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false);
+                v5Dome.Animate(e, dt, pose.RicochetPulse);
+                v5Shield?.Animate(null, dt, 0f);
+                return;
+            }
+            v5Dome?.Animate(null, dt, 0f);
             if (v5On && v5Shield != null) { if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); v5Shield.Animate(e, dt, pose.RicochetPulse); return; }   // the v5's arm shield
             if (RealShield && tripoOn && !v5On) { RealShieldLook(e); if (shield.gameObject.activeSelf) shield.gameObject.SetActive(false); return; }
             bool beats = JuggernautPose.Gorilla && tripoOn && !v5On && jug != null;   // v5 has no plates: the single spread of three plates on the chest mount (the stand-in)

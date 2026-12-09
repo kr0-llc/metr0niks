@@ -10,7 +10,8 @@ using UnityEngine.TestTools;
 
 namespace Hardlight.Tests
 {
-    // The Juggernaut V5's arm shield in game (kr0 report a418c332; kr0 2026-12-06 "show me a video of the shield animation"): run by hand, never in a suite.
+    // kr0 2026-12-09: with JuggernautV5View.DomeBlock on (the default) the block stills and video show the sumo block under the slogan dome; it
+    // also shoots the gorilla gallop and the funny charge run. The Juggernaut V5's arm shield in game (kr0 report a418c332; kr0 2026-12-06 "show me a video of the shield animation"): run by hand, never in a suite.
     // Env SHIELD_OUT (a folder); SHIELD_VIDEO=0 skips the video frames. The Latest Game scene, a fresh campaign dropped in, waves off, enemies frozen
     // (dev Freeze, God): the boss is scripted field by field (State, T, Guard, Ricochet, Weak) on the sim's own timers, the camera is ours.
     // Writes stills (<out>/stills/*.jpg) and the video's frames (<out>/frames/f0000.jpg.., 30 fps, 1280 x 720) and run.log; ffmpeg stitches them.
@@ -24,6 +25,7 @@ namespace Hardlight.Tests
         public IEnumerator Capture()
         {
             var outDir = System.Environment.GetEnvironmentVariable("SHIELD_OUT"); Assert.IsNotEmpty(outDir);
+            LogAssert.ignoreFailingMessages = true;   // a capture, not a test: a runner without the linked packs logs the missing Neon kit
             bool video = System.Environment.GetEnvironmentVariable("SHIELD_VIDEO") != "0";
             Directory.CreateDirectory(Path.Combine(outDir, "stills")); Directory.CreateDirectory(Path.Combine(outDir, "frames"));
             var log = new System.Text.StringBuilder();
@@ -85,7 +87,7 @@ namespace Hardlight.Tests
             int bolts = 0;
             void Bolts()
             {   // a reflected spray: three red bolts off the shield's face toward the mech, 25 degrees apart (GDD-D128), as the sim's ricochet makes them
-                var sh = bv.V5Shield; var from = sh.Carriage.position + fwd * 1.5f;
+                var sh = bv.V5Shield; var from = bv.V5Dome != null && JuggernautV5View.DomeBlock ? bv.V5Dome.SurfaceAt(0f, 8f) + fwd * 0.5f : sh.Carriage.position + fwd * 1.5f;
                 var to = feet + Vector3.up * 5f; var d = (to - from).normalized;
                 for (int k = -1; k <= 1; k++)
                 {
@@ -120,15 +122,24 @@ namespace Hardlight.Tests
             stills.Add(("walk-folded-side", () => { Hunt(); boss.Vz = 6f; return Frames(40); }, -90f, 30f, 7f, 8f));
             stills.Add(("hold-back", () => HoldFor(false), -150f, 24f, 8f, 9f));
             stills.Add(("hold-top-close", () => HoldFor(false), -25f, 18f, 22f, 10f));
+            // kr0 2026-12-09: the gorilla gallop (Hunt over RunFrom) and the funny run on the charge, side and three-quarter
+            IEnumerator Moving(EState st, float v, int n) { Hunt(); boss.State = st; boss.T = 1f; boss.Vz = v; yield return Frames(n); }
+            foreach (var (nm, n) in new[] { ("a", 7), ("b", 11), ("c", 15) })
+            {
+                stills.Add(($"gallop-side-{nm}", () => Moving(EState.Hunt, 8.1f, n), -90f, 30f, 7f, 7f));
+                stills.Add(($"charge-funny-run-side-{nm}", () => Moving(EState.Charge, 13.8f, n), -90f, 30f, 7f, 8f));
+            }
+            stills.Add(("gallop-3q", () => Moving(EState.Hunt, 8.1f, 9), -40f, 26f, 8f, 6f));
+            stills.Add(("charge-funny-run-3q", () => Moving(EState.Charge, 13.8f, 9), -40f, 26f, 8f, 8f));
             // the mech steps off the boss's front line for the stills (to the boss's right), back to the insertion for the video
             var aside = feet + Vector3.Cross(Vector3.up, fwd).normalized * -18f;
             m0.X = aside.x; m0.Z = aside.z; run.Actors.Stand(0, aside);
             foreach (var s in stills)
             {
                 boss.Vz = 0f; yield return s.setup();
-                boss.Vz = 0f;
+                if (!s.name.StartsWith("gallop") && !s.name.StartsWith("charge")) boss.Vz = 0f;
                 Place(s.yaw, s.dist, s.y, s.look); Shoot(Path.Combine(outDir, "stills", s.name + ".jpg"));
-                var sh = bv.V5Shield; log.AppendLine($"still {s.name}: clip {bv.V5View.Current} deploy {sh.Deploy:0.00} snap {sh.Snap:0.00} rico {sh.RicochetShown} wall {sh.Carriage.position}");
+                var sh = bv.V5Shield; log.AppendLine($"still {s.name}: clip {bv.V5View.Current} deploy {sh.Deploy:0.00} snap {sh.Snap:0.00} rico {sh.RicochetShown} wall {sh.Carriage.position} dome {(bv.V5Dome != null ? bv.V5Dome.Show : -1f):0.00} heat {(bv.V5Dome != null ? bv.V5Dome.Heat : -1f):0.00}");
             }
             // the open weak point with its label (kr0 report d748db60): front (the chest twin) and back (the skull), the HUD in the frame
             HudOn(true);
@@ -192,6 +203,10 @@ namespace Hardlight.Tests
                 for (int i = 0; i < coreN; i++) { w -= 1f / Fps; Dropped(w); if (i == 10 || i == 20 || i == 30) boss.Hp -= 30f; float u = (i + 1f) / coreN; Place(Mathf.Lerp(35f, 6f, Ease(u)), Mathf.Lerp(30f, 26f, Ease(u)), 9f, 11f, 48f); yield return null; Shoot(Frame()); }
                 Hunt(); for (int i = 0; i < 12; i++) { Place(6f, 26f, 9f, 11f, 48f); yield return null; Shoot(Frame()); }
                 HudOn(false);
+                // (7) kr0 2026-12-09: 2 s of the gorilla gallop, then 2 s of the funny run on the charge, from the side
+                for (int i = 0; i < 60; i++) { Hunt(); boss.Vz = 8.1f; Place(-90f, 34f, 8f, 7f, 48f); yield return null; Shoot(Frame()); }
+                for (int i = 0; i < 60; i++) { Hunt(); boss.State = EState.Charge; boss.T = 1f; boss.Vz = 13.8f; Place(-90f, 34f, 8f, 8f, 48f); yield return null; Shoot(Frame()); }
+                Hunt(); boss.Vz = 0f;
                 log.AppendLine($"video: {f} frames at {Fps} fps ({f / (float)Fps:0.0} s), {bolts} sprays");
             }
             HudOn(false); cam.targetTexture = null; hudCanvas = null;

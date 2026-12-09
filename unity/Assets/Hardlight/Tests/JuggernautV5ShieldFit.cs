@@ -10,15 +10,16 @@ namespace Hardlight.Tests
     [Explicit("tuning report: env SHIELD_DIAG")]
     public class JuggernautV5ShieldFit
     {
-        bool v5Before, tripoBefore; Transform parent;
-        [SetUp] public void Before() { v5Before = BossView.V5; BossView.V5 = true; tripoBefore = TripoKit.Enabled; TripoKit.Set(true); parent = new GameObject("p").transform; }
+        bool v5Before, tripoBefore, domeBefore; Transform parent;
+        // the arm shield's tests run with the plates block (kr0 2026-12-09 made the dome the default; `jug block plates` is the arm shield)
+        [SetUp] public void Before() { domeBefore = JuggernautV5View.DomeBlock; JuggernautV5View.DomeBlock = false; v5Before = BossView.V5; BossView.V5 = true; tripoBefore = TripoKit.Enabled; TripoKit.Set(true); parent = new GameObject("p").transform; }
         [TearDown]
         public void After()
         {
             foreach (var b in parent.GetComponentsInChildren<BossView>(true)) { b.V5View?.Dispose(); TripoKit.Unregister(b); }
             foreach (var v in parent.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v);
             Object.DestroyImmediate(parent.gameObject);
-            TripoKit.Set(tripoBefore); BossView.V5 = v5Before;
+            TripoKit.Set(tripoBefore); BossView.V5 = v5Before; JuggernautV5View.DomeBlock = domeBefore;
         }
         static Enemy Boss() => new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900, BlockCd = 999f, Aux = 999f };
         BossView MakeBoss(Enemy e) { var v = EnemyView.Make(parent, e); v.Capture(e); v.Render(1f); var b = v.GetComponent<BossView>(); b.Animate(1f / 60f, 0f); return b; }

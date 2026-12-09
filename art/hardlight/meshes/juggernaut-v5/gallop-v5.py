@@ -23,7 +23,7 @@ STRIDE = V * T              # ground travel per loop, armature units
 
 # gait: touchdown phase and duty (share of the loop on the ground) per limb; a transverse gallop, hands lead
 GAIT = {'hL': (0.00, 0.42), 'hR': (0.07, 0.42), 'fL': (0.50, 0.34), 'fR': (0.57, 0.34)}
-HAND_X, HAND_Z, HAND_LIFT = 40.0, 36.0, 16.0     # stance centre and swing clearance (armature units)
+HAND_X, HAND_Z, HAND_LIFT = 40.0, 36.0, 22.0     # stance centre and swing clearance (armature units)
 FOOT_X, FOOT_Z, FOOT_LIFT = 22.0, 6.0, 12.0
 HEEL_LIFT = 28.0            # degrees the heel peels up over the toe by lift-off
 PELVIS_Y, PELVIS_BOB = 56.0, 5.0
@@ -32,7 +32,9 @@ CHEST_PITCH, CHEST_ROCK = 23.0, 4.0
 CHEST_ROLL, CHEST_YAW = 4.0, 3.0
 HEAD_KEEP = 0.8             # the head counter-pitches this share of the torso's pitch (gaze forward)
 ELBOW_OUT = 35.0            # degrees the elbows turn out from straight back
-CURL = {'Ind': (8, 95, 70), 'Mid': (8, 95, 70), 'Ring': (8, 95, 70), 'Lit': (8, 95, 70), 'Thu': (30, 70, 60)}
+CURL = {'Ind': (80, 95, 55), 'Mid': (82, 95, 55), 'Ring': (84, 95, 55), 'Lit': (86, 95, 55), 'Thu': (0, 15, 25)}
+THUMB_ALONG, THUMB_OUT, THUMB_UP = 0.5, 2.5, 3.0   # the thumb's aim: between the index's middle and base knuckles, this far out to its side and up (rest units)
+WRIST_FOLLOW = 0.7         # the fist turns this share of the way from straight down to the shoulder-to-knuckle line (the wrist kept near straight, gorilla)
 
 def short(n): return n.split(':')[-1]
 
@@ -172,20 +174,41 @@ def make_gallop(arm, body, AW, sources, name='Gallop', log=print, lift_fix=None)
         g = side[sd]
         g['elbow_h'] = hinge(g['up'], g['fo']); g['knee_h'] = hinge(g['th'], g['si'])
         log('GALLOP hinge %s elbow %s knee %s' % (sd, tuple(round(x, 3) for x in g['elbow_h']), tuple(round(x, 3) for x in g['knee_h'])))
-    # ---- the knuckle fist: curl the fingers in the rest frame, held relative to the wrist
+    # ---- the knuckle fist (kr0 2026-12-09 "the fist is closed naturally"): each finger curls into the palm at the three knuckles; the
+    # thumb is pointed at the curled index finger's middle joint (just outside it, so it lies along the fist's side like a gorilla's
+    # and stays off the ground) and bends a little at its own two joints. Held relative to the wrist.
     fist = {}
     for sd in 'LR':
         wr = side[sd]['wr']
-        for root in [b for b in arm.data.bones[wr].children]:
-            kind = short(root.name).split('_')[3]
+        chains = {}
+        for root in arm.data.bones[wr].children:
             chain = [root]
             while chain[-1].children: chain.append(chain[-1].children[0])
+            chains[short(root.name).split('_')[3]] = chain
+        posed = {}
+        for kind, chain in chains.items():
+            if kind == 'Thu': continue
             d = (chain[1].head_local - chain[0].head_local).normalized()
             axis = d.cross(Vector((0, -1, 0))).normalized()
             D = Matrix.Identity(4)
             for b, ang in zip(chain, CURL[kind]):
                 D = D @ about(b.head_local, rot(axis, ang))
-                fist[b.name] = R[wr].inverted() @ D @ R[b.name]
+                fist[b.name] = R[wr].inverted() @ D @ R[b.name]; posed[b.name] = D
+        th = chains['Thu']; ind = chains['Ind']
+        pip = posed[ind[1].name] @ ind[1].head_local
+        mcp = posed[ind[0].name] @ ind[0].head_local
+        side_out = Vector((0, 0, 1)) if ind[0].head_local.z > chains['Lit'][0].head_local.z else Vector((0, 0, -1))
+        target = pip.lerp(mcp, THUMB_ALONG) + side_out * THUMB_OUT + Vector((0, THUMB_UP, 0))
+        d0 = (th[2].head_local - th[0].head_local).normalized()
+        q = d0.rotation_difference((target - th[0].head_local).normalized())
+        D = about(th[0].head_local, q.to_matrix().to_4x4())
+        fist[th[0].name] = R[wr].inverted() @ D @ R[th[0].name]
+        dn = (q @ d0)
+        axis = dn.cross(Vector((0, -1, 0))).normalized()
+        for b, ang in zip(th[1:], CURL['Thu'][1:]):
+            p0 = D @ b.head_local
+            D = about(p0, rot(axis, ang)) @ D
+            fist[b.name] = R[wr].inverted() @ D @ R[b.name]
     # ---- the pose at phase t (lift: per-limb extra height from the contact pass)
     chest0 = piv[J('Chest_JNT')]; pelvis0 = piv[J('Pelvis_JNT')]; neck0 = piv[J('Neck_JNT')]; head0 = piv[J('Head_JNT')]
     # each foot's toe pivot: the vertex the foot stands on at the full heel peel (lowest after turning HEEL_LIFT about x), so the peel
@@ -226,7 +249,8 @@ def make_gallop(arm, body, AW, sources, name='Gallop', log=print, lift_fix=None)
             hz, hy, hst = limb_path(t, *GAIT['h' + sd], HAND_Z, HAND_LIFT)
             hy += lift_fix.get(('h' + sd, round(t * N) % N), 0.0)
             S0 = piv[g['sh']]; Sp = (Dc @ S0)
-            Rh = align(Vector((sx, 0, 0)), Vector((0, -1, 0)), Vector((0, -1, 0.0)), Vector((-0.3 * sx, 0, -1)))
+            down = Vector((0, -1, 0)).lerp((Vector((sx * HAND_X, hy, hz)) - Sp).normalized(), WRIST_FOLLOW).normalized()
+            Rh = align(Vector((sx, 0, 0)), Vector((0, -1, 0)), down, Vector((-0.3 * sx, 0, -1)))
             # wrist target: the anchor (ground point) minus the hand's anchor offset, rotated with the hand
             anchor_local = g.setdefault('hand_anchor', Vector((sx * 30.0, -0.0, 0.0)))   # set by the contact pass
             Wt = Vector((sx * HAND_X, hy, hz)) - Rh.to_3x3() @ anchor_local

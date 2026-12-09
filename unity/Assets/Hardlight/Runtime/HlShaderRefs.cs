@@ -16,7 +16,7 @@ namespace Hardlight.Runtime
             "Hardlight/InkLit", "Hardlight/InkOutline", "Hardlight/Neon", "Hardlight/NeonHalo",
             "Hardlight/NetMark", "Hardlight/Netsight", "Hardlight/PodBeacon", "Hardlight/Shard", "Hardlight/InkJfa", "Hardlight/ZoneField",
             "Hardlight/StreetFog", "Hardlight/Rain", "Hardlight/Card", "Hardlight/Smoke", "Hardlight/Holo", "Hardlight/Molten", "Hardlight/Screen",
-            "Hardlight/NetsightWire", "Hardlight/NetsightMark", "Hidden/Hardlight/NetsightPost",
+            "Hardlight/NetsightWire", "Hardlight/NetsightMark", "Hidden/Hardlight/NetsightPost", "Hardlight/JugDome",
         };
 
         static HlShaderRefs cached;

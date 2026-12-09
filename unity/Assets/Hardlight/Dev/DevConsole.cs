@@ -208,7 +208,7 @@ namespace Hardlight.Dev
             Add("cam", "chase|far|shoulder|topdown", "switch the camera view", NetPolicy.Any, a => Cam(Arg(a, 1)));
             Add("look", "old|new|<switch> on|off|night auto|on|off|0..1|statefleet 0|1|2|quality low|high|celband 0..1|celline <px>|celenemy <px>|lineweight 0..1|kitwalls warm|slate|shader plain|ink|cel|celall|flat|flatsteps|flatshadow|flatgrade", "A/B the district look: old (night off, the rest off) or new (night auto, the six on, rain off), or flip one of night decals signrule stateskin kinds neon rain boards props boardwords cel facade signwords roofs kit ground undercity uchousing heroes smoke smog; smog is the Foundry smog day (dark steel-teal sky over a sodium-brown horizon, no cumulus or sun, a dim key, distance haze, a dark fog; off by default, view only, off is the Foundry as before, other districts never change); uchousing is the Undercity housing kit over the voxel blocks (storefront bays, AC rows, crowns, the walled block's gate and the terrace's shacks; on by default, view only, off shows the voxel massing with the undercity dressing); undercity is the Undercity's signs at three heights, lit shop mouths, roof clutter and lines, puddles, rain and fog at night (on by default, view only, off is the district as before); kit is the Foundry Belt building kit on the halls and the shed (off by default, view only); heroes is the Foundry's cooling tower, stack and pipe run past the north edge (on by default, drawn with the kit, view only); smoke is the Foundry's stack smoke, cooling-tower vapour and furnace fumes over the heroes (on by default, drawn with the heroes, view only; quality low halves it, reduced effects slow it; off under look old); ground is the Foundry's industrial floor (slabs, joints, trenches, rails, bay numbers, stains; on by default, view only, off is the floor as before); cel is the flat two-band shading and thick mech outline (celband the light threshold, celline and celenemy the outline px at 1080p); lineweight is the world line hierarchy (0 = the even line, 1 = full, the default); kitwalls is the kit's hall walls (warm rust-brown, the default, kr0 2026-11-20, or slate); night is auto (the mission's day-to-night blend, a mission starts in day), on (1), off (0) or a fixed 0..1; statefleet is the State colour family (0 old one-red, 1 the red ramp, 2 red, gunmetal, white, grey and sodium orange); quality low drops spill lights, LUT, bloom and rain; no args shows them", NetPolicy.Any, a => Look(a), false);
             Add("viewdump", "[METRES]", "log every enemy within METRES (default 60) of the camera: distance, camera-relative bearing and height, and each renderer's enabled, forceRenderingOff, isVisible and bounds (kr0 report 905b9c98: type it while a mob is missing from view)", NetPolicy.Any, a => ViewDump(a.Length > 1 ? Num(a, 1) : 60f));
-            Add("jug", "[v5|r12]", "the Juggernaut's body (GDD-D268, view only): v5 = the Robot V5 skinned model playing its clips, the weak point on its back skull (the default); r12 = the Tripo r12 parts and the procedural gait; no args shows which", NetPolicy.Any, a => Jug(a), false);
+            Add("jug", "[v5|r12] | charge funny|gallop | block dome|plates", "the Juggernaut's body (GDD-D268, view only): v5 = the Robot V5 skinned model playing its clips, the weak point on its back skull (the default); r12 = the Tripo r12 parts and the procedural gait. charge: the funny run (default) or the gorilla gallop on the charge; block: the sumo block under the slogan dome (default) or the old block with the arm shield. No args shows all three", NetPolicy.Any, a => Jug(a), false);
             Add("cover", "on|off", "the cover rule (an enemy behind a block is not drawn, kr0 2026-11-29): off draws enemies through cover; use it when mobs vanish from an angle (report 905b9c98)", NetPolicy.Any, a => Cover(Arg(a, 1)));
             Add("netsight", "open|close", "open or close the Netsight map", NetPolicy.Any, a => Netsight(Arg(a, 1)));
             Add("hud", "on|off", "show or hide the HUD", NetPolicy.Any, a => Hud(OnOff(a, 1)));
@@ -1082,9 +1082,22 @@ namespace Hardlight.Dev
 
         string Jug(string[] a)
         {
-            if (a.Length < 2) return "juggernaut body: " + (BossView.V5 ? "v5" : "r12");
+            string State() => "juggernaut body: " + (BossView.V5 ? "v5" : "r12") + ", charge " + (JuggernautV5View.FunnyCharge ? "funny" : "gallop") + ", block " + (JuggernautV5View.DomeBlock ? "dome" : "plates");
+            if (a.Length < 2) return State();
             var what = a[1].ToLowerInvariant();
-            if (what != "v5" && what != "r12") throw new Exception("jug v5|r12");
+            if (what == "charge")
+            {
+                var c = a.Length > 2 ? a[2].ToLowerInvariant() : "";
+                if (c != "funny" && c != "gallop") throw new Exception("jug charge funny|gallop");
+                JuggernautV5View.FunnyCharge = c == "funny"; return State();
+            }
+            if (what == "block")
+            {
+                var c = a.Length > 2 ? a[2].ToLowerInvariant() : "";
+                if (c != "dome" && c != "plates") throw new Exception("jug block dome|plates");
+                JuggernautV5View.DomeBlock = c == "dome"; return State();
+            }
+            if (what != "v5" && what != "r12") throw new Exception("jug v5|r12 | charge funny|gallop | block dome|plates");
             BossView.V5 = what == "v5";
             return "juggernaut body: " + what + (what == "v5" && BossView.Live != null && !BossView.Live.V5Showing ? " (the live boss shows no v5: F1 primitives, or the model did not load)" : "");
         }

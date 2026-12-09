@@ -6,12 +6,13 @@ using Clip = Hardlight.Runtime.JuggernautV5View.Clip;
 
 namespace Hardlight.Tests
 {
-    // GDD-D268 (kr0 2026-12-05): the Juggernaut Robot V5 in BossView. A view test (Unity tier, never the sim tier): the model loads with its 21 clips (the modeler's 20 and our Gallop),
+    // GDD-D268 (kr0 2026-12-05): the Juggernaut Robot V5 in BossView. A view test (Unity tier, never the sim tier): the model loads with its 23 clips (the modeler's 22 and our Gallop),
     // stands at the sim's height, carries the weak point on its back skull, and plays the clip the move table picks. One rule per test.
     public class JuggernautV5ViewTests
     {
-        bool v5Before, tripoBefore; Transform parent;
-        [SetUp] public void Before() { v5Before = BossView.V5; BossView.V5 = true; tripoBefore = TripoKit.Enabled; TripoKit.Set(true); parent = new GameObject("p").transform; }
+        bool v5Before, tripoBefore, domeBefore; Transform parent;
+        // the arm shield's tests run with the plates block (kr0 2026-12-09 made the dome the default; `jug block plates` is the arm shield)
+        [SetUp] public void Before() { domeBefore = JuggernautV5View.DomeBlock; JuggernautV5View.DomeBlock = false; v5Before = BossView.V5; BossView.V5 = true; tripoBefore = TripoKit.Enabled; TripoKit.Set(true); parent = new GameObject("p").transform; }
         [TearDown]
         public void After()
         {
@@ -19,7 +20,7 @@ namespace Hardlight.Tests
             foreach (var b in parent.GetComponentsInChildren<BossView>(true)) { b.V5View?.Dispose(); TripoKit.Unregister(b); }
             foreach (var v in parent.GetComponentsInChildren<EnemyView>(true)) TripoKit.Unregister(v);
             Object.DestroyImmediate(parent.gameObject);
-            TripoKit.Set(tripoBefore); BossView.V5 = v5Before;
+            TripoKit.Set(tripoBefore); BossView.V5 = v5Before; JuggernautV5View.DomeBlock = domeBefore;
         }
 
         static Enemy Boss() => new Enemy { Id = 7, Kind = EnemyKind.Boss, Alive = true, R = HlRoster.BossRadius, H = HlRoster.BossHeight, Phase = 1, Hp = 900, MaxHp = 900, BlockCd = 999f, Aux = 999f };
@@ -35,7 +36,7 @@ namespace Hardlight.Tests
         static void Run(BossView b, int frames, float t0 = 0f) { for (int i = 0; i < frames; i++) b.Animate(1f / 60f, t0 + i / 60f); }
 
         [Test]
-        public void TheModel_LoadsWithAll21Clips_AndShowsByDefault()
+        public void TheModel_LoadsWithAll23Clips_AndShowsByDefault()
         {
             var b = MakeBoss(Boss());
             Assert.IsTrue(b.V5Showing, "v5 is the default body");
@@ -418,7 +419,19 @@ namespace Hardlight.Tests
         [Test] public void Walking_LoopsTheWalk_AtTheSimsPace() { var e = Boss(); e.Vz = JuggernautV5View.WalkRef; var p = Pick(e); Assert.AreEqual(Clip.Walk, p.Clip); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
         // kr0 report e726febb ("the juggernaut is not running like a gorilla"): the gallop and the charge play our knuckle Gallop
         [Test] public void Galloping_LoopsTheGallop_AtTheSimsPace() { var e = Boss(); e.Vz = JuggernautV5View.RunRef; var p = Pick(e); Assert.AreEqual(Clip.Gallop, p.Clip); Assert.IsTrue(p.Loop); Assert.AreEqual(1f, p.Rate, 1e-3f); }
-        [Test] public void TheCharge_LoopsTheGallop() { var e = Boss(); e.State = EState.Charge; e.Vz = 13.8f; e.T = 1f; var p = Pick(e); Assert.AreEqual(Clip.Gallop, p.Clip); Assert.IsTrue(p.Loop); Assert.Greater(p.Rate, 1.5f); }
+        [Test] public void TheCharge_LoopsTheFunnyRun_AtItsOwnPace()
+        {
+            var e = Boss(); e.State = EState.Charge; e.Vz = 13.8f; e.T = 1f; var p = Pick(e);
+            Assert.AreEqual(Clip.Run16, p.Clip, "kr0 2026-12-09: the charge is the modeler's funny run"); Assert.IsTrue(p.Loop);
+            Assert.AreEqual(13.8f / JuggernautV5View.Run16Ref, p.Rate, 0.02f, "playback x the charge speed over the run's own ground speed");
+        }
+        [Test]
+        public void WithTheFunnyChargeOff_TheChargeLoopsTheGallop()
+        {
+            bool was = JuggernautV5View.FunnyCharge; JuggernautV5View.FunnyCharge = false;
+            try { var e = Boss(); e.State = EState.Charge; e.Vz = 13.8f; e.T = 1f; var p = Pick(e); Assert.AreEqual(Clip.Gallop, p.Clip); Assert.Greater(p.Rate, 1.5f); }
+            finally { JuggernautV5View.FunnyCharge = was; }
+        }
         [Test]
         public void WithTheGallopSwitchOff_TheGallopAndChargeRunUpright()
         {
@@ -426,12 +439,24 @@ namespace Hardlight.Tests
             try
             {
                 var e = Boss(); e.Vz = 8.1f; Assert.AreEqual(Clip.Run, Pick(e).Clip);
-                e.State = EState.Charge; e.T = 1f; Assert.AreEqual(Clip.Run, Pick(e).Clip);
+                bool funny = JuggernautV5View.FunnyCharge; JuggernautV5View.FunnyCharge = false;
+                try { e.State = EState.Charge; e.T = 1f; Assert.AreEqual(Clip.Run, Pick(e).Clip); }
+                finally { JuggernautV5View.FunnyCharge = funny; }
             }
             finally { JuggernautV5View.GallopOn = was; }
         }
         [Test] public void TheChargesTell_PlaysTheChargeClip() { var e = Boss(); e.State = EState.Tell; e.T = HlRoster.BossTell; Assert.AreEqual(Clip.Charge, Pick(e).Clip); }
-        [Test] public void TheBlock_PlaysTheBlockClip() { var e = Boss(); e.State = EState.Block; e.Guard = true; e.T = 1f; Assert.AreEqual(Clip.Block, Pick(e).Clip); }
+        [Test] public void TheBlock_WithPlates_PlaysTheBlockClip() { var e = Boss(); e.State = EState.Block; e.Guard = true; e.T = 1f; Assert.AreEqual(Clip.Block, Pick(e).Clip); }
+        [Test]
+        public void TheBlock_WithTheDome_PlaysTheSumoBlock_TellThenHold()
+        {
+            JuggernautV5View.DomeBlock = true;
+            var e = Boss(); e.State = EState.Block; e.Guard = false; e.T = HlRoster.BlockTell;
+            var p = Pick(e); Assert.AreEqual(Clip.SumoBlock, p.Clip); Assert.AreEqual(0f, p.U, 1e-3f, "the tell starts at the clip's start");
+            e.T = 0.01f; Assert.AreEqual(JuggernautV5View.SumoGuard, Pick(e).U, 0.01f, "the tell ends at the guard");
+            e.Guard = true; e.T = HlRoster.BlockHold; Assert.AreEqual(JuggernautV5View.SumoGuard, Pick(e).U, 1e-3f, "the hold starts at the guard");
+            e.T = 0.01f; Assert.AreEqual(JuggernautV5View.SumoRelease, Pick(e).U, 0.01f, "and braces until the release");
+        }
         [Test] public void TheGrab_PlaysGrabThrow() { var e = Boss(); e.State = EState.Grab; e.T = HlRoster.GrabTime; Assert.AreEqual(Clip.GrabThrow, Pick(e).Clip); }
         [Test] public void ASlamsRecover_PlaysTheSlamsTail() { var e = Boss(); e.State = EState.Recover; e.T = HlRoster.BossRecover; var p = Pick(e, EState.Slam); Assert.AreEqual(Clip.PillarSlam, p.Clip); Assert.GreaterOrEqual(p.U, 0.6f); }
         [Test] public void AShutOff_PlaysShutOff_OverItsLength() { var e = Boss(); e.Off = 1f; var p = Pick(e, off: 2f); Assert.AreEqual(Clip.ShutOff, p.Clip); Assert.AreEqual(0.5f, p.U, 1e-3f); }

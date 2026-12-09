@@ -1,4 +1,4 @@
-# Robot V5 -> one GLB: one skinned mesh, 21 clips (the modeler's 20 and our generated Gallop, gallop-v5.py). Each rigid part gets its own root bone PART_<name>; every clip is baked
+# Robot V5 -> one GLB: one skinned mesh, 23 clips (the modeler's 22 and our generated Gallop, gallop-v5.py). Each rigid part gets its own root bone PART_<name>; every clip is baked
 # per frame from the clip file's evaluated scene (part world matrices; the original bones for the skinned hands).
 import bpy, sys, os, glob, re, hashlib
 from mathutils import Matrix, Vector
