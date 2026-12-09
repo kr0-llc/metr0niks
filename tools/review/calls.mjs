@@ -13,6 +13,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT } from '../rag/lib.mjs';
 import { feedbackIndex } from '../desk/feedback.mjs';
+import { backlogIndex } from '../desk/backlog.mjs';
 import { collectCalls } from './build.mjs';
 import { applyMarks } from './marks-lib.mjs';
 
@@ -39,10 +40,18 @@ b=io.BytesIO(); im.save(b,'JPEG',quality=85); sys.stdout.write(base64.b64encode(
 
 export function buildData() {
   const fb = feedbackIndex(ROOT);
-  const feedback = fb.reports.filter(r => !r.fixed).map(r => ({
+  const parkedHere = r => r.parked && r.parked.state === 'backlog';
+  const feedback = fb.reports.filter(r => !r.fixed && !parkedHere(r)).map(r => ({
     id: `fb-${r.id}`, report: r.id, kind: 'feedback', text: r.text, game: r.game, scene: r.scene, level: r.level, type: r.kind && r.kind !== 'n/a' ? r.kind : '',
     received: r.received, owner: r.owner ? r.owner.title : '', shot: r.shot ? thumb(r.shot) : null,   // full size: the card shows it small, a click shows it whole path: r.report,
+    verify: r.parked && r.parked.state === 'verify' ? (r.parked.note || 'A fix landed; check it in a build') : '',
   }));
+  // Backlog (kr0 2026-12-09: "those parked ones should be in the backlog and i should be able to see them in this artifact"):
+  // design/backlog.md's ranked list and sections, with each parked report under the row it names (or under Unsorted).
+  const bl = backlogIndex(ROOT);
+  const parked = fb.reports.filter(parkedHere).map(r => ({ report: r.id, text: r.text, game: r.game, received: r.received, backlog: r.parked.backlog, note: r.parked.note, shot: r.shot ? thumb(r.shot, 640) : null }));
+  const backlog = { updated: bl.updated, goal: bl.goal, ranked: bl.ranked.map(x => ({ rank: x.rank, item: x.item, section: x.section, why: x.why, status: x.status })),
+    sections: bl.sections.map(x => ({ title: x.title, status: x.status, items: x.items.map(i => ({ item: i.item, rule: i.rule })) })), parked };
   const items = collectCalls();
   const decisions = items.map(i => ({
     id: i.id, kind: i.kind, title: i.title, ask: i.ask || '', detail: i.detail || '', considered: i.options_considered || '', note: i.note_in_row || '',
@@ -52,7 +61,7 @@ export function buildData() {
   const commit = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
   const desk = JSON.parse(fs.readFileSync(path.join(ROOT, 'review/desk.json'), 'utf8'));
   const routine = desk.routine && /^trig_/.test(desk.routine.trigger_id || '') ? { trigger_id: desk.routine.trigger_id } : null;
-  return { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', commit, routine, feedback, decisions };
+  return { built: new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z', commit, routine, feedback, decisions, backlog };
 }
 
 function build() {
@@ -61,7 +70,7 @@ function build() {
   const html = fs.readFileSync(TEMPLATE, 'utf8').replace('/*DATA*/null', json);
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, html);
-  console.log(`calls: ${data.feedback.length} open reports, ${data.decisions.length} decisions and questions, ${(html.length / 1e6).toFixed(1)} MB -> ${path.relative(ROOT, OUT)}`);
+  console.log(`calls: ${data.feedback.length} open reports, ${data.backlog.parked.length} parked in the backlog, ${data.decisions.length} decisions and questions, ${(html.length / 1e6).toFixed(1)} MB -> ${path.relative(ROOT, OUT)}`);
 }
 
 function readExport(src) {
@@ -94,12 +103,15 @@ export function applyCalls(docs, { day = new Date().toISOString().slice(0, 10), 
     const idx = feedbackIndex(ROOT), byId = new Map(idx.reports.map(r => [r.id, r]));
     const dir = path.join(ROOT, 'feedback/human/web');
     const fixedFile = path.join(dir, 'fixed.json'), fixed = fs.existsSync(fixedFile) ? JSON.parse(fs.readFileSync(fixedFile, 'utf8')) : {};
+    const parkedFile = path.join(dir, 'parked.json'), parked = fs.existsSync(parkedFile) ? JSON.parse(fs.readFileSync(parkedFile, 'utf8')) : {}, parked0 = JSON.stringify(parked);
     const items = [];
     for (const d of fb) {
       const id = d.id.slice(3), r = byId.get(id), c = d.data.choice || '';
+      if (c === 'Later') { parked[id.slice(-8)] = { state: 'backlog', backlog: '', note: `kr0 on the Review Desk: later${d.data.note ? ' (' + d.data.note + ')' : ''}`, at: (d.data.at || new Date().toISOString()).slice(0, 10) }; out.done[d.id] = 'Parked in the backlog (feedback/human/web/parked.json); it shows on the Backlog tab'; continue; }
       if (c === 'Already fixed') { fixed[id] = { at: d.data.at || new Date().toISOString(), commit: '', note: `kr0 on the Review Desk: already fixed${d.data.note ? ' (' + d.data.note + ')' : ''}` }; out.done[d.id] = 'Marked fixed (feedback/human/web/fixed.json)'; continue; }
       items.push({ id, call: c || 'Note', tier: TIER[c] || 'note', note: d.data.note || '', text: r ? r.text : (d.data.text || ''), game: r ? r.game : '', scene: r ? r.scene : '', owner: r && r.owner ? r.owner : null, report: `feedback/human/web/${id}/report.md` });
     }
+    if (JSON.stringify(parked) !== parked0) { fs.writeFileSync(parkedFile, JSON.stringify(parked, null, 2) + '\n'); out.files.push('feedback/human/web/parked.json'); }
     if (Object.keys(fixed).length) { fs.writeFileSync(fixedFile, JSON.stringify(fixed, null, 2) + '\n'); out.files.push('feedback/human/web/fixed.json'); }
     if (items.length) {
       const base = `${day}-calls-${hm}`;

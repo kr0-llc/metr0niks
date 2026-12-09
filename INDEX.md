@@ -200,6 +200,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [archive/board-2026-11-19.md](archive/board-2026-11-19.md) | Metr0niks board, full detail archived 2026-11-19 (every plan, hand-off and verifier note of the 2026-11-08 to 11-19 sprint) |
 | [archive/board-2026-11-21.md](archive/board-2026-11-21.md) | Metr0niks board, full detail archived 2026-11-21 (every plan, build note and verifier note up to main dd9a7d31) |
 | [archive/board-2026-11-29.md](archive/board-2026-11-29.md) | Metr0niks board, full detail archived 2026-11-29 (plan sections and build notes trimmed from the board, main 06d42a18) |
+| [archive/board-2026-12-09.md](archive/board-2026-12-09.md) | Metr0niks board, full detail archived 2026-12-09 (every In flight row, Open for kr0 note and plan before the cleanup, main 7dea2eb24) |
 | [archive/board-2026-12-02.md](archive/board-2026-12-02.md) | Metr0niks board, full detail archived 2026-12-02 (every plan and build note before the cleanup, main 3f28f9d57) |
 | [archive/gdd-decisions-2026-11-03.md](archive/gdd-decisions-2026-11-03.md) | Metr0niks GDD decisions, archived 2026-11-03 |
 | [archive/gdd-decisions-2026-11-21.md](archive/gdd-decisions-2026-11-21.md) | Metr0niks GDD decisions, archived 2026-11-21 (sprint start trim) |

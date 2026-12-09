@@ -1,0 +1,35 @@
+{
+  "4041554f": {
+    "state": "backlog",
+    "backlog": "Map-edge mechanics",
+    "note": "Deferred by kr0 2026-11-29 (F13); the row cites this report.",
+    "at": "2026-12-09"
+  },
+  "d7b290dd": {
+    "state": "backlog",
+    "backlog": "Convoy creeps on its own",
+    "note": "GDD-D266 accepted 2026-12-03, not built (Planned).",
+    "at": "2026-12-09"
+  },
+  "a806c888": {
+    "state": "backlog",
+    "backlog": "State patrol car redraw",
+    "note": "ASSET-103 retired by kr0 2026-11-23: draw again some other time; the car is off the map.",
+    "at": "2026-12-09"
+  },
+  "b5608543": {
+    "state": "verify",
+    "note": "kr0 2026-12-03: verify on the release (marker after the cameras are destroyed).",
+    "at": "2026-12-09"
+  },
+  "905b9c98": {
+    "state": "verify",
+    "note": "Only a viewdump dev command landed (340c1801); the Elite/boss cover fix is c8f686bb. Follow-up report 9db1b656 is open.",
+    "at": "2026-12-09"
+  },
+  "e30d9050": {
+    "state": "verify",
+    "note": "91e0e113 softened the garage glint so the first EQUIP should not wash the frame; never checked at runtime.",
+    "at": "2026-12-09"
+  }
+}

@@ -30,18 +30,32 @@ const logsOf = md => { const sec = md.split('\n## Logs\n')[1]; if (!sec) return 
 // feedback/human/web/fixed.json says so (`npm run feedback:fixed`). A lower bound: a fix that does not cite the id shows as open.
 let fixedCache = { root: '', head: '', commits: [] };
 const cleanGitEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR'].includes(k)));   // run from a git hook, these would aim at another repo
+// Every commit since the oldest report (was the newest 4000, which main outgrew in three weeks: old fixes fell off and reports reopened).
+const sinceOf = reports => { const ids = reports.map(r => r.id).filter(id => /^\d{8}/.test(id)).sort(); const d = ids[0] || '20260101'; return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`; };
 function fixedMap(root, reports, web) {
   const out = {};
   try {
     const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], env: cleanGitEnv() }).trim();
     if (fixedCache.root !== root || fixedCache.head !== head) {
-      const log = execFileSync('git', ['-C', root, 'log', '-n', '4000', '--format=%h%x1f%cs%x1f%s%x1f%b%x1e'], { encoding: 'utf8', timeout: 15000, maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'ignore'], env: cleanGitEnv() });
+      const log = execFileSync('git', ['-C', root, 'log', `--since=${sinceOf(reports)}`, '--format=%h%x1f%cs%x1f%s%x1f%b%x1e'], { encoding: 'utf8', timeout: 15000, maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'ignore'], env: cleanGitEnv() });
       fixedCache = { root, head, commits: log.split('\x1e').map(x => x.trim()).filter(Boolean).map(x => { const [h, d, s, b] = x.split('\x1f'); return { h, d, s: s || '', b: b || '' }; }).filter(c => !/^(Feedback|Review Desk)( triage\b.*)?:/.test(c.s)) };
     }
     for (const r of reports) { const short = r.id.slice(-8); const c = fixedCache.commits.find(c => c.s.includes(short) || c.b.includes(short)); if (c) out[r.id] = { commit: c.h, date: c.d, subject: c.s.slice(0, 110) }; }
   } catch (e) { /* not a git checkout (tests): nothing is detected */ }
   const manual = readJson(path.join(web, 'fixed.json'), {});
+  // parked.json wins over a commit match: a commit that only mentions a report (a backlog row, a Proposed decision, "back to open")
+  // is not a fix. fixed.json (kr0's "Already fixed") still wins over parked.json.
+  for (const id of Object.keys(parkedMap(web, reports))) delete out[id];
   for (const r of reports) { const v = manual[r.id] || manual[r.id.slice(-8)]; if (v) out[r.id] = { commit: v.commit || '', date: String(v.at || '').slice(0, 10), subject: v.note || 'marked fixed', manual: true }; }
+  return out;
+}
+// Reports that are not fixed and not on the open list: feedback/human/web/parked.json, keyed by short id (last 8 characters):
+//   { "<short>": { "state": "backlog" | "verify", "backlog": "<item name in design/backlog.md>", "note": "...", "at": "..." } }
+// backlog: kr0 called it Later, or the crew parked it on a design/backlog.md row; the slim desk lists it under Backlog.
+// verify: a fix landed but kr0 wants to check it in a build; it stays on the open list with a Verify tag.
+export function parkedMap(web, reports) {
+  const j = readJson(path.join(web, 'parked.json'), {}), out = {};
+  for (const r of reports) { const v = j[r.id.slice(-8)] || j[r.id]; if (v && typeof v === 'object') out[r.id] = { state: v.state === 'verify' ? 'verify' : 'backlog', backlog: v.backlog || '', note: v.note || '', at: v.at || '' }; }
   return out;
 }
 const dateOf = name => (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
@@ -78,6 +92,8 @@ export function feedbackIndex(root) {
   reports.sort((a, b) => (b.received || b.id).localeCompare(a.received || a.id));
   const fixed = fixedMap(root, reports, web);
   for (const r of reports) r.fixed = fixed[r.id] || null;
+  const parked = parkedMap(web, reports);
+  for (const r of reports) r.parked = parked[r.id] || null;
   const routes = loadRoutes(root);
   for (const r of reports) { const o = ownerOf(routes, r.game, r.scene); r.owner = o ? { thread: o.thread, title: o.title || o.game } : null; }
   const triage = listMd(root, 'feedback/human/web').filter(x => /triage\.md$/.test(x.name));
@@ -101,7 +117,7 @@ export function feedbackIndex(root) {
   const gameStats = {}; for (const r of reports) { const g = gameStats[r.game || 'unknown'] ||= { count: 0, last: '' }; g.count++; if ((r.received || '') > g.last) g.last = r.received || ''; }
   const sources = [...new Set([...expected, ...Object.keys(gameStats)])].map(game => ({ game, count: (gameStats[game] || {}).count || 0, last: (gameStats[game] || {}).last || null, expected: expected.includes(game) }));
   const unrouted = reports.filter(r => !r.routed).length;
-  return { built: new Date().toISOString(), counts: { reports: reports.length, fixed: reports.filter(r => r.fixed).length, unrouted, withShot: reports.filter(r => r.shot).length, withLogs: reports.filter(r => r.logs).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
+  return { built: new Date().toISOString(), counts: { reports: reports.length, fixed: reports.filter(r => r.fixed).length, parked: reports.filter(r => r.parked && r.parked.state === "backlog").length, unrouted, withShot: reports.filter(r => r.shot).length, withLogs: reports.filter(r => r.logs).length, triage: triage.length, notes: notes.length, crew: crew.length, groups: groups.length },
     groups, sends, sources,
     lastReport: reports[0]?.received || null, routes: routes.length, games: [...new Set(reports.map(r => r.game).filter(Boolean))].sort(), summary: summary ? { updated: summary.updated || null, text: summary.summary || '' } : null, reports, triage, notes, crew };
 }
