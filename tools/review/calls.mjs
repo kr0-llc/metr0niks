@@ -118,9 +118,22 @@ export function applyCalls(docs, { day = new Date().toISOString().slice(0, 10), 
   return out;
 }
 
+// A shallow clone hides the fix commits that cite a report's short id, so every old report would show as open
+// (2026-12-09: a cloud thread published 98 "open" reports, 1 was). Refuse to build unless history reaches the oldest report.
+function historyCheck() {
+  const git = a => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' }).trim();
+  if (git(['rev-parse', '--is-shallow-repository']) !== 'true') return;
+  const web = path.join(ROOT, 'feedback/human/web');
+  const oldest = fs.readdirSync(web).filter(f => /^\d{14}-/.test(f)).sort()[0];
+  if (!oldest) return;
+  const want = `${oldest.slice(0, 4)}-${oldest.slice(4, 6)}-${oldest.slice(6, 8)}`;
+  const have = git(['log', '--reverse', '--format=%cs']).split('\n')[0];
+  if (have > want) { console.error(`calls build: shallow clone starts ${have}, reports start ${want}; fixed reports would show as open. Run: git fetch --shallow-since=${want} origin main`); process.exit(1); }
+}
+
 const [cmd, arg] = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}`) {
-  if (cmd === 'build') build();
+  if (cmd === 'build') { historyCheck(); build(); }
   else if (cmd === 'paths') {   // files the page embeds that a sparse checkout lacks: `git sparse-checkout add --skip-checks $(node tools/review/calls.mjs paths)`
     const imgs = collectCalls().flatMap(i => (i.images || []).slice(0, 4));
     console.log([...new Set(imgs)].filter(p => !fs.existsSync(path.join(ROOT, p))).join('\n'));
