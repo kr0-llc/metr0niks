@@ -398,5 +398,64 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(SandboxReview.TimeText(0.5f, 2f), Is.EqualTo("0.50 / 2.00 s"));
             Assert.That(SandboxReview.Speeds[0], Is.EqualTo(0.25f)); Assert.That(SandboxReview.Speeds[SandboxReview.Speeds.Length - 1], Is.EqualTo(2f));
         }
+
+        [Test]
+        public void Look_Pick_AppliesToTheRaid_AndLeavesSettingsPlayerPrefsUntouched()
+        {
+            string Pref(string k) => UnityEngine.PlayerPrefs.HasKey(k) ? UnityEngine.PlayerPrefs.GetInt(k).ToString() : "none";
+            string sh = Pref(Hardlight.Runtime.Dressing.LookProfile.ShaderKey), st = Pref(Hardlight.Runtime.Dressing.LookProfile.StyleKey);
+            int n = 0; System.Action h = () => n++;
+            Hardlight.Runtime.Dressing.LookProfile.Changed += h;
+            try
+            {
+                for (int i = 0; i < Hardlight.Runtime.Dressing.LookProfile.Menu.Length; i++)
+                {
+                    SandboxLook.Pick(i);
+                    Assert.That(Hardlight.Runtime.Dressing.LookProfile.MenuIndex, Is.EqualTo(i), "entry " + i + " is the look on after a pick");
+                }
+                Assert.That(n, Is.GreaterThan(0), "a pick raises LookProfile.Changed, which the raid's look follows");
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.Changed -= h; SandboxLook.Pick(Hardlight.Runtime.Dressing.LookProfile.DefaultMenuIndex); }
+            Assert.That(Pref(Hardlight.Runtime.Dressing.LookProfile.ShaderKey), Is.EqualTo(sh));
+            Assert.That(Pref(Hardlight.Runtime.Dressing.LookProfile.StyleKey), Is.EqualTo(st));
+        }
+
+        [Test]
+        public void Look_Tunables_AreWithinTheConsoleRanges_AndResetToTheirDefaults()
+        {
+            try
+            {
+                foreach (var t in SandboxLook.Tunables)
+                {
+                    Assert.That(t.Default, Is.InRange(t.Min, t.Max), t.Key);
+                    t.Set(t.Max); Assert.That(t.Get(), Is.EqualTo(t.Max).Within(1e-3f), t.Key + " max");
+                    t.Set(t.Min); Assert.That(t.Get(), Is.EqualTo(t.Min).Within(1e-3f), t.Key + " min");
+                    t.Set(t.Default); Assert.That(t.Get(), Is.EqualTo(t.Default).Within(1e-3f), t.Key + " reset");
+                }
+            }
+            finally { Hardlight.Runtime.Dressing.LookProfile.SetAll(true); Hardlight.Runtime.Dressing.LookProfile.SetStateFleet(2); }
+        }
+
+        [Test]
+        public void Look_Profiles_SaveLoadDelete_InAScratchFolder_AndRestoreDescribe()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "sblooks" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                SandboxLook.Pick(4); Hardlight.Runtime.Dressing.LookProfile.SetCelValue("celline", "8");
+                string before = Hardlight.Runtime.Dressing.LookProfile.Describe();
+                SandboxLook.Save(dir, "My Look 1", Hardlight.Runtime.Dressing.LookProfile.Capture());
+                Assert.That(SandboxLook.Names(dir), Is.EqualTo(new[] { "My-Look-1" }));
+                Hardlight.Runtime.Dressing.LookProfile.SetAll(true); SandboxLook.Pick(9);
+                Assert.That(SandboxLook.TryLoad(dir, "My-Look-1", out var s), Is.True);
+                Hardlight.Runtime.Dressing.LookProfile.Apply(s);
+                Assert.That(Hardlight.Runtime.Dressing.LookProfile.Describe(), Is.EqualTo(before));
+                Assert.That(SandboxLook.Delete(dir, "My-Look-1"), Is.True);
+                Assert.That(SandboxLook.Names(dir), Is.Empty);
+                Assert.That(SandboxLook.SafeName("../x y"), Is.EqualTo("x-y"));
+                Assert.Throws<System.ArgumentException>(() => SandboxLook.Save(dir, "///", Hardlight.Runtime.Dressing.LookProfile.Capture()));
+            }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); Hardlight.Runtime.Dressing.LookProfile.SetAll(true); SandboxLook.Pick(Hardlight.Runtime.Dressing.LookProfile.DefaultMenuIndex); }
+        }
     }
 }

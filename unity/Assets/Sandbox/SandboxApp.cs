@@ -20,7 +20,7 @@ namespace Metr0niks.Sandbox
     [DefaultExecutionOrder(-100)]
     public sealed class SandboxApp : MonoBehaviour
     {
-        enum Tab { Play, Spawn, Review, Tuning, Tools }
+        enum Tab { Play, Spawn, Review, Look, Tuning, Tools }
 
         // ---- state read by SandboxFeedback and the tests
         public string WorldName => world != null ? world.Label : "";
@@ -35,6 +35,7 @@ namespace Metr0niks.Sandbox
         public bool FreeCam => freeNow;
         public string PresetName => session.PresetName ?? "";
         public bool TextFocused { get; private set; }
+        public SandboxLook Look { get; private set; }       // the Look tab (shader looks, tunables, A/B, look profiles)
         public SandboxReview Review { get; private set; }   // the Review tab (mobs and animations); SandboxFeedback reads what is on show
 
         HlRunner runner;
@@ -81,6 +82,7 @@ namespace Metr0niks.Sandbox
             possess = GetComponent<LabPossess>(); if (possess == null) possess = gameObject.AddComponent<LabPossess>();
             feedback = GetComponent<SandboxFeedback>(); if (feedback == null) feedback = gameObject.AddComponent<SandboxFeedback>();
             feedback.App = this;
+            Look = new SandboxLook(s => status = s);
             Review = new SandboxReview(runner, possess, SetCombat, s => status = s);
             possess.TextBlocked = () => TextFocused;
             presets = LabSession.PresetNames(LabPaths.Presets);
@@ -366,7 +368,7 @@ namespace Metr0niks.Sandbox
         void OnGUI()
         {
             if (runner == null || runner.Raid == null || FeedbackModal.Capturing) { TextFocused = false; return; }   // the feedback screenshot is taken with the panel hidden
-            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == PresetField; }
+            if (Event.current.type == EventType.Repaint) { var f = GUI.GetNameOfFocusedControl(); TextFocused = f == FilterField || f == PresetField || f == SandboxLook.NameField; }
             LabUi.Begin(out float w, out float h);
             DrawMain(w, h);
             if (loadAction != null) DrawLoading(w, h);   // last, so it is on top of the panel
@@ -446,6 +448,7 @@ namespace Metr0niks.Sandbox
                 case Tab.Play: DrawPlay(); break;
                 case Tab.Spawn: DrawSpawn(); break;
                 case Tab.Review: Review.Draw(); break;
+                case Tab.Look: Look.Draw(); break;
                 case Tab.Tuning: DrawTuningTab(); break;
                 default: DrawTools(); break;
             }
