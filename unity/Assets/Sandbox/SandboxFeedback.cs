@@ -42,6 +42,8 @@ namespace Metr0niks.Sandbox
             if (App != null)
                 j.Prop("map", App.WorldName).Prop("mission", App.MissionName).Prop("alert", App.Alert).Prop("tuning", App.Alert).Prop("playtest", App.Playtest).Prop("frozen", App.Frozen).Prop("watching", App.Watching)
                  .Prop("combat", App.CombatOn).Prop("god", App.God).Prop("freeCam", App.FreeCam).Prop("preset", App.PresetName);
+            if (App != null && App.Review != null && App.Review.Describe(out var unit, out var elite, out var clip, out var time, out var speed, out var turn, out var compare))
+                SandboxReview.WriteContext(j, unit, elite, clip, time, speed, turn, SandboxReview.LookText(), App.Review.Live, compare);
             if (cam != null) { Vec(j, "camPos", cam.transform.position); Vec(j, "camRot", cam.transform.eulerAngles); }
             if (m != null) { Vec(j, "mechPos", new Vector3(m.X, m.Y, m.Z)); j.Prop("mechYaw", m.Aim * Mathf.Rad2Deg, 1); }
             if (raid != null) j.Prop("tick", raid.Tick).Prop("clock", raid.Clock, 2);

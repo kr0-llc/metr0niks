@@ -233,5 +233,47 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(l, Does.Contain("alert 3")); Assert.That(l, Does.Contain("inspect")); Assert.That(l, Does.Contain("frozen")); Assert.That(l, Does.Not.Contain("tuning"));
             Assert.That(SandboxBar.Level("Open Arena", "Walk", 1, true, false, true), Does.Contain("playtest").And.Contain("watching"));
         }
+
+        // ---- Review tab (G3)
+        [Test]
+        public void Review_EveryLabUnitHasAnEntryWithClips_AndTheBreakerIsThere()
+        {
+            var l = SandboxReview.Entries();
+            foreach (var u in Hardlight.Lab.LabSpawner.Units)
+            {
+                var e = l.FirstOrDefault(x => x.Unit == u);
+                Assert.That(e, Is.Not.Null, u + " has no review entry");
+                Assert.That(Hardlight.Lab.LabAnim.ClipsOf(e.Rig), Is.Not.Empty, u + " has no clips");
+                Assert.That(e.Elite, Is.EqualTo(u == Hardlight.Lab.LabUnit.EliteWalker));
+            }
+            Assert.That(l.Any(x => x.Unit == null && x.Rig == Hardlight.Lab.LabAnim.RigKind.Mech), Is.True);
+            Assert.That(l.Select(x => x.Name).Distinct().Count(), Is.EqualTo(l.Count));
+        }
+
+        [Test]
+        public void Review_CompareOffset_PlacesBEightMetresBesideA_AcrossTheFacing()
+        {
+            foreach (float yaw in new[] { 0f, 1f, 2.5f, -1.2f })
+            {
+                var o = SandboxReview.CompareOffset(yaw);
+                var fwd = new UnityEngine.Vector3(UnityEngine.Mathf.Sin(yaw), 0f, UnityEngine.Mathf.Cos(yaw));
+                Assert.That(o.magnitude, Is.EqualTo(SandboxReview.CompareGapM).Within(1e-4f));
+                Assert.That(UnityEngine.Vector3.Dot(o, fwd), Is.EqualTo(0f).Within(1e-4f), "beside, not behind");
+                Assert.That(o.y, Is.EqualTo(0f));
+            }
+            Assert.That(SandboxReview.CompareGapM, Is.EqualTo(8f));
+        }
+
+        [Test]
+        public void Review_ContextCarriesUnitClipTimeSpeedTurnAndLook()
+        {
+            var j = new Metr0niks.Feedback.FeedbackJson().Obj();
+            SandboxReview.WriteContext(j, "Juggernaut", false, "Pillar slam", 0.5f, 0.25f, 90f, "look x", false, "Walker");
+            string s = j.EndObj().ToString();
+            Assert.That(s, Does.Contain("\"review\":{").And.Contain("\"unit\":\"Juggernaut\"").And.Contain("\"clip\":\"Pillar slam\"").And.Contain("\"time\":0.5")
+                .And.Contain("\"speed\":0.25").And.Contain("\"turn\":90").And.Contain("\"look\":\"look x\"").And.Contain("\"compare\":\"Walker\""));
+            Assert.That(SandboxReview.TimeText(0.5f, 2f), Is.EqualTo("0.50 / 2.00 s"));
+            Assert.That(SandboxReview.Speeds[0], Is.EqualTo(0.25f)); Assert.That(SandboxReview.Speeds[SandboxReview.Speeds.Length - 1], Is.EqualTo(2f));
+        }
     }
 }

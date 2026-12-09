@@ -8,6 +8,7 @@
         "Hardlight.Runtime",
         "Hardlight.Lab",
         "Metr0niks.Core",
+        "Metr0niks.Feedback",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

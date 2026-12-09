@@ -12,7 +12,7 @@ namespace Hardlight.Lab
     // Playback speed scales the driven numbers (stride, timers); the Breaker's own idle bob follows Time.timeScale.
     public sealed class LabAnim
     {
-        public enum RigKind { Mech, Drone, Walker, Warden }
+        public enum RigKind { Mech, Drone, Walker, Warden, Sniper, Tick, Bulwark, Juggernaut }
         public sealed class Clip { public string Name; public float Length; public Action<LabAnim, float> Pose; public bool Exact; }   // Exact: the pose is a function of the clip time; else part of it (a gait) runs on the rig's own clock
 
         public RigKind Kind = RigKind.Mech;
@@ -23,7 +23,28 @@ namespace Hardlight.Lab
         public bool Spawned => root != null;
         public GameObject Root => root;
         public Breaker Rig => breaker;
-        public Clip[] Clips => Kind == RigKind.Mech ? MechClips : Kind == RigKind.Drone ? DroneClips : Kind == RigKind.Warden ? WardenClips : WalkerClips;
+        public Clip[] Clips => ClipsOf(Kind);
+        public static Clip[] ClipsOf(RigKind k)
+        {
+            switch (k)
+            {
+                case RigKind.Mech: return MechClips;
+                case RigKind.Drone: return DroneClips;
+                case RigKind.Warden: return WardenClips;
+                case RigKind.Sniper: return SniperClips;
+                case RigKind.Tick: return TickClips;
+                case RigKind.Bulwark: return BulwarkClips;
+                case RigKind.Juggernaut: return JuggernautClips;
+                default: return WalkerClips;
+            }
+        }
+
+        // What a rig's poses really are, for the Review tab to say plainly (never fake a clip): the Juggernaut's view plays skinned animation clips
+        // (JuggernautV5View, picked from the sim state); every other view animates from numbers (a gait, a state, a timer), so its "clips" are named states.
+        public static string SourceOf(RigKind k) => k == RigKind.Juggernaut
+            ? "Skinned animation clips (Robot V5, a playable graph picked from the sim state); the r12 procedural gait when the build has no V5 model"
+            : k == RigKind.Warden ? "Procedural gait (WardenGait, a pure function of the clip time)"
+            : "Procedural: the view animates from sim numbers, each clip below is a named state";
 
         GameObject root; Breaker breaker; EnemyView enemyView; Enemy enemy; WardenRig warden; readonly WardenPose wardenPose = new WardenPose();
         public WardenRig Warden => warden;
@@ -58,6 +79,7 @@ namespace Hardlight.Lab
         {
             var e = a.enemy; if (e == null) return;
             e.State = EState.Hunt; e.Vx = e.Vz = 0; e.Stag = 0; e.KnockT = 0; e.Flash = 0;
+            e.T = 0; e.Off = 0; e.Wind = 0; e.Shield = 0; e.Guard = false; e.Latch = -1; e.Crouch = 0; e.Phase = 1;
             f(e);
         }
 
@@ -79,6 +101,63 @@ namespace Hardlight.Lab
             new Clip { Name = "Recover", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.State = EState.Recover) },
             new Clip { Name = "Stagger", Exact = true, Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
             new Clip { Name = "Hit flash", Exact = true, Length = 1, Pose = (a, t) => E(a, e => e.Flash = Mathf.Max(0f, 0.12f * (1f - t))) },
+        };
+
+
+        // ---- the rest of the roster (plan 2026-12-09 slice 3): each view reads the Enemy the Lab keeps, as in the raid.
+        static void Aim(Enemy e, float turn) { e.Ax = e.X + Mathf.Sin(turn * Mathf.Deg2Rad) * 30f; e.Ay = e.Y + 4f; e.Az = e.Z + Mathf.Cos(turn * Mathf.Deg2Rad) * 30f; }
+
+        public static readonly Clip[] SniperClips =
+        {
+            new Clip { Name = "Idle (rifle ported)", Length = 2, Pose = (a, t) => E(a, e => { }) },
+            new Clip { Name = "Aim: laser tracking", Length = 2, Pose = (a, t) => E(a, e => { e.Wind = HlRoster.SniperWind; Aim(e, a.Turn); }) },
+            new Clip { Name = "Aim: locked", Length = 2, Pose = (a, t) => E(a, e => { e.Wind = HlRoster.SniperLockAt * 0.5f; Aim(e, a.Turn); }) },
+            new Clip { Name = "Crouch before a leap", Length = 2, Pose = (a, t) => E(a, e => { e.State = EState.Jump; e.Crouch = HlRoster.SniperCrouch; }) },
+            new Clip { Name = "Stagger", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
+            new Clip { Name = "Shut off (Blackout)", Length = 2, Pose = (a, t) => E(a, e => e.Off = 5) },
+        };
+
+        public static readonly Clip[] TickClips =
+        {
+            new Clip { Name = "Idle", Length = 2, Pose = (a, t) => E(a, e => { }) },
+            new Clip { Name = "Skitter", Length = 2, Pose = (a, t) => E(a, e => e.Vx = 3.5f * a.Speed) },
+            new Clip { Name = $"Latched: fuse ({N(HlRoster.TickFuse)} s)", Exact = true, Length = HlRoster.TickFuse, Pose = (a, t) => E(a, e => { e.Latch = 0; e.T = t; }) },
+            new Clip { Name = "Shaken off (on its back)", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
+            new Clip { Name = "Knocked back", Length = 2, Pose = (a, t) => E(a, e => e.KnockT = 1) },
+        };
+
+        public static readonly Clip[] BulwarkClips =
+        {
+            new Clip { Name = "Idle (shield up)", Length = 2, Pose = (a, t) => E(a, e => { }) },
+            new Clip { Name = "Walk", Length = 2, Pose = (a, t) => E(a, e => e.Vx = HlRoster.BulwarkSpeed * a.Speed) },
+            new Clip { Name = "Bash: wind-up, blow", Length = 1.6f, Pose = (a, t) => E(a, e => { if (t < HlRoster.BashTell) { e.State = EState.Tell; e.T = HlRoster.BashTell - t; } else { e.State = EState.Recover; e.T = 1f; } }) },
+            new Clip { Name = "Shield broken, recovers", Length = 3, Pose = (a, t) => E(a, e => e.Shield = 3f - t) },
+            new Clip { Name = "Stagger", Length = 2, Pose = (a, t) => E(a, e => e.Stag = 1) },
+        };
+
+        // The Juggernaut: JuggernautV5View.Choose turns the sim state into a skinned clip and a point in it, so each clip here sets the state and the
+        // timer left (the same numbers the raid runs); Length is the state's own time.
+        static Clip Jug(string name, EState st, float total, Action<Enemy, float> extra = null) =>
+            new Clip { Name = name, Length = total, Pose = (a, t) => E(a, e => { e.State = st; e.T = Mathf.Max(0.001f, total - t); extra?.Invoke(e, t); }) };
+
+        public static readonly Clip[] JuggernautClips =
+        {
+            new Clip { Name = "Idle", Length = 3, Pose = (a, t) => E(a, e => { }) },
+            new Clip { Name = "Walk", Length = 2, Pose = (a, t) => E(a, e => e.Vx = JuggernautV5View.WalkRef * a.Speed) },
+            new Clip { Name = "Run", Length = 2, Pose = (a, t) => E(a, e => e.Vx = JuggernautV5View.RunRef * a.Speed) },
+            Jug("Charge: tell", EState.Tell, HlRoster.BossTell),
+            new Clip { Name = "Charge: run", Length = 2, Pose = (a, t) => E(a, e => { e.State = EState.Charge; e.Vx = HlRoster.BossChargeSpeed * a.Speed; }) },
+            Jug("Pillar slam", EState.Slam, HlRoster.BossSlamTell),
+            Jug("Ground smash", EState.Smash, HlRoster.SmashTell),
+            Jug("Block: fold, hold", EState.Block, HlRoster.BlockTell + HlRoster.BlockHold, (e, t) => { bool hold = t >= HlRoster.BlockTell; e.Guard = hold; e.T = hold ? HlRoster.BlockHold + HlRoster.BlockTell - t : HlRoster.BlockTell - t; }),
+            Jug("Grab", EState.Grab, HlRoster.GrabTime),
+            Jug("Throw tell", EState.Throw, HlRoster.ThrowTell),
+            Jug("Rubble hurl", EState.Hurl, HlRoster.HurlTell),
+            Jug("Roar", EState.Roar, HlRoster.BossRoar),
+            Jug("Enrage (phase 3 roar)", EState.Roar, HlRoster.BossRoar, (e, t) => e.Phase = 3),
+            Jug("Leap: crouch, air", EState.Jump, HlRoster.LeapTell + HlRoster.LeapAir),
+            new Clip { Name = "Stagger", Length = HlTune.StaggerTime, Pose = (a, t) => E(a, e => e.Stag = Mathf.Max(0.001f, HlTune.StaggerTime - t)) },
+            new Clip { Name = "Shut off (Blackout)", Length = 3, Pose = (a, t) => E(a, e => e.Off = Mathf.Max(0.001f, 3f - t)) },
         };
 
         // The Warden (plan W2): its gait and poses are pure functions of the clip time here (WardenGait), so every clip is exact.
@@ -159,16 +238,26 @@ namespace Hardlight.Lab
             }
             else
             {
-                bool drone = Kind == RigKind.Drone; float s = Elite && !drone ? HlTune.EliteSize : 1f;
-                enemy = new Enemy
-                {
-                    Id = 900000, Kind = drone ? EnemyKind.Drone : EnemyKind.Walker, Elite = Elite && !drone, Hp = 1, MaxHp = 1,
-                    X = at.x, Y = at.y + 0.15f + (drone ? HlTune.DroneHover : 0f), Z = at.z,
-                    R = drone ? HlTune.DroneRadius : HlTune.WalkerRadius * s, H = drone ? 2f : HlTune.WalkerHeight * s,
-                };
+                enemy = NewEnemy(Kind, Elite, at);
                 enemyView = EnemyView.Make(root.transform, enemy);
             }
             ClipTime = 0; Playing = true;
+        }
+
+        // The Lab's stand-in for the sim's Enemy: body size from the same constants the raid uses (Raid.BodyOf).
+        public static Enemy NewEnemy(RigKind kind, bool elite, Vector3 at)
+        {
+            var e = new Enemy { Id = 900000, Hp = 1, MaxHp = 1, X = at.x, Y = at.y + 0.15f, Z = at.z, Phase = 1 };
+            switch (kind)
+            {
+                case RigKind.Drone: e.Kind = EnemyKind.Drone; e.R = HlTune.DroneRadius; e.H = 2f; e.Y += HlTune.DroneHover; break;
+                case RigKind.Sniper: e.Kind = EnemyKind.Sniper; e.R = HlRoster.SniperRadius; e.H = HlRoster.SniperHeight; break;
+                case RigKind.Tick: e.Kind = EnemyKind.Tick; e.R = HlRoster.TickRadius; e.H = HlRoster.TickHeight; break;
+                case RigKind.Bulwark: e.Kind = EnemyKind.Bulwark; e.R = HlRoster.BulwarkRadius; e.H = HlRoster.BulwarkHeight; break;
+                case RigKind.Juggernaut: e.Kind = EnemyKind.Boss; e.R = HlRoster.BossRadius; e.H = HlRoster.BossHeight; break;
+                default: { float s = elite ? HlTune.EliteSize : 1f; e.Kind = EnemyKind.Walker; e.Elite = elite; e.R = HlTune.WalkerRadius * s; e.H = HlTune.WalkerHeight * s; break; }
+            }
+            return e;
         }
 
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }

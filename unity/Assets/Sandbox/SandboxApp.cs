@@ -20,7 +20,7 @@ namespace Metr0niks.Sandbox
     [DefaultExecutionOrder(-100)]
     public sealed class SandboxApp : MonoBehaviour
     {
-        enum Tab { World, Mission, Spawn, Tuning, Tools }
+        enum Tab { World, Mission, Spawn, Review, Tuning, Tools }
 
         // ---- state read by SandboxFeedback and the tests
         public string WorldName => world != null ? world.Label : "";
@@ -35,6 +35,7 @@ namespace Metr0niks.Sandbox
         public bool FreeCam => freeNow;
         public string PresetName => session.PresetName ?? "";
         public bool TextFocused { get; private set; }
+        public SandboxReview Review { get; private set; }   // the Review tab (mobs and animations); SandboxFeedback reads what is on show
 
         HlRunner runner;
         LabPossess possess; SandboxFeedback feedback;
@@ -77,6 +78,7 @@ namespace Metr0niks.Sandbox
             possess = GetComponent<LabPossess>(); if (possess == null) possess = gameObject.AddComponent<LabPossess>();
             feedback = GetComponent<SandboxFeedback>(); if (feedback == null) feedback = gameObject.AddComponent<SandboxFeedback>();
             feedback.App = this;
+            Review = new SandboxReview(runner, possess, SetCombat, s => status = s);
             possess.TextBlocked = () => TextFocused;
             presets = LabSession.PresetNames(LabPaths.Presets);
             Adopt(world, mission);   // the raid HlRunner.Awake built from our Spec is the one we want: no second build
@@ -84,6 +86,7 @@ namespace Metr0niks.Sandbox
 
         void OnDestroy()
         {
+            Review?.Dispose();
             ArenaGen.Open = false; ArenaGen.OpenCover = true;
             District.FoundryMapName = "foundry";   // the shipped map is the default everywhere else
         }
@@ -246,7 +249,8 @@ namespace Metr0niks.Sandbox
             }
             if (mode.WantPaused) runner.Paused = true;
             if (Session.Rev != pushedRev) { pushedRev = Session.Rev; Session.PushLive(raid); }   // a Live slider moved: the fight keeps going with the new number
-            SetFree(mode.WantFree && !(possess != null && possess.Active));
+            Review.Frame(panel && tab == Tab.Review && !mode.EscPaused && !freeNow && !mode.Watching, raid, TextFocused);
+            if (!Review.Orbiting) SetFree(mode.WantFree && !(possess != null && possess.Active));   // the Review orbit camera holds runner.CameraFree itself
             // the panel, the Esc card or the feedback card is up: the mouse is free and the mech holds still (not while the AI plays: that is the point of Watch)
             bool watching = mode.Watching;
             bool hold = Ui && !watching && (possess == null || !possess.Active);
@@ -354,6 +358,7 @@ namespace Metr0niks.Sandbox
                 case Tab.World: DrawWorld(); break;
                 case Tab.Mission: DrawMission(); break;
                 case Tab.Spawn: DrawSpawn(); break;
+                case Tab.Review: Review.Draw(); break;
                 case Tab.Tuning: DrawTuningTab(); break;
                 default: DrawTools(); break;
             }
