@@ -1,6 +1,6 @@
 # Metr0niks design backlog
 
-Updated Dec 1, 2026 · @kr0
+Updated Dec 8, 2026 · @kr0
 
 Content that was designed (most of it accepted by kr0) but is not in the game yet. When Hardlight became the game on 2026-11-15, the [GDD](gdd.md) was rewritten to describe only what plays today; these designs moved here so nothing is lost. The full rules text for each is in the last general-rules GDD, [archive/gdd-2026-11-15.md](../archive/gdd-2026-11-15.md), under the section named in each row. Building one moves it back into the GDD (and its numbers are re-checked against the build). Ideas kr0 has not adopted stay in [proposals](proposals.md).
 
@@ -98,6 +98,8 @@ A Convoy or a Sabotage has no twist, and its twist card is not shown, until twis
 | Demolition raid | Bring down a marked State tower before 4 minutes run out; double collapse scrap. Folded into Strike (2026-11-16: the charge brings the structure down); can return as its own raid type | Campaign spec (design/plans) |
 | Hold raid | Defend a liberated uplink node through four waves of counterattack (endgame) | Campaign spec (design/plans) |
 | New Breaker item meshes (modeler brief) | **Deprioritized** (kr0, Review Desk 2026-11-30, q-breaker-item-mesh-brief: "let's use basic shapes for now. deprioritize this. put making new models in backlog keep the other changes."). Items keep their basic shapes for now; the new models come later from human modelers working to the [modeling brief](https://claude.ai/artifact/R9Z2zJLLENFF6GbWv4fBkq) and [ASSET-087](../art/specs/ASSET-087-breaker-items-r6.md) | |
+| Hard cover inside the Foundry boss's clear disc | Accepted, not built ([GDD-D274](../decisions/gdd-decisions.md), kr0 2026-12-07). Six 8 m blocks at 30 m from the Foundry terminal (bearings 30, 90, 150, 210, 270, 330 degrees), breakable by the Warden's foot, inside the 63 m clear disc. The Undercity disc stays clear. The map change is held for kr0's playtest. Until it is built the Foundry disc is clear floor and the GDD's Uplink and Warden lines stand. | design/plans/2026-12-07-level-critique-fixes.md |
+| The Foundry extract moves to the Dock | Accepted, not built ([GDD-D275](../decisions/gdd-decisions.md), kr0 2026-12-07). The Foundry Uplink raid extracts at the Dock (532,186), a run of about 170 m out from the terminal past the valves, instead of at the terminal; the Undercity keeps its terminal as the extract. Until it is built the extract is the terminal (the GDD's quiet ending). | design/plans/2026-12-07-level-critique-fixes.md |
 | Rail-riding mechs | Parked, lab first (kr0, Review Desk 2026-11-20: "Lab prototype later"). Dash onto metroliner tracks, overpass rails or Foundry conveyors to mag-clamp and ride at speed, shooting the light gun, then jump off. A lab scene comes before any GDD change: scale, few long lines in a small district, and a fast mech skipping fights are the risks | [JSR options](jsr-influence-options.md), option 5 |
 
 Not planned: Krew tagging of propaganda boards and the tag editor (kr0, Review Desk 2026-11-20: keep tear-down only, as [GDD-D135](../decisions/gdd-decisions.md)). The tag editor ([JSR options](jsr-influence-options.md), option 6) waits on tagging, so it waits too.
