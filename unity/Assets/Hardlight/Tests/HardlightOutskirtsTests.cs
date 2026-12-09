@@ -451,6 +451,18 @@ namespace Hardlight.Tests
             Assert.AreEqual(new Vector4(1f, 0.18f, 4.5f, 0f), HlLook.FadeGlobal(true, false, 0.18f, 4.5f));
         }
 
+        // the near-lens fade (kr0 2026-12-09, mech map guide 3.1): clutter within 3 m of the lens stipples out, fully at 1.2 m; off in photo mode
+        [Test]
+        public void TheNearLensFade_IsOnByDefault_AndOffInPhotoMode()
+        {
+            Assert.AreEqual(new Vector4(1f, 3f, 1.2f, 0f), HlLook.NearGlobal(true, false, HlLook.NearFadeFrom, HlLook.NearFadeTo));
+            Assert.AreEqual(Vector4.zero, HlLook.NearGlobal(true, true, 3f, 1.2f), "photo on: no fade");
+            Assert.AreEqual(Vector4.zero, HlLook.NearGlobal(false, false, 3f, 1.2f));
+            Assert.AreEqual(Vector4.zero, HlLook.NearGlobal(true, false, 1f, 2f), "from must be farther than to");
+            var ink = System.IO.File.ReadAllText("Assets/Hardlight/Shaders/HlInk.hlsl");
+            StringAssert.Contains("float roof = max(HlRoof(ws), HlNearLens(ws));", ink, "every clip pass reads the near fade");
+        }
+
         [Test]
         public void Layout_IsAPureFunctionOfTheSeed()
         {
