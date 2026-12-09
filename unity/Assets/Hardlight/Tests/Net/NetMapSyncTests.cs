@@ -32,7 +32,7 @@ namespace Hardlight.Tests
         [Test]
         public void TheProtocol_IsBumpedForTheMapMessages()
         {
-            Assert.AreEqual(152, HlBuild.Protocol, "MapState (with the room view), MapIntent and Cursor are a message change (TDD-D56)");
+            Assert.AreEqual(153, HlBuild.Protocol, "MapState (with the room view), MapIntent and Cursor are a message change (TDD-D56)");
             Assert.AreEqual(16, (int)MsgKind.MapState); Assert.AreEqual(17, (int)MsgKind.MapIntent); Assert.AreEqual(18, (int)MsgKind.Cursor);   // appended after Pause (15)
         }
 

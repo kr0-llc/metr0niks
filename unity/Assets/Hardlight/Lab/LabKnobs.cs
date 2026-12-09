@@ -76,7 +76,7 @@ namespace Hardlight.Lab
             return l;
         }
 
-        // Every HlMoveTune field: the mech's movement, the guns, the enemies' own numbers, the Netsight powers.
+        // Every HlMoveTune field: the mech's movement, the guns and items, the enemies' own numbers, the Netsight powers.
         static void Moves(List<Knob> l)
         {
             const string M = "Movement", W = "Weapons", E = "Enemies";
@@ -100,6 +100,9 @@ namespace Hardlight.Lab
             // (fix pass, EX-4), which the `tune` command and the Setup wire check against too. TraceHold is a view number (TraceIntel.Hold, set at each
             // Trace): a slider change shows from the next Trace on.
             foreach (var f in HlMoveTune.PowerFields) { HlMoveTune.PowerRange(f, out var pr); T(l, "Powers", f, pr.SliderMin, pr.SliderMax); }
+            // Sandbox 8b: the weapon and item numbers (shotgun, buster, plasma, rail, winch, mortar, vent, nanite), all read on a shot, a cast or a tick: Live.
+            // A shell, a latch or a slow already running keeps the time it was given. Ranges from the one table, HlMoveTune.WeaponRange.
+            foreach (var f in HlMoveTune.WeaponFields) { HlMoveTune.WeaponRange(f, out var wr); T(l, W, f, wr.SliderMin, wr.SliderMax); }
         }
 
         static void T(List<Knob> l, string group, string field, float min, float max)

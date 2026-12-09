@@ -185,7 +185,7 @@ namespace Hardlight.Runtime.Feel
         // ---- the latched HUD (HlHud): a draining arc over the crosshair plus pips, nothing like the timing ring
 
         public const float ArcSpan = 100f;   // degrees of the arc at a full latch
-        public static float ArcFill(float winchT) => winchT <= 0f ? 0f : winchT >= HlTune.WinchLatch ? 1f : winchT / HlTune.WinchLatch;
+        public static float ArcFill(float winchT, float latch = HlTune.WinchLatch) => winchT <= 0f ? 0f : winchT >= latch ? 1f : winchT / latch;   // latch: the raid's WinchLatch (Sandbox 8b)
         /// Pips the latch started with: 3, or 1 after a Miss launch (GDD-D170 (6)); left plus fired.
         public static int PipsTotal(int left, int fired) => System.Math.Max(0, left + fired);
         public const string Hint = "CLICK RMB \u00b7 REEL";

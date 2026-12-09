@@ -102,21 +102,21 @@ namespace Hardlight.Sim
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             for (int k = 0; k < HlTune.ShotgunPellets; k++)
             {
-                float sp = HlTune.ShotgunSpread;
+                float sp = Move.ShotgunSpread;
                 float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
                 float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
-                float best = HlTune.ShotgunRange; Enemy hit = null;
+                float best = Move.ShotgunRange; Enemy hit = null;
                 foreach (var e in Enemies)
                     if (e.Alive && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
                 int kind = 0;
                 if (District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best)
-                { best = wd; hit = null; kind = 2; District.Damage(hx, hy, hz, HlTune.ShotgunStruct, p.Idx); }
-                if (hit != null) { kind = 1; hitEnemy(hit, HlTune.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
+                { best = wd; hit = null; kind = 2; District.Damage(hx, hy, hz, Move.ShotgunStruct, p.Idx); }
+                if (hit != null) { kind = 1; hitEnemy(hit, Move.ShotgunDmg, p.Idx, HitKind.Light, Grade.None); }
                 Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 1, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
                 propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
                 camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             }
-            addHeat(p, HlTune.ShotgunHeat);
+            addHeat(p, Move.ShotgunHeat);
         }
 
         // ---- Bunker-buster (Rare, M2): the ATB shot is a hitscan shell along the aim. 70 x grade to what it hits and to
@@ -132,7 +132,7 @@ namespace Hardlight.Sim
             float tx = p.X + fx * 4f * sc + fz * 2.8f * sc, tz = p.Z + fz * 4f * sc - fx * 2.8f * sc, ty = p.Y + Move.EyeHeight - 1.2f * sc;
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { dx = fx; dz = fz; dy = 0; d = 1; }
-            float ux = dx / d, uy = dy / d, uz = dz / d, best = HlTune.BusterRange; Enemy hit = null;
+            float ux = dx / d, uy = dy / d, uz = dz / d, best = Move.BusterRange; Enemy hit = null;
             foreach (var e in Enemies)
                 if (e.Alive && !e.Dropping && RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < best) { best = t; hit = e; }
             bool wall = District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best;
@@ -140,15 +140,15 @@ namespace Hardlight.Sim
             float bx = tx + ux * best, by = ty + uy * best, bz = tz + uz * best;
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
-            Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, HlTune.BusterBlast, grade, tx, ty, tz);
-            vaultStrike(p.Idx, bx, by, bz); camBlast(p.Idx, bx, by, bz, HlTune.BusterBlast);   // GDD-D166: the shell on a door; the blast takes cameras
+            Emit(HlEv.BusterBlast, p.Idx, 0, bx, by, bz, Move.BusterBlast, grade, tx, ty, tz);
+            vaultStrike(p.Idx, bx, by, bz); camBlast(p.Idx, bx, by, bz, Move.BusterBlast);   // GDD-D166: the shell on a door; the blast takes cameras
             bool connected = false;
-            if (hit != null) { hitEnemy(hit, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !hit.Called; }   // EX-3: a called unit pays no Perfect
+            if (hit != null) { hitEnemy(hit, Move.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !hit.Called; }   // EX-3: a called unit pays no Perfect
             foreach (var e in Enemies)
             {
                 if (!e.Alive || e == hit) continue;
                 float ex = e.X - bx, ey = e.CentreY - by, ez = e.Z - bz;
-                if (ex * ex + ey * ey + ez * ez <= HlTune.BusterBlast * HlTune.BusterBlast) { hitEnemy(e, HlTune.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !e.Called; }
+                if (ex * ex + ey * ey + ez * ez <= Move.BusterBlast * Move.BusterBlast) { hitEnemy(e, Move.BusterDmg, p.Idx, HitKind.Heavy, grade); connected |= !e.Called; }
             }
             if (wall)
             {
@@ -162,7 +162,7 @@ namespace Hardlight.Sim
                     District.Damage(cx, cy, cz, st, p.Idx);   // a chunk is not a hit for Bandwidth (GDD-D102)
                 }
             }
-            if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = -fx * HlTune.BusterRecoil / 0.3f; p.ShoveZ = -fz * HlTune.BusterRecoil / 0.3f; }
+            if (!p.Stats.Immune) { p.ShoveT = 0.3f; p.ShoveX = -fx * Move.BusterRecoil / 0.3f; p.ShoveZ = -fz * Move.BusterRecoil / 0.3f; }
             return connected;
         }
 
@@ -282,7 +282,7 @@ namespace Hardlight.Sim
             if (perfectHeavy && !e.Fixed && !e.Steadfast && !noStagger)   // GDD-D168 (EX-6): noStagger skips the whole block (a winch Perfect on a boss); GDD-D133: a Perfect never staggers the Warden (only a leg break does) or its parts; GDD-D142: nor a locked or surging Elite
             {
                 e.Stag = stun + (tandem && !noTandemStun ? Rules.TandemStagger : 0f);   // GDD-D170 (5): a winch stun takes no Tandem stagger; GDD-D159: the pile's Perfect passes PileStun
-                staggerWritten = true; if (e.WinchStun) { e.WinchStun = false; e.WinchLock = HlTune.WinchStunLock; }   // R3-2: the winch stun it replaced ends here, so its lockout starts   // EX-2 (build): any stagger written here is not a winch stun (fireWinch sets the flag again after its own)
+                staggerWritten = true; if (e.WinchStun) { e.WinchStun = false; e.WinchLock = Move.WinchStunLock; }   // R3-2: the winch stun it replaced ends here, so its lockout starts   // EX-2 (build): any stagger written here is not a winch stun (fireWinch sets the flag again after its own)
                 var was = e.State;
                 if (e.State == EState.Tell || e.State == EState.Charge || e.State == EState.Slam || e.State == EState.Grab || e.State == EState.Throw || e.State == EState.Smash || e.State == EState.Spear || e.State == EState.Lock || e.State == EState.Sprint || e.State == EState.Stomp || e.State == EState.Hurl || e.BlockTelling || LeapCrouch(e)) { e.State = EState.Recover; e.T = HlTune.WalkerRecover; e.Cd = HlTune.WalkerCooldown; e.HurlAt = -1; }   // GDD-D146: a walker's sprint or stomp too; LeapCrouch: kr0 2026-11-18, the leap's crouch (once up it is committed); Spear, Lock: GDD-D142, a Perfect cancels the throw's and the lock's tells
                 if (e.K != null) { gunStop(e); eliteCancelled(e, was); }

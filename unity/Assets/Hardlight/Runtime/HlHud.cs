@@ -1088,7 +1088,7 @@ namespace Hardlight.Runtime
 
         // The latched mag-winch: the arc drains with WinchT (render time between ticks), the pips count WinchLeft out of what the latch began
         // with, a spent pip pops and goes dark, the last pulse flashes them all; the clutch (a press since the latch) brightens the arc.
-        void TickWinch(Mech m, float alpha, float dt)
+        void TickWinch(Mech m, float alpha, float dt, float latch)
         {
             bool on = m.WinchOn != 0 && !m.Dead && Street(m);
             if (winchArc.gameObject.activeSelf != on) { winchArc.gameObject.SetActive(on); winchTrack.gameObject.SetActive(on); if (!on) pipsLeftShown = -1; }
@@ -1110,7 +1110,7 @@ namespace Hardlight.Runtime
             }
             pipsLeftShown = m.WinchLeft;
             float wt = Mathf.Max(0f, m.WinchT - alpha * FixedClock.Dt);
-            float a = Feel.WinchCues.ArcSpan * Feel.WinchCues.ArcFill(wt);
+            float a = Feel.WinchCues.ArcSpan * Feel.WinchCues.ArcFill(wt, latch);
             winchArc.fillAmount = a / 360f; winchArc.rectTransform.localRotation = Quaternion.Euler(0, 0, a * 0.5f);   // centred over the crosshair as it drains
             clutchGlow = Mathf.MoveTowards(clutchGlow, m.WinchHeld ? 1f : 0f, (m.WinchHeld ? 14f : 4f) * dt);
             winchArc.color = Color.Lerp(PInk.Cyan, Color.white, clutchGlow * 0.6f);
@@ -1207,11 +1207,11 @@ namespace Hardlight.Runtime
             { int a = Mathf.CeilToInt(m.Armor), h = Mathf.RoundToInt(m.Heat); if (a != shownArmour) { shownArmour = a; armorNum.text = HudText.Num(a); } if (h != shownHeat) { shownHeat = h; heatNum.text = HudText.Num(h); } }
             effects.Tick(r, m, Time.unscaledTime, Feel.FeelSettings.Reduced, Street(m));   // review S3: the chips hide on the Netsight map
             bool beam = m.Stats.Heavy == HeavyKind.Plasma;   // the plasma cutter: the heavy line is its energy
-            atb.fillAmount = beam ? Raid.BeamFrac(m) : m.Atb / r.Rules.AtbFill;
-            atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;
+            atb.fillAmount = beam ? Raid.BeamFrac(m, r.Move) : m.Atb / r.Rules.AtbFill;
+            atb.color = beam ? (m.BeamLock ? new Color(1f, 0.25f, 0.2f) : Raid.BeamFrac(m, r.Move) < 0.25f ? PInk.Orange : PInk.Cyan) : PInk.Cyan;
             atbLabel.text = beam ? (m.BeamLock ? "PLASMA: RECHARGING" : m.Beaming ? "PLASMA: BURNING" : "PLASMA: HOLD RMB")
                 : Feel.WinchCues.Retracting(m.Retract, m.WinchOn, Feel.WinchCues.PipsTotal(m.WinchLeft, m.WinchNo)) ? "RETRACTING" : m.WinchOn != 0 ? Feel.WinchCues.Hint : m.Atb >= r.Rules.AtbFill ? "HEAVY READY: RMB" : "HEAVY";
-            TickWinch(m, alpha, dt);
+            TickWinch(m, alpha, dt, r.Move.WinchLatch);   // Sandbox 8b: the raid's latch time
             TickHeatRing(m);
             TickWinchStun(r, m, cam);
             // the ring: 2.4x the crosshair at the press, meets it (1.0) on the 1.0 s target
@@ -1342,7 +1342,7 @@ namespace Hardlight.Runtime
                 if (castOn[4] != has) { castOn[4] = has; castLayout = -1; }
                 if (has)
                 {
-                    float cdMax = ak == ActiveKind.Mortar ? HlTune.MortarCd / Mathf.Max(0.1f, m.Stats.DmgMul) : HlTune.VentCd;
+                    float cdMax = ak == ActiveKind.Mortar ? r.Move.MortarCd / Mathf.Max(0.1f, m.Stats.DmgMul) : r.Move.VentCd;   // Sandbox 8b: the raid's cooldowns
                     string word = ak == ActiveKind.Mortar ? "MORTAR" : "VENT";
                     if (!ReferenceEquals(shownAbil, word)) shownAbil = word;
                     if (m.AbilCd > 0) SetTile(4, 2, word, Mathf.CeilToInt(m.AbilCd), 1f - Mathf.Clamp01(m.AbilCd / cdMax));

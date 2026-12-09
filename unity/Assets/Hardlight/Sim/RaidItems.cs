@@ -24,26 +24,27 @@ namespace Hardlight.Sim
         // then it locks out until the meter has refilled at PlasmaRecharge seconds a second. It ignores walker armour and does 4x the
         // minigun's structure damage a hit. No ATB ring while it is fitted; the Arm-R gun is untouched.
 
-        public static float BeamFrac(Mech p) => p.BeamE < 0 ? 1f : Math.Min(1f, p.BeamE / HlTune.PlasmaCap);
+        // The meter as a fraction of the raid's PlasmaCap (Sandbox 8b); null reads the default. Views pass raid.Move.
+        public static float BeamFrac(Mech p, HlMoveTune tune = null) { float cap = (tune ?? HlMoveTune.Default).PlasmaCap; return p.BeamE < 0 ? 1f : Math.Min(1f, p.BeamE / cap); }
 
         void updateBeam(Mech p, float dt, bool press, bool held)
         {
-            if (p.BeamE < 0) p.BeamE = HlTune.PlasmaCap;
+            if (p.BeamE < 0 || p.BeamE > Move.PlasmaCap) p.BeamE = Move.PlasmaCap;   // Sandbox 8b: a PlasmaCap pushed below a full meter trims it (never at the defaults: BeamE never passes the cap)
             p.Cue -= dt; p.BeamCool -= dt;
             if (held && p.Over <= 0 && !p.BeamLock && p.BeamE > 0)
             {
                 if (!p.Beaming) { p.Beaming = true; Emit(HlEv.BeamOn, p.Idx, 0, p.X, p.Y, p.Z, p.BeamE); shakeTicks(p, 1, Grade.None); }   // lighting the beam smashes the ticks riding the mech
                 p.BeamE = Math.Max(0, p.BeamE - dt);
-                if (p.BeamCool <= 0) { firePlasma(p); p.BeamCool = Math.Max(p.BeamCool, -dt) + 1f / HlTune.PlasmaRate; }
+                if (p.BeamCool <= 0) { firePlasma(p); p.BeamCool = Math.Max(p.BeamCool, -dt) + 1f / Move.PlasmaRate; }
                 if (p.BeamE <= 0) { p.BeamLock = true; p.Beaming = false; Emit(HlEv.BeamOff, p.Idx, 1, p.X, p.Y, p.Z, 0); }
                 return;
             }
             if (p.Beaming) { p.Beaming = false; Emit(HlEv.BeamOff, p.Idx, 0, p.X, p.Y, p.Z, p.BeamE); }
             else if (press && (p.BeamLock || p.Over > 0) && p.Cue <= 0) { p.Cue = .6f; Emit(HlEv.HeavyDenied, p.Idx); }
-            if (p.BeamE < HlTune.PlasmaCap)
+            if (p.BeamE < Move.PlasmaCap)
             {
-                p.BeamE = Math.Min(HlTune.PlasmaCap, p.BeamE + HlTune.PlasmaRecharge * dt);
-                if (p.BeamLock && p.BeamE >= HlTune.PlasmaCap) { p.BeamLock = false; Emit(HlEv.BeamReady, p.Idx); }
+                p.BeamE = Math.Min(Move.PlasmaCap, p.BeamE + Move.PlasmaRecharge * dt);
+                if (p.BeamLock && p.BeamE >= Move.PlasmaCap) { p.BeamLock = false; Emit(HlEv.BeamReady, p.Idx); }
             }
         }
 
@@ -61,7 +62,7 @@ namespace Hardlight.Sim
             float dx = p.AimX - tx, dy = p.AimY - ty, dz = p.AimZ - tz, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 4f) { Forward(p.Aim, out dx, out dz); dy = 0; d = 1; }
             if (pointBlank(p)) shootTicks(p);
-            float sp = HlTune.PlasmaSpread;
+            float sp = Move.PlasmaSpread;
             float ux = dx / d + (Rng.Float() - .5f) * sp, uy = dy / d + (Rng.Float() - .5f) * sp * .5f, uz = dz / d + (Rng.Float() - .5f) * sp;
             float ul = (float)Math.Sqrt(ux * ux + uy * uy + uz * uz); ux /= ul; uy /= ul; uz /= ul;
             float best = Move.PlasmaRange; Enemy hit = null;
@@ -74,15 +75,15 @@ namespace Hardlight.Sim
             if (District.Ray(tx, ty, tz, ux, uy, uz, best, out int hx, out int hy, out int hz, out float wd) && wd < best)
             {
                 best = wd; hit = null; kind = 2;
-                District.Damage(hx, hy, hz, HlTune.PlasmaStruct, p.Idx);
+                District.Damage(hx, hy, hz, Move.PlasmaStruct, p.Idx);
             }
             // a light hit scales with the Arm-R gun's Mk; the cutter is a heavy, so swap that for its own Mk
-            if (hit != null) { kind = 1; tutBeam = true; hitEnemy(hit, HlTune.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); tutBeam = false; }   // GDD-D213 (review M2): the beam is the cutter's heavy in First Light's HEAVY
+            if (hit != null) { kind = 1; tutBeam = true; hitEnemy(hit, Move.PlasmaDmg * p.Stats.HeavyUp / p.Stats.GunUp, p.Idx, HitKind.Light, Grade.None, true); tutBeam = false; }   // GDD-D213 (review M2): the beam is the cutter's heavy in First Light's HEAVY
             Emit(HlEv.Shot, p.Idx, kind, tx, ty, tz, 2, Grade.None, tx + ux * best, ty + uy * best, tz + uz * best);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, best);   // GDD-D135
             camRay(p.Idx, tx, ty, tz, ux, uy, uz, best);    // GDD-D166
             vaultBeam(p.Idx, tx + ux * best, ty + uy * best, tz + uz * best);   // GDD-D166: a beam held on a door is the hold
-            addHeat(p, HlTune.PlasmaHeat);
+            addHeat(p, Move.PlasmaHeat);
         }
 
         // ---- rail rifle: one slug along the aim, through every enemy in line and up to three voxels; full damage to walkers.
@@ -111,7 +112,7 @@ namespace Hardlight.Sim
                     int slot = -1;
                     for (int k = 0; k < voxels; k++) if (ids[k] == c.Id) slot = k;
                     if (slot < 0) { slot = voxels; ids[slot] = c.Id; }
-                    float amount = Math.Min(HlTune.RailStructVoxel, HlTune.RailStructCap - sums[slot]);
+                    float amount = Math.Min(Move.RailStructVoxel, Move.RailStructCap - sums[slot]);
                     if (amount > 0) { sums[slot] += amount; District.Damage(hx, hy, hz, amount, p.Idx); }
                 }
                 else if (c != null) { voxels = (int)HlTune.RailVoxels; end = travelled + wd + 0.5f; break; }   // the ground stops a slug
@@ -124,12 +125,12 @@ namespace Hardlight.Sim
             {
                 if (!e.Alive) continue;
                 if (RaySphere(tx, ty, tz, ux, uy, uz, e.X, e.CentreY, e.Z, HitRadius(e), out float t) && t < end)
-                { hitEnemy(e, HlTune.RailDmg, p.Idx, HitKind.Light, Grade.None, true); pierced++; }
+                { hitEnemy(e, Move.RailDmg, p.Idx, HitKind.Light, Grade.None, true); pierced++; }
             }
             Emit(HlEv.Shot, p.Idx, pierced > 0 ? 1 : voxels > 0 ? 2 : 0, tx, ty, tz, 3, Grade.None, tx + ux * end, ty + uy * end, tz + uz * end);
             propRay(p.Idx, tx, ty, tz, ux, uy, uz, end);   // GDD-D135
             camRay(p.Idx, tx, ty, tz, ux, uy, uz, end);    // GDD-D166
-            addHeat(p, HlTune.RailHeat);
+            addHeat(p, Move.RailHeat);
         }
 
         // ---- mag-winch (GDD-D168): the ATB heavy. The ring shot launches a cable along the aim (WinchRange, WinchRangePerfect on a Perfect)
@@ -178,7 +179,7 @@ namespace Hardlight.Sim
                     hit.KnockT = 0; hit.KVx = hit.KVz = 0;
                 }
                 bool noStun = hit.Kind == EnemyKind.Boss || hit.WinchStun || hit.WinchLock > 0;   // GDD-D168: a boss is never stunned; GDD-D170 (5): nor a unit inside its winch lockout
-                hitEnemy(hit, HlTune.WinchDmg, p.Idx, HitKind.Heavy, grade, false, HlTune.PileStun, noStun, true);   // one stun of PileStun, no Tandem stagger on it (GDD-D170 (5))
+                hitEnemy(hit, Move.WinchDmg, p.Idx, HitKind.Heavy, grade, false, HlTune.PileStun, noStun, true);   // one stun of PileStun, no Tandem stagger on it (GDD-D170 (5))
                 if (perfect && !noStun && hit.Alive && staggerWritten) hit.WinchStun = true;   // only when this hit wrote the stun (review 8)
                 if (hit.Alive && !hit.Dropping && hit.HeldBy == 0) { what = WinchLight(hit) ? 1 : 3; winchLatch(p, what, hit.Id, hit.X, hit.CentreY, hit.Z, grade); }
             }
@@ -188,7 +189,7 @@ namespace Hardlight.Sim
                 if (c != null && c.Kind != ChunkKind.Ground)
                 {
                     if (perfect && c.Kind == ChunkKind.Pillar) { District.Damage(hx, hy, hz, c.Hp + 1f, p.Idx); what = 4; }
-                    else { District.Damage(hx, hy, hz, perfect ? HlTune.WinchStructPerfect : HlTune.WinchStruct, p.Idx); }
+                    else { District.Damage(hx, hy, hz, perfect ? Move.WinchStructPerfect : Move.WinchStruct, p.Idx); }
                 }
                 if (what == 0) { what = 2; winchLatch(p, 2, 0, px, py, pz, grade); p.WinchCx = hx; p.WinchCy = hy; p.WinchCz = hz; }   // review 7: the anchor cell
             }
@@ -203,14 +204,14 @@ namespace Hardlight.Sim
         void winchLatch(Mech p, int on, int id, float x, float y, float z, Grade grade)
         {
             p.WinchOn = on; p.WinchId = id; p.WinchAx = x; p.WinchAy = y; p.WinchAz = z; p.WinchNo = 0; p.WinchCx = p.WinchCy = p.WinchCz = 0;
-            p.WinchT = HlTune.WinchLatch; p.WinchLeft = grade == Grade.Miss ? HlTune.WinchMissPulses : HlTune.WinchPulses;   // GDD-D170 (6)
+            p.WinchT = Move.WinchLatch; p.WinchLeft = grade == Grade.Miss ? HlTune.WinchMissPulses : HlTune.WinchPulses;   // GDD-D170 (6)
             p.WinchYankT = 0; p.WinchQueued = false; p.WinchHeld = false; p.WinchGrace = 0;
         }
 
         // GDD-D170 (5), after each enemy's tick: a winch stun that has run out starts the lockout, which then counts down.
         void winchLockTick(Enemy e, float dt)
         {
-            if (e.WinchStun && e.Stag <= 0) { e.WinchStun = false; e.WinchLock = HlTune.WinchStunLock; }
+            if (e.WinchStun && e.Stag <= 0) { e.WinchStun = false; e.WinchLock = Move.WinchStunLock; }
             else if (e.WinchLock > 0) e.WinchLock = Math.Max(0, e.WinchLock - dt);
         }
 
@@ -264,17 +265,17 @@ namespace Hardlight.Sim
                 }
             }
             else if (!District.Solid(p.WinchCx, p.WinchCy, p.WinchCz)) { winchDrop(p, 2); return; }   // review 7: the wall it hooked is gone
-            if (p.Over > 0 || Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) > HlTune.WinchSnap * HlTune.WinchSnap) { winchDrop(p, 3); return; }
+            if (p.Over > 0 || Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) > Move.WinchSnap * Move.WinchSnap) { winchDrop(p, 3); return; }
             if (press) p.WinchHeld = true;
             if (p.WinchHeld && !down) { p.WinchHeld = false; if (p.WinchLeft > 0) p.WinchQueued = true; }
             if (p.WinchQueued && p.WinchYankT <= 0 && p.WinchT > 0 && (p.WinchOn == 1 || p.ShoveT <= 0)) { p.WinchQueued = false; winchPulse(p, t); }   // N-1: no new pulse after the 3 s
             // GDD-D170 (2), reversed by kr0 2026-11-22: the stun just runs out with time. A knocked enemy skips its own stagger clock this tick
             // (updateBot steps the knock instead), so a yanked one has the tick taken off here (the mechs step before the enemies).
-            if (p.WinchOn == 1 && t.KnockT > 0 && t.KnockBy == p.Idx && p.WinchYankT > 0 && t.Stag > 0) t.Stag = Math.Max(0, t.Stag - (t.SlowT > 0 ? dt * HlTune.VentSlow : dt));   // K-1: only this pilot's own running yank
+            if (p.WinchOn == 1 && t.KnockT > 0 && t.KnockBy == p.Idx && p.WinchYankT > 0 && t.Stag > 0) t.Stag = Math.Max(0, t.Stag - (t.SlowT > 0 ? dt * Move.VentSlow : dt));   // K-1: only this pilot's own running yank
             if (yanking && p.WinchOn != 1 && p.WinchYankT <= 0 && p.ShoveT <= 0) { p.Vx = p.Vz = 0; }   // review R-6: a mech pull ends where it stops (no slide into the stop's 1 m), unless a chained pulse goes on
             if (p.WinchLeft <= 0 && p.WinchYankT <= 0) { winchDrop(p, 0); return; }
             if (p.WinchT <= 0 && p.WinchYankT <= 0) { winchDrop(p, 1); return; }   // review N-1: a running yank finishes inside the latch (a late third pulse ends B 0)
-            if (p.WinchOn == 1 && p.WinchYankT <= 0 && !p.WinchQueued && !onLedge(t) && Dist2(p.X, p.Z, t.X, t.Z) <= (HlTune.WinchStandoff + 0.05f) * (HlTune.WinchStandoff + 0.05f)) winchDrop(p, 5);   // GDD-D170 (3): home, the drum locks (GF-1 build: never while a sniper is still on its ledge)
+            if (p.WinchOn == 1 && p.WinchYankT <= 0 && !p.WinchQueued && !onLedge(t) && Dist2(p.X, p.Z, t.X, t.Z) <= (Move.WinchStandoff + 0.05f) * (Move.WinchStandoff + 0.05f)) winchDrop(p, 5);   // GDD-D170 (3): home, the drum locks (GF-1 build: never while a sniper is still on its ledge)
             else if (p.WinchOn != 1 && p.WinchYankT <= 0 && p.ShoveT <= 0 && !p.WinchQueued && Dist2(p.X, p.Z, p.WinchAx, p.WinchAz) <= (mechStop(t) + 0.05f) * (mechStop(t) + 0.05f)) winchDrop(p, 5);   // GDD-D170 (7): the mech is home at its wall or enemy
         }
 
@@ -288,19 +289,19 @@ namespace Hardlight.Sim
             {
                 float ex = p.X - t.X, ez = p.Z - t.Z, hd = (float)Math.Sqrt(ex * ex + ez * ez);
                 if (hd < 1e-3f) return false;
-                float stop = HlTune.WinchStandoff;
+                float stop = Move.WinchStandoff;
                 if (onLedge(t))
                 {   // GF-1 (build): a sniper on its perch stops 7 m away in 3D, not on the flat, so a pull from the street carries it off the roof
                     float dy = t.Y - p.Y;
-                    stop = Math.Max((float)Math.Sqrt(Math.Max(0f, HlTune.WinchStandoff * HlTune.WinchStandoff - dy * dy)), t.R + Move.MechRadius + 1f);
+                    stop = Math.Max((float)Math.Sqrt(Math.Max(0f, Move.WinchStandoff * Move.WinchStandoff - dy * dy)), t.R + Move.MechRadius + 1f);
                 }
                 ux = ex / hd; uz = ez / hd;
                 bool last = p.WinchNo == HlTune.WinchPulses - 1;
-                dist = last ? hd - stop : Math.Min(HlTune.WinchPulseDist, hd - stop);   // GDD-D170 (1): the third pulse reels home
+                dist = last ? hd - stop : Math.Min(Move.WinchPulseDist, hd - stop);   // GDD-D170 (1): the third pulse reels home
                 if (onLedge(t))
                 {   // GF-1 (build): a pull on a sniper still on its roof always carries it toward the edge: at least to clear its perch (all the way on the third)
                     float clear = ledgeClear(t, ux, uz) + t.R + 0.5f;
-                    dist = Math.Max(dist, last ? clear : Math.Min(HlTune.WinchPulseDist, clear));
+                    dist = Math.Max(dist, last ? clear : Math.Min(Move.WinchPulseDist, clear));
                 }
             }
             else
@@ -308,10 +309,10 @@ namespace Hardlight.Sim
                 float ex = p.WinchAx - p.X, ez = p.WinchAz - p.Z, l = (float)Math.Sqrt(ex * ex + ez * ez);
                 if (l < 1e-3f) return false;
                 float room = l - mechStop(t);
-                dist = p.WinchNo == HlTune.WinchPulses - 1 ? room : Math.Min(HlTune.WinchPulseDist, room); ux = ex / l; uz = ez / l;   // GDD-D170 (7): the third pulse reels the mech home (a Miss latch's one pulse pulls 8 m)
+                dist = p.WinchNo == HlTune.WinchPulses - 1 ? room : Math.Min(Move.WinchPulseDist, room); ux = ex / l; uz = ez / l;   // GDD-D170 (7): the third pulse reels the mech home (a Miss latch's one pulse pulls 8 m)
             }
             if (dist <= 0.05f) return false;
-            int n = Math.Max(1, (int)Math.Round(dist / HlTune.WinchPulseSpeed * FixedClock.Hz));
+            int n = Math.Max(1, (int)Math.Round(dist / Move.WinchPulseSpeed * FixedClock.Hz));
             float time = n * FixedClock.Dt, v = dist / time, left = time - 0.5f * FixedClock.Dt;   // exactly n ticks of motion
             if (p.WinchOn == 1) { t.KnockT = left; t.KVx = ux * v; t.KVz = uz * v; t.KStruct = 0; t.KnockBy = p.Idx; if (t.Kind == EnemyKind.Sniper) t.YankBy = p.Idx + 1; }   // GDD-D170 (4): a yank off a perch is this pilot's fall
             else { p.ShoveT = left; p.ShoveX = ux * v; p.ShoveZ = uz * v; p.SlamDmg = 0; p.SlamBy = 0; }   // EX-4: never a spear slam on its own pilot
@@ -361,12 +362,12 @@ namespace Hardlight.Sim
             float px = p.X, py = p.Y + Move.MechHeight, pz = p.Z;
             for (int i = 0; i < 2; i++)
             {
-                float t = HlTune.MortarFlight + i * HlTune.MortarGap;
+                float t = Move.MortarFlight + i * Move.MortarGap;
                 Shells.Add(new Shell { X = tx, Y = ty, Z = tz, T = t, By = p.Idx, Idx = i });
                 Emit(HlEv.MortarLaunch, p.Idx, i, px, py, pz, t, Grade.None, tx, ty, tz);
             }
-            addHeat(p, HlTune.MortarHeat);
-            p.AbilCd = HlTune.MortarCd / Math.Max(0.1f, st.DmgMul);
+            addHeat(p, Move.MortarHeat);
+            p.AbilCd = Move.MortarCd / Math.Max(0.1f, st.DmgMul);
         }
 
         void ventDump(Mech p)
@@ -374,7 +375,7 @@ namespace Hardlight.Sim
             bool locked = p.Over > 0;
             p.Heat = 0; p.Over = 0;
             if (locked) Emit(HlEv.Cooled, p.Idx);
-            float r2 = Move.VentRadius * Move.VentRadius, dmg = HlTune.VentDmg * p.Stats.DmgMul * p.Stats.ActiveUp;
+            float r2 = Move.VentRadius * Move.VentRadius, dmg = Move.VentDmg * p.Stats.DmgMul * p.Stats.ActiveUp;
             float cy = p.Y + Move.MechHeight * 0.5f;
             shakeTicks(p, 0, Grade.None);   // the vent throws the ticks off (and the burst below then catches them)
             foreach (var e in Enemies)
@@ -382,11 +383,11 @@ namespace Hardlight.Sim
                 if (!e.Alive || e.Dropping) continue;
                 float dx = e.X - p.X, dy = e.CentreY - cy, dz = e.Z - p.Z;
                 if (dx * dx + dy * dy + dz * dz > r2) continue;
-                e.SlowT = HlTune.VentTime;
+                e.SlowT = Move.VentTime;
                 hitEnemy(e, dmg, p.Idx, HitKind.Impact, Grade.None);
             }
             Emit(HlEv.VentDump, p.Idx, locked ? 1 : 0, p.X, p.Y, p.Z, Move.VentRadius);
-            p.AbilCd = HlTune.VentCd;
+            p.AbilCd = Move.VentCd;
         }
 
         // Shells in flight: each lands when its timer runs out. 30 damage at the centre falling to 15 at the edge of the
@@ -416,7 +417,7 @@ namespace Hardlight.Sim
                 float dx = e.X - s.X, dy = e.CentreY - s.Y, dz = e.Z - s.Z, d = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
                 if (d > r + e.R * 0.5f) continue;
                 float k = Math.Min(1f, d / r);
-                hitEnemy(e, (HlTune.MortarCentre + (HlTune.MortarEdge - HlTune.MortarCentre) * k) * mul, s.By, HitKind.Impact, Grade.None);
+                hitEnemy(e, (Move.MortarCentre + (Move.MortarEdge - Move.MortarCentre) * k) * mul, s.By, HitKind.Impact, Grade.None);
             }
             hasSrc = false;
             int cx0 = (int)Math.Floor(s.X), cy0 = (int)Math.Floor(s.Y - 0.05f), cz0 = (int)Math.Floor(s.Z);
@@ -426,7 +427,7 @@ namespace Hardlight.Sim
                 int cx = cx0 + BlastOffsets[k], cy = cy0 + BlastOffsets[k + 1], cz = cz0 + BlastOffsets[k + 2];
                 var c = District.ChunkAtCell(cx, cy, cz);
                 if (c == null || c.Kind == ChunkKind.Ground || !done.Add(c.Id)) continue;
-                District.Damage(cx, cy, cz, HlTune.MortarStruct, s.By);
+                District.Damage(cx, cy, cz, Move.MortarStruct, s.By);
             }
         }
 
@@ -435,16 +436,16 @@ namespace Hardlight.Sim
         void updateNanite(Mech p, float dt)
         {
             p.UnhitT += dt;
-            if (p.UnhitT < HlTune.NaniteDelay) return;
+            if (p.UnhitT < Move.NaniteDelay) return;
             if (p.Armor >= p.MaxArmor)
             {
                 if (p.NaniteAcc > 0) { Emit(HlEv.NaniteRepair, p.Idx, 0, p.X, p.Y, p.Z, p.NaniteAcc); p.NaniteAcc = 0; }
                 return;
             }
-            float heal = Math.Min(HlTune.NaniteRate * dt, p.MaxArmor - p.Armor);
-            bool first = p.UnhitT - dt < HlTune.NaniteDelay;
+            float heal = Math.Min(Move.NaniteRate * dt, p.MaxArmor - p.Armor);
+            bool first = p.UnhitT - dt < Move.NaniteDelay;
             p.Armor += heal; p.NaniteAcc += heal;
-            if (first || p.NaniteAcc >= HlTune.NaniteRate * HlTune.NaniteCue)
+            if (first || p.NaniteAcc >= Move.NaniteRate * HlTune.NaniteCue)
             {
                 Emit(HlEv.NaniteRepair, p.Idx, first ? 1 : 0, p.X, p.Y, p.Z, p.NaniteAcc); p.NaniteAcc = 0;
             }

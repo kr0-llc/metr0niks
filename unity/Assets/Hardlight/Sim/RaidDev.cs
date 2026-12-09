@@ -65,7 +65,7 @@ namespace Hardlight.Sim
             foreach (var p in Mechs)
             {
                 if (Dev.InfHeat) { p.Heat = 0; p.Over = 0; }
-                if (Dev.InfAmmo) { p.AbilCd = 0; if (p.Stats.Heavy == HeavyKind.Plasma) { p.BeamE = HlTune.PlasmaCap; p.BeamLock = false; } }
+                if (Dev.InfAmmo) { p.AbilCd = 0; if (p.Stats.Heavy == HeavyKind.Plasma) { p.BeamE = Move.PlasmaCap; p.BeamLock = false; } }
             }
             if (Dev.InfBandwidth) foreach (var p in Mechs) p.Bw.Value = HlTune.BandwidthMax;
         }

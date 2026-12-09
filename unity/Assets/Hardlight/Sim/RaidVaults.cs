@@ -254,7 +254,7 @@ namespace Hardlight.Sim
             if (q.Dead) return false;
             var inp = inputs != null && i < inputs.Length ? inputs[i] : default;
             if (inp.Using && holdIs(i, inputs, HoldVault, v.Index)) return true;   // GDD-D167 (AH-9), GDD-D207 (3): the pick (HoldPick) is in reach (vaultReach) and wins
-            if (!q.Beaming || i >= beamTick.Length || Tick - beamTick[i] > (int)Math.Ceiling(FixedClock.Hz / HlTune.PlasmaRate) + 1) return false;
+            if (!q.Beaming || i >= beamTick.Length || Tick - beamTick[i] > (int)Math.Ceiling(FixedClock.Hz / Move.PlasmaRate) + 1) return false;
             float dx = beamX[i] - v.X, dy = beamY[i] - v.DoorY, dz = beamZ[i] - v.Z;
             return dx * dx + dy * dy + dz * dz <= VaultTune.HeavyR * VaultTune.HeavyR && firerSees(v, q);
         }

@@ -12,7 +12,7 @@ namespace Hardlight.Sim
             b.Flash -= dt;
             float realDt = dt;                                  // the circle runs in real time, whatever a Cryo slow does to the enemy's own clock
             if (b.Ping > 0) b.Ping = Math.Max(0, b.Ping - dt);
-            if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= HlTune.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
+            if (b.SlowT > 0) { b.SlowT = Math.Max(0, b.SlowT - dt); dt *= Move.VentSlow; }   // Cryo flash-vent: its whole clock runs slow
             if (b.HeldBy != 0) { if (b.Off > 0 && (b.Off -= realDt) <= 0) reboot(b); return; }   // GDD-D111: a drone in the Juggernaut's fist is carried (RaidBoss), it does nothing of its own; a Blackout's timer and a Ping still run out
             if (b.Kind == EnemyKind.Part) { partTick(b, realDt); return; }   // GDD-D133 (RaidWarden): a Warden's leg or platform is carried by its host
             if (b.Dropping) { stepDrop(b, dt); return; }

@@ -5,7 +5,7 @@ using Metr0niks.Core;
 
 namespace Hardlight.Sim
 {
-    // The mech's movement and combat numbers and the Netsight power numbers (Sandbox 8a) a raid reads, as one instance passed in when the raid is built
+    // The mech's movement and combat numbers, the Netsight power numbers (Sandbox 8a) and the weapon and item numbers (8b) a raid reads, as one instance passed in when the raid is built
     // (new Raid(..., move: X)), the way RulesProfile is. Defaults are HlTune's constants, so a raid built without one
     // behaves and hashes exactly as before. A raid with a changed tune hashes differently (Raid.StateHash). The Lab may
     // edit fields on its own instance while it runs; a normal raid treats it as read-only. MechScale (TDD-D28) sizes
@@ -38,6 +38,20 @@ namespace Hardlight.Sim
         public float PingCost = HlTune.PingCost, PingTime = HlTune.PingTime, PingDmg = HlTune.PingDmg, TraceRadius = HlTune.TraceRadius, TraceHold = HlTune.TraceHold;
         public float DecoyCost = HlTune.DecoyCost, DecoyTime = HlTune.DecoyTime, DecoyRange = HlTune.DecoyRange, SupplyCost = HlTune.SupplyCost;
         public float BwStart = HlTune.BwStart, BwRegen = HlTune.BwRegen, BwRegenDelay = HlTune.BwRegenDelay, VisionDrain = HlTune.VisionDrain, MapDrain = HlTune.MapDrain;
+
+        // Sandbox seam 8b (kr0 2026-12-09, protocol 153): the weapon and item numbers (WeaponFields). Each is read on a shot, a cast or a tick, so a push
+        // lands live. The counts (ShotgunPellets, RailVoxels, WinchPulses, WinchMissPulses), BusterStruct(grade), the reaches derived from MechScale above,
+        // WinchGrace, the ledge pair and NaniteCue stay HlTune constants (plan, Slice 8b). Defaults are HlTune's constants; hashed only when not the default.
+        public float ShotgunEvery = HlTune.ShotgunEvery, ShotgunDmg = HlTune.ShotgunDmg, ShotgunSpread = HlTune.ShotgunSpread, ShotgunRange = HlTune.ShotgunRange, ShotgunHeat = HlTune.ShotgunHeat, ShotgunStruct = HlTune.ShotgunStruct;
+        public float BusterDmg = HlTune.BusterDmg, BusterRange = HlTune.BusterRange, BusterBlast = HlTune.BusterBlast, BusterRecoil = HlTune.BusterRecoil;
+        // PlasmaCap: raising it mid-raid (the Sandbox Live push) refills the meter at PlasmaRecharge, it does not start full; lowering it trims the meter at once.
+        public float PlasmaRate = HlTune.PlasmaRate, PlasmaDmg = HlTune.PlasmaDmg, PlasmaSpread = HlTune.PlasmaSpread, PlasmaHeat = HlTune.PlasmaHeat, PlasmaStruct = HlTune.PlasmaStruct, PlasmaCap = HlTune.PlasmaCap, PlasmaRecharge = HlTune.PlasmaRecharge;
+        public float RailEvery = HlTune.RailEvery, RailDmg = HlTune.RailDmg, RailHeat = HlTune.RailHeat, RailStructVoxel = HlTune.RailStructVoxel, RailStructCap = HlTune.RailStructCap;
+        public float WinchDmg = HlTune.WinchDmg, WinchStandoff = HlTune.WinchStandoff, WinchLatch = HlTune.WinchLatch, WinchPulseDist = HlTune.WinchPulseDist, WinchPulseSpeed = HlTune.WinchPulseSpeed;
+        public float WinchSnap = HlTune.WinchSnap, WinchStunLock = HlTune.WinchStunLock, WinchStruct = HlTune.WinchStruct, WinchStructPerfect = HlTune.WinchStructPerfect;
+        public float MortarCd = HlTune.MortarCd, MortarCentre = HlTune.MortarCentre, MortarEdge = HlTune.MortarEdge, MortarFlight = HlTune.MortarFlight, MortarGap = HlTune.MortarGap, MortarHeat = HlTune.MortarHeat, MortarStruct = HlTune.MortarStruct;
+        public float VentCd = HlTune.VentCd, VentSlow = HlTune.VentSlow, VentTime = HlTune.VentTime, VentDmg = HlTune.VentDmg;
+        public float NaniteDelay = HlTune.NaniteDelay, NaniteRate = HlTune.NaniteRate;
 
         // Derived from MechScale. At the default scale each returns the HlTune constant itself, so a default raid keeps its exact floats (and hashes).
         bool DefaultScale => MechScale == HlTune.MechScale;
@@ -80,6 +94,13 @@ namespace Hardlight.Sim
             h.F(MechScale); h.F(GunRange); h.F(DroneSight); h.F(DroneRange); h.F(WalkerEngage);
             h.F(BlackoutCost); h.F(BlackoutRadius); h.F(BlackoutTime); h.F(PingCost); h.F(PingTime); h.F(PingDmg); h.F(TraceRadius); h.F(TraceHold);
             h.F(DecoyCost); h.F(DecoyTime); h.F(DecoyRange); h.F(SupplyCost); h.F(BwStart); h.F(BwRegen); h.F(BwRegenDelay); h.F(VisionDrain); h.F(MapDrain);
+            h.F(ShotgunEvery); h.F(ShotgunDmg); h.F(ShotgunSpread); h.F(ShotgunRange); h.F(ShotgunHeat); h.F(ShotgunStruct);
+            h.F(BusterDmg); h.F(BusterRange); h.F(BusterBlast); h.F(BusterRecoil);
+            h.F(PlasmaRate); h.F(PlasmaDmg); h.F(PlasmaSpread); h.F(PlasmaHeat); h.F(PlasmaStruct); h.F(PlasmaCap); h.F(PlasmaRecharge);
+            h.F(RailEvery); h.F(RailDmg); h.F(RailHeat); h.F(RailStructVoxel); h.F(RailStructCap);
+            h.F(WinchDmg); h.F(WinchStandoff); h.F(WinchLatch); h.F(WinchPulseDist); h.F(WinchPulseSpeed); h.F(WinchSnap); h.F(WinchStunLock); h.F(WinchStruct); h.F(WinchStructPerfect);
+            h.F(MortarCd); h.F(MortarCentre); h.F(MortarEdge); h.F(MortarFlight); h.F(MortarGap); h.F(MortarHeat); h.F(MortarStruct);
+            h.F(VentCd); h.F(VentSlow); h.F(VentTime); h.F(VentDmg); h.F(NaniteDelay); h.F(NaniteRate);
         }
 
         // The wire form (InputLog flag 1, the net Setup message): every public float field, by name order, so both sides agree whatever the
@@ -127,11 +148,12 @@ namespace Hardlight.Sim
         }
 
         // The range check of the `tune` command, a profile's tune and the Setup wire (FromArray): null when the value is fine, else why not.
-        // The 17 power fields take their range from PowerRange (EX-4); every other field without its own case must be finite and not negative (EX-5).
+        // The 17 power fields take their range from PowerRange (EX-4), the 44 weapon fields from WeaponRange (8b); every other field without its own
+        // case must be finite and not negative (EX-5).
         public static string CheckValue(string name, float v)
         {
             if (float.IsNaN(v) || float.IsInfinity(v)) return "not a finite number";
-            if (PowerRange(name, out var r))
+            if (PowerRange(name, out var r) || WeaponRange(name, out r))
                 return v < r.Min || v > r.Max ? name + " must be " + Num(r.Min) + " to " + Num(r.Max) : null;
             switch (name.ToLowerInvariant())
             {
@@ -170,6 +192,62 @@ namespace Hardlight.Sim
                 case "tracehold": r = new Range(0f, 120f, 0f, 60f); return true;
                 case "bwregen": case "visiondrain": case "mapdrain": r = new Range(0f, 50f, 0f, 20f); return true;
                 case "bwregendelay": r = new Range(0f, 30f, 0f, 10f); return true;
+            }
+            r = default; return false;
+        }
+        // Sandbox 8b: the one range table of the 44 weapon and item fields, as PowerRange (Min to Max the check, SliderMin to SliderMax the Lab slider,
+        // every default inside the slider). A field that divides (a cadence, PlasmaRate, PlasmaCap, WinchPulseSpeed) or a reach stays above 0; VentSlow is
+        // a clock multiplier, 0.05 to 1; floors above 0 on PlasmaRecharge, MortarCd and VentCd (0 locks the cutter, lays a shell every tick, freezes the radius; fix pass); ShotgunSpread tops at 1 (above about 1.33 a pellet's direction can cancel); raising PlasmaCap mid-raid refills at PlasmaRecharge, it does not start full; NaniteRate at least 0.1 (at 0 the repair cue would fire every tick). Grouped by weapon for the Lab's Weapons column.
+        public static readonly string[] WeaponFields = {
+            "ShotgunEvery", "ShotgunDmg", "ShotgunSpread", "ShotgunRange", "ShotgunHeat", "ShotgunStruct",
+            "BusterDmg", "BusterRange", "BusterBlast", "BusterRecoil",
+            "PlasmaRate", "PlasmaDmg", "PlasmaSpread", "PlasmaHeat", "PlasmaStruct", "PlasmaCap", "PlasmaRecharge",
+            "RailEvery", "RailDmg", "RailHeat", "RailStructVoxel", "RailStructCap",
+            "WinchDmg", "WinchStandoff", "WinchLatch", "WinchPulseDist", "WinchPulseSpeed", "WinchSnap", "WinchStunLock", "WinchStruct", "WinchStructPerfect",
+            "MortarCd", "MortarCentre", "MortarEdge", "MortarFlight", "MortarGap", "MortarHeat", "MortarStruct",
+            "VentCd", "VentSlow", "VentTime", "VentDmg", "NaniteDelay", "NaniteRate" };
+        public static bool WeaponRange(string name, out Range r)
+        {
+            switch (name.ToLowerInvariant())
+            {
+                case "shotgunevery": r = new Range(0.05f, 10f, 0.1f, 3f); return true;
+                case "railevery": r = new Range(0.05f, 10f, 0.1f, 4f); return true;
+                case "shotgundmg": r = new Range(0f, 500f, 0f, 30f); return true;
+                case "busterdmg": r = new Range(0f, 1000f, 0f, 300f); return true;
+                case "plasmadmg": r = new Range(0f, 100f, 0f, 20f); return true;
+                case "raildmg": r = new Range(0f, 1000f, 0f, 150f); return true;
+                case "winchdmg": r = new Range(0f, 1000f, 0f, 100f); return true;
+                case "mortarcentre": case "mortaredge": r = new Range(0f, 1000f, 0f, 150f); return true;
+                case "ventdmg": r = new Range(0f, 500f, 0f, 50f); return true;
+                case "shotgunspread": r = new Range(0f, 1f, 0f, 1f); return true;
+                case "plasmaspread": r = new Range(0f, 1f, 0f, 0.3f); return true;
+                case "shotgunrange": r = new Range(1f, 500f, 5f, 120f); return true;
+                case "busterrange": r = new Range(1f, 1000f, 20f, 400f); return true;
+                case "busterblast": r = new Range(0f, 60f, 0f, 20f); return true;
+                case "busterrecoil": r = new Range(0f, 100f, 0f, 40f); return true;
+                case "shotgunheat": case "railheat": case "mortarheat": r = new Range(0f, 200f, 0f, 80f); return true;
+                case "plasmaheat": r = new Range(0f, 50f, 0f, 10f); return true;
+                case "shotgunstruct": r = new Range(0f, 1000f, 0f, 20f); return true;
+                case "plasmastruct": r = new Range(0f, 1000f, 0f, 60f); return true;
+                case "railstructvoxel": case "winchstruct": r = new Range(0f, 1000f, 0f, 150f); return true;
+                case "railstructcap": case "mortarstruct": r = new Range(0f, 1000f, 0f, 300f); return true;
+                case "winchstructperfect": r = new Range(0f, 1000f, 0f, 400f); return true;
+                case "plasmarate": r = new Range(1f, 60f, 2f, 40f); return true;
+                case "plasmacap": r = new Range(0.1f, 60f, 0.5f, 15f); return true;
+                case "plasmarecharge": r = new Range(0.1f, 60f, 0.1f, 10f); return true;
+                case "winchstandoff": r = new Range(1f, 40f, 2f, 20f); return true;
+                case "winchlatch": r = new Range(0.1f, 30f, 0.5f, 10f); return true;
+                case "winchpulsedist": r = new Range(0.5f, 60f, 1f, 30f); return true;
+                case "winchpulsespeed": r = new Range(1f, 300f, 5f, 100f); return true;
+                case "winchsnap": r = new Range(5f, 500f, 10f, 150f); return true;
+                case "winchstunlock": r = new Range(0f, 30f, 0f, 10f); return true;
+                case "mortarcd": case "ventcd": r = new Range(0.1f, 120f, 0.5f, 30f); return true;
+                case "mortarflight": r = new Range(0.05f, 10f, 0.1f, 3f); return true;
+                case "mortargap": r = new Range(0f, 5f, 0f, 1.5f); return true;
+                case "ventslow": r = new Range(0.05f, 1f, 0.05f, 1f); return true;
+                case "venttime": r = new Range(0f, 60f, 0f, 15f); return true;
+                case "nanitedelay": r = new Range(0f, 60f, 0f, 15f); return true;
+                case "naniterate": r = new Range(0.1f, 100f, 0.1f, 20f); return true;
             }
             r = default; return false;
         }

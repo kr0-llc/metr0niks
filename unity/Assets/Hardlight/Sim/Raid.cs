@@ -370,8 +370,8 @@ namespace Hardlight.Sim
             if (p.Firing && p.Cool <= 0)
             {
                 float rate = p.Overclock > 0 ? Rules.OverclockMul : 1f;   // GDD-D107: an Overclock fires the light gun faster
-                if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.ShotgunEvery / rate; }
-                else if (p.Stats.Gun == GunKind.Rail) { fireRail(p); p.Cool = Math.Max(p.Cool, -dt) + HlTune.RailEvery / rate; }
+                if (p.Stats.Gun == GunKind.Shotgun) { fireShotgun(p); p.Cool = Math.Max(p.Cool, -dt) + Move.ShotgunEvery / rate; }
+                else if (p.Stats.Gun == GunKind.Rail) { fireRail(p); p.Cool = Math.Max(p.Cool, -dt) + Move.RailEvery / rate; }
                 else { fireMinigun(p); p.Cool = Math.Max(p.Cool, -dt) + 1f / (Move.GunRate * rate); }
             }
             if (p.Stats.Heavy == HeavyKind.Plasma) updateBeam(p, dt, (pressed & PilotInput.Heavy) != 0, inp.Has(PilotInput.Heavy));   // the cutter has no ATB ring

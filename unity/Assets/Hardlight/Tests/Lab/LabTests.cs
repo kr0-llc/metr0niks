@@ -43,6 +43,19 @@ namespace Hardlight.LabTests
         }
 
         [Test]
+        public void TheWeaponsSliders_ComeFromTheOneRangeTable_InsideWhatTheTuneCommandTakes()
+        {
+            // Sandbox 8b: HlMoveTune.WeaponRange is the one table of the weapon and item numbers; every one is a Live slider in the Weapons group
+            foreach (var f in HlMoveTune.WeaponFields)
+            {
+                var k = K(f); Assert.IsTrue(HlMoveTune.WeaponRange(f, out var r), f);
+                Assert.AreEqual("Weapons", k.Group, f); Assert.AreEqual(r.SliderMin, k.Min, f); Assert.AreEqual(r.SliderMax, k.Max, f);
+                Assert.IsTrue(k.Live, f + " is read on a shot, a cast or a tick"); Assert.IsFalse(k.NewSpawns, f);
+                Assert.IsNull(HlMoveTune.CheckValue(f, k.Min), f + " slider min"); Assert.IsNull(HlMoveTune.CheckValue(f, k.Max), f + " slider max");
+            }
+        }
+
+        [Test]
         public void PresetRoundTripsThroughAFileToTheSameHash()
         {
             var a = new LabSession { WavesOn = false, Level = 3 };

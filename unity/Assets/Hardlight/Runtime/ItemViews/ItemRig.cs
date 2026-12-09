@@ -55,7 +55,7 @@ namespace Hardlight.Runtime
         void Plasma(Mech m, float dt, float t)
         {
             bool has = m != null && m.Stats.Heavy == HeavyKind.Plasma;
-            float frac = has ? Raid.BeamFrac(m) : 1f;
+            float frac = has ? Raid.BeamFrac(m, raid.Move) : 1f;   // Sandbox 8b: the raid's PlasmaCap
             if (CellFill != null)
             {
                 CellFill.localScale = new Vector3(1f, 1f, Mathf.Max(0.02f, frac));
@@ -93,7 +93,7 @@ namespace Hardlight.Runtime
         void Hands(Mech m, float dt, float t)
         {
             bool has = m != null && m.Stats.Nanite;
-            bool repairing = has && !m.Dead && m.UnhitT >= HlTune.NaniteDelay && m.Armor < m.MaxArmor - 1e-3f;
+            bool repairing = has && !m.Dead && m.UnhitT >= raid.Move.NaniteDelay && m.Armor < m.MaxArmor - 1e-3f;
             work = Mathf.MoveTowards(work, repairing ? 1f : 0f, 3.5f * dt);
             for (int i = 0; i < HandBase.Length; i++)
             {
