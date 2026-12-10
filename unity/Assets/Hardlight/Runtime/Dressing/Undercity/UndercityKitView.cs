@@ -184,8 +184,9 @@ namespace Hardlight.Runtime.Dressing
             var byChunk = new Dictionary<int, Bucket>();
             Bucket Of(int ch) { if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = it.Lot, Name = it.Name, Chunk = ch }; byChunk[ch] = bk; } return bk; }
             var nm = it.M.inverse.transpose;
-            int tris = Cut(d, it, it.Near, nm, common, Of, false);
-            if (it.Far != null) Cut(d, it, it.Far, nm, common, Of, true);
+            var deck = it.Lot >= 0 ? UndercityRoofDecks.Of(d.Level).Find(q => q.Lot == it.Lot) : null;   // a roof route's deck: the mesh's loose roof bits are left out
+            int tris = Cut(d, it, it.Near, nm, common, Of, false, deck);
+            if (it.Far != null) Cut(d, it, it.Far, nm, common, Of, true, deck);
             foreach (var kv in byChunk)
             {
                 var bk = kv.Value; var sum = Vector3.zero; int n = 0;
@@ -210,9 +211,10 @@ namespace Hardlight.Runtime.Dressing
             return false;
         }
 
-        static int Cut(District d, Inst it, Mesh m, Matrix4x4 nm, int common, System.Func<int, Bucket> of, bool far)
+        static int Cut(District d, Inst it, Mesh m, Matrix4x4 nm, int common, System.Func<int, Bucket> of, bool far, UndercityRoofDecks.Deck deck = null)
         {
             var k = UndercityHousingView.Data(m);
+            var loose = deck != null ? UndercityRoofDecks.Loose(d.Grid, deck, k.V, k.T, it.M) : null;
             var wi = WallOf(m, k);
             // a lot's mesh may be scaled (ScalePct 150 or 200): bays and floors are in world metres, so the pane stays 1.2 x 1.6 m and a floor 3.5 m
             float sxz = it.M.lossyScale.x, syy = it.M.lossyScale.y;
@@ -222,6 +224,7 @@ namespace Hardlight.Runtime.Dressing
             {
                 int a = k.T[3 * t], b = k.T[3 * t + 1], c = k.T[3 * t + 2];
                 if (far && k.Glow[t]) continue;   // the near glow faces stay in the neon mesh at every distance
+                if (loose != null && loose[t]) continue;
                 var cen = (it.M.MultiplyPoint3x4(k.V[a]) + it.M.MultiplyPoint3x4(k.V[b]) + it.M.MultiplyPoint3x4(k.V[c])) / 3f;
                 int ch = ChunkNear(d, it, cen, common);
                 var bk = of(ch);
@@ -467,9 +470,10 @@ namespace Hardlight.Runtime.Dressing
 
         void PlaceKit(District d)
         {
-            KitBuckets.Clear(); kitDropped.Clear(); kitByChunk.Clear(); KitBuildings = 0; KitTriangles = 0;
+            KitBuckets.Clear(); kitDropped.Clear(); kitByChunk.Clear(); roofDecks.Clear(); roofDeckChunks.Clear(); KitBuildings = 0; KitTriangles = 0;
             builtUcBldg = UndercityKitView.Wanted(d);
             if (!builtUcBldg) return;
+            PlaceRoofDecks(d);   // the roof routes' surfaces and lit trims (UndercityRoofDecks)
             foreach (var it in UndercityKitView.Instances(d))
             {
                 int n = UndercityKitView.Buckets(d, it, KitBuckets);
@@ -523,7 +527,7 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
-        void KitRegionKeys(HashSet<int> keys) { foreach (var b in KitBuckets) keys.Add(b.Region); }
+        void KitRegionKeys(HashSet<int> keys) { foreach (var b in KitBuckets) keys.Add(b.Region); foreach (var k in roofDecks) keys.Add(RoofDeckRegion(k)); }
 
         bool KitDraws(UndercityKitView.Bucket b, int region) => region == b.Region && !kitDropped.Contains(b.Chunk) && !gone.Contains(b.Chunk);
 
@@ -538,6 +542,7 @@ namespace Hardlight.Runtime.Dressing
         {
             kitNear.Clear(); kitFar.Clear();
             if (!builtUcBldg || chunk != 0) return;
+            DrawRoofDecks(region);
             foreach (var b in KitBuckets)
             {
                 if (!KitDraws(b, region)) continue;
@@ -624,7 +629,9 @@ namespace Hardlight.Runtime.Dressing
 
         void KitTake(int chunk)
         {
-            if (!builtUcBldg || !kitByChunk.TryGetValue(chunk, out var l)) return;
+            if (!builtUcBldg) return;
+            RoofDeckTake(chunk);
+            if (!kitByChunk.TryGetValue(chunk, out var l)) return;
             foreach (int j in l) dirtyRegions.Add(KitBuckets[j].Region);
         }
 

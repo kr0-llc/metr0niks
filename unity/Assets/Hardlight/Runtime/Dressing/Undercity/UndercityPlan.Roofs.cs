@@ -127,9 +127,12 @@ namespace Hardlight.Runtime.Dressing
         {
             var u = c.Lv.Under; if (u == null) return;
             var g = c.G;
+            var decks = UndercityRoofDecks.Of(c.Lv);
             for (int li = 0; li < u.Lots.Count; li++)
             {
                 var l = u.Lots[li];
+                var deck = decks.Find(q => q.Lot == li);
+                if (deck != null) { RouteRoof(c, deck, list); continue; }   // a roof route's landing: its own rule
                 if (l.Kind != Hardlight.Gen.UcLotKind.Kit || (l.Band != 1 && l.Band != 2) || l.KW < 3 || l.KD < 3) continue;
                 int w = l.KW, d = l.KD, ox = l.KX, oz = l.KZ;
                 if (ox < 1 || oz < 1 || ox + w >= c.MaxX || oz + d >= g.D - 1) continue;
@@ -208,6 +211,54 @@ namespace Hardlight.Runtime.Dressing
             }
         }
 
+        public const float RouteInset = 1f;      // a route roof's pieces stand just inside its dark edge band, clear of the lit trim
+        public const int RouteRoomy = 14;         // a route roof this wide both ways takes two pieces, a smaller one a single AC bank
+
+        /// A roof route's landing (kr0 2026-12-09: "easy to navigate and well-dressed"): one or two pieces (an AC bank, then a water tank or a mast) in the
+        /// corners farthest from the steps before and after it, on the deck itself, never on the clean landing pad, by a relay or over a solid prop.
+        static void RouteRoof(Ctx c, UndercityRoofDecks.Deck k, List<UcPiece> list)
+        {
+            var g = c.G;
+            bool hasPad = UndercityRoofDecks.Pad(g, k, out var pad);
+            var keep = new Rect(pad.x - 0.5f, pad.y - 0.5f, pad.width + 1f, pad.height + 1f);
+            var relays = Hardlight.Gen.Maps.AuthoredMap.LoadCached(c.Lv.MapName).Relays;
+            uint h = H(k.X, k.Y, k.Z, 745, c.Seed);
+            int want = k.W >= RouteRoomy && k.D >= RouteRoomy ? MaxClusters : 1;
+            var corners = new List<int> { 0, 1, 2, 3 };
+            float Away(int q)
+            {
+                var p = new Vector2((q & 1) == 0 ? k.X : k.X + k.W, (q & 2) == 0 ? k.Z : k.Z + k.D); float a = float.MaxValue;
+                if (k.HasPrev) a = Mathf.Min(a, (p - k.Prev).magnitude); if (k.HasNext) a = Mathf.Min(a, (p - k.Next).magnitude);
+                return a;
+            }
+            corners.Sort((a, b) => { int s = Away(b).CompareTo(Away(a)); return s != 0 ? s : a.CompareTo(b); });
+            int put = 0;
+            foreach (int q in corners)
+            {
+                if (put >= want) break;
+                UcShape shape; Vector3 size;
+                if (put == 0) { shape = UcShape.Dish; size = new Vector3(3.2f, 1.5f, 1.7f); }
+                else if ((h & 1u) == 0u) { shape = UcShape.WaterTank; size = new Vector3(2.4f, 4.4f, 2.4f); }
+                else { shape = UcShape.Antenna; size = new Vector3(1.5f, 7f, 1.5f); }
+                float x = (q & 1) == 0 ? k.X + RouteInset : k.X + k.W - RouteInset - size.x, z = (q & 2) == 0 ? k.Z + RouteInset : k.Z + k.D - RouteInset - size.z;
+                var f = new Rect(x, z, size.x, size.z);
+                if ((hasPad && f.Overlaps(keep)) || Near(c.Perches, f.center.x, f.center.y, 3f)) continue;
+                bool fits = Seated(g, f, k.Y, true);
+                foreach (var r in relays) if ((new Vector2(r.X + 0.5f, r.Z + 0.5f) - f.center).magnitude < 5f) fits = false;
+                for (int cz = Mathf.FloorToInt(f.yMin - KitSetBack); cz < Mathf.CeilToInt(f.yMax + KitSetBack) && fits; cz++)
+                    for (int cx = Mathf.FloorToInt(f.xMin - KitSetBack); cx < Mathf.CeilToInt(f.xMax + KitSetBack) && fits; cx++)
+                        if (g.Get(cx, k.Y, cz) == 0 || UndercityRoofDecks.SolidOver(g, k, cx, cz)) fits = false;
+                if (!fits) continue;
+                int px = Mathf.FloorToInt(f.center.x), pz = Mathf.FloorToInt(f.center.y);
+                list.Add(new UcPiece
+                {
+                    Shape = shape, Band = UcBand.RoofClutter, Pos = new Vector3(f.center.x, k.Top + size.y * 0.5f, f.center.y), Size = size, Dir = -1, Floor = k.Top, Base = k.Top,
+                    Colour = UcColour.Structure, Lit = false, Chunk = ChunkAt(c, px, k.Y, pz), Cx = px, Cy = k.Y, Cz = pz, Group = KitGroup + k.Lot
+                });
+                put++;
+            }
+        }
+
         // True when every cell of the footprint (x0..x1, z0..z1 exclusive, metres) grown by the set-back is this roof's, and it keeps clear of
         // perches and of the pieces already on the roof.
         static bool Fits(Ctx c, RoofAt r, int[] lab, int W, Rect f, float setBack = SetBack)
@@ -237,13 +288,14 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// K2: a roof piece's footprint stands on roof: the middle and the four corners each have a solid voxel at the roof's top and one under it.
-        public static bool Seated(Hardlight.Gen.VoxelGrid g, Rect f, int top)
+        /// plate: a roof route's deck, one voxel thick over the kit's own lower roof (a mech stands on it, so a piece does): only the top voxel counts.
+        public static bool Seated(Hardlight.Gen.VoxelGrid g, Rect f, int top, bool plate = false)
         {
             const float e = 0.02f;
             foreach (var q in new[] { f.center, new Vector2(f.xMin + e, f.yMin + e), new Vector2(f.xMax - e, f.yMin + e), new Vector2(f.xMin + e, f.yMax - e), new Vector2(f.xMax - e, f.yMax - e) })
             {
                 int x = Mathf.FloorToInt(q.x), z = Mathf.FloorToInt(q.y);
-                if (g.Get(x, top, z) == 0 || g.Get(x, top - 1, z) == 0) return false;
+                if (g.Get(x, top, z) == 0 || (!plate && g.Get(x, top - 1, z) == 0)) return false;
             }
             return true;
         }

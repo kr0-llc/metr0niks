@@ -108,14 +108,14 @@ namespace Hardlight.Tests
         [Test]
         public void RoofClutter_EveryPieceStandsOnRoofVoxels()
         {
-            var g = Level.Grid; int n = 0;
+            var g = Level.Grid; int n = 0; var decks = UndercityRoofDecks.Of(Level);   // a roof route's deck is a plate one voxel thick
             foreach (var p in Placed)
             {
                 if (p.Band != UcBand.RoofClutter) continue;
                 n++;
                 int top = Mathf.RoundToInt(p.Floor) - 1;
                 var f = new Rect(p.Pos.x - p.Size.x * 0.5f, p.Pos.z - p.Size.z * 0.5f, p.Size.x, p.Size.z);
-                Assert.IsTrue(UndercityPlan.Seated(g, f, top), p.Shape + " at " + p.Pos + " floats over its roof (top " + top + ")");
+                Assert.IsTrue(UndercityPlan.Seated(g, f, top, decks.Exists(k => UndercityPlan.KitGroup + k.Lot == p.Group)), p.Shape + " at " + p.Pos + " floats over its roof (top " + top + ")");
             }
             Assert.Greater(n, 30, "roofs still carry clutter");
         }
