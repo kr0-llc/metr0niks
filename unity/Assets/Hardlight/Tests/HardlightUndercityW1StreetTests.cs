@@ -255,7 +255,7 @@ namespace Hardlight.Tests
                 for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = 1; y <= 4; y++) Assert.AreEqual(0, g.Get(x, y, z), "cloth at " + p.Pos + " over a closed stub (solid at " + x + "," + y + "," + z + ")");
             }
             Log("Fix cloth on seed 4242: " + n + " pieces");
-            Assert.GreaterOrEqual(n, 8, "the map's tall-walled side lanes carry cloth"); Assert.LessOrEqual(n, 14);
+            Assert.GreaterOrEqual(n, 7, "the map's tall-walled side lanes carry cloth");   // 7 since protocol 156 (kr0 2026-12-09: the route roof decks cleared, one cloth lost its wall); was 8 Assert.LessOrEqual(n, 14);
         }
 
         [Test]
@@ -275,7 +275,7 @@ namespace Hardlight.Tests
                 }
                 Log("R3 cloth seed " + seed + ": " + n);
                 Assert.LessOrEqual(n, 14, "seed " + seed);
-                if (seed == 4242) Assert.GreaterOrEqual(n, 8);
+                if (seed == 4242) Assert.GreaterOrEqual(n, 7);   // was 8 before the route decks were cleared (protocol 156)
             }
         }
 
