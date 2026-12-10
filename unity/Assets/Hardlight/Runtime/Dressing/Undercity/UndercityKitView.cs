@@ -176,7 +176,8 @@ namespace Hardlight.Runtime.Dressing
         }
 
         /// Cuts an instance's meshes into chunk buckets (appended to into). Returns the near triangle count.
-        public static int Buckets(District d, Inst it, List<Bucket> into)
+        /// decks: the level's roof route decks when the caller has them (UndercityRoofDecks.Of reads the map file: once a build, not once a lot).
+        public static int Buckets(District d, Inst it, List<Bucket> into, List<UndercityRoofDecks.Deck> decks = null)
         {
             if (it.Near == null) return 0;
             int common = Commonest(d, it);
@@ -184,7 +185,7 @@ namespace Hardlight.Runtime.Dressing
             var byChunk = new Dictionary<int, Bucket>();
             Bucket Of(int ch) { if (!byChunk.TryGetValue(ch, out var bk)) { bk = new Bucket { Lot = it.Lot, Name = it.Name, Chunk = ch }; byChunk[ch] = bk; } return bk; }
             var nm = it.M.inverse.transpose;
-            var deck = it.Lot >= 0 ? UndercityRoofDecks.Of(d.Level).Find(q => q.Lot == it.Lot) : null;   // a roof route's deck: the mesh's loose roof bits are left out
+            var deck = it.Lot >= 0 ? (decks ?? UndercityRoofDecks.Of(d.Level)).Find(q => q.Lot == it.Lot) : null;   // a roof route's deck: the mesh's loose roof bits are clipped off
             int tris = Cut(d, it, it.Near, nm, common, Of, false, deck);
             if (it.Far != null) Cut(d, it, it.Far, nm, common, Of, true, deck);
             foreach (var kv in byChunk)
@@ -220,11 +221,38 @@ namespace Hardlight.Runtime.Dressing
             float sxz = it.M.lossyScale.x, syy = it.M.lossyScale.y;
             var maps = new Dictionary<int, Dictionary<long, int>>();
             int tris = 0;
+            // a roof route's loose roof part: the share of the triangle under the deck's plane, with its own corners (no sharing with its neighbours)
+            List<Vector3> fan = loose != null ? new List<Vector3>(4) : null;
+            bool Clipped(int t)
+            {
+                int a = k.T[3 * t], b = k.T[3 * t + 1], c = k.T[3 * t + 2];
+                UndercityRoofDecks.ClipBelow(it.M.MultiplyPoint3x4(k.V[a]), it.M.MultiplyPoint3x4(k.V[b]), it.M.MultiplyPoint3x4(k.V[c]), deck.Top, fan);
+                if (fan.Count == 0) return false;
+                var P = new Vector3[fan.Count]; var cen = Vector3.zero;
+                for (int i = 0; i < fan.Count; i++) { P[i] = k.V[a] * fan[i].x + k.V[b] * fan[i].y + k.V[c] * fan[i].z; cen += it.M.MultiplyPoint3x4(P[i]) / fan.Count; }
+                var bk = of(ChunkNear(d, it, cen, common)); bool glow = !far && k.Glow[t]; int comp = wi.Comp[t];
+                Vector3 Nrm(int i) => nm.MultiplyVector(k.N[a] * fan[i].x + k.N[b] * fan[i].y + k.N[c] * fan[i].z).normalized;
+                Color Col(int i) => Colour(k.C[a] * fan[i].x + k.C[b] * fan[i].y + k.C[c] * fan[i].z);
+                if (glow)
+                {
+                    for (int i = 1; i + 1 < fan.Count; i++) foreach (int q in new[] { 0, i, i + 1 }) { bk.GV.Add(it.M.MultiplyPoint3x4(P[q])); bk.GN.Add(Nrm(q)); bk.GC.Add(Col(q)); }
+                    return true;
+                }
+                var V = far ? bk.FV : bk.V; var N = far ? bk.FN : bk.N; var C = far ? bk.FC : bk.C; var T = far ? bk.FT : bk.T; var UV = far ? bk.FUV : bk.UV;
+                int v0 = V.Count;
+                for (int i = 0; i < fan.Count; i++)
+                {
+                    V.Add(it.M.MultiplyPoint3x4(P[i])); N.Add(Nrm(i)); var col = Col(i); col.a = comp > 0 ? wi.Alpha(comp, syy) : 0f; C.Add(col);
+                    UV.Add(comp > 0 ? wi.Bay(comp, P[i], sxz, syy) : Vector2.zero);
+                }
+                for (int i = 1; i + 1 < fan.Count; i++) { T.Add(v0); T.Add(v0 + i); T.Add(v0 + i + 1); }
+                return true;
+            }
             for (int t = 0; t < k.T.Length / 3; t++)
             {
                 int a = k.T[3 * t], b = k.T[3 * t + 1], c = k.T[3 * t + 2];
                 if (far && k.Glow[t]) continue;   // the near glow faces stay in the neon mesh at every distance
-                if (loose != null && loose[t]) continue;
+                if (loose != null && loose[t]) { if (Clipped(t)) tris++; continue; }
                 var cen = (it.M.MultiplyPoint3x4(k.V[a]) + it.M.MultiplyPoint3x4(k.V[b]) + it.M.MultiplyPoint3x4(k.V[c])) / 3f;
                 int ch = ChunkNear(d, it, cen, common);
                 var bk = of(ch);
@@ -476,7 +504,7 @@ namespace Hardlight.Runtime.Dressing
             PlaceRoofDecks(d);   // the roof routes' surfaces and lit trims (UndercityRoofDecks)
             foreach (var it in UndercityKitView.Instances(d))
             {
-                int n = UndercityKitView.Buckets(d, it, KitBuckets);
+                int n = UndercityKitView.Buckets(d, it, KitBuckets, roofDecks);
                 if (n > 0) { if (it.Lot >= 0) KitBuildings++; KitTriangles += n; }
             }
             for (int j = 0; j < KitBuckets.Count; j++)

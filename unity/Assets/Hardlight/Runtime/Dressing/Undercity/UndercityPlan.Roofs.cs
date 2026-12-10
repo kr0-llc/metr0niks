@@ -128,11 +128,12 @@ namespace Hardlight.Runtime.Dressing
             var u = c.Lv.Under; if (u == null) return;
             var g = c.G;
             var decks = UndercityRoofDecks.Of(c.Lv);
+            var relays = decks.Count > 0 ? Hardlight.Gen.Maps.AuthoredMap.LoadCached(c.Lv.MapName).Relays : null;
             for (int li = 0; li < u.Lots.Count; li++)
             {
                 var l = u.Lots[li];
                 var deck = decks.Find(q => q.Lot == li);
-                if (deck != null) { RouteRoof(c, deck, list); continue; }   // a roof route's landing: its own rule
+                if (deck != null) { RouteRoof(c, deck, relays, list); continue; }   // a roof route's landing: its own rule
                 if (l.Kind != Hardlight.Gen.UcLotKind.Kit || (l.Band != 1 && l.Band != 2) || l.KW < 3 || l.KD < 3) continue;
                 int w = l.KW, d = l.KD, ox = l.KX, oz = l.KZ;
                 if (ox < 1 || oz < 1 || ox + w >= c.MaxX || oz + d >= g.D - 1) continue;
@@ -216,12 +217,11 @@ namespace Hardlight.Runtime.Dressing
 
         /// A roof route's landing (kr0 2026-12-09: "easy to navigate and well-dressed"): one or two pieces (an AC bank, then a water tank or a mast) in the
         /// corners farthest from the steps before and after it, on the deck itself, never on the clean landing pad, by a relay or over a solid prop.
-        static void RouteRoof(Ctx c, UndercityRoofDecks.Deck k, List<UcPiece> list)
+        static void RouteRoof(Ctx c, UndercityRoofDecks.Deck k, List<Hardlight.Gen.Maps.MapRelay> relays, List<UcPiece> list)
         {
             var g = c.G;
             bool hasPad = UndercityRoofDecks.Pad(g, k, out var pad);
-            var keep = new Rect(pad.x - 0.5f, pad.y - 0.5f, pad.width + 1f, pad.height + 1f);
-            var relays = Hardlight.Gen.Maps.AuthoredMap.LoadCached(c.Lv.MapName).Relays;
+            var keep = new Rect(pad.x - 0.25f, pad.y - 0.25f, pad.width + 0.5f, pad.height + 0.5f);
             uint h = H(k.X, k.Y, k.Z, 745, c.Seed);
             int want = k.W >= RouteRoomy && k.D >= RouteRoomy ? MaxClusters : 1;
             var corners = new List<int> { 0, 1, 2, 3 };
