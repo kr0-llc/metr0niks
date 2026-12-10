@@ -250,6 +250,7 @@ Every document. Add a row when one is added; move retired ones to archive/.
 | [decisions/tdd-decisions.md](decisions/tdd-decisions.md) | Metr0niks TDD decision history |
 | [design/gdd-template.md](design/gdd-template.md) | GDD template |
 | [design/gdd.md](design/gdd.md) | Metr0niks GDD: the game (Hardlight) as it plays |
+| [tools/macsign/README.md](tools/macsign/README.md) | Mac signing on kr0-linux with rcodesign: one-time Developer ID and App Store Connect key setup, sign, notarize, staple (`build.sh --only mac --sign`) |
 | [tools/web/README.md](tools/web/README.md) | Web stack: build.sh, serve.mjs and its API, the local-only dashboard, feedback:pull, the data folder and the surface field, auto deploy of main (autodeploy.sh, systemd units, releases, rollback) |
 | [tools/editors/README.md](tools/editors/README.md) | Editor cap (6 Unity Editors, 3 utest runners, `npm run editor:slot`), memory sentinel (every minute: stale shm, orphaned and hung batch runs, pressure) and idle Editor closer (every 5 minutes) |
 | [tools/watchdog/README.md](tools/watchdog/README.md) | Claude desktop watchdog: reopens the app when it is gone, logs why (every minute) |

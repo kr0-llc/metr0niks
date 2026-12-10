@@ -3,6 +3,7 @@
 #   bash tools/playtest/build.sh                         # Windows build + zip (unity/Builds/Metr0niks-Hardlight-win64.zip)
 #   bash tools/playtest/build.sh --only linux            # just the Linux player (what preflight.sh and smoke.sh run)
 #   bash tools/playtest/build.sh --only mac              # macOS universal (Intel + Apple Silicon) Mono app + zip; needs the mac-mono module
+#   bash tools/playtest/build.sh --only mac --sign       # ...then sign, notarize and staple it (tools/macsign/README.md); a Mac --push needs it
 #   bash tools/playtest/build.sh --parallel              # parallel multi-platform build (Windows + Linux in target-pinned worktrees)
 #   bash tools/playtest/build.sh --parallel --with-web   # parallel build of Windows, Linux, and WebGL
 #   bash tools/playtest/build.sh --dev                   # DEVELOPMENT build with the dev console; never for testers
@@ -19,11 +20,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 project="$repo/unity"; builds="$project/Builds"
 UNITY="${UNITY:-unity}"
-only=win dev=0 preflight=0 smoke=0 push="" dry=0 pfsecs="" parallel=0 with_web=0
+only=win sign=0 dev=0 preflight=0 smoke=0 push="" dry=0 pfsecs="" parallel=0 with_web=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --only) only="$2"; shift 2;;
     --dev) dev=1; shift;;
+    --sign) sign=1; shift;;   # Mac: sign, notarize, staple (tools/macsign)
     --parallel) parallel=1; only=all; shift;;
     --with-web) with_web=1; shift;;
     --preflight) preflight=1; shift;;
@@ -31,7 +33,7 @@ while [ $# -gt 0 ]; do
     --preflight-seconds) pfsecs="$2"; shift 2;;   # run length for preflight.sh (its own default when unset)
     --push) push="$2"; shift 2;;
     --dry-run) dry=1; shift;;   # print the Unity, zip, smoke, preflight and butler commands instead of running them
-    -h|--help) sed -n 2,16p "$0"; exit 0;;
+    -h|--help) sed -n 2,17p "$0"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
@@ -50,6 +52,8 @@ if [ -n "$push" ]; then
   case "$only" in win|mac|linux|all) ;; *) echo "--push ships win, linux, mac, or all" >&2; exit 2;; esac
   case "$push" in */*) ;; *) echo "--push wants USER/GAME[:CHANNEL]" >&2; exit 2;; esac
   case "$push" in *:) echo "--push has an empty channel" >&2; exit 2;; esac
+  if [ "$only" = mac ] && [ "$sign" = 0 ] && [ "${HL_MAC_UNSIGNED:-0}" != 1 ]; then echo "--push of the Mac build needs --sign (HL_MAC_UNSIGNED=1 to ship it unsigned)" >&2; exit 2; fi
+  if [ "$sign" = 1 ] && [ "$dry" = 0 ]; then bash "$repo/tools/macsign/macsign.sh" status >/dev/null || { echo "--sign: signing setup incomplete; run bash tools/macsign/macsign.sh status" >&2; exit 1; }; fi
   butler="${BUTLER:-$(command -v butler || true)}"
   if [ "$dry" = 1 ]; then [ -n "$butler" ] || butler=butler
   else [ -n "$butler" ] && [ -x "$butler" ] || { echo "butler not found (set BUTLER= or put it on PATH)" >&2; exit 1; }; fi
@@ -215,10 +219,11 @@ else
     run rm -rf "$macDir"
     unity_build MacOS "$macDir" "$dev"
     zip="$builds/$zipName-mac.zip"
-    if [ "$dry" = 1 ]; then echo "DRY: drop *DontShip* from $macDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $macDir && zip -r -y -q $zip .)"
+    if [ "$dry" = 1 ]; then [ "$sign" = 1 ] && echo "DRY: bash tools/macsign/macsign.sh sign $macDir/Metr0niks.app"; echo "DRY: drop *DontShip* from $macDir, copy TESTERS-HARDLIGHT.md as READ ME FIRST.txt, (cd $macDir && zip -r -y -q $zip .)"
     else
       find "$macDir" -maxdepth 1 -type d -name '*DontShip*' -exec rm -rf {} +
       chmod +x "$macDir"/*.app/Contents/MacOS/*   # the exec bit must survive into the zip and the butler push
+      [ "$sign" = 1 ] && bash "$repo/tools/macsign/macsign.sh" sign "$macDir/Metr0niks.app"   # Developer ID, notarized, stapled
       cp "$here/TESTERS-HARDLIGHT.md" "$macDir/READ ME FIRST.txt"
       rm -f "$zip"
       (cd "$macDir" && zip -r -y -q "$zip" .)   # -y keeps any symlinks inside the .app as links
