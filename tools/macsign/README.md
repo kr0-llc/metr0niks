@@ -32,7 +32,9 @@ the folder with the `.app`, which keeps exec bits, symlinks and the stapled tick
 
 The script sets the bundle id to `com.kr0.metr0niks` (`MACSIGN_BUNDLE_ID` overrides) before signing, since Unity's project
 still carries its template id. `entitlements.plist` holds the hardened runtime exceptions a Unity Mono player needs (JIT,
-unsigned executable memory, library validation off). If notarization fails, rcodesign prints the submission id;
+unsigned executable memory, library validation off). Keep XML comments out of that file (Apple's
+advice). LAN co-op needs no entitlement: the app is not sandboxed. Unity's own dylibs carry entitlements with a stray `"`
+after `</plist>`, which stops rcodesign (`UnexpectedXmlCharactersExpectedElement`); the script blanks that byte first. If notarization fails, rcodesign prints the submission id;
 `rcodesign notary-log --api-key-file ~/.config/metr0niks-macsign/asc-key.json <id>` shows Apple's reasons.
 
 Check on a Mac after the first signed push: download from itch in a browser, double-click, no prompt. Then drop the Mac

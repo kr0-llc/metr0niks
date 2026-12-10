@@ -72,6 +72,20 @@ d['CFBundleIdentifier'] = bid
 with open(p, 'wb') as f: plistlib.dump(d, f)
 PY
     chmod +x "$app"/Contents/MacOS/*
+    # Unity's dylibs (6000.6.5f1) embed entitlements that end in </plist>" ; rcodesign keeps them when it re-signs and stops on the
+    # stray quote (UnexpectedXmlCharactersExpectedElement). Blank it, same length; the old signature is replaced anyway.
+    python3 -I - "$app/Contents" <<'PY'
+import os, sys
+bad, good = b'</plist>"\n', b'</plist>\n\n'
+for root, _, files in os.walk(sys.argv[1]):
+    for f in files:
+        if not f.endswith('.dylib'): continue
+        p = os.path.join(root, f)
+        with open(p, 'rb') as h: b = h.read()
+        if bad in b:
+            with open(p, 'r+b') as h: h.write(b.replace(bad, good))
+            print(f'Fixed the entitlements Unity embedded in {f}')
+PY
     # rcodesign wants PEM: the key, plus the certificate converted from Apple's DER .cer
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT; chmod 700 "$tmp"
     openssl x509 -inform DER -in "$cer" -out "$tmp/cert.pem"
@@ -82,7 +96,11 @@ PY
     echo "Signing $app as $bundle_id (hardened runtime, Mono entitlements)"
     "$RC" sign "$pemflag" "$key" "$pemflag" "$tmp/cert.pem" "${notflag[@]}" \
       --code-signature-flags runtime "$entflag" "$here/entitlements.plist" "$app"
-    "$RC" verify "$app" >/dev/null 2>&1 || "$RC" print-signature-info "$app" | head -20
+    # `rcodesign verify` takes no bundles (and calls itself buggy): check every Mach-O carries our certificate and none is still ad hoc.
+    "$RC" print-signature-info "$app" >"$tmp/info.txt"
+    grep -q 'Developer ID Application' "$tmp/info.txt" || die "no Developer ID signature found after signing"
+    ! grep -qi 'adhoc' "$tmp/info.txt" || die "an ad hoc signature is left in $app"
+    echo "Signed: $(grep -c '^- path: .*\(dylib\|bundle\|MacOS/\)' "$tmp/info.txt") Mach-O entries, no ad hoc signature left"
     if [ "$notarize" = 1 ]; then
       echo "Notarizing (Apple usually answers in 1 to 15 minutes)..."
       "$RC" notary-submit --api-key-file "$api" --staple "$app"
