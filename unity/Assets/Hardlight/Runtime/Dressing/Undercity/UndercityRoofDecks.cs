@@ -15,7 +15,7 @@ namespace Hardlight.Runtime.Dressing
     {
         public static bool On = true;                  // the A/B
         public const float Lift = 0.05f, SeamLift = 0.065f, SeamW = 0.1f, PanelSize = 4f;
-        public const float TrimW = 0.32f, TrimH = 0.3f, TrimInset = 0.04f, TrimGain = 0.72f;
+        public const float TrimW = 0.32f, TrimH = 0.3f, TrimInset = 0.04f, TrimGain = 0.62f;
         public const int Band = 1;                     // the dark edge band, the plate's own Rail rim
         public const float CutInset = 1.5f;            // loose kit parts reaching closer to the edge than this stay (edge dressing)
         public const int PadHalf = 2, PadAir = 8;      // the clean landing square (5 m) and the air over it, as HardlightAuthoredMapTests.CleanPad
