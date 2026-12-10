@@ -1,0 +1,31 @@
+LCC map undercity file undercity profile Undercity grid 768x97x512 vox/m 1 kind Uplink
+LCC shot undercity--r1-chain cam 239 99 465 rot 45 182 fov 55 ortho False
+LCC shot undercity--r1-s0-194-389-y12-down cam 187 34 398 rot 52 96 fov 55 ortho False
+LCC shot undercity--r1-s0-194-389-y12-chase cam 189 21 391 rot 12 96 fov 60 ortho False
+LCC shot undercity--r1-s1-211-385-y22-down cam 205 44 394 rot 52 90 fov 60 ortho False
+LCC shot undercity--r1-s1-211-385-y22-chase cam 208 33 387 rot 12 90 fov 60 ortho False
+LCC shot undercity--r1-s2-231-385-y24-down cam 224 46 392 rot 52 83 fov 60 ortho False
+LCC shot undercity--r1-s2-231-385-y24-chase cam 228 33 386 rot 12 83 fov 60 ortho False
+LCC shot undercity--r1-s3-249-389-y35-down cam 240 57 398 rot 52 97 fov 60 ortho False
+LCC shot undercity--r1-s3-249-389-y35-chase cam 243 44 391 rot 12 97 fov 60 ortho False
+LCC shot undercity--r1-s4-263-385-y46-down cam 256 68 396 rot 52 97 fov 60 ortho False
+LCC shot undercity--r1-s4-263-385-y46-chase cam 259 55 389 rot 12 97 fov 60 ortho False
+LCC shot undercity--r2-chain cam 133 86 291 rot 45 250 fov 55 ortho False
+LCC shot undercity--r2-s0-54-285-y8-down cam 53 30 305 rot 52 159 fov 55 ortho False
+LCC shot undercity--r2-s0-54-285-y8-chase cam 48 17 300 rot 12 159 fov 60 ortho False
+LCC shot undercity--r2-s1-57-273-y14-down cam 61 36 295 rot 52 173 fov 60 ortho False
+LCC shot undercity--r2-s1-57-273-y14-chase cam 55 24 291 rot 12 173 fov 60 ortho False
+LCC shot undercity--r2-s2-56-253-y22-down cam 58 44 277 rot 52 152 fov 60 ortho False
+LCC shot undercity--r2-s2-56-253-y22-chase cam 53 33 271 rot 12 152 fov 60 ortho False
+LCC shot undercity--r2-s3-66-235-y24-down cam 68 46 258 rot 52 152 fov 60 ortho False
+LCC shot undercity--r2-s3-66-235-y24-chase cam 63 33 252 rot 12 152 fov 60 ortho False
+LCC shot undercity--r3-chain cam 291 90 216 rot 45 352 fov 55 ortho False
+LCC shot undercity--r3-s0-285-280-y12-down cam 290 34 303 rot 52 169 fov 55 ortho False
+LCC shot undercity--r3-s0-285-280-y12-chase cam 285 21 298 rot 12 169 fov 60 ortho False
+LCC shot undercity--r3-s1-290-268-y14-down cam 299 36 290 rot 52 191 fov 60 ortho False
+LCC shot undercity--r3-s1-290-268-y14-chase cam 292 24 288 rot 12 191 fov 60 ortho False
+LCC shot undercity--r3-s2-284-250-y24-down cam 304 46 248 rot 52 316 fov 60 ortho False
+LCC shot undercity--r3-s2-284-250-y24-chase cam 307 33 255 rot 12 316 fov 60 ortho False
+LCC shot undercity--r3-s3-254-271-y27-down cam 280 49 272 rot 52 316 fov 60 ortho False
+LCC shot undercity--r3-s3-254-271-y27-chase cam 283 36 279 rot 12 316 fov 60 ortho False
+LCC done

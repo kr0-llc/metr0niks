@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Hardlight.Gen;
+using Hardlight.Gen.Maps;
 using Hardlight.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -124,6 +125,39 @@ namespace Hardlight.Tests
                 }
 
                 void Stand(Vector3 at) { var m0 = run.Raid.Mechs[0]; m0.X = at.x; m0.Y = at.y; m0.Z = at.z; m0.Grounded = true; run.Actors.Stand(0, at); }
+
+                // LCC_ROOFS=1 (or Temp/lcc-roofs.txt): only the roof routes (kr0 2026-12-09, "rooftops should be easy to navigate and well-dressed"):
+                // per roofstep a look down from 22 m over its near edge, the pilot's view standing on it toward the next step, and per route one
+                // high three-quarter view of the whole chain.
+                var roofsEnv = System.Environment.GetEnvironmentVariable("LCC_ROOFS");
+                if (string.IsNullOrEmpty(roofsEnv)) roofsEnv = TempFirstLine("lcc-roofs.txt");
+                if (roofsEnv == "1" && AuthoredMap.Has(lv.MapName))
+                {
+                    var routes = new SortedDictionary<int, List<MapMark>>();
+                    foreach (var m in AuthoredMap.LoadCached(lv.MapName).Landmarks)
+                        if (m.Kind == "roofstep") { if (!routes.TryGetValue(m.R, out var l)) routes[m.R] = l = new List<MapMark>(); l.Add(m); }
+                    foreach (var kv in routes)
+                    {
+                        var st = kv.Value; Vector3 C(MapMark m) => new Vector3(m.X + m.W * 0.5f, m.Y, m.Z + m.D * 0.5f);
+                        var c0 = C(st[0]); var c1 = C(st[st.Count - 1]); var mid = (c0 + c1) * 0.5f; float ry = YawTo(c0, c1);
+                        cam.orthographic = false; cam.fieldOfView = 55f; cam.farClipPlane = 900f;
+                        var side = Quaternion.Euler(0f, ry - 90f, 0f) * Vector3.forward;
+                        cam.transform.position = mid + side * 70f + Vector3.up * 70f; cam.transform.LookAt(mid);
+                        yield return Render($"r{kv.Key}-chain");
+                        for (int k = 0; k < st.Count; k++)
+                        {
+                            var m = st[k]; var c = C(m); var nxt = k + 1 < st.Count ? C(st[k + 1]) : c + (c - C(st[Mathf.Max(0, k - 1)]));
+                            float yaw = YawTo(c, nxt);
+                            var stand = new Vector3(c.x, Floor(g, c.x, c.z, m.Y + 1), c.z);
+                            Stand(stand);
+                            cam.transform.SetPositionAndRotation(c - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 16f + Vector3.up * 22f, Quaternion.Euler(52f, yaw, 0f));
+                            yield return Render($"r{kv.Key}-s{k}-{m.X}-{m.Z}-y{m.Y}-down");
+                            ShoulderLens(stand, yaw, cam); yield return Render($"r{kv.Key}-s{k}-{m.X}-{m.Z}-y{m.Y}-chase");
+                        }
+                    }
+                    cam.farClipPlane = far0;
+                    continue;
+                }
 
                 // top-down of the whole map and four high corners
                 float cx = g.W * 0.5f, cz = g.D * 0.5f;
