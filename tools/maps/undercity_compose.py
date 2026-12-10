@@ -971,6 +971,13 @@ for rnd in range(8):
                 if 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] >= 0: q_ = lots[OWN[nx_, nz_]]; hs.append(min(q_['_h'], mode(q_['_p'], q_['_pct']) - 2))
                 elif 0 <= nx_ < L and 0 <= nz_ < D and OWN[nx_, nz_] == -2: hs.append(8)
             PARTY3.append(dict(kind='box', ink='Slate', x=x, y=1, z=z, w=x1 - x + 1, h=max(4, min(14, min(hs) if hs else 6)) - 1, d=z1 - z + 1))
+# kr0 2026-12-09 ("rooftops should be easy to navigate and well-dressed"): every route deck's middle is clear: the kit building's own roof props
+# (tanks, boxes, panels 1 to 7 m tall, solid in the grid) go from a clear box over the whole deck, 8 m tall (a 2 m inset left solid slices of
+# props crossing it on 6 of the 13 decks); the view dresses the edges, the last roofs keep their crates (COVER comes after it in the file).
+CLEAR = [dict(kind='clear', ink='Air', x=st['x'], y=st['y'], z=st['z'], w=st['w'], h=8, d=st['d']) for st in STEPS]
+for st in STEPS:
+    for o in lots:
+        if o.get('y') and hits(dict(x=o['x'], z=o['z'], w=o['_w'], d=o['_d']), dict(x=st['x'], z=st['z'], w=st['w'], d=st['d'])): errors.append(f'a stacked {o["_p"]} stands on route roof {st["x"]},{st["z"]}')
 SOL, OWN = build_raster(keep + ANNEX + FILL + PARTY + WALLS2 + PARTY2 + PARTY3)
 print(f'wide first roofs: {len(PARTY3)} party walls; narrow cells left: {nbad(scan_all(SOL))}')
 
@@ -990,7 +997,7 @@ area = (podX - avB - 20) * sum(b - a for a, b in ROWS)
 print(f'band 4 cover {100 * cov / area:.0f} %')
 
 # ---- write: keep the frame, replace lots, keep only the kerb lots of rows 0, 1, 3 and 4 (row 2's lane side is the walled block's apron)
-M['prims'] = keep + GATES + ANNEX + FILL + PARTY + PLATES + COVER + WALLS2 + PARTY2 + PARTY3
+M['prims'] = keep + GATES + ANNEX + FILL + PARTY + CLEAR + PLATES + COVER + WALLS2 + PARTY2 + PARTY3
 cross = []
 for row, (z0, z1) in enumerate(ROWS):
     for xs in (X1R[row], X2R[row]): cross.append(dict(kind='street', x=xs, z=z0, w=20, d=z1 - z0))

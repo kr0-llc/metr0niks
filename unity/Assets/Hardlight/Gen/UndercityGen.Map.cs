@@ -52,7 +52,10 @@ namespace Hardlight.Gen
             // the prims after the lots, in file order: roof plates, their rims and the cover on them keep their own inks (they sit on kit roofs)
             foreach (var p in map.Prims)
             {
-                if (p.Kind != "box") throw new FormatException("map prim kind '" + p.Kind + "' (only box so far)");
+                // kr0 2026-12-09 ("rooftops should be easy to navigate"): a clear box empties its cells (a roof route deck's middle, where the
+                // kit building's roof props stood); it is never a prim the view draws
+                if (p.Kind == "clear") { g.FillBox(p.X * v, 1 + p.Y * v, p.Z * v, (p.X + p.W) * v, 1 + (p.Y + p.H) * v, (p.Z + p.D) * v, 0); continue; }
+                if (p.Kind != "box") throw new FormatException("map prim kind '" + p.Kind + "' (box or clear)");
                 byte c = InkOf(p.Ink);
                 g.FillBox(p.X * v, 1 + p.Y * v, p.Z * v, (p.X + p.W) * v, 1 + (p.Y + p.H) * v, (p.Z + p.D) * v, c);
                 u.Prims.Add(new[] { p.X, p.Y, p.Z, p.W, p.H, p.D, c });
