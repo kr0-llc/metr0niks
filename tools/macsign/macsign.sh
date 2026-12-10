@@ -102,8 +102,9 @@ PY
     ! grep -qi 'adhoc' "$tmp/info.txt" || die "an ad hoc signature is left in $app"
     echo "Signed: $(grep -c '^- path: .*\(dylib\|bundle\|MacOS/\)' "$tmp/info.txt") Mach-O entries, no ad hoc signature left"
     if [ "$notarize" = 1 ]; then
-      echo "Notarizing (Apple usually answers in 1 to 15 minutes)..."
-      "$RC" notary-submit --api-key-file "$api" --staple "$app"
+      echo "Notarizing (Apple usually answers in minutes; a new account's first submissions can take hours)..."
+      "$RC" notary-submit --api-key-file "$api" --max-wait-seconds "${MACSIGN_WAIT:-7200}" --staple "$app" \
+        || die "not notarized. If Apple was still working, do not upload again: rcodesign notary-wait --api-key-file $api <submission id>, then rcodesign staple $app"
       echo "Notarized and stapled: $app"
     fi ;;
 
