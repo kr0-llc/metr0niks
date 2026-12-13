@@ -1,6 +1,6 @@
-# Hardlight 2026-12-12: staged, waiting on kr0's go
+# Hardlight 2026-12-12: released
 
-**Staged 2026-12-13 (02:30Z), not pushed:** build `2026-12-12.48a73ff83` (main 48a73ff83, protocol 156) for `kr0nies/metr0niks` channels `windows-hardlight`, `linux-hardlight` and `mac-hardlight` (universal, signed and notarized). Web stays down (kr0 2026-12-08): not built, not deployed. Replaces `20261208-2133-453b5e510` (protocol 150). Old and new builds do not connect in co-op.
+**Pushed 2026-12-13 02:37Z on kr0's "go"** (windows #2692215, linux #2692216, mac #2692218): build `2026-12-12.48a73ff83` (main 48a73ff83, protocol 156) for `kr0nies/metr0niks` channels `windows-hardlight`, `linux-hardlight` and `mac-hardlight` (universal, signed and notarized). Web stays down (kr0 2026-12-08): not built, not deployed. Replaces `20261208-2133-453b5e510` (protocol 150). Old and new builds do not connect in co-op.
 
 ## Player notes (for the itch devlog)
 
