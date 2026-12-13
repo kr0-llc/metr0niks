@@ -62,13 +62,14 @@ mb=$(( $(du -sk "$(dirname "$exe")" | cut -f1) / 1024 ))
 add_row 'Build folder size' "$mb" "$(bj buildMB.max)" ' MB'
 
 # 3. Player run (audio on; a display from xvfb-run when DISPLAY is unset)
-rm -rf "$out/player.json" "$out/player.log" "$out/save"
+rm -rf "$out/player.json" "$out/player.log" "$out/save" "$out/config"
 echo "Player: solo raid, seed $seed, $secs s at ${width}x${height}"
 runner=(); if [ -z "${DISPLAY:-}" ]; then
   if command -v xvfb-run >/dev/null; then runner=(xvfb-run -a -s "-screen 0 ${width}x${height}x24"); else notes+=('player: no DISPLAY and no xvfb-run'); fi
 fi
 chmod +x "$exe"
-env -u METR0NIKS_AUDIO timeout $((secs + 120)) "${runner[@]}" "$exe" -screen-fullscreen 0 -screen-width "$width" -screen-height "$height" \
+# own settings file (XDG_CONFIG_HOME): a run never writes PlayerPrefs (reduced effects, volumes, camera) into the copy kr0 plays (2026-12-13)
+env -u METR0NIKS_AUDIO XDG_CONFIG_HOME="$out/config" timeout $((secs + 120)) "${runner[@]}" "$exe" -screen-fullscreen 0 -screen-width "$width" -screen-height "$height" \
   -hlpreflight "$out/player.json" -hlseed "$seed" -hlpreflightsecs "$secs" -hlsavedir "$out/save" -logFile "$out/player.log" >/dev/null 2>&1
 rc=$?; [ "$rc" = 124 ] && notes+=('player: timed out and was killed')
 if [ ! -f "$out/player.json" ]; then

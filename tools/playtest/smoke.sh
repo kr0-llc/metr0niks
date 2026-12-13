@@ -28,10 +28,11 @@ tag=hl-relay; [ "$lan" = 1 ] && tag=hl-lan
 shots="$repo/art/net-hl"; mkdir -p "$shots"
 hostLog="$out/$tag-host.log"; guestLog="$out/$tag-guest.log"; guestLog2="$out/$tag-guest2.log"; codeFile="$out/$tag.code.txt"
 saveH="$out/$tag-save-host"; saveG="$out/$tag-save-guest"
-rm -rf "$hostLog" "$guestLog" "$guestLog2" "$codeFile" "$saveH" "$saveG"
+rm -rf "$hostLog" "$guestLog" "$guestLog2" "$codeFile" "$saveH" "$saveG" "$out/config"
 common=(-screen-fullscreen 0 -screen-width 960 -screen-height 540 -autopilot -hlplayers 2)
 runner=(); if [ -z "${DISPLAY:-}" ]; then command -v xvfb-run >/dev/null && runner=(xvfb-run -a -s "-screen 0 960x540x24") || echo 'warning: no DISPLAY and no xvfb-run'; fi
-launch() { env -u METR0NIKS_AUDIO "${runner[@]}" "$exe" "$@" >/dev/null 2>&1 & }
+# own settings file (XDG_CONFIG_HOME): smoke players never write PlayerPrefs into the copy kr0 plays (2026-12-13)
+launch() { env -u METR0NIKS_AUDIO XDG_CONFIG_HOME="$out/config" "${runner[@]}" "$exe" "$@" >/dev/null 2>&1 & }
 pids=()
 kill_tree() { pkill -P "$1" 2>/dev/null; kill "$1" 2>/dev/null; }   # the xvfb-run wrapper and its player child
 trap 'for p in "${pids[@]:-}"; do [ -n "$p" ] && kill_tree "$p"; done' EXIT
