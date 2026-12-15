@@ -48,7 +48,7 @@ namespace Hardlight.Netplay
             gitShort = "";
             try
             {
-                var p = new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short HEAD")
+                var p = new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short=12 HEAD")
                 { WorkingDirectory = Application.dataPath, RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
                 using (var proc = System.Diagnostics.Process.Start(p))
                 {

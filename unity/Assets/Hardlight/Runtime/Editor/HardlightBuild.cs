@@ -76,11 +76,27 @@ namespace Hardlight.Runtime
         // verifier can find it in the build log. A machine that still rounds differently fails DetMath.Fingerprint at the door.
         public const string Il2CppNoFma = "--compiler-flags=-ffp-contract=off";
 
+        static string GitShort()
+        {
+            try
+            {
+                var p = new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short=12 HEAD")
+                { WorkingDirectory = UnityEngine.Application.dataPath, RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+                using (var proc = System.Diagnostics.Process.Start(p))
+                {
+                    var o = proc.StandardOutput.ReadToEnd().Trim();
+                    proc.WaitForExit(2000);
+                    return proc.ExitCode == 0 && o.Length > 0 ? o : null;
+                }
+            }
+            catch (System.Exception) { return null; }
+        }
+
         static void Build(BuildTarget target, string defaultDir, string exe)
         {
             SetBuildScenes();
             var dir = Arg("-buildOutput") ?? defaultDir;
-            var id = Arg("-hlBuildId") ?? DateTime.Now.ToString("yyyy-MM-dd") + ".local";
+            var id = Arg("-hlBuildId") ?? DateTime.Now.ToString("yyyy-MM-dd") + "." + (GitShort() ?? "local");   // co-op needs the exact id (TDD-D60): the commit tells two manual builds apart
             bool dev = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlDevBuild") >= 0;
             // -hlDevConsole: a release build (optimised, no profiler) that still carries the dev console, through the HL_DEVCONSOLE define (the hosted web build, kr0 2026-11-23)
             bool publicConsole = Array.IndexOf(Environment.GetCommandLineArgs(), "-hlPublicConsole") >= 0;   // kr0 2026-12-01 (0bf967f1): the console with its short public command list (HL_PUBLICCONSOLE)
