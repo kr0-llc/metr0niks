@@ -257,7 +257,7 @@ namespace Metr0niks.Sandbox
                 {
                     try
                     {
-                        string path = SandboxApply.Write(session, SandboxApply.ApplyDir, profileName, Hardlight.Netplay.HlBuild.Id, Hardlight.Netplay.HlBuild.Protocol, DateTime.Now);
+                        string path = SandboxApply.Write(session, SandboxApply.ApplyDir, profileName, Hardlight.Netplay.HlBuild.Id, DateTime.Now);
                         say("Request written: " + path + ". Hand it to a crew thread: " + SandboxApply.DryCommand(path));
                         applyCard = false;
                     }

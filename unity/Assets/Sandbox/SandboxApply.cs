@@ -12,7 +12,7 @@ namespace Metr0niks.Sandbox
 {
     // "Apply to game" (plan 2026-12-09-sandbox-redesign, slice 7, goal G5): the pure half. It lists every knob that differs from the game's default with the C# file and
     // symbol its default lives in, and writes the request file tools/tune/apply.mjs reads. The Sandbox never edits source and never commits: a crew thread runs
-    // `npm run tune:apply -- --dry <file>` and lands it with a protocol bump and golden re-records.
+    // `npm run tune:apply -- --dry <file>` and lands it with golden re-records.
     // Where a knob lives: a RulesProfile field is its own default (RulesProfile.cs); an HlMoveTune field defaults to the HlTune constant of the same name (HlTune.cs).
     // Manual (symbol "manual"): AirDash (a Features flag), the wave cells (the Waves array), and the grade multipliers (HlTune.PileMult(Grade) is a method), and MechScale (it drives many other constants in HlTune.cs).
     // A symbol can still be an expression in the source (DroneSpeed = 2.4f * SpeedK); the tool detects that and lists it as a manual edit.
@@ -22,7 +22,7 @@ namespace Metr0niks.Sandbox
         public const string RulesFile = "unity/Assets/Core/Profile/RulesProfile.cs";
         public const string PartsFile = "unity/Assets/Core/Campaign/Parts.cs";
         public const string Manual = "manual";
-        public const string Cost = "Landing this costs a protocol bump (npm run reserve) and golden re-records; a crew thread lands it.";
+        public const string Cost = "Landing this costs golden re-records; a crew thread lands it.";
 
         public sealed class Change
         {
@@ -78,12 +78,12 @@ namespace Metr0niks.Sandbox
 
         public static string Line(Change c) => $"{c.Key}  {c.Where}  {F(c.Old)} -> {F(c.New)}" + (c.IsRefused ? "  REFUSED: " + c.Refused : "");
 
-        /// The request file's JSON: {name, created, build, protocol, rulesHash, requestedBy, changes:[{key,file,symbol,old,new,note?}]}.
-        public static string RequestJson(LabSession s, string name, string build, int protocol, DateTime now)
+        /// The request file's JSON: {name, created, build, rulesHash, requestedBy, changes:[{key,file,symbol,old,new,note?}]}.
+        public static string RequestJson(LabSession s, string name, string build, DateTime now)
         {
             var j = new HlJson().Obj();
             j.Prop("name", LabSession.SafeName(name)).Prop("created", now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
-            j.Prop("build", build ?? "").Prop("protocol", protocol).Prop("rulesHash", s.RulesHash()).Prop("requestedBy", "kr0 (Sandbox)");
+            j.Prop("build", build ?? "").Prop("rulesHash", s.RulesHash()).Prop("requestedBy", "kr0 (Sandbox)");
             j.Key("changes").Arr();
             foreach (var c in Changes(s))
             {
@@ -98,7 +98,7 @@ namespace Metr0niks.Sandbox
             Path.Combine(dir, now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "-" + LabSession.SafeName(name) + ".json");
 
         /// Writes the request under dir (tuning-runs/apply/ in the repo; the tests pass a temp folder). Never under feedback/. Returns the path.
-        public static string Write(LabSession s, string dir, string name, string build, int protocol, DateTime now)
+        public static string Write(LabSession s, string dir, string name, string build, DateTime now)
         {
             if (LabPaths.IsFeedbackPath(dir)) throw new IOException("apply requests are never written under feedback/");
             var changes = Changes(s);
@@ -107,7 +107,7 @@ namespace Metr0niks.Sandbox
             if (bad.Count > 0) throw new InvalidOperationException("out of range, not written: " + string.Join("; ", bad));
             Directory.CreateDirectory(dir);
             string path = RequestPath(dir, name, now);
-            File.WriteAllText(path, RequestJson(s, name, build, protocol, now));
+            File.WriteAllText(path, RequestJson(s, name, build, now));
             return path;
         }
 

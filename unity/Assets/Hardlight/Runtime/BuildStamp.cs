@@ -28,32 +28,10 @@ namespace Hardlight.Runtime
         {
             var id = Hardlight.Netplay.HlBuild.Id;
 #if UNITY_EDITOR
-            if (id == "dev") return System.DateTime.Now.ToString("yyyy-MM-dd") + "." + (GitShort() ?? "local") + " editor";
+            if (id == "dev" || id.StartsWith("dev-")) return System.DateTime.Now.ToString("yyyy-MM-dd") + "." + (Hardlight.Netplay.HlBuild.GitShort() ?? "local") + " editor";
 #endif
             return Debug.isDebugBuild && !Application.isEditor ? id + " dev" : id;
         }
-
-#if UNITY_EDITOR
-        static string gitShort;
-        static string GitShort()
-        {
-            if (gitShort != null) return gitShort.Length == 0 ? null : gitShort;
-            gitShort = "";
-            try
-            {
-                var p = new System.Diagnostics.ProcessStartInfo("git", "rev-parse --short HEAD")
-                { WorkingDirectory = Application.dataPath, RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
-                using (var proc = System.Diagnostics.Process.Start(p))
-                {
-                    var o = proc.StandardOutput.ReadToEnd().Trim();
-                    proc.WaitForExit(2000);
-                    if (proc.ExitCode == 0) gitShort = o;
-                }
-            }
-            catch (System.Exception) { }
-            return gitShort.Length == 0 ? null : gitShort;
-        }
-#endif
 
         /// The stamp's rect in screen pixels (IMGUI, top-left origin) for a screen of this size.
         public static Rect Place(float screenW, float screenH)

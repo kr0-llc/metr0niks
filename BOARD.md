@@ -8,7 +8,7 @@ Refreshed 2026-12-09 (protocol 151; cleanup cut the board from 115 KB to one pag
 
 **Playable online with: the Breaker looking nice, the Foundry district good enough for a playthrough, animated ? nodes, the new garage, Crackdown and hazards. Then release Windows and Linux to itch** (kr0, 2026-11-21; kr0 2026-12-01: web is no longer a priority, it ships only if it builds; kr0 2026-12-01 18:05Z: finish Hardlight first, Foundry v2 paused). Hardlight is the game (`unity/Assets/Hardlight`, shared rules in `unity/Assets/Core`); [`design/gdd.md`](design/gdd.md) is the game as it plays, [`design/backlog.md`](design/backlog.md) what is designed but not built. Ops 3 to 6 stay COMING SOON until the first districts play well.
 
-Working rules (kr0): ship first (small commits to main after the slice's one review round and its scoped tests; kr0 tests by hand; no nightly runs unless kr0 asks); no backwards compatibility (protocol, goldens, saves and codes may break); single player first, co-op a must; threads decide small questions themselves; automated runs start with music off; no itch or web push until kr0 says "cut release".
+Working rules (kr0): ship first (small commits to main after the slice's one review round and its scoped tests; kr0 tests by hand; no nightly runs unless kr0 asks); no backwards compatibility (goldens, saves and codes may break; co-op needs the exact same build, no protocol number, [TDD-D60](decisions/tdd-decisions.md)); single player first, co-op a must; threads decide small questions themselves; automated runs start with music off; no itch or web push until kr0 says "cut release".
 
 ## Release state
 
@@ -51,7 +51,7 @@ Only work with an owner and something left to do. Every other claim is released.
 
 | Thread | Owns files | Status |
 | --- | --- | --- |
-| QA / desk feedback (Hardlight integration owner) | `Sim/`, `Gen/`, `Net/` (incl. the `HlBuild.cs` protocol line), goldens, `Core/{Rules,Det}`, `Runtime/Feel/`, `HlHud.cs`, `Runtime/Ui/*`; others ask first | Open: the one open player report (`9db1b656`, view dump under the drone, kr0 Fix now 2026-12-07) and the three Verify reports on the desk; QA 2026-12-06 leftovers F2 (HEAVY walker walks 78 m and piles on), F3/U3 (camera inside facades), U2 (Uplink terminal still stand-ins), Q7 (top-down lens over a deck stipples); First Light step hologram still plays the Liberation loop |
+| QA / desk feedback (Hardlight integration owner) | `Sim/`, `Gen/`, `Net/`, goldens, `Core/{Rules,Det}`, `Runtime/Feel/`, `HlHud.cs`, `Runtime/Ui/*`; others ask first | Open: the one open player report (`9db1b656`, view dump under the drone, kr0 Fix now 2026-12-07) and the three Verify reports on the desk; QA 2026-12-06 leftovers F2 (HEAVY walker walks 78 m and piles on), F3/U3 (camera inside facades), U2 (Uplink terminal still stand-ins), Q7 (top-down lens over a deck stipples); First Light step hologram still plays the Liberation loop |
 | Juice pass and level critique | `tools/maps/{undercity_compose,firstlight_crop}.py`, the three map JSONs, Gen lint tests (when kr0 unholds) | Undercity cover fixes on branch `park/level-critique-cover`, **held by kr0** for playtesting (2026-12-07 21:32Z); Foundry inner cover ([GDD-D274](decisions/gdd-decisions.md)) and the Dock extract ([GDD-D275](decisions/gdd-decisions.md)) Accepted, in the backlog, not built; First Light square held. Uplink ending cues on main, not heard in play yet |
 | HUD layout A (on main 6a40172c6) | released | Owed: gdd-keeper fold of [GDD-D272](decisions/gdd-decisions.md) into the GDD Interface; Netsight map card still says TAB BACK; juicer items 16 to 22 (box, tile and toast feel); co-op capture |
 | Foundry 2 (Industrial Zone pack), thread "Finish SailOut Foundry for Uplink" | `SailOut/Foundry/**`, `tools/maps/foundry_v2_compose.py`, `SailOut/Runtime/SoLevelLook.cs` (+ level-look hooks in `SoLookWorld.cs`, `SoToonProfile.cs`), Foundry mode of `SailOut/Editor/SoUplinkCheck.cs`, `art/hardlight/kit/iz/` | **Active** (kr0 2026-12-06). Rounds 1 and 2 and Q1, Q4 on main; waits on kr0's play of `Metr0niks/SailOut/Play Foundry Uplink` |
@@ -84,7 +84,6 @@ Frames: Longshot; the Enforcer enemy (art canon, needs a unit plan); megacorp un
 
 ## Known issues
 
-- **Protocol pins drift** (2026-12-07): 8 tests pin `AreEqual(N, HlBuild.Protocol)` and each bump updated only its own, which made 6 of the gate's reds (fixed to 143 in `be9982aba`). On any bump, `grep -rn "HlBuild.Protocol" unity/Assets/Hardlight/Tests` and move every pin.
 - **Main-tip gate:** HardlightTipCardTests and HardlightDaoGreetingTests fixed 2026-12-07 (tip ids only; Dao's First Light line under 100 characters), both green in Unity.
 - `HardlightCoopTests.FastForward_CostPerTickLeavesAFiveMinuteRaidUnderTheBudget` about 4.5x over budget (moved to Nightly): a sim cost regression in the co-op catch-up path; profile which system grew.
 - Co-op rejoin after a guest crash: confirmed fixed by `smoke.sh --lan --chaos` on c6223e89a (2026-12-07, rejoined guest same hash to tick 1800).
@@ -135,6 +134,7 @@ Slice C built ([plan](design/plans/2026-11-23-dao-shop-mission-modifiers.md)) 20
 
 ## Done since the 2026-12-02 cleanup
 
+- 2026-12-15: protocol number retired ([TDD-D60](decisions/tdd-decisions.md), kr0: no backcompat): co-op joins need the exact same build id, math tag and map hash; Editor id is `dev-<git hash>`; `npm run reserve -- protocol`, the merge driver and the test pins are gone.
 - 2026-12-13: kr0 "no sound, no title animation" on the itch Linux build 453b5e510: the build is fine (music and SFX packed, kr0's running copy streams sound to the Scarlett at about -20 dBFS); the title loop stayed a still because Reduced effects (F8) was on in the shared settings file `~/.config/unity3d/kr0/Metr0niks/prefs`, which agent runs of release-named players also write. preflight and smoke players now get their own `XDG_CONFIG_HOME`; hand-run QA players must set it too.
 - 2026-12-09: ledge vault (GDD-D284, protocol 151), near-lens fade, kit checks M1 to M7; Sandbox and Netsight editor feedback (775ea897, e1338679, 37297ba7); Review Desk Backlog tab and parked reports (`feedback/human/web/parked.json`).
 - 2026-12-08: release `20261207-2033-0670c5275` on itch (protocol 150); web build taken down (302 to play.kr0.space).

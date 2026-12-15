@@ -12,13 +12,13 @@ namespace Hardlight.Lab
     [Serializable] public struct LabValue { public string key; public float value; }
 
     // A preset or tuning profile on disk: only the sliders that differ from RulesProfile.Default (values), plus the lab's own switches. An old preset
-    // has name, wavesOn, level and values; JsonUtility leaves the profile fields (created, alert, playtest, note, build, protocol, rulesHash) at their
+    // has name, wavesOn, level and values; JsonUtility leaves the profile fields (created, alert, playtest, note, build, rulesHash) at their
     // defaults for it, so it loads as before. A profile (Sandbox Tune > Profiles) fills all of them; wavesOn and level are then the session's, not read.
     [Serializable] public sealed class LabPreset
     {
         public string name; public bool wavesOn = true; public int level = 1;
         public string created = "", note = "", build = "", rulesHash = "";
-        public int alert, protocol;          // alert: the alert the profile was saved at (start state, informational); 0 in an old preset
+        public int alert;          // alert: the alert the profile was saved at (start state, informational); 0 in an old preset
         public bool playtest;                // the Sandbox mode it was saved in (informational)
         public List<LabValue> values = new List<LabValue>();
     }
@@ -108,7 +108,7 @@ namespace Hardlight.Lab
         {
             var p = ToPreset(name);
             p.created = (now ?? DateTime.Now).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            p.alert = alert; p.playtest = playtest; p.note = note ?? ""; p.build = Hardlight.Netplay.HlBuild.Id; p.protocol = Hardlight.Netplay.HlBuild.Protocol; p.rulesHash = RulesHash();
+            p.alert = alert; p.playtest = playtest; p.note = note ?? ""; p.build = Hardlight.Netplay.HlBuild.Id; p.rulesHash = RulesHash();
             return p;
         }
 

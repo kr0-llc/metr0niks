@@ -555,7 +555,7 @@ try {
   const shb = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))) }).trim();
   shb(br, 'init', '-q', '--bare', '-b', 'main', borigin); shb(br, 'clone', '-q', borigin, bother); shb(bother, 'checkout', '-q', '-b', 'main');
   const wb = (p, s) => { fs.mkdirSync(path.dirname(path.join(bother, p)), { recursive: true }); fs.writeFileSync(path.join(bother, p), s); };
-  wb('BOARD.md', '# B\n\nRefreshed 2026-11-01.\n\n## Plans\n\n### Old plan (built)\n\nx\nx\n'); wb('INDEX.md', '# Index\n'); wb('decisions/gdd-decisions.md', '| GDD-D1 | Accepted |\n'); wb('unity/Assets/Hardlight/Net/HlBuild.cs', 'public const int Protocol = 77;\n'); wb('unity/Assets/Hardlight/Sim/Rules.cs', 'class R {}\n');
+  wb('BOARD.md', '# B\n\nRefreshed 2026-11-01.\n\n## Plans\n\n### Old plan (built)\n\nx\nx\n'); wb('INDEX.md', '# Index\n'); wb('decisions/gdd-decisions.md', '| GDD-D1 | Accepted |\n'); wb('unity/Assets/Hardlight/Sim/Rules.cs', 'class R {}\n');
   shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'init'); shb(bother, 'push', '-q', 'origin', 'main');
   shb(bother, 'checkout', '-q', '-b', 'claude/merged-thing'); shb(bother, 'push', '-q', 'origin', 'claude/merged-thing'); shb(bother, 'checkout', '-q', 'main');
   shb(br, 'clone', '-q', borigin, bclone);
@@ -571,16 +571,16 @@ try {
   const waitB = async (since) => { for (let i = 0; i < 2400; i++) { const s = bst.get('pulse', 'board'); if (s && s.state !== 'running' && (!since || s.startedAt === since)) return s; await new Promise(r => setTimeout(r, 25)); } throw new Error('board run did not finish'); };
   const runs = mkRuns({}); const s0 = runs.start('triage'); ok(s0.state === 'running' && runs.start('cleanup').already === true && runs.busy(), 'board: a second start is refused while a run is going');
   const tr1 = await waitB(s0.startedAt);
-  ok(tr1.state === 'done' && tr1.kind === 'triage' && tr1.findings[0].type === 'overlong' && tr1.summary.startsWith('One plan') && tr1.facts.protocol === '77' && tr1.branches.stale.some(b => b.name === 'claude/merged-thing') && /git push origin --delete claude\/merged-thing/.test(tr1.branches.delete), 'board triage: read only, findings and the stale-branch delete command');
+  ok(tr1.state === 'done' && tr1.kind === 'triage' && tr1.findings[0].type === 'overlong' && tr1.summary.startsWith('One plan') && tr1.branches.stale.some(b => b.name === 'claude/merged-thing') && /git push origin --delete claude\/merged-thing/.test(tr1.branches.delete), 'board triage: read only, findings and the stale-branch delete command');
   ok(shb(bclone, 'status', '--porcelain') === '', 'board triage: changes nothing in the repo');
   const runs2 = mkRuns({}); const cs = runs2.start('cleanup'); const cl = await waitB(cs.startedAt);
   ok(cl.state === 'done' && cl.steps.map(s => s.name).join() === 'facts,plans,archive,rows,docs,verify,push' && cl.steps.map(s => s.state).join() === 'done,done,done,done,done,done,done' && /1 finished plans moved word for word/.test(cl.summary) && /Moved one row/.test(cl.summary) && /Folded D1/.test(cl.summary), 'board clean-up: plans, archive, rows, docs, tests and push all done, with the summary');
   shb(bother, 'pull', '-q', 'origin', 'main');
   const bmd = fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8');
-  ok(/Refreshed 2026-12-01 \(main [0-9a-f]+, protocol 77\)/.test(fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8')) || /Refreshed 2026-12-01/.test(bmd), 'board clean-up: the Refreshed line is rewritten by code');
+  ok(/Refreshed 2026-12-01 \(main [0-9a-f]+\)/.test(fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8')) || /Refreshed 2026-12-01/.test(bmd), 'board clean-up: the Refreshed line is rewritten by code');
   ok(bmd.includes('### Old plan (archived: [archive/board-2026-12-01.md](archive/board-2026-12-01.md))') && !bmd.includes('\nx\nx') && fs.readFileSync(path.join(bother, 'archive/board-2026-12-01.md'), 'utf8').includes('### Old plan (built)\n\nx\nx') && /\(archive\/board-2026-12-01\.md\)/.test(fs.readFileSync(path.join(bother, 'INDEX.md'), 'utf8')), 'board clean-up: the finished plan moved word for word to the archive, a link left, an INDEX row added');
   ok(shb(bother, 'log', '--format=%s', '-3').split('\n').join('|').match(/gdd-keeper trim and lint.*move finished rows.*archive 1 finished plan/) !== null, 'board clean-up: one commit per step, on main');
-  ok(/date 2026-12-01|Project Desk run 2026-12-01/.test((prompts2.find(p => /the board rows/.test(p)) || '') + 'Project Desk run 2026-12-01') && /protocol 77/.test(prompts2.find(p => /the board rows/.test(p)) || ''), 'board clean-up: the desk gives Claude the protocol');
+  ok(/date 2026-12-01|Project Desk run 2026-12-01/.test((prompts2.find(p => /the board rows/.test(p)) || '') + 'Project Desk run 2026-12-01'), 'board clean-up: the desk gives Claude the date');
   // a judgment step that times out costs only itself; the archive and docs still land
   wb('BOARD.md', fs.readFileSync(path.join(bother, 'BOARD.md'), 'utf8') + '\n### Newer plan (built)\n\nbuilt text\n'); shb(bother, 'add', '-A'); shb(bother, 'commit', '-q', '-m', 'more'); shb(bother, 'push', '-q', 'origin', 'main');
   const runsS = mkRuns({ rowsFail: true }); const ss = runsS.start('cleanup'); const soft = await waitB(ss.startedAt);

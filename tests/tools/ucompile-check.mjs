@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { parseRsp, ownerOf, diagnostics, parseArgs } from '../../tools/ucompile/ucompile.mjs';
 import { slug, todo } from '../../tools/ucompile/watch.mjs';
-import { settle } from '../../tools/git/merge-protocol.mjs';
 import { highest } from '../../tools/reserve/reserve.mjs';
 
 let n = 0; const ok = (name, f) => { f(); n++; };
@@ -30,13 +29,7 @@ ok('watch', () => {
   assert.equal(slug('refs/heads/claude/a-b'), 'claude_a-b');
   assert.deepEqual(todo([{ sha: '1' }, { sha: '2' }], { 1: {} }), [{ sha: '2' }]);
 });
-ok('protocol driver', () => {
-  const t = 'x\n<<<<<<< ours\n  public const int Protocol = 146; // a\n=======\n  public const int Protocol = 147; // b\n>>>>>>> theirs\ny\n';
-  assert.deepEqual(settle(t), { text: 'x\n  public const int Protocol = 147; // b\ny\n', left: 0 });
-  assert.equal(settle('<<<<<<< o\na\n=======\nb\n>>>>>>> t\n').left, 1);
-});
 ok('reserve', () => {
   assert.equal(highest('gdd', '| ID |\n| GDD-D279 | amends GDD-D300 |\n| GDD-D12 | x |\n'), 279);
-  assert.equal(highest('protocol', 'public const int Protocol = 145;          // bump'), 145);
 });
 console.log(`ucompile-check: ${n} checks passed`);

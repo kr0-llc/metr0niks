@@ -2,7 +2,7 @@
 // node tools/tune/apply.mjs [--dry] [--allow-partial] [--root <dir>] <request.json>
 // The Sandbox (Tune > Profiles > Apply to game) writes tuning-runs/apply/<date>-<name>.json; this tool rewrites each plain numeric default in the named C# file.
 // It never touches an expression (2.4f * SpeedK, a method call, an array): those are listed as manual edits. A stale request (the source no longer holds `old`) is refused.
-// Landing a request is a Full crew slice (protocol bump, goldens): the reminder prints at the end.
+// Landing a request is a Full crew slice (goldens): the reminder prints at the end.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -151,7 +151,7 @@ function main(argv) {
   console.log(`\n${ok} rewritable, ${out.results.filter(r => r.status === 'manual').length} manual, ${out.results.filter(r => r.status === 'refused').length} refused.`);
   if (out.wrote.length) console.log('Wrote: ' + out.wrote.join(', '));
   else if (!dry) console.log('Nothing written.');
-  console.log('\nLanding this is a crew slice: npm run reserve (protocol bump), move the HlBuild.Protocol pins, re-record the goldens in their own commit,\nnpm run simtest, add a sweep row (source sandbox-apply) and a line in tuning-runs/README.md.');
+  console.log('\nLanding this is a crew slice: re-record the goldens in their own commit,\nnpm run simtest, add a sweep row (source sandbox-apply) and a line in tuning-runs/README.md.');
   return out.failed && !allowPartial ? 1 : 0;
 }
 

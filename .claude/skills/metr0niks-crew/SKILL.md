@@ -12,7 +12,7 @@ Claude is the orchestrator. It does not build, review or audit a slice itself: i
 Two tracks. Decide first, and write one line on `BOARD.md` saying which track and why when it is not obvious.
 
 **Full crew** (architect, implementer, juicer if there is a Player moment, reviewer, verifier, plus the specialists the plan names) when ANY of these holds:
-- It touches `Sim/` (rules, determinism), `Net/` or the network protocol (a `HlBuild.Protocol` bump), the save format, or economy and progression numbers.
+- It touches `Sim/` (rules, determinism), `Net/` or the co-op messages, the save format, or economy and progression numbers.
 - It spans more than one system (for example sim, UI and net) or more than about 3 files of game logic.
 - It is a new feature or mechanic, a GDD rule change, or a new playable slice.
 - It carries co-op or desync risk.
@@ -84,7 +84,7 @@ Measured 2026-11-23 on kr0-linux: each batchmode Editor start costs 22 to 46 s o
 - **Scoped while building, full once.** Implementer and juicer run `--changed`; the reviewer reads the utest output in the hand-off instead of re-running it; the verifier runs `--changed` and, only at the last slice of a set that lands together, `--final` once (never `--nightly` unless kr0 asked). Never a full suite on a tree that already passed one.
 - **One review round per slice.** One reviewer pass, one fix pass, one verify. Minor items fold into the next slice's plan.
 - **Conserve tokens (kr0 2026-11-29).** Test per slice, then iterate on feedback. No auto-testing for every little change. No nightly tier by default: `[Category("Nightly")]` classes and PlayMode run only when kr0 asks or before a release kr0 asked for. The verifier's play check never turns on the autopilot: it plays with scripted input or dev console `setup` and scenario lines, takes one capture and reads the console errors.
-- **Land related slices together**: slices that touch the same pins (protocol, goldens) land as one build bump, so main does not force re-merge and re-run for each.
+- **Land related slices together**: slices that touch the same pins (goldens) land together, so main does not force re-merge and re-run for each.
 - Leave interactive Editors for play checks and captures; close them when idle.
 
 ## 4. Keep the agents honest

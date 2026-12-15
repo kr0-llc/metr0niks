@@ -98,7 +98,7 @@ namespace Hardlight.Netplay
             if (ev.Kind == NetEvKind.Connected && !sentHello)
             {
                 sentHello = true; LastRecv = now;       // the wire is up: introduce ourselves
-                Send(0, new W(MsgKind.Hello).Str(BuildId).I(HlBuild.Protocol).Str(Token).Str(Name).Str(MathId).Str(MapId).Done());   // protocol 9: the math tag; 62: the map hash last
+                Send(0, new W(MsgKind.Hello).Str(BuildId).Str(Token).Str(Name).Str(MathId).Str(MapId).Done());   // the build id must match exactly; then the math tag and the map hash
                 return;
             }
             if (ev.Kind == NetEvKind.Disconnected)

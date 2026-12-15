@@ -49,8 +49,8 @@ This is the general technical design of Metr0niks: the engineering rules every p
 
 ## Co-op
 
-- **Client-hosted rooms** (TDD-D22 to D24, D30). Each pilot owns their input; every client runs the same sim. Transport, protocol version and what is sent are in the prototype TDD.
-- **A protocol version** is bumped on any message change, and a co-op change ships with a test that two clients agree on the state hash.
+- **Client-hosted rooms** (TDD-D22 to D24, D30). Each pilot owns their input; every client runs the same sim. Transport, the build check and what is sent are in the prototype TDD.
+- **Exact build match, no protocol number** (TDD-D60): host and guest must run the same build (its id, DetMath fingerprint and map hash), so nothing is bumped by hand. A co-op change ships with a test that two clients agree on the state hash.
 
 ## Testing
 

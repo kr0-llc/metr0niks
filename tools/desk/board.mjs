@@ -56,7 +56,7 @@ export function planSections(lines) {
   return ps;
 }
 // Moves the named plans, word for word, to archive/board-<date>.md; leaves a one-line heading with the link in their place;
-// rewrites the Refreshed line (date, main, protocol); adds the INDEX.md row. Pure file work, no Claude.
+// rewrites the Refreshed line (date, main); adds the INDEX.md row. Pure file work, no Claude.
 export function archivePlans(root, titles, f) {
   const bf = path.join(root, 'BOARD.md'), lines = fs.readFileSync(bf, 'utf8').split('\n'), before = lines.length;
   const take = planSections(lines).filter(p => titles.includes(p.title));
@@ -69,7 +69,7 @@ export function archivePlans(root, titles, f) {
   }
   const ri = out.findIndex(l => /^Refreshed /.test(l));
   if (ri >= 0) out[ri] = /^Refreshed \d{4}-\d{2}-\d{2} \(main [0-9a-f]+(, protocol \d+)?\)/.test(out[ri])
-    ? out[ri].replace(/^Refreshed \d{4}-\d{2}-\d{2} \(main [0-9a-f]+(, protocol \d+)?\)/, `Refreshed ${f.date} (main ${f.sha}${f.protocol ? ', protocol ' + f.protocol : ''})`) : out[ri].replace(/^Refreshed \d{4}-\d{2}-\d{2}/, `Refreshed ${f.date}`);
+    ? out[ri].replace(/^Refreshed \d{4}-\d{2}-\d{2} \(main [0-9a-f]+(, protocol \d+)?\)/, `Refreshed ${f.date} (main ${f.sha})`) : out[ri].replace(/^Refreshed \d{4}-\d{2}-\d{2}/, `Refreshed ${f.date}`);
   fs.writeFileSync(bf, out.join('\n'));
   if (moved.length) {
     const af = path.join(root, arc), head = `# Metr0niks board, plans archived ${f.date}\n\nFinished plans moved off BOARD.md by the Project Desk clean-up (main ${f.sha}), word for word. Links inside are relative to the repo root.\n\n`;
@@ -98,7 +98,6 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
     const br = await git(['rev-parse', '--abbrev-ref', 'HEAD']); if (br !== 'main') throw new Error(`the desk clone is on ${br}, not main`);
     await git(['fetch', '-q', 'origin', 'main']); await git(['merge', '--ff-only', '-q', 'origin/main']);
     const sha = await git(['rev-parse', '--short', 'HEAD']);
-    let protocol = ''; try { protocol = (fs.readFileSync(path.join(root, 'unity/Assets/Hardlight/Net/HlBuild.cs'), 'utf8').match(/Protocol\s*=\s*(\d+)/) || [])[1] || ''; } catch (e) {}
     const board = fs.readFileSync(path.join(root, 'BOARD.md'), 'utf8');
     // Stale remote branches: merged into main, or no commit for 14 days and not named on the board; never one with a commit in the last 2 days (a live thread's branch) and never backup/ (kr0's rule).
     let stale = [];
@@ -107,7 +106,7 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
       const rows = (await git(['for-each-ref', '--format=%(refname:short) %(committerdate:unix)', 'refs/remotes/origin'])).split('\n').filter(Boolean).map(l => { const [n, t] = l.split(' '); return { name: n.replace(/^origin\//, ''), age: Math.max(0, (now().getTime() / 1000 - +t) / 86400) }; });
       stale = rows.filter(r => !['main', 'HEAD', 'origin'].includes(r.name) && !r.name.startsWith('backup/') && !r.name.includes('->') && r.age >= minAgeDays && (merged.has(r.name) || (r.age > 14 && !board.includes(r.name)))).map(r => ({ name: r.name, why: merged.has(r.name) ? 'merged into main' : `no commits for ${Math.floor(r.age)} days, not on the board` }));
     } catch (e) { log('desk: stale branch scan failed:', e.message); }
-    return { sha, protocol, date: day(), lines: board.split('\n').length, stale, delete: stale.length ? 'git push origin --delete ' + stale.map(s => s.name).join(' ') : '' };
+    return { sha, date: day(), lines: board.split('\n').length, stale, delete: stale.length ? 'git push origin --delete ' + stale.map(s => s.name).join(' ') : '' };
   }
   // git() trims its output, which eats the leading space of the first porcelain line, so each line is parsed by pattern; -uall lists files inside new folders.
   const changed = async () => (await git(['status', '--porcelain', '-uall'])).split('\n').filter(Boolean).map(l => { const m = l.match(/^([ MADRCU?!]{1,2})\s+(.*)$/); return { st: m ? m[1].trim() || 'M' : '??', file: (m ? m[2] : l).replace(/^"|"$/g, '') }; });
@@ -124,9 +123,9 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
   }
   async function commit(msg) { if (!(await changed()).length) return null; await git(['add', '-A']); await git(['commit', '-q', '-m', msg]); return git(['rev-parse', '--short', 'HEAD']); }
 
-  const TRIAGE_RULES = `You triage kr0's BOARD.md for the Metr0niks project. Read BOARD.md (and CLAUDE.md) in this repository, read-only. Facts the desk computed are below. Find, with the row or plan named: "finished" (built or landed work still sitting in Next, In flight or Plans, to move to Done or archive), "stale" (a row naming a branch, protocol number or parked work that is gone or changed), "waiting-on-kr0" (a call only kr0 can make, from Open for kr0 or a plan), "duplicate" (the same thing twice), "overlong" (a Plans section that is finished and should go to archive/). Do not change anything. Answer as ONE JSON object only: {"summary": "3 to 5 sentences for kr0, plain, what the board needs", "findings": [{"type": "finished|stale|waiting-on-kr0|duplicate|overlong", "where": "section or plan title", "what": "one sentence", "action": "what the clean-up would do"}]}. At most 25 findings, most useful first. Write kr0 and Metr0niks with a zero.`;
+  const TRIAGE_RULES = `You triage kr0's BOARD.md for the Metr0niks project. Read BOARD.md (and CLAUDE.md) in this repository, read-only. Facts the desk computed are below. Find, with the row or plan named: "finished" (built or landed work still sitting in Next, In flight or Plans, to move to Done or archive), "stale" (a row naming a branch or parked work that is gone or changed), "waiting-on-kr0" (a call only kr0 can make, from Open for kr0 or a plan), "duplicate" (the same thing twice), "overlong" (a Plans section that is finished and should go to archive/). Do not change anything. Answer as ONE JSON object only: {"summary": "3 to 5 sentences for kr0, plain, what the board needs", "findings": [{"type": "finished|stale|waiting-on-kr0|duplicate|overlong", "where": "section or plan title", "what": "one sentence", "action": "what the clean-up would do"}]}. At most 25 findings, most useful first. Write kr0 and Metr0niks with a zero.`;
   const PLANS_RULES = `You decide which Plans in kr0's BOARD.md are finished and can move to the archive. Below, each plan under "## Plans" has its heading, its line count and its first lines. A plan is finished when its own text says it is built, landed or on main and nothing is still open in it for kr0 or for a thread; never pick a plan that still holds an open question, a claim on files or a branch in flight, parked work waiting on a Unity compile, or a decision waiting for kr0. Answer as ONE JSON object only: {"archive": ["exact heading text of each finished plan"], "why": "one sentence"}. Copy each heading exactly as given. If none is finished, answer {"archive": []}.`;
-  const ROWS_RULES = (f) => `Weekly Metr0niks housekeeping, the board rows (the Project Desk runs it for kr0). You are in the repository root; edit BOARD.md directly; do not run git (the desk commits). Read CLAUDE.md and BOARD.md first. The desk already refreshed the Refreshed line and moved the finished plans to the archive: do not touch the Plans section or the Refreshed line. Do only this: move finished rows (in Next for the crew and In flight, built and landed with nothing open for kr0) to the board's Done list, word for word, and fix rows that name stale branches, protocol numbers (main is protocol ${f.protocol || 'see unity/Assets/Hardlight/Net/HlBuild.cs'}) or parked work that is gone. Edit ONLY BOARD.md. Never change a rule or accept a decision. Finish with 3 to 6 lines for kr0: what you moved or fixed.`;
+  const ROWS_RULES = (f) => `Weekly Metr0niks housekeeping, the board rows (the Project Desk runs it for kr0). You are in the repository root; edit BOARD.md directly; do not run git (the desk commits). Read CLAUDE.md and BOARD.md first. The desk already refreshed the Refreshed line and moved the finished plans to the archive: do not touch the Plans section or the Refreshed line. Do only this: move finished rows (in Next for the crew and In flight, built and landed with nothing open for kr0) to the board's Done list, word for word, and fix rows that name stale branches or parked work that is gone. Edit ONLY BOARD.md. Never change a rule or accept a decision. Finish with 3 to 6 lines for kr0: what you moved or fixed.`;
   const DOCS_RULES = (f) => `Weekly Metr0niks housekeeping, the docs (the Project Desk runs it for kr0). Read .claude/agents/gdd-keeper.md and follow it exactly: run gdd-keeper in trim mode then lint mode, then docs mode on the rules docs. Keep the 10 newest rows per decision log (moving older rows to archive/), fold Accepted rows into the GDD/TDD, drop stale In progress and Planned tags, and write feedback/synthetic/gdd-keeper/${f.date}-trim-lint.md. Never change a rule kr0 has not accepted and never mark a decision Accepted. You may edit only: design/gdd.md, design/backlog.md, design/tdd.md, decisions/*.md, archive/*.md, INDEX.md, tuning-runs/README.md, feedback/synthetic/gdd-keeper/*. Do not run git. Finish with 3 to 6 lines for kr0: what you folded, trimmed and linted, and any open call for kr0.`;
 
   function parseJson(text) { const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('the answer had no JSON object' + (text.trim() ? ': ' + clip(text, 140) : ' (it was empty)')); return JSON.parse(text.slice(a, b + 1)); }
@@ -145,11 +144,11 @@ export function createBoardRuns({ root, store, git = gitIn(root), run = (p, o) =
     const timed = async (name, fn) => { const t0 = Date.now(); mark(name, { state: 'running', startedAt: now().toISOString() }); try { const d = await fn(); mark(name, { state: d && d.skipped ? 'skipped' : 'done', detail: (d && d.text) || '', ms: Date.now() - t0 }); return d; } catch (e) { mark(name, { state: 'failed', detail: clip(e.message, 220), ms: Date.now() - t0 }); throw e; } };
     let f = null;
     try {
-      await timed('facts', async () => { f = await facts(); st.facts = { sha: f.sha, protocol: f.protocol, lines: f.lines, stale: f.stale.length }; return { text: `main ${f.sha}, ${f.lines} lines, ${f.stale.length} stale branches` }; });
+      await timed('facts', async () => { f = await facts(); st.facts = { sha: f.sha, lines: f.lines, stale: f.stale.length }; return { text: `main ${f.sha}, ${f.lines} lines, ${f.stale.length} stale branches` }; });
       if (kind === 'triage') {
         await timed('analyze', async () => {
           const board = fs.readFileSync(path.join(root, 'BOARD.md'), 'utf8');
-          const j = await runJson(`${TRIAGE_RULES}\n\nFacts: main ${f.sha}, protocol ${f.protocol}, BOARD.md ${f.lines} lines, ${parseBoard(board).plans.length} plans.\n\nBOARD.md follows.\n\n${board.slice(0, 150000)}`, { cwd: root, model, tools: 'Read,Grep,Glob', maxTurns: 6, timeoutMs: 600e3 });
+          const j = await runJson(`${TRIAGE_RULES}\n\nFacts: main ${f.sha}, BOARD.md ${f.lines} lines, ${parseBoard(board).plans.length} plans.\n\nBOARD.md follows.\n\n${board.slice(0, 150000)}`, { cwd: root, model, tools: 'Read,Grep,Glob', maxTurns: 6, timeoutMs: 600e3 });
           st.findings = (Array.isArray(j.findings) ? j.findings : []).slice(0, 25).map(x => ({ type: String(x.type || 'other'), where: clip(x.where, 160), what: clip(x.what, 300), action: clip(x.action, 300) })); st.summary = String(j.summary || '');
           return { text: `${st.findings.length} findings` };
         });

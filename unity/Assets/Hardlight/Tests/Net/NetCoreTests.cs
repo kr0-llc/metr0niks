@@ -264,13 +264,13 @@ namespace Hardlight.Tests
         }
 
         [Test]
-        public void Lobby_OtherProtocolIsRejected()
+        public void Lobby_OtherBuildIsRejected()
         {
             var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
-            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(HlBuild.Protocol - 1).Str("old").Str("Old guest").Done());
+            ct.Send(0, new W(MsgKind.Hello).Str((rig.Cfg.Build ?? HlBuild.Id) + ".other").Str("old").Str("Old guest").Done());
             rig.Run(0.5);
             bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
-            Assert.IsTrue(rejected, "a Hello with protocol 2 gets a Reject"); Assert.AreEqual(1, rig.Host.Pilots.Count);
+            Assert.IsTrue(rejected, "a Hello from any other build gets a Reject"); Assert.AreEqual(1, rig.Host.Pilots.Count);
         }
 
         [Test]
@@ -374,7 +374,6 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithDev((byte)(DevOps.Set | DevOps.God | DevOps.InfAmmo), DevOps.Spawn, DevOps.PackSpawn(EnemyKind.Walker, true, 5));
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.AreEqual(inp.DevArg, back.DevArg);
-            Assert.AreEqual(156, HlBuild.Protocol, "a dev byte in each input is a message change (4), the crate pool in each loadout another (5), the flag bytes another (6), the Ext byte another (7), the boss switch bit another (8), DetMath and the fingerprint another (9), the Warden another (10), the mission tune and the raid spec another (11)");
         }
 
         // ---- protocol 9: the DetMath fingerprint in the join payload (TDD-D36)
@@ -382,11 +381,10 @@ namespace Hardlight.Tests
         [Test]
         public void ThePayload_CarriesTheMathFingerprint_AndASameBuildMismatchIsRefusedAsMath()
         {
-            string idProto = HlBuild.Id + "|" + HlBuild.Protocol;
-            Assert.AreEqual(idProto + "|" + DetMath.Fingerprint().ToString("x16"), NetSession.ConnectionPayload());
-            Assert.AreEqual("M|" + HlBuild.MathTag, NetSession.RefuseReason(idProto + "|0000000000000000"), "same build, other math");
-            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(HlBuild.Id + "|8"), "a protocol 8 build sends no fingerprint");
-            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason("other.build|" + HlBuild.Protocol + "|" + HlBuild.MathTag), "another build");
+            Assert.AreEqual(HlBuild.Id + "|" + DetMath.Fingerprint().ToString("x16"), NetSession.ConnectionPayload());
+            Assert.AreEqual("M|" + HlBuild.MathTag, NetSession.RefuseReason(HlBuild.Id + "|0000000000000000"), "same build, other math");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(HlBuild.Id), "no fingerprint");
+            Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason("other.build|" + HlBuild.MathTag), "another build");
             Assert.AreEqual("V|" + HlBuild.Id, NetSession.RefuseReason(""));
             StringAssert.Contains("math", NetErrors.Text(NetErr.MathMismatch, "x", "y"));
         }
@@ -441,17 +439,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, k3.Flag & PilotInput.FlagAtP, "a crosshair flag falls back to the aim on a cast tick"); Assert.AreEqual(cast.Px, k3.Px); Assert.AreEqual(cast.AimX, k3.AimX);
         }
 
-        [Test]
-        public void Lobby_AProtocol5PeerIsRefused()
-        {
-            var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
-            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(5).Str("old5").Str("Protocol 5 guest").Done());
-            rig.Run(0.5);
-            bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
-            Assert.IsTrue(rejected, "a build without the flag bytes is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.AreEqual(156, HlBuild.Protocol);   // 5 is the crate pool build, which has no flag bytes
-        }
-
         // ---- protocol 7: the Ext byte (Use, E held: start the boss at the extraction point, GDD-D101)
 
         [Test]
@@ -460,16 +447,6 @@ namespace Hardlight.Tests
             var inp = PilotInput.Make(0.5f, 0, 10, 2, 10, PilotInput.Fire).WithUse(true);
             var back = new R(new W(MsgKind.Input).Input(inp).Done()).Input();
             Assert.AreEqual(inp, back); Assert.IsTrue(back.Using);
-        }
-
-        [Test]
-        public void Lobby_AProtocol6PeerIsRefused()
-        {
-            var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
-            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(6).Str("old6").Str("Protocol 6 guest").Done());
-            rig.Run(0.5);
-            bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
-            Assert.IsTrue(rejected, "a build without the Ext byte is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
         }
 
         [Test]
@@ -491,18 +468,6 @@ namespace Hardlight.Tests
             var ask = new R(NetPeer.PauseAsk(true)); Assert.AreEqual(MsgKind.Pause, ask.Kind); Assert.AreEqual(1, ask.B()); Assert.IsFalse(ask.More);
         }
 
-        const int PrePause = 16;   // the last protocol without the Pause message (16: main's poster cut, GDD-D140)
-
-        [Test]
-        public void Lobby_APeerWithoutThePauseMessageIsRefused()
-        {
-            var rig = new Rig(); var ct = rig.Net.Client(rig.Wires[rig.Host]); rig.Run(0.2);
-            ct.Send(0, new W(MsgKind.Hello).Str(rig.Cfg.Build ?? HlBuild.Id).I(PrePause).Str("old-prepause").Str("Pre-pause guest").Str(rig.Cfg.MathTag ?? HlBuild.MathTag).Done());
-            rig.Run(0.5);
-            bool rejected = false; while (ct.TryPoll(out var ev)) if (ev.Kind == NetEvKind.Data && new R(ev.Data).Kind == MsgKind.Reject) rejected = true;
-            Assert.IsTrue(rejected, "a build without the Pause message is refused"); Assert.AreEqual(1, rig.Host.Pilots.Count);
-            Assert.That(HlBuild.Protocol, Is.GreaterThan(PrePause), "the Pause message is in every newer protocol (18: the Riot Captain's kit, GDD-D142; 19 to 22: the smarter mobs, GDD-D145..D147; all sim changes)");
-        }
 
         [Test]
         public void Pause_ARequestOutsideARaidIsIgnored()

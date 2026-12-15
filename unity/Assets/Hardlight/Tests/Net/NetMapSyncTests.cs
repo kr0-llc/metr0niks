@@ -30,9 +30,8 @@ namespace Hardlight.Tests
         static byte[] State(MapPhase ph, int district, int viewed, ushort seq) => new CityMapState { Phase = ph, District = district, Viewed = viewed, Seq = seq }.Encode();
 
         [Test]
-        public void TheProtocol_IsBumpedForTheMapMessages()
+        public void TheMapMessages_HaveTheirKinds()
         {
-            Assert.AreEqual(156, HlBuild.Protocol, "MapState (with the room view), MapIntent and Cursor are a message change (TDD-D56)");
             Assert.AreEqual(16, (int)MsgKind.MapState); Assert.AreEqual(17, (int)MsgKind.MapIntent); Assert.AreEqual(18, (int)MsgKind.Cursor);   // appended after Pause (15)
         }
 

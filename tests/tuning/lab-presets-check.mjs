@@ -52,7 +52,7 @@ ok(problems({ ...good, tune: { RingGood: 0.31, 'Wave1.Drones': 4 } }).length > 0
 ok(problems({ ...good, rulesHash: 'abc' }).length > 0, 'accepts a short hash');
 ok(problems({ ...good, tune: { 'bad key': 1 }, defaults: { 'bad key': 2 } }).length > 0, 'accepts a bad key');
 
-const goodProfile = { name: 'p', created: '2026-12-09 10:00', alert: 2, playtest: false, note: '', build: 'b', protocol: 151, rulesHash: '0123456789abcdef', values: [{ key: 'RingGood', value: 0.5 }, { key: 'Wave1.Drones', value: 4 }] };
+const goodProfile = { name: 'p', created: '2026-12-09 10:00', alert: 2, playtest: false, note: '', build: 'b', rulesHash: '0123456789abcdef', values: [{ key: 'RingGood', value: 0.5 }, { key: 'Wave1.Drones', value: 4 }] };
 ok(profileProblems(goodProfile).length === 0, 'rejects a good profile: ' + profileProblems(goodProfile));
 ok(profileProblems({ ...goodProfile, values: [{ key: 'RingGood', value: 1 }, { key: 'RingGood', value: 2 }] }).length > 0, 'accepts a duplicate key');
 ok(profileProblems({ ...goodProfile, rulesHash: 'abc' }).length > 0, 'accepts a short profile hash');

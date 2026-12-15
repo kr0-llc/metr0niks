@@ -70,8 +70,6 @@ namespace Hardlight.Tests
             Assert.AreEqual(0, r.CurStop, "out of the cab's reach");
         }
 
-        [Test]
-        public void TheProtocolIsBumpedForTheTruckFootprint() { Assert.GreaterOrEqual(HlBuild.Protocol, 54); }   // 54: the truck footprint; 55: GDD-D158 the op Crackdown
 
         // ---- the views' rules (pure)
 

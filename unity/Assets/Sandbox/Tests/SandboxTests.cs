@@ -420,10 +420,10 @@ namespace Metr0niks.Sandbox.Tests
             var ds = ch.First(c => c.Key == "DashSpeed"); Assert.That(ds.Symbol, Is.EqualTo("HlTune.DashSpeed")); Assert.That(ds.File, Is.EqualTo(SandboxApply.HlTuneFile)); Assert.That(ds.Old, Is.EqualTo(Hardlight.Sim.HlTune.DashSpeed));
             Assert.That(ch.First(c => c.Key == "PileMultGood").IsManual, Is.True);
             Assert.That(ch.First(c => c.Key == "Wave2.Drones").IsManual, Is.True);
-            var json = SandboxApply.RequestJson(s, "my profile", "b1", 999, new System.DateTime(2026, 12, 9, 10, 30, 0));
+            var json = SandboxApply.RequestJson(s, "my profile", "b1", new System.DateTime(2026, 12, 9, 10, 30, 0));
             foreach (var c in ch) Assert.That(json, Does.Contain("\"key\":\"" + c.Key + "\""));
             Assert.That(json, Does.Contain("\"symbol\":\"HlTune.DashSpeed\"").And.Contain("\"file\":\"" + SandboxApply.HlTuneFile + "\"").And.Contain("\"symbol\":\"manual\""));
-            Assert.That(json, Does.Contain("\"name\":\"my-profile\"").And.Contain("\"protocol\":999").And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
+            Assert.That(json, Does.Contain("\"name\":\"my-profile\"").And.Contain("\"rulesHash\":\"" + s.RulesHash() + "\""));
         }
 
         [Test]
@@ -439,11 +439,11 @@ namespace Metr0niks.Sandbox.Tests
             try
             {
                 var s = new Hardlight.Lab.LabSession();
-                Assert.Throws<System.InvalidOperationException>(() => SandboxApply.Write(s, dir, "x", "b", 1, System.DateTime.Now));
+                Assert.Throws<System.InvalidOperationException>(() => SandboxApply.Write(s, dir, "x", "b", System.DateTime.Now));
                 s.Set(Hardlight.Lab.LabKnobs.Find("RingGood"), 0.2f);
-                Assert.Throws<IOException>(() => SandboxApply.Write(s, Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "apply"), "x", "b", 1, System.DateTime.Now));
+                Assert.Throws<IOException>(() => SandboxApply.Write(s, Path.Combine(Hardlight.Lab.LabPaths.Root, "feedback", "human", "apply"), "x", "b", System.DateTime.Now));
                 var when = new System.DateTime(2026, 12, 9);
-                var path = SandboxApply.Write(s, dir, "My Tune", "b", 1, when);
+                var path = SandboxApply.Write(s, dir, "My Tune", "b", when);
                 Assert.That(Path.GetFileName(path), Is.EqualTo("2026-12-09-My-Tune.json"));
                 Assert.That(File.ReadAllText(path), Does.Contain("RulesProfile.RingGood"));
             }
@@ -930,7 +930,7 @@ namespace Metr0niks.Sandbox.Tests
             Assert.That(ch.First(c => c.Key == "DashSpeed").IsRefused, Is.False);
             Assert.That(SandboxApply.Line(ch.First(c => c.Key == "RailDmg")), Does.Contain("REFUSED"));
             var dir = Temp();
-            try { var e = Assert.Throws<System.InvalidOperationException>(() => SandboxApply.Write(s, dir, "x", "b", 1, System.DateTime.Now)); Assert.That(e.Message, Does.Contain("BlackoutCost")); Assert.That(Directory.GetFiles(dir), Is.Empty); }
+            try { var e = Assert.Throws<System.InvalidOperationException>(() => SandboxApply.Write(s, dir, "x", "b", System.DateTime.Now)); Assert.That(e.Message, Does.Contain("BlackoutCost")); Assert.That(Directory.GetFiles(dir), Is.Empty); }
             finally { Directory.Delete(dir, true); }
         }
 
@@ -942,7 +942,7 @@ namespace Metr0niks.Sandbox.Tests
             var c = SandboxApply.Changes(s).Single();
             Assert.That(c.IsManual, Is.True); Assert.That(c.File, Is.EqualTo(SandboxApply.PartsFile));
             Assert.That(c.Where, Does.StartWith("Parts.cs: manual edit")); Assert.That(c.Note, Does.Contain("\"rail\"").And.Contain("Speed"));
-            Assert.That(SandboxApply.RequestJson(s, "p", "b", 1, System.DateTime.Now), Does.Contain("\"file\":\"" + SandboxApply.PartsFile + "\"").And.Contain("\"symbol\":\"manual\""));
+            Assert.That(SandboxApply.RequestJson(s, "p", "b", System.DateTime.Now), Does.Contain("\"file\":\"" + SandboxApply.PartsFile + "\"").And.Contain("\"symbol\":\"manual\""));
         }
 
         [Test]

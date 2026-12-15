@@ -27,12 +27,12 @@ namespace Hardlight.Netplay
         ISession session; NetworkManager nm; UnityTransport utp;
         Task op; Func<NetErr> after; bool cancelled; bool joinedLan, hostedLan;
 
-        // Id|Protocol|MathTag (TDD-D36). A pilot on the same build and protocol whose math fingerprint differs gets "M|", not "V|".
-        public static string ConnectionPayload() => HlBuild.Id + "|" + HlBuild.Protocol + "|" + HlBuild.MathTag;
+        // Id|MathTag (TDD-D36). A pilot on the same build whose math fingerprint differs gets "M|", not "V|".
+        public static string ConnectionPayload() => HlBuild.Id + "|" + HlBuild.MathTag;
         public static string RefuseReason(string payload)
         {
             int cut = payload.LastIndexOf('|');
-            bool sameBuild = cut > 0 && payload.Substring(0, cut) == HlBuild.Id + "|" + HlBuild.Protocol;
+            bool sameBuild = cut > 0 && payload.Substring(0, cut) == HlBuild.Id;
             return sameBuild ? "M|" + HlBuild.MathTag : "V|" + HlBuild.Id;
         }
 
